@@ -506,9 +506,9 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
     Actor_joint_pose_build((u8 *)part, &part->f160);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010B5B4(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 /* Selects a clip from the linked record's low flag bit and f0E.
@@ -801,9 +801,9 @@ void Stg_gunner_update(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010BE74(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* The gunner's idle state (entry 0 of its f09 table): while mask 0x20 of f3B4 is set, every 0x78 frames it picks from
@@ -1408,9 +1408,9 @@ void Stg_object_with_children_step(u8 *rec_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010D084(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 /* Copies a group of fields (8 bytes +0x14 to +0x2C, f1C to f34, f20 and f24 to fix2.y and fix2.z,
@@ -1743,9 +1743,9 @@ void Stg_actor_variant_step_alt(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010DD38(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 /* When f80 <= 0x120000 (unsigned) or the halfword Game_stage is 0x21D, sets f08 = 1, f09 = 5,

@@ -132,7 +132,7 @@ void Subcity_step_street_sequence_fade(StgFx *ctl) {
     }
 }
 
-/* Walks i from 0x1F down to 0 calling Pool_take_classE0_object_at(i) until it returns a record; sets that record's flag = 1 and kind = 0 and stops. Then calls Pool_defer_classC0_free(rec). */
+/* Walks i from 0x1F down to 0 calling Pool_take_classE0_object_at(i) until it returns a record; sets that record's flag = 1 and kind = 0 and stops. Then calls func_800319F4(rec). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *rec) {
     s32 i = 0x1F;
     u8 *p;
@@ -145,7 +145,7 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *rec) {
             break;
         }
     } while (--i >= 0);
-    Pool_defer_classC0_free((u8 *)rec);
+    func_800319F4((u8 *)rec);
 }
 
 extern u32 D_801155C4[];

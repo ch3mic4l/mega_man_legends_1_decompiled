@@ -16,7 +16,7 @@ void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
@@ -40,7 +40,7 @@ extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 u8 *Pool_take_class40_actor(void);
-void Pool_defer_class40_free(u8 *arg0);
+void func_8003187C(u8 *arg0);
 
 /* Makes a pool object (Pool_take_class40_actor) of the given kind (0..3; any other frees it again and returns 0): sets its header, the colour word f9C
  * and the mode bytes of the sub-record at +0x88, then fills that sub-record's rows (row count at sub f02, 9 for every kind) of 8 entries
@@ -93,7 +93,7 @@ s32 St17_alloc_kind_effect(StgRec *record, s32 kind, void *base) {
         sub->f02 = 9;
         break;
     default:
-        Pool_defer_class40_free((u8 *)obj);
+        func_8003187C((u8 *)obj);
         return 0;
     }
     STG_SET_BYTE_PAIR(sub->f0C, sub->f0D, 0xff, 0x3);

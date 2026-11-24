@@ -343,13 +343,13 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 flag) {
     }
 }
 
-/* func_8002FEA4(record, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero calls Pool_defer_class20_free(record) and returns 1;
+/* func_8002FEA4(record, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero calls func_80031824(record) and returns 1;
  * otherwise stores func_8004B414(record) in *out_ptr and returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *r, u32 *out_ptr) {
     func_8002FEA4((u8 *)r, (s32) r->f44, (s32) r->f46, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
-        Pool_defer_class20_free((u8 *)r);
+        func_80031824((u8 *)r);
         return 1;
     }
     *out_ptr = func_8004B414((u8 *) r);
@@ -402,7 +402,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
     func_8001A050(0x109, &r->pos);
 }
 
-/* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls Pool_defer_class20_free(record). Lowers f46 (+0x46) by 0x10 and, unless
+/* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
  * Stg_npc_move_or_free(record, &lim_io) returns non-zero, calls func_80032488(record).
  * Slot 1 of the rise-away actor's two-entry state table D_80125170 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
@@ -412,7 +412,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     lim = (s16) func_80048E6C((u8 *)r) - 0x7D0;
     lim_io = lim;
     if ((u32) r->pos.y < lim) {
-        Pool_defer_class20_free((u8 *)r);
+        func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
     if (!(Stg_npc_move_or_free(r, &lim_io) & 0xFF)) {

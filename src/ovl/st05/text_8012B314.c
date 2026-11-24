@@ -33,10 +33,10 @@ void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_8003187C(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -54,7 +54,7 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
-void Pool_defer_class40_free(u8 *rec);
+void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -380,7 +380,7 @@ extern u8 D_8013106C[];
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
-void Pool_defer_class20_free(u8 *);
+void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -795,7 +795,7 @@ extern u8 D_80137674[];
 /* The two set-ups view their StgRec parameter as the orb record through a macro, not a local (a pointer local is the other spelling). */
 #define ORB ((St05Orb *)arg0)
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
- * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls Pool_defer_classE0_free, the second turns bit 1 of +0xC on and
+ * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
 void Stg_event_object_init(StgRec *arg0);
 u8 Stg_player_in_reach(StgRec *, StgRec *);
@@ -841,7 +841,7 @@ void func_8012B298(StgRec *arg0);
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
  * func_80063BC8(rec + 0x38, 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
- * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and Pool_defer_classE0_free(rec). */
+ * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and func_80031A4C(rec). */
 void func_8012B314(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -883,7 +883,7 @@ void func_8012B314(StgRec *obj) {
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_80042314((u8 *)pl);
-            Pool_defer_classE0_free((u8 *)obj);
+            func_80031A4C((u8 *)obj);
         }
         break;
     }
@@ -1140,7 +1140,7 @@ void func_8012BB3C(void) {
                 continue;
             }
             func_80052528(PS1_A(rec));
-            Pool_defer_classE0_free(rec);
+            func_80031A4C(rec);
         }
     }
 }

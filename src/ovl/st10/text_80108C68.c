@@ -36,7 +36,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8010F048[];
 extern u8 D_8010F1D4[];
 extern u8 D_8010F1F0[];
@@ -323,7 +323,7 @@ void Stg_walker_wake_when_near(StgRec *obj) {
  * stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else does f09++. 3 and 0x15: calls Camera_move_end_scene_restore and does f09++.
  * 4: once func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and, when fAC is not 3, sets f08 = 1 and f09 = 0.
  * 0x14: clears bit 1 of f00 and does f09++. 0x16: once func_8003A13C() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
- * of the player's f00 and calls Pool_defer_class20_free(rec). Other values do nothing. */
+ * of the player's f00 and calls func_80031824(rec). Other values do nothing. */
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
 void Stg_intro_step(StgRec *rec) {
     PL_WORK *pl;
@@ -380,7 +380,7 @@ void Stg_intro_step(StgRec *rec) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238U);
             pl->f00 |= 2;
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
         }
         break;
     }
@@ -741,7 +741,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     PS1_FN(StgFn, D_8011487C[D_80114764[obj->f03 * 0x2C]])(obj);
 }
 
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_8011474E[];
@@ -774,7 +774,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         }
         if (proj->fC4 & *(u32 *)(D_8011476C + proj->f03 * 0x2C)) {
             PS1_FN(StgFn, D_8011488C[D_80114764[proj->f03 * 0x2C]])(proj);
-            Pool_defer_class60_free((u8 *)proj);
+            func_800318D8((u8 *)proj);
         }
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
@@ -825,7 +825,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     } else {
 done:
         PS1_FN(StgFn, D_8011488C[D_80114764[proj->f03 * 0x2C]])(proj);
-        Pool_defer_class60_free((u8 *)proj);
+        func_800318D8((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
@@ -1035,7 +1035,7 @@ extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
 
 /* Updates a short-lived record counted down by f0B. f0F mask 1 picks the look: bytes 0x96/0x97 from the
  * D_801148A8 / D_801148B4 tables plus func_8002CA10, or a step of the u16 at 0x9A. While f0B runs and pos.y < 0
- * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, Pool_defer_class60_free).
+ * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, func_800318D8).
  * f08 advances when word 0xBC has mask 0x02000000 (cleared, return); else after func_800341BC when
  * func_80049C24 is non-zero, whose result goes to func_80037738 unless f0F has mask 4.
  * Slot 1 of the sprite drop's state table (by f08) D_801148C0. */
@@ -1072,7 +1072,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     } else {
         rec->f00 = 0;
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     }
     if (*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ & 0x02000000) {
         *(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
@@ -1092,7 +1092,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
 
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(). When it is non-null: Stg_sprite_drop_set_end_fx_kind7(obj, fx) if f0F has mask 1, otherwise Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then Pool_defer_class60_free(obj).
+/* fx = func_80031618(). When it is non-null: Stg_sprite_drop_set_end_fx_kind7(obj, fx) if f0F has mask 1, otherwise Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
  * Slot 2 of the sprite drop's state table (by f08) D_801148C0. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
@@ -1110,7 +1110,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
     } else {
         obj->f00 = 0;
     }
-    Pool_defer_class60_free((u8 *)obj);
+    func_800318D8((u8 *)obj);
 }
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = obj->pos. */
@@ -1399,7 +1399,7 @@ void Stg_shot_init(StgRec *shot) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When Contact_probe_and_damage(r, 0) is nonzero or f7C is nonzero: calls Pool_defer_class60_free(r) if f03 has mask 0x40, otherwise Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: Pool_defer_class60_free(r) if f03 has mask 0x40, otherwise Pool_defer_child_effect_free(r). */
+ * When Contact_probe_and_damage(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has mask 0x40, otherwise Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: func_800318D8(r) if f03 has mask 0x40, otherwise Pool_defer_child_effect_free(r). */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -1407,7 +1407,7 @@ void Stg_update_aimed_shot(StgRec *r) {
 
     if ((Contact_probe_and_damage((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
-            Pool_defer_class60_free((u8 *)r);
+            func_800318D8((u8 *)r);
         } else {
             Pool_defer_child_effect_free((u8 *)r);
         }
@@ -1434,7 +1434,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->fB0 = z;
     } else {
         if (r->f03 & 0x40) {
-            Pool_defer_class60_free((u8 *)r);
+            func_800318D8((u8 *)r);
             return;
         }
         Pool_defer_child_effect_free((u8 *)r);
@@ -1753,9 +1753,9 @@ typedef struct {
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 D_80114930[];
-void Pool_defer_classE0_free(u8 *arg0);
+void func_80031A4C(u8 *arg0);
 /* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, m); f40 = 0x808080; f10 = the address of D_80114930; f48, f4C = 0; f09, f0A, f0C = 0; f0F = 0x28; f08++.
- * When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1), with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, Pool_defer_classE0_free(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
+ * When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1), with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, func_80031A4C(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
 void Stg_event_object_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_walker_slide_on_player_heading, Stg_award_a_give, Stg_award_b_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
@@ -1784,7 +1784,7 @@ void Stg_event_object_init(StgRec *rec) {
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0x105) { /* one lhu: stage 5, entry 1 */
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
-            Pool_defer_classE0_free((u8 *)ORB);
+            func_80031A4C((u8 *)ORB);
             return;
         }
         if (Sce_flag_test(t + 0x682) != 0) {

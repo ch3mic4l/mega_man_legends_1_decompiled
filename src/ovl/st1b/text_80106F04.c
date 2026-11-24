@@ -211,9 +211,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_leash_obj_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 extern u16 D_8010E7D0[];
@@ -232,7 +232,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        Pool_defer_class20_free((u8 *)obj);
+        func_80031824((u8 *)obj);
         return;
     }
     ground = func_80048E6C((u8 *)obj);
@@ -350,7 +350,7 @@ void Stg_walker_init(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801079A0(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }

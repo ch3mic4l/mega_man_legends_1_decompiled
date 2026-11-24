@@ -102,7 +102,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 5:
         mode = &D_800C356C; /* Matching form: the address is kept in a register across the call, as the original does */
         if (*mode == 2) {
-            Pool_defer_class20_free(PS1_P(u8, rec->f24));
+            func_80031824(PS1_P(u8, rec->f24));
             rec->f04 += 1;
             (*mode)++;
         }
@@ -172,9 +172,9 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f24)->pos.z -= 0x14;
         PS1_P(StgRec, rec->f30)->pos.x += 0xA;
         PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
-        Pool_defer_class20_free(PS1_P(u8, rec->f28));
-        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
-        Pool_defer_class20_free(PS1_P(u8, rec->f30));
+        func_80031824(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8(D_80123F4C);
         func_8001EAE8(D_80123F4C + 0x14);
         func_8001DA8C(0x2C);
@@ -199,7 +199,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 13:
         mode = &D_800C356C;
         if (*mode == 2) {
-            Pool_defer_class20_free(PS1_P(u8, rec->f24));
+            func_80031824(PS1_P(u8, rec->f24));
             func_8003697C();
             D_800A395C = 1;
             func_80039820();
@@ -259,9 +259,9 @@ void St06_cutscene_stage_step(StgRec *rec) {
         if (D_80098A72 == 0) {
             func_8001DA8C(0x2C);
             func_80042314(D_800B51B0);
-            Pool_defer_class20_free(PS1_P(u8, rec->f34));
-            Pool_defer_class20_free(PS1_P(u8, *(u32 *)&rec->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
-            Pool_defer_class20_free(PS1_P(u8, rec->f30));
+            func_80031824(PS1_P(u8, rec->f34));
+            func_80031824(PS1_P(u8, *(u32 *)&rec->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
+            func_80031824(PS1_P(u8, rec->f30));
             func_8001EAE8(D_80123F4C);
             func_8001EAE8(D_80123F4C + 0x14);
             func_8001DCD0(0x7E0);
@@ -288,9 +288,9 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
         PS1_P(StgRec, rec->f30)->pos.x += 0xA;
         PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
-        Pool_defer_class20_free(PS1_P(u8, rec->f28));
-        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
-        Pool_defer_class20_free(PS1_P(u8, rec->f30));
+        func_80031824(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8(D_80123F4C);
         func_8001EAE8(D_80123F4C + 0x14);
         PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
@@ -300,9 +300,9 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f30)->f44 = 0;
         func_8001DA8C(0x2C);
         func_80042314(D_800B51B0);
-        Pool_defer_class20_free(PS1_P(u8, rec->f28));
-        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
-        Pool_defer_class20_free(PS1_P(u8, rec->f30));
+        func_80031824(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
         func_8001DCD0(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;

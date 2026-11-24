@@ -1159,12 +1159,12 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 D_8010307C[];
 extern u8 D_800AD168[];
 s32 Stg_anim_advance(StgAnim *a);
-void Pool_defer_classC0_free(u8 *);
+void func_800319F4(u8 *);
 
 /* f20 and f1C = D_8010307C[f03] (a script address). f0C = byte 2 of the script at f20 and f0D = 0.
  * The word at +0x1C is then replaced by D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with both bytes
  * read from the address that word held (the script's first entry). When Stg_anim_advance(rec) is
- * nonzero, Pool_defer_classC0_free(rec). Finally f08 = 1, regardless. */
+ * nonzero, func_800319F4(rec). Finally f08 = 1, regardless. */
 void Stg_anim_start(StgRec *r) {
     u32 scr;
     s32 dur;
@@ -1181,19 +1181,19 @@ void Stg_anim_start(StgRec *r) {
     lo = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[0];
     *(u32 *)&r->pos.z = PS1_A(D_800AD168) + (((u32)lo + ((u32)hi << 8)) * 2); /* PS1-layout */
     if (Stg_anim_advance((StgAnim *)r) != 0) {
-        Pool_defer_classC0_free((u8 *)r);
+        func_800319F4((u8 *)r);
     }
     r->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++. If f0C < (s8)f0D: Stg_anim_advance(rec) and, when it returns nonzero, Pool_defer_classC0_free(rec). Then Stg_anim_palette_step(rec). */
+ * f0D++. If f0C < (s8)f0D: Stg_anim_advance(rec) and, when it returns nonzero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
         if (Stg_anim_advance((StgAnim *)r)) {
-            Pool_defer_classC0_free((u8 *)r);
+            func_800319F4((u8 *)r);
         }
     }
     Stg_anim_palette_step(r);

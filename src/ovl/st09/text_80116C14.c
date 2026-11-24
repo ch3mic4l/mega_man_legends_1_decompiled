@@ -22,9 +22,9 @@ void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -328,17 +328,17 @@ void func_801170B0(StgRec *obj) {
     PS1_FN(StgFn, D_8011E3AC[obj->f08])(obj);
 }
 
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 extern u32 D_8011E9C8;
 extern u32 D_8011E9CC;
-/* key = func_8003AC24(0x50000). When key is 0: Pool_defer_classC0_free(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; D_8011E9C8 = n->sub[0]; D_8011E9CC = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
+/* key = func_8003AC24(0x50000). When key is 0: func_800319F4(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; D_8011E9C8 = n->sub[0]; D_8011E9CC = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
 void Stg_block_pair_cycle_init(StgRec *r) {
     StgNode *n;
     s32 key = func_8003AC24(0x50000);
     u32 b;
 
     if (key == 0) {
-        Pool_defer_classC0_free((u8 *)r);
+        func_800319F4((u8 *)r);
     } else {
         key = key & PSX_TAG_ADDR_MASK;
         r->f08++;

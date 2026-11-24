@@ -23,11 +23,11 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
+void func_80031824(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_8003187C(u8 *arg0);
 extern u8 D_8011607C[];
 extern u8 D_8011621C[];
 extern u8 D_80116264[];
@@ -402,7 +402,7 @@ extern u8 D_80118B9B[];
 extern u8 D_80118BD5[];
 
 /* Mode 0 of the five-tile animation (f08 table D_80118C34): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
- * with func_8003AC24, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
+ * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes;
@@ -413,7 +413,7 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     first_node = func_8003AC24(0x130000);
     rec->f1C = first_node;
     if ((first_node == 0) || (second_node = func_8003AC24(0x130200), rec->f20 = second_node, (second_node == 0))) {
-        Pool_defer_classC0_free((u8 *)rec);
+        func_800319F4((u8 *)rec);
         return;
     }
     /* PS1-layout: record offsets 0x08 and 0x0C..0x15. */
@@ -733,9 +733,9 @@ void St13_finish_boss_controller(StgRec *controller) {
     }
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801150D4(StgRec *rec) {
-    Pool_defer_classC0_free((u8 *)rec);
+    func_800319F4((u8 *)rec);
 }
 
 void Fade_start_task(u32 arg0);
@@ -749,7 +749,7 @@ extern u32 D_80118C80[];
  * D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA), func_8001D854(0x10), f08++. 2: if
  * D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2, D_800C356E = 0x16, D_800C356F = 2 if f03 ==
  * 0 else 0, D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and
- * D_800C3570 = 0xFF, Pool_defer_classC0_free(rec). */
+ * D_800C3570 = 0xFF, func_800319F4(rec). */
 void func_801150F4(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *flags;
@@ -782,7 +782,7 @@ void func_801150F4(ObjHdr *h) {
             D_800C356D[0] = 0;
             *(u8 *)D_800C3571 = 0xFF; /* u8 store: an s8 store of 0xFF would load -1 */
             *(u8 *)D_800C3570 = 0xFF;
-            Pool_defer_classC0_free((u8 *)rec);
+            func_800319F4((u8 *)rec);
         }
         break;
     }
@@ -790,7 +790,7 @@ void func_801150F4(ObjHdr *h) {
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
 /* Calls Pool_take_classE0_object_at(i) for i = 0x1F down to 0, stopping at the first nonzero result p, where
- * p[0] = 1 and p[2] = 0. Then, in every case, Pool_defer_classC0_free(hdr). */
+ * p[0] = 1 and p[2] = 0. Then, in every case, func_800319F4(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
@@ -803,5 +803,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
             break;
         }
     } while (--i >= 0);
-    Pool_defer_classC0_free((u8 *)hdr);
+    func_800319F4((u8 *)hdr);
 }

@@ -125,10 +125,10 @@ void functest_st0a_func_8010F774(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     FtMove *oldmove = ft_hook_func_8002FEA4;
-    FtFree *oldfree = ft_hook_Pool_defer_class20_free;
+    FtFree *oldfree = ft_hook_func_80031824;
     unsigned f08, a, b, c, d, m, cases = 0;
     memcpy(saved, ps1ram + REC, WIN);
-    ft_gen_hook = call; ft_hook_func_8002FEA4 = move; ft_hook_Pool_defer_class20_free = release;
+    ft_gen_hook = call; ft_hook_func_8002FEA4 = move; ft_hook_func_80031824 = release;
     for (f08 = 0; f08 < 256; f08++) for (m = 0; m < 4; m++) {
         exercise(f08, 1, 1, 0x41, 0x1F, 0xFF, 0x10, (PS1_KSEG0_BASE | 0x150000u) + f08 * 4, m, f08 + m); cases++;
     }
@@ -143,6 +143,6 @@ void functest_st0a_func_8010F774(void) {
     }
     for (a = 0; a < 3; a++) for (m = 0; m < 4; m++) { exercise(7, 0, 0, 0, 0, 0, 0, f14s[a], m, a + m); cases++; }
     FT_CHECK(cases == 256 * 4 + 4 * 5 * 16 * 4 + 3 * 5 * 4 + 7 * 5 * 7 * 2 * 4 + 3 * 4);
-    ft_gen_hook = oldhook; ft_hook_func_8002FEA4 = oldmove; ft_hook_Pool_defer_class20_free = oldfree;
+    ft_gen_hook = oldhook; ft_hook_func_8002FEA4 = oldmove; ft_hook_func_80031824 = oldfree;
     memcpy(ps1ram + REC, saved, WIN);
 }

@@ -31,10 +31,10 @@ void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_8003187C(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -52,7 +52,7 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
-void Pool_defer_class40_free(u8 *rec);
+void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -377,7 +377,7 @@ extern u8 D_8013106C[];
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
-void Pool_defer_class20_free(u8 *);
+void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -761,12 +761,12 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 hit_flags) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(rec, f44, f46, 0); when Map_test_point_outside(pos) != 0, Pool_defer_class20_free and returns 1; otherwise *out = func_8004B414(rec) and returns 0.
+/* func_8002FEA4(rec, f44, f46, 0); when Map_test_point_outside(pos) != 0, func_80031824 and returns 1; otherwise *out = func_8004B414(rec) and returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
     func_8002FEA4((u8 *) obj, (s32) obj->f44, (s32) obj->f46, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        Pool_defer_class20_free((u8 *) obj);
+        func_80031824((u8 *) obj);
         return 1;
     }
     *out = func_8004B414((u8 *) obj);
@@ -821,7 +821,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     func_8001A050(0x109, &obj->pos);
 }
 
-/* Pool_defer_class20_free when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless Stg_npc_move_or_free(rec, &hit) returns nonzero.
+/* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless Stg_npc_move_or_free(rec, &hit) returns nonzero.
  * Slot 1 of the rise-away actor's two-entry state table D_8013136C (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
     u32 query_value;
@@ -831,7 +831,7 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     height_limit = (s16) func_80048E6C((u8 *)rec) - 0x7D0;
     query_value = height_limit;
     if ((u32) rec->pos.y < height_limit) {
-        Pool_defer_class20_free((u8 *)rec);
+        func_80031824((u8 *)rec);
     }
     rec->f46 = (s16) (rec->f46 - 0x10);
     /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line, size 120 -> 116 B. */

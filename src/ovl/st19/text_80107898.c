@@ -38,8 +38,8 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s8 D_800B5320[];
 extern u8 D_80116514[];
 extern u8 D_801166A4[];
@@ -452,9 +452,9 @@ void func_80107DD4(StgRec *actor) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80108018(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* Sets f08 to 1. */
@@ -929,7 +929,7 @@ extern u32 D_80118034[];
 extern u32 D_8011803C[];
 
 /* Per-frame step of a homing projectile (the 0x2C-byte table row is picked by f03): a hit test (Contact_probe_and_damage) with the row's argument; a hit other than 0x7FFF, or one
- * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (D_8011803C) and Pool_defer_class60_free. Otherwise it shifts the four-entry position trail at
+ * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (D_8011803C) and func_800318D8. Otherwise it shifts the four-entry position trail at
  * +0xD4, counts f0B down and, while that lasts, steers: the vector to the target (the position whose address is at fB8; shifted down by 2 when a component is large) is
  * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by Math_steer_direction with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
  * (>> 4), the speed grows by the row's step up to its limit, the fixed position moves by the velocity (<< 8) and the halfword position is copied from it. Then the rotation and
@@ -956,7 +956,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         }
         if (proj->fC4 & *(u32 *)(D_80117F1C + proj->f03 * 0x2C)) {
             PS1_FN(StgFn, D_8011803C[D_80117F14[proj->f03 * 0x2C]])(proj);
-            Pool_defer_class60_free((u8 *)proj);
+            func_800318D8((u8 *)proj);
         }
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
@@ -1007,7 +1007,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     } else {
 done:
         PS1_FN(StgFn, D_8011803C[D_80117F14[proj->f03 * 0x2C]])(proj);
-        Pool_defer_class60_free((u8 *)proj);
+        func_800318D8((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
@@ -1221,7 +1221,7 @@ extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
 /* A short-lived moving piece: animates (the +0x9A cycle, or texture bytes from D_80118058/D_80118064 and
- * func_8002CA10), moves until it times out or lands (Pool_defer_class60_free), enters the near-object table
+ * func_8002CA10), moves until it times out or lands (func_800318D8), enters the near-object table
  * (func_800341BC) and probes for hits (func_80049C24); a hit advances its state.
  * Slot 1 of the sprite drop's state table (by f08) D_80118070. */
 void Stg_sprite_drop_step(StgRec *rec) {
@@ -1265,7 +1265,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     } else {
         rec->f00 = 0;
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     }
     if (*(u32 *)((u8 *)rec + 0xBC) & 0x02000000) { /* PS1-layout */
         STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
@@ -1288,7 +1288,7 @@ void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 /* Takes a record from func_80031618. When one comes back, calls Stg_sprite_drop_set_end_fx_kind7 if f0F has mask 1
  * and Stg_sprite_drop_set_end_fx_kind3 otherwise, and clears f00 either way. When none comes back only f00 is
- * cleared. Ends with Pool_defer_class60_free on this record in every case.
+ * cleared. Ends with func_800318D8 on this record in every case.
  * Slot 2 of the sprite drop's state table (by f08) D_80118070. */
 void Stg_sprite_drop_end(StgRec *r) {
     StgFx *fx;
@@ -1306,7 +1306,7 @@ void Stg_sprite_drop_end(StgRec *r) {
     } else {
         r->f00 = 0;
     }
-    Pool_defer_class60_free((u8 *)r);
+    func_800318D8((u8 *)r);
 }
 
 /* Fills the effect record fx with kind 7, f2 = 0x80, f3 = 0x42 and the position of this record
@@ -1445,7 +1445,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
     }
     rec->f0B = rec->f0B - 1; /* reread, not cached in a local: a local is 14 differing lines, 1088 -> 1084 B (formlint) */
     if (rec->f0B == 0) {
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     } else {
         Stg_unit_dir_to_player(&pt, rec);
         Math_steer_direction(&vec, (SVECTOR *)&pt, (SVECTOR *)((u8 *)rec + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
@@ -1476,7 +1476,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
 
 void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
- * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks Pool_defer_class60_free
+ * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
  * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
  * Slot 3 of the homing orb's f08 table D_80118094: fades its colour word over four steps, then frees the record or steps on by f0B. */
@@ -1494,7 +1494,7 @@ void Stg_homing_orb_fade(StgRec *r) {
     }
     r->fCC = r->fCC + 1;
     if (r->f0B == 0) {
-        Pool_defer_class60_free((u8 *)r);
+        func_800318D8((u8 *)r);
     } else {
         Stg_ring_rows_emit_fade((u8 *)r);
     }
@@ -1820,9 +1820,9 @@ void Stg_route_actor_step(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010B320(u8 *rec) {
-    Pool_defer_class60_free(rec);
+    func_800318D8(rec);
 }
 
 extern s16 D_800C3560[];

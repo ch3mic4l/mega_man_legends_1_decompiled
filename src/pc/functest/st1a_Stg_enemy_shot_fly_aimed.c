@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Stg_enemy_shot_fly_aimed` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbol of the PC build is st1a__Stg_enemy_shot_fly_aimed): the per-tick step of an effect
  * object. The asm (Stg_enemy_shot_fly_aimed.s of the matching build's split), in its order, on the record r (r+N = the byte offset N):
  *   - copies the four words r+0x1C..0x28 to r+0x34..0x40 and the eight bytes r+0x14..0x1B to r+0x2C..0x33 (lwl/lwr, swl/swr);
- *   - r+0xB := r+0xB - 1 (a byte); when the byte is 0 it calls Pool_defer_class60_free(r) and goes on at the hit section below, else:
+ *   - r+0xB := r+0xB - 1 (a byte); when the byte is 0 it calls func_800318D8(r) and goes on at the hit section below, else:
  *   - v0 := r+0xA (a byte); v0 := (v0 == 6) ? 0 : v0 + 2; r+0xA := v0; r+0x96 := D_801330A4[v0 & 0xFF]; the state is read again; the halfword r+0x9A := (r+0x9A + 8) & 0x3F; r+0x97 := D_801330A5[state];
  *   - r+0x1C += (s16 r+0x44 + s16 r+0x4C) << 16; r+0x20 += s16 r+0x46 << 16; r+0x24 += (s16 r+0x48 + s16 r+0x50) << 16 (the last store sits in the delay slot of the call); func_80030150(r+0x1C, r+0x14);
  *   - the signed byte r+0xE: when it is 0 the trail effect is made, else it is counted down (stored) and the effect is made when the new byte is 0; the effect: func_80031618() and, for a non-NULL fx,
@@ -11,7 +11,7 @@
  *   - the hit section, always: func_80049C24(r); when it returns nonzero or the word r+0x9C has bit 0x02000000: r+0x8 := 4, r+0x96 := 0, r+0x97 := 0x40; else when r+0 & 1:
  *     func_800341BC(r+0x14, lhu r+0x98 + 0x10, 0, 0xA000, lbu r+1, r+0x9C, (lb r+0xD) | 0x08000000, 0, 0x80); finally the word r+0x9C := 0.
  *
- * Every callee is a **recording double** (wraps.h; test doubles of pc_functest only): func_80030150 through the generic hook (FTG_30150), Pool_defer_class60_free through ft_hook_pool (FTP_18D8), func_80031618
+ * Every callee is a **recording double** (wraps.h; test doubles of pc_functest only): func_80030150 through the generic hook (FTG_30150), func_800318D8 through ft_hook_pool (FTP_18D8), func_80031618
  * through ft_hook_debris (FTG_31618), func_80049C24 through ft_hook_func_80049C24 (wraps.c, added with this test) and func_800341BC through ft_hook_func_800341BC. A double logs one entry at its call: the
  * callee, its arguments (a pointer as the RAM offset it points to) and a snapshot of the record (0xA0 bytes), then applies the case's scripted effect (func_80030150 writes the case's three position
  * halfwords at r+0x14; func_80031618 returns the case's fx record or NULL; func_80049C24 returns the case's value).
@@ -501,7 +501,7 @@ static const Lit lits[] = {
      17, {R(0x34, 4, 0x00010000), R(0x38, 4, 0x00020000), R(0x3C, 4, 0x00030000), R(0x40, 4, 0x00040000), R(0x2C, 8, 0x0400030002000100ull), R(0x0B, 1, 4), R(0x0A, 1, 4),
           R(0x96, 1, 0xA4), R(0x97, 1, 0xA5), R(0x9A, 2, 4), R(0x1C, 4, 0x00310000), R(0x20, 4, 0x00010000), R(0x24, 4, 0x03030000), R(0x14, 6, 0x033302220111ull), R(0x0E, 1, 4),
           R(0x90, 6, 0x033302220111ull), R(0x9C, 4, 0)}},
-    /* the timer runs out (1 -> 0): Pool_defer_class60_free, then the hit section alone (func_80049C24 returns 1): the state 4, the bytes 0 / 0x40, no frame effect although f00 & 1; f9C is cleared */
+    /* the timer runs out (1 -> 0): func_800318D8, then the hit section alone (func_80049C24 returns 1): the state 4, the bytes 0 / 0x40, no frame effect although f00 & 1; f9C is cleared */
     {{"end", REC0, 1, 0x34, 9, 4, 1, 1, 7, {0x0100, 0x0200, 0x0300, 0x0400}, {0x00010000, 0x00020000, 0x00030000, 0x00040000}, 1, 2, 3, 4, 5, {0x1111, 0x2222, 0x3333}, 0xEE, 0xEF,
       0x20, 0x3C, 5, TAB_A0, {0x0111, 0x0222, 0x0333}, 0, 1},
      2, {{K_END, {REC0}, 1}, {K_HIT, {REC0}, 1}},

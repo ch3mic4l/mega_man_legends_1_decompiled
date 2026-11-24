@@ -40,9 +40,9 @@ extern s8 D_800C1B10[];
 
 void Stg_update_score_scene(void *arg0);
 
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 
 extern u8 D_8011206C[];
 extern u8 D_8011220C[];

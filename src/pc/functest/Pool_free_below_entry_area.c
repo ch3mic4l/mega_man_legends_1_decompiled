@@ -5,14 +5,14 @@
  * (unsigned: `sltu v0, 0x8018FFFF, word`, skip when set); the next record is the previous one plus the stride at the bottom of the loop:
  *
  *       block  pool (first record)   count  stride  in-use word    pointer word  calls on an acting record
- *       1      D_8009F108            16     0x3C0   D_800987E8     +0x88         func_80052528(rec as a PS1 address), Pool_defer_class20_free(rec)
- *       2      D_800C3580            4      0x5A4   D_80098B20     +0x88         func_80052528, Pool_defer_class40_free
+ *       1      D_8009F108            16     0x3C0   D_800987E8     +0x88         func_80052528(rec as a PS1 address), func_80031824(rec)
+ *       2      D_800C3580            4      0x5A4   D_80098B20     +0x88         func_80052528, func_8003187C
  *       3      D_800BFB20            16     0x10C   D_800989F0     +0x88         func_80052528, Pool_defer_child_effect_free
- *       4      D_8009CF88            32     0x10C   D_800987CC     +0x88         func_80052528, Pool_defer_class60_free
+ *       4      D_8009CF88            32     0x10C   D_800987CC     +0x88         func_80052528, func_800318D8
  *       5      D_800A3B40            64     0x48    D_80098838[0] for the records 0..31, D_80098838[1] for 32..63 (the word loaded at the start of each group)   +0x14   func_80031988(rec) only
- *       6      D_800BF118            32     0x50    D_800989CC     +0x14         func_80052528, Pool_defer_classE0_free
+ *       6      D_800BF118            32     0x50    D_800989CC     +0x14         func_80052528, func_80031A4C
  *
- * The callees are **recording doubles** (wraps.h: ft_hook_pool for func_80052528 and the five pool releases, ft_hook_Pool_defer_class20_free for the first; the production functions do not
+ * The callees are **recording doubles** (wraps.h: ft_hook_pool for func_80052528 and the five pool releases, ft_hook_func_80031824 for the first; the production functions do not
  * run), so the pools' own words and records are not touched by the callees and the whole RAM must be exactly as it was. The expectation is the ordered call list. Two independent
  * expectations: (1) the truth table `rows` (scenes built by hand and the calls written by hand from the table above: record k of a pool is at base + k * stride, the address func_80052528
  * gets is the PS1 address of the record); (2) `model()`, the asm's loops over the same image, for the rows (the model must equal the literal calls too) and for a seeded sweep (random
@@ -34,7 +34,7 @@
 void Pool_free_below_entry_area(u8 *unused);
 
 #define KSEG(x) ((u32)PS1_KSEG0_BASE + (x)) /* a PS1 address from its offset */
-#define K1824 1000 /* Pool_defer_class20_free's own hook: not an FTG kind */
+#define K1824 1000 /* func_80031824's own hook: not an FTG kind */
 #define MAXEV 1024
 
 typedef struct {
@@ -280,7 +280,7 @@ void functest_Pool_free_below_entry_area(void) {
 
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     ft_hook_pool = hook_pool;
-    ft_hook_Pool_defer_class20_free = hook_1824;
+    ft_hook_func_80031824 = hook_1824;
     memset(rejected, 0, sizeof rejected);
 
     /* 1. the truth table */
@@ -412,6 +412,6 @@ void functest_Pool_free_below_entry_area(void) {
     }
 
     ft_hook_pool = NULL;
-    ft_hook_Pool_defer_class20_free = NULL;
+    ft_hook_func_80031824 = NULL;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
 }

@@ -19,7 +19,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class20_free(u8 *rec);
+void func_80031824(u8 *rec);
 extern s8 D_800B5320;
 extern s32 D_80104840;
 extern s32 D_801049C0;

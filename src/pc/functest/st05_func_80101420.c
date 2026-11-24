@@ -123,12 +123,12 @@ static void model(Image *w) {
 void functest_st05_func_80101420(void) {
     Image saved,now;u8 saved_table[8],camera[0x80];unsigned i,variant;
     FtGenHook *old_gen=ft_gen_hook;FtFlagQuery *old_query=ft_hook_Sce_flag_test;
-    FtVoidHook *old_restore=ft_hook_camera_end_restore;FtPoolHook *old_pool=ft_hook_pool;FtFree *old_free=ft_hook_Pool_defer_class20_free;
+    FtVoidHook *old_restore=ft_hook_camera_end_restore;FtPoolHook *old_pool=ft_hook_pool;FtFree *old_free=ft_hook_func_80031824;
     int old_st1a=ft_st1a_wrap,old_st08=ft_st08_wrap;
     snapshot(&saved);memcpy(saved_table,ps1ram+TABLE,8);memcpy(camera,ps1ram+0xa3970,sizeof camera);
     put32(ps1ram,TABLE+4,CALLBACK);pc_r4_install(&table);
     ft_gen_hook=generic;ft_hook_Sce_flag_test=query;ft_hook_camera_end_restore=restore;
-    ft_hook_pool=free_pool;ft_hook_Pool_defer_class20_free=free_object;ft_st1a_wrap=1;ft_st08_wrap=1;
+    ft_hook_pool=free_pool;ft_hook_func_80031824=free_object;ft_st1a_wrap=1;ft_st08_wrap=1;
     for(stage=0;stage<256;stage++)for(variant=0;variant<256;variant++) {
         memset(ps1ram+REC,0xa5,sizeof(StgRec));memset(ps1ram+PW,0x69,sizeof(PL_WORK));
         ps1ram[REC+4]=stage;ps1ram[REC+8]=(variant&1)?255:0; /* PS1-layout */
@@ -146,7 +146,7 @@ void functest_st05_func_80101420(void) {
             for(i=0;i<3;i++)FT_CHECK(get32(ps1ram,0xa397c+4*i)==camera_values[i+3]);}
     }
     ft_gen_hook=old_gen;ft_hook_Sce_flag_test=old_query;ft_hook_camera_end_restore=old_restore;
-    ft_hook_pool=old_pool;ft_hook_Pool_defer_class20_free=old_free;ft_st1a_wrap=old_st1a;ft_st08_wrap=old_st08;pc_r4_install(NULL);
+    ft_hook_pool=old_pool;ft_hook_func_80031824=old_free;ft_st1a_wrap=old_st1a;ft_st08_wrap=old_st08;pc_r4_install(NULL);
     memcpy(ps1ram+REC,saved.rec,sizeof saved.rec);memcpy(ps1ram+PW,saved.player,sizeof saved.player);
     for(i=0;i<8;i++)put32(ps1ram,globals[i],saved.g[i]);
     memcpy(ps1ram+TABLE,saved_table,8);memcpy(ps1ram+0xa3970,camera,sizeof camera);

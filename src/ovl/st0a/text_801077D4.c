@@ -24,8 +24,8 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_801146A8[];
 extern u8 D_801147E8[];
 extern u8 D_80114818[];
@@ -81,7 +81,7 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 Stg_spawn_woods_boss(void);
-void Pool_defer_class40_free(u8 *);
+void func_8003187C(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
@@ -121,8 +121,8 @@ void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
-void Pool_defer_class40_free(u8 *rec);
-void Pool_defer_classE0_free(u8 *rec);
+void func_8003187C(u8 *rec);
+void func_80031A4C(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
     u8 pad0[0x6];
@@ -578,12 +578,12 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: Pool_defer_class20_free (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
+/* func_8002FEA4 (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *r, u32 *out) {
     func_8002FEA4((u8 *) r, (s32) r->f44, (s32) r->f46, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
-        Pool_defer_class20_free((u8 *) r);
+        func_80031824((u8 *) r);
         return 1;
     }
     *out = func_8004B414((u8 *) r);
@@ -637,7 +637,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
 }
 
 s32 func_80048E6C(u8 *arg0);
-/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, Pool_defer_class20_free (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
+/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
  * Slot 1 of the rise-away actor's two-entry state table D_80116130 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_copy;
@@ -646,7 +646,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     lim = (s16) func_80048E6C((u8 *)r) - 0x7D0;
     lim_copy = lim;
     if ((u32) r->pos.y < lim) {
-        Pool_defer_class20_free((u8 *)r);
+        func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
     if (!(Stg_npc_move_or_free(r, &lim_copy) & 0xFF)) {
@@ -656,7 +656,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 
 u8 *Pool_take_class20_actor(void);
 /* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
- * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with Pool_defer_class20_free and
+ * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
@@ -677,7 +677,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         return NULL;
     }
     if (row_count == 0 || row_count >= 7) {
-        Pool_defer_class20_free(rec);
+        func_80031824(rec);
         return NULL;
     }
     rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
@@ -718,7 +718,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (Pool_take_class20_actor) and sets it up for kind 0, 1 or 3; any other kind frees it (Pool_defer_class20_free) and returns NULL.
+/* Allocates a record (Pool_take_class20_actor) and sets it up for kind 0, 1 or 3; any other kind frees it (func_80031824) and returns NULL.
  * The kind picks the table header (+0x88 style, +0x8B row count 3 or 6, +0x93, +0x98 colour word); the actor's f01 goes to +0x8A.
  * Each table row then gets a marker byte 7 and 8 entries of 16 bytes whose first word is entry_val (+8 per row), the rest cleared.
  * Returns the record, or NULL when the allocation fails. */
@@ -760,7 +760,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
         *(u32 *)(rec + 0x98) = 0x2E404040; /* PS1-layout */
         break;
     default:
-        Pool_defer_class20_free(rec);
+        func_80031824(rec);
         return NULL;
     }
     table[1] = 0x3F; /* PS1-layout */

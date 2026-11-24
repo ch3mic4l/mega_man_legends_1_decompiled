@@ -24,11 +24,11 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
+void func_80031824(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_8003187C(u8 *arg0);
 extern u8 D_8011607C[];
 extern u8 D_8011621C[];
 extern u8 D_80116264[];
@@ -307,7 +307,7 @@ void Stg_actor4e0_step(StgRec *rec) {
                 fx->f3 = 0x40;
                 fx->f38 = rec->pos;
             }
-            Pool_defer_class40_free((u8 *)rec);
+            func_8003187C((u8 *)rec);
             func_80047228(rec, &rec->pos, rec->f0D);
             func_8001A050(0xA1, &rec->pos);
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
@@ -336,9 +336,9 @@ void Stg_actor4e0_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80111E70(StgRec *rec) {
-    Pool_defer_class40_free((u8 *)rec);
+    func_8003187C((u8 *)rec);
 }
 
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
@@ -1058,7 +1058,7 @@ s32 func_8011341C(StgRec *rec) {
 
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
- * is released and drops a pickup row (Pool_defer_class40_free, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * is released and drops a pickup row (func_8003187C, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st00. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1110,7 +1110,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                                 fx->f3 = 0x40;
                                 fx->f38 = rec->pos;
                             }
-                            Pool_defer_class40_free((u8 *)rec);
+                            func_8003187C((u8 *)rec);
                             func_80047228(rec, &rec->pos, rec->f0D);
                             func_8001A050(0xA1, &rec->pos);
                         }
@@ -1394,7 +1394,7 @@ s32 Stg_anim_advance(StgAnim *a);
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Starts the animation script of an st13 object: script and entry are loaded from D_801188C4[script_id], the tick counters are reset, the current image address
- * comes from the first command and the image table D_800AD168; if Stg_anim_advance says the script is already over, the object is freed (Pool_defer_classC0_free). Sets f08 to 1.
+ * comes from the first command and the image table D_800AD168; if Stg_anim_advance says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
  * Argument: the object record. No return value. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
@@ -1405,7 +1405,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        Pool_defer_classC0_free((u8 *)obj);
+        func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
 }
@@ -1413,12 +1413,12 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Increments f0D; when f0C < (s8)f0D, calls Stg_anim_advance(rec) and, if it is nonzero,
- * Pool_defer_classC0_free(rec). Always then calls Stg_anim_palette_step(rec). */
+ * func_800319F4(rec). Always then calls Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            Pool_defer_classC0_free((u8 *)rec);
+            func_800319F4((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -1507,7 +1507,7 @@ extern s32 D_801189DC[];
 extern u32 D_80118A98[];
 
 /* Initial phase of an st13 object (reached through the table D_80118ABC[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
- * is freed (Pool_defer_classC0_free). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
+ * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
  * Argument: the object record. No return value. */
 void func_80114088(StgRec *obj) {
     s32 node;
@@ -1515,7 +1515,7 @@ void func_80114088(StgRec *obj) {
     node = func_8003AC24(D_801189DC[obj->f03]);
     obj->f20 = node;
     if (node == 0) {
-        Pool_defer_classC0_free((u8 *)obj);
+        func_800319F4((u8 *)obj);
         return;
     }
     if (obj->f03 == 0) {

@@ -24,9 +24,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_80114350[];
 extern u8 D_801144E4[];
 extern u8 D_801144E8[];
@@ -330,7 +330,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         }
         break;
     case 10:
-        Pool_defer_class20_free(rec);
+        func_80031824(rec);
         break;
     default:
         break;
@@ -458,9 +458,9 @@ void func_8010D268(StgRec *rec) {
     func_80051B68((u8 *)rec, 3, -1, 0);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010D3C4(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* When the state byte (+0x0A) is 0 it becomes 1 and the byte at +0xAC is cleared. */
@@ -746,9 +746,9 @@ void func_8010DAE8(StgRec *rec) {
     func_80051B68((u8 *)rec, 3, -1, 0);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010DC34(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* When state == 0: state++ and fAC = 0. */

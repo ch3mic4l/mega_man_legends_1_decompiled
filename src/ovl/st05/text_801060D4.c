@@ -32,10 +32,10 @@ void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_8003187C(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -53,7 +53,7 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
-void Pool_defer_class40_free(u8 *rec);
+void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -475,7 +475,7 @@ void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for D_80098A72 == 0.
  * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), Fade_start_task(9), advance; else func_801068F4(rec), func_8001EC0C() when f07 != 0, func_8001F070(). 4: when
- * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, func_80039820(), Pool_defer_class20_free on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
+ * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -522,7 +522,7 @@ void func_80106934(StgRec *h) {
             D_800A395C = 1;
             func_80039820();
             h->f04++;
-            Pool_defer_class20_free((u8 *)PS1_P(u8, h->f24));
+            func_80031824((u8 *)PS1_P(u8, h->f24));
             func_8002EE90(0x56, 0xA);
             Scene_add_fade_step(0xF);
             func_80039820();
@@ -1331,7 +1331,7 @@ s32 Stg_drift_pick_weighted(StgRec *arg0);
 
 /* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
  * then its f09 behaviour (D_80130A50[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
- * (Stg_drift_pick_weighted on 1, Pool_defer_class20_free frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
+ * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
  * sub.fA down. */
 void Stg_roamer_step(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -1345,7 +1345,7 @@ void Stg_roamer_step(StgRec *obj) {
     if (obj->sub.flags & 1) {
         switch (obj->f09) {
         case 8:
-            Pool_defer_class20_free((u8 *)obj);
+            func_80031824((u8 *)obj);
             break;
         case 5:
         case 6:
@@ -1410,12 +1410,12 @@ void Stg_roamer_step(StgRec *obj) {
 }
 
 /* Mode slot 2 (release) of the roaming actor (st05 D_80130A44): with f0C set, clears f08 of the child linked at sub.u38.link, then
- * returns the record to the object pool (Pool_defer_class20_free). */
+ * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *obj) {
     if (*(s8 *)((u8 *)obj + 0xC) != 0) { /* PS1-layout */
         PS1_P(u8, *(u32 *)((u8 *)obj + 0x380))[8] = 0; /* PS1-layout */
     }
-    Pool_defer_class20_free((u8 *)obj);
+    func_80031824((u8 *)obj);
 }
 
 void func_80047148(void *, void *);
@@ -2734,7 +2734,7 @@ void St05_actor_shadow_step(StgRec *actor) {
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
-        Pool_defer_class20_free((u8 *)actor);
+        func_80031824((u8 *)actor);
     if ((s16)tail->countdown != 0)
         tail->countdown--;
     if ((u16)tail->timer != 0)
@@ -2759,9 +2759,9 @@ void St05_actor_shadow_step(StgRec *actor) {
 }
 
 /* State 2 of the shadow actor's table (slot 1 Stg_actor_shadow_step): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_shadow_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* Mode 0 of D_80130AB8 (the mode handler table of St05_actor_shadow_step, entry 0) of the object Stg_hopper_init sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the

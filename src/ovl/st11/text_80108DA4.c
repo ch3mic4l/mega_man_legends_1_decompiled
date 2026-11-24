@@ -28,7 +28,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8010945C[];
 extern u8 D_80109568[];
 extern u8 D_80109584[];
@@ -150,7 +150,7 @@ extern u32 D_8010E1E0[];
 extern u32 D_8010E220[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void Pool_defer_classE0_free(u8 *);
+void func_80031A4C(u8 *);
 #define W18(r, off) (*(u32 *)((u8 *)(r) + (off))) /* PS1-layout: the matrix words at 0x18..0x34 */
 /*
  * Step table (f09) of a stage event that takes hold of the player: step 0 waits until the player can be taken over
@@ -241,7 +241,7 @@ void func_80108DA4(StgRec *evt) {
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
-        Pool_defer_classE0_free((u8 *)evt);
+        func_80031A4C((u8 *)evt);
         break;
     }
 }

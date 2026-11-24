@@ -22,7 +22,7 @@ void Stg_particle_emitter_step(StgRec *emitter);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80031988(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_801067A4[];
 extern u8 D_80106844[];
 extern u8 D_80106864[];
@@ -1359,7 +1359,7 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 Stg_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *animation);
-void Pool_defer_classC0_free(u8 *);
+void func_800319F4(u8 *);
 
 /* Starts the script selected by script_id from Stg_anim_scripts, selects its image words
  * in D_800AD168 and advances the first command. Releases an ended animation and sets state 1. */
@@ -1373,7 +1373,7 @@ void Stg_anim_start(StgRec *rec) {
     command = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
     ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (command->lo + ((u32)command->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)rec) != 0) {
-        Pool_defer_classC0_free((u8 *)rec);
+        func_800319F4((u8 *)rec);
     }
     ((StgAnim *)rec)->f08 = 1;
 }
@@ -1386,7 +1386,7 @@ void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            Pool_defer_classC0_free((u8 *)rec);
+            func_800319F4((u8 *)rec);
         }
     }
     Stg_anim_palette_step(rec);
@@ -1489,7 +1489,7 @@ void func_80106108(StgRec *rec) {
             }
         }
     }
-    Pool_defer_classC0_free((u8 *)rec);
+    func_800319F4((u8 *)rec);
 }
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);

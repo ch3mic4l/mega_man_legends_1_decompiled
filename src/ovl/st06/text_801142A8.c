@@ -73,9 +73,9 @@ void Stg_step_scene_actor_reposition(StgRec *actor, s32 spare) {
     func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
 }
 
-/* Calls Pool_defer_class20_free(r); spare is unused. */
+/* Calls func_80031824(r); spare is unused. */
 void func_80114430(StgRec *r, s32 spare) {
-    Pool_defer_class20_free((u8 *)r);
+    func_80031824((u8 *)r);
 }
 
 /* Calls the handler D_8012547C[f3](record); f3 is the index byte of the StgFx header. */
@@ -373,11 +373,11 @@ void Stg_step_saved_path_return(StgRec *rec) {
     func_800334C4((u8 *)rec);
 }
 
-/* f0C = 1, Pool_defer_class20_free(record), func_8001B2F0(0x12). */
+/* f0C = 1, func_80031824(record), func_8001B2F0(0x12). */
 void St06_free_contact_actor_and_key_off_12(StgRec *h) {
     u8 *rec_bytes = (u8 *)h;
     h->f0C = 1;
-    Pool_defer_class20_free(rec_bytes);
+    func_80031824(rec_bytes);
     func_8001B2F0(0x12);
 }
 
@@ -872,9 +872,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * spare is unused. Calls Pool_defer_class20_free(r). */
+ * spare is unused. Calls func_80031824(r). */
 void Stg_leash_obj_release(StgRec *r, s32 spare) {
-    Pool_defer_class20_free((u8 *)r);
+    func_80031824((u8 *)r);
 }
 
 extern u16 D_80125590[];
@@ -893,7 +893,7 @@ void Stg_leash_obj_hover(StgRec *r) {
 
     func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
-        Pool_defer_class20_free((u8 *)r);
+        func_80031824((u8 *)r);
         return;
     }
     ground = func_80048E6C((u8 *)r);

@@ -26,8 +26,8 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8011206C[];
 extern u8 D_8011220C[];
 extern u8 D_80112210[];
@@ -256,7 +256,7 @@ void Stg_step_painter_scene(StgRec *scene) {
     }
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            Pool_defer_class20_free((u8 *)other_actor);
+            func_80031824((u8 *)other_actor);
             *(s32 *)(scene_object + 0x10) = 0xFAD20000; /* PS1-layout */
             *(s32 *)(scene_object + 0x14) = 0xFD8F0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x18) = 0x06A10000; /* PS1-layout */
@@ -296,7 +296,7 @@ void Stg_step_painter_scene(StgRec *scene) {
         break;
     case 13:
         if (lead_actor->pos.x >= -0x7CF) {
-            Pool_defer_class20_free((u8 *)lead_actor);
+            func_80031824((u8 *)lead_actor);
             scene->f05 = 0;
             scene->f04++;
         }
@@ -321,7 +321,7 @@ extern u8 D_800A395C;
 
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
- * Pool_defer_class20_free on the records at f24 and f28; then sets the saved rotation y to 0x400 and
+ * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
  * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * func_80039820() and sets f00 = 0. */
@@ -335,8 +335,8 @@ void func_80102A24(StgRec *r) {
             pl->savedPos.z = 0x692;
             pl->savedFix.x = -0x05140000;
             pl->savedFix.z = 0x06920000;
-            Pool_defer_class20_free((u8 *)PS1_P(StgRec, r->f24));
-            Pool_defer_class20_free((u8 *)PS1_P(StgRec, r->f28));
+            func_80031824((u8 *)PS1_P(StgRec, r->f24));
+            func_80031824((u8 *)PS1_P(StgRec, r->f28));
         }
         ((PL_WORK *)D_800B51B0)->savedRot.y = 0x400;
         r->f05++;
@@ -502,9 +502,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 extern u32 D_801138A4[];
@@ -2125,7 +2125,7 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
     ((StgMove *)obj)->fix.y = (u32)(s32)obj->pos.y << 16;
     ((StgMove *)obj)->fix.z = (u32)(s32)obj->pos.z << 16;
     if (obj->pos.y < -0x257) {
-        Pool_defer_class20_free((u8 *)obj);
+        func_80031824((u8 *)obj);
         return;
     }
     if (obj->f44 > 0) {
@@ -2240,7 +2240,7 @@ extern s32 D_800C4C54[];
  * Per-frame step of a stage object that slides along X in scene state 5 and is held still (angles copied from the flag record)
  * in any other state. Each frame it saves the previous position, fix-point position and angles; in state 5 it picks the colour
  * halfword (f15E) from bit 2 of the scene flags (D_800C4C54), moves the object by its speed (f44) and frees it
- * (Pool_defer_class20_free) once it passes +-0x2BC, rebuilds the fixed-point position from the 16-bit position, takes the angles from the
+ * (func_80031824) once it passes +-0x2BC, rebuilds the fixed-point position from the 16-bit position, takes the angles from the
  * flag record at +0x348 and, while the wobble counter (f0D) runs, swings the yaw by +-0x100 plus a per-frame term. When the
  * record's flag word (+0x350) has bit 27 set it advances the scene's byte counter (D_800C4C52 += 2 + D_800C4C53) and restarts
  * the wobble (f0D = 0x10). Then it registers a hit box at the position (func_800341BC, flag word as the out-flags), clears the
@@ -2263,11 +2263,11 @@ void Stg_step_inward_slide(StgRec *obj) {
         ((StgMove *)obj)->pos.x += obj->f44; /* obj->f44 is read twice: a local for it differs in 15 lines (692 B vs 688 B) */
         if (obj->f44 < 0) {
             if (((StgMove *)obj)->pos.x < -0x2BB) {
-                Pool_defer_class20_free((u8 *)obj);
+                func_80031824((u8 *)obj);
                 return;
             }
         } else if (((StgMove *)obj)->pos.x >= 0x2BC) {
-            Pool_defer_class20_free((u8 *)obj);
+            func_80031824((u8 *)obj);
             return;
         }
         ((StgMove *)obj)->fix.x = (u32)(s32)((StgMove *)obj)->pos.x << 0x10;
@@ -2311,10 +2311,10 @@ void Stg_inward_slide_run(StgRec *obj) {
 
 extern u32 D_80113ACC[];
 
-/* When SCENE_STATE_BYTE is 0xB, Pool_defer_class20_free(rec); otherwise calls D_80113ACC[f08](rec). */
+/* When SCENE_STATE_BYTE is 0xB, func_80031824(rec); otherwise calls D_80113ACC[f08](rec). */
 void func_80106714(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
-        Pool_defer_class20_free((u8 *)(StgRec *)h);
+        func_80031824((u8 *)(StgRec *)h);
         return;
     }
     PS1_FN(StgFn, D_80113ACC[((StgRec *)h)->f08])((StgRec *)h);
@@ -2713,13 +2713,13 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 on) {
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
 /* Calls func_8002FEA4(&f00, f44, f46, 0). When Map_test_point_outside(&pos) is nonzero:
- * Pool_defer_class20_free(&f00) and returns 1. Otherwise stores func_8004B414(rec) through out and
+ * func_80031824(&f00) and returns 1. Otherwise stores func_8004B414(rec) through out and
  * returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
     func_8002FEA4((u8 *) rec, (s32) rec->f44, (s32) rec->f46, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
-        Pool_defer_class20_free((u8 *) rec);
+        func_80031824((u8 *) rec);
         return 1;
     }
     *out = func_8004B414((u8 *) rec);
@@ -2775,7 +2775,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
     func_8001A050(0x109, &rec->pos);
 }
 
-/* Per frame: calls Pool_defer_class20_free(rec) when pos.y, compared as unsigned, is below
+/* Per frame: calls func_80031824(rec) when pos.y, compared as unsigned, is below
  * func_80048E6C(rec) - 0x7D0 (it does not return). Then f46 -= 0x10; when Stg_npc_move_or_free(rec,
  * &probe) returns 0 in its low byte, calls func_80032488(rec).
  * Slot 1 of the rise-away actor's two-entry state table D_80113AE0 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
@@ -2786,7 +2786,7 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     floor_y = (s16) func_80048E6C((u8 *)rec) - 0x7D0;
     probe = floor_y;
     if ((u32) rec->pos.y < floor_y) {
-        Pool_defer_class20_free((u8 *)rec);
+        func_80031824((u8 *)rec);
     }
     rec->f46 = (s16) (rec->f46 - 0x10);
     if (!(Stg_npc_move_or_free(rec, &probe) & 0xFF)) {

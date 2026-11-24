@@ -10,7 +10,7 @@ Nine units can be flipped without breaking any MATCHING function (`make check` g
 
 ## Method
 
-For each `src/main/*.c` whose `configure.unit_compiler` says -G32, the unit was compiled at -G32 and at -G0, each with and without `NON_MATCHING`, in-process through `tools/diff.py`'s own `compile_at_g` and `diff_function` (one compile per variant instead of ~1,600 `diff.py` calls; cross-checked against the command line on `Pool_defer_class20_free`, `func_800334C4` and `Moji_sub_0A_frame_flash`). FUNCTIONAL functions use the `NON_MATCHING` object (`diff.py --nonmatching`), MATCHING ones the plain object. ASM-tier functions are not touched by -G and are skipped. The config was then flipped for real for the zero-break units and `make check` run. The config is restored; nothing is committed for it.
+For each `src/main/*.c` whose `configure.unit_compiler` says -G32, the unit was compiled at -G32 and at -G0, each with and without `NON_MATCHING`, in-process through `tools/diff.py`'s own `compile_at_g` and `diff_function` (one compile per variant instead of ~1,600 `diff.py` calls; cross-checked against the command line on `func_80031824`, `func_800334C4` and `Moji_sub_0A_frame_flash`). FUNCTIONAL functions use the `NON_MATCHING` object (`diff.py --nonmatching`), MATCHING ones the plain object. ASM-tier functions are not touched by -G and are skipped. The config was then flipped for real for the zero-break units and `make check` run. The config is restored; nothing is committed for it.
 
 ## Table, best candidates first
 

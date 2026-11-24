@@ -19,8 +19,8 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8010A570[];
 extern u8 D_8010A6F0[];
 extern u8 D_8010A6F4[];
@@ -236,7 +236,7 @@ extern u32 D_80111C84[];
 void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_80111C90[];
 void Stg_award_a_update(StgRec *arg0);
-void Pool_defer_classE0_free(u8 *);
+void func_80031A4C(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80111C9C[];
 void Stg_award_a_state_run(StgRec *arg0);
@@ -355,7 +355,7 @@ void Stg_award_a_burst_spawn(StgRec *arg0);
  * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (Stg_award_a_burst_spawn) when its
  * f0C word says 0x1001xx; step 2 moves the pickup up under gravity (0x40000 per frame) while spinning it (matrix at 0x18: Z
  * tilt from D_80111CB4 by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
- * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (Pool_defer_classE0_free). */
+ * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (func_80031A4C). */
 void Stg_award_a_part_move(StgRec *obj) {
     StgRec *holder = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout: the holder record's address at 0x44 */
     s32 top;
@@ -402,7 +402,7 @@ void Stg_award_a_part_move(StgRec *obj) {
             RotMatrixX(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixY((u32)holder->f0B << 6, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixZ(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
-            Pool_defer_classE0_free((u8 *)obj);
+            func_80031A4C((u8 *)obj);
             return;
         }
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -591,7 +591,7 @@ void Stg_award_b_give(StgRec *obj) {
     }
 }
 
-/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with Pool_defer_classE0_free. When the allocation fails (null), nothing happens and this record stays in place. */
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with func_80031A4C. When the allocation fails (null), nothing happens and this record stays in place. */
 void Stg_award_b_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -601,7 +601,7 @@ void Stg_award_b_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        Pool_defer_classE0_free((u8 *)obj);
+        func_80031A4C((u8 *)obj);
     }
 }
 

@@ -162,7 +162,7 @@ void Scene_release_spawned_actors(void) {
                         actor_bytes[8] = 2; /* PS1-layout */
                         PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
                     } else {
-                        Pool_defer_class20_free(actor_bytes);
+                        func_80031824(actor_bytes);
                     }
                     break;
                 case 0x60:
@@ -199,7 +199,7 @@ void Scene_release_spawned_actor(s32 slot_index) {
                 actor_bytes[8] = 2; /* PS1-layout */
                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
             } else {
-                Pool_defer_class20_free(actor_bytes);
+                func_80031824(actor_bytes);
             }
             break;
         case 0x60:

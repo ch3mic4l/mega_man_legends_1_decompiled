@@ -121,7 +121,7 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
         return;
     case 1:
         Cd_enqueue_2(0, 1, 0);
-        Pool_defer_class20_free(PS1_P(u8, scene->f24));
+        func_80031824(PS1_P(u8, scene->f24));
         func_80042314(D_800B51B0);
         if (scene->state != 0) {
             D_800A395C = 1;
@@ -384,7 +384,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
     func_80042314(D_800B51B0);
     func_8001DCD0(0x621U);
     func_801188E4(actor);
-    Pool_defer_class40_free((u8 *)actor);
+    func_8003187C((u8 *)actor);
     scene->f00 = 0;
 }
 

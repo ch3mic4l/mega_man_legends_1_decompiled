@@ -28,8 +28,8 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_801146A8[];
 extern u8 D_801147E8[];
 extern u8 D_80114818[];
@@ -85,7 +85,7 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 Stg_spawn_woods_boss(void);
-void Pool_defer_class40_free(u8 *);
+void func_8003187C(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
@@ -124,8 +124,8 @@ void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
-void Pool_defer_class40_free(u8 *rec);
-void Pool_defer_classE0_free(u8 *rec);
+void func_8003187C(u8 *rec);
+void func_80031A4C(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
     u8 pad0[0x6];
@@ -866,9 +866,9 @@ void func_80109664(u8 *h) { /* the type D_80116194 is called as */
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80109958(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 /* State handler: if the high nibble of f03 is clear, f09 becomes 1 when mask 0x10 of the byte at 0x332 is set; otherwise, with the same mask set, f09
@@ -1505,9 +1505,9 @@ void func_8010ADD8(StgRec *r) {
     PS1_FN(StgFn, D_801161C8[r->f09])(r);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010AEE4(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 void Stg_track_player_pitch(StgRec *);
@@ -1903,9 +1903,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_leash_obj_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 extern u16 D_801161E8[];
@@ -1925,7 +1925,7 @@ void Stg_leash_obj_hover(StgRec *r) {
 
     func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
-        Pool_defer_class20_free((u8 *)r);
+        func_80031824((u8 *)r);
         return;
     }
     ground = func_80048E6C((u8 *)r);
@@ -2404,14 +2404,14 @@ void Stg_woods_boss_step(StgRec *record) {
 /* The record's links block from +0x440 (PS1-layout; StgRec ends at 0x398): two parts at +0x4C0, two child records at +0x528. */
 typedef struct {
     u8 pad00[0x80];
-    u32 part[2];  /* 0x4C0: records of the Pool_defer_class60_free pool */
+    u32 part[2];  /* 0x4C0: records of the func_800318D8 pool */
     u8 pad88[0x60];
     u32 child[2]; /* 0x528: records told to end (byte +0xA = 2) */
 } StgLinks440;
 PS1_LAYOUT(StgLinks440, 0xF0);
 
 /* Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
- * Pool_defer_class60_free pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
+ * func_800318D8 pool, then gives the record itself back (func_8003187C). Any link may be 0. */
 void func_8010CB1C(StgRec *rec) {
     StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
@@ -2422,12 +2422,12 @@ void func_8010CB1C(StgRec *rec) {
         }
     }
     if (links->part[0] != 0) {
-        Pool_defer_class60_free(PS1_P(u8, links->part[0]));
+        func_800318D8(PS1_P(u8, links->part[0]));
     }
     if (links->part[1] != 0) {
-        Pool_defer_class60_free(PS1_P(u8, links->part[1]));
+        func_800318D8(PS1_P(u8, links->part[1]));
     }
-    Pool_defer_class40_free((u8 *)rec);
+    func_8003187C((u8 *)rec);
 }
 
 /* Empty: the body does nothing. */

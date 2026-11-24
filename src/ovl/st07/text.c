@@ -30,9 +30,9 @@ void func_800322A8(u8 *, s32, s32);
 
 void func_80031988(u8 *rec);
 
-void Pool_defer_class40_free(u8 *rec);
+void func_8003187C(u8 *rec);
 
-void Pool_defer_class20_free(u8 *rec);
+void func_80031824(u8 *rec);
 
 void func_80030150(s32 *fix, s16 *pos);
 extern u32 D_801066D4[], D_801066E4[];
@@ -371,7 +371,7 @@ void Title_spawn_four_effects(StgHdlRec *h) {
 extern u8 D_80105BA0[];
 void func_80100CD4(s32);
 
-/* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (Pool_defer_class20_free), clear
+/* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (func_80031824), clear
  * title record 1's first byte, call func_8001EAE8 on the three 0x14-byte entries from D_80105BA0 (PS1-layout stride) and then
  * func_80100CD4(1). */
 /* At counter zero releases the linked object, loads three D_80105BA0 records and resets entry control to
@@ -384,7 +384,7 @@ void Title_load_record_group_1(StgHdlRec *h) {
     if (c->f10 == 0) {
         i = 1;
         p = D_80105BA0;
-        Pool_defer_class20_free(PS1_P(u8, c->obj));
+        func_80031824(PS1_P(u8, c->obj));
         D_800BBAC8[0] = 0;
         do {
             func_8001EAE8(p);
@@ -399,7 +399,7 @@ extern u8 D_800A3B40[];
 extern u8 D_80105BDC[];
 
 /* A title controller handler: while the word at +0x10 is 0 return the three objects' slots at +0x24, +0x28, +0x2C to their pool
- * (Pool_defer_class20_free), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, call func_8001EAE8 on three 0x14-byte
+ * (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, call func_8001EAE8 on three 0x14-byte
  * entries from D_80105BDC and then func_80100CD4(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
  * of f06 set, f1E -0x4F, f20 0xC8; f1C -0x12 and f09 8, then f1C 0x1C and f09 4). */
 /* At counter zero releases linked objects and effect slots, loads D_80105BDC; frame 0x82 spawns two
@@ -412,7 +412,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
 
     if (c->f10 == 0) {
         for (i = 0; i < 3; i++) {
-            Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
+            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
         }
         for (i = 0; i < 0x40; i++) {
             func_80031988(&D_800A3B40[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
@@ -455,7 +455,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
 extern u8 D_80105C18[];
 
 /* A title controller handler (the sibling of Title_load_record_group_2): while the word at +0x10 is 0 return the three objects' slots at +0x24,
- * +0x28, +0x2C to their pool (Pool_defer_class20_free), call func_8001EAE8 on five 0x14-byte entries from D_80105C18 and then func_80100CD4(3). */
+ * +0x28, +0x2C to their pool (func_80031824), call func_8001EAE8 on five 0x14-byte entries from D_80105C18 and then func_80100CD4(3). */
 /* At counter zero releases three linked objects, loads five D_80105C18 records and resets entry control to
  * 3. */
 void Title_load_record_group_3(StgHdlRec *h) {
@@ -465,7 +465,7 @@ void Title_load_record_group_3(StgHdlRec *h) {
 
     if (c->f10 == 0) {
         for (i = 0; i < 3; i++) {
-            Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
+            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
         }
         i = 7;
         p = D_80105C18;
@@ -481,7 +481,7 @@ void Title_load_record_group_3(StgHdlRec *h) {
 extern u8 D_80105C7C[];
 
 /* A title controller handler (the sibling of Title_load_record_group_2): while the word at +0x10 is 0 return the five objects' slots at +0x24..+0x34
- * to their pool (Pool_defer_class20_free), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
+ * to their pool (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
  * call func_8001EAE8 on three 0x14-byte entries from D_80105C7C and then func_80100CD4(4). */
 /* At counter zero releases five linked objects and effect slots, loads D_80105C7C and resets entry control
  * to 4. */
@@ -492,7 +492,7 @@ void Title_load_record_group_4(StgHdlRec *h) {
 
     if (c->f10 == 0) {
         for (i = 0; i < 5; i++) {
-            Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24..+0x34 */
+            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24..+0x34 */
         }
         for (i = 0; i < 0x40; i++) {
             func_80031988(&D_800A3B40[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
@@ -512,7 +512,7 @@ void Title_load_record_group_4(StgHdlRec *h) {
 extern u8 D_80105CB8[];
 
 /* A title controller handler (the sibling of Title_load_record_group_3): while the word at +0x10 is 0 return the three objects' slots at +0x24,
- * +0x28, +0x2C to their pool (Pool_defer_class20_free), then call func_8001EAE8 on fourteen 0x14-byte entries from D_80105CB8. */
+ * +0x28, +0x2C to their pool (func_80031824), then call func_8001EAE8 on fourteen 0x14-byte entries from D_80105CB8. */
 /* At counter zero releases three linked objects and loads fourteen D_80105CB8 title records; no entry-
  * control reset. */
 void Title_load_record_group_5(StgHdlRec *h) {
@@ -522,9 +522,9 @@ void Title_load_record_group_5(StgHdlRec *h) {
 
     if (c->f10 == 0) {
         i = 15;
-        Pool_defer_class20_free(PS1_P(u8, c->obj));
-        Pool_defer_class20_free(PS1_P(u8, c->f28));
-        Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[2])); /* PS1-layout: the word at +0x2C */
+        func_80031824(PS1_P(u8, c->obj));
+        func_80031824(PS1_P(u8, c->f28));
+        func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[2])); /* PS1-layout: the word at +0x2C */
         p = D_80105CB8;
         do {
             func_8001EAE8(p);
@@ -1642,10 +1642,10 @@ void Stg_step_optional_actor_animation(StgRec *actor) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-/* Proposed Stg_release_actor_slot. Releases a 0x3C0 actor slot through Pool_defer_class20_free. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Proposed Stg_release_actor_slot. Releases a 0x3C0 actor slot through func_80031824. */
 void func_80102A90(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 extern u32 D_801066C4[];
@@ -1726,10 +1726,10 @@ void func_80102CCC(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through func_8003187C. */
 void func_80102D28(StgRec *rec) {
-    Pool_defer_class40_free((u8 *)rec);
+    func_8003187C((u8 *)rec);
 }
 
 extern u32 D_801066D8[];
@@ -1839,10 +1839,10 @@ void func_80103080(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through func_8003187C. */
 void func_801030DC(StgRec *rec) {
-    Pool_defer_class40_free((u8 *)rec);
+    func_8003187C((u8 *)rec);
 }
 
 extern u32 D_801066E8[];
@@ -2076,10 +2076,10 @@ void Stg_step_scheduled_actor(StgRec *actor) {
     func_80103318(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through func_8003187C. */
 void func_801037F0(StgRec *rec) {
-    Pool_defer_class40_free((u8 *)rec);
+    func_8003187C((u8 *)rec);
 }
 
 extern u32 D_80106908[];
@@ -2474,10 +2474,10 @@ void Stg_step_scheduled_actor_alt(StgRec *actor) {
     func_80103D94(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through func_8003187C. */
 void func_80104394(StgRec *rec) {
-    Pool_defer_class40_free((u8 *)rec);
+    func_8003187C((u8 *)rec);
 }
 
 extern u32 D_80106BFC[];
@@ -2876,9 +2876,9 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 D_80106DF4[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
-void Pool_defer_classC0_free(u8 *);
+void func_800319F4(u8 *);
 
-/* Starts a palette animation: entry = D_80106DF4[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls Pool_defer_classC0_free(r); f08 = 1. */
+/* Starts a palette animation: entry = D_80106DF4[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls func_800319F4(r); f08 = 1. */
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Selects the palette script and initial image, steps its command and marks the
  * record initialized. */
@@ -2892,13 +2892,13 @@ void Stg_anim_start(StgRec *r) {
     c = PS1_P(StgAnimCmd, ((StgAnim *)r)->script);
     ((StgAnim *)r)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)r) != 0) {
-        Pool_defer_classC0_free((u8 *)r);
+        func_800319F4((u8 *)r);
     }
     ((StgAnim *)r)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
-/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: Pool_defer_classC0_free(r)); then calls Stg_anim_palette_step(r). */
+/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: func_800319F4(r)); then calls Stg_anim_palette_step(r). */
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Advances the palette animation when its frame counter passes the duration,
  * releases completed records and draws the palette step. */
@@ -2906,7 +2906,7 @@ void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
         if (Stg_anim_advance((StgAnim *)r)) {
-            Pool_defer_classC0_free((u8 *)r);
+            func_800319F4((u8 *)r);
         }
     }
     Stg_anim_palette_step(r);

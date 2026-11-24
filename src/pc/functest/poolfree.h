@@ -1,4 +1,4 @@
-/* The shared body of the tests of the two pool-free functions Pool_defer_class60_free (the 32-slot pool at D_8009CF88) and Pool_defer_child_effect_free (the 16-slot pool at
+/* The shared body of the tests of the two pool-free functions func_800318D8 (the 32-slot pool at D_8009CF88) and Pool_defer_child_effect_free (the 16-slot pool at
  * D_800BFB20): both are the same asm with other constants (slots of 0x10C bytes, the index the high word of (arg - base) * 0x07A44C6B shifted right
  * by 3, i.e. (arg - base) / 0x10C for every 32-bit difference; bit = 0x80000000 >> (index & 31) (srlv); pending = (pending | bit) & in_use, each
  * of the two stores a whole word, the in-use word loaded before the first store; then the byte at arg is zero). Three readings of every row:

@@ -360,9 +360,9 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010A570(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C. */
@@ -472,10 +472,10 @@ void Stg_shot_init(StgRec *r) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When Contact_probe_and_damage(r, 0) is non-zero or f7C is non-zero: Pool_defer_class60_free(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and return.
+ * When Contact_probe_and_damage(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and return.
  * Otherwise f34 = f1C, the words at 0x38 and 0x3C = f20 and f24, f40 = f28, the position at 0x2C = pos. When f0B was non-zero (it is decremented either way): f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8,
  * pos.x, pos.y and pos.z = the halfwords at 0x1E, 0x22 and 0x26 (the high halves of those words), copied to the halfwords at 0xAC, 0xAE and 0xB0, then Stg_near_obj_register(r).
- * When f0B was 0: Pool_defer_class60_free(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r), and return without registering. */
+ * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r), and return without registering. */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -483,7 +483,7 @@ void Stg_update_aimed_shot(StgRec *r) {
 
     if ((Contact_probe_and_damage((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
-            Pool_defer_class60_free((u8 *)r);
+            func_800318D8((u8 *)r);
         } else {
             Pool_defer_child_effect_free((u8 *)r);
         }
@@ -510,7 +510,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->fB0 = z;
     } else {
         if (r->f03 & 0x40) {
-            Pool_defer_class60_free((u8 *)r);
+            func_800318D8((u8 *)r);
             return;
         }
         Pool_defer_child_effect_free((u8 *)r);
@@ -999,7 +999,7 @@ extern u8 D_8010D8E0[][4];
 extern u8 D_8010D854[];
 
 /* Mask 2 of f00 is set. When f03 is 0: mask 6 set, func_8002F9C4(rec, &f03), the identity words (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) at 0x18 to 0x34, ScaleMatrix(0x300 on each axis),
- * RotMatrixX(0x400, the matrix at 0x18), f40 = 0x808080. Otherwise it searches D_8010D8C0 for the entry whose stage equals *Game_stage (a negative stage reached first: Pool_defer_classE0_free(rec) and return),
+ * RotMatrixX(0x400, the matrix at 0x18), f40 = 0x808080. Otherwise it searches D_8010D8C0 for the entry whose stage equals *Game_stage (a negative stage reached first: func_80031A4C(rec) and return),
  * sets mask 0x28 of f00, the bytes at 0x22 and 0x23 and the halfwords at 0x24 and 0x26 from D_8010D8E0[f03][0..3], the word at 0x18 = 0x808080, the halfwords at 0x1C, 0x1E and 0x20 = f38.x, y and z.
  * The word at 0x14: for f03 other than 3, ((f6 << 6 | f4 / 16) << 16) | (f1 << 7 | f2 << 5 | f3) of the found entry; for f03 3, (f1 << 7 | f2 << 5 | f3) | 0x3EC00000, and the halfword at 0x1E -= the halfword at 0x24.
  * Then f10 = D_8010D854, the words at 0x48 and 0x4C = 0, f08++. */
@@ -1031,7 +1031,7 @@ void Stg_hold_marker_init(StgRec *rec) {
         idx = 0;
         while (D_8010D8C0[idx].stage != Game_stage[0]) {
             if (D_8010D8C0[idx].stage < 0) {
-                Pool_defer_classE0_free((u8 *)rec);
+                func_80031A4C((u8 *)rec);
                 return;
             }
             idx++;

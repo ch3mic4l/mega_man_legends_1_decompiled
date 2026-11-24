@@ -28,9 +28,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_80114350[];
 extern u8 D_801144E4[];
 extern u8 D_801144E8[];
@@ -346,7 +346,7 @@ void Camera_reset_behind_player(void);
  * St03_init_skip_52A_scene_scripts_and_actors and func_8001EC0C and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
  * when Scene_check_skip_request reports an input, and falls into state 2, which runs func_80104FB4, func_80104EBC for the player,
  * func_8001EC0C and func_8001F070 and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
- * Cd_enqueue_2, func_80039820, Pool_defer_class20_free for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
+ * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
  * state 11 hands the player back (func_80042314), runs Camera_reset_behind_player and clears f00. */
 void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
     u32 link; /* one local holds each linked object's address in turn (f28, then f24); two reads straight into the calls give 3 differing lines */
@@ -382,7 +382,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         D_800A395C = 1;
         func_80039820();
         link = ((StgRec *)ctl)->f28;
-        Pool_defer_class20_free(PS1_P(u8, link));
+        func_80031824(PS1_P(u8, link));
         link = ((StgRec *)ctl)->f24;
         PS1_P(StgRec, link)->f08 = 8;
         func_8001DA8C(0x52A);
@@ -551,7 +551,7 @@ s32 Stg_roamer_check_hit(StgRec *);
 
 /* Mode slot 1 (per-frame step) of the roaming actor (st03 D_80116864): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
  * then its f09 behaviour (D_80116870[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
- * (Stg_drift_pick_weighted on 1, Pool_defer_class20_free frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
+ * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
  * sub.fA down. */
 void Stg_roamer_step(StgRec *rec) {
     StgTail348 *sub;
@@ -564,7 +564,7 @@ void Stg_roamer_step(StgRec *rec) {
     if (rec->sub.flags & 1) {
         switch (rec->f09) {
         case 8:
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         case 5:
@@ -632,12 +632,12 @@ clear_state:
 }
 
 /* Mode slot 2 (release) of the roaming actor (st03 D_80116864): with f0C set, clears f08 of the child linked at sub.u38.link, then
- * returns the record to the object pool (Pool_defer_class20_free). */
+ * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *rec) {
     if (*(s8 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))[8] = 0; /* PS1-layout */
     }
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 void func_80047148(void *, void *);
@@ -1980,9 +1980,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 extern u32 D_80116E58[];

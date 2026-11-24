@@ -111,9 +111,9 @@ void functest_st04_Stg_step_north_gate_camera(void) {
     static const s32 returns[]={-33,0,33,0x10000};static const u8 counters[]={0,1,2,255};
     Image saved,now;unsigned ri;FtGenHook *old_gen=ft_gen_hook;FtFlagQuery *old_query=ft_hook_Sce_flag_test;
     FtBusyQuery *old_busy=ft_hook_func_8003A13C;FtTurn *old_turn=ft_hook_func_80031BEC;FtMove *old_move=ft_hook_func_8002FEA4;
-    FtSound *old_sound=ft_hook_func_8001A050;FtFree *old_free=ft_hook_Pool_defer_class20_free;
+    FtSound *old_sound=ft_hook_func_8001A050;FtFree *old_free=ft_hook_func_80031824;
     snapshot(&saved);ft_gen_hook=generic;ft_hook_Sce_flag_test=query;ft_hook_func_8003A13C=busy;ft_hook_func_80031BEC=turn;
-    ft_hook_func_8002FEA4=move;ft_hook_func_8001A050=sound;ft_hook_Pool_defer_class20_free=release;
+    ft_hook_func_8002FEA4=move;ft_hook_func_8001A050=sound;ft_hook_func_80031824=release;
     for(stage=0;stage<256;stage++)for(variant=0;variant<64;variant++)for(remaining=0;remaining<4;remaining++)for(ri=0;ri<4;ri++) {
         memset(&expected,0xa5,sizeof expected);expected.rec[8]=stage;expected.rec[10]=counters[remaining];expected.rec[0xa4]=(variant&32)?10:0;
         expected.active=(variant&8)?0x80:0;put16(expected.rec,0x44,(u16)-77);put16(expected.rec,0x56,0x8001);put16(expected.rec,0x64,(u16)-17);
@@ -121,5 +121,5 @@ void functest_st04_Stg_step_north_gate_camera(void) {
         st04__Stg_step_north_gate_camera((StgRec *)(ps1ram+REC));snapshot(&now);FT_CHECK(cursor==nevent);FT_CHECK(memcmp(&now,&expected,sizeof now)==0);
     }
     ft_gen_hook=old_gen;ft_hook_Sce_flag_test=old_query;ft_hook_func_8003A13C=old_busy;ft_hook_func_80031BEC=old_turn;
-    ft_hook_func_8002FEA4=old_move;ft_hook_func_8001A050=old_sound;ft_hook_Pool_defer_class20_free=old_free;write_image(&saved);
+    ft_hook_func_8002FEA4=old_move;ft_hook_func_8001A050=old_sound;ft_hook_func_80031824=old_free;write_image(&saved);
 }

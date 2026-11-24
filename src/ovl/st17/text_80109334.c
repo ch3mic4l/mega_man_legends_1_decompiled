@@ -20,7 +20,7 @@ void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
@@ -1627,7 +1627,7 @@ void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
 }
 
 
-void Pool_defer_class40_free(u8 *arg0);
+void func_8003187C(u8 *arg0);
 
 /* Moves the actor after scene tick 0x3C. Releases its linked object
  * as scene phase 1 starts and advances the actor at scene phase 5. */
@@ -1647,7 +1647,7 @@ void St17_step_scene_actor_approach(StgRec *actor, StgRec *scene, u32 *work) {
         }
         return;
     case 1:
-        Pool_defer_class40_free(PS1_P(u8, *work));
+        func_8003187C(PS1_P(u8, *work));
         actor->f09 += 1;
         return;
     case 2:

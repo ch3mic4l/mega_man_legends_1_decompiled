@@ -34,7 +34,7 @@ extern s8 D_800C1B10;
 
 void func_80031988(u8 *arg0);
 
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 
 void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
@@ -662,10 +662,10 @@ void St0d_cue_place_boat_shop_actor(StgRec *rec) {
     }
 }
 
-/* When f10 is 0 - Pool_defer_class20_free(PS1_P(u8, f34)). */
+/* When f10 is 0 - func_80031824(PS1_P(u8, f34)). */
 void St0d_step_cue_free_actor(StgRec *rec) {
     if (rec->f10 == 0) {
-        Pool_defer_class20_free(PS1_P(u8, rec->f34));
+        func_80031824(PS1_P(u8, rec->f34));
     }
 }
 
@@ -693,11 +693,11 @@ void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
     }
 }
 
-void Pool_defer_class60_free(u8 *rec);
+void func_800318D8(u8 *rec);
 
 /* Row 1 of script 1 in the Boat Shop entry scene table D_8010CEEC (cue header 0x02440101). On the row's first tick it sets
  * the position, 16.16 position and heading f56 of the scene's f24, f28 and f2C actors and defers the free of its f30 actor
- * (Pool_defer_class60_free); at tick 0x82 it moves the f28 actor again. */
+ * (func_800318D8); at tick 0x82 it moves the f28 actor again. */
 void St0d_place_boat_shop_entry_actors(StgRec *scene) {
     StgRec *actor;
 
@@ -726,7 +726,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
         actor->pos.y = -0x1DD;
         actor->f20 = 0xFE230000;
         actor->f56 = 0x7D0;
-        Pool_defer_class60_free(PS1_P(u8, scene->f30));
+        func_800318D8(PS1_P(u8, scene->f30));
     }
     if (scene->f10 == 0x82) {
         actor = PS1_P(StgRec, scene->f28);
@@ -1038,31 +1038,31 @@ void func_80101BE0(StgRec *rec) {}
 
 extern s32 D_8010CF74;
 
-/* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls Pool_defer_class20_free on the f2C
+/* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls func_80031824 on the f2C
  * record and on the f30 record, func_8001EAE8(&D_8010CF74), St0d_load_boat_shop_stage_request(3). */
 void St0d_cue_free_actors_and_load_3(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
-        Pool_defer_class20_free(PS1_P(u8, rec->f30));
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8((u8 *)&D_8010CF74);
         St0d_load_boat_shop_stage_request(3);
     }
 }
 
-void Pool_defer_class40_free(u8 *);
+void func_8003187C(u8 *);
 
 extern u8 D_8010CFB0[];
 extern u8 D_8010CFD8[];
 
-/* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls Pool_defer_class40_free on the f28
+/* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls func_8003187C on the f28
  * record, func_8001EAE8(D_8010CFB0) and func_8001EAE8(D_8010CFB0 + 0x14), sets f09 of the f24
  * record to 1, calls St0d_load_boat_shop_stage_request(5). Else when f10 is 0x5A - func_8001EAE8(D_8010CFD8) and
  * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, Fade_start_task(0xA). */
 void St0d_step_boat_shop_entry_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        Pool_defer_class40_free(PS1_P(u8, rec->f28));
+        func_8003187C(PS1_P(u8, rec->f28));
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
         PS1_P(StgRec, rec->f24)->f09 = 1;
@@ -1079,7 +1079,7 @@ void St0d_step_boat_shop_entry_fade(StgRec *rec) {
 extern u8 D_8010CFB0[];
 extern u8 D_8010CFD8[];
 
-/* The same as St0d_step_boat_shop_entry_fade except there is no Pool_defer_class40_free call, byte [9] of the f24 record is
+/* The same as St0d_step_boat_shop_entry_fade except there is no func_8003187C call, byte [9] of the f24 record is
  * set to 1, and the last branch triggers when f10 is 0xDD. */
 void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
     if (rec->f10 == 0) {

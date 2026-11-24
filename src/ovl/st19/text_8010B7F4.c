@@ -41,8 +41,8 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern s8 D_800B5320[];
 extern u8 D_80116514[];
 extern u8 D_801166A4[];
@@ -650,9 +650,9 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010C248(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 extern u32 D_8011822C[];
@@ -906,10 +906,10 @@ typedef struct {
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 D_80118274[];
-void Pool_defer_classE0_free(u8 *arg0);
+void func_80031A4C(u8 *arg0);
 /* Init: f00 |= 6, func_8002F9C4(rec, rec + 3), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
  * RotMatrixY((f03 & 3) << 10, m), f40 = 0x808080, f10 = D_80118274, f48 = f4C = f09 = f0A = f0C = 0, f0F = 0x28,
- * f08++. If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), with t = f0D * 4: if Sce_flag_test(t + 0x681), Pool_defer_classE0_free(rec) and return;
+ * f08++. If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), with t = f0D * 4: if Sce_flag_test(t + 0x681), func_80031A4C(rec) and return;
  * else if Sce_flag_test(t + 0x682), f0C |= 2, f03 += 4 and func_8002F9C4(rec, rec + 3); else if
  * Sce_flag_test(t + 0x683), f0C |= 1. */
 void Stg_event_object_init(StgRec *rec) {
@@ -940,7 +940,7 @@ void Stg_event_object_init(StgRec *rec) {
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
-            Pool_defer_classE0_free((u8 *)ORB);
+            func_80031A4C((u8 *)ORB);
             return;
         }
         if (Sce_flag_test(t + 0x682) != 0) {
@@ -1191,9 +1191,9 @@ extern u16 D_80118280[8];
  * fx, f00 &= 0xFD, Stg_flags_220_advance() unless f0C has mask 8, Scene_add_fade_step(1), f0C |= 4, Stg_flag_681_set(f0D, 0), state++.
  * 31: if the signed byte kind of the record at f44 is 0, state = 0x28. 40: if func_8003A13C() == 0: unless f0C has
  * mask 8, pl f09 = 0x10, pl byte 0x0A = 2, pl f184 = 0, pl fBD &= 0xBF; state++. 41: f08 = 1, f09 = 0, state = 0,
- * and Pool_defer_classE0_free(rec) if f0C has mask 4.
+ * and func_80031A4C(rec) if f0C has mask 4.
  * After the switch, if pl f09 is 0xB or 0xC: Moji_work_stop_all(), pl f184 = 0, pl fBD &= 0xBF, f08 = 1, f09 = 0,
- * state = 0, and Pool_defer_classE0_free(rec) if f0C has mask 4.
+ * state = 0, and func_80031A4C(rec) if f0C has mask 4.
  * Slot 3 of the event object's four-entry handler table D_80118264. */
 void Stg_chance_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1380,7 +1380,7 @@ void Stg_chance_event_step(StgRec *r) {
         r->f09 = 0;
         r->state = 0;
         if (r->f0C & 4) {
-            Pool_defer_classE0_free((u8 *)r);
+            func_80031A4C((u8 *)r);
         }
         break;
     }
@@ -1392,7 +1392,7 @@ void Stg_chance_event_step(StgRec *r) {
         r->f09 = 0;
         r->state = 0;
         if (r->f0C & 4) {
-            Pool_defer_classE0_free((u8 *)r);
+            func_80031A4C((u8 *)r);
         }
     }
 }
@@ -1520,9 +1520,9 @@ void Stg_award_a_update(StgRec *r) {
     }
 }
 
-void Pool_defer_classE0_free(u8 *);
+void func_80031A4C(u8 *);
 /* p = func_80031618(); if non-null: p f00 = 5, f02 = 0x80, f03 = 0x41, p f38 = rec f38 with y - 0x28;
- * then Pool_defer_classE0_free(rec). */
+ * then func_80031A4C(rec). */
 void Stg_award_a_end(StgRec *r) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -1532,7 +1532,7 @@ void Stg_award_a_end(StgRec *r) {
         p->f03 = 0x41;
         p->f38 = r->f38;
         p->f38.y = r->f38.y - 0x28;
-        Pool_defer_classE0_free((u8 *)r);
+        func_80031A4C((u8 *)r);
     }
 }
 
@@ -1749,7 +1749,7 @@ void Stg_award_a_burst_spawn(StgRec *arg0);
  * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (Stg_award_a_burst_spawn) when its
  * f0C word says 0x1001xx; step 2 moves the pickup up under gravity (0x40000 per frame) while spinning it (matrix at 0x18: Z
  * tilt from D_801182C0 by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
- * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (Pool_defer_classE0_free).
+ * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (func_80031A4C).
  * The same function as st04's Stg_award_a_part_move (identical asm: tools/families.py). */
 void Stg_award_a_part_move(StgRec *r) {
     StgRec *holder = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44)); /* PS1-layout: the holder record's address at 0x44 */
@@ -1793,7 +1793,7 @@ void Stg_award_a_part_move(StgRec *r) {
             RotMatrixX(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixY((u32)holder->f0B << 6, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixZ(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
-            Pool_defer_classE0_free((u8 *)r);
+            func_80031A4C((u8 *)r);
             return;
         }
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* matrix view at +0x18 (8 words) */
@@ -1967,7 +1967,7 @@ void Stg_award_b_give(StgRec *r) {
 }
 
 /* p = func_80031618(); if non-null: p f00 = 5, f02 = 0x80, f03 = 0x41, p f38 = rec f38 with y - 0x28;
- * then Pool_defer_classE0_free(rec). */
+ * then func_80031A4C(rec). */
 void Stg_award_b_end(StgRec *r) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -1977,7 +1977,7 @@ void Stg_award_b_end(StgRec *r) {
         p->f03 = 0x41;
         p->f38 = r->f38;
         p->f38.y = r->f38.y - 0x28;
-        Pool_defer_classE0_free((u8 *)r);
+        func_80031A4C((u8 *)r);
     }
 }
 

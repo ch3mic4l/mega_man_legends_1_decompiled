@@ -33,9 +33,9 @@ extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void Scene_advance_script_record(void);
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80119D28[];
 extern u8 D_801190DC[];
@@ -79,7 +79,7 @@ void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
 void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
-void Pool_defer_class40_free(u8 *arg0);
+void func_8003187C(u8 *arg0);
 void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
@@ -109,7 +109,7 @@ extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
 void St0b_cue_increment_actor_f0D(StgHdlRec *h);
-void Pool_defer_class60_free(u8 *rec);
+void func_800318D8(u8 *rec);
 extern u8 D_80119D14[];
 void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h);
 void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h);
@@ -490,7 +490,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             for (slot = 0; slot < 4; slot++) {
                 active_object = PS1_P(u8, D_801203D4[slot]);
                 if ((*(s8 *)active_object != 0) && (active_object[2] == 0x32)) { /* PS1-layout: the stage object record, kind byte 2 */
-                    Pool_defer_class20_free(active_object);
+                    func_80031824(active_object);
                 }
             }
             for (slot = 7; slot < 0xA; slot++) {

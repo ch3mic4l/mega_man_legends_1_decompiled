@@ -20,7 +20,7 @@ void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
@@ -308,9 +308,9 @@ void St17_spawn_flyby_fx_set_18(StgRec *obj) {
 }
 
 u8 *Pool_take_class20_actor(void);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 /* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
- * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with Pool_defer_class20_free and
+ * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
@@ -331,7 +331,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         return NULL;
     }
     if (row_count == 0 || row_count >= 7) {
-        Pool_defer_class20_free(rec);
+        func_80031824(rec);
         return NULL;
     }
     rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
@@ -374,7 +374,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
 
 /* Allocates a record with Pool_take_class20_actor (NULL when none) and, for kind 0, 1 or 3, fills it in: the table at +0x88 gets its
  * constants by kind and, for each row, eight 16-byte entries whose first word is entry_val (+8 per row). Any other kind frees the
- * record with Pool_defer_class20_free and returns NULL. Otherwise returns the record. */
+ * record with func_80031824 and returns NULL. Otherwise returns the record. */
 u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val) {
     u8 *rec;
     u8 *table;
@@ -413,7 +413,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val) {
         *(u32 *)(rec + 0x98) = 0x2E404040; /* PS1-layout */
         break;
     default:
-        Pool_defer_class20_free(rec);
+        func_80031824(rec);
         return NULL;
     }
     table[1] = 0x3F; /* PS1-layout */

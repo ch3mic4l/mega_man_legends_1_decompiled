@@ -310,7 +310,7 @@ s32 MainGate_step_terminal_screen_effect(StgRec *terminal) {
 }
 
 /* Walks i from 0x1F down to 0 calling Pool_take_classE0_object_at(i); for the first non-NULL result sets its
- * flag to 1 and kind to 0 and stops. Then (always) calls Pool_defer_classC0_free(object). */
+ * flag to 1 and kind to 0 and stops. Then (always) calls func_800319F4(object). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *object) {
     s32 i = 0x1F;
     u8 *p;
@@ -323,7 +323,7 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *object) {
             break;
         }
     } while (--i >= 0);
-    Pool_defer_classC0_free((u8 *)object);
+    func_800319F4((u8 *)object);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_8012B97C", D_801006E4);

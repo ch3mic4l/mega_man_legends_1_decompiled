@@ -106,7 +106,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         }
     case 5:
         if (rec->f03 & 0x20) {
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
         }
         t = (u16)s->f04 - 1;
         s->f04 = t;
@@ -856,7 +856,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
                 PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[3] = 1; /* PS1-layout */
                 PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
             } else {
-                Pool_defer_class20_free((u8 *)rec);
+                func_80031824((u8 *)rec);
                 while (i == 0) {
                     i = i - 1;
                     func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
@@ -888,7 +888,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
             *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x58) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x60) = 0;
             PS1_P(u8, *(u32 *)(g + 0x4C))[0xD] = ((u8 *)rec)[1]; /* PS1-layout */
         } else {
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
             i = 0;
             do {
                 func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
@@ -956,16 +956,16 @@ void Stg_actor_with_children_step(StgRec *rec) {
     }
 }
 
-/* Mode slot 2 of the actor with children (st1d D_80114C7C): hands the record back to the actor pool (Pool_defer_class20_free) and, unless
+/* Mode slot 2 of the actor with children (st1d D_80114C7C): hands the record back to the actor pool (func_80031824) and, unless
  * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
- * (Pool_defer_class20_free) and the children at +0x380 and +0x384. */
+ * (func_80031824) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
     if (!(rec->f0F & 0x40)) {
         func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x378))); /* PS1-layout: a word over f378 and f37A */
         func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x37C))); /* PS1-layout: a word over f37C and f37E */
         if (!(rec->f0F & 2)) {
-            Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))); /* PS1-layout: a word over f374 and f376 */
+            func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))); /* PS1-layout: a word over f374 and f376 */
             func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))); /* PS1-layout: a word over f380 and f382 */
             func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x384))); /* PS1-layout: a word over f385 and f387 */
         }
@@ -1087,12 +1087,12 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
     case 2:
         if (!(rec->f0F & 0x40)) {
             if (rec->f0F & 2) {
-                Pool_defer_class20_free((u8 *)rec);
+                func_80031824((u8 *)rec);
                 func_80031988(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
                 func_80031988(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
             }
         } else {
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
         }
         break;
     }
@@ -1451,9 +1451,9 @@ void Stg_actor_variant_step(StgRec *rec) {
 }
 
 /* State 2 of the actor variant's table (slot 0 Stg_actor_variant_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_variant_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* If f80 (unsigned) <= 0x80000 or the halfword Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), sets mask 0x40 of fCA; else calls func_80032488(rec). If f03 is 2: f15E = -0x8000 and clears the bytes at +0x64 to +0x66. */

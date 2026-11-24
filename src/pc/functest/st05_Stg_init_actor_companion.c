@@ -94,8 +94,8 @@ static void model(Image *w) {
 }
 void functest_st05_Stg_init_actor_companion(void) {
     u8 *saved=malloc(PS1_RAM_SIZE),scratch=g_scratch[0];Image now;unsigned hi,i;static const s32 heights[]={-32768,0x12348000};
-    FtGenHook *old_gen=ft_gen_hook;FtAlloc *old_alloc=ft_hook_func_80031518;FtFree *old_free=ft_hook_Pool_defer_class20_free;
-    FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_gen_hook=generic;ft_hook_func_80031518=allocate;ft_hook_Pool_defer_class20_free=release;
+    FtGenHook *old_gen=ft_gen_hook;FtAlloc *old_alloc=ft_hook_func_80031518;FtFree *old_free=ft_hook_func_80031824;
+    FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_gen_hook=generic;ft_hook_func_80031518=allocate;ft_hook_func_80031824=release;
     put32(ps1ram,0x98844,(PS1_KSEG0_BASE + 0x1c0000u));put32(ps1ram,0x1c0000+7*4,(PS1_KSEG0_BASE + 0x1c1000u));
     for(i=0;i<3;i++){ps1ram[0x1c100a+i]=0x70+i;put16(ps1ram,0x13179c+2*i,0x8100+i);put16(ps1ram,0x1317a4+2*i,0x8200+i);put16(ps1ram,0x1317ac+2*i,0x8300+i);
         put32(ps1ram,0x131790+4*i,(PS1_KSEG0_BASE + 0x1c2000u)+i*0x100);ps1ram[0x1317b4+i]=i+1;ps1ram[0x1317b7+i]=0x90+i;ps1ram[0x1317ba+i]=3-i;
@@ -108,5 +108,5 @@ void functest_st05_Stg_init_actor_companion(void) {
         expected.used=slot==16?0xffffffffu:~((1u<<31)>>slot);expected.scratch=0x27;put32(expected.global,0x84,(PS1_KSEG0_BASE + 0x000000u)+OTHER);height=heights[hi];write_image(&expected);model(&expected);cursor=0;
         st05__Stg_init_actor_companion((StgRec *)(ps1ram+REC));snapshot(&now);FT_CHECK(cursor==nevent);FT_CHECK(memcmp(&now,&expected,sizeof now)==0);
     }
-    ft_gen_hook=old_gen;ft_hook_func_80031518=old_alloc;ft_hook_Pool_defer_class20_free=old_free;memcpy(ps1ram,saved,PS1_RAM_SIZE);g_scratch[0]=scratch;free(saved);
+    ft_gen_hook=old_gen;ft_hook_func_80031518=old_alloc;ft_hook_func_80031824=old_free;memcpy(ps1ram,saved,PS1_RAM_SIZE);g_scratch[0]=scratch;free(saved);
 }

@@ -23,7 +23,7 @@
  * func_80053AA4(0) and Fade_start_task(9) and does f04++; else calls func_80107B54(r),
  * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, Fade_start_task(1), sets
- * D_800A395C to 1, calls func_80039820(), f04++, Pool_defer_class20_free on the address held at f24 + f06 *
+ * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
  * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
 void func_80107B94(StgRec *r) {
@@ -82,7 +82,7 @@ void func_80107B94(StgRec *r) {
             D_800A395C = 1;
             func_80039820();
             r->f04 += 1;
-            Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + r->f06 * 4))); /* PS1-layout: the address table f24.. of the record, indexed by f06 */
+            func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + r->f06 * 4))); /* PS1-layout: the address table f24.. of the record, indexed by f06 */
             func_8002EE90(0x56, 0xA);
             St06_apply_scene_palette_fade_steps(r);
             func_80039820();
@@ -231,7 +231,7 @@ void func_80108170(StgHdlRec *h) {
  * when Scene_check_skip_request() is nonzero; falls into case 2. Case 2: func_80108170,
  * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), func_8003697C, f04++,
- * Pool_defer_class20_free on f24 then on f28, returns. Case 11: Pool_defer_class20_free on f2C and f30,
+ * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
  * func_80042314(D_800B51B0), D_800A395C = 1, func_80039820(), f00 = 0, the byte D_800989FC = 0. */
 void func_801081B0(StgHdlRec *h) {
     switch (((StgRec *)h)->f04) {
@@ -266,12 +266,12 @@ void func_801081B0(StgHdlRec *h) {
         Cd_enqueue_2(0, 1, 0);
         func_8003697C();
         ((StgRec *)h)->f04 += 1;
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f24));
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f28));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f24));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f28));
         return;
     case 11:
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f2C));
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f30));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
         func_80042314(D_800B51B0);
         D_800A395C = 1;
         func_80039820();
@@ -377,7 +377,7 @@ void Stg_actor_shadow_step(StgRec *object) {
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
-        Pool_defer_class20_free((u8 *)actor);
+        func_80031824((u8 *)actor);
     if ((s16)tail->countdown != 0)
         tail->countdown--;
     if ((u16)tail->timer != 0)
@@ -402,9 +402,9 @@ void Stg_actor_shadow_step(StgRec *object) {
 }
 
 /* State 2 of the shadow actor's table (slot 1 Stg_actor_shadow_step): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_shadow_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* Switch on state. Case 0: state = 1, fAC = 0, falls into case 1. Case 1: sets the sub flags mask
@@ -959,9 +959,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.

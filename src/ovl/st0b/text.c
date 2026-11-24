@@ -41,11 +41,11 @@ void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 
 void Scene_advance_script_record(void);
 
-void Pool_defer_classC0_free(u8 *arg0);
+void func_800319F4(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80119D28[];
 
@@ -234,7 +234,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void Scene_reset_script_counters(void);
 s32 func_80042238(u8 *);
-void Pool_defer_class40_free(u8 *arg0);
+void func_8003187C(u8 *arg0);
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern s16 D_80098A72;
@@ -285,7 +285,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
     case 3:
         if ((D_80098A72 == 0) && (Cd_is_busy() == 0)) {
             Cd_enqueue_4_id(0x2000000D);
-            Pool_defer_class40_free(PS1_P(u8, rec->f24));
+            func_8003187C(PS1_P(u8, rec->f24));
             func_8001EAE8(D_801198AC);
             func_8001EAE8(D_801198AC + 0x14);
             func_8001EAE8(D_801198AC + 0x28);
@@ -412,13 +412,13 @@ void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: Pool_defer_class40_free on the records at f24 and f28, Pool_defer_class20_free on the record at f2C, then St0b_load_lake_stage_request_placed(0, 2). */
+/* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then St0b_load_lake_stage_request_placed(0, 2). */
 void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
-        Pool_defer_class40_free(PS1_P(u8, rec->f24));
-        Pool_defer_class40_free(PS1_P(u8, rec->f28));
-        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
+        func_8003187C(PS1_P(u8, rec->f24));
+        func_8003187C(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f2C));
         St0b_load_lake_stage_request_placed(0, 2);
     }
 }
@@ -470,18 +470,18 @@ void St0b_cue_spawn_five_entries(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: Pool_defer_class40_free on the record at f28, Pool_defer_class20_free on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
+/* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
  * D_801198AC, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
 void func_80100E8C(StgHdlRec *h) {
     u8 *p;
     u8 *q;
 
     if (((StgRec *)h)->f10 == 0) {
-        Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f2C));
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f30));
-        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f34));
-        Pool_defer_class20_free(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38));
+        func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f34));
+        func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38));
         St0b_load_lake_stage_request_placed(0, 0);
         ((StgRec *)h)->f06 = 0;
     }

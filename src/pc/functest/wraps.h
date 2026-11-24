@@ -103,12 +103,12 @@ extern FtPlSort *ft_hook_Buster_sort_parts_by_stat1;
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat2;
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
-/* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and Pool_defer_class20_free (the record's pool slot is freed); NULL outside that test */
+/* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
 typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;
-extern FtFree *ft_hook_Pool_defer_class20_free;
-extern FtFree *ft_hook_Pool_defer_classC0_free;
+extern FtFree *ft_hook_func_80031824;
+extern FtFree *ft_hook_func_800319F4;
 /* st13_Stg_start_hit_knockback.c: the bearing turn func_80031F84 (pos is the record's StgPos, sub the bearing record the callee reads); NULL outside that test */
 typedef s32 FtBearingTurn(void *pos, u8 *sub, s16 angle, s32 flag);
 extern FtBearingTurn *ft_hook_func_80031F84;

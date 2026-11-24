@@ -19,9 +19,9 @@
  *     call), y = func_80048E6C(record); +0x16 = y (sh), the word +0x20 = y << 16, d = (+0x16 reloaded, lh) - (+0x2E, lh, read after the call); d >= 0x21 or d <= -0x21 sets the byte +9 = 8, the
  *     halfword +0xA = 0, ORs 0x40 into the byte +3, copies the 8 bytes at +0x2C to +0x14 and the 16 bytes at +0x34 to +0x1C and sets C = -1; then, in both cases, the word group +0x48 (lw,
  *     read last) & 0xF00 sets C = -1;
- *   - block 5: the byte +3 & 0x20 -> Pool_defer_class20_free(record); then C - 1; < 0 -> the group +0x34 = 0x1E and the group flags |= 1.
+ *   - block 5: the byte +3 & 0x20 -> func_80031824(record); then C - 1; < 0 -> the group +0x34 = 0x1E and the group flags |= 1.
  *
- * The callees are recording doubles (wraps.h: func_8001A050, func_8002FEA4, func_8004B414, func_80048E6C, func_80031BEC and Pool_defer_class20_free): each call is logged with the arguments, a snapshot of
+ * The callees are recording doubles (wraps.h: func_8001A050, func_8002FEA4, func_8004B414, func_80048E6C, func_80031BEC and func_80031824): each call is logged with the arguments, a snapshot of
  * the fields the function writes and the whole record at the call, so a store moved across a call shows. Every hook may change the fields the asm reads AFTER the call (the "scribble"):
  * the sound call the group flags and the byte +0xD, the turn call the halfword +0x56, the height call the halfword +0x2E, the group +0x48 and the halfword +0x2C, the free call the counter; the
  * model changes them at the same point, so a read moved in front of its call shows too.
@@ -51,7 +51,7 @@
 
 _Static_assert(FT_SAME_TYPE(st00__func_80102C9C, StgFn), "func_80102C9C is a stage-object handler (StgFn)");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "the turn hook has the declaration of func_80031BEC");
-_Static_assert(FT_SAME_TYPE(*ft_hook_Pool_defer_class20_free, Pool_defer_class20_free), "the free hook has the declaration of Pool_defer_class20_free");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook has the declaration of func_80031824");
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -708,7 +708,7 @@ void functest_st00_func_80102C9C(void) {
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_height;
     ft_hook_func_80031BEC = h_turn;
-    ft_hook_Pool_defer_class20_free = h_free;
+    ft_hook_func_80031824 = h_free;
 
     /* (1) the literal rows against the model, and the C == the model on each */
     for (i = 0; i < nrows; i++) {
@@ -821,7 +821,7 @@ void functest_st00_func_80102C9C(void) {
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
     ft_hook_func_80031BEC = NULL;
-    ft_hook_Pool_defer_class20_free = NULL;
+    ft_hook_func_80031824 = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
 }

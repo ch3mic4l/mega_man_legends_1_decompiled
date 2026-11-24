@@ -27,10 +27,10 @@ void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
+void func_80031A4C(u8 *arg0);
 void func_8002F9C4(u8 *, u8 *);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -138,7 +138,7 @@ void St09_mode_actor_run(StgRec *r) {
         case 5:
         case 8:
             func_80047148(r, r->f180);
-            Pool_defer_class20_free((u8 *)r);
+            func_80031824((u8 *)r);
             break;
         case 6:
         case 9:
@@ -178,9 +178,9 @@ void St09_mode_actor_run(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80105D20(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 extern s16 D_8011DEF0[];
@@ -828,7 +828,7 @@ void Stg_init_actor_with_children(StgRec *actor) {
                 PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))[3] = 1; /* PS1-layout */
                 PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))[0xC] = ((u8 *)actor)[3] >> 4; /* PS1-layout */
             } else {
-                Pool_defer_class20_free((u8 *)actor);
+                func_80031824((u8 *)actor);
                 while (slot == 0) {
                     slot = slot - 1;
                     func_80031988(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
@@ -861,7 +861,7 @@ void Stg_init_actor_with_children(StgRec *actor) {
             *(u16 *)(PS1_P(u8, *(u32 *)(group + 0x4C) /* PS1-layout */) + 0x58) = *(u16 *)(PS1_P(u8, *(u32 *)(group + 0x4C) /* PS1-layout */) + 0x60) = 0;
             PS1_P(u8, *(u32 *)(group + 0x4C))[0xD] = ((u8 *)actor)[1]; /* PS1-layout */
         } else {
-            Pool_defer_class20_free((u8 *)actor);
+            func_80031824((u8 *)actor);
             slot = 0;
             do {
                 func_80031988(PS1_P(u8, *(u32 *)(group + 0x50 + slot * 4))); /* PS1-layout */
@@ -936,16 +936,16 @@ void Stg_actor_with_children_step(StgRec *r) {
     }
 }
 
-/* Mode slot 2 of the actor with children (st09 D_8011DF0C): hands the record back to the actor pool (Pool_defer_class20_free) and, unless
+/* Mode slot 2 of the actor with children (st09 D_8011DF0C): hands the record back to the actor pool (func_80031824) and, unless
  * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
- * (Pool_defer_class20_free) and the children at +0x380 and +0x384. */
+ * (func_80031824) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *r) {
-    Pool_defer_class20_free((u8 *)r);
+    func_80031824((u8 *)r);
     if (!(r->f0F & 0x40)) {
         func_80031988(PS1_P(u8, *(u32 *)&r->f378));
         func_80031988(PS1_P(u8, *(u32 *)&r->f37C));
         if (!(r->f0F & 2)) {
-            Pool_defer_class20_free(PS1_P(u8, *(u32 *)&r->f374));
+            func_80031824(PS1_P(u8, *(u32 *)&r->f374));
             func_80031988(PS1_P(u8, *(u32 *)&r->f380));
             /* PS1-layout: +0x384 */
             func_80031988(PS1_P(u8, *(u32 *)((u8 *)r + 0x384))); /* PS1-layout */
@@ -1069,12 +1069,12 @@ void Stg_actor_with_children_defeat(StgRec *r) {
     case 2:
         if (!(r->f0F & 0x40)) {
             if (r->f0F & 2) {
-                Pool_defer_class20_free((u8 *)r);
+                func_80031824((u8 *)r);
                 func_80031988(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
                 func_80031988(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
             }
         } else {
-            Pool_defer_class20_free((u8 *)r);
+            func_80031824((u8 *)r);
         }
         break;
     }
@@ -1165,7 +1165,7 @@ void St09_init_group_actor(StgRec *actor) {
 extern u32 D_8011DF40[];
 void func_8001DA8C(u32 n);
 
-/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls D_8011DF40[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (Pool_defer_class20_free) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
+/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls D_8011DF40[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
 void St09_three_mode_actor_run(StgRec *r) {
     Stg09Tail *s;
 
@@ -1180,7 +1180,7 @@ void St09_three_mode_actor_run(StgRec *r) {
     if (s->flags & 1) {
         switch (r->f09) {
         case 2:
-            Pool_defer_class20_free((u8 *)r);
+            func_80031824((u8 *)r);
             func_8001DA8C(0xC);
             break;
         case 1:
@@ -1211,9 +1211,9 @@ void St09_three_mode_actor_run(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80108098(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 s32 func_80053A08(s32, s32);
@@ -1562,16 +1562,16 @@ void Stg_kind_actor_update(u8 *hdr) {
                 fx->f3 = 0x41;
                 fx->f38 = rec->pos;
             }
-            Pool_defer_class20_free((u8 *)rec);
+            func_80031824((u8 *)rec);
             func_80047148(rec, rec->f180);
             func_8001A050(0xA1, (StgPos *)rec->f180);
         }
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80108C70(u8 *rec) {
-    Pool_defer_class20_free(rec);
+    func_80031824(rec);
 }
 
 /* State 0 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Waits: sets animation 0, the group

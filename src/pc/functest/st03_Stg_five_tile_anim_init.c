@@ -31,7 +31,7 @@ void functest_st03_Stg_five_tile_anim_init(void) {
     unsigned scenario, seed, j, killed=0;
     memcpy(saved, ps1ram + REC, SIZE);
     for (j = 0; j < 5; j++) { table[j] = ps1ram[0x11C914u + j * 58 + 1]; ps1ram[0x11C914u + j * 58 + 1] = (u8)(0x21 + j * 7); }
-    ft_hook_func_8003AC24 = lookup; ft_hook_Pool_defer_classC0_free = free_rec;
+    ft_hook_func_8003AC24 = lookup; ft_hook_func_800319F4 = free_rec;
     for (scenario = 0; scenario < 3; scenario++) for (seed = 0; seed < 32; seed++) {
         for (j = 0; j < SIZE; j++) initial[j] = (u8)(j * 31u + seed);
         memcpy(expected, initial, SIZE); memcpy(second, initial, SIZE);
@@ -57,7 +57,7 @@ void functest_st03_Stg_five_tile_anim_init(void) {
         FT_CHECK(memcmp(ps1ram + REC, expected, SIZE) == 0);
     }
     FT_CHECK(killed==32);
-    ft_hook_func_8003AC24 = NULL; ft_hook_Pool_defer_classC0_free = NULL;
+    ft_hook_func_8003AC24 = NULL; ft_hook_func_800319F4 = NULL;
     for (j = 0; j < 5; j++) ps1ram[0x11C914u + j * 58 + 1] = table[j];
     memcpy(ps1ram + REC, saved, SIZE);
 }

@@ -25,9 +25,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void func_80031824(u8 *arg0);
 extern u8 D_80114350[];
 extern u8 D_801144E4[];
 extern u8 D_801144E8[];
@@ -558,13 +558,13 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
 }
 
 s32 Map_test_point_outside(StgPos *);
-/* func_8002FEA4(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero the record is freed with Pool_defer_class20_free and 1 is returned. Otherwise
+/* func_8002FEA4(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
  * *hit = func_8004B414(rec) and 0 is returned.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *hit. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit) {
     func_8002FEA4((u8 *) rec, (s32) rec->f44, (s32) rec->f46, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
-        Pool_defer_class20_free((u8 *) rec);
+        func_80031824((u8 *) rec);
         return 1;
     }
     *hit = func_8004B414((u8 *) rec);
@@ -618,7 +618,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
     func_8001A050(0x109, &rec->pos);
 }
 
-/* Frees the record (Pool_defer_class20_free) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then Stg_npc_move_or_free(rec, &sp10), and when that returns 0
+/* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then Stg_npc_move_or_free(rec, &sp10), and when that returns 0
  * func_80032488(rec).
  * Slot 1 of the rise-away actor's two-entry state table D_801170CC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
@@ -628,7 +628,7 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     lim = (s16) func_80048E6C((u8 *)rec) - 0x7D0; /* NEEDED: the return halfword; without the cast 2 differing lines, 120 -> 112 B */
     lim_word = lim;
     if ((u32) rec->pos.y < lim) {
-        Pool_defer_class20_free((u8 *)rec);
+        func_80031824((u8 *)rec);
     }
     rec->f46 = rec->f46 - 0x10;
     if (!(Stg_npc_move_or_free(rec, &lim_word) & 0xFF)) { /* NEEDED: the return byte; without the mask 1 differing line, 120 -> 116 B */
@@ -724,9 +724,9 @@ void func_8010C7E8(StgRec *rec) {
     func_80051B68((u8 *)rec, 3, -1, 0);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010C934(StgRec *rec) {
-    Pool_defer_class20_free((u8 *)rec);
+    func_80031824((u8 *)rec);
 }
 
 /* When state is 0: state = 1 and fAC = 0. */

@@ -362,9 +362,9 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80120890(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012B910 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -393,7 +393,7 @@ void St06_init_child_scale_matrix(StgRec *r) {
 /* st06 table handler for a child object. Reads its owner (fB8) and the owner's saved record: f14 holds the
  * selected child index (<< 1) with flag mask 0x01, f10 the live-child mask. When this child is selected and
  * flagged it resets its scale words (f8C..f9C) and rebuilds its matrix (RotMatrixYXZ, MulMatrix2); when its bit
- * is clear in the live mask it ends itself (Pool_defer_class60_free). */
+ * is clear in the live mask it ends itself (func_800318D8). */
 void Stg_child_refresh_or_release(StgRec *child) {
     MATRIX rot;
     StgRec *owner;
@@ -415,13 +415,13 @@ void Stg_child_refresh_or_release(StgRec *child) {
         }
     }
     if (!(owner_state->f10 & PS1_SLLV(1u, child->f03))) {
-        Pool_defer_class60_free((u8 *)child);
+        func_800318D8((u8 *)child);
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80120A0C(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* The pair at +0xAC = the pair at +0x14; RotMatrixYXZ(rot at +0x54, matrix at +0x8C); ScaleMatrix(matrix, scale_val on each axis). */
@@ -479,7 +479,7 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
             }
             if (obj->f0D == 8) {
                 if (D_8012B91E[obj->f0C * 2] == 0) {
-                    Pool_defer_class60_free((u8 *)obj);
+                    func_800318D8((u8 *)obj);
                     return;
                 }
                 obj->f0C = obj->f0C + 1;

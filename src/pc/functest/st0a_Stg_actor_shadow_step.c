@@ -80,9 +80,9 @@ void functest_st0a_Stg_actor_shadow_step(void) {
         memcpy(oldfix,(u8 *)r+0x1c /* PS1-layout */,16); memcpy(oldrot,(u8 *)r+0x54 /* PS1-layout */,8); /* PS1-layout */
         changed=v; calls_rand=calls_step=calls_restart=calls_free=calls_effect=calls_collision=calls_damage=0;
         call_count=0; memset(call_sequence,0,sizeof call_sequence);
-        ft_famport2_actor_wrap=1; ft_gen_hook=generic; ft_hook_Pool_defer_class20_free=release_actor; ft_hook_func_800341BC=effect;
+        ft_famport2_actor_wrap=1; ft_gen_hook=generic; ft_hook_func_80031824=release_actor; ft_hook_func_800341BC=effect;
         pc_r4_install(&table); functions[member]((u8 *)r); pc_r4_install(NULL);
-        ft_famport2_actor_wrap=0; ft_gen_hook=NULL; ft_hook_Pool_defer_class20_free=NULL; ft_hook_func_800341BC=NULL;
+        ft_famport2_actor_wrap=0; ft_gen_hook=NULL; ft_hook_func_80031824=NULL; ft_hook_func_800341BC=NULL;
         FT_CHECK(calls_rand==1 && calls_restart==(int)v && calls_step==!v && calls_collision==((f00&2)!=0));
         FT_CHECK(calls_damage==(int)expect_damage);
         /* The assembly calls rand, optional damage, the state handler, optional

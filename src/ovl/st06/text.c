@@ -496,10 +496,10 @@ void func_801011D8(St06SpawnSource *src_ptr) {
     }
 }
 
-/* Pool_defer_class20_free on the records stored in D_8012BEC8 and D_8012BECC. */
+/* func_80031824 on the records stored in D_8012BEC8 and D_8012BECC. */
 void St06_release_record_pair(void) {
-    Pool_defer_class20_free(PS1_P(u8, D_8012BEC8));
-    Pool_defer_class20_free(PS1_P(u8, D_8012BECC));
+    func_80031824(PS1_P(u8, D_8012BEC8));
+    func_80031824(PS1_P(u8, D_8012BECC));
 }
 
 /* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise func_80101470(r). */
@@ -718,8 +718,8 @@ void func_80101470(TitleCtl *h) {
         func_8003697C();
         D_800A395C = 1;
         func_80039820();
-        Pool_defer_class20_free(PS1_P(u8, h->obj));
-        Pool_defer_class20_free(PS1_P(u8, h->f28));
+        func_80031824(PS1_P(u8, h->obj));
+        func_80031824(PS1_P(u8, h->f28));
         func_801010E4(D_8012271C);
         h->f00 = 0;
         break;
