@@ -441,3 +441,4 @@ St05_dispatch_f0C_handler_b = 0x80125FF8; // type:func
 St05_hold_player_when_free = 0x80126508; // type:func
 St05_steer_with_ground_limit = 0x8010CE38; // type:func
 Title_cue_request_entry_1_clear_actor_flag_02 = 0x80102188; // type:func
+St05_step_support_choice_actor_face_player = 0x80116DA4; // type:func
