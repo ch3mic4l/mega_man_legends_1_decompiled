@@ -577,8 +577,8 @@ void St03_spawn_actor_list_1B_500C_1(TitleCtl *h) {
     }
 }
 
-/* When f04 is 0: Stg_spawn_list_by_index(0x1C), then f04 = 0xFF. */
-void func_801013D4(TitleCtl *h) {
+/* D_8011500C[2] (after St03_spawn_actor_list_1B_500C_1): when f04 is 0, Stg_spawn_list_by_index(0x1C), then f04 = 0xFF. */
+void St03_spawn_actor_list_1C_500C_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         Stg_spawn_list_by_index(0x1c);
