@@ -127,3 +127,21 @@ The r1 measurement stands as evidence for the ruling: with the composed form all
 
 After the fix round (`devicelint --classify --summary`): 34 sites in 20 functions, 16 files (A1 3, A2 1, A-neg 0, B 3, C-wide 4,
 C-wide-computed 7, C-prim 8, E 8), the pass's BASE count.
+
+## m7-d16sweep9 r1 (swfix, 2026-11-24)
+
+At BASE (`710eaf16d8`) `devicelint --classify --summary` counts 34 sites (20 functions, 16 files). The 8 class-E sites (st07
+`func_80104520`, st0b `func_80118580`, st0c `func_8010B684`, st16 `func_80101804`) are the BASE bodies restored by m7-d16sweep8fix;
+they stay by hand until the user rules on the form (question open since 2026-11-24 07:55; orchestrator 08:34).
+
+- main `src/main/game_8006259C.c` `Island_map_reset` (2 C-wide): the classifier refused both ("fields of 1+3 bytes", "a field is an
+  array") because `IslandMap` declared the lanes the word stores prove as `u8 spare1[3]` and `u8 spare6[2]`. Under the stored-pad-lane
+  ruling (user 2026-11-19) they are now named byte fields (`spare1`..`spare3`, `spare6`, `spare7`; struct commit, `make check`
+  byte-identical). The first word (step, spare1..spare3) goes through `PS1_SET_BYTE_QUAD` (`tools/diff.py` MATCH). The second word
+  (mode, cursor, spare6, spare7) stays by hand: the `mode = 0 / 1` store after it rewrites `mode` with only a plain read of
+  `D_800C1B62` between, so no fixture can tell the macro from a store of the other three bytes (the m7-d16sweep5 review's hopper rule,
+  above). The classifier now names `PS1_SET_BYTE_QUAD` for it; the lever is the same as the hoppers'.
+- The other 24 non-E sites are unchanged from m7-d16sweep8 (its report's table): the two hopper clears (no observation point), st14
+  `func_8010E594` (carried, orchestrator 2026-11-23 21:37), the 3 class-B sites (no plain covering layout, no macro), and the
+  C-wide / C-wide-computed / C-prim sites the classifier marks "by hand" (no allowed form; the four-byte computed stores need a ruling
+  or the ps1-split FAKEMATCH demotion, m7-d16sweep8's question).
