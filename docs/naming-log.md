@@ -11436,3 +11436,40 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   replaces the m7-solsw87 r1 note `Stg_scene_update_animated_actor` (nothing in the body ties it to a scene).
 - Skipped: `Stg_watcher_clear_player_selection` (st04 80105A8C, st10 80105360; the m7-stgpair6 proposal) because the live
   mainname17 r1 edits those bodies; families whose range is not lint-clean at BASE or whose files a live task claims (the report).
+## m7-mainname19 r1
+
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+BASE `24136e7e82` (the Step 0 master merge). Each batch of candidates was first test-applied and merged (`git merge-tree`) against master
+and the open lane branches, and its hunks checked against the live claims' functions; the survivors were applied together and linted
+as a temporary commit (devicelint, extentlint, xdeclcheck, fakematch, formlint after `make expected`), each finding traced to the
+renames whose new name appears in the flagged function; only the clean renames were committed, after `make check`, each commit
+followed by `tools/branchclash.py`. fakematch prints 40 findings for any range from BASE (the m7-mainname18 r1 baseline); a run was
+taken as clean when it printed exactly those 40.
+- **Named (5 functions, 184 B):** `game_800358F0.c`: `Fog_first_setup` (the earlier proposal); `game_80017618.c`: `Memory_copy_words`,
+  `Sound_key_off_voice`; `game_80037534.c`: `Camera_set_shake_offset` (the earlier proposal); `game_800426F8.c`:
+  `Game_zenny_cannot_pay`. Rows in `docs/naming.md`.
+- **Fixes the renames needed, own commits:** st06 `func_80101470` takes formlint's plain form (`h->f0A` read once into a `u32` local;
+  `db17d4ece9`); `Table_lookup_entry`'s `rec + 0xF8` word copy gets its `/* PS1-layout */` tag (`137283ffcd`); `actor_anim.c` keeps one
+  declaration of the word copy, above its `#ifdef NON_MATCHING` block (`bd4ea6cd9a`). All byte-identical.
+- **Left proposals, devicelint in callers:** `Camera_run_script` (`func_8001EC0C`) and `Scene_step_script_record` (`func_8001F070`): D16
+  in st06 `func_8010246C`, `func_8010374C`, st0a `func_80100860`, `func_801011B4`, st0e `func_801005A0`, D15 in st0c `func_801019A8`;
+  `Camera_reset_to_player` (`func_80039820`) and `Moji_work_stop_window` (`func_80053AA4`): D5 in st04 `Stg_step_north_gate_camera`;
+  `Stage_pickup_drop_first` (`func_80047148`): D16 in st05 `func_8011A194`; `Shadow_queue_at_ground` (`func_8002CA10`): D7 in st06
+  `func_80110BA4`; `Pool_defer_classC0_free` (`func_800319F4`): D5 in st18 `func_80101CE8`; `Table_set_row8` (`func_8002DE04`, the store
+  twin of `Table_copy_row8`): D5 in st18 `func_80101CE8`; `Player_post_request` (`func_80063BC8`): D5 in st04 `Stg_step_north_gate_camera` and st13
+  `func_8010BB8C`, D16 in st08 `Stg_walker_appear_at_player`, D7 in st0f `Stg_step_player_turn_sequence`, and 15 files declaring it twice; `Stage_hed_find_node` (`func_8003AC24`): D16 in st0e `func_8010BFB4`; `Pool_class_of_kind` (`func_8002FE74`):
+  D5 in main `Contact_move_target`, and untagged byte views at its call sites; `Weapon_get_slot_shot_param` (`func_80037634`): D5 in shl_03 `Shl03_update_shot`;
+  `Cd_is_reading` (`func_8001D878`): D16 in st06 `func_8010246C`, `func_8010374C`, st0e `func_801005A0`, D15 in st0c `func_801019A8`;
+  `Sound_request_mix_fade` (`func_8001D854`) and `Sound_key_off_voices_15_to_23` (`func_8001B314`): D15 in st0c `func_801019A8` (and
+  st0e `func_801005A0` for the first); `Sound_command_add` (`func_8001A008`): D5 in shl_04 `Shl04_update_follow`, and declared more
+  than once in main `game_8003BE40.c` and st05 `text_8012B314.c` / `text_8012BD2C.c`.
+- **Left proposals, formlint in callers:** `Model_rows_copy_with_delta` (`func_8002D320`) and `Math_pack_divmod_scaled`
+  (`func_8002D404`): 17 model-script caller functions in st05, st0b, st0d, st0e, st14, st17, st19 and st1a with PLAIN MATCHES or NEEDED
+  without a comment; `Contact_probe_actor` (`func_80049C24`): the `Stg_enemy_shot_init` copies (st09, st0a, st14, st1a, st1d; 3 PLAIN
+  MATCHES each) and st0a / st0b callers with NEEDED sites without a comment.
+- **Left proposals, xdeclcheck or extentlint:** `Actor_position_distance` (`func_80030254`): 18 overlay files declare it with other
+  parameter types; `Pool_defer_class40_free` (`func_8003187C`): declared twice in about 20 overlay files.
+- **Skipped, branch clash or live claim:** a test merge against an open lane branch conflicts in a file the rename changes for
+  `func_80047228`, `func_8001DA8C`, `func_8001DCD0`, `func_80031518`, `func_80031824`, `func_800318D8`, `func_80031A4C`,
+  `func_80048E6C`, `func_80030150`, `func_80031618` and `func_80042314`; a live claim covers a caller hunk of `func_8005C150`,
+  `func_8003AC9C` and `func_800302E4`.
