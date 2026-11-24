@@ -897,7 +897,7 @@ void Stg_path_step_by_angle(StgRec *record) {
  * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte st1dFx.f5A (+0x43A) and the named object gets mask 0x08
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
 /* FAKEMATCH(D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
-void St1d_path_start_link_wait(StgRec *rec) {
+void func_80101DFC(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     StgRec *other;
 

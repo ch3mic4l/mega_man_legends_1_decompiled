@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record and object field offsets, pool addresses and strides derived by hand from the asm and from func_80036294's pools. */
-/* Equivalence test of the FUNCTIONAL `St1d_path_start_link_wait` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_path_start_link_wait): the entry step of an st1d record that
- * waits for an object. The asm (St1d_path_start_link_wait.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the object an id names; "gen(R, b)" =
+/* Equivalence test of the FUNCTIONAL `func_80101DFC` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__func_80101DFC): the entry step of an st1d record that
+ * waits for an object. The asm (func_80101DFC.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the object an id names; "gen(R, b)" =
  * func_800322A8(R, b, 0) (the generic hook FTG_22A8):
  *   - if ((s8)R+0x0D < 0 && (s8)R+0x0E < 0): R+0xAC = 5; R+0x43A = 0xFF (in the delay slot of the call); gen(R, lbu R+0xAC = 5).
  *   - else: R+0xAC = 0 (in the delay slot of the call); gen(R, 0); then
@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__St1d_path_start_link_wait(u8 *rec);
+void st1d__func_80101DFC(u8 *rec);
 
 #define O_REC 0x00124000u /* the record: a synthetic offset in ps1ram, clear of every pool */
 #define NFLAW 15
@@ -216,17 +216,17 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2], co
     memset(&real_ev, 0, sizeof real_ev);
     extra = 0;
     ft_gen_hook = gen;
-    st1d__St1d_path_start_link_wait((u8 *)(ps1ram + O_REC));
+    st1d__func_80101DFC((u8 *)(ps1ram + O_REC));
     ft_gen_hook = NULL;
 
     if (extra != 0 || real_ev.seen != 1 || !same_ev(&real_ev, &mev)) {
-        fprintf(stderr, "st1d St1d_path_start_link_wait (%s): %d call(s) of func_800322A8 (want 1), %d unexpected hook calls, or the call differs\n", what, real_ev.seen, extra);
+        fprintf(stderr, "st1d func_80101DFC (%s): %d call(s) of func_800322A8 (want 1), %d unexpected hook calls, or the call differs\n", what, real_ev.seen, extra);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st1d St1d_path_start_link_wait (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st1d func_80101DFC (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
@@ -236,7 +236,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2], co
 
         if (rd8(img, O_REC + 0xACu) != want->ac || rd8(img, O_REC + 0x43Au) != want->id || rd8(img, O_REC + 0xAu) != want->a ||
             (want->oe >= 0 && (!oe || rd8(img, oe + 0xEu) != want->oe)) || (want->od >= 0 && (!od || rd8(img, od + 0xEu) != want->od))) {
-            fprintf(stderr, "st1d St1d_path_start_link_wait (%s): by construction: R+0xAC %u R+0x43A %u R+0x0A %u (want %u %u %u)\n", what, rd8(img, O_REC + 0xACu), rd8(img, O_REC + 0x43Au),
+            fprintf(stderr, "st1d func_80101DFC (%s): by construction: R+0xAC %u R+0x43A %u R+0x0A %u (want %u %u %u)\n", what, rd8(img, O_REC + 0xACu), rd8(img, O_REC + 0x43Au),
                     rd8(img, O_REC + 0xAu), want->ac, want->id, want->a);
             ok = 0;
         }
@@ -275,7 +275,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st1d_St1d_path_start_link_wait(void) {
+void functest_st1d_func_80101DFC(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, f, seen[NFLAW + 2] = {0};
     u32 k, s = 0x51C0E3A7u;
@@ -318,7 +318,7 @@ void functest_st1d_St1d_path_start_link_wait(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1d St1d_path_start_link_wait: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d func_80101DFC: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
