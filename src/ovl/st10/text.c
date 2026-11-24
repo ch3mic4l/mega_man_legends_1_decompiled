@@ -2616,10 +2616,10 @@ void func_80104D48(ObjHdr *hdr) {
 }
 
 extern u8 D_80114670[];
-void func_80104EC4(StgRec *arg0);
+void Stg_watcher_frame_update(StgRec *arg0);
 /* Set-up of the watcher kind (slot 0 of its kind table D_8011465C): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
  * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (func_8002FFC4); f10 = D_80114670, mode 1, the
- * work fields cleared; then animation 0 and the first frame (func_80104EC4, slot 1). Same family as st04's Stg_watcher_init
+ * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st04's Stg_watcher_init
  * (relocation-masked match). */
 void Stg_watcher_init(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -2652,19 +2652,17 @@ void Stg_watcher_init(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
-    func_80104EC4(obj);
+    Stg_watcher_frame_update(obj);
 }
 
 s32 func_80105360(StgRec *arg0);
 extern u32 D_80114668[];
 
-/* Per frame: fAD = fAC, pos2/fix2/rot2 = pos/fix/rot, f15E = 0x4210 and the halfword at sub f2 =
- * rand(). Calls func_80105360 when sub flags has mask 0x02, then D_80114668[f09](obj). When sub
- * flags has mask 0x01: f09 = 0 if it was below 2, clears the halfword over state and f0B and
- * clears that flag. Then func_800322A8(obj, fAC, 0) if fAC changed from fAD, else
- * func_80032488(obj); func_8002C8CC(obj, 0x30, 0x200, 0) when f00 has mask 0x02 and
- * func_80051B68(obj, 1, -1, 0) when it has mask 0x01. */
-void func_80104EC4(StgRec *obj) {
+/* Slot 1 of the watcher's kind table D_8011465C (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
+ * and a rand() seed over sub.f2/sub.cnt, calls func_80105360 on sub mask 0x0002, then the state handler D_80114668[f09] (0
+ * func_80105088, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
+ * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st04's copy (relocation-masked match). */
+void Stg_watcher_frame_update(StgRec *obj) {
     StgSub *sub = &obj->sub; /* kept in a register for the last flags update: the original reaches it through this pointer */
     u8 animation;
     s32 mode;
