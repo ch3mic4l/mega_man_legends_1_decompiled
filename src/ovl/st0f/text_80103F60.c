@@ -185,7 +185,7 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
         break;
     case 2:
         turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = ((u16)r->f56 + turn) & 0xFFF;
+        r->f56 = (r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
                 func_80063BC8((s32)PS1_A(&r->pos), 3, 0, Stg_select_city_hall_dialogue());
