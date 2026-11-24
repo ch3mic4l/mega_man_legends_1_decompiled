@@ -150,3 +150,26 @@ def test_mergetip_merges_a_plain_two_sided_append(repo):
     assert res.returncode == 0, res.stdout + res.stderr
     assert git(r, "log", "-1", "--format=%s").startswith("Merge lane at ")
     assert regcheck.registered((r / "src/pc/functest/functest.h").read_text()) == {"a", "x", "y"}
+
+
+# m7-sceneal1 r1 review P2 #1: OURS adds `beta` after a backslash-continued line comment, THEIRS adds the same declaration
+# without the comment; regmerge.py returns OURS byte for byte, so the staged file equals HEAD, and the gate must still check it
+LC_BASE = HDR + decls("a", "z") + END
+LC_OURS = HDR + decls("a") + "// a continued comment \\\n" + decls("beta", "z") + END
+LC_THEIRS = HDR + decls("a", "beta", "z") + END
+
+
+def test_the_line_comment_case_regmerge_returns_ours_and_regcheck_refuses(tmp_path):
+    merged = regmerge(tmp_path, LC_BASE, LC_OURS, LC_THEIRS)
+    assert merged == LC_OURS                                             # byte for byte OURS...
+    assert "beta" not in regcheck.registered(merged)                     # ...whose beta is inside the comment
+    assert regcheck.check(LC_BASE, LC_OURS, LC_THEIRS, merged) == (["beta"], [])
+
+
+def test_mergetip_refuses_a_resolve_equal_to_head(repo):
+    r, fake = repo
+    res = merge(r, fake, LC_BASE, LC_OURS, LC_THEIRS)
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert "the merged registry is not both sides' tests: tools/orch/regcheck.py" in res.stdout
+    assert "missing from the merged registry: beta" in (r / ".team/orch/mergetip.log").read_text()
+    assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
