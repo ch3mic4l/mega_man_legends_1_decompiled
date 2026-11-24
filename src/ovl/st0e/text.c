@@ -204,7 +204,7 @@ void func_801005A0(StgRec *rec) {
             func_8002EE90(0x28, 0x80);
             func_8001E6C0(0, 0, 0);
             rec->state = 2;
-            *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010FF78);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_80110118);
             func_8001EAE8(D_8010FF50);
