@@ -150,12 +150,12 @@ void Stg_area_row_handler_run(void) {
 
 void St09_load_entry_actor_slots(s8 arg0);
 
-/* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: func_8001DDE4(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, func_8001DDE4(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
+/* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: Scene_start_transition(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, Scene_start_transition(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
 void St09_step_flag_transition(StgRec *r) {
     s32 s;
 
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     s = r->f04;
@@ -173,16 +173,16 @@ void St09_step_flag_transition(StgRec *r) {
             r->f04 = 0xFF;
         }
     } else if (Sce_flag_test(0x60CU) != 0) {
-        func_8001DDE4(0x17);
+        Scene_start_transition(0x17);
         SCENE_STATE_BYTE = 0;
         r->f04 = 0xFF;
     }
 }
 
-/* If Sce_flag_test(0x7B0) is set, calls func_8001DDE4(0). */
+/* If Sce_flag_test(0x7B0) is set, calls Scene_start_transition(0). */
 void func_8010071C(StgRec *r) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 

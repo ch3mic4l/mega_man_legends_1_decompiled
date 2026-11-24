@@ -155,14 +155,14 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
         break;
     case 1:
         if (Sce_flag_test(0x26) != 0) {
-            func_8001DDE4(0x14);
+            Scene_start_transition(0x14);
             Scene_update_paired_slot_flags(1, 1, 1);
             ctl->f04 = 2;
         }
         break;
     case 2:
         if (Sce_flag_test(0x10) != 0) {
-            func_8001DDE4(0x15);
+            Scene_start_transition(0x15);
             Scene_update_paired_slot_flags(1, 0, 0);
             ctl->f04 = 3;
         }

@@ -27,7 +27,7 @@ extern s16 D_800B55EA;
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. FUNCTIONAL (m7-ubmisc1fix): f24 is the scene's actor slot 0
  * (D_800C4C6C[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
- * zeroed by func_8001DDE4's 16-word scene clear, +0x60 down through +0x24); a zero
+ * zeroed by Scene_start_transition's 16-word scene clear, +0x60 down through +0x24); a zero
  * f24 when this runs is not ruled out, and PS1_P rejects the low-RAM point it would read. */
 #ifdef NON_MATCHING
 void Stg_transition_step(StgRec *record) {

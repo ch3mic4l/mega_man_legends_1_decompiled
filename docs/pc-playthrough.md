@@ -589,7 +589,7 @@ for the current release criteria.
    (`func_801153B0`, with 0x51); on the way a Tron scene (her cockpit, `build/pc/play/p15/h16200.png`) plays at 16174 and sets 0x38F.
    No PC stop or wrong behaviour on the way.
    The route is all chapter 0, before lane3's step 0 -> 1 ("Story order": City Hall, scene 0x13, the attack's aftermath, st06
-   `func_80105D20`); `func_801009AC`'s case 2 calls `func_8001DDE4(0x13)`.
+   `func_80105D20`); `func_801009AC`'s case 2 calls `Scene_start_transition(0x13)`.
    *Proposed task (M):* m7-pcplay16: chapter step 0 -> 1, City Hall after the attack (stage 6 area 2: what sets 0x621/0x640, scene
    0x13 and the chapter increment) on `card-attack-boss`'s route; separately, a New Game route to the uptown loadout (where the game sells or
    gives the buster parts) so the boss needs no forged card.

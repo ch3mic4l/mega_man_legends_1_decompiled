@@ -223,12 +223,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);
 #endif
 
 /* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
- * Sce_flag_test reports nonzero, calls func_8001DDE4(value) and stops; calls nothing when none is set. */
+ * Sce_flag_test reports nonzero, calls Scene_start_transition(value) and stops; calls nothing when none is set. */
 void St00_start_transition_from_event(void) {
     Ent4 *p = D_8011ADF8;
     while (p->flag != 0xFFFF) {
         if (Sce_flag_test(p->flag) != 0) {
-            func_8001DDE4(p->val);
+            Scene_start_transition(p->val);
             return;
         }
         p++;

@@ -10,7 +10,7 @@
  * st03__Stg_spawn_list_by_index / st03__func_80103BA0 (the generic hook, FTG_ST03_AB0 / FTG_ST03_BA0). A double logs one record at entry: the kind, both arguments (a pointer as the RAM
  * offset it points to) and a snapshot of the state the function's stores depend on (the scene record D_800C4C48 up to +0x2F, which holds the slot D_800C4C6C, the controller's state
  * byte and the player's life). The flag query answers a case's scripted value (any nonzero pattern is true). **Everything else runs for real, in the C run and in the model**:
- * func_8001DDE4 (the scene change: it clears the 16 words of the record from +0x24, the slot D_800C4C6C among them), func_8001EAE8 (the spawn of the flag 0xC branch, with the four
+ * Scene_start_transition (the scene change: it clears the 16 words of the record from +0x24, the slot D_800C4C6C among them), func_8001EAE8 (the spawn of the flag 0xC branch, with the four
  * pool allocators) and func_8002FE74. Their effects are in the image, so a wrong call, argument or order shows in the final RAM image or in a snapshot of the next logged call.
  * (Stg_spawn_list_by_index and func_80103BA0 ran for real here until m7-card-t9zz2; their own bodies are MATCHING C without a test of their own now, and a bug in them is not seen here.)
  *
@@ -20,7 +20,7 @@
  * tells their order.
  *
  * **Expectation.** `model()` is the asm of St03_step_area_2_scene_select step by step in its order (St03_step_area_2_scene_select.s of the matching build's split) on a copy of the start image, with its
- * registers: the state byte is loaded once for the dispatch; **the state store sits in the delay slot of the call in the branch of flags 1 and 2 (before func_8001DDE4)**; the
+ * registers: the state byte is loaded once for the dispatch; **the state store sits in the delay slot of the call in the branch of flags 1 and 2 (before Scene_start_transition)**; the
  * slot D_800C4C6C is loaded before the scene change of state 4 and stored back after it, and loaded for the test and the argument of the free in state 5. It calls the doubles through
  * the same record function and the real callees directly, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
  *
@@ -44,7 +44,7 @@
 #include <string.h>
 
 void st03__St03_step_area_2_scene_select(TitleCtl *c);
-void func_8001DDE4(s32 mode);
+void Scene_start_transition(s32 mode);
 
 #define O_CTL 0x001A8000u    /* placement 0 of the controller */
 #define O_SCN 0x000C4C48u    /* D_800C4C48, the scene record (byte 0 is the placement 1 state byte) */
@@ -233,16 +233,16 @@ static void model(void) {
             st(flaw == F_ST_17_3 ? 3 : 2);
         } else if (q(1) && q(2)) {
             if (flaw == F_DDE4_FIRST) {
-                func_8001DDE4(8);
+                Scene_start_transition(8);
                 st(2);
             } else if (flaw == F_SCN_FIRST) {
                 st(2);
                 ps1ram[O_C4C4C] = 3;
-                func_8001DDE4(8);
+                Scene_start_transition(8);
                 return_stub = 1;
             } else {
                 st(2); /* the delay slot of the call */
-                func_8001DDE4(flaw == F_DDE4_ARG ? 9 : 8);
+                Scene_start_transition(flaw == F_DDE4_ARG ? 9 : 8);
             }
             if (!return_stub) {
                 ps1ram[O_C4C4C] = 3;
@@ -283,7 +283,7 @@ static void model(void) {
             st(0xFF);
         } else if (q(0x604)) {
             call(K_DCD0, flaw == F_DCD0_ARG ? 0x605 : 0x604, 0);
-            func_8001DDE4(8);
+            Scene_start_transition(8);
             ps1ram[O_C4C4C] = 4;
             if (flaw == F_ST_2_STORE) {
                 st(0xFF);
@@ -291,7 +291,7 @@ static void model(void) {
         }
     } else if (v1 == 4) {
         s0 = rd32(O_SLOT);
-        func_8001DDE4(0x60);
+        Scene_start_transition(0x60);
         if (flaw != F_SLOT_LOST) {
             wr32(O_SLOT, s0);
         }
@@ -302,7 +302,7 @@ static void model(void) {
             if (flaw == F_FREE_ALWAYS || (flaw != F_FREE_NEVER && (s8)ps1ram[poff(a0)] != 0)) {
                 call(K_FREE, poff(a0), 0);
             }
-            func_8001DDE4(flaw == F_DDE4_61 ? 0x62 : 0x61);
+            Scene_start_transition(flaw == F_DDE4_61 ? 0x62 : 0x61);
             call(K_DA8C, flaw == F_DA8C_ARG ? 0x47 : 0x46, 0);
             st(0xFF);
         }

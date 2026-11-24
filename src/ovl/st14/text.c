@@ -117,23 +117,23 @@ void St14_step_entry_0_flag_7B0_transition(StgRec *scene) {
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
-            func_8001DDE4(0);
+            Scene_start_transition(0);
         }
         break;
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) != 0: Scene_start_transition(0). */
 void func_801004B4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) != 0: Scene_start_transition(0). */
 void func_801004E4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
@@ -149,7 +149,7 @@ void St14_step_entry_3_flag_7B0_transition(StgRec *scene) {
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
-            func_8001DDE4(0);
+            Scene_start_transition(0);
         }
         break;
     }
@@ -166,7 +166,7 @@ u8 *func_8001EAE8(u8 *rec);
  * Opens message 0x10 after flag 0x50 and advances to the finished state. */
 void St14_step_scenes_25_and_28(StgRec *scene) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (scene->f04) {
@@ -180,14 +180,14 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
         break;
     case 1:
         if (Sce_flag_test(0x27) != 0) {
-            func_8001DDE4(0x25);
+            Scene_start_transition(0x25);
             scene->f04 += 1;
         }
         break;
     case 2:
         if (St14_test_player_in_cell_box(D_80114FF8) != 0) {
             func_8001DA8C(0x41);
-            func_8001DDE4(0x28);
+            Scene_start_transition(0x28);
             func_8001E4C4(D_80114FFC, D_80115064);
             scene->f04 += 1;
         }

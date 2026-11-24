@@ -3024,7 +3024,7 @@ extern s8 Game_stage[];
 
 /* Always returns 1. When D_800B5334 equals record_address, sets that record's f09 = 1, zeroes its halfword over state and
  * f0B, clears mask 0x0002 of its halfword at +0x348 and sets D_800B5334 = 0; then if Game_stage[0] == STAGE_APPLE_MARKET calls
- * func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, otherwise calls func_8001DDE4(0x1D) and sets SCENE_STATE_BYTE =
+ * Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, otherwise calls Scene_start_transition(0x1D) and sets SCENE_STATE_BYTE =
  * 0. */
 s32 func_80105A8C(s32 record_address) {
     StgRec *obj;
@@ -3037,10 +3037,10 @@ s32 func_80105A8C(s32 record_address) {
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         D_800B5334 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
-            func_8001DDE4(9);
+            Scene_start_transition(9);
             SCENE_STATE_BYTE = 1;
         } else {
-            func_8001DDE4(0x1D);
+            Scene_start_transition(0x1D);
             SCENE_STATE_BYTE = 0;
         }
     }

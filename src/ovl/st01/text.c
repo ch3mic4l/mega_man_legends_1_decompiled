@@ -125,7 +125,7 @@ void Stg_title_start_sound(TitleCtl *ctl) {
         ctl->state++;
     }
     if (D_80098A72 == 0) {
-        func_8001DDE4(0x47);
+        Scene_start_transition(0x47);
         D_80098A8C = 0;
         ctl->state++;
     }

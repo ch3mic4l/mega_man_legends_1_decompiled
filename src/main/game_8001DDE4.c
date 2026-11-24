@@ -18,14 +18,14 @@
 #include "stgreq_ids.h"
 #include "ovl/titlectl.h"
 
-extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
+extern u8 D_800C4C48[]; /* the record Scene_start_transition sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
 extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
 extern s32 D_800C4C54, D_800C4C58, Scene_script_total_frames, Scene_script_first_selector_frames, D_800C4C64, Scene_script_record_address;
 
 /* Starts the requested transition while Player_work.life is nonnegative.
  * Sets the active byte and mode in D_800C4C48, clears its state and counters,
  * and clears 16 words starting at +0x24, including the saved actor slots. */
-void func_8001DDE4(s32 mode) {
+void Scene_start_transition(s32 mode) {
     u8 *transition;
     s32 *clear_word;
     s32 word_index;
@@ -218,7 +218,7 @@ void Scene_release_spawned_actor(s32 slot_index) {
 /* Sets the selected flag in the 0x2E0..0x2EB scene group and clears its peers.
  * An argument outside the group clears all twelve flags.
  * Flutter takeoff selects 0x2EB. The first-time st0d setup selects 0x2EA. */
-void func_8001E390(u32 selected_flag) {
+void Sce_flag_select_in_group(u32 selected_flag) {
     u32 group_flag;
 
     for (group_flag = 0x2E0; group_flag < 0x2EC; group_flag++) {

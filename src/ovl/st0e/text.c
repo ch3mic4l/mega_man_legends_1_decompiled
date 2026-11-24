@@ -92,7 +92,7 @@ extern s16 D_800C1CA4[];
  * When flag 0x1E is set, starts scene 0x19. */
 void Stg_step_cardon_entry_3_gate(StgRec *controller) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (controller->f04) {
@@ -116,7 +116,7 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 3:
         if (Sce_flag_test(0x1E) != 0) {
-            func_8001DDE4(0x19);
+            Scene_start_transition(0x19);
             controller->f04 = 0xFF;
         }
         break;
@@ -125,38 +125,38 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100474(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_801004A4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_801004D4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100504(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100534(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 

@@ -175,7 +175,7 @@ void St19_step_flag_52_transition_42(StgRec *scene) {
         break;
     case 2:
         if (D_80098A72 == 0) {
-            func_8001DDE4(0x42);
+            Scene_start_transition(0x42);
             scene->f04++;
         }
         break;
@@ -183,10 +183,10 @@ void St19_step_flag_52_transition_42(StgRec *scene) {
 }
 
 
-/* When f04 is 0 and Sce_flag_test(0x34) is nonzero: func_8001DDE4(0x41), f04 += 1. */
+/* When f04 is 0 and Sce_flag_test(0x34) is nonzero: Scene_start_transition(0x41), f04 += 1. */
 void St19_step_flag_34_transition_41(StgRec *r) {
     if (r->f04 == 0 && Sce_flag_test(0x34) != 0) {
-        func_8001DDE4(0x41);
+        Scene_start_transition(0x41);
         r->f04++;
     }
 }
@@ -291,7 +291,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         break;
     case 3:
         if (D_80098A72 == 0 && D_80098788[0] == 0) {
-            func_8001DDE4(0x42);
+            Scene_start_transition(0x42);
             Scene_update_paired_slot_flags(0, 0, 0);
             scene->f04++;
         }
@@ -304,11 +304,11 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
 
 void func_8001DA8C(u32 arg0);
 
-/* When f04 is 0 and Sce_flag_test(0x34) is 0: func_8001DA8C(0x34), func_8001DDE4(0x41), f04 += 1. */
+/* When f04 is 0 and Sce_flag_test(0x34) is 0: func_8001DA8C(0x34), Scene_start_transition(0x41), f04 += 1. */
 void St19_set_flag_34_transition_41(StgRec *r) {
     if (r->f04 == 0 && Sce_flag_test(0x34) == 0) {
         func_8001DA8C(0x34);
-        func_8001DDE4(0x41);
+        Scene_start_transition(0x41);
         r->f04++;
     }
 }

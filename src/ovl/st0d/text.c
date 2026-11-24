@@ -40,7 +40,7 @@ void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void Scene_spawn_list(void *);
-void func_8001E390(u32);
+void Sce_flag_select_in_group(u32);
 
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];
@@ -223,12 +223,12 @@ void func_80100668(StgRec *rec) {
 }
 
 /* Area 4 handler of the Boat Shop area table D_8010C33C. On the first visit (scene flag 0x11 clear) sets flag 0x11, starts
- * transition 0x20 (func_8001DDE4) and selects flag 0x2EA of the 0x2E0..0x2EB group (func_8001E390). */
+ * transition 0x20 (Scene_start_transition) and selects flag 0x2EA of the 0x2E0..0x2EB group (Sce_flag_select_in_group). */
 void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     if (Sce_flag_test(0x11) == 0) {
         func_8001DA8C(0x11);
-        func_8001DDE4(0x20);
-        func_8001E390(0x2EA);
+        Scene_start_transition(0x20);
+        Sce_flag_select_in_group(0x2EA);
     }
 }
 
@@ -245,7 +245,7 @@ void St0d_step_entry_flag_605_transition(StgRec *area) {
         return;
     case 1:
         if (Sce_flag_test(0x605U) != 0) {
-            func_8001DDE4(0x22);
+            Scene_start_transition(0x22);
             area->f04 = 0xFF;
         }
         break;

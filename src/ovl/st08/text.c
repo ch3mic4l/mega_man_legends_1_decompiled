@@ -254,7 +254,7 @@ void Stg_step_area_entry_requests(StgRec *controller) {
 extern u8 D_8011297C[];
 
 /* Area 3 of the st08 area tables from D_80112FC8 on. Walks the request rows of D_8011297C (flag halfword, transition byte; 0xFFFF
- * ends) and starts the transition of the first row whose scene flag is set (func_8001DDE4). With none set it starts transition 0x51
+ * ends) and starts the transition of the first row whose scene flag is set (Scene_start_transition). With none set it starts transition 0x51
  * once (record byte 4). The twin St08_step_entry_requests_or_spawn_kind_33 spawns a kind-0x33 object instead. */
 void St08_step_entry_requests_or_transition_51(StgRec *r) {
     u8 *p = (u8 *)r;
@@ -266,7 +266,7 @@ void St08_step_entry_requests_or_transition_51(StgRec *r) {
     if (id != 0xFFFF) {
         do {
             if (Sce_flag_test(id) != 0) {
-                func_8001DDE4(e[2]);
+                Scene_start_transition(e[2]);
                 return;
             }
             e += 4;
@@ -274,7 +274,7 @@ void St08_step_entry_requests_or_transition_51(StgRec *r) {
         } while (id != 0xFFFF);
     }
     if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
-        func_8001DDE4(0x51);
+        Scene_start_transition(0x51);
         p[4] = 0xFF; /* PS1-layout */
     }
 }
@@ -295,7 +295,7 @@ void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
     if (flag_id != 0xFFFF) {
         do {
             if (Sce_flag_test(flag_id) != 0) {
-                func_8001DDE4(row[2]);
+                Scene_start_transition(row[2]);
                 return;
             }
             row += 4;
@@ -605,7 +605,7 @@ s32 func_80101280(StgRec *r) {
             func_8001DCD0(0x22DU);
         }
         if ((Sce_flag_test(0x22DU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
-            func_8001DDE4(0x55);
+            Scene_start_transition(0x55);
         }
         if ((Sce_flag_test(0x22EU) != 0) && (Sce_flag_test(0x22FU) != 0)) {
             Scene_spawn_preserving_slot(&D_80113190);

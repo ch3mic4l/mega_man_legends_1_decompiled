@@ -104,13 +104,13 @@ void func_80100204(void) {
 }
 
 s32 Sce_flag_test(u32 arg0);
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 void func_80100204(void);
 extern u8 D_80106C28[];
 
 /* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
  * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
- * which Sce_flag_test(halfword) is nonzero, calls func_8001DDE4(byte at +2) and returns. */
+ * which Sce_flag_test(halfword) is nonzero, calls Scene_start_transition(byte at +2) and returns. */
 /* Proposed: Stg_select_flagged_scene. */
 void func_80100238(void) {
     u8 *entry;
@@ -125,7 +125,7 @@ void func_80100238(void) {
     if (scene_flag != 0xFFFF) {
         do {
             if (Sce_flag_test(scene_flag) != 0) {
-                func_8001DDE4(entry[2]);
+                Scene_start_transition(entry[2]);
                 return;
             }
             entry += 4;

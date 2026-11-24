@@ -117,12 +117,12 @@ extern s8 D_800C1B92[];
 /* With mask 0x80 in D_800C1B92, state zero plays sound 0xA and advances. */
 void Title_play_flagged_sound(TitleCtl *c) {
     if ((D_800C1B92[0] & 0x80) && c->state == 0) {
-        func_8001DDE4(0xA);
+        Scene_start_transition(0xA);
         c->state++;
     }
 }
 
-/* When c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
+/* When c->state == 0: Scene_start_transition(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
 /* State zero plays sound 0x24 for stage 6, otherwise 0x16, then advances. */
 void Title_play_stage_sound(TitleCtl *c) {
     s32 id;
@@ -132,7 +132,7 @@ void Title_play_stage_sound(TitleCtl *c) {
         if (D_800C1B62[0] == 6) {
             id = 0x24;
         }
-        func_8001DDE4(id);
+        Scene_start_transition(id);
         c->state++;
     }
 }

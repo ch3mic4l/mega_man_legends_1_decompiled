@@ -111,7 +111,7 @@ void func_8010098C(void) {
  * the pending chapter. Flag 0x7B0 takes the scene path first. */
 void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
@@ -139,7 +139,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     tile_point.point = D_80100004;
 
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
@@ -154,7 +154,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
             func_8001DA8C(0x35U);
-            func_8001DDE4(0x43);
+            Scene_start_transition(0x43);
             area->f04 = 0xFF;
         }
         break;
@@ -165,7 +165,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
  * the wall and flag 0x57 is set, starts scene 0x44. */
 void MainGate_step_area_02_intro(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
@@ -180,17 +180,17 @@ void MainGate_step_area_02_intro(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
             func_8001DA8C(0x57U);
-            func_8001DDE4(0x44);
+            Scene_start_transition(0x44);
             area->f04 = 0xFF;
         }
         break;
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
 void func_80100C24(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
@@ -198,10 +198,10 @@ void func_80100C24(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80100C54(StgRec *unused) {}
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
 void func_80100C5C(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
@@ -259,7 +259,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x58U) != 0) {
             func_8001DA8C(0x58U);
-            func_8001DDE4(0x45);
+            Scene_start_transition(0x45);
             area->f04 = 0xFF;
         }
         break;
@@ -268,7 +268,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
             func_8001DA8C(0x6CU);
             func_8001D854(0x10);
             func_80017C30(0xEU);
-            func_8001DDE4(0x46);
+            Scene_start_transition(0x46);
             area->f04 = 0xFF;
         }
         break;

@@ -239,7 +239,7 @@ void Stg_step_forest_landing_area(TitleCtl *ctl) {
             Stg_spawn_forest_landing_effects(0);
         } else {
             Stg_spawn_list_by_index(0);
-            func_8001DDE4(8);
+            Scene_start_transition(8);
             SCENE_STATE_BYTE = 0;
             ctl->state = 1;
             Stg_spawn_forest_landing_effects(0);
@@ -254,7 +254,7 @@ void Stg_step_forest_landing_area(TitleCtl *ctl) {
                 s32 cell_x = ((s16) * (u16 *)D_800B51C4 >> 9) - D_80114F2C;
                 s32 cell_z = ((s16) * (u16 *)D_800B51C8 >> 9) - D_80114F2D;
                 if ((u32)cell_x < D_80114F2E && (u32)cell_z < D_80114F2F) {
-                    func_8001DDE4(8);
+                    Scene_start_transition(8);
                     SCENE_STATE_BYTE = 1;
                     func_8001DA8C(0x605);
                 }
@@ -267,7 +267,7 @@ void Stg_step_forest_landing_area(TitleCtl *ctl) {
         }
         if (Sce_flag_test(0x604) != 0) {
             func_8001DCD0(0x604);
-            func_8001DDE4(8);
+            Scene_start_transition(8);
             SCENE_STATE_BYTE = 2;
         }
         break;
@@ -280,12 +280,12 @@ adv:
 extern u32 D_800C4C6C[];
 
 /* State machine of a scene controller on ctl->state. State 0 tests scene flags (func_8001DA58) in a fixed order and calls Stg_spawn_list_by_index
- * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls func_8001DDE4(8) and sets SCENE_STATE_BYTE to
+ * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to
  * 3 instead; the flag 0xC branch also calls func_80103CC4(0) and func_8001EAE8 when flag 0x22 is set and flag 0x45 is clear), then sets the
  * state to 2 or 0xFF (the last three branches call func_8001DA8C(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
- * calls func_8001DDE4(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, func_80103BA0, Stg_spawn_list_by_index(0xA), state
- * 0xFF). State 4 keeps D_800C4C6C[0] across func_8001DDE4(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
- * record that slot points to when its first byte is nonzero, calls func_8001DDE4(0x61), func_8001DA8C(0x46) and goes to state 0xFF. State
+ * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, func_80103BA0, Stg_spawn_list_by_index(0xA), state
+ * 0xFF). State 4 keeps D_800C4C6C[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
+ * record that slot points to when its first byte is nonzero, calls Scene_start_transition(0x61), func_8001DA8C(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: title-controller state handler. Direct literal tail calls and a typed
@@ -311,7 +311,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
             ctl->state = 2;
         } else if (Sce_flag_test(1) != 0 && Sce_flag_test(2) != 0) {
             ctl->state = 2;
-            func_8001DDE4(8);
+            Scene_start_transition(8);
             SCENE_STATE_BYTE = 3;
         } else if (Sce_flag_test(0x1A) != 0) {
             Stg_spawn_list_by_index(0xA);
@@ -351,7 +351,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
             ctl->state = 0xFF;
         } else if (Sce_flag_test(0x604) != 0) {
             func_8001DCD0(0x604);
-            func_8001DDE4(8);
+            Scene_start_transition(8);
             SCENE_STATE_BYTE = 4;
         }
         break;
@@ -365,7 +365,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
         break;
     case 4:
         val = D_800C4C6C[0];
-        func_8001DDE4(0x60);
+        Scene_start_transition(0x60);
         D_800C4C6C[0] = val;
         ctl->state = 5;
         break;
@@ -375,7 +375,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
             if (actor->flag != 0) {
                 func_80031824((u8 *)actor);
             }
-            func_8001DDE4(0x61);
+            Scene_start_transition(0x61);
             func_8001DA8C(0x46);
             ctl->state = 0xFF;
         }
@@ -410,7 +410,7 @@ extern s8 D_80114F30;
 extern s8 D_80114F31;
 extern u8 D_80114F32;
 extern u8 D_80114F33;
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 void func_8001DA8C(u32 arg0);
 
 /* Chapter 1, Forest area 2. Loads object list 0x14 on entry. With
@@ -437,7 +437,7 @@ void Stg_check_forest_scene_trigger(TitleCtl *controller) {
         dx = ((s32)((u32)*(u16 *)&player->pos.x << 16) >> 24) - D_80114F30;
         dz = ((s32)((u32)*(u16 *)&player->pos.z << 16) >> 24) - D_80114F31;
         if ((u32)dx < D_80114F32 && (u32)dz < D_80114F33) {
-            func_8001DDE4(0x1C);
+            Scene_start_transition(0x1C);
             func_8001DA8C(0x2E);
         }
     } else {

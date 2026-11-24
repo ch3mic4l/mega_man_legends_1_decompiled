@@ -490,7 +490,7 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
             return;
         }
         if (Sce_flag_test(0x30) == 0) {
-            func_8001DDE4(0x1E);
+            Scene_start_transition(0x1E);
             ctl->f04 = ctl->f04 + 1;
         } else {
             /* the increment is in both arms, as in the original (the load is repeated in each) */
@@ -508,7 +508,7 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
 /* Requests Sub-Gate transition 0x18 once story flag 0x28 is set. */
 void St0c_step_flag_28_transition(StgRec *rec) {
     if (Sce_flag_test(0x28) != 0) {
-        func_8001DDE4(0x18);
+        Scene_start_transition(0x18);
     }
 }
 

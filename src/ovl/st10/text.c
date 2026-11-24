@@ -177,7 +177,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     if (controller->f04 == 0) {
         Scene_spawn_list(D_8011004C);
         if (Sce_flag_test(0x48U) == 0) {
-            func_8001DDE4(0x63);
+            Scene_start_transition(0x63);
             func_8001DA8C(0x48U);
         } else {
             actor_bytes = func_8001EAE8(D_801101B4);
@@ -2795,7 +2795,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
 
 /* Always returns 1. When the player's f184 holds record's address: f09 = 1, clears the halfword over
  * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for
- * Game_stage == STAGE_APPLE_MARKET calls func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, else func_8001DDE4(0x1D)
+ * Game_stage == STAGE_APPLE_MARKET calls Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, else Scene_start_transition(0x1D)
  * and SCENE_STATE_BYTE = 0. */
 s32 func_80105360(StgRec *record) {
     StgRec *obj;
@@ -2808,10 +2808,10 @@ s32 func_80105360(StgRec *record) {
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
-            func_8001DDE4(9);
+            Scene_start_transition(9);
             SCENE_STATE_BYTE = 1;
         } else {
-            func_8001DDE4(0x1D);
+            Scene_start_transition(0x1D);
             SCENE_STATE_BYTE = 0;
         }
     }

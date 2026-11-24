@@ -170,7 +170,7 @@ void St13_init_area_0_counters(TitleCtl *area) {
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
-            func_8001DDE4(0);
+            Scene_start_transition(0);
         }
         break;
     }
@@ -181,7 +181,7 @@ void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 /* Enables entry 3 once if flag 0x4C is clear. Flag 0x7B0 selects scene 0. */
 void St13_enable_area_1_entry_3(TitleCtl *area) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     if ((area->state == 0) && (Sce_flag_test(0x4C) == 0)) {
@@ -195,7 +195,7 @@ void St13_enable_area_1_entry_3(TitleCtl *area) {
 void St13_step_console_exit_gate(TitleCtl *area) {
     StgRec *controller = (StgRec *)area;
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (controller->f04) {
@@ -215,17 +215,17 @@ void St13_step_console_exit_gate(TitleCtl *area) {
         break;
     case 2:
         if (Sce_flag_test(0x44) != 0) {
-            func_8001DDE4(0x38);
+            Scene_start_transition(0x38);
             controller->f04 = controller->f04 + 1;
         }
         break;
     }
 }
 
-/* When Sce_flag_test(0x7B0) is nonzero, calls func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) is nonzero, calls Scene_start_transition(0). */
 void func_801007D0(TitleCtl *h) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 

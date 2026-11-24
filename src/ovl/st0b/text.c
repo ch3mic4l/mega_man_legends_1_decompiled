@@ -149,13 +149,13 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
         return;
     case 1:
         if (Sce_flag_test(0x1B) != 0) {
-            func_8001DDE4(0x21);
+            Scene_start_transition(0x21);
             scene->f04 = 0xFF;
         }
         return;
     case 2:
         if (Sce_flag_test(0x1F) != 0) {
-            func_8001DDE4(0x26);
+            Scene_start_transition(0x26);
             scene->f04 = 0xFF;
         }
         return;
@@ -163,10 +163,10 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
 }
 
 /* Lake Jyun transition table D_80119794[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
- * waits for scene flag 0x1D, then starts transition 0x23 (func_8001DDE4) and marks the step 0xFF (done). */
+ * waits for scene flag 0x1D, then starts transition 0x23 (Scene_start_transition) and marks the step 0xFF (done). */
 void St0b_step_lake_flag_1D_transition(StgRec *area) {
     if (area->f05 == 0 && Sce_flag_test(0x1D) != 0) {
-        func_8001DDE4(0x23);
+        Scene_start_transition(0x23);
         area->f05 = 0xFF;
     }
 }
@@ -201,7 +201,7 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
         }
     } else {
         if (Sce_flag_test(0x29) != 0) {
-            func_8001DDE4(0x27);
+            Scene_start_transition(0x27);
             rec->f04 = 0xFF;
         }
     }
