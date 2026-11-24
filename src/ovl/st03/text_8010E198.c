@@ -200,7 +200,7 @@ extern u32 D_80117060[];
 void func_8010A594(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8010A788(StgRec *rec);
+void St03_forest_script_actor_run(StgRec *rec);
 void func_8010A8D4(StgRec *rec);
 void func_8010A8F4(StgRec *rec);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);

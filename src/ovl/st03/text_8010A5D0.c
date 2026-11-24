@@ -207,7 +207,7 @@ extern Quad4 D_8011CA98[];
 extern u8 D_80117084[];
 extern u8 D_80117090[];
 void func_8002F9C4(u8 *, u8 *);
-void func_8010A788(StgRec *rec);
+void St03_forest_script_actor_run(StgRec *rec);
 
 /* Saves the actor's starting pose, then sets its script and animation by kind.
  * Ends by running the actor update, which dispatches through D_8011706C. */
@@ -263,7 +263,7 @@ void Stg_init_forest_script_actor(StgRec *rec) {
         func_800322A8((u8 *)rec, 0, 0);
         break;
     }
-    func_8010A788(rec);
+    St03_forest_script_actor_run(rec);
 }
 
 extern u32 D_8011706C[];
@@ -271,8 +271,9 @@ void func_80051B68(u8 *, s32, s32, u32);
 
 /* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
  * f09 handler of D_8011706C; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
- * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 1, -1, 0). */
-void func_8010A788(StgRec *rec) {
+ * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 1, -1, 0).
+ * Mode 1 of D_80117060 (mode 0 Stg_init_forest_script_actor, which also calls it once at its end): the forest script actor's per-frame run. */
+void St03_forest_script_actor_run(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
     rec->fAD = rec->fAC;
