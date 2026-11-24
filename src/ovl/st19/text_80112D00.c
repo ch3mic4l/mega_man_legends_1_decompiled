@@ -527,8 +527,9 @@ extern u32 D_80119858[];
 void func_80113A2C(void *arg0, void *arg1);
 
 /* Per-frame step of st19's early script actor (an outer ObjCall handler, `D_801161F0[12]`): runs its state handler
- * D_80119858[f09] (slot 0 St19_init_early_script_actor), keeps last frame's position, fixed-point position and rotation, steps the
- * animation (func_80032488 when f0D is 0, else func_80033A28 and func_8003346C) and its script cursors at +0x4E0 (func_80113A2C).
+ * D_80119858[f09] (slot 0 St19_init_early_script_actor), then snapshots the position, fixed-point position and rotation that
+ * handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
+ * func_8003346C) and its script cursors at +0x4E0 (func_80113A2C).
  * Same family as St19_group_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_early_script_actor_frame_update(ObjHdr *h) {

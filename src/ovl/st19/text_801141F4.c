@@ -759,9 +759,9 @@ void func_80114BDC(ObjHdr *h) {
 extern u32 D_80119D68[];
 void func_80115008(void *arg0, void *arg1);
 /* Per-frame step of st19's group actor (an outer ObjCall handler, `D_80116408[7]`): runs its state handler
- * D_80119D68[f09] (slot 0 St19_init_group_actor_script_cursors), keeps last frame's position, fixed-point position and rotation,
- * steps the animation (func_80032488 when f0D is 0, else func_80033A28 and func_8003346C) and its script cursors at +0x4E0
- * (func_80115008). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
+ * D_80119D68[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
+ * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
+ * func_8003346C) and its script cursors at +0x4E0 (func_80115008). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_group_actor_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
