@@ -533,13 +533,13 @@ void St00_step_model_texture_frames(StgRec *rec);
 void St00_spawn_effect_beside_source(StgRec *rec);
 /* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
-void func_80113A6C(StgRec *rec);
+void St00_tick_scroll_and_spawn_side_effects(StgRec *rec);
 void St00_scroll_back_16_and_advance_b(StgRec *rec);
 void St00_step_move_z_two_frames(StgRec *rec);
 void func_80113B70(StgRec *rec);
 void func_80113B78(StgRec *obj);
 void func_80113BB4(StgRec *obj);
-void func_80113BF0(StgRec *rec);
+void St00_copy_f38_from_indexed_record(StgRec *rec);
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
