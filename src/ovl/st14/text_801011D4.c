@@ -1948,7 +1948,7 @@ void func_8010487C(StgRec *door) {
 }
 
 /* If Sce_flag_test(0x7B0) != 0 and Sce_flag_test(0x7B1) == 0, or if it is 0 and the word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10; matrix at +0x18 = diagonal 0x1000 with the halfword +0x18 = 0 and words 0x1C, 0x24 = 0; f08++; RotMatrixY(f0C << 10, matrix); f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
-void func_80104940(StgRec *r) {
+void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
             /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */

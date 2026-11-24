@@ -541,3 +541,4 @@ St1a_start_script_track_1_b = 0x80117930; // type:func
 Stg_step_model_row_script_pair_2A_40 = 0x801165FC; // type:func
 Stg_step_model_row_script_pair_rows_10_12 = 0x80115828; // type:func
 Stg_obj_regrow_x = 0x80125DB4; // type:func
+Stg_obj_regrow_start_on_flags = 0x80125C88; // type:func

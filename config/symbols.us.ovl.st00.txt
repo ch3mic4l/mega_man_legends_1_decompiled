@@ -342,3 +342,4 @@ St00_step_y_by_scratchpad_parity = 0x80113054; // type:func
 St00_cue_set_actor_byte_128 = 0x80101D88; // type:func
 Stg_actor4e0_frame_update = 0x8010A68C; // type:func
 St00_init_actor_slot_flags = 0x8010F0B4; // type:func
+Stg_tile_trigger_start_close = 0x801127A0; // type:func

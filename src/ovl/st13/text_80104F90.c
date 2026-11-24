@@ -2109,7 +2109,7 @@ void func_801088B4(StgRec *door) {
  * word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, rebuilds the matrix at +0x18
  * (diagonal 0x1000, RotMatrixY(f0C << 10)), f08++, ORs mask 0x02 into f00, func_8001DA8C(0x7B2),
  * func_8001A050(0x106, &f38). Only the 0x7B0-clear path also calls func_8001DCD0(0x7B1). */
-void func_80108978(StgRec *r) {
+void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
             /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */

@@ -254,3 +254,4 @@ Stg_actor4e0_frame_update = 0x80111814; // type:func
 Stg_actor_reaction_turn_quarter = 0x8010D718; // type:func
 Stg_actor_defeat_release = 0x8010EB10; // type:func
 Stg_obj_regrow_x = 0x80108AA4; // type:func
+Stg_obj_regrow_start_on_flags = 0x80108978; // type:func
