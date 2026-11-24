@@ -144,7 +144,7 @@ void func_80105F78(StgRec *arg0);
 extern u32 D_801093F4[];
 void func_80106798(ObjHdr *arg0);
 void func_80106BFC(StgRec *arg0);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_route_aim_point(StgRec *);
 extern u8 D_80109428[];
@@ -167,7 +167,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                func_8001D648(0x140006);
+                Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -240,7 +240,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            func_8001D648(0x140009);
+            Cd_enqueue_7_id(0x140009);
         }
         break;
     case 12:

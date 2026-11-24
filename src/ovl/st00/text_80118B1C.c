@@ -569,7 +569,7 @@ typedef void StgOpFn(StgRec *, u8 *);
 void func_80114504(StgRec *rec);
 void func_801145D4(StgRec *h);
 s32 St00_test_record_in_entry_box(StgRec *, u8 *);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry);
 s32 func_80053A08(s32, s32);
 void func_8002EE90(s32, s32);
