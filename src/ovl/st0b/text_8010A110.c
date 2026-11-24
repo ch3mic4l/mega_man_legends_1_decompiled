@@ -3586,7 +3586,7 @@ spawn_fx_and_free:
  * record (if non-NULL: Stg_throwable_set_break_fx(rec, it)), f00 = 0, func_800318D8(rec).
  * Slot 2 of the throwable's handler row D_8011B758: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, Stg_bob_accelerate_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     s32 tx;
     s32 ty;
@@ -3713,7 +3713,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2.
  * Slot 4 of the throwable's handler row D_8011B758: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_bob_accelerate_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
     rec->f88 = 0x3D48000E;
@@ -3940,7 +3940,7 @@ void func_80111884(StgRec *rec) {
 extern u32 D_8011BB84[];
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_80111934(ObjHdr *h) {
+void Stg_variant_dispatch(ObjHdr *h) {
     /* PS1-layout: the second argument is the record's bytes from +0xCC on */
     PS1_FN(StgFn2, D_8011BB84[((StgRec *)h)->f03])((StgRec *)h, (s32 *)((u8 *)(StgRec *)h + 0xCC));
 }
@@ -3952,7 +3952,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 /* Loads scale from D_80100284; pos2, fix2, rot2 = pos, fix, rot; calls D_8011BB98[f08](rec,
  * sub); RotMatrixYXZ(rot at +0x54 -> matrix at +0x8C); ScaleMatrix(matrix, scale); pos copied to
  * +0xAC; func_80051B68(rec, 1, -1, 0). */
-void func_80111970(StgRec *rec, s32 *sub) {
+void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     StgPos32 scale;
 
     scale = *(StgPos32 *)D_80100284;
@@ -4013,7 +4013,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *state_data) {
  * 0x190; with the word at +0x10 of D_800C4C48 w: f56 += 8 when (u32)(w - 0x14) < 0x64, else
  * f09++ when w == 0x78. f09 3: f44 += 0x10 while f44 < 0x300. Always ends with
  * func_8002FEA4(rec, f44, 0, 0) and func_80030150(fix, pos). */
-void func_80111BB4(StgRec *r, s32 *h) {
+void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
     u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
     u32 base_y;
 
@@ -4051,14 +4051,14 @@ void func_80111BB4(StgRec *r, s32 *h) {
 }
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8011250C(StgRec *, s32 *);
+void Stg_actor_queue_near_pair(StgRec *, s32 *);
 extern u32 D_8011BBA0[];
 
 /* Loads scale from D_80100284; pos2, fix2, rot2 = pos, fix, rot; calls D_8011BBA0[f08](rec, rec +
  * 0xCC); RotMatrixYXZ(rot at +0x54 -> matrix at +0x8C); ScaleMatrix(matrix, scale); pos copied to
- * +0xAC; func_80051B68(rec, 1, -1, 0); func_8011250C(rec, rec + 0xCC); the word at +0xBC = 0,
+ * +0xAC; func_80051B68(rec, 1, -1, 0); Stg_actor_queue_near_pair(rec, rec + 0xCC); the word at +0xBC = 0,
  * fC4 = 0. sub_arg is unused. */
-void func_80111D44(StgRec *rec, s32 *sub_arg) {
+void Stg_aim_frame_update(StgRec *rec, s32 *sub_arg) {
     StgPos32 scale;
 
     scale = *(StgPos32 *)D_80100284;
@@ -4070,7 +4070,7 @@ void func_80111D44(StgRec *rec, s32 *sub_arg) {
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), (VECTOR *)&scale); /* PS1-layout: matrix at +0x8C */
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
     func_80051B68((u8 *)rec, 1, -1, 0);
-    func_8011250C(rec, (s32 *)((u8 *)rec + 0xCC)); /* PS1-layout: sub-record at +0xCC */
+    Stg_actor_queue_near_pair(rec, (s32 *)((u8 *)rec + 0xCC)); /* PS1-layout: sub-record at +0xCC */
     *(u32 *)&rec->fBC = 0; /* PS1-layout */
     rec->fC4 = 0;
 }
@@ -4299,7 +4299,7 @@ void Stg_aim_load_path_step(StgRec *rec, StgAimRec *state_data) {
 /* Only when f00 mask 0x01 is set: copies pos to sub+0x38 and to sub+0x30, lowers the y of
  * sub+0x38 by 0x280, then func_800341BC(sub+0x30, 0x100, 0, 0, f01, rec+0xBC, 0x02000000, 0, 0)
  * and func_800341BC(sub+0x38, 0x60, 0, 0, f01, rec+0xC4, 0x02000000, 0, 0). */
-void func_8011250C(StgRec *rec, s32 *sub_words) {
+void Stg_actor_queue_near_pair(StgRec *rec, s32 *sub_words) {
     u8 *sub = (u8 *)sub_words;
 
     if (rec->f00 & 1) {

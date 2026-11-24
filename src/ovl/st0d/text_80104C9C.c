@@ -183,16 +183,16 @@ void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
 s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 extern u32 D_8010DBCC[];
-void func_80103D74(ObjHdr *h);
+void Stg_variant_dispatch(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern VECTOR D_801000F0;
 extern u32 D_8010DBE0[];
-void func_80103DB0(StgRec *arg0, s32 *arg1);
-void func_8010494C(StgRec *arg0, s32 *arg1);
+void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
+void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
-void func_80104184(StgRec *arg0, s32 *arg1);
+void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
 void func_80052528(s32);
 extern s32 D_8010DC14[];
 extern s32 D_8010DC28[];
@@ -2996,7 +2996,7 @@ extern u8 D_80112470[];
  * RotMatrixY((s8)f0F << 6, m); f40 = 0x808080, f10 = the address of D_80112470, f48 = f4C = 0,
  * f08++. */
 void Stg_award_a_init(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_80103FF4, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_bob_accelerate_step, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 height; /* f3E moved to f44 */
 
@@ -3418,7 +3418,7 @@ extern u8 D_8011249C[];
  * The same function as st04's Stg_award_b_init (identical asm: tools/families.py). */
 void Stg_award_b_init(StgRec *rec) {
     s32 saved;
-    /* unused frame slot shared with the sibling functions func_80103FF4, Stg_award_a_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_bob_accelerate_step, Stg_award_a_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     rec->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
