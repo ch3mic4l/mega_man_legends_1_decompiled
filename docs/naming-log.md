@@ -11467,3 +11467,5 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
 - Kept as proposals (applied in f9825e2737, reverted in the next commit): `Stg_scene_slot_start`, `Stg_scene_slot_stop` and
   `Stg_scene_slots_reset` (st05 8010602C / 80106074 / 80106098, st06 80102388 / 801023D0 / 801023F4): twelve st05 files declare
   `func_8010602C` and `func_80106074` twice (24 extentlint findings at BASE), which the rename would bring into the range.
+- `Stg_bob_init_spawn_fx_pair` (st0b 80111A9C, st0d 80103EDC; 2 x 280 B) and `Stg_hover_bob_init` (st0b 801127A0, st0d 80104BE0;
+  2 x 188 B): the m7-stgpair9 r1 and m7-stgpair10 r1 proposals.
