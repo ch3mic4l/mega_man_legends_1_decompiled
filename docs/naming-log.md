@@ -11581,3 +11581,35 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
 - `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
 - `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).
+
+## m7-mainname21 r1
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows, which cover
+`func_80031EF0`, left to swfix). BASE `3b67fb551b` (the Step 0 master merge). Method as in m7-mainname20 r1: a census of the main
+MATCHING/FAKEMATCH `func_` definitions with a proposal or an understood body; each candidate test-applied alone, committed to a
+temporary object and merged (`git merge-tree`) against master and every open lane branch, with a section check against the live claim
+rows; the 21 survivors applied together and linted as one temporary commit (devicelint, extentlint, xdeclcheck), each finding traced
+to the rename that brings its function into the range. Every applied name then had devicelint, extentlint, xdeclcheck, formlint (after
+`make expected`) and fakematch (the BASE range baseline of 40 findings, 0 new) clean on its own temporary commit before the commit.
+- **Fixes first, own byte-identical commits:** `Stg_walker_step` (st03, st08, st10, st12, st13, st1b: `limit` s8 -> s32, NEEDED
+  comments) and `Stg_walker_check_player_behind` (st03, st08, st13: NEEDED comment); `Stg_enemy_shot_init` (st09, st0a, st14, st1a,
+  st1d: `x`/`y`/`z` u16 -> u32, two `(u16)` casts dropped), st0a `Stg_enemy_shot_fly_kind1` (`st` u8 -> u32, its cnt/dec comment)
+  and the f0B / f0F reread comments of st0a `Stg_enemy_shot_fly_kind1/2` and st0b `Stg_sprite_drop_init`; the second
+  `func_8003187C` prototype in 21 st05 / st0a / st0b files (extentlint); st05 `func_80120050` (a `(u8)` cast dropped).
+- **Named (4 functions):** `game_8001DDE4.c` `Scene_add_fade_step` (the m7-mainname4 r1 proposal, reverted by m7-mainname17 for
+  the walker formlint, now fixed); `game_8002D004.c` `Actor_probe_target_direction` (replaces the m7-mainname1 proposal
+  `Math_test_local_direction`); `game_800485E4.c` `Contact_probe_actor` (the m7-mainname19 r1 proposal); `game_80031618.c`
+  `Pool_defer_class40_free` (the m7-mainname2 r1 proposal, after the applied `Pool_take_class40_actor`). Rows in `docs/naming.md`.
+- **Kept as proposals (blocker at this BASE):**
+  - `Player_build_view_matrix` (`func_800355F0`): its copy form (`Words32` over a `MATRIX`) still waits on a ruling.
+  - `Math_distance_3d` (`func_800302E4`) and `func_80031CA4`: accepted fakematch history entries keyed on caller bodies; re-keying
+    them is an orchestrator ruling.
+  - D5 frame-slot findings in callers the rename brings into range: `Pool_defer_classC0_free` (`func_800319F4`; st18), `Camera_reset_to_player`
+    (`func_80039820`; st04), `Moji_work_stop_window` (`func_80053AA4`; st04), `Pool_defer_class20_free` (`func_80031824`; st03, st04),
+    `Pool_take_class60_actor` (st1a), `Scene_spawn_record` (st00, st02), `Pool_class_of_kind`, `Weapon_get_slot_shot_param` (shl_03),
+    `Camera_set_shake_from_distance` (shl_03), `Actor_anim_step_overlay` (itself and two StgFx callers).
+  - D15 in st0c `func_801019A8`: `Fade_start_task`, `Sound_key_off_voices_15_to_23`, `Sound_request_mix_fade`, `Cd_is_reading`.
+  - D7 st06 `func_80110BA4`: `Shadow_queue_at_ground`. D12 in itself: `Actor_action_step_turn` (`func_8003D6DC`).
+  - xdeclcheck (18 overlay files): `Actor_position_distance`; 18 lint findings: `Player_post_request` (`func_80063BC8`).
+  - Branch clashes: `func_8002FFC4` (farmhits st03, lane3 st05), `func_8001F158` (lane3); `Actor_pose_build_yaw`,
+    `Backdrop_load_layers`, `Stage_idx_swap_node`, `Stage_pickup_drop_first` as in m7-mainname20 r1.
+  - No honest name yet: `func_80037C14`.
