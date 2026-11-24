@@ -191,3 +191,7 @@ Stg_waypoint_actor_run = 0x80107CB8; // type:func
 St04_spawn_actor_list_0B_ADB4_3 = 0x8010098C; // type:func
 St04_spawn_actor_list_0C_ADB4_4 = 0x801009D0; // type:func
 St04_spawn_actor_list_0C_ADCC_4 = 0x80100B40; // type:func
+St04_spawn_actor_list_0E_ADE4_1 = 0x80100BC8; // type:func
+St04_spawn_actor_list_0E_ADFC_1 = 0x80100D68; // type:func
+St04_spawn_actor_list_10_ADE4_3 = 0x80100C50; // type:func
+St04_spawn_actor_list_10_ADFC_3 = 0x80100DF0; // type:func
