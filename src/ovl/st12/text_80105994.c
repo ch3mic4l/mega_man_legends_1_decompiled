@@ -165,7 +165,8 @@ void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
-    s8 limit;
+    s32 limit;
+    /* NEEDED (formlint plain variants): local n: s16 -> s32: 27 differing lines, size 860 -> 856 B. */
     s16 n;
 
     if (sub->fC & 0x20000000) {
@@ -246,6 +247,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
+        /* NEEDED (formlint plain variants): mask & 0xFF removed: 31 differing lines, size 860 -> 856 B. */
         if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
