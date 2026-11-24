@@ -5,7 +5,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st19__func_80113460(StgRec *);
+void st19__St19_step_actor_clip_06_script_cues(StgRec *);
 extern s32 D_800C4C58;
 static u8 *active;
 static u8 initial[sizeof(StgRec)], at_step[sizeof(StgRec)];
@@ -29,7 +29,7 @@ static void step(void *rec, void *sub, s32 mode) {
     active[0x4E0] = 0x91;
     phase = 2;
 }
-void functest_st19_func_80113460(void) {
+void functest_st19_St19_step_actor_clip_06_script_cues(void) {
     static const s32 stages[] = {-1, 9, 10, 11, 29, 30, 31, 0x1000000A};
     static const unsigned offsets[] = {0x170000, 0x184000};
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
@@ -60,7 +60,7 @@ void functest_st19_func_80113460(void) {
             if (runs) expected[0x4E0] = 0x91;
             memcpy(active, initial, sizeof initial);
             phase = 0;
-            st19__func_80113460((StgRec *)active);
+            st19__St19_step_actor_clip_06_script_cues((StgRec *)active);
             FT_CHECK(phase == (runs ? 2 : (state == 0 ? 1 : 0)));
             FT_CHECK(D_800C4C58 == stage);
             FT_CHECK(memcmp(active, expected, sizeof expected) == 0);

@@ -410,7 +410,7 @@ void St19_step_actor_negative_z_until_script_1_cue(StgRec *arg0);
 void St19_step_actor_clip_04_script_cues(StgRec *arg0);
 void St19_step_actor_clip_05_script_cues(StgRec *arg0);
 void St19_select_actor_script_by_stage_id(StgRec *arg0);
-void func_80113460(StgRec *arg0);
+void St19_step_actor_clip_06_script_cues(StgRec *arg0);
 void St19_step_actor_script_11_cues(StgRec *arg0);
 void func_80113548(StgRec *arg0);
 void St19_place_script_actor_at_z_300(StgRec *actor);
