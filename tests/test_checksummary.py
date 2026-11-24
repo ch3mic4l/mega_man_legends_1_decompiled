@@ -1,0 +1,112 @@
+"""tools/checksummary.py: canonical check lines from retained run records (m7-retrotool2 r1, retro 2026-11-24 #2), in a temp git
+tree: `run` retains an output under its record header, `summary` prints one line per required check, MISSING when nothing is
+retained, and an older output's unrecorded fields as `unrecorded`."""
+import contextlib
+import io
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import checksummary as cs  # noqa: E402
+
+BRIEF = ("# Task m7-x r1\nChecks: `make check` per commit; formlint / devicelint / `tools/fakematch.py --check --range BASE`; "
+         "`tests/test_a.py`; one `make pc-test-farm` (`Tested: <full sha> (group <id>, PASS ...)`).\n")
+
+
+def git(tree, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tree, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+@pytest.fixture
+def tree(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "master")
+    (tmp_path / ".gitignore").write_text(".team/\n")
+    (tmp_path / "a.txt").write_text("one\n")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "base")
+    (tmp_path / "a.txt").write_text("two\n")
+    git(tmp_path, "commit", "-qam", "tip")
+    (tmp_path / ".team").mkdir()
+    (tmp_path / ".team/m7-x-r1-task.md").write_text(BRIEF)
+    return tmp_path
+
+
+def run(argv):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = cs.main(argv)
+    return code, buf.getvalue().splitlines()
+
+
+def test_required_checks_from_the_brief():
+    """Backticked commands, bare lint names, a pytest file and the `Tested:` farm form; reportlint is always required."""
+    kinds = [k for k, _ in cs.brief_required(BRIEF)]
+    assert kinds == ["make check", "fakematch", "pytest test_a", "farm", "formlint", "devicelint", "reportlint"], kinds
+
+
+def test_run_retains_a_record_and_prints_its_line(tree):
+    head = git(tree, "rev-parse", "HEAD")
+    base = git(tree, "rev-parse", "HEAD~1")
+    cmd = [sys.executable, "-c", "import sys; print('noise'); print('formlint: 2 functions in the range: findings'); sys.exit(1)",
+           "--range", base]
+    code, out = run(["run", "--task", "mml-m7-x-r1", "--check", "formlint", "--tree", str(tree), "--", *cmd])
+    assert code == 1
+    text = (tree / ".team/m7-x-r1-formlint.txt").read_text()
+    fields, body = cs.read_header(text)
+    assert fields["exit"] == "1" and fields["rev"] == head and fields["range"] == f"{base}..{head}"
+    assert fields["lane refs"] == f"master {head[:10]}" and body.splitlines() == ["noise", "formlint: 2 functions in the range: findings"]
+    assert out == [f"- formlint: `formlint: 2 functions in the range: findings` at tip (exit 1; `{cs.shlex.join(cmd)}`; range "
+                   f"{base[:10]}..{head[:10]} at {head[:10]}; lane refs: master {head[:10]}; output `.team/m7-x-r1-formlint.txt`)"]
+
+
+def test_summary_marks_missing_and_reads_older_outputs(tree):
+    """formlint is recorded; an older devicelint output named for BASE's sha gives its count and run, the rest `unrecorded`;
+    every other required check is MISSING; a check the report pastes with no retained output says so."""
+    head = git(tree, "rev-parse", "HEAD")
+    base = git(tree, "rev-parse", "HEAD~1")
+    run(["run", "--task", "m7-x-r1", "--check", "formlint", "--tree", str(tree), "--",
+         sys.executable, "-c", "print('formlint: 0 functions in the range: clean')"])
+    (tree / f".team/m7-x-r1-devicelint-head-{base[:10]}.txt").write_text("devicelint --range: 3 finding(s)\n")
+    (tree / ".team/m7-x-r1-report.md").write_text(f"Review range: `{base[:10]}..{head[:10]}`\n"
+                                                  "- make check: `make check: all 251 files byte-identical (EXEs)`\n")
+    code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
+    assert code == 1
+    by = {x.split(":", 1)[0]: x for x in out if x.startswith("- ")}
+    assert "MISSING" in by["- make check"] and "pastes the tool's line at m7-x-r1-report.md:2" in by["- make check"]
+    assert by["- formlint"].startswith("- formlint: `formlint: 0 functions in the range: clean` at tip (exit 0;")  # its revision is the range tip
+    assert by["- devicelint"] == (f"- devicelint: `devicelint --range: 3 finding(s)` at BASE (exit unrecorded; command unrecorded; "
+                                  f"range unrecorded at {base[:10]} (file name); lane refs: unrecorded; output "
+                                  f"`.team/m7-x-r1-devicelint-head-{base[:10]}.txt`)")
+    assert all("MISSING" in by[k] for k in ("- fakematch", "- pytest test_a", "- farm", "- reportlint"))
+    assert out[-1] == "checksummary: 7 required check(s): 2 retained, 5 missing; 2 output(s) read"
+
+
+def test_two_runs_in_one_file_are_named(tree):
+    (tree / ".team/m7-x-r1-extentlint.txt").write_text("extentlint --range: 0 hit(s)\nextentlint --range: 2 hit(s)\n")
+    o = cs.parse_output(tree / ".team/m7-x-r1-extentlint.txt", (tree / ".team/m7-x-r1-extentlint.txt").read_text(), tree)
+    assert o["count"] == 2 and o["notes"] and "2 different summary lines" in o["notes"][0]
+
+
+def test_namepreflight_heading_gives_range_and_kind(tree):
+    body = ("## namepreflight 1111111111..2222222222 (lane swfix, master master) -- advisory evidence (ruling 22): ...\n\n"
+            "No renames in the range.\n\nnamepreflight: OK evidence (0 rename(s) in 0 file(s); no claim rows)\n")
+    o = cs.parse_output("x-npf.txt", body, None, ("1111111111", "2222222222"))
+    assert (o["kind"], o["range"], o["rev"], o["count"], o["label"]) == (
+        "namepreflight --evidence", ("1111111111", "2222222222"), "2222222222", 0, "tip")
+
+
+def test_usage_errors(tree):
+    assert run(["summary"])[0] == 2
+    assert run(["summary", "--task", "m7-x-r1", "--tree", str(tree), "--range", "nodots"])[0] == 2
+    assert run(["run", "--task", "m7-x-r1", "--tree", str(tree)])[0] == 2
+
+
+def test_no_brief_and_nothing_retained(tree):
+    (tree / ".team/m7-x-r1-task.md").unlink()
+    code, out = run(["summary", "--task", "m7-y-r1", "--tree", str(tree)])
+    assert code == 1 and out[-1] == "checksummary: 0 required check(s): 0 retained, 0 missing; 0 output(s) read"
