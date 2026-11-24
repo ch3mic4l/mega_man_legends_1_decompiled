@@ -255,3 +255,4 @@ Stg_advance_flags_23A_23B_by_timer_and_spawn = 0x80101B70; // type:func
 Stg_roamer_frame = 0x80105178; // type:func
 Stg_walker_slide_on_player_heading = 0x8010F248; // type:func
 Stg_waypoint_actor_run = 0x801104C0; // type:func
+Stg_roaming_npc_step = 0x8010BB0C; // type:func

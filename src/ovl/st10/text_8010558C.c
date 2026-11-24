@@ -162,10 +162,10 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 s32 func_80048E6C(u8 *arg0);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
+/* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
- * is not read. The actor is unidentified, so it keeps its address name. */
-void func_8010558C(StgRec *actor) {
+ * is not read. Slot 0 of the roaming NPC's handler table, hence the name. */
+void Stg_roaming_npc_step(StgRec *actor) {
     u32 probe;
     s32 turn;
     s32 ground_y;

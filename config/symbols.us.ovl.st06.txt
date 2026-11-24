@@ -429,3 +429,4 @@ Stg_talker_turn_back_release_53DC = 0x80113158; // type:func
 Stg_talker_turn_back_release_5424 = 0x80113C40; // type:func
 St06_init_actor_pose_and_anim_f0E = 0x8010DAE0; // type:func
 Stg_waypoint_actor_run = 0x8011E030; // type:func
+Stg_roaming_npc_step = 0x8010C698; // type:func
