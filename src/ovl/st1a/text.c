@@ -43,19 +43,19 @@ extern u32 D_8012E810[];
 extern u32 D_8012CF28[];
 
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
- * Stg_entry_setup copies of the other overlays): the list func_80022FD4 gets from the entry's table, the entry's row of the rectangle
+ * Stg_entry_setup copies of the other overlays): the list Backdrop_load_layers gets from the entry's table, the entry's row of the rectangle
  * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
  * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
  * the controller's next step (func_8010097C). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
- * and set again (Actor_action_flags_reset, func_800423C8). */
+ * and set again (Actor_action_flags_reset, Actor_action_set_flag0). */
 void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
     s32 entry, rec;
     PL_WORK *pl;
 
-    func_80022FD4(PS1_P(u32, D_8012DAFC[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_8012DAFC[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -81,7 +81,7 @@ void Stg_entry_setup(void) {
             pl->f170 = 0;
             pl->f171 = 1;
             Actor_action_flags_reset((u8 *)pl);
-            func_800423C8((u8 *)pl);
+            Actor_action_set_flag0((u8 *)pl);
             break;
         }
     default:

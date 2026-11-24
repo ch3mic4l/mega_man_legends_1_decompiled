@@ -144,11 +144,11 @@
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 
-/* The same lookup's table for the wrapper func_8002F9EC, whose only caller found so far is st05's St05_init_landing_actor (a stage object whose byte +3 is 1). Name tentative. */
+/* The same lookup's table for the wrapper Table_lookup_entry_alt, whose only caller found so far is st05's St05_init_landing_actor (a stage object whose byte +3 is 1). Name tentative. */
 #define ENTRY_TABLE_ALT 0x80190000
 #define ENTRY_AREA_BELOW 0x8018FFFF /* the last address below the entry area that starts at ENTRY_TABLE_ALT: Pool_free_below_entry_area tests the pointer words of the pool records against it */
 
-/* The same lookup's table for the wrapper func_8002FA10, whose only callers are the SUPPORT overlay's weapon-list set-up. Name tentative. */
+/* The same lookup's table for the wrapper Table_lookup_entry_support, whose only callers are the SUPPORT overlay's weapon-list set-up. Name tentative. */
 #define ENTRY_TABLE_SUPPORT 0x801F2000
 
 /* The message data the START screen's second step hands to the text starter func_8005382C (entry 0x1D) right after it has queued the read of file 0x16 of the file table

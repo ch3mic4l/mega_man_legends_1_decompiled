@@ -459,10 +459,10 @@ PS1_LAYOUT(StgTalkSub, 0x58);
 
 void func_80032304(u8 *, s32, s32);
 void func_80036478(u8 *, u8, u32);
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 extern u8 D_8010D668[];
 
-/* Init: registers the record (func_8002F9EC when Game_stage and D_800C1B61, read as one halfword, are stage 0xA entry 0;
+/* Init: registers the record (Table_lookup_entry_alt when Game_stage and D_800C1B61, read as one halfword, are stage 0xA entry 0;
  * else func_8002F9C4), sets scale and colour, fills the StgTalkSub at +0x2E8 (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the
  * rest 0), f44 = 0xA0 for kind 1, the height fields f6E/fB0/fB2 from descriptor byte 8 * 16 and f78 = D_8010D668; then
  * func_80032304(rec, fAC, 0) and func_8003346C(rec).
@@ -478,7 +478,7 @@ void Stg_turning_actor_init(u8 *h) {
     rec->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)rec + 0x2E8); /* PS1-layout */
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
-        func_8002F9EC((u8 *)rec, NULL);
+        Table_lookup_entry_alt((u8 *)rec, NULL);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
@@ -1028,9 +1028,9 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     }
 }
 
-void func_80047148(void *rec, void *pos);
+void Stage_pickup_drop_first(void *rec, void *pos);
 void func_80052528(s32 arg0);
-/* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1], func_80047148(rec, &f180). Then func_80052528(rec); f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at 0x8 and 0xC = 0;
+/* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1], Stage_pickup_drop_first(rec, &f180). Then func_80052528(rec); f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at 0x8 and 0xC = 0;
  * pos = f180[2]; f1C, f20, f24 = f180[1] x, y, z << 16; func_8002FEA4(rec, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *rec) {
     StgFx *fx;
@@ -1041,7 +1041,7 @@ void Stg_launch_from_second_point(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&rec->f180[1]; /* PS1-layout */
-        func_80047148((u8 *)rec, &rec->f180);
+        Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     func_80052528(PS1_A(rec));
     rec->f00 = 1;

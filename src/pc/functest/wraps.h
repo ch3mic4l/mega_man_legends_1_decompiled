@@ -52,7 +52,7 @@ typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
 /* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
 typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
-typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
+typedef void FtStore54(u32 *tab);                /* Backdrop_load_layers */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
 typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
@@ -69,8 +69,8 @@ extern FtBusyQuery *ft_hook_func_8003A13C;
 extern FtFlagQuery *ft_hook_Sce_flag_test;
 /* SUPPORT weapon-list setup: NULL outside its requesting fixture. */
 typedef void FtSupportLookup(void *rec, void *key);
-extern FtSupportLookup *ft_hook_func_8002FA10;
-extern FtStore54 *ft_hook_func_80022FD4;
+extern FtSupportLookup *ft_hook_Table_lookup_entry_support;
+extern FtStore54 *ft_hook_Backdrop_load_layers;
 extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_func_8003AC9C;
 extern FtSpawn *ft_hook_func_8002EA50;
@@ -331,7 +331,7 @@ enum {
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync Stage_sync_player_sounds and the player-record copy Actor_pad_masks_load (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
-    /* st0a_Stg_launch_from_third_point.c (an effect record's hand-over): main's func_80047148 (--wrap) */
+    /* st0a_Stg_launch_from_third_point.c (an effect record's hand-over): main's Stage_pickup_drop_first (--wrap) */
     FTG_47148,
     /* st0a_St0a_step_homing_object_fall.c (a projectile step): main's func_80051BAC (--wrap) */
     FTG_51BAC,

@@ -607,7 +607,7 @@ typedef struct {
     u8 pad55[3];
 } StgTalkSub;
 PS1_LAYOUT(StgTalkSub, 0x58);
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
@@ -615,7 +615,7 @@ extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's Stg_turning_actor_init (identical asm: tools/families.py): the init that registers the record
- * (func_8002F9EC in stage 0xA entry 0, Game_stage and D_800C1B61 read as one halfword; else func_8002F9C4), fills its
+ * (Table_lookup_entry_alt in stage 0xA entry 0, Game_stage and D_800C1B61 read as one halfword; else func_8002F9C4), fills its
  * StgTalkSub at +0x2E8 and the height fields from the descriptor, then calls func_80032304 and func_8003346C.
  * Slot 0 of the turning actor's three-entry state table D_801146A4 (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
 void Stg_turning_actor_init(u8 *h) {
@@ -629,7 +629,7 @@ void Stg_turning_actor_init(u8 *h) {
     obj->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)obj + 0x2E8); /* PS1-layout */
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) { /* one lhu over the stage and the entry byte */
-        func_8002F9EC((u8 *)obj, NULL);
+        Table_lookup_entry_alt((u8 *)obj, NULL);
     } else {
         func_8002F9C4((u8 *)obj, NULL);
     }
@@ -1186,9 +1186,9 @@ void Stg_turning_actor_recoil(StgRec *obj) {
     }
 }
 
-void func_80047148(void *rec, void *pos);
+void Stage_pickup_drop_first(void *rec, void *pos);
 void func_80052528(s32 arg0);
-/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), func_80047148(obj, &f180). Then, whether or not fx was null, func_80052528(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
+/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), Stage_pickup_drop_first(obj, &f180). Then, whether or not fx was null, func_80052528(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
 void Stg_launch_from_second_point(StgRec *obj) {
     StgFx *fx;
 
@@ -1198,7 +1198,7 @@ void Stg_launch_from_second_point(StgRec *obj) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&obj->f180[1]; /* PS1-layout */
-        func_80047148((u8 *)obj, &obj->f180);
+        Stage_pickup_drop_first((u8 *)obj, &obj->f180);
     }
     func_80052528(PS1_A(obj));
     obj->f00 = 1;

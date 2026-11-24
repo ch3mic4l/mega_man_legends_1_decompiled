@@ -251,7 +251,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_801072E0(s32 arg0);
 extern u8 D_80115E74[];
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
@@ -447,7 +447,7 @@ void Stg_step_woods_return_to_stage7(StgFx *fx) {
 extern VECTOR D_80100304;
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
-/* Effect step: on the first call (f08 0) it ORs 6 into f00, calls func_8002F9EC for the object, sets f40 to 0x808080 and goes
+/* Effect step: on the first call (f08 0) it ORs 6 into f00, calls Table_lookup_entry_alt for the object, sets f40 to 0x808080 and goes
  * to state 1. Every call it writes an identity matrix into +0x18..+0x34, scales it by the vector D_80100304 and, when f03 is
  * 0, calls func_8002CA10 for +0x38 with 0x140 and 0x200. */
 void St0a_update_scaled_model(ObjHdr *h) {
@@ -455,7 +455,7 @@ void St0a_update_scaled_model(ObjHdr *h) {
 
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 6;
-        func_8002F9EC((u8 *)h, &((StgRec *)h)->f03);
+        Table_lookup_entry_alt((u8 *)h, &((StgRec *)h)->f03);
         ((StgRec *)h)->f40 = 0x808080;
         ((StgRec *)h)->f08++;
     }

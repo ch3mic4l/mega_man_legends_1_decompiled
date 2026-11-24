@@ -10,7 +10,7 @@
 s32 Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void func_80047228(void *rec, void *pos, s32 arg);
-void func_80022FD4(u32 *tab);
+void Backdrop_load_layers(u32 *tab);
 s32 Map_cell_tile(s16 *p);
 s32 func_8003AC9C(s32 slot, s32 key);
 void func_8002EA50(u8 *list, s32 place);
@@ -102,10 +102,10 @@ s32 Actor_test_held_weapon_request(u8 *rec);
 s32 Actor_weapon_blocks_turn_movement(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
- * wrappers): Actor_action_flags_reset and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
+ * wrappers): Actor_action_flags_reset and Actor_action_set_flag0 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
  * a PL_WORK for the player); func_80031824 (src/main/game_80031618.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
 void Actor_action_flags_reset(u8 *rec);
-void func_800423C8(u8 *rec);
+void Actor_action_set_flag0(u8 *rec);
 void func_80031824(u8 *rec);
 
 /* Two FUNCTIONAL functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): func_8002CA10 (src/main/game_8002C794.c)

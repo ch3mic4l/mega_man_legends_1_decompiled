@@ -176,13 +176,13 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
 
 /* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
-FtSupportLookup *ft_hook_func_8002FA10;
-void __real_func_8002FA10(void *rec, void *key);
-void __wrap_func_8002FA10(void *rec, void *key) {
-    if (ft_hook_func_8002FA10) ft_hook_func_8002FA10(rec, key);
-    else __real_func_8002FA10(rec, key);
+FtSupportLookup *ft_hook_Table_lookup_entry_support;
+void __real_Table_lookup_entry_support(void *rec, void *key);
+void __wrap_Table_lookup_entry_support(void *rec, void *key) {
+    if (ft_hook_Table_lookup_entry_support) ft_hook_Table_lookup_entry_support(rec, key);
+    else __real_Table_lookup_entry_support(rec, key);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_8002FA10, func_8002FA10), "weapon lookup prototype");
+_Static_assert(FT_SAME_TYPE(__wrap_Table_lookup_entry_support, Table_lookup_entry_support), "weapon lookup prototype");
 FtNone *ft_hook_st0c_entry_tail;
 void __real_st0c__Stg_entry_finish_tracking_and_flags(void);
 void st0c__Stg_entry_finish_tracking_and_flags(void) {
@@ -192,7 +192,7 @@ void st0c__Stg_entry_finish_tracking_and_flags(void) {
         __real_st0c__Stg_entry_finish_tracking_and_flags();
     }
 }
-FtStore54 *ft_hook_func_80022FD4;
+FtStore54 *ft_hook_Backdrop_load_layers;
 FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_func_8003AC9C;
 FtSpawn *ft_hook_func_8002EA50;
@@ -202,7 +202,7 @@ FtRow *ft_hook_func_8001E4C4;
 FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 s32 __real_Sce_flag_test(u32 n);
-void __real_func_80022FD4(u32 *tab);
+void __real_Backdrop_load_layers(u32 *tab);
 s32 __real_Map_cell_tile(s16 *p);
 s32 __real_func_8003AC9C(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
@@ -215,11 +215,11 @@ s32 __wrap_Sce_flag_test(u32 n) {
     return ft_hook_Sce_flag_test != NULL ? ft_hook_Sce_flag_test(n) : __real_Sce_flag_test(n);
 }
 
-void __wrap_func_80022FD4(u32 *tab) {
-    if (ft_hook_func_80022FD4 != NULL) {
-        ft_hook_func_80022FD4(tab);
+void __wrap_Backdrop_load_layers(u32 *tab) {
+    if (ft_hook_Backdrop_load_layers != NULL) {
+        ft_hook_Backdrop_load_layers(tab);
     } else {
-        __real_func_80022FD4(tab);
+        __real_Backdrop_load_layers(tab);
     }
 }
 
@@ -771,7 +771,7 @@ FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
 FTG_V(FTG_1F5E4, Stage_sync_player_sounds, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, Actor_pad_masks_load, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
-FTG_V(FTG_47148, func_80047148, (void *rec, void *pos), (rec, pos), rec, pos, 0)
+FTG_V(FTG_47148, Stage_pickup_drop_first, (void *rec, void *pos), (rec, pos), rec, pos, 0)
 FTG_V(FTG_51BAC, func_80051BAC, (u8 * rec), (rec), rec, 0, 0)
 _Static_assert(FT_SAME_TYPE(__real_Actor_pad_masks_load, Actor_pad_masks_load), "__real_Actor_pad_masks_load vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Actor_pad_masks_load, Actor_pad_masks_load), "__wrap_Actor_pad_masks_load vs its declaration");
@@ -1288,8 +1288,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80047228, func_80047228), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80047228, func_80047228), "__wrap_func_80047228 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Sce_flag_test, Sce_flag_test), "__real_Sce_flag_test vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Sce_flag_test, Sce_flag_test), "__wrap_Sce_flag_test vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80022FD4, func_80022FD4), "__real_func_80022FD4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80022FD4, func_80022FD4), "__wrap_func_80022FD4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Backdrop_load_layers, Backdrop_load_layers), "__real_Backdrop_load_layers vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Backdrop_load_layers, Backdrop_load_layers), "__wrap_Backdrop_load_layers vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Map_cell_tile, Map_cell_tile), "__real_Map_cell_tile vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Map_cell_tile, Map_cell_tile), "__wrap_Map_cell_tile vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003AC9C, func_8003AC9C), "__real_func_8003AC9C vs its declaration");
@@ -1498,7 +1498,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_Chase_step_toward_player_with_yaw, Chase_step
 /* Actor_action_jump_land's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and Actor_stick_step's own, the observer around the production body (wraps.h) */
 void __real_Actor_action_flags_reset(u8 *rec);
-void __real_func_800423C8(u8 *rec);
+void __real_Actor_action_set_flag0(u8 *rec);
 void __real_Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void __real_Actor_stick_step(u8 *rec, s16 idx);
 s32 __real_func_80042044(u8 *rec, s32 a1, s32 a2);
@@ -1516,20 +1516,20 @@ void Actor_action_flags_reset(u8 *rec) {
     }
 }
 
-void func_800423C8(u8 *rec) {
+void Actor_action_set_flag0(u8 *rec) {
     long long a[4] = {FTG_ARG(rec), 0, 0, 0};
 
     if (ft_obs_pre != NULL) {
         ft_obs_pre(FTO_423C8, a);
         rec = (u8 *)(intptr_t)a[0];
     }
-    __real_func_800423C8(rec);
+    __real_Actor_action_set_flag0(rec);
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_423C8);
     }
 }
 _Static_assert(FT_SAME_TYPE(__real_Actor_action_flags_reset, Actor_action_flags_reset), "__real_Actor_action_flags_reset vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800423C8, func_800423C8), "__real_func_800423C8 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_action_set_flag0, Actor_action_set_flag0), "__real_Actor_action_set_flag0 vs its declaration");
 
 /* set by Actor_turn_heading's test only: the observed call is made without running the production body (the test scripts its effect in the observer) */
 int ft_skip_Actor_anim_request;
@@ -2535,13 +2535,13 @@ _Static_assert(FT_SAME_TYPE(st19__func_80115888, func_80115888), "st19 dispatch2
 _Static_assert(FT_SAME_TYPE(st19__Stg_step_model_row_script_pair_2A_40, Stg_step_model_row_script_pair_2A_40), "st19 tail2 double type");
 
 int ft_solsw100_entry_wrap;
-void __real_func_8002F9EC(u8 *, u8 *);
+void __real_Table_lookup_entry_alt(u8 *, u8 *);
 /* shared by st06 Stg_step_actor_motion_snapshot's test (own hook) and st0b func_80104364's (flag + generic hook) */
-void __wrap_func_8002F9EC(u8 *a, u8 *b) {
+void __wrap_Table_lookup_entry_alt(u8 *a, u8 *b) {
     if (ft_hook_st06_Stg_step_actor_motion_snapshot) ft_hook_st06_Stg_step_actor_motion_snapshot(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_hook_st17_ftcov1n) ft_hook_st17_ftcov1n(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_solsw100_entry_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW100_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
-    else __real_func_8002F9EC(a, b);
+    else __real_Table_lookup_entry_alt(a, b);
 }
 
 FTG_D(FTG_ST09_600C, st09__func_8011600C, (StgRec *a), (a), a, 0, 0)

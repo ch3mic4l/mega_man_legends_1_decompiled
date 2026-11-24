@@ -540,7 +540,7 @@ void Actor_action_step(u8 *rec) {
 
 
 /* Starts the idle animation of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1, clears the halfwords +0x44 and +0x48, drops the low two bits of
- * +0x174 and starts animation 0 through func_800423C8 and Actor_anim_request (with the picks 0x40 / 0x60 and +0x100 when one of the bits 0xC0 of +0x174 or +0x177 is set);
+ * +0x174 and starts animation 0 through Actor_action_set_flag0 and Actor_anim_request (with the picks 0x40 / 0x60 and +0x100 when one of the bits 0xC0 of +0x174 or +0x177 is set);
  * afterwards clears +0x44D and +0xB4 and starts animation 0 only when neither +0x174 & 0xC0 nor +0x177 is set. */
 void Actor_action_stand(u8 *rec) {
     u32 v;
@@ -552,7 +552,7 @@ void Actor_action_stand(u8 *rec) {
         v = rec[0x174] & 0xFC;
         rec[0x174] = v;
         if (!(v & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
-            func_800423C8(rec);
+            Actor_action_set_flag0(rec);
             Actor_anim_request(rec, 0, 0, 0);
         } else if (rec[0x174] & 0x40) {
             Actor_anim_request(rec, 0x40, rec[0x100], 0); /* PS1-layout */
@@ -702,7 +702,7 @@ void Actor_action_turn_in_place(u8 *rec) {
         if (*(s8 *)(rec + 0xA7) == -1) {
             rec[0x44D] = 1;
             rec[0xA] += 2; /* PS1-layout */
-            func_800423C8(rec);
+            Actor_action_set_flag0(rec);
             if (*(s8 *)(rec + 0x112) != 1) { /* PS1-layout */
                 Actor_anim_request(rec, 1, 0, 0);
             } else {
@@ -755,7 +755,7 @@ void Actor_action_turn_in_place(u8 *rec) {
             rec[0x112] = 0;
             *(s16 *)(rec + 0x44) = 0;
             *(s16 *)(rec + 0xB4) = 0;
-            func_800423C8(rec);
+            Actor_action_set_flag0(rec);
             Actor_anim_request(rec, 0, 0, 0);
         }
         break;
@@ -1056,7 +1056,7 @@ void Actor_action_snap_turn(u8 *rec) {
             } else {
                 *(u16 *)(rec + 0xA) = 0;
             }
-            func_800423C8(rec);
+            Actor_action_set_flag0(rec);
         }
         break;
     }
@@ -1134,7 +1134,7 @@ void Actor_action_jump(u8 *rec) {
             } else {
                 *(s16 *)(rec + 0x46) = -0x1C0;
             }
-            func_800423C8(rec);
+            Actor_action_set_flag0(rec);
             Actor_anim_request(rec, 0x11, 0, 1);
             Actor_stick_step(rec, 0);
             func_8001A008(0x92, 0, 0);
@@ -1216,7 +1216,7 @@ void Actor_action_jump_land(u8 *rec) {
         if (!(held_buttons & *(u16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x112) << 3) + 0x148))) { /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0;
         }
-        func_800423C8(rec);
+        Actor_action_set_flag0(rec);
         Actor_anim_request(rec, 0x14, 0, 1);
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         func_8001A008(0x92, 0, 0);
@@ -1311,7 +1311,7 @@ void Actor_action_jump_land(u8 *rec) {
             *(s16 *)(rec + 0x44) = 0;
             *(s16 *)(rec + 0x48) = 0;
             rec[0x44A] = 0;
-            func_800423C8(rec);
+            Actor_action_set_flag0(rec);
             Actor_anim_request(rec, 0, 0, 0);
             *(s16 *)(rec + 0x116) = 0;
             rec[0x112] = 0;
@@ -1849,7 +1849,7 @@ void Actor_fall_start(u8 *rec) {
     *(s16 *)(rec + 0xA) = 4; /* PS1-layout */
     rec[0x75] = 1; /* PS1-layout */
     rec[0x74] = 1; /* PS1-layout */
-    func_800423C8(rec);
+    Actor_action_set_flag0(rec);
     Actor_anim_request(rec, 0x12, 0, 1);
 }
 
@@ -2522,7 +2522,7 @@ void Actor_check_floor_drop(u8 *actor) {
             *(s16 *)(actor + 0x44) = -0x2A; /* PS1-layout */
             *(s16 *)(actor + 0x46) = 0; /* PS1-layout */
             *(s16 *)(actor + 0x48) = 0; /* PS1-layout */
-            func_800423C8(actor);
+            Actor_action_set_flag0(actor);
             Actor_anim_request(actor, 0x12, 0, 1);
         }
     }
@@ -3541,7 +3541,7 @@ void Actor_step_scripted_pose(ActRec *act) {
         }
         break;
     case 3:
-        func_800423C8(rec);
+        Actor_action_set_flag0(rec);
         *(s32 *)(rec + 8) = 1;
         rec[0xBD] = 8;
         break;
@@ -3831,7 +3831,7 @@ void Actor_action_flags_reset(u8 *rec) {
 }
 
 /* Sets bit 0 (mask 0x01) of the actor's byte +0x175, the flag Actor_action_flags_reset clears. */
-void func_800423C8(u8 *rec) {
+void Actor_action_set_flag0(u8 *rec) {
     rec[0x175] |= 1; /* PS1-layout */
 }
 

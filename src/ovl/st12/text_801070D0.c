@@ -512,7 +512,7 @@ void func_80107B24(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 extern VECTOR D_801001C4;
 
 /* The circling state at 0xCC of the record: centre, turn speed, current angle and radius (PS1-layout: StgRec's fCC..fD4 are words there). */
@@ -562,7 +562,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         if (((StgRec *)m)->f0C == 0) {
             func_8002F9C4((u8 *)(StgRec *)m, 0);
         } else {
-            func_8002F9EC((u8 *)(StgRec *)m, 0);
+            Table_lookup_entry_alt((u8 *)(StgRec *)m, 0);
         }
         ((StgRec *)m)->fB4 = 0x808080;
         ((StgRec *)m)->f08 = ((StgRec *)m)->f08 + 1;

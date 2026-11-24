@@ -57,13 +57,13 @@ extern u8 D_8011AD54[], D_8011ADF4[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
-void func_80022FD4(u32 *tab);
+void Backdrop_load_layers(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st17's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
- * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
+ * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
  * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_80100704 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
@@ -72,7 +72,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    func_80022FD4(PS1_P(u32, D_8011ABB8[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_8011ABB8[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -254,7 +254,7 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     obj->fAD = obj->fAC;
 }
 
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
 
 /* The block St17_init_row_table sets up (its second argument, the record's 0x328 group; PS1-layout, offsets from the block): a flag
@@ -277,7 +277,7 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
     s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
 
     obj->f00 |= 0x42;
-    func_8002F9EC((u8 *)obj, NULL);
+    Table_lookup_entry_alt((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;

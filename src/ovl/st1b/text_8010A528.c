@@ -367,7 +367,7 @@ typedef struct {
 } StgOrbit;
 PS1_LAYOUT(StgOrbit, 0x10);
 extern VECTOR D_801001D8;
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 /* Moves the record on a circle: the first call (f08 0) keeps the start position as the centre, the radius f0D * 10 and
  * the turn step f0E (negated when f0F is set) in the area at +0xCC; later calls step the angle and the heading and place
  * it on the circle; each call rebuilds the scaled matrix at +0x8C. Also in st12, st0d. */
@@ -403,7 +403,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         if (((StgRec *)m)->f0C == 0) {
             func_8002F9C4((u8 *)(StgRec *)m, 0);
         } else {
-            func_8002F9EC((u8 *)(StgRec *)m, 0);
+            Table_lookup_entry_alt((u8 *)(StgRec *)m, 0);
         }
         ((StgRec *)m)->fB4 = 0x808080;
         ((StgRec *)m)->f08 = ((StgRec *)m)->f08 + 1;

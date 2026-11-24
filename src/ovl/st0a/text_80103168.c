@@ -2475,7 +2475,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_80032488(void *);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
@@ -2498,7 +2498,7 @@ void Stg_step_woods_rising_actor(ObjHdr *header) {
     switch (step) {
     case 0:
         actor->f00 |= 2;
-        func_8002F9EC((u8 *)actor, 0);
+        Table_lookup_entry_alt((u8 *)actor, 0);
         actor->f158 = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;

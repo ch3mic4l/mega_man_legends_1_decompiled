@@ -87,7 +87,7 @@ void Stg_entry_setup(void) {
     s32 o;
     s32 x, y, w, h;
     u32 word;
-    func_80022FD4(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
     o = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;

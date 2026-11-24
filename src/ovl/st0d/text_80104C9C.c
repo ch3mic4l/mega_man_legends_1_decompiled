@@ -347,7 +347,7 @@ typedef struct {
 } StgOrbit;
 PS1_LAYOUT(StgOrbit, 0x10);
 extern VECTOR D_80100118;
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 /* Moves the record on a circle: the first call (f08 0) keeps the start position as the centre, the radius f0D * 10 and
  * the turn step f0E (negated when f0F is set) in the area at +0xCC; later calls step the angle and the heading and place
  * it on the circle; each call rebuilds the scaled matrix at +0x8C. Also in st12, st1b. */
@@ -383,7 +383,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         if (((StgRec *)m)->f0C == 0) {
             func_8002F9C4((u8 *)(StgRec *)m, 0);
         } else {
-            func_8002F9EC((u8 *)(StgRec *)m, NULL);
+            Table_lookup_entry_alt((u8 *)(StgRec *)m, NULL);
         }
         ((StgRec *)m)->fB4 = 0x808080;
         ((StgRec *)m)->f08 = ((StgRec *)m)->f08 + 1;
@@ -1900,7 +1900,7 @@ void St0d_init_camera_scene_actor(StgRec *rec, void *sub) {
     if (rec->f0C == 0) {
         func_8002F9C4((u8 *)rec, &rec->f03);
     } else {
-        func_8002F9EC((u8 *)rec, &rec->f03);
+        Table_lookup_entry_alt((u8 *)rec, &rec->f03);
     }
     rec->f158 = 0x2000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
@@ -2682,12 +2682,12 @@ void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
     func_80032488(hdr);
 }
 
-/* Sets mask 0x02 of f00, func_8002F9EC(rec, NULL), f158 = 0x2000200, f15C = 0x200 (with the
+/* Sets mask 0x02 of f00, Table_lookup_entry_alt(rec, NULL), f158 = 0x2000200, f15C = 0x200 (with the
  * colour f15E as one word), f15E = 0x4210, f78 = 0. Then a1[0] = f0C * 10, a1[1] = f0D * 10,
  * a1[2] = (s8)f0E * 10, a1[3] = (s8)f0F, a1[4] = 0 and a1[5] = pos.y. */
 void St0d_init_bobbing_mover_params(StgRec *rec, s16 *out) {
     rec->f00 |= 2;
-    func_8002F9EC((u8 *)rec, NULL);
+    Table_lookup_entry_alt((u8 *)rec, NULL);
     rec->f158 = 0x2000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
     rec->f15E = 0x4210;

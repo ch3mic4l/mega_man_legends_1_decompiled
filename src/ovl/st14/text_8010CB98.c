@@ -1571,7 +1571,7 @@ void St14_boss_state_4_return_on_fA7(StgRec *rec) {
     }
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void Hud_life_gauge_blink_clear(void);
 void func_8005D6E8(void *);
 
@@ -1589,7 +1589,7 @@ void St14_boss_finish_defeat_clip(StgRec *boss) {
             fx->f38 = boss->pos;
             fx->f0D = 2;
         }
-        func_80047148(boss, &boss->pos);
+        Stage_pickup_drop_first(boss, &boss->pos);
         Hud_life_gauge_blink_clear();
         func_8005D6E8(boss);
         boss->f08 = 2;
@@ -2732,7 +2732,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
- * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
+ * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. func_8004B414 runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
@@ -2754,7 +2754,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
             fx->f38 = r->pos;
         }
         r->f08 = 2;
-        func_80047148(r, &r->pos);
+        Stage_pickup_drop_first(r, &r->pos);
     }
     func_8004B414((u8 *)r);
 }
