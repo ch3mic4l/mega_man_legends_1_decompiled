@@ -3034,7 +3034,7 @@ void func_8010F51C(StgRec *r) {
  * counts down sub.f4. Animation frames cue a positional sound, and
  * animation completion plus an expired countdown advances f09. */
 /* FAKEMATCH(D12, D7, edited body): identical arms form the real sub-record address before the calls for the countdown reload (D12, refused 2026-11-02, admitted 2026-11-18; D7 R2 scope 2026-11-11). */
-void func_8010F780(StgRec *r) {
+void Stg_ground_obj_mode6_walk(StgRec *r) {
     StgSub *sub;
     /* Widening the countdown to s32 changes 10 lines and shrinks 264 B to 260 B (formlint). */
     s16 t;
