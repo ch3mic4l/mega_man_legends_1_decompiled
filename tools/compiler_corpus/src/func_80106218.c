@@ -17,7 +17,7 @@ typedef struct {
 
 extern void func_8002fea4(ANIM *p, int a, int b, int c);
 extern int rsin(int x);
-extern void func_80032488(ANIM *p);
+extern void Actor_anim_step_primary_b(ANIM *p);
 
 void func_80106218(ANIM *p) {
     int t;
@@ -29,5 +29,5 @@ void func_80106218(ANIM *p) {
     p->cnt++;
     p->cnt = p->cnt % p->period;
     p->y = p->base_y + ((p->scale * t) >> 12);
-    func_80032488(p);
+    Actor_anim_step_primary_b(p);
 }

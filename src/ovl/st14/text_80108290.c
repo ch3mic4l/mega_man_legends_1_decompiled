@@ -200,7 +200,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         if (obj->fA7 < 0) {
             obj->f08 = obj->f08 + 1;
         }
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -243,7 +243,7 @@ void Stg_interactive_object_run(StgRec *obj, s32 *unused) { /* a StgFn2 handler:
         func_800341BC(grp + 8 /* PS1-layout */, *(s16 *)(grp + 0x16) /* PS1-layout */, 0, 0x8000, obj->f01, grp + 0x18 /* PS1-layout */, *(s32 *)(grp + 4) /* PS1-layout */, 0, 0);
     }
     if (obj->fAD == (u8)obj->fAC) { /* fAC is signed; the original compares it as unsigned (lbu) */
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
 }
@@ -863,10 +863,10 @@ void func_80109AEC(u8 *rec) {
 }
 
 extern s8 Game_stage[];
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* When f80 <= 0x80000 (unsigned) or the halfword Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2): f08 = 1, f09 = 5, state
- * = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec). Then,
+ * = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise Actor_anim_step_primary_b(rec). Then,
  * in both cases, when f03 == 2: the halfword f15E = -0x8000 and bytes +0x64 to +0x66 = 0. */
 void Stg_actor_variant_wait_player_near(u8 *record_bytes) {
     StgRec *rec = (StgRec *)record_bytes; /* PS1-layout: D_80115B34 is called with u8 *, as func_80109AEC takes it */
@@ -881,7 +881,7 @@ void Stg_actor_variant_wait_player_near(u8 *record_bytes) {
         func_800322A8((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -1503,7 +1503,7 @@ extern u32 D_80115BB4[];
  * and bytes +0x66, +0x65, +0x64 = 0; otherwise f15E = the low 5 bits of bytes +0x64, +0x65,
  * +0x66 packed at shifts 0, 5 and 10, then bytes +0x64 and +0x65 -= 4 (both 0 and f15E |= 0x8000
  * when the signed byte +0x64 goes negative), and byte +0x66 -= 1 (floored at 0) when mask 0x8000
- * of (s16)f15E is set. Then func_80032488(rec); the word at +0xC4 = func_8004B414(rec); val_y =
+ * of (s16)f15E is set. Then Actor_anim_step_primary_b(rec); the word at +0xC4 = func_8004B414(rec); val_y =
  * func_80048E6C(rec). When mask 0x40 of byte +0xCA is clear: if val_y minus the halfword at
  * +0x2E is >= 0x10, then when f09 != 5: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0);
  * otherwise (difference < 0x10) when f09 == 5 and state != 2: state = 2, fAC = 7,
@@ -1543,7 +1543,7 @@ void Stg_actor_hop_step(StgRec *rec) {
             }
         }
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     *(s32 *)blk = func_8004B414((u8 *)rec);
     val_y = func_80048E6C((u8 *)rec);
     if (!(blk[6] & 0x40)) { /* PS1-layout */
@@ -1686,7 +1686,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
         }
         break;
     }
-    func_80032488((u8 *)rec);
+    Actor_anim_step_primary_b((u8 *)rec);
     p0C4->f0 = func_8004B414((u8 *)rec); /* fC4 through the p0C4 pointer, as the original does */
     v = func_80048E6C((u8 *)rec);
     if ((p0C4->f4.w & 0x300000) == 0x100000 && v == rec->pos.y) {
@@ -1856,13 +1856,13 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y
+/* Actor_anim_step_primary_b(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y
  * >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0) and return. Otherwise pos.y
  * = y and f20 = y << 16. */
 void func_8010B650(StgRec *rec) {
     s32 y;
 
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
     if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
@@ -1958,7 +1958,7 @@ void Stg_actor_update(StgRec *rec) {
         if ((u8)rec->fAC != rec->fAD) {
             func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         } else {
-            func_80032488(rec);
+            Actor_anim_step_primary_b(rec);
         }
         Stg_ground_check_flags(rec);
         func_8010BC50(rec);
@@ -2499,7 +2499,7 @@ void Stg_snapshot_anim_step(ObjHdr *hdr) {
     if (rec->fAD != (u8)rec->fAC) {
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
     } else if (group->flags & 0x10) {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     } else {
         func_800322A8((u8 *)rec, rec->fAD, rec->fA4);
     }

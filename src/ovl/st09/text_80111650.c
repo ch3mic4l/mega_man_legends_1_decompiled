@@ -15,7 +15,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_8001EC0C(void);

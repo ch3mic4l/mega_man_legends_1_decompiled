@@ -262,14 +262,14 @@ extern u32 D_80103CCC[][3];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *r);
 extern u32 D_80104234[];
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *, s32, s32, u32);
 /* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; func_80102198 runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_80104234[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80103CCC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_80103CCC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B.
  * The same function as st04's Stg_near_actor_step (identical asm: tools/families.py). */
@@ -299,7 +299,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != anim) {
             func_800322A8((u8 *)actor, anim, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -1743,7 +1743,7 @@ void Museum_step_receptionist_intro(StgRec *receptionist) {
         break;
     }
     if (done == 0) {
-        func_80032488(receptionist);
+        Actor_anim_step_primary_b(receptionist);
     }
 }
 
@@ -1824,7 +1824,7 @@ void Museum_step_relic_donation(StgRec *receptionist) {
         break;
     }
     if (done == 0) {
-        func_80032488(receptionist);
+        Actor_anim_step_primary_b(receptionist);
     }
 }
 

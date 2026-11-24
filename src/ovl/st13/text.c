@@ -582,7 +582,7 @@ void Stg_actor_chaser_check_wall_and_ground(StgRec *r) {
 
 void Stg_actor_idle_until_hit(StgRec *);
 void func_801011FC(StgRec *);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_80101BD8(u8 *arg0);
 void func_80101C4C(StgRec *arg0);
 
@@ -596,7 +596,7 @@ void func_80101134(StgRec *rec) {
 }
 
 /* flag = 0; when f0D is nonzero, flag = (word at +0x4F0 != 0). When f6E != fB0, flag = 1. When flag is set:
- * func_800322A8(r, 4, 0) and state += 1; otherwise func_80032488(r). */
+ * func_800322A8(r, 4, 0) and state += 1; otherwise Actor_anim_step_primary_b(r). */
 void Stg_actor_idle_until_hit(StgRec *r) {
     s32 flag;
 
@@ -611,17 +611,17 @@ void Stg_actor_idle_until_hit(StgRec *r) {
         func_800322A8((u8 *)r, 4, 0);
         r->state += 1;
     } else {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
     }
 }
 
-/* When fA7 is nonzero: func_80101BD8(rec) and return. Otherwise func_80032488(rec). */
+/* When fA7 is nonzero: func_80101BD8(rec) and return. Otherwise Actor_anim_step_primary_b(rec). */
 void func_801011FC(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_80101BD8(&rec->f00);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
 void Stg_actor_chase_lead_in(StgRec *);
@@ -636,7 +636,7 @@ void func_8010123C(StgRec *rec) {
     }
 }
 
-/* When fA7 is nonzero: func_800322A8(rec, 2, 0), state += 1 and return. Otherwise func_80032488(rec) and
+/* When fA7 is nonzero: func_800322A8(rec, 2, 0), state += 1 and return. Otherwise Actor_anim_step_primary_b(rec) and
  * func_8002FEA4(rec, f44, f46, f48). */
 void Stg_actor_chase_lead_in(StgRec *rec) {
     if (rec->fA7 != 0) {
@@ -644,7 +644,7 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
         rec->state += 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
 }
 
@@ -728,7 +728,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
  * mask 0x80: func_80101C4C if rand() & 1 (then return), else func_80101BD8 and func_8002FEA4 (then return).
- * Otherwise func_80032488, func_8002FEA4, and when fA4 is 5 or 0x13, func_8001A050(0x1B7, &pos). */
+ * Otherwise Actor_anim_step_primary_b, func_8002FEA4, and when fA4 is 5 or 0x13, func_8001A050(0x1B7, &pos). */
 void func_8010150C(StgRec *rec) {
     s32 hit;
     u32 kind;
@@ -743,7 +743,7 @@ void func_8010150C(StgRec *rec) {
         func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
     kind = rec->fA4;
     hit = kind == 5;
@@ -798,7 +798,7 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 is nonzero: func_800322A8(rec, 5,
  * 0), state += 1 and return. Otherwise f44 = -0x600 when fA4 == 3, -0x400 when fA4 == 9, 0 when fA4 == 0xB; then
- * func_80032488 and func_8002FEA4(rec, f44, f46, f48). */
+ * Actor_anim_step_primary_b and func_8002FEA4(rec, f44, f46, f48). */
 void func_80101704(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
@@ -816,17 +816,17 @@ void func_80101704(StgRec *rec) {
     if (rec->fA4 == 0xB) {
         rec->f44 = 0;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
 }
 
-/* When fA7 is nonzero: func_80101BD8(rec) and return. Otherwise func_80032488(rec). */
+/* When fA7 is nonzero: func_80101BD8(rec) and return. Otherwise Actor_anim_step_primary_b(rec). */
 void func_801017DC(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_80101BD8(&rec->f00);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
 void Stg_actor_charge_until_anim_end(StgRec *);
@@ -842,7 +842,7 @@ void func_8010181C(StgRec *rec) {
 }
 
 /* When fA7 is nonzero: func_800322A8(rec, 0xA, 0), the word at +0x510 = 0, the halfword at +0x51A = 0x20 if
- * rand() & 1 else -0x20, state += 1 and return. Otherwise func_80032488 and func_8002FEA4(rec, f44, f46, f48). */
+ * rand() & 1 else -0x20, state += 1 and return. Otherwise Actor_anim_step_primary_b and func_8002FEA4(rec, f44, f46, f48). */
 void Stg_actor_charge_until_anim_end(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xA, 0);
@@ -856,19 +856,19 @@ void Stg_actor_charge_until_anim_end(StgRec *rec) {
         rec->state += 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
 /* When fA7 is nonzero: Stg_actor_enter_phase1_clip_0F(r) and return. Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
- * func_80032488(r). */
+ * Actor_anim_step_primary_b(r). */
 void Stg_actor_turn_until_anim_end(StgRec *r) {
     if (r->fA7 != 0) {
         Stg_actor_enter_phase1_clip_0F(r);
         return;
     }
     r->f56 = ((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
-    func_80032488(r);
+    Actor_anim_step_primary_b(r);
 }
 
 extern u32 D_80117534[];
@@ -881,7 +881,7 @@ void func_80101938(StgRec *obj) {
 /* When (s8)f74 is 0: func_8001A050(0x1BC, &pos). If f6E is 0: fx = func_80031618(); when non-NULL, fx kind = 5, f2
  * = 0x80, f3 = 0, f38 = pos; then func_80047148(r, &pos), f08 = 2, f09 = 0, state = 0 and return. Otherwise
  * func_800322A8(r, 0xC, 0), state += 1 and return. When f74 is nonzero: f74 = 1, func_8002FEA4(r, f44, f46, f48),
- * f46 += f4E, func_80032488(r). */
+ * f46 += f4E, Actor_anim_step_primary_b(r). */
 void Stg_fall_arc_then_check_life(StgRec *r) {
     StgFx *fx;
 
@@ -908,40 +908,40 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     r->f74 = 1;
     func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
     r->f46 = (u16)r->f46 + r->f4E;
-    func_80032488((u8 *)r);
+    Actor_anim_step_primary_b((u8 *)r);
 }
 
 /* Sub-state 1 of the chaser's knocked-down phase (D_80117534[1]; 0 Stg_fall_arc_then_check_life, 2 func_80101ADC).
- * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
+ * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls Actor_anim_step_primary_b. */
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
         *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
-/* When fA7 is nonzero: f56 -= 0x400, func_80101BD8(rec) and return. Otherwise func_80032488(rec). */
+/* When fA7 is nonzero: f56 -= 0x400, func_80101BD8(rec) and return. Otherwise Actor_anim_step_primary_b(rec). */
 void func_80101ADC(StgRec *rec) {
     if (rec->fA7 != 0) {
         rec->f56 -= 0x400;
         func_80101BD8((u8 *) rec);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
 
 /* When the byte at +0xAD != mode: func_800322A8(rec, mode, the byte at +0xA4) and the state byte (+0xA) += 1.
- * Otherwise func_80032488(rec). */
+ * Otherwise Actor_anim_step_primary_b(rec). */
 void func_80101B28(StgRec *rec, s32 mode) {
     if (*(u8 *)((u8 *)rec + 0xAD /* PS1-layout */) != mode) {
         func_800322A8((u8 *)rec, mode, *(u8 *)((u8 *)rec + 0xA4 /* PS1-layout */));
         *(u8 *)((u8 *)rec + 0xA /* PS1-layout */) += 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
 /* func_800322A8(r, 0xF, 0); halfword at +0x514 = 0x3C; f44 = 0x200; f46 = 0; f4E = 0; f09 = 1; state = 0. */

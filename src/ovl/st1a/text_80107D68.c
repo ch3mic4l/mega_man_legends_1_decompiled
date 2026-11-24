@@ -821,7 +821,7 @@ void Stg_near_actor_init(StgRec *actor) {
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_80131B9C[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80131634[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_80131634[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B.
  * The same function as st04's Stg_near_actor_step (identical asm: tools/families.py). */
@@ -851,7 +851,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != anim) {
             func_800322A8((u8 *)actor, anim, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2143,7 +2143,7 @@ void MainGate_step_scene_14_actor(ObjHdr *header) {
     if ((u8)((StgRec *)header)->fAC != ((StgRec *)header)->fAD) {
         func_800322A8((u8 *)header, (u8)((StgRec *)header)->fAC, work->clip_flags);
     } else {
-        func_80032488((StgRec *)header);
+        Actor_anim_step_primary_b((StgRec *)header);
     }
     if (((StgRec *)header)->f00 & 2) {
         func_8002C8CC((u8 *)header, 0x24, 0x200, 0);
@@ -2207,7 +2207,7 @@ void MainGate_step_scene_actor_kind_table(ObjHdr *header) {
     if (animation != actor->fAD) {
         func_800322A8((u8 *)actor, (s32)animation, (s32)(s16)actor->sub.flags);
     } else {
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
     }
     if (actor->f00 & 2) {
         func_8002C8CC((u8 *)actor, (s32)D_80131DFC[actor->f03], 0x200, 0);

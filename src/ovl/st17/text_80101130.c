@@ -37,7 +37,7 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002F9EC(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 
 /* Starts clip 1 at frame 0x2E with positive Z velocity.
  * The final motion adds to roll and accelerates toward negative X and positive Z. */
@@ -66,7 +66,7 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
         func_8002FEA4((u8 *)actor, actor->f44, 0, actor->f48);
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         break;
     case 3:
         if (actor->f0C < 0x40) {
@@ -124,7 +124,7 @@ void St17_step_actor_negative_x(ObjHdr *header) {
         Contact_carry_actor_pose(PS1_P(u8, D_800C4C6C[2]), (u8 *)actor);
         /* fallthrough */
     case 2:
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         return;
     }
 }

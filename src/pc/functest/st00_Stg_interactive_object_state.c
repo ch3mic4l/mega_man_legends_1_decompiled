@@ -13,7 +13,7 @@
  *     so it is made before it), func_8002EE90(0x3FE, 1), then rec[0] |= 1, rec[6] |= 1, rec[8] + 1 (all read after the call); 4: rec[8] + 1;
  *   - 5: the halfword +0x308 & 2 clear: func_800322A8(rec, 1, 0) and func_8001A050(0x103, rec + 0x14); set: rec[8] + 1; then in both rec[8] = rec[8] + 1 (reloaded);
  *     8: the same with the word D_80098A58 & 0x08000000 clear (set: straight to the tail), func_800322A8(rec, 2, 0) and the sound 0x104;
- *   - 6 and 9: the signed byte +0xA7 negative: rec[8] + 1; then func_80032488(rec) and the tail;
+ *   - 6 and 9: the signed byte +0xA7 negative: rec[8] + 1; then Actor_anim_step_primary_b(rec) and the tail;
  *   - 7: func_801073A4(rec) & 0xFF zero: func_8005C150(2, 2, 0, 0). Otherwise by the signed byte d = +0xD: 0: func_80063BC8(rec + 0x14, 2, 0, signed +0xE); 1:
  *     func_80063BC8(rec + 0x14, 2, 0, 0); a negative d: func_8005C150(2, 1, ((d & 0x7F) << 8 | +0xE), 0) (the asm multiplies by 10 and divides by 10 again) and
  *     func_8001DA8C(signed +0xC + 0x400); else the signed byte +0xE equal to -1: func_8005C150(2, 2, 0, 0); else by the signed byte +0xC, 0x40 or 0x42: func_80063BC8(rec + 0x14, 2, 0, 0xC), any
@@ -578,13 +578,13 @@ static void rows_init(void) {
     patch(r, REC + 8, 1, 7);
     tail(r, 7, 1, 0x12345678u);
 
-    r = row("state 6, +0xA7 non-negative: func_80032488 only", mk(6));
+    r = row("state 6, +0xA7 non-negative: Actor_anim_step_primary_b only", mk(6));
     evt(r, EV_2488, 6, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     tail(r, 6, 1, 0x12345678u);
 
     c = mk(9);
     c.fA7 = 0x80;
-    r = row("state 9, +0xA7 negative: state 10, func_80032488", c);
+    r = row("state 9, +0xA7 negative: state 10, Actor_anim_step_primary_b", c);
     evt(r, EV_2488, 10, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     patch(r, REC + 8, 1, 10);
     tail(r, 10, 1, 0x12345678u);

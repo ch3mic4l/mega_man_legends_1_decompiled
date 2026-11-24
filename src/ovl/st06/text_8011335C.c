@@ -192,7 +192,7 @@ void St06_init_moving_talk_npc(StgRec *r) {
 /* When D_800B5334 equals this record's address: D_800B5334 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, builds the vector
  * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, func_80031198(Player_work pos, pos) + 0x800,
  * D_800A396C), func_800322A8(record, 1, 0), D_8012BA88 = func_80031198(pos, Player_work pos), f08 = 2. Else when f0D is 0:
- * func_80032488(record); else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
+ * Actor_anim_step_primary_b(record); else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void Stg_talker_wait_select_5418(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
@@ -215,18 +215,18 @@ void Stg_talker_wait_select_5418(StgRec *r) {
         return;
     }
     if (r->f0D == 0) {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
     r->f0D = 0;
 }
 
-/* func_8002FEA4(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
+/* func_8002FEA4(record, f44, 0, 0). When f0D is 0: Actor_anim_step_primary_b(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void func_801139B8(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (r->f0D == 0) {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
@@ -276,7 +276,7 @@ void St06_init_facing_talk_npc(StgRec *r) {
 }
 
 /* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
- * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
+ * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else Actor_anim_step_primary_b(record). */
 void func_80113B34(StgRec *r) {
     s16 delta;
 
@@ -289,10 +289,10 @@ void func_80113B34(StgRec *r) {
         r->f08 += 1;
         return;
     }
-    func_80032488(r);
+    Actor_anim_step_primary_b(r);
 }
 
-/* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0), f08 += 1. Else func_80032488(record). */
+/* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0), f08 += 1. Else Actor_anim_step_primary_b(record). */
 void Stg_talker_wait_request_done_5424(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
@@ -300,11 +300,11 @@ void Stg_talker_wait_request_done_5424(StgRec *r) {
         r->f08 = r->f08 + 1;
         return;
     }
-    func_80032488(r);
+    Actor_anim_step_primary_b(r);
 }
 
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
- * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
+ * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else Actor_anim_step_primary_b(record). */
 void Stg_talker_turn_back_release_5424(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
@@ -320,7 +320,7 @@ void Stg_talker_turn_back_release_5424(StgRec *r) {
         r->f08 = 1;
         return;
     }
-    func_80032488(r);
+    Actor_anim_step_primary_b(r);
 }
 
 extern u32 D_8012544C[];
@@ -329,7 +329,7 @@ extern u32 D_8012544C[];
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8012544C[f08], calls func_8002C8CC
  * with 0x30 and 0x200 when f00 bit 1 is set, and after the first frame (state 0, which only sets state to 1) calls
- * func_80032488 each frame. */
+ * Actor_anim_step_primary_b each frame. */
 void func_80113CF4(ObjHdr *obj) {
     StgMove *m = (StgMove *)obj;
 
@@ -341,7 +341,7 @@ void func_80113CF4(ObjHdr *obj) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
     if (((StgRec *)obj)->state != 0) {
-        func_80032488((StgRec *)obj);
+        Actor_anim_step_primary_b((StgRec *)obj);
         return;
     }
     ((StgRec *)obj)->state = ((StgRec *)obj)->state + 1;

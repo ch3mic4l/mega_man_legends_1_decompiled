@@ -369,7 +369,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
             func_8001A050(0x1C3, &rec->pos);
         }
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     fx->eff18.word = 0;
     fx->eff20.word = 0;
     fx->eff28.word = 0;

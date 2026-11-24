@@ -167,7 +167,7 @@ PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
- * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
+ * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (Actor_anim_step_primary_b), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void Stg_actor_frame_update(ObjHdr *h);
@@ -1077,11 +1077,11 @@ void St00_step_states_and_carry_contact(StgRec *obj) {
 }
 
 extern u32 D_8011BF24[];
-/* Object step: runs the phase handler D_8011BF24[f09] on obj, the motion update func_80030150, then steps the animation (func_80032488). */
+/* Object step: runs the phase handler D_8011BF24[f09] on obj, the motion update func_80030150, then steps the animation (Actor_anim_step_primary_b). */
 void func_80104808(StgRec *rec) {
     PS1_FN(StgFn, D_8011BF24[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
 extern u32 D_8011BF2C[];
@@ -1103,7 +1103,7 @@ void func_80104864(ObjHdr *h) {
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);

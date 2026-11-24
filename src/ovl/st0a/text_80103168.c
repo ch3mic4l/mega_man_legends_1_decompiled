@@ -787,7 +787,7 @@ extern u32 D_8011597C[];
  * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows func_8003648C on +0x34C into group flag 0x10, runs
  * St0a_servbot_damage_take with group flag 4, the state handler (row D_8011597C), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
  * (func_80031824); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (func_800322A8) if it changed or else steps it
- * (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
+ * (Actor_anim_step_primary_b), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
  * and starts the effect func_800341BC on it. */
 void St0a_servbot_run(u8 *record_bytes) {
     u8 *s;
@@ -827,7 +827,7 @@ void St0a_servbot_run(u8 *record_bytes) {
     if (((StgRec *)record_bytes)->fAD != *(u8 *)&((StgRec *)record_bytes)->fAC) {
         func_800322A8((u8 *)record_bytes, *(u8 *)&((StgRec *)record_bytes)->fAC, 0);
     } else {
-        func_80032488(record_bytes);
+        Actor_anim_step_primary_b(record_bytes);
     }
     if (((StgRec *)record_bytes)->f00 & 2) {
         func_8002C8CC((u8 *)record_bytes, 0x30, 0x200, 0);
@@ -1133,7 +1133,7 @@ extern u32 D_80115EFC[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_80115EFC[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80115994[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_80115994[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1162,7 +1162,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != ((u8 *)actor)[0xAC]) { /* PS1-layout */
             func_800322A8((u8 *)actor, ((u8 *)actor)[0xAC], 0); /* PS1-layout */
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2476,7 +2476,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 }
 
 void func_8002F9EC(u8 *rec, u8 *key);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 
@@ -2536,7 +2536,7 @@ void Stg_step_woods_rising_actor(ObjHdr *header) {
         func_800322A8((u8 *)actor, animation, 0);
         return;
     }
-    func_80032488(actor);
+    Actor_anim_step_primary_b(actor);
 }
 
 extern u32 D_80116128[];

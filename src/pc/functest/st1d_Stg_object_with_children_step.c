@@ -2,14 +2,14 @@
 /* Equivalence test of the FUNCTIONAL `Stg_object_with_children_step` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_object_with_children_step): keeps the objects a record names
  * in step with it. The asm (Stg_object_with_children_step.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the near-object entry an id names:
  *   - m = obj(lb R+0x0C); if (lh m+0x6E < 0) { sb R+0x08 = 2; return }  (nothing else is read or written, no call);
- *   - if (!(lbu m+0x0C & 1)) func_80032488(R) (the generic hook FTG_2488: once, with R);
+ *   - if (!(lbu m+0x0C & 1)) Actor_anim_step_primary_b(R) (the generic hook FTG_2488: once, with R);
  *   - if (lb R+0x0D > 0) { s = obj(that); if (lh s+0x6E >= 0) copy the 8 bytes R+0x188..0x18F to s+0x14..0x1B (lwl/lwr, then swl/swr) };
  *   - if (lb R+0x0E > 0) { s = obj(that); if (lh s+0x6E >= 0) copy the 8 bytes R+0x190..0x197 to s+0x14..0x1B };
  *   - the asm also stores the 2nd and 3rd call results to 0x10(sp) and 0x14(sp): write-only frame slots, no effect.
  *
  * Fixtures: the record at O_REC, the 2 MiB image filled with a pattern, the halfword +0x6E of every object a case names (and the byte +0x0C of the first) written with values of its own,
  * the 16 source bytes of the record random. func_80036294 is the real one (the object address of each id is a literal table written by hand from the pools' bases and strides, not computed
- * by the code under test); func_80032488 is recorded by the generic hook. The expectation is `model()`, the asm above on an image of ps1ram; the whole 2 MiB must equal it, and the calls must
+ * by the code under test); Actor_anim_step_primary_b is recorded by the generic hook. The expectation is `model()`, the asm above on an image of ps1ram; the whole 2 MiB must equal it, and the calls must
  * be the model's. Cases: literal rows read straight from the list above; a random sweep over the ids (every pool, the ids 0x80..0xFF as negative bytes, 0), the halfword +0x6E (also 0x8000,
  * 0xFFFF, 0x7FFF, 0) and the byte +0x0C. Model-only controls (each must differ from the asm model on at least three cases) are listed at `model()`. */
 #include "functest.h"
@@ -176,7 +176,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     ft_gen_hook = NULL;
 
     if (extra != 0 || ncalls != (want_arg != 0) || (ncalls == 1 && call_off != want_arg)) {
-        fprintf(stderr, "st1d Stg_object_with_children_step (%s): func_80032488 called %d times with 0x%X (want %d with 0x%X), %d unexpected hook calls\n", what, ncalls, call_off, want_arg != 0, want_arg, extra);
+        fprintf(stderr, "st1d Stg_object_with_children_step (%s): Actor_anim_step_primary_b called %d times with 0x%X (want %d with 0x%X), %d unexpected hook calls\n", what, ncalls, call_off, want_arg != 0, want_arg, extra);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
@@ -201,7 +201,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
 /* written by hand from the description above; the objects are distinct in every row */
 typedef struct {
     In in;
-    int called;  /* func_80032488 is called */
+    int called;  /* Actor_anim_step_primary_b is called */
     int state;   /* R+8 afterwards is 2 */
     int copy1;   /* the first copy happened */
     int copy2;   /* the second copy happened */

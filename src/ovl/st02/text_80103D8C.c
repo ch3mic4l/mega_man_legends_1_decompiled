@@ -183,7 +183,7 @@ extern u32 D_801079AC[];
 void func_80103CA0(StgRec *arg0);
 extern u32 D_801079BC[];
 void func_80103CDC(StgRec *arg0);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_801035F4(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
 void Stg_sync_linked_roll_to_anim(StgRec *);
@@ -284,7 +284,7 @@ void Stg_step_flight_motion_sequence_1(StgRec *rec) {
             rec->f09 = 1;
             rec->state = 0;
         }
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
@@ -296,7 +296,7 @@ void Stg_step_flight_motion_sequence_2(StgRec *rec) {
         func_800322A8((u8 *)rec, 2, 0);
         rec->state++;
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
         if (*PS1_P(u8, rec->f98) == 0x47) {
             rec->f09 = 0;
             rec->state = 0;
@@ -315,7 +315,7 @@ void Stg_step_flight_motion_sequence_3(StgRec *rec) {
         rec->state += 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
 extern u32 D_80107AAC[];

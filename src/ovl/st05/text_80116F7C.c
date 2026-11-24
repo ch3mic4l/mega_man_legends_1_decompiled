@@ -270,13 +270,13 @@ extern u32 D_80130AF0[];
 void func_8010B814(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_8010BAD0(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
@@ -646,7 +646,7 @@ extern u32 D_8013183C[];
 /* Per frame: fAD = fAC; pos2, fix2, rot2 = pos, fix, rot; f15E = 0x4210; f36A = rand(); calls
  * D_8013183C[f09](rec). When f368 has mask 0x0001 set: f09 = 0, the halfword at state (+0xA) =
  * 0, mask 0x0001 of f368 cleared. Then func_800322A8(rec, fAC, 0) when fAD differs from fAC,
- * otherwise func_80032488(rec); when f00 has mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * otherwise Actor_anim_step_primary_b(rec); when f00 has mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_offset_actor_frame_update_b(StgRec *obj) {
     u8 anim;
 
@@ -666,7 +666,7 @@ void St05_offset_actor_frame_update_b(StgRec *obj) {
     if (obj->fAD != anim) {
         func_800322A8((u8 *)obj, (s32) anim, 0);
     } else {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
@@ -902,7 +902,7 @@ call_sound:
         if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) /* PS1-layout: the bytes f0D, f0E compared as one word */ == 0x80200) {
             func_8001A050(0x171, &obj->pos);
         }
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     if (player->f184 == PS1_A(obj)) {
         player->f184 = 0;
@@ -923,7 +923,7 @@ call_sound:
 /* Steps the actor hop and plays its frame-8 cue. The floor query
  * settles the actor at frame 11. The variant sets the return frame. */
 void St05_step_actor_hop_with_sound(StgRec *actor) {
-    func_80032488(actor);
+    Actor_anim_step_primary_b(actor);
     actor->f0E = actor->f0E + 1;
     /* NEEDED (formlint): reread `actor->f46` x2 cached in a new local of the field's own type: 7 differing lines. */
     actor->f46 = actor->f46 + actor->f4E;
@@ -970,7 +970,7 @@ void St05_step_message_0B_camera(StgRec *obj) {
     /* NEEDED (formlint): local `step`: u8 -> s32: 17 differing lines, size 456 -> 452 B. */
     u8 step; /* the byte stays narrow: case 2 stores step + 1 from the early load; s32 changes 17 lines (456 -> 452 B), u32 29 lines (456 -> 436 B) */
 
-    func_80032488(obj);
+    Actor_anim_step_primary_b(obj);
     step = obj->f09;
     switch (step) {
     case 0:
@@ -1212,12 +1212,12 @@ void func_80118684(StgRec *obj) {
     }
 }
 
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 extern u32 D_801318D8[];
 
 /* Updates Paprika's animation and runs the current scene callback. */
 void St05_run_paprika_scene(StgRec *obj) {
-    func_80032488(obj);
+    Actor_anim_step_primary_b(obj);
     PS1_FN(StgFn, D_801318D8[obj->f09])(obj);
 }
 
@@ -1239,12 +1239,12 @@ void St05_step_actor_at_fixed_pose(StgRec *actor) {
         func_800322A8((u8 *)actor, D_80131890[0], 0);
         return;
     }
-    func_80032488(actor);
+    Actor_anim_step_primary_b(actor);
 }
 
 /* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
- * 1: func_80032488(rec); the halfword f56 += the halfword at +0xB4; when the new f56 is <= 0 as
- * an s16: f56 = 0, f48 = -0x719, f09++. Case 2: func_80032488(rec); f24 += f48 << 8;
+ * 1: Actor_anim_step_primary_b(rec); the halfword f56 += the halfword at +0xB4; when the new f56 is <= 0 as
+ * an s16: f56 = 0, f48 = -0x719, f09++. Case 2: Actor_anim_step_primary_b(rec); f24 += f48 << 8;
  * func_80030150(&f1C, &pos). */
 void func_801187DC(StgRec *rec) {
     s32 yaw_sum;
@@ -1258,7 +1258,7 @@ void func_801187DC(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         break;
     case 1:
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
         yaw_sum = *(u16 *)&rec->f56 + *(u16 *)&rec->fB4; /* PS1-layout */
         *(s16 *)&rec->f56 = yaw_sum;
         if ((s32)((u32)yaw_sum << 16) <= 0) {
@@ -1268,7 +1268,7 @@ void func_801187DC(StgRec *rec) {
         }
         break;
     case 2:
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
         rec->f24 = rec->f24 + ((u32)(s32)rec->f48 << 8);
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         break;
@@ -1406,20 +1406,20 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
             effect->f20 = (*(u16 *)((u8 *)rec + 0x18) + (rand() & 0x1F)) - 0xF; /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
         }
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     rec->f0F = rec->f0F + 1;
 }
 
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 
-/* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
+/* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise Actor_anim_step_primary_b(rec). */
 void func_80118D1C(StgRec *obj) {
     if (obj->f09 == 0) {
         func_800322A8((u8 *)obj, 0x11, 0);
         obj->f09 = (u8) (obj->f09 + 1);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_step_primary_b(obj);
 }
 
 /* The distance between two s16 position triples (main's Math_distance_3s16 is the same code).
@@ -1447,7 +1447,7 @@ typedef void St05ObjFn(u8 *, u8 *);
 /* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
  * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
- * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (func_80032304 or func_80032538), puts the
+ * restarts it (func_800322A8 when the index changed, else Actor_anim_step_primary_b); otherwise it continues it (func_80032304 or func_80032538), puts the
  * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs func_8003346C. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
  * starts the effect func_800341BC on +0x180. Matching: the restart branch reads +0xAD and +0xAC again (it is also reached through the 0x200 test,
@@ -1473,7 +1473,7 @@ void func_80118DE0(ObjHdr *obj) {
         if (rec[0xAD] != rec[0xAC]) {           /* PS1-layout */
             func_800322A8(rec, rec[0xAC], 0);   /* PS1-layout */
         } else {
-            func_80032488(rec);
+            Actor_anim_step_primary_b(rec);
         }
     } else {
         scratch = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));

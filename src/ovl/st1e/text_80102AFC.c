@@ -67,7 +67,7 @@ void func_80101B54(StgRec *arg0);
 void Ending_move_actor_forward_slow(StgRec *h);
 void Ending_turn_and_move_actor(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 extern u32 D_80104A24[];
 void func_80101C0C(StgRec *arg0);
 void func_80101C74(ObjHdr *h);
@@ -176,12 +176,12 @@ void func_80102940(StgRec *);
 extern u32 D_801052D4[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
-/* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then func_80102940(rec). */
+/* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and Actor_anim_step_primary_b(rec). Then func_80102940(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, D_801052D4[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     func_80102940(rec);
 }

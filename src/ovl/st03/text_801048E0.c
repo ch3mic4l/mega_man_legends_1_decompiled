@@ -398,7 +398,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
 }
 
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
@@ -407,7 +407,7 @@ extern u16 Game_stage;
 /* Per frame: when Game_stage is 5, calls Stg_face_near_obj_step(rec) and returns. Otherwise copies fAC to
  * fAD, saves pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210, stores rand() in the
  * halfword sub.f2 and calls D_80116864[f08](rec). Then calls func_800322A8(rec, fAC, 0) if fAD
- * differs from fAC, else func_80032488(rec). Calls func_8002C8CC(rec, 0x30, 0x200, 0) when f00
+ * differs from fAC, else Actor_anim_step_primary_b(rec). Calls func_8002C8CC(rec, 0x30, 0x200, 0) when f00
  * mask 0x02 is set and tail flags mask 0x20 is clear. When f00 mask 0x01 and tail flags mask
  * 0x02 are set, copies pos to the tail position at +0x354, lowers its y by 0x28 and calls
  * func_800341BC. Finally clears the word at +0x35C. */
@@ -432,7 +432,7 @@ void Stg_roamer_frame(StgRec *rec) {
     if (rec->fAD != cur) {
         func_800322A8((u8 *)rec, cur, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     if ((rec->f00 & 2) && !(sub->flags & 0x20)) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
@@ -1937,7 +1937,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_80116E34[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_801168CC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_801168CC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1966,7 +1966,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != ((u8 *)actor)[0xAC]) { /* PS1-layout */
             func_800322A8((u8 *)actor, ((u8 *)actor)[0xAC], 0); /* PS1-layout */
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);

@@ -240,7 +240,7 @@ void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_801076BC(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
@@ -257,7 +257,7 @@ typedef struct {
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 D_80113B30[];

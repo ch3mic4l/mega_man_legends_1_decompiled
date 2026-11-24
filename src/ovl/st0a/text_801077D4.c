@@ -255,7 +255,7 @@ s32 func_801072E0(s32 arg0);
 extern u8 D_80115E74[];
 void func_8002F9EC(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
@@ -305,7 +305,7 @@ void func_801077D4(StgRec *actor) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -347,7 +347,7 @@ void func_801077D4(StgRec *actor) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 36 differing lines, 1088 -> 1084 B */
             return;
@@ -366,7 +366,7 @@ void func_801077D4(StgRec *actor) {
             func_80107ECC((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 34 differing lines, 1088 -> 1084 B */
             return;
@@ -403,7 +403,7 @@ void func_801077D4(StgRec *actor) {
             actor->f08 = 6;
         }
     animate:
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -640,7 +640,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
 }
 
 s32 func_80048E6C(u8 *arg0);
-/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
+/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): Actor_anim_step_primary_b (record).
  * Slot 1 of the rise-away actor's two-entry state table D_80116130 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_copy;
@@ -653,7 +653,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
     r->f46 = (s16) (r->f46 - 0x10);
     if (!(Stg_npc_move_or_free(r, &lim_copy) & 0xFF)) {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
     }
 }
 

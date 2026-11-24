@@ -24,14 +24,14 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val);
 /* A state machine on f08; the word at 0x348 = 0 at the end (skipped by the early returns). In the cases below, "ground" means: Stg_npc_move_or_free(rec, &val) returning non-zero (low byte) returns at once; otherwise
  * pos.y = func_80048E6C(rec), f20 = pos.y << 16, and Stg_npc_set_turn_rate(rec, val) when val is non-zero (val is set by Stg_npc_move_or_free).
  * 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), func_80105F80(rec, 0), func_80105F60(rec, 1), f08 = 1.
- * 1: f54, f56, f58 += the halfwords at 0x360, 0x362, 0x364 (each & 0xFFF); ground; Stg_npc_pick_mode_by_distance; func_80032488; f08 = 2 when f09 is 0, else f09--.
+ * 1: f54, f56, f58 += the halfwords at 0x360, 0x362, 0x364 (each & 0xFFF); ground; Stg_npc_pick_mode_by_distance; Actor_anim_step_primary_b; f08 = 2 when f09 is 0, else f09--.
  * 2: when f09 is 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F. Then Stg_npc_pick_mode_by_distance and f09++.
- * 3: f56 += (s16)func_80031BEC(player pos, pos, f56, f64) (& 0xFFF); ground; Stg_npc_pick_mode_by_distance; func_80032488.
- * 4: when fA4 is 0 or 8: func_8001A050(0x109, &pos), func_800322A8(rec, 4, 0), func_80105F80(rec, 1), func_80105F60(rec, 1), f46 = -0x100, f74 = 1, f08++; else func_80032488. Then ground.
- * 5: when fA7 is negative: func_800322A8(rec, 3, 0), func_80105F80(rec, 1), func_80105F60(rec, 0), f08++; else func_80032488. Then Stg_npc_move_or_free and Stg_npc_set_turn_rate as above (no pos.y update).
+ * 3: f56 += (s16)func_80031BEC(player pos, pos, f56, f64) (& 0xFFF); ground; Stg_npc_pick_mode_by_distance; Actor_anim_step_primary_b.
+ * 4: when fA4 is 0 or 8: func_8001A050(0x109, &pos), func_800322A8(rec, 4, 0), func_80105F80(rec, 1), func_80105F60(rec, 1), f46 = -0x100, f74 = 1, f08++; else Actor_anim_step_primary_b. Then ground.
+ * 5: when fA7 is negative: func_800322A8(rec, 3, 0), func_80105F80(rec, 1), func_80105F60(rec, 0), f08++; else Actor_anim_step_primary_b. Then Stg_npc_move_or_free and Stg_npc_set_turn_rate as above (no pos.y update).
  * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; Stg_npc_move_or_free; Stg_npc_set_turn_rate(rec, val) when val is non-zero or f09 & 0x3F is 0;
- *    Stg_npc_turn_back_after_hits(rec, val); f09++; func_80032488.
- * 8: r = func_80031D5C(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; func_80032488. */
+ *    Stg_npc_turn_back_after_hits(rec, val); f09++; Actor_anim_step_primary_b.
+ * 8: r = func_80031D5C(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; Actor_anim_step_primary_b. */
 void func_80105868(StgRec *rec) {
     u32 val;
     u8 *sub;
@@ -68,7 +68,7 @@ void func_80105868(StgRec *rec) {
             Stg_npc_set_turn_rate(rec, val);
         }
         Stg_npc_pick_mode_by_distance(rec);
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
         if (rec->f09 == 0) {
             rec->f08 = 2;
         } else {
@@ -110,7 +110,7 @@ void func_80105868(StgRec *rec) {
             rec->f74 = 1;
             rec->f08 += 1;
         } else {
-            func_80032488(rec);
+            Actor_anim_step_primary_b(rec);
         }
         if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
@@ -129,7 +129,7 @@ void func_80105868(StgRec *rec) {
             func_80105F60((u8 *)rec, 0);
             rec->f08 += 1;
         } else {
-            func_80032488(rec);
+            Actor_anim_step_primary_b(rec);
         }
         if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
@@ -166,7 +166,7 @@ void func_80105868(StgRec *rec) {
             rec->f08 = 6;
         }
 step_anim:
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
         break;
     }
     }
@@ -400,7 +400,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
     func_8001A050(0x109, &rec->pos);
 }
 
-/* t = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below t (unsigned), func_80031824(r). f46 -= 0x10; when Stg_npc_move_or_free(r, &t) returns 0 (low byte), func_80032488(r).
+/* t = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below t (unsigned), func_80031824(r). f46 -= 0x10; when Stg_npc_move_or_free(r, &t) returns 0 (low byte), Actor_anim_step_primary_b(r).
  * Slot 1 of the rise-away actor's two-entry state table D_8010D654 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 val;
@@ -413,7 +413,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
     r->f46 = (s16) (r->f46 - 0x10);
     if (!(Stg_npc_move_or_free(r, &val) & 0xFF)) {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
     }
 }
 
@@ -1589,7 +1589,7 @@ void Stg_retarget_angle_toward(StgRec *rec, s16 val, s16 ref) {
     }
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010D6B8[f08](hdr); func_8002C8CC(hdr, 0xC, 0x200, 0) when mask 2 of f00 is set; then func_80032488(hdr) when f0B is non-zero, else f0B++.
+/* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010D6B8[f08](hdr); func_8002C8CC(hdr, 0xC, 0x200, 0) when mask 2 of f00 is set; then Actor_anim_step_primary_b(hdr) when f0B is non-zero, else f0B++.
  * The leashed object's per-frame wrapper (entry of D_8010C0B8): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
@@ -1600,7 +1600,7 @@ void Stg_leash_obj_run(ObjHdr *hdr) {
         func_8002C8CC((u8 *)hdr, 0xC, 0x200, 0);
     }
     if (((StgRec *)hdr)->f0B != 0) {
-        func_80032488(hdr);
+        Actor_anim_step_primary_b(hdr);
     } else {
         ((StgRec *)hdr)->f0B++;
     }

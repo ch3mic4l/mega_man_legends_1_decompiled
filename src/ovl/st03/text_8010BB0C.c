@@ -103,7 +103,7 @@ extern u8 D_80116810[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void func_80104FB4(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
@@ -213,7 +213,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
@@ -270,7 +270,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -312,7 +312,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 36 differing lines, 1088 -> 1084 B */
             return;
@@ -331,7 +331,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
             func_8010C204((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 34 differing lines, 1088 -> 1084 B */
             return;
@@ -368,7 +368,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
             actor->f08 = 6;
         }
     animate:
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -619,7 +619,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
 }
 
 /* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then Stg_npc_move_or_free(rec, &sp10), and when that returns 0
- * func_80032488(rec).
+ * Actor_anim_step_primary_b(rec).
  * Slot 1 of the rise-away actor's two-entry state table D_801170CC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
     u32 lim_word;
@@ -632,7 +632,7 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     }
     rec->f46 = rec->f46 - 0x10;
     if (!(Stg_npc_move_or_free(rec, &lim_word) & 0xFF)) { /* NEEDED: the return byte; without the mask 1 differing line, 120 -> 116 B */
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
 }
 
@@ -717,7 +717,7 @@ void St03_slow_walk_actor_frame_update(StgRec *rec) {
     if (rec->fAD != anim) {
         func_800322A8((u8 *)rec, (s32) anim, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
@@ -842,7 +842,7 @@ void Stg_step_forest_cued_actor(ObjHdr *rec) {
             func_8002FEA4((u8 *)rec, (s32)((StgRec *)rec)->f44, 0, 0);
         }
         if (((StgRec *)rec)->f0D == 0) {
-            func_80032488(rec);
+            Actor_anim_step_primary_b(rec);
         } else {
             func_800322A8((u8 *)rec, (s32)(s8)((StgRec *)rec)->f0E, 0);
             ((StgRec *)rec)->f0D = 0;
@@ -855,7 +855,7 @@ void Stg_step_forest_cued_actor(ObjHdr *rec) {
 void Stg_step_forest_dialog_lead(u8 *);
 /* Per-frame update of the object whose step is Stg_step_forest_dialog_lead: saves the previous position, fixed-point
  * position and rotation (angle) blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the
- * shadow (func_8002C8CC) when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame
+ * shadow (func_8002C8CC) when mask 0x02 of f00 is set, then updates the model (Actor_anim_step_primary_b) from the second frame
  * on (f09 counts the first). Same family (212 B) as St03_player_dialog_frame_update and
  * St03_forest_dialog_partner_frame_update. */
 void St03_forest_dialog_lead_frame_update(ObjHdr *obj) {
@@ -869,7 +869,7 @@ void St03_forest_dialog_lead_frame_update(ObjHdr *obj) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }
     if (((StgRec *)obj)->f09 != 0) {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
     } else {
         ((StgRec *)obj)->f09++;
     }

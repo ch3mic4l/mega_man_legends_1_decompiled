@@ -360,7 +360,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         if (rec->fA7 < 0) {
             rec->f08 = rec->f08 + 1;
         }
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -382,7 +382,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
  * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls D_80131E18[f08](rec),
  * then func_80051B68(rec, 1, -1, 0x01000000) when f08 is 0, else func_800341BC on the group at
- * +0x308 with f01. When fAD equals (u8)fAC it calls func_80032488(rec); it ends by clearing the
+ * +0x308 with f01. When fAD equals (u8)fAC it calls Actor_anim_step_primary_b(rec); it ends by clearing the
  * word at +0x320.
  * Slot 1 of the interactive object's two-entry table D_80131E10 (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *obj) {
@@ -405,7 +405,7 @@ void Stg_interactive_object_run(StgRec *obj) {
         func_800341BC(group + 8 /* PS1-layout */, *(s16 *)(group + 0x16 /* PS1-layout */), 0, 0x8000, obj->f01, group + 0x18 /* PS1-layout */, *(s32 *)(group + 4 /* PS1-layout */), 0, 0);
     }
     if (obj->fAD == (u8)obj->fAC) {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     *(s32 *)(group + 0x18) = 0; /* PS1-layout */
 }
@@ -750,7 +750,7 @@ void Stg_actor_update(StgRec *rec) {
         if ((u8)rec->fAC != rec->fAD) {
             func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         } else {
-            func_80032488(rec);
+            Actor_anim_step_primary_b(rec);
         }
         Stg_ground_check_flags(rec);
         func_8010DD24(rec);
@@ -1282,7 +1282,7 @@ void Stg_ground_obj_run(ObjHdr *hdr) {
     if (obj->fAD != (u8)obj->fAC) { /* (u8) kept on fAC (fAD is an u8 already): without it 22 differing lines, 828 -> 836 B */
         func_800322A8((u8 *)obj, (u8)obj->fAC, 0); /* (u8) kept: without it 6 differing lines, 828 -> 836 B */
     } else {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     func_8004B414((u8 *)obj);
     ground = func_80048E6C((u8 *)obj);
@@ -2034,10 +2034,10 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
  * at f0C * 3, calls func_8002F9C4(rec, rec + 3), sets f02 = 0x49, zeroes rot.x, ang.x, ang.y,
  * f70 and the words at +0x64 and +0x74, sets f158 and the word at +0x15C, makes fix and fix2
  * from pos << 16, calls func_800322A8(rec, 0, 0), then sets f08 = 2 with f0D = 0x40 when f0C is
- * 4, else increments f08. Case 1 refreshes fix and fix2 from pos, then calls func_80032488 and
+ * 4, else increments f08. Case 1 refreshes fix and fix2 from pos, then calls Actor_anim_step_primary_b and
  * func_8002C8CC(rec, D_80131EFE[f0C * 3], 0x200, 0). Case 2 decrements f0D, calls
  * func_8002FEA4(rec, 0x20, 0, 0), sets f08 = 1 when f0D reaches 0, then makes the same
- * func_80032488 and func_8002C8CC calls. */
+ * Actor_anim_step_primary_b and func_8002C8CC calls. */
 #ifdef NON_MATCHING
 void St1a_step_table_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -2076,7 +2076,7 @@ void St1a_step_table_object(ObjHdr *h) {
         /* z before y: the order the original loads and stores them in */
         m->fix.z = m->fix2.z = (s32)((u32)m->pos.z << 16);
         m->fix.y = m->fix2.y = (s32)((u32)m->pos.y << 16);
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
         func_8002C8CC((u8 *)obj, D_80131EFE[obj->f0C * 3], 0x200, 0);
         return;
     case 2:
@@ -2086,7 +2086,7 @@ void St1a_step_table_object(ObjHdr *h) {
             obj->f08 = 1;
         }
         /* the tail of case 1 written out again (the original jumps into it); cc1 merges the two */
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
         func_8002C8CC((u8 *)obj, D_80131EFE[obj->f0C * 3], 0x200, 0);
         return;
     }
@@ -2244,7 +2244,7 @@ void Stg_gunner_update(u8 *h) {
         }
     }
     PS1_FN(StgFn, D_80131F20[rec->f09])(rec);
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     if (rec->fA6 & 0x40) {
         func_8001A050(0x1BD, &rec->pos);
     }
@@ -2791,7 +2791,7 @@ void MainGate_step_two_cursor_scene_actor(ObjHdr *header) {
     if ((u8)actor->fAC != actor->fAD) {
         func_800322A8((u8 *)actor, (u8)actor->fAC, ((StgInit *)&actor->sub)->f02);
     } else {
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
     }
     if ((cursors->f12 != 0) && (actor->f00 & 2)) {
         func_8002C8CC((u8 *)actor, 0x26, 0x200, 0);
@@ -3219,7 +3219,7 @@ void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
     if (D_800C4C58 == 1) {
         func_800322A8((u8 *)actor, 0, 0);
     } else {
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
     }
     switch (D_800C4C58) {
     case 0x1:
@@ -3240,7 +3240,7 @@ void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
  * and resets the second track on entry. */
 void MainGate_cue_04_switch_track_actor_pose(StgRec *actor, StgRec *tracks) {
     MainGate_bob_track_actor_height(actor);
-    func_80032488(actor);
+    Actor_anim_step_primary_b(actor);
     switch (D_800C4C58) {
     case 1:
         St1a_start_script_track_1_a(tracks, 4);
@@ -3275,7 +3275,7 @@ void MainGate_cue_05_step_track_actor_height(StgRec *actor, StgRec *tracks) {
         St1a_start_script_track_0_a(tracks, 1);
     }
     func_8002FEA4((u8 *) actor, 0, actor->f46, 0);
-    func_80032488(actor);
+    Actor_anim_step_primary_b(actor);
 }
 
 /* During scene 1, selects track 1 on both tracks. Applies relative
@@ -3286,14 +3286,14 @@ void MainGate_cue_07_step_track_actor_motion(StgRec *actor, StgRec *tracks) {
         St1a_start_script_track_0_a(tracks, 1);
     }
     func_8002FEA4((u8 *) actor, actor->f44, actor->f46, 0);
-    func_80032488(actor);
+    Actor_anim_step_primary_b(actor);
 }
 
 /* Applies the actor's relative forward and vertical motion
  * and ticks its animation on each frame of cue 8. */
 void MainGate_cue_08_step_track_actor_motion(StgRec *actor, StgRec *unused_tracks) {
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
-    func_80032488(actor);
+    Actor_anim_step_primary_b(actor);
 }
 
 /* Saves the previous motion and runs the table entry for the
@@ -3340,7 +3340,7 @@ void MainGate_step_scripted_text_actor(ObjHdr *h) {
     if ((u8)obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, text->clip_entry);
     } else {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     if (obj->f00 & 2) {
         if (text->draw_mode == 1) {

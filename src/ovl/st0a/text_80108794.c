@@ -258,7 +258,7 @@ s32 func_801072E0(s32 arg0);
 extern u8 D_80115E74[];
 void func_8002F9EC(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
@@ -1803,7 +1803,7 @@ void Stg_retarget_angle_toward(StgRec *r, s16 target, s16 current) {
 extern u32 D_801161D8[];
 
 /* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_801161D8[f08]. With mask 0x02 of f00 set it calls
- * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1.
+ * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls Actor_anim_step_primary_b and returns; when it is 0 it sets f0B to 1.
  * The leashed object's per-frame wrapper (entry of D_80114698): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     u8 f0b;
@@ -1817,7 +1817,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
     }
     f0b = ((StgRec *)h)->f0B;
     if (f0b != 0) {
-        func_80032488(h);
+        Actor_anim_step_primary_b(h);
         return;
     }
     ((StgRec *)h)->f0B = f0b + 1;
@@ -1999,7 +1999,7 @@ void Stg_step_woods_turning_actor(ObjHdr *header) {
         func_800322A8((u8 *)actor, animation, 0);
         return;
     }
-    func_80032488(actor);
+    Actor_anim_step_primary_b(actor);
 }
 
 extern u32 D_80116208[];
@@ -3618,7 +3618,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *, void *);
 /* The per-frame step of the st0a timed scene actor (queued-object table entry). It saves pos, fix and rot into their previous-frame
  * copies, copies fAC to fAD, runs the state D_801162B0[f03] (0 Stg_step_timed_scene_actor, 1 Stg_step_scene_actor_reply) with the
  * scene record and the timer sub-record at 0x480, runs Stg_step_model_row_script_pair_2A_40 on that sub-record, then func_800322A8
- * (animation change to fAC) if fAC changed, else func_80032488 (the animation tick). h: the object. */
+ * (animation change to fAC) if fAC changed, else Actor_anim_step_primary_b (the animation tick). h: the object. */
 void St0a_update_timed_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
@@ -3634,6 +3634,6 @@ void St0a_update_timed_scene_actor(ObjHdr *h) {
     if (new_anim != rec->fAD) {
         func_800322A8((u8 *)h, (s32)new_anim, 0);
     } else {
-        func_80032488((u8 *)h);
+        Actor_anim_step_primary_b((u8 *)h);
     }
 }

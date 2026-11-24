@@ -20,7 +20,7 @@ extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
@@ -528,7 +528,7 @@ void func_80113A2C(void *arg0, void *arg1);
 
 /* Per-frame step of st19's early script actor (an outer ObjCall handler, `D_801161F0[12]`): runs its state handler
  * D_80119858[f09] (slot 0 St19_init_early_script_actor), then snapshots the position, fixed-point position and rotation that
- * handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
+ * handler left (pos2/fix2/rot2) before it steps the animation (Actor_anim_step_primary_b when f0D is 0, else func_80033A28 and
  * func_8003346C) and its script cursors at +0x4E0 (func_80113A2C).
  * Same family as St19_group_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
@@ -542,7 +542,7 @@ void St19_early_script_actor_frame_update(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     if (obj->f0D == 0) {
-        func_80032488((u8 *)obj);
+        Actor_anim_step_primary_b((u8 *)obj);
     } else {
         func_80033A28((u8 *)obj);
         func_8003346C((u8 *)obj);
@@ -902,13 +902,13 @@ void func_80113B78(StgRec *r) {
     func_8003346C((u8 *)r);
 }
 
-/* If state == 0: func_800322A8(rec, 1, 0), state++. Then func_80032488(rec). */
+/* If state == 0: func_800322A8(rec, 1, 0), state++. Then Actor_anim_step_primary_b(rec). */
 void func_80113BDC(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state = (u8) (r->state + 1);
     }
-    func_80032488(r);
+    Actor_anim_step_primary_b(r);
 }
 
 /* Places the group 09 actor, turns it and starts clip 2 on entry.
@@ -928,12 +928,12 @@ void St19_group_09_step_clip_02(StgRec *actor) {
         func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         return;
     }
 }
 
-/* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x200; func_800322A8(rec, 3, 0); state++; falls into 1: func_80032488(rec). */
+/* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x200; func_800322A8(rec, 3, 0); state++; falls into 1: Actor_anim_step_primary_b(rec). */
 void St19_group_09_step_clip_03(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
@@ -949,12 +949,12 @@ void St19_group_09_step_clip_03(StgRec *h) {
         p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
-        func_80032488(p);
+        Actor_anim_step_primary_b(p);
         return;
     }
 }
 
-/* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x3C0; func_800322A8(rec, 4, 0); state++; falls into 1: func_80032488(rec). */
+/* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x3C0; func_800322A8(rec, 4, 0); state++; falls into 1: Actor_anim_step_primary_b(rec). */
 void St19_group_09_step_clip_04(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
@@ -970,12 +970,12 @@ void St19_group_09_step_clip_04(StgRec *h) {
         p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
-        func_80032488(p);
+        Actor_anim_step_primary_b(p);
         return;
     }
 }
 
-/* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = 0x400; func_800322A8(rec, 5, 0); state++; falls into 1: func_80032488(rec). */
+/* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = 0x400; func_800322A8(rec, 5, 0); state++; falls into 1: Actor_anim_step_primary_b(rec). */
 void St19_group_09_place_and_step_clip_05(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
@@ -991,12 +991,12 @@ void St19_group_09_place_and_step_clip_05(StgRec *h) {
         p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
-        func_80032488(p);
+        Actor_anim_step_primary_b(p);
         return;
     }
 }
 
-/* Switch on state. 0: pos = (-0x1E, -1, 0x122), func_800322A8(rec, 6, 0), state++, falls into 1: func_80032488(rec), pos.x -= 2. */
+/* Switch on state. 0: pos = (-0x1E, -1, 0x122), func_800322A8(rec, 6, 0), state++, falls into 1: Actor_anim_step_primary_b(rec), pos.x -= 2. */
 void St19_group_09_place_and_step_clip_06_negative_x(StgRec *r) {
     switch (r->state) {
     case 0:
@@ -1007,28 +1007,28 @@ void St19_group_09_place_and_step_clip_06_negative_x(StgRec *r) {
         r->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
         r->pos.x -= 2;
         return;
     }
 }
 
-/* Switch on state. 0: pos.x = -0x4B0, func_80032488(rec), state++, falls into 1: func_80032488(rec), pos.x--. */
+/* Switch on state. 0: pos.x = -0x4B0, Actor_anim_step_primary_b(rec), state++, falls into 1: Actor_anim_step_primary_b(rec), pos.x--. */
 void St19_group_09_step_left_from_x_4B0(StgRec *r) {
     switch (r->state) {
     case 0:
         r->pos.x = -0x4B0;
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
         r->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
         r->pos.x--;
         return;
     }
 }
 
-/* Switch on state. 0: func_800322A8(rec, 7, 0), state++, falls into 1: func_80032488(rec). */
+/* Switch on state. 0: func_800322A8(rec, 7, 0), state++, falls into 1: Actor_anim_step_primary_b(rec). */
 void St19_group_09_step_clip_07(StgRec *r) {
     switch (r->state) {
     case 0:
@@ -1036,12 +1036,12 @@ void St19_group_09_step_clip_07(StgRec *r) {
         r->state = r->state + 1;
         /* fallthrough */
     case 1:
-        func_80032488((u8 *)r);
+        Actor_anim_step_primary_b((u8 *)r);
         return;
     }
 }
 
-/* Switch on state. 0: func_800322A8(rec, 8, 0), state++, falls into 1: func_80032488(rec). */
+/* Switch on state. 0: func_800322A8(rec, 8, 0), state++, falls into 1: Actor_anim_step_primary_b(rec). */
 void St19_group_09_step_clip_08(StgRec *r) {
     switch (r->state) {
     case 0:
@@ -1049,12 +1049,12 @@ void St19_group_09_step_clip_08(StgRec *r) {
         r->state = r->state + 1;
         /* fallthrough */
     case 1:
-        func_80032488((u8 *)r);
+        Actor_anim_step_primary_b((u8 *)r);
         return;
     }
 }
 
-/* Switch on state. 0: func_800322A8(rec, 9, 0), state++, falls into 1: func_80032488(rec). */
+/* Switch on state. 0: func_800322A8(rec, 9, 0), state++, falls into 1: Actor_anim_step_primary_b(rec). */
 void St19_group_09_step_clip_09(StgRec *r) {
     switch (r->state) {
     case 0:
@@ -1062,7 +1062,7 @@ void St19_group_09_step_clip_09(StgRec *r) {
         r->state = r->state + 1;
         /* fallthrough */
     case 1:
-        func_80032488((u8 *)r);
+        Actor_anim_step_primary_b((u8 *)r);
         return;
     }
 }
@@ -1088,7 +1088,7 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
         func_8003346C((u8 *)actor);
         break;
     case 3:
-        func_80032488((u8 *)actor);
+        Actor_anim_step_primary_b((u8 *)actor);
         break;
     }
 }

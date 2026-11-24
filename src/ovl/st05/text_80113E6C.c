@@ -269,13 +269,13 @@ extern u32 D_80130AF0[];
 void func_8010B814(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_8010BAD0(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
@@ -1662,7 +1662,7 @@ extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 
 /* Per-frame wrapper of the stage object D_8012D99C names (the st03 Stg_leash_obj_run body): keeps last frame's position, fix and turn (pos2, fix2,
- * rot2), runs the state handler D_801317DC[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * rot2), runs the state handler D_801317DC[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on Actor_anim_step_primary_b.
  * The leashed object's per-frame wrapper (entry of D_8012D99C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
@@ -1674,7 +1674,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
     if (((StgRec *)h)->f0B != 0) {
-        func_80032488(h);
+        Actor_anim_step_primary_b(h);
     } else {
         ((StgRec *)h)->f0B++;
     }
@@ -1982,7 +1982,7 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
 
 extern u32 D_80131820[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls D_80131820[f03](rec). When f00 & 2: func_8002C8CC(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls D_80131820[f03](rec). When f00 & 2: func_8002C8CC(rec, 0x30, 0x200, 0). When f09 != 0: Actor_anim_step_primary_b(rec), else f09++. */
 void func_80116E8C(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -1992,7 +1992,7 @@ void func_80116E8C(ObjHdr *h) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
-        func_80032488(h);
+        Actor_anim_step_primary_b(h);
     } else {
         ((StgRec *)h)->f09++;
     }

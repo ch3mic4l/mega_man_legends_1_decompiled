@@ -62,7 +62,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -110,7 +110,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 36 differing lines, size 1088 ->
          * 1084 B.
@@ -132,7 +132,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
             func_80105BD4((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 34 differing lines, size 1088 ->
          * 1084 B.
@@ -178,7 +178,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
             actor->f08 = 6;
         }
     animate:
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -413,7 +413,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     func_8001A050(0x109, &obj->pos);
 }
 
-/* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): func_80031824(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: func_80032488(rec).
+/* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): func_80031824(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: Actor_anim_step_primary_b(rec).
  * Slot 1 of the rise-away actor's two-entry state table D_8010E708 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -430,7 +430,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
     if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
     }
 }
 
@@ -472,12 +472,12 @@ void Flutter_step_linked_actor_anim_08(StgRec *obj) {
     }
 }
 
-/* Calls D_8010E71C[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). */
+/* Calls D_8010E71C[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), Actor_anim_step_primary_b(rec). */
 void func_8010617C(StgRec *obj) {
     PS1_FN(StgFn, D_8010E71C[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
 }
 
@@ -575,7 +575,7 @@ void Flutter_step_scene_actor_cue(StgRec *actor) {
     PS1_FN(StgFn, D_8010E768[actor->f09])(actor);
     if (actor->f0D == 0) {
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
     }
     if (actor->f0C != 0) {
         u8 *cue_table = D_8010E724;
@@ -609,7 +609,7 @@ void Flutter_update_facing_dialogue_actor(ObjHdr *header) {
         func_8002C8CC((u8 *)((StgRec *)header), 0x30, 0x200, 0);
     }
     if (((StgRec *)header)->f09 != 0) {
-        func_80032488(((StgRec *)header));
+        Actor_anim_step_primary_b(((StgRec *)header));
         return;
     }
     ((StgRec *)header)->f09 = ((StgRec *)header)->f09 + 1;

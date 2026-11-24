@@ -2,7 +2,7 @@
  * Test of st16 func_80101B88 (FUNCTIONAL, src/ovl/st16/text_80100F68.c), modelled on the asm. f08 == 0: word 0x02000200 at +0x158,
  * word 0x200 at +0x15C, halfwords f58/f54/f56 = 0, words f78/f10 = 0, halfword 0x4210 at +0x15E, f00 |= 2; F9C4(r, 0); 22A8(r, 0, 0);
  * f08 reloaded after 22A8, f56 = 0x800, f08 = reloaded + 1. Every call: the handler D_80103BC4[f09] (f09 read after 22A8) with r,
- * then func_80032488(r). The handler is a native stand-in in a private R4 table (the other table slots hold a decoy); the whole record
+ * then Actor_anim_step_primary_b(r). The handler is a native stand-in in a private R4 table (the other table slots hold a decoy); the whole record
  * window is compared at every call and at the return. */
 #include "functest.h"
 #include "wraps.h"

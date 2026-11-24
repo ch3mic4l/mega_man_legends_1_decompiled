@@ -170,7 +170,7 @@ PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
- * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
+ * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (Actor_anim_step_primary_b), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void Stg_actor_frame_update(ObjHdr *h);
@@ -251,7 +251,7 @@ extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x34A, runs the state handler D_8011C000[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
- * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
+ * (Actor_anim_step_primary_b), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
 void St00_matrix_actor_frame_update(ObjHdr *h);
 extern u8 D_8011C014[];
@@ -390,7 +390,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         if (obj->fA7 < 0) {
             obj->f08 = obj->f08 + 1;
         }
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -439,7 +439,7 @@ void Stg_interactive_object_run(StgRec *rec) {
         func_800341BC(sub + 8 /* PS1-layout */, *(s16 *)(sub + 0x16) /* PS1-layout */, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, *(s32 *)(sub + 4) /* PS1-layout */, 0, 0);
     }
     if (rec->fAD == (u8)rec->fAC) {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
 }
@@ -731,7 +731,7 @@ void func_80033A28(u8 *arg0);
 void func_8003346C(u8 *arg0);
 /* Per-frame update of the two-child actor (kind table D_8011A4A8): copies pos, fix and rot to their second copies, sets f15E
  * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011C054[f08]; then animates (func_800322A8 on an fAC
- * change or func_80032488 with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
+ * change or Actor_anim_step_primary_b with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -752,7 +752,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
         if (rec->fAD != anim) {
             func_800322A8((u8 *)rec, anim, 0);
         } else {
-            func_80032488(rec);
+            Actor_anim_step_primary_b(rec);
         }
     } else {
         func_80033A28((u8 *)rec);
@@ -2108,7 +2108,7 @@ void Stg_wait_player_in_entry_box(StgRec *rec) {
         return;
     }
 }
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_8010BCC8(u8 *);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];

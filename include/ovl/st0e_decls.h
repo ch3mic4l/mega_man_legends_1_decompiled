@@ -191,7 +191,7 @@ void func_800319F4(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80036478(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);

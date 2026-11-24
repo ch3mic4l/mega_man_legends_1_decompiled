@@ -241,7 +241,7 @@ void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_801076BC(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *);
 void Sce_flag_select_in_group(u32);
@@ -388,7 +388,7 @@ extern u32 D_80113AFC[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation (the fix words are read first, with f28 alongside, as the original does) and copies f28 to f40; runs
  * the state handler D_80113AFC[f08], which also gets f28 (StgFnPA); calls func_8002C8CC with 0xC and 0x200 when mask 2 of f00 is
- * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488.
+ * set; the first frame (f0B 0) only sets f0B to 1, later frames call Actor_anim_step_primary_b.
  * The leashed object's per-frame wrapper (entry of D_80112060): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *obj) {
     StgMove *m = (StgMove *)obj;
@@ -414,7 +414,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     }
     frame_count = ((StgRec *)obj)->f0B;
     if (frame_count != 0) {
-        func_80032488((StgRec *)obj);
+        Actor_anim_step_primary_b((StgRec *)obj);
         return;
     }
     ((StgRec *)obj)->f0B = frame_count + 1;
@@ -672,7 +672,7 @@ void Stg_step_painter_talk(StgRec *painter) {
         func_800322A8((u8 *)painter, anim_bytes[0x358], 0); /* PS1-layout */
     } else {
         anim_bytes[0x359] = count - 1; /* PS1-layout */
-        func_80032488(painter);
+        Actor_anim_step_primary_b(painter);
     }
     func_80051B68((u8 *)painter, 1, -1, 0U);
 }
@@ -728,11 +728,11 @@ void func_801082F0(StgRec *rec) {
     }
 }
 
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 
-/* Per-frame: when f44 is non-zero, func_8002FEA4(rec, f44, 0, 0) moves the record and pos.y is reloaded from func_80048E6C (f20 is the same value shifted up 16). Then, if the signed byte f0E is 0, func_80032488; otherwise func_800322A8(rec, f0D, 0) and f0E = 0. */
+/* Per-frame: when f44 is non-zero, func_8002FEA4(rec, f44, 0, 0) moves the record and pos.y is reloaded from func_80048E6C (f20 is the same value shifted up 16). Then, if the signed byte f0E is 0, Actor_anim_step_primary_b; otherwise func_800322A8(rec, f0D, 0) and f0E = 0. */
 void St08_step_painter_move_and_anim(StgRec *r) {
     s32 move;
     s32 h;
@@ -745,7 +745,7 @@ void St08_step_painter_move_and_anim(StgRec *r) {
         r->f20 = (u32)h << 16;
     }
     if ((s8) r->f0E == 0) {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
         return;
     }
     func_800322A8((u8 *)r, r->f0D, 0);
@@ -782,7 +782,7 @@ extern u32 D_80113B48[];
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler D_80113B48[f08]; the first frame only sets f0B to 1, later
- * frames call func_80032488; calls func_8002C8CC with 0x30 when mask 2 of f00 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
+ * frames call Actor_anim_step_primary_b; calls func_8002C8CC with 0x30 when mask 2 of f00 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 (+0x14) and lowers its y by 0x1E; the tail word +0xC is cleared
  * every frame.
  * The same function as st10's Stg_walker_run (identical asm: tools/families.py). */
@@ -798,7 +798,7 @@ void Stg_walker_run(ObjHdr *obj) {
     frame_count = ((StgRec *)obj)->f0B;
     sub = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     if (frame_count != 0) {
-        func_80032488((StgRec *)obj);
+        Actor_anim_step_primary_b((StgRec *)obj);
     } else {
         ((StgRec *)obj)->f0B = frame_count + 1;
     }

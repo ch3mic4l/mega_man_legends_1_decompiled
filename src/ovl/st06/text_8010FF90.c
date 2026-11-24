@@ -413,7 +413,7 @@ s32 func_80110AF0(StgRec *r) {
 
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler D_8012524C[f08] (f08 at +0x08). When fAC
- * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
+ * differs from fAD calls func_800322A8(record, fAC, 0); else Actor_anim_step_primary_b(record) when mask 0x10 of f32C is set, else
  * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls func_80111D54(record). Ends with
  * func_8002CA10(record + 0x14, 0x100, 0x200, 0). */
 void func_80110BA4(ObjHdr *h) {
@@ -435,7 +435,7 @@ void func_80110BA4(ObjHdr *h) {
     if (prev != cur) {
         func_800322A8((u8 *)h, cur, 0);
     } else if (((StgRec *)h)->f32C & 0x10) {
-        func_80032488(h);
+        Actor_anim_step_primary_b(h);
     } else {
         func_800322A8((u8 *)h, prev, ((StgRec *)h)->fA4);
     }

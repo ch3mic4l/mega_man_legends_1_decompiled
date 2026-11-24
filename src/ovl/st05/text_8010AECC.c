@@ -579,11 +579,11 @@ void func_8010B814(ObjHdr *h) {
 
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 
 /* A mode of a stage object (kind not known; f08 selects it). Sub-state 0: mask 0x02 of f00, func_8002F9C4, the scale words and colour
  * 0x4210, the object put on the ground (func_80048E6C, f20 its 16.16 copy), the previous-frame copies of pos/fix/rot, animation 0xC.
- * Sub-state 1 plays it (func_80032488) until fA7 is -1, then returns to sub-state 0 and advances f08. */
+ * Sub-state 1 plays it (Actor_anim_step_primary_b) until fA7 is -1, then returns to sub-state 0 and advances f08. */
 void St05_play_anim_C_on_ground_once(StgRec *obj) {
     s32 ground_offset;
 
@@ -609,7 +609,7 @@ void St05_play_anim_C_on_ground_once(StgRec *obj) {
         obj->f09 = 0;
         obj->f08 = obj->f08 + 1;
     }
-    func_80032488(obj);
+    Actor_anim_step_primary_b(obj);
 }
 
 /* Play animation 0xD to completion, then run animation 0x2A for 32 frames.
@@ -624,7 +624,7 @@ void St05_step_actor_animation_pair(StgRec *actor) {
         if (actor->fA7 == -1) {
             actor->f09 = actor->f09 + 1;
         }
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         return;
     case 2:
         func_800322A8((u8 *)actor, 0x2A, 0);
@@ -637,7 +637,7 @@ void St05_step_actor_animation_pair(StgRec *actor) {
             actor->f09 = 0;
             actor->f08 = actor->f08 + 1;
         }
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
         return;
     }
 }
@@ -645,7 +645,7 @@ void St05_step_actor_animation_pair(StgRec *actor) {
 extern u8 D_800C4C4F;
 
 
-/* Switch on f09. 0: func_800322A8(rec, 0x2A, 7), f0C++; when f0C == 3, D_800C4C4F = 3; when f0C == 0xF, f09++. 1: func_800322A8(rec, 0xE, 0), f09++. 2: func_80031824 when fA7 == -1, then func_80032488. */
+/* Switch on f09. 0: func_800322A8(rec, 0x2A, 7), f0C++; when f0C == 3, D_800C4C4F = 3; when f0C == 0xF, f09++. 1: func_800322A8(rec, 0xE, 0), f09++. 2: func_80031824 when fA7 == -1, then Actor_anim_step_primary_b. */
 void func_8010BAD0(StgRec *obj) {
     /* NEEDED (formlint): local `counter`: u8 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `counter`: u8 -> s32: 1 differing line. */
@@ -673,7 +673,7 @@ advance_state:
         if (obj->fA7 == -1) {
             func_80031824((u8 *)obj);
         }
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
         return;
     }
 }
@@ -756,7 +756,7 @@ extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* fAD = fAC; saves pos2, fix2 and rot2; f15E = 0x4210; f36A = rand(); calls D_80130B08[f09]; when f368 & 1: f09 = 0, the state halfword and that bit cleared. Then func_800322A8(rec, fAC, 0) if fAC
- * changed, else func_80032488; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * changed, else Actor_anim_step_primary_b; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_offset_actor_frame_update(StgRec *obj) {
     u8 anim;
 
@@ -776,7 +776,7 @@ void St05_offset_actor_frame_update(StgRec *obj) {
     if (obj->fAD != anim) {
         func_800322A8((u8 *)obj, (s32) anim, 0);
     } else {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
@@ -983,7 +983,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * saves the last animation index and the position, vector and rotation (pos2, fix2, rot2), re-seeds the halfword at +0x34A from rand(), sets or clears flag 0x10
  * by the block test func_8003648C on the record at +0x36C (only while flag 0x20 is clear), runs Stg_actor_shadow_take_hit_b when flag 4 is set, and then the handler of
  * D_80130B48[f09]. Flag 1 (the handler finished) puts sub-states 0..2, 4 and 5 back to 4, clears state/f0B and the flag; the countdown at +0xA runs down.
- * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
+ * A changed animation index is applied with func_800322A8, else Actor_anim_step_primary_b steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
  * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init func_8010C1F4
  * and through the state table D_80130B3C. */
 void func_8010C37C(StgRec *obj) {
@@ -1027,7 +1027,7 @@ void func_8010C37C(StgRec *obj) {
     if (obj->fAD != anim) {
         func_800322A8((u8 *)obj, anim, 0);
     } else {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);

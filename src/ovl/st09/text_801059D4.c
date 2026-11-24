@@ -21,7 +21,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_8001EC0C(void);
@@ -1165,7 +1165,7 @@ void St09_init_group_actor(StgRec *actor) {
 extern u32 D_8011DF40[];
 void func_8001DA8C(u32 n);
 
-/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls D_8011DF40[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
+/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls D_8011DF40[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else Actor_anim_step_primary_b. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
 void St09_three_mode_actor_run(StgRec *r) {
     Stg09Tail *s;
 
@@ -1196,7 +1196,7 @@ void St09_three_mode_actor_run(StgRec *r) {
     if (r->fAD != *(u8 *)&r->fAC) {
         func_800322A8((u8 *)r, *(u8 *)&r->fAC, 0);
     } else {
-        func_80032488(r);
+        Actor_anim_step_primary_b(r);
     }
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
@@ -1403,7 +1403,7 @@ extern u32 D_8011DF88[];
 typedef void StgU8Fn(u8 *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 func_80104864 with the state handler row D_8011DF88): remembers the
  * animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x34A,
- * runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with
+ * runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (Actor_anim_step_primary_b), runs func_8002C8CC with 0x30 and 0x200 with
  * record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them.
  * Clears the word +0x35C. */
 void func_8010870C(ObjHdr *h) {
@@ -1421,7 +1421,7 @@ void func_8010870C(ObjHdr *h) {
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);

@@ -28,7 +28,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_8001EC0C(void);
@@ -201,7 +201,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
         if (rec->fA7 < 0) {
             rec->f08 = rec->f08 + 1;
         }
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -225,7 +225,7 @@ extern u32 D_8011DFC4[];
 
 typedef void StgU8Fn(u8 *);
 
-/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared.
+/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, Actor_anim_step_primary_b on the record. The word at +0x320 is cleared.
  * Slot 1 of the interactive object's two-entry table D_8011DFBC (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *sub;
@@ -250,7 +250,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
         func_800341BC(sub + 8 /* PS1-layout */, *(s16 *)(sub + 0x16 /* PS1-layout */), 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, *(s32 *)(sub + 4 /* PS1-layout */), 0, 0);
     }
     if (rec->fAD == (u8)rec->fAC) {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
 }
@@ -844,7 +844,7 @@ void func_8010B998(u8 *rec) {
 }
 
 extern s8 Game_stage;
-/* When f80 (as unsigned) <= 0x80000 or Game_stage (halfword) is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40; otherwise func_80032488 on the record. With f03 == 2: f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
+/* When f80 (as unsigned) <= 0x80000 or Game_stage (halfword) is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40; otherwise Actor_anim_step_primary_b on the record. With f03 == 2: f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void Stg_actor_variant_wait_player_near(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *p64;
@@ -860,7 +860,7 @@ void Stg_actor_variant_wait_player_near(u8 *h) {
         func_800322A8((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -1446,7 +1446,7 @@ s32 func_80048E6C(u8 *rec);
 s32 func_8004B414(u8 *rec);
 extern u32 D_8011E07C[];
 
-/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as Stg_actor_face_player_fadeout, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
+/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as Stg_actor_face_player_fadeout, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then Actor_anim_step_primary_b; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
 void Stg_actor_hop_step(StgRec *r) {
     s32 ylevel;
     u8 *blk;
@@ -1485,7 +1485,7 @@ void Stg_actor_hop_step(StgRec *r) {
             }
         }
     }
-    func_80032488(r);
+    Actor_anim_step_primary_b(r);
     *(s32 *)blk = func_8004B414((u8 *)r);
     ylevel = func_80048E6C((u8 *)r);
     if (!(blk[6] & 0x40)) {
@@ -1553,7 +1553,7 @@ void Stg_actor_hop_end(StgRec *r) {
 
 /* Per-frame step of a stage record (same code as st0e Stg_actor_knockback_step and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
  * colour bytes at +0x64 into f15E; switch on state moves it with func_8002FFC4 or plays animations when fA7 is -1, state 4 turns f56 toward
- * the player; then func_80032488, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
+ * the player; then Actor_anim_step_primary_b, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *p348;
     StgHitC4 *p0C4;
@@ -1623,7 +1623,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
         }
         break;
     }
-    func_80032488((u8 *)rec);
+    Actor_anim_step_primary_b((u8 *)rec);
     p0C4->f0 = func_8004B414((u8 *)rec); /* fC4 through the p0C4 pointer, as the original does */
     v = func_80048E6C((u8 *)rec);
     if ((p0C4->f4.w & 0x300000) == 0x100000 && v == rec->pos.y) {
@@ -1787,11 +1787,11 @@ void Stg_actor_reaction_turn_back(u8 *h) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* func_80032488; fC4 = func_8004B414; y = func_80048E6C. When y minus pos2.y is >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); otherwise pos.y = y and f20 = y << 16. */
+/* Actor_anim_step_primary_b; fC4 = func_8004B414; y = func_80048E6C. When y minus pos2.y is >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); otherwise pos.y = y and f20 = y << 16. */
 void func_8010D4FC(StgRec *r) {
     s32 y;
 
-    func_80032488(r);
+    Actor_anim_step_primary_b(r);
     r->fC4 = func_8004B414((u8 *)r);
     y = func_80048E6C((u8 *)r);
     if (y - ((StgMove *)r)->pos2.y >= 0x10) {
@@ -1892,7 +1892,7 @@ void Stg_actor_update(StgRec *obj) {
         if ((u8)obj->fAC != obj->fAD) {
             func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
         } else {
-            func_80032488(obj);
+            Actor_anim_step_primary_b(obj);
         }
         Stg_ground_check_flags(obj);
         func_8010DAFC(obj);
@@ -2418,7 +2418,7 @@ void Stg_ground_obj_run(ObjHdr *obj) {
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     func_8004B414((u8 *)rec);
     ground_y = func_80048E6C((u8 *)rec);
@@ -3202,7 +3202,7 @@ PS1_LAYOUT(StgTabLink, 0x1C);
 
 /* Per-frame update of the two-child actor (kind table D_8011CCB8): copies pos, fix and rot to their second copies, sets the
  * halfword at +0x15E to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011E154[f08]; then animates (func_800322A8 on an fAC
- * change or func_80032488 with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
+ * change or Actor_anim_step_primary_b with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -3223,7 +3223,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
         if (rec->fAD != anim) {
             func_800322A8((u8 *)rec, anim, 0);
         } else {
-            func_80032488(rec);
+            Actor_anim_step_primary_b(rec);
         }
     } else {
         func_80033A28((u8 *)rec);

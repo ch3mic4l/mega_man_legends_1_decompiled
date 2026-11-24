@@ -20,7 +20,7 @@
 /* Per frame. When f03 == 2, builds f15E from the 5-bit fields of the bytes at +0x64..+0x66; the
  * third byte counts up to 0x10, then the first two rise by 4 until the first is 0x10. Switch on
  * state. Cases 0 and 1 call func_8002FFC4 (then f46 += f4E); case 2 and cases 3/4 act when fA7 ==
- * -1 (animation and state changes); case 4 also turns f56 with func_80031BEC. Then func_80032488,
+ * -1 (animation and state changes); case 4 also turns f56 with func_80031BEC. Then Actor_anim_step_primary_b,
  * fC4 = func_8004B414, and when func_80048E6C equals pos.y and mask 0x300000 of the word at +0xC8
  * is 0x100000, plays animation 9 (state 0) or 0xB and sets state = 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
@@ -92,7 +92,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
         }
         break;
     }
-    func_80032488((u8 *)rec);
+    Actor_anim_step_primary_b((u8 *)rec);
     *(s32 *)s1 = func_8004B414((u8 *)rec); /* PS1-layout: fC4 through the s1 pointer, as the original does */
     v = func_80048E6C((u8 *)rec);
     if ((*(u32 *)(s1 + 4) & 0x300000) == 0x100000 && v == rec->pos.y) { /* PS1-layout */
@@ -259,13 +259,13 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Calls func_80032488, sets fC4 = func_8004B414 and y = func_80048E6C. When y - pos2.y >= 0x10 it
+/* Calls Actor_anim_step_primary_b, sets fC4 = func_8004B414 and y = func_80048E6C. When y - pos2.y >= 0x10 it
  * sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0) and returns; otherwise pos.y =
  * y and f20 = y << 16. */
 void func_8010AC80(StgRec *rec) {
     s32 y;
 
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
     if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
@@ -774,7 +774,7 @@ void Stg_gunner_update(StgRec *rec) {
         }
     }
     PS1_FN(StgFn, D_80114DCC[rec->f09])(rec);
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     if (rec->fA6 & 0x40) {
         func_8001A050(0x1BD, &rec->pos);
     }
@@ -1378,7 +1378,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_object_with_c
 #endif
 
 /* Keeps the objects a record names in step with it. Looks up the owner (id f0C, func_80036294); when it is live (f6E >= 0) it steps the
- * record's animation (func_80032488) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
+ * record's animation (Actor_anim_step_primary_b) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
  * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table D_80114E2C.
  * The two point copies move all four halfwords of the SVECTOR (pad too) into the linked record's StgPos with memcpy (same 8-byte size;
  * the asm's lwl/lwr copy), not through a StgPos lvalue over the SVECTOR. */
@@ -1389,7 +1389,7 @@ void Stg_object_with_children_step(u8 *rec_bytes) {
 
     if (owner->f6E >= 0) {
         if (!(owner->f0C & 1)) {
-            func_80032488(rec_bytes);
+            Actor_anim_step_primary_b(rec_bytes);
         }
         if (((StgRec *)rec_bytes)->f0D > 0) {
             links[0] = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0D);
@@ -1747,7 +1747,7 @@ void func_8010DD38(u8 *rec) {
 
 /* When f80 <= 0x120000 (unsigned) or the halfword Game_stage is 0x21D, sets f08 = 1, f09 = 5,
  * state = 0, fAC = 6, calls func_800322A8(rec, 6, 0) and sets mask 0x40 of fCA; otherwise calls
- * func_80032488. Then, when f03 == 2, f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
+ * Actor_anim_step_primary_b. Then, when f03 == 2, f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void St1d_wait_actor_f80_or_area_2(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *channels;
@@ -1763,7 +1763,7 @@ void St1d_wait_actor_f80_or_area_2(u8 *h) {
         func_800322A8((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -2390,7 +2390,7 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80114EC4 indexed by the state byte +0xA): runs the state
  * handler, then for a record of type 2 (byte +3) fades its colour halfword f15E: three bytes at +0x64..+0x66 hold the 5-bit red, green and blue levels, the colour is
  * built from them and red and green drop by 4 per frame; when red goes negative both are cleared and bit 15 of the colour is set, which counts blue down by one per frame.
- * With blue at zero the colour is the bare bit 15 and the three bytes are cleared. Then the animation is ticked (func_80032488), the word at +0xC4 receives the
+ * With blue at zero the colour is the bare bit 15 and the three bytes are cleared. Then the animation is ticked (Actor_anim_step_primary_b), the word at +0xC4 receives the
  * result of func_8004B414 and `ground_y` the height probe (func_80048E6C). Unless bit 6 of the byte +0xCA is set: `ground_y` exceeding the previous y (pos2.y) by 0x10 or more
  * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 and not
  * yet in state 2 it moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
@@ -2432,7 +2432,7 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
             }
         }
     }
-    func_80032488(obj);
+    Actor_anim_step_primary_b(obj);
     *(s32 *)hit = func_8004B414((u8 *)obj);
     ground_y = func_80048E6C((u8 *)obj);
     if (!(hit[6] & 0x40)) { /* PS1-layout */

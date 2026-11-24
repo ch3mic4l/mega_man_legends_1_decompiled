@@ -1234,3 +1234,4 @@ Moji_set_call_index = 0x8005C218; // type:func
 Player_disable_hits_if_alive = 0x80042208; // type:func
 Actor_init_effect_80 = 0x800424D4; // type:func
 Moji_call_index = 0x80098830;
+Actor_anim_step_primary_b = 0x80032488; // type:func

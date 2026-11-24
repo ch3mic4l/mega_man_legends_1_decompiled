@@ -832,20 +832,20 @@ s32 St14_lake_group_apply_hit_damage(StgRec *rec) {
     return 1;
 }
 
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_8010E5DC(void *, void *);
 extern u32 D_80115C58[];
 
-/* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
+/* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls Actor_anim_step_primary_b when the signed
  * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
 /* Equivalence test (kept): src/pc/functest/st14_Stg_title_controller_run.c (handler dispatch, the signed flag, callback mutations, all calls). */
-/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488 (D7, refused 2026-11-02 / 11-11) */
+/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and Actor_anim_step_primary_b (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *object) {
     u8 *update_block = (u8 *)object + 0x500; /* PS1-layout */
 
     PS1_FN(StgFn, D_80115C58[((u8 *)object)[9]])((StgRec *)object); /* PS1-layout */
     if (*(s8 *)&((u8 *)object)[0xD] == 0) { /* PS1-layout */
-        func_80032488(object);
+        Actor_anim_step_primary_b(object);
     }
     func_8010E5DC(object, update_block);
 }
@@ -1081,14 +1081,14 @@ void func_80033A28(u8 *);
 extern u32 D_80115D9C[];
 
 /* Calls D_80115D9C[f09](rec); then pos2, fix2 and rot2 = pos, fix and rot. When f0D == 0:
- * func_80032488(rec); else func_80033A28(rec) and func_8003346C(rec). */
+ * Actor_anim_step_primary_b(rec); else func_80033A28(rec) and func_8003346C(rec). */
 void func_8010E728(ObjHdr *h) {
     PS1_FN(StgFn, D_80115D9C[((StgRec *)h)->f09])((StgRec *)h);
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     if (((StgRec *)h)->f0D == 0) {
-        func_80032488(h);
+        Actor_anim_step_primary_b(h);
     } else {
         func_80033A28((u8 *)h);
         func_8003346C((u8 *)h);
@@ -1318,7 +1318,7 @@ void St14_boss_step_combat(StgRec *boss) {
         if (clip != boss->fAD) {
             func_800322A8((u8 *)boss, clip, 0);
         } else {
-            func_80032488(boss);
+            Actor_anim_step_primary_b(boss);
         }
         func_8010EFF8(boss);
         St14_boss_update_near_slots(boss);

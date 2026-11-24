@@ -21,7 +21,7 @@ extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
@@ -431,7 +431,7 @@ void func_80107DD4(StgRec *actor) {
         if (actor->fAD != (u8)actor->fAC) {
             func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         actor->fAD = actor->fAC;
         tail->vec38 = actor->f180[0];

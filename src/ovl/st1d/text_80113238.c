@@ -131,7 +131,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         if (rec->fA7 < 0) {
             rec->f08 = rec->f08 + 1;
         }
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -174,7 +174,7 @@ void Stg_interactive_object_run(StgRec *h) {
         func_800341BC(&subrecord_bytes[8] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, *(s16 *)&subrecord_bytes[0x16] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, 0, 0x8000, ((StgRec *)record_bytes)->f01, &subrecord_bytes[0x18] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, *(s32 *)&subrecord_bytes[0x4] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, 0, 0);
     }
     if (((StgRec *)record_bytes)->fAD == (u8)((StgRec *)record_bytes)->fAC) {
-        func_80032488(record_bytes);
+        Actor_anim_step_primary_b(record_bytes);
     }
     *(u32 *)&subrecord_bytes[0x18] = 0; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */
 }

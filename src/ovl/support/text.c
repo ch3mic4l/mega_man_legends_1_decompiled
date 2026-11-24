@@ -227,9 +227,9 @@ void Support_model_a_init(void *ptr) {
     rec->f8 += 1;
 }
 
-/* Handler 1 of Support_model_a_handlers: the first model's per-frame animation tick (main's func_80032488). */
+/* Handler 1 of Support_model_a_handlers: the first model's per-frame animation tick (main's Actor_anim_step_primary_b). */
 void Support_model_a_animate(void *rec) {
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
 /* Empty: the body does nothing. */
@@ -285,7 +285,7 @@ void Support_model_b_init(void *record) {
 }
 
 /* Handler 1 of Support_model_b_handlers: a pending animation request Support_model_b_anim_request (8, set by the
- * steps of Roll's talk, menus and weapon screens) selects that animation (func_800322A8) and is cleared; otherwise the animation tick (func_80032488). */
+ * steps of Roll's talk, menus and weapon screens) selects that animation (func_800322A8) and is cleared; otherwise the animation tick (Actor_anim_step_primary_b). */
 void Support_model_b_animate(void *rec) {
     s16 *anim_request;
 
@@ -295,7 +295,7 @@ void Support_model_b_animate(void *rec) {
         *anim_request = 0;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
 }
 
 /* Empty: the body does nothing. */

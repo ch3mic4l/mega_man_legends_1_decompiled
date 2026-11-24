@@ -1150,7 +1150,7 @@ void Stg_hopper_init(u8 *h) {
     Stg_actor_shadow_step((u8 *)obj);
 }
 
-void func_80032488(void *);
+void Actor_anim_step_primary_b(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St0a_shadow_handlers[];
@@ -1188,7 +1188,7 @@ void Stg_actor_shadow_step(u8 *object) {
     if (actor->fAD != (u8)actor->fAC)
         func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
     else
-        func_80032488(actor);
+        Actor_anim_step_primary_b(actor);
     if (actor->f00 & 2)
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
@@ -1595,7 +1595,7 @@ typedef void StgFnScene(StgRec *, u8 *, s16 *);
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler D_80115938[f03] with the scene record D_800C4C48 and the
- * tail at +0x348, then restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488). */
+ * tail at +0x348, then restarts the animation when fAC changed (func_800322A8) or steps it (Actor_anim_step_primary_b). */
 void St0a_step_woods_scene_actor(ObjHdr *h) {
     u8 anim; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
 
@@ -1608,7 +1608,7 @@ void St0a_step_woods_scene_actor(ObjHdr *h) {
     if (anim != ((StgRec *)h)->fAD) {
         func_800322A8((u8 *)h, anim, 0);
     } else {
-        func_80032488((StgRec *)h);
+        Actor_anim_step_primary_b((StgRec *)h);
     }
 }
 

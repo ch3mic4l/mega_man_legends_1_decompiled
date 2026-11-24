@@ -845,7 +845,7 @@ void Ending_step_kind_09_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_step_primary_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -863,7 +863,7 @@ void Ending_step_kind_13_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_step_primary_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -881,7 +881,7 @@ void Ending_step_kind_17_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_step_primary_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -899,7 +899,7 @@ void Ending_step_kind_26_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_step_primary_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -930,7 +930,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
         }
     }
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488(effect);
+    Actor_anim_step_primary_b(effect);
     if (effect->f00 & 2) {
         func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -948,7 +948,7 @@ void Ending_step_kind_34_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_step_primary_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -966,7 +966,7 @@ void Ending_step_kind_38_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_step_primary_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -997,7 +997,7 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
         }
     }
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488(effect);
+    Actor_anim_step_primary_b(effect);
     if (effect->f00 & 2) {
         func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -1109,12 +1109,12 @@ void Stg_scene_actor_slide_neg_z(StgRec *r) {
 extern u32 D_80104A24[];
 
 /* Calls the handler at D_80104A24[f09] with the record. Afterwards, when f0D is 0, runs
- * func_80030150 on the three words from 0x1C and pos, then func_80032488. */
+ * func_80030150 on the three words from 0x1C and pos, then Actor_anim_step_primary_b. */
 void func_80101C0C(StgRec *rec) {
     PS1_FN(StgFn, D_80104A24[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488((void *)rec);
+        Actor_anim_step_primary_b((void *)rec);
     }
 }
 
@@ -1207,7 +1207,7 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
             Actor_pose_build_yxz((u8 *)hdr);
             return;
         }
-        func_80032488((void *)(StgRec *)hdr);
+        Actor_anim_step_primary_b((void *)(StgRec *)hdr);
     }
 }
 
@@ -1469,13 +1469,13 @@ extern u32 D_80104E1C[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1e copies (the suffix rule, docs/naming.md). */
 /* Calls the handler at D_80104E1C[f09] with the record. When f0D is 0 it then runs func_80030150
- * on the three words from 0x1C and pos, then func_80032488. Regardless, it finishes with
+ * on the three words from 0x1C and pos, then Actor_anim_step_primary_b. Regardless, it finishes with
  * func_80102134(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, D_80104E1C[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488((void *)rec);
+        Actor_anim_step_primary_b((void *)rec);
     }
     func_80102134(rec);
 }

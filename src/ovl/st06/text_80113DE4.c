@@ -120,7 +120,7 @@ void func_801140DC(StgRec *rec) {
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler D_80125464[f08](record, fix.w).
- * When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
+ * When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When state is non-zero calls Actor_anim_step_primary_b(record),
  * else state = 1. */
 void func_801140FC(ObjHdr *obj) {
     s32 fx, fy, fz;
@@ -143,7 +143,7 @@ void func_801140FC(ObjHdr *obj) {
     }
     st = ((StgRec *)obj)->state;
     if (st != 0) {
-        func_80032488((u8 *)((StgRec *)obj));
+        Actor_anim_step_primary_b((u8 *)((StgRec *)obj));
         return;
     }
     ((StgRec *)obj)->state = st + 1;

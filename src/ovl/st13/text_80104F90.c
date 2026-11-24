@@ -2364,13 +2364,13 @@ extern u8 D_80117CAC[];
 extern u32 D_80118214[];
 void Stg_near_selected_mode_set(StgRec *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_80118214[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80117CAC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_80117CAC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -2398,7 +2398,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != anim) {
             func_800322A8((u8 *)actor, anim, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_step_primary_b(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -3887,7 +3887,7 @@ void func_8010BB8C(StgRec *obj) {
         if (obj->fA7 < 0) {
             obj->f08 = obj->f08 + 1;
         }
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -3911,7 +3911,7 @@ extern u32 D_80118448[];
  * about the chase record at +0x328 and sets or clears bit 0 of the flag halfword at +0x308 from its answer. Then it runs the mode
  * handler D_80118448[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
  * +0x310 (func_800341BC, from the halfword +0x31E, the byte +1, the word at +0x30C and the address of the word at +0x320). If the animation number did
- * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308.
+ * not change, the animation is ticked (Actor_anim_step_primary_b). The word at +0x320 is cleared last. `ext` is the group at +0x308.
  * Slot 1 of the interactive object's two-entry table D_80118440 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *obj) {
     u8 *ext;
@@ -3933,7 +3933,7 @@ void Stg_interactive_object_run(StgRec *obj) {
         func_800341BC(ext + 8 /* PS1-layout */, *(s16 *)(ext + 0x16) /* PS1-layout */, 0, 0x8000, obj->f01, ext + 0x18 /* PS1-layout */, *(s32 *)(ext + 4) /* PS1-layout */, 0, 0);
     }
     if (obj->fAD == (u8)obj->fAC) {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     }
     *(s32 *)(ext + 0x18) = 0; /* PS1-layout */
 }
@@ -4564,7 +4564,7 @@ void Stg_actor_variant_release(StgRec *rec) {
 
 
 /* When f80 (u32) is <= 0x80000 or the halfword at Game_stage is 0x21D: f08 = 1, f09 = 5, state =
- * 0, fAC = 6, func_800322A8(r, 6, 0), fCA |= 0x40; otherwise func_80032488(r). Then, in either
+ * 0, fAC = 6, func_800322A8(r, 6, 0), fCA |= 0x40; otherwise Actor_anim_step_primary_b(r). Then, in either
  * case, when f03 == 2: the halfword at f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
     u8 *b64;
@@ -4580,7 +4580,7 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
         func_800322A8((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        func_80032488(rec);
+        Actor_anim_step_primary_b(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -5207,7 +5207,7 @@ extern u32 D_80118500[];
 /* Calls D_80118500[state](r). When f03 == 2: with byte +0x66 == 0, the halfword f15E = -0x8000 and
  * bytes +0x64..+0x66 = 0; otherwise f15E packs the low 5 bits of bytes +0x64, +0x65, +0x66 (shifts
  * 0, 5, 10), bytes +0x64 and +0x65 -= 4 (both 0 and f15E |= 0x8000 when (s8) byte +0x64 < 0), and
- * byte +0x66 -= 1 (clamped to 0) when mask 0x8000 of f15E is set. Then func_80032488(r), fC4 =
+ * byte +0x66 -= 1 (clamped to 0) when mask 0x8000 of f15E is set. Then Actor_anim_step_primary_b(r), fC4 =
  * func_8004B414(r), y = func_80048E6C(r); when mask 0x40 of the byte +0xCA is clear: if y - pos2.y
  * >= 0x10 and f09 != 5: f09 = 5, state = 0, fAC = 6, func_800322A8(r, 6, 0) (nothing else when f09
  * is already 5); if y - pos2.y < 0x10: when f09 == 5 and state != 2, state = 2, fAC = 7,
@@ -5245,7 +5245,7 @@ void Stg_actor_hop_step(StgRec *rec) {
             }
         }
     }
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     *(s32 *)c4 = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
     if (!(c4[6] & 0x40)) { /* PS1-layout */
@@ -5393,7 +5393,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
         break;
     }
 
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     *(s32 *)grp = func_8004B414((u8 *)rec); /* PS1-layout */
     floor = func_80048E6C((u8 *)rec);
     if (((*(u32 *)(grp + 4) & 0x300000) == 0x100000) && (floor == rec->pos.y)) { /* PS1-layout */
@@ -5565,13 +5565,13 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Calls func_80032488(r), fC4 = func_8004B414(r), y = func_80048E6C(r). When y - pos2.y >= 0x10:
+/* Calls Actor_anim_step_primary_b(r), fC4 = func_8004B414(r), y = func_80048E6C(r). When y - pos2.y >= 0x10:
  * f09 = 5, state = 0, fAC = 6, func_800322A8(r, 6, 0) and return; otherwise pos.y = y and f20 = y
  * << 16. */
 void func_8010EF4C(StgRec *rec) {
     s32 y;
 
-    func_80032488(rec);
+    Actor_anim_step_primary_b(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
     if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
@@ -5641,7 +5641,7 @@ void Stg_ground_obj_run(ObjHdr *header) {
     if (record->fAD != next_action) {
         func_800322A8((u8 *)record, next_action, 0);
     } else {
-        func_80032488(record);
+        Actor_anim_step_primary_b(record);
     }
     func_8004B414((u8 *)record);
     ground_y = func_80048E6C((u8 *)record);
@@ -6419,7 +6419,7 @@ extern u32 D_80118590[];
 
 /* Per-frame step of a stage object of this overlay (mode table D_80118590): copies the position, fixed-point position and rotation to their
  * "previous" slots, remembers the animation number (fAC into fAD), runs the mode handler D_80118590[mode] (byte +8), then ticks the animation
- * (func_80032488) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
+ * (Actor_anim_step_primary_b) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
  * the draw pass (func_8002C8CC, 0x30, 0x200); except in mode 7 it queues a hit test (func_80051B68); in mode 1 it copies the position to +0x35C and lowers
  * the second halfword of that copy (+0x35E) by 0x1E. The word at +0x354 is cleared last. `ext` is the group at +0x348. The object is not known, so the function
  * keeps its address name.
@@ -6435,7 +6435,7 @@ void Stg_walker_run(ObjHdr *h) {
     PS1_FN(StgFn, D_80118590[obj->f08])(obj);
     ext = (u8 *)obj + 0x348; /* PS1-layout */
     if (obj->f0B != 0) {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     } else {
         obj->f0B = obj->f0B + 1;
     }

@@ -115,7 +115,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     return 0;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7C0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++.
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7C0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: Actor_anim_step_primary_b(rec); else f0B++.
  * The leashed object's per-frame wrapper (entry of D_8010C5F4): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -126,7 +126,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
     if (((StgRec *)h)->f0B != 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_step_primary_b((StgRec *)h);
     } else {
         ((StgRec *)h)->f0B++;
     }
@@ -264,7 +264,7 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls D_8010E7E0[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If f08 != 7: func_80051B68(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
+/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls D_8010E7E0[f08](rec). If f0B != 0: Actor_anim_step_primary_b(rec); else f0B++. If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If f08 != 7: func_80051B68(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_8010E7E0 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -277,7 +277,7 @@ void Stg_walker_run(ObjHdr *h) {
     PS1_FN(StgFn, D_8010E7E0[obj->f08])(obj);
     t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     if (obj->f0B != 0) {
-        func_80032488(obj);
+        Actor_anim_step_primary_b(obj);
     } else {
         obj->f0B++;
     }

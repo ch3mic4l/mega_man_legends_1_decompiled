@@ -45,7 +45,7 @@ extern u32 D_8011B4FC[];
 void St17_effect_rows_run(ObjHdr *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
-void func_80032488(void *rec);
+void Actor_anim_step_primary_b(void *rec);
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80106EE4(u8 *rec, void *cur);
@@ -140,7 +140,7 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
         func_800322A8((u8 *)obj, anim, tab->f02);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_step_primary_b(obj);
 }
 
 extern u32 D_8011B5A4[];
