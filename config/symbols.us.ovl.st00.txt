@@ -367,3 +367,7 @@ Stg_anim_advance_b = 0x8011974C; // type:func
 Stg_anim_start_b = 0x801193D4; // type:func
 Stg_anim_update_b = 0x80119518; // type:func
 Stg_tile_trigger_restore_node = 0x80112968; // type:func
+Stg_advance_record_state = 0x80115E34; // type:func
+Stg_advance_record_state_b = 0x80116A54; // type:func
+Stg_advance_record_state_c = 0x80116A68; // type:func
+Stg_advance_record_state_d = 0x801182AC; // type:func

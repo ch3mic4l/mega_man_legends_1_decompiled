@@ -6393,8 +6393,9 @@ void func_801253B0(StgRec *obj) {
     PS1_FN(StgFn, D_801322A8[obj->f08])(obj);
 }
 
-/* Adds 1 to the byte f08 of the record. */
-void func_801253EC(StgRec *h) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;

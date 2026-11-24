@@ -1018,10 +1018,9 @@ void func_8010299C(StgRec *r) {
 }
 
 /* Increments the byte at +8 of the record. */
-/* Proposed Stg_advance_record_state: increments the record state byte at offset 0x08. Other overlay
- * copies defer the family rename.
- */
-void func_801029E4(u8 *p) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(u8 *p) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
     p[8]++;
 }
@@ -1102,12 +1101,12 @@ void StgFx_spawn_sprite_pair(StgRec *r) {
     }
 }
 
-/* When f0D == 0: func_801029E4(rec) if f08 == 0, then StgFx_spawn_sprite_pair(rec) and return. Otherwise
+/* When f0D == 0: Stg_advance_record_state(rec) if f08 == 0, then StgFx_spawn_sprite_pair(rec) and return. Otherwise
  * func_8010299C(rec). */
 void func_80102BEC(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
-            func_801029E4((u8 *)r);
+            Stg_advance_record_state((u8 *)r);
         }
         StgFx_spawn_sprite_pair(r);
         return;

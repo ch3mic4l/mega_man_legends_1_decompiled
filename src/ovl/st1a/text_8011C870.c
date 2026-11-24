@@ -2909,22 +2909,25 @@ void St1a_step_carried_shot(StgRec *record) {
     MainGate_set_matrix_from_velocity(record);
 }
 
-/* Increments the byte at offset 8 of the record. */
-void func_801226A8(StgRec *h) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;
 }
 
-/* Increments the byte at offset 8 of the record. */
-void func_801226BC(StgRec *h) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its b copy in st1a by the suffix rule): eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state_b(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;
 }
 
-/* Increments the byte at offset 8 of the record. */
-void func_801226D0(StgRec *h) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its c copy in st1a by the suffix rule): eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state_c(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;

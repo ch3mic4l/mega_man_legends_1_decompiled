@@ -684,7 +684,7 @@ void St06_step_timed_animation_row(StgRec *r);
 void func_80114798(StgRec *r);
 void St06_step_actor_scene_trigger(StgRec *);
 void func_8011494C(ObjHdr *arg0);
-void func_80114AE8(StgRec *arg0);
+void Stg_advance_record_state(StgRec *arg0);
 void St06_advance_mode_with_sound_FF(StgRec *arg0);
 void St06_wait_anim_then_start_path_return(StgRec *r);
 void Stg_step_saved_path_return(StgRec *arg0);

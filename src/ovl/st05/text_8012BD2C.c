@@ -675,7 +675,7 @@ void func_80125354(StgRec *arg0);
 void func_80125390(StgRec *arg0);
 extern u32 D_801322A8[];
 void func_801253B0(StgRec *arg0);
-void func_801253EC(StgRec *arg0);
+void Stg_advance_record_state(StgRec *arg0);
 extern u32 D_801322B8[];
 void func_80125600(StgRec *arg0);
 extern u32 D_801322C4[];
