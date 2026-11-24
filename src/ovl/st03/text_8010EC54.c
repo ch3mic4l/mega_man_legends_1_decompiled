@@ -863,10 +863,11 @@ typedef struct {
 } Quad4;
 extern u32 D_801171E4[];
 
-/* Sets up a stage object as it is spawned (the twin of func_80111F98): copies its position (+0x14) to +0x2C, the 16 bytes at +0x1C to +0x34 and the angles at +0x54 to +0x5C,
- * sets the colour 0x808080 and a random halfword at +0xBE, runs the object's first handler (D_801171E4 indexed by the step byte f08), builds the matrix at +0x8C from the
- * angles with a scale of 0x200, calls func_8002C8CC(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
-void func_8010FE24(ObjHdr *obj) {
+/* The forest actor's per-frame class handler (entry 12 of D_801144E8; the twin of func_80111F98): copies its position (+0x14) to +0x2C, the 16 bytes at
+ * +0x1C to +0x34 and the angles at +0x54 to +0x5C (the previous-frame copies), sets the colour 0x808080 and a random halfword at +0xBE, runs the mode
+ * D_801171E4[f08] (0 St03_forest_actor_init, then func_8011006C, func_80110128), builds the matrix at +0x8C from the angles with a scale of 0x200,
+ * calls func_8002C8CC(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
+void St03_forest_actor_run(ObjHdr *obj) {
     s32 scale[3];
 
     *(Bytes8 *)((u8 *)obj + 0x2C) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
@@ -888,10 +889,10 @@ void func_8010FE24(ObjHdr *obj) {
 
 void func_8011006C(StgRec *obj);
 
-/* Sets up a stage object as it is spawned (the twin of Stg_route_actor_init): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
+/* Mode 0 of D_801171E4, the forest actor's set-up (the twin of Stg_route_actor_init): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
  * words at +0x44, +0x48 and +0x78 are cleared, func_8002F9C4 is given a zero byte, the step and phase bytes (f08, f09) are set from the kind byte f03 (0: 1 and 0; 1 and 2:
  * 1 and 1), the colour is 0x808080, the matrix at +0x8C is built from the angles with a scale of 0x200, and the object runs func_8011006C once. */
-void func_8010FF4C(StgRec *obj) {
+void St03_forest_actor_init(StgRec *obj) {
     u8 zero = 0;
     s32 scale[3];
 
