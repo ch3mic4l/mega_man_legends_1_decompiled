@@ -1162,7 +1162,7 @@ void functest_st0b_func_80118C34(void);
 void functest_st14_func_8010E594(void);
 void functest_d16sweep6_spark_pair(void);
 void functest_st06_St06_setup_city_hall_intro(void);
-void functest_st06_func_8010374C(void);
+void functest_st06_St06_setup_scene_with_cd_loads(void);
 void functest_st02_func_80104AB8(void);
 void functest_st06_func_80119514(void);
 void functest_st06_func_801196E8(void);
