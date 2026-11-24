@@ -5923,7 +5923,7 @@ PS1_LAYOUT(Stg115570Slot, 2);
  * and y -= D_8011BE40[f0D]. For six byte-pair slots from +0x28: a slot with mask 0x01 of its
  * first byte set calls Stg_draw_slot_pair_spiral(rec, a, step), step++ and wraps to 0 at 0x19; an unset slot
  * i gets that mask set when i < (signed f0F >> 2). */
-void Stg_slot_emitter_spiral_step(StgRec *rec) {
+void func_80115570(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
     s32 k;

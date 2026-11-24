@@ -3603,7 +3603,7 @@ extern s32 D_801124B8[];
  * D_801124A8[f0D] >> 12 and +0x1E is reduced by D_801124B8[f0D]. For each of six 2-byte
  * entries at +0x28 it calls Stg_draw_slot_pair_spiral(rec, angle, step) and advances step (back to 0 at
  * 0x19) when mask 0x01 of the entry's flags is set, else sets that mask when i < (f0F >> 2). */
-void Stg_slot_emitter_spiral_step(StgRec *rec) {
+void func_8010B08C(StgRec *rec) {
     u8 *obj;
     s32 k;
     u32 i;
