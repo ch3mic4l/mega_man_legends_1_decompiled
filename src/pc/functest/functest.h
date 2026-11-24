@@ -395,7 +395,7 @@ void functest_st1a_St1a_draw_packet_row(void);
 void functest_st1a_MainGate_place_camera_offset_sprite(void);
 void functest_st1a_St1a_draw_screen_flash(void);
 void functest_st1a_Stg_colour_fade_step(void);
-void functest_st06_St06_setup_scene_spawn_two_actors(void);
+void functest_st06_func_801067CC(void);
 void functest_st06_Stg_homing_shot_draw_quads(void);
 void functest_st06_Stg_linked_slot_create(void);
 void functest_st06_Stg_track_place_record(void);

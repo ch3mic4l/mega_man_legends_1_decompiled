@@ -1977,7 +1977,7 @@ u8 *ft_eae8_ret;
 u8 *__real_func_8001EAE8(u8 *rec);
 u8 *__wrap_func_8001EAE8(u8 *rec) {
     if (FTG_ST1A_ON) {
-        return (u8 *)(intptr_t)ft_gen_hook(FTG_EAE8, FTG_ARG(rec), 0, 0); /* the st1a tests script 0 (NULL); st06_St06_setup_scene_spawn_two_actors a RAM pointer */
+        return (u8 *)(intptr_t)ft_gen_hook(FTG_EAE8, FTG_ARG(rec), 0, 0); /* the st1a tests script 0 (NULL); st06_func_801067CC a RAM pointer */
     }
     return __real_func_8001EAE8(rec);
 }

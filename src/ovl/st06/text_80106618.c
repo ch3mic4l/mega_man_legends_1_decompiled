@@ -96,7 +96,7 @@ extern u8 D_801245B0[];
  * the actors of the two 0x14-byte records at D_80124434, clears flag 0x20 in byte 6 of each, then sets Player_work +8/+9/+0xC.
  * The loop is a goto (ruling 2026-11-01): that spelling gives the matching loop, while the C omits the asm's final record
  * step (a delay-slot increment, never read after the loop); for/while/do forms are 3 to 8 lines off. */
-void St06_setup_scene_spawn_two_actors(StgHdlRec *h) {
+void func_801067CC(StgHdlRec *h) {
     s32 pass;
     u8 *spawn_rec;
 
@@ -125,14 +125,14 @@ void func_8010687C(StgHdlRec *h) {
 }
 
 /* Scene mode 0x1A (main D_80089024[0x1A]), the City Hall license scene, stepped by the scene record's step byte +4.
- * Waits for func_80042238 on the player, sets the scene up (St06_setup_scene_spawn_two_actors), then runs the script rows and the player's script
+ * Waits for func_80042238 on the player, sets the scene up (func_801067CC), then runs the script rows and the player's script
  * until the rows end (to step 11) or func_8001DE84 reports input (step 10: stops message 0, queues Cd_enqueue_2, sets flag
  * 0x52B). Step 11 restores the player and camera and calls Game_advance_pending_chapter (chapter 1 -> 2). */
 void St06_step_license_scene(StgHdlRec *scene) {
     switch (scene->pad0[4]) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            St06_setup_scene_spawn_two_actors(scene);
+            func_801067CC(scene);
             func_8001EC0C();
             scene->pad0[4] += 1;
         }

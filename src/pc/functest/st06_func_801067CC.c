@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St06_setup_scene_spawn_two_actors` of the st06 overlay (src/ovl/st06/text_80106618.c; the C symbol of the PC build is st06__St06_setup_scene_spawn_two_actors): a step handler on the record
+/* Equivalence test of the FUNCTIONAL `func_801067CC` of the st06 overlay (src/ovl/st06/text_80106618.c; the C symbol of the PC build is st06__func_801067CC): a step handler on the record
  * s0 = arg0. The asm (176 bytes), in order: func_8001E6C0(0, 0, 0); word D_800BC7F0 = &D_80124484; word +0xA4 = &D_801245B0; then twice, with s1 = &D_80124434 and then s1 + 0x14:
  * v = func_8001EAE8(s1); byte v[6] = v[6] & 0xDF; finally byte D_800B51B8 = 3, byte D_800B51B9 = 1, word D_800B51BC = 0.
  *
@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__St06_setup_scene_spawn_two_actors(StgHdlRec *arg0);
+void st06__func_801067CC(StgHdlRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
@@ -166,24 +166,24 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
     eae_n = 0;
     ft_gen_hook = gen;
     ft_st1a_wrap = 1;
-    st06__St06_setup_scene_spawn_two_actors((StgHdlRec *)(ps1ram + REC));
+    st06__func_801067CC((StgHdlRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st06 St06_setup_scene_spawn_two_actors (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
+        fprintf(stderr, "st06 func_801067CC (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st06 St06_setup_scene_spawn_two_actors (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st06 func_801067CC (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st06 St06_setup_scene_spawn_two_actors (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st06 func_801067CC (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -198,7 +198,7 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
                    ps1ram[retoff[1] + 6] == (keep_ram[retoff[1] + 6] & 0xDF); /* PS1-layout */
 
         if (!good) {
-            fprintf(stderr, "st06 St06_setup_scene_spawn_two_actors (%s, seed %u): by construction: a field is wrong\n", what, seed);
+            fprintf(stderr, "st06 func_801067CC (%s, seed %u): by construction: a field is wrong\n", what, seed);
             ok = 0;
         }
     }
@@ -215,7 +215,7 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
     return ok;
 }
 
-void functest_st06_St06_setup_scene_spawn_two_actors(void) {
+void functest_st06_func_801067CC(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -234,7 +234,7 @@ void functest_st06_St06_setup_scene_spawn_two_actors(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st06 St06_setup_scene_spawn_two_actors: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st06 func_801067CC: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

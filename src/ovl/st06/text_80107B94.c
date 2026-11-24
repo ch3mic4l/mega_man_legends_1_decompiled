@@ -26,7 +26,7 @@
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
  * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
-void St06_step_scene_selection_script(StgRec *r) {
+void func_80107B94(StgRec *r) {
     PL_WORK *pl;
     u32 st;
     u8 *kind;
