@@ -147,6 +147,8 @@ st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchp
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).
+- **The merge's tests (m7-harden8 r1, t303):** when your range touches `config/` or `tests/`, run `make mergetests-range BASE=<your BASE>`
+  before STATUS (the pytest selection `mergetip.sh` makes at the merge; the lane farm test does not run it) and put its last line in the report.
 - **List-scoped retries (including function-sheet tasks):** the brief writer puts a `## Retry pool` section before the section that
   names the checks. List one `- unit:function` entry per eligible function, one `Allowed exclusions:` line and `Retry evidence: required`.
   Record the result and evidence for each row in the report's `Retry dispositions` table. Give counts and expected bytes per disposition,

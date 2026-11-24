@@ -1383,7 +1383,7 @@ void Stg_shooter_init(u8 *record) {
 }
 
 extern u32 D_8010A450[];
-/* The same function as st0a's func_8010ADD8 (identical asm: tools/families.py).
+/* The same function as st0a's Stg_shooter_step (identical asm: tools/families.py).
  * Slot 1 of the shooter's three-entry state table D_8010A444 (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(u8 *h) {
     StgRec *obj = (StgRec *)h; /* the table passes the record as u8 * */

@@ -262,7 +262,7 @@ void Stg_animated_object_mode1_run(StgRec *arg0);
 void func_8010857C(StgRec *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
-void func_8010859C(ObjHdr *h);
+void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void func_801088EC(StgRec *arg0);
 void func_80108EF0(StgRec *arg0);
 extern u32 D_80113FC4[];

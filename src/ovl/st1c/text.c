@@ -1845,7 +1845,7 @@ extern u32 D_80104478[];
 
 /* Call D_80104478[f08] with the record, then call func_8002C8CC(r, 0x3C, 0x200, 0) when mask
  * 0x02 of f00 is set. */
-void func_8010345C(ObjHdr *h) {
+void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(StgFn, D_80104478[r->f08])(r);
     if (r->f00 & 2) {

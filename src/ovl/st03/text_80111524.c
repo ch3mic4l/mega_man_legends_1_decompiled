@@ -50,18 +50,18 @@ extern u32 D_80115124[];
 typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
-void func_80100ECC(TitleCtl *h);
+void St03_spawn_actor_list_16_4F58_0(TitleCtl *h);
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *func_80031418(void);
 void func_80101064(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
-void func_801011F0(TitleCtl *h);
+void St03_spawn_actor_list_17_4FC4_0(TitleCtl *h);
 void Stg_area_spawn_list_18_once(TitleCtl *h);
-void func_80101278(TitleCtl *h);
+void St03_spawn_actor_list_19_4FC4_2(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
-void func_801012C4(TitleCtl *h);
+void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
 void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
@@ -72,11 +72,11 @@ void St03_spawn_area_list_1F(TitleCtl *h);
 void Stg_area_spawn_list_20_once(TitleCtl *h);
 void St03_spawn_area_list_21(TitleCtl *h);
 void St03_spawn_area_list_22_a(TitleCtl *h);
-void func_801015B0(TitleCtl *h);
-void func_801015F4(TitleCtl *h);
+void St03_spawn_actor_list_23_5078_1(TitleCtl *h);
+void St03_spawn_actor_list_24_5078_2(TitleCtl *h);
 void St03_spawn_area_list_22_b(TitleCtl *h);
-void func_8010167C(TitleCtl *h);
-void func_801016C0(TitleCtl *h);
+void St03_spawn_actor_list_23_509C_1(TitleCtl *h);
+void St03_spawn_actor_list_24_509C_2(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
 void St03_set_forest_landing_effects_state_2(void);
@@ -1405,7 +1405,7 @@ s32 func_8003AC24(s32);
 
 /* The first-state handler of the D_8011C8E4 dispatcher's state tables: look up the HED node D_8011C804[f03] names; none: free the slot;
  * else pick the frame row (0, 3 or 1 by the script number), the first row byte, and advance the state. */
-void func_801137E4(StgRec *rec) {
+void Stg_tile_script_init(StgRec *rec) {
     rec->f20 = func_8003AC24(D_8011C804[rec->f03]);
     if (rec->f20 == 0) {
         func_800319F4((u8 *)rec);
@@ -1424,7 +1424,7 @@ void func_801137E4(StgRec *rec) {
 }
 
 /* When Sce_flag_test(0x60D) is non-zero: f09 = 0, f08++. */
-void func_80113894(StgRec *rec) {
+void Stg_tile_script_wait_flag_60D(StgRec *rec) {
     if (Sce_flag_test(0x60DU) != 0) {
         rec->f09 = 0;
         rec->f08 =  (rec->f08 + 1);
@@ -1434,10 +1434,10 @@ void func_80113894(StgRec *rec) {
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *);
-void func_80113C50(void);
+void Stg_tile_event_post_request(void);
 
 /* With pl = the player record, switch on f09. Case 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, pl->f448 = 0x30, the word at pl+0xC = 0, f09++.
- * Case 2: func_80113C50(), f09++. Case 3: once D_80098A58 has no 0x08000000: f0C = 2, f0D = 0, f0E = the first byte of the script D_8011C8C0[f0C], f09++.
+ * Case 2: Stg_tile_event_post_request(), f09++. Case 3: once D_80098A58 has no 0x08000000: f0C = 2, f0D = 0, f0E = the first byte of the script D_8011C8C0[f0C], f09++.
  * Cases 1 and 4: Stg_tile_script_step(rec); when f0D is 4, f09++. Case 5: func_80042314(pl), pl->f00 |= 2, func_8001DCD0(0x60D), f0C = 1, f0D = 0, f0E = the first byte
  * of D_8011C8C0[1]'s script, f08 = 1. */
 void func_801138D8(StgRec *rec) {
@@ -1454,7 +1454,7 @@ void func_801138D8(StgRec *rec) {
         }
         break;
     case 2:
-        func_80113C50();
+        Stg_tile_event_post_request();
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
@@ -1528,14 +1528,14 @@ void Stg_tile_script_step(StgRec *rec) {
     }
 }
 
-s32 func_80113CF8(void);
+s32 Stg_tile_event_choices_done(void);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
-/* When func_80113CF8() is non-zero: if Sce_flag_test(0x235) is zero, func_80063BC8(0, 2, 0, 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235, 0x212, D_800C1B88 = 0
+/* When Stg_tile_event_choices_done() is non-zero: if Sce_flag_test(0x235) is zero, func_80063BC8(0, 2, 0, 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235, 0x212, D_800C1B88 = 0
  * and return; otherwise func_80063BC8(0, 2, 0, 2). When it is zero: func_80063BC8(0, 2, 0, 0x22). */
-void func_80113C50(void) {
+void Stg_tile_event_post_request(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
-    if (func_80113CF8() & 0xFF) {
+    if (Stg_tile_event_choices_done() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
@@ -1555,7 +1555,7 @@ void func_80113C50(void) {
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 /* Returns 0 when Game_stage is 0x13, when Sce_flag_test(0x214) is non-zero, when Sce_flag_test(0x52) is zero or when Sce_flag_test(0x522) is zero, or when
  * Stage_choice_get_for_stage(6, 0xFC) is not 3; otherwise returns whether Stage_choice_get_for_stage(6, 0x120) equals 3. */
-s32 func_80113CF8(void) {
+s32 Stg_tile_event_choices_done(void) {
     if (*(s8 *)&Game_stage == STAGE_CLOZER_RUINS) {
         goto ret_zero;
     }

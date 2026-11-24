@@ -79,3 +79,4 @@ Stg_near_mode2_blocked_wait = 0x80101600; // type:func
 Stg_near_mode2_pick = 0x801010C0; // type:func
 Stg_near_mode7_camera_begin = 0x80102598; // type:func
 Stg_area_row_handler_run = 0x801001E0; // type:func
+Stg_actor_run_state_queue_shadow = 0x8010345C; // type:func

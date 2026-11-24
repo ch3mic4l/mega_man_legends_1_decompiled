@@ -526,3 +526,4 @@ MainGate_start_cursor_script = 0x801130A8; // type:func
 MainGate_init_kind_36_common = 0x8012742C; // type:func
 MainGate_init_kind_37_common = 0x8012800C; // type:func
 MainGate_step_kind_26_quad_actor = 0x80124AB4; // type:func
+Stg_actor_chaser_init = 0x80116780; // type:func
