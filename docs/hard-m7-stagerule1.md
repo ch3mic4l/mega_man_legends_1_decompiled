@@ -73,7 +73,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F114 (244 x9) | st0b func_80111558 | text_8010A110 | FUNCTIONAL | 0 (device form) | as st00 | D2 self-stores | - | y | OUT: device-only zero |
 | F114 (244 x9) | st13 func_80102C7C | text | FUNCTIONAL | 0 (device form) | as st00 | D2 self-stores | - | y | OUT: device-only zero |
 | F114 (244 x9) | st14 func_801107AC | text_8010CB98 | FUNCTIONAL | 0 (device form) | as st00 | D2 self-stores | - | y | OUT: device-only zero |
-| F301 (248 x5) | st00 func_80111718 | text_80111718 | FUNCTIONAL | 0 (device form) | devsweep2, repromote3, swfix14/16, stageasm38/40/41/47 | -1 parked in a local (D4) | 11-01 named const local; sibs st09/st0e/st1a/st1d MATCHING | n | IN(b): const local if asm holds it pre-loop; else port sibling C |
+| F301 (248 x5) | st00 Stg_watch_init | text_80111718 | FUNCTIONAL | 0 (device form) | devsweep2, repromote3, swfix14/16, stageasm38/40/41/47 | -1 parked in a local (D4) | 11-01 named const local; sibs st09/st0e/st1a/st1d MATCHING | n | IN(b): const local if asm holds it pre-loop; else port sibling C |
 | F820 (252 x2) | st0e func_80100BAC | text | FUNCTIONAL | 0 (device form) | families2/10, sweep88, farmhits23, stageasm39/47, stagefam7 | sub = rec+0x500 held across 2 calls, 1 use (D7) | - | n | OUT: D7 single-use held pointer |
 | F820 (252 x2) | st14 func_8010E0B0 | text_8010CB98 | FUNCTIONAL | 0 (device form) | families2, farmhits23, stageasm45/51/55, stagefam7 | single-use held pointer (D7) | - | n | OUT: D7 |
 | F298 (268 x5) | st09 func_8010BED8 | text_8010A13C | FUNCTIONAL | 0 (device form) | devsweep2, d7-study, functd7, farmhits23/25, stageasm42/49/52/53, stagefam1 | D7 single use; permuter 10 only via junk new_var | - | y | OUT: D7 single use; permuter exhausted |
@@ -340,7 +340,7 @@ The r2 dispositions supersede the F18/F354/F499 tier claims and settle F274. Oth
 | F403/F404 | st0a `Stg_step_angle_away/toward` | 2bee3f838 | st0c famport3 body | kept (one test, both) |
 | F378 | st0a `Stg_timed_retreat_step` | 5aba8ad8c | famport3 typed `StgSub2E8` body | kept |
 | F274 | st14 Stg_actor_knockback_step | ce75de925 | st09 func_8010CDEC body (duplicated arms; ruling question) | kept, PASS |
-| F301 | st00 func_80111718 | 99929b9d6 | st09 func_801178B4 body | kept, PASS |
+| F301 | st00 Stg_watch_init | 99929b9d6 | st09 Stg_watch_init body | kept, PASS |
 | F354 | st0a `Stg_entry_setup` | 7043c7ca6 | st11 func_8010011C body | kept, PASS |
 | F62 | st05 func_8010E244 | 990f18b99 | new form: if / else-if on `StgSubTail` f1A (36882a13a), no reload device | kept, PASS |
 | F268 | st09 func_8010A13C, st1a func_8010CBD4 | 2fd58fe70 | st00 func_80106B10 body | none existed |

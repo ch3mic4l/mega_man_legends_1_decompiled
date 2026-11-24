@@ -384,14 +384,15 @@ extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed b
 extern u8 D_801224EC[], D_801224ED[];
 void Stg_watch_update(StgRec *);
 
+/* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The reset of a stage-object record at the start of a stage: byte 0 = 1, bytes 0x1C and 0x1D = -1, the word +0x14 = the entry D_800C1B61 (a signed
  * byte) of the table the current stage's slot of D_8011C898 addresses, +0x18 = 0, the two flag bytes D_801224EC = -1 and D_801224ED = 0xFF, the scenario
  * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; the others none), byte +8 = 1, and then the
- * state handler Stg_watch_update. MATCHING again since m7-stagerule1 (F301), with the body of its MATCHING st09 sibling func_801178B4: the three -1 bytes
+ * state handler Stg_watch_update. MATCHING again since m7-stagerule1 (F301), with the body of its MATCHING st09 sibling Stg_watch_init (0x801178B4): the three -1 bytes
  * are stored through s8 views, which keeps them apart from the 0xFF of D_801224ED without the parked `none` local (devicelint D4) of the older
  * form. Each case calls func_8001DCD0 itself (the original's cases 9 and 14 keep their own branch). Equivalence test (kept):
- * src/pc/functest/st00_func_80111718.c. */
-void func_80111718(StgRec *obj) {
+ * src/pc/functest/st00_Stg_watch_init.c. */
+void Stg_watch_init(StgRec *obj) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below */
     obj->f00 = 1;
     *((s8 *)obj + 0x1D) = -1;

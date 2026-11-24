@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event numbers, table slots and expected words derived by hand from the asm. */
-/* Equivalence test of `func_80111718` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix16, MATCHING again since m7-stagerule1; the C symbol of the PC build is st00__func_80111718): the reset of a
- * stage-object record at the start of a stage. The expectation comes from the original asm, read instruction by instruction (func_80111718.s of the matching
+/* Equivalence test of `Stg_watch_init` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix16, MATCHING again since m7-stagerule1; the C symbol of the PC build is st00__Stg_watch_init): the reset of a
+ * stage-object record at the start of a stage. The expectation comes from the original asm, read instruction by instruction (Stg_watch_init.s of the matching
  * build's split):
  *
  *   - byte +0 = 1, bytes +0x1D and +0x1C = 0xFF; the word +0x14 = the word at (the table address D_8011C898[Game_stage] + 4 * D_800C1B61), both bytes signed (lb),
@@ -42,7 +42,7 @@
 #include <string.h>
 #include <unistd.h>
 
-void st00__func_80111718(void *rec);
+void st00__Stg_watch_init(void *rec);
 void st00__Stg_watch_update(StgRec *rec);
 
 #define REC_OFF 0x001F0000u
@@ -109,7 +109,7 @@ static u8 sentinel(u32 k) { return (u8)(0xA5u ^ (k * 0x2Fu) ^ (k >> 8)); }
 
 static int g_wrong;
 static unsigned fx_fail;
-#define RK(c) do { if (!(c)) { fx_fail++; fprintf(stderr, "st00 func_80111718 (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; fprintf(stderr, "st00 Stg_watch_init (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } while (0)
 
 /* the stage's event by the jump table of the asm */
 static u32 event_of(u32 stage_byte) {
@@ -299,12 +299,12 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
     snap(&img_m);
 
     setup(c);
-    st00__func_80111718(ps1ram + REC_OFF);
+    st00__Stg_watch_init(ps1ram + REC_OFF);
     snap(&img_c);
     if (memcmp(&img_m, &img_c, sizeof(Img)) != 0) {
         for (k = 0; k < sizeof(Img); k++)
             if (((u8 *)&img_m)[k] != ((u8 *)&img_c)[k]) {
-                fprintf(stderr, "st00 func_80111718 (%s): the image differs from the model at offset 0x%X: C 0x%02X, model 0x%02X\n", what, k, ((u8 *)&img_c)[k], ((u8 *)&img_m)[k]);
+                fprintf(stderr, "st00 Stg_watch_init (%s): the image differs from the model at offset 0x%X: C 0x%02X, model 0x%02X\n", what, k, ((u8 *)&img_c)[k], ((u8 *)&img_m)[k]);
                 break;
             }
         ok = 0;
@@ -453,7 +453,7 @@ static void model_controls(void) {
             dup2(saved, 2);
         }
         if (fx_fail == before)
-            fprintf(stderr, "st00 func_80111718: the wrong model %d is not rejected by any row\n", w);
+            fprintf(stderr, "st00 Stg_watch_init: the wrong model %d is not rejected by any row\n", w);
         FT_CHECK(fx_fail > before);
         fx_fail = before;
         if (saved >= 0 && nul >= 0)
@@ -495,7 +495,7 @@ static void gen_case(Case *c) {
     }
 }
 
-void functest_st00_func_80111718(void) {
+void functest_st00_Stg_watch_init(void) {
     static Img saved;
     u32 i;
     unsigned fails0;
@@ -517,7 +517,7 @@ void functest_st00_func_80111718(void) {
     }
     FT_CHECK(fx_fail == fails0);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "st00 func_80111718: n %u ev %u %u %u %u %u %u %u s25 %u s28 %u none in %u hi %u neg %u idx- %u idx+ %u k0 %u k1 %u lists %u %u %u %u %u %u\n", cnt.n, cnt.ev[0],
+        fprintf(stderr, "st00 Stg_watch_init: n %u ev %u %u %u %u %u %u %u s25 %u s28 %u none in %u hi %u neg %u idx- %u idx+ %u k0 %u k1 %u lists %u %u %u %u %u %u\n", cnt.n, cnt.ev[0],
                 cnt.ev[1], cnt.ev[2], cnt.ev[3], cnt.ev[4], cnt.ev[5], cnt.ev[6], cnt.s25, cnt.s28, cnt.none_in, cnt.none_hi, cnt.none_neg, cnt.idx_neg, cnt.idx_pos, cnt.k0, cnt.k1,
                 cnt.lst[0], cnt.lst[1], cnt.lst[2], cnt.lst[3], cnt.lst[4], cnt.lst[5]);
     for (i = 0; i < 7; i++)

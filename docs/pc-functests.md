@@ -265,7 +265,7 @@ projections and a depth interpolation; 856 bytes of C against 836, 59 differing 
 MAC / SXY registers by hand), the asm model on the real `RotMatrixY` / `ApplyMatrix` / GTE, nine flawed models, the collateral-store control, 60,000 seeded cases,
 path counters above 150 for each branch; 120,622 checks; 35 mutants of the C, 33 caught, 2 equivalent (matrix words overwritten or multiplied by zero); the division
 of 0x80000000 by -1 (the asm's `break`) is **not exercised** and not shown unreachable (with a rotation camera matrix the values stay far below it);
-`st00:func_80111718` (the reset of a stage-object record at the start of a stage: the stage's opening scenario flag cleared through the 30-slot jump table over the
+`st00:Stg_watch_init` (the reset of a stage-object record at the start of a stage: the stage's opening scenario flag cleared through the 30-slot jump table over the
 stage number, stage 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604, 25 and 28 none; then the state handler; FUNCTIONAL because the jump table
 sits in the overlay's head data, which a C `switch` cannot reuse): 14 literal rows, the asm model, ten flawed models (two delay a store until after the callee), the
 collateral-store control, a recording double of `st00__Stg_watch_update` that snapshots the whole image at its entry (compared with the model's and a literal entry

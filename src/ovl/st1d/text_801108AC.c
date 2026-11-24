@@ -23,10 +23,11 @@ extern u8 D_8011A6D8[];
 extern u8 D_8011A6D9;
 void Stg_watch_update(StgRec *arg0);
 
+/* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The stage object's set-up (the stage's spawner): class 1, the two bytes at 0x1C/0x1D -1, the word at +0x14 from the table D_80114F30 (by stage, then entry point) and the word at +0x18 zero;
  * the spawn-list pair D_8011A6D8 is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
  * the first step Stg_watch_update runs. */
-void func_801108AC(StgRec *obj) {
+void Stg_watch_init(StgRec *obj) {
     u32 start;
 
     obj->f00 = 1;

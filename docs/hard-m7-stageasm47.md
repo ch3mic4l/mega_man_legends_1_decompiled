@@ -20,7 +20,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st00 func_8010E6E0` | 75 | 75 | FUNCTIONAL unchanged | 392 / 312 | Eligible; earlier attempts must be read before a new probe |
 | `st00 func_80110070` | 0 | 0 | FUNCTIONAL unchanged | 244 / 244 | Foreign family: shl_05, st05, st09, st0a, st0b, st13, st14; Recorded exclusion: D2 copy family (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_8011085C` | 19 | 19 | FUNCTIONAL unchanged | 836 / 836 | Foreign family: st09 |
-| `st00 func_80111718` | 0 | 0 | MATCHING since m7-stagerule1 F301 (the st09 func_801178B4 body; was FUNCTIONAL unchanged) | 248 / 248 | Foreign family: st09, st1a, st1d (includes conservative unverified candidate); Recorded exclusion: parked constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st00 Stg_watch_init` | 0 | 0 | MATCHING since m7-stagerule1 F301 (the st09 Stg_watch_init body; was FUNCTIONAL unchanged) | 248 / 248 | Foreign family: st09, st1a, st1d (includes conservative unverified candidate); Recorded exclusion: parked constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_80111810` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st00 func_80112568` | 36 | 36 | FUNCTIONAL unchanged | 376 / 372 | Foreign family: st09 |
 | `st00 func_801129D4` | 8 | 8 | FUNCTIONAL unchanged | 224 / 224 | Eligible; Typed matrix stays 8; j428 best reorders the state increment before initialization, rejected; state-byte load/store placement and relocation spelling differ |

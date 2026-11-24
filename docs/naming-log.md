@@ -11429,3 +11429,4 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_hopper_hop_short`: st0c 801021A0 (named copies: st05, st06, st0a, st10, st11).
 - `Stg_hopper_init`: st0c 80101D04 (named copies: st05, st06, st0a, st10, st11).
 - `Stg_hopper_chase_player`: st0c 801028DC (named copies: st05, st06, st0a, st10, st11).
+- `Stg_watch_init`: st00 80111718, st09 801178B4, st0e 80109094, st14 801011D4, st1a 80124060, st1d 801108AC (named copies: st13).

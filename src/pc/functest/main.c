@@ -371,7 +371,7 @@ static const struct {
     {"Hud_draw_weapon_gauge", functest_Hud_draw_weapon_gauge},
     {"func_8003AC24", functest_func_8003AC24},
     {"st00_Stg_tile_trigger_update", functest_st00_Stg_tile_trigger_update},
-    {"st00_func_80111718", functest_st00_func_80111718},
+    {"st00_Stg_watch_init", functest_st00_Stg_watch_init},
     {"st00_Stg_watch_update", functest_st00_Stg_watch_update},
     {"st00_St00_wait_flag_607_swap_idx_node", functest_st00_St00_wait_flag_607_swap_idx_node},
     {"st00_St00_wait_player_near_set_flag_607", functest_st00_St00_wait_player_near_set_flag_607},

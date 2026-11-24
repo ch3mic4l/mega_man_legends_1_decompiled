@@ -278,7 +278,7 @@ void functest_Pool_take_classE0_object_at(void);
 void functest_Hud_draw_weapon_gauge(void);
 void functest_func_8003AC24(void);
 void functest_st00_Stg_tile_trigger_update(void);
-void functest_st00_func_80111718(void);
+void functest_st00_Stg_watch_init(void);
 void functest_st00_Stg_watch_update(void);
 void functest_st05_Stg_entry_setup(void);
 void functest_st05_Stg_entry_setup_dbl(void);
