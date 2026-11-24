@@ -715,7 +715,7 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dis
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
-/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e func_8010B810) runs the states
+/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e Stg_switch_gate_frame_update) runs the states
  * D_8011068C (st13 D_801177A8, st14 D_80115568). State 0, Stg_obj_init_child, creates a child object and stores its address at
  * 0x48 as one word; state 1 (st0e func_8010B9D0) reads that word back and sets the child's f08. */
 typedef struct StgChildLinkRec {

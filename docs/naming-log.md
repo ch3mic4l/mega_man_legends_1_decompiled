@@ -11607,3 +11607,8 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
 - `Stg_leaper_leap_rebound_fall` (st09 80116A30, st0e 80106CAC, st13 80104470; 3 x 136 B): the m7-stgpair7 r1 proposal.
 - `Stg_leaper_turn_to_player` (st09 8011678C, st0e 80106A08, st13 801041CC; 3 x 116 B): the m7-stgpair7 r1 proposal.
 - `Stg_leaper_check_blocked` (st09 801164BC, st0e 80106738, st13 80103EFC; 3 x 80 B): the m7-stgpair7 r1 proposal.
+- `Stg_flag_tally_spawn_rows` (st0e 8010C6B4, st13 80107DDC, st14 80103DA4; 3 x 692 B): the m7-stgpair9 r1 proposal.
+- `Stg_hit_switch_step` (st0e 8010B5D8, st13 80107248, st14 80103718; 3 x 208 B): the m7-stgpair10 r1 proposal.
+- `Stg_switch_gate_frame_update` (st0e 8010B810, st13 80107480, st14 80103950; 3 x 140 B): the m7-stgpair10 r1 proposal.
+- `Stg_burst_object_wait_hold` (st0e 8010ADA4, st13 80106A14, st14 80102EE4; 3 x 136 B): the m7-stgpair10 r1 proposal.
+- `Stg_hit_switch_frame_update` (st0e 8010B4CC, st13 8010713C, st14 8010360C; 3 x 136 B): the m7-stgpair10 r1 proposal.

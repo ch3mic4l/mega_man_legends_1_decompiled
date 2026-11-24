@@ -953,7 +953,7 @@ void func_8010AD84(StgRec *rec) {
 
 /* When D_800B5226 != 0 and D_800B5270 equals the record's address: f09 = 1, f03 = 2, func_8001A050(0x113, &f38),
  * func_8002F9C4(rec, &f03), f0D = 0x1E. Always func_80051B68(rec, 5, -1, 0). */
-void func_8010ADA4(StgRec *rec) {
+void Stg_burst_object_wait_hold(StgRec *rec) {
     if (D_800B5226 != 0) {
         if (D_800B5270 == PS1_A(rec)) {
             rec->f09 = 1;
@@ -1157,7 +1157,7 @@ typedef void StgFnU8(u8 *);
 
 /* Calls D_80110674[f08](rec) as a StgFnU8, RotMatrixYXZ with a zero SVECTOR on the matrix at +0x18, then
  * ScaleMatrix with the vector (0x1000, f2C, 0x1000). */
-void func_8010B4CC(StgFx *fx) {
+void Stg_hit_switch_frame_update(StgFx *fx) {
     SVECTOR ang;
     VECTOR sc;
     MATRIX *mtx;
@@ -1200,7 +1200,7 @@ extern u32 D_80110680[];
 /* Per-frame handler of an st0e stage object (installed through the object table; caller not visible in C): when the hit word over f48/f4A is nonzero, sets f09 to 1;
  * then calls func_800341BC (an area test whose purpose is unclear) at the position f38 moved by y -0x28 and z -0x80, runs the sub-handler D_80110680[f09], and clears the hit word.
  * Argument: the object record (as u8 * for the table). No return value. */
-void func_8010B5D8(u8 *obj) {
+void Stg_hit_switch_step(u8 *obj) {
     u32 *hit = (u32 *)((u8 *)obj + 0x48); /* PS1-layout: a word over f48/f4A */
     StgRec *rec = (StgRec *)obj; /* table handler type */
     StgPos pos;
@@ -1278,7 +1278,7 @@ extern u32 D_8011068C[];
 
 /* Calls D_8011068C[f08](rec) as a StgFn, RotMatrixYXZ with SVECTOR (0, 0x400, 0) on the matrix at +0x18, then
  * ScaleMatrix with the vector (0x1000, f2C, 0x1000). */
-void func_8010B810(StgFx *fx) {
+void Stg_switch_gate_frame_update(StgFx *fx) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;
@@ -1728,7 +1728,7 @@ void func_8010C694(StgRec *rec) {
  * func_80053A08(4, 0xE) and f08++), 2 sets set1 and set2, 3 sets set1, set2 and set3. Then stage 0xE calls
  * Stg_row_spawn_walk(rec, D_801107D4[D_800C1B61[0]]) and func_80031A4C; stage 0x14 with f09 == 0 calls
  * Stg_row_spawn_walk_all(rec, D_801107E0[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: func_80031A4C(rec). */
-void func_8010C6B4(ObjHdr *h) {
+void Stg_flag_tally_spawn_rows(ObjHdr *h) {
     u8 n; /* narrow counter: the original masks it with 0xFF */
     s32 table;
     u32 first;

@@ -1009,7 +1009,7 @@ extern u32 D_800B5270;
 /* When D_800B5226 != 0 and D_800B5270 equals the record's address: f09 = 1, f03 = 2,
  * func_8001A050(0x113, &f38), func_8002F9C4(record, &f03), f0D = 0x1E. func_80051B68(record, 5,
  * -1, 0) is called in every case. */
-void func_80106A14(StgRec *rec) {
+void Stg_burst_object_wait_hold(StgRec *rec) {
     if (D_800B5226 != 0) {
         if (D_800B5270 == PS1_A(rec)) {
             rec->f09 = 1;
@@ -1226,7 +1226,7 @@ extern u32 D_80117790[];
 
 /* Calls D_80117790[f08](r), then builds the matrix at +0x18 with RotMatrixYXZ from a zero rotation
  * and scales it with ScaleMatrix by (0x1000, f2C, 0x1000). */
-void func_8010713C(StgFx *h) {
+void Stg_hit_switch_frame_update(StgFx *h) {
     StgRec *r = (StgRec *)h;
     SVECTOR rot;
     VECTOR scale;
@@ -1269,7 +1269,7 @@ extern u32 D_8011779C[];
 /* If the word at +0x48 is nonzero sets f09 = 1; calls func_800341BC with a copy of f38 lowered by
  * 0x28 in y and 0x80 in z, passing f01 and the +0x48 word's address; then calls D_8011779C[f09](r)
  * and clears the +0x48 word. */
-void func_80107248(StgRec *rec) {
+void Stg_hit_switch_step(StgRec *rec) {
     StgPos pos;
     s32 *tail = (s32 *)((u8 *)rec + 0x48); /* PS1-layout: the word over f48 and the next halfword */
 
@@ -1349,7 +1349,7 @@ extern u32 D_801177A8[];
 
 /* Calls D_801177A8[f08](r), then builds the matrix at +0x18 with RotMatrixYXZ from rotation (0,
  * 0x400, 0) and scales it with ScaleMatrix by (0x1000, f2C, 0x1000). */
-void func_80107480(StgFx *h) {
+void Stg_switch_gate_frame_update(StgFx *h) {
     StgRec *r = (StgRec *)h;
     SVECTOR rot;
     VECTOR scale;
@@ -1690,7 +1690,7 @@ extern u32 D_80117950[5];
  * for the first 1/2/3 of e0..e2; for stage 0x13 and n == 1 may also set flag 0x4B
  * (func_80053A08(4, 0xE), f08++). Stage 0xE then calls Stg_row_spawn_walk + func_80031A4C, stage 0x14
  * calls Stg_row_spawn_walk_all once (f09 = 1). If flag a is set, only func_80031A4C(r). */
-void func_80107DDC(ObjHdr *h) {
+void Stg_flag_tally_spawn_rows(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 *fl;
     u32 a;
