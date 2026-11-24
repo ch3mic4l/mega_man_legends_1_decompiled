@@ -215,8 +215,8 @@ void func_8010651C(void);
 void func_80106524(StgHdlRec *arg0);
 void func_80017C30(u32);
 extern u32 D_80098A58;
-void func_80106670(TitleCtl *h);
-void func_801067D0(TitleCtl *h);
+void St05_scene_cue_message_78_then_fade(TitleCtl *h);
+void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
@@ -1033,12 +1033,11 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_init_landing_acto
 extern u32 D_80131998[];
 void Hud_life_gauge_blink_once(void);
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
+/* Mode 1 of the landing actor (D_80131988[1], after St05_init_landing_actor), its state machine (D_80131998 indexed by the byte +9, f09): with the word at +0x520
  * at most 0x1800 it calls Hud_life_gauge_blink_once (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
  * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls Stg_route_choose_move_state, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
- * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. The object is not known, so the function keeps
- * its address name. */
-void func_8011AFA0(StgRec *obj) {
+ * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. */
+void St05_step_landing_actor_states(StgRec *obj) {
     s32 left;
     u8 *row;
 
@@ -1185,8 +1184,8 @@ void Stg_landing_sequence_step(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_landing_sequence_step);
 #endif
 
-/* Entry 0 of D_80131998 (the handler table of func_8011AFA0, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
-void func_8011B3CC(StgRec *obj) {
+/* Entry 0 of D_80131998 (the handler table of St05_step_landing_actor_states, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
+void St05_step_landing_actor_wait(StgRec *obj) {
     s16 count = *(s16 *)((u8 *)obj + 0x444) /* PS1-layout */;
 
     if (count != 0) {
@@ -1827,7 +1826,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
 
 /* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (Stg_actor_apply_hit_damage sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
  * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag Stg_actor_apply_hit_damage needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
- * makes func_8011AFA0 call Stg_route_choose_move_state and pick the next state, St05_step_actor_response_transition), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
+ * makes St05_step_landing_actor_states call Stg_route_choose_move_state and pick the next state, St05_step_actor_response_transition), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
  * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
  * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
 void func_8011C5D8(StgRec *obj) {

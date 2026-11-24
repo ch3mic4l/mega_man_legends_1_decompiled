@@ -473,3 +473,4 @@ St06_spawn_class_0D_at_actor = 0x801188E4; // type:func
 Stg_follow_slot0_init = 0x8011F2EC; // type:func
 Stg_follow_slot0_step = 0x8011F3DC; // type:func
 Stg_run_route_phase = 0x8011E228; // type:func
+St06_talker_init_53D0 = 0x80112C9C; // type:func

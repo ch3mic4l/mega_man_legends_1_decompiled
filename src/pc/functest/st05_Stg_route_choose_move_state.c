@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `Stg_route_choose_move_state` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_choose_move_state; m7-card-t9zp): the object's next
- * move by its state f09, which func_8011AFA0 calls while bit 0 of the flag halfword f440 is set. The expectation comes from the original asm (Stg_route_choose_move_state.s of the matching build's split),
+ * move by its state f09, which St05_step_landing_actor_states calls while bit 0 of the flag halfword f440 is set. The expectation comes from the original asm (Stg_route_choose_move_state.s of the matching build's split),
  * read instruction by instruction. E = the record + 0x440; the table T = D_80131A14 (8-byte entries x, y, z, w); the player's position PL = D_800B51B0 + 0x14. The halfword E+4 (+0x444) is cleared
  * first (in the delay slot of the range test). f09 outside 1..10: nothing more. The states by f09:
  *
