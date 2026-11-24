@@ -66,7 +66,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
-s32 func_8011974C(StgAnim *);
+s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -251,7 +251,7 @@ void Stg_kind_actor_release(StgRec *rec);
  * number of rounds: 1 + the low 2 bits when func_80031DCC finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
  * Phase 3 counts +0x4 down: below 0 it counts +0x6 down, and below 0 it goes to phase 4 (+0xAC += 2, +0x4 = 0xD), else toggles bit 0 of +0xAC and reloads +0x4 with 7 + the low 3 bits;
  * while +0x4 stays non-negative group flag 0x10 clears +0x6. Phase 4 moves the record as phase 1 does (func_8002FEA4 0x33) and sets group flag 1 when +0x4 counted down goes negative. */
-void func_801053B8(StgRec *rec) {
+void Stg_kind_actor_back_off_advance(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 d;

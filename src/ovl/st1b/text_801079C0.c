@@ -647,8 +647,9 @@ void Stg_start_animation_13(StgRec *obj) {
     }
 }
 
+/* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1b copies (the suffix rule, docs/naming.md). */
 /* Calls D_8010E8E0[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then func_801089A4(rec). */
-void func_80108CCC(StgRec *obj) {
+void Stg_step_scheduled_animation(StgRec *obj) {
     PS1_FN(StgFn, D_8010E8E0[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
@@ -657,12 +658,12 @@ void func_80108CCC(StgRec *obj) {
     func_801089A4(obj);
 }
 
-/* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then func_80108CCC(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+/* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then Stg_step_scheduled_animation(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80108D3C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_vertex_cues((StgRec *)h);
     }
-    func_80108CCC((StgRec *)h);
+    Stg_step_scheduled_animation((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
@@ -789,8 +790,9 @@ void Flutter_count_actor_idle_timer(StgRec *actor) {
     }
 }
 
+/* The Stg_idle_anim_wait family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1c and st1b's own Stg_idle_anim_wait. The second copy in st1b (the suffix rule, docs/naming.md). */
 /* If fA7 < 0: state = 0. */
-void func_80109104(StgRec *obj) {
+void Stg_idle_anim_wait_b(StgRec *obj) {
     if (obj->fA7 < 0) {
         obj->state = 0;
     }

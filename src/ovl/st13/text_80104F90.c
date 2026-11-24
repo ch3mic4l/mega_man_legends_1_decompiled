@@ -70,7 +70,7 @@ void Stg_actor_chase_player(StgRec *);
 void func_8010123C(StgRec *arg0);
 void func_8010160C(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
-void func_801018E4(StgRec *);
+void Stg_actor_turn_until_anim_end(StgRec *);
 void func_8010181C(StgRec *arg0);
 extern u32 D_80117534[];
 void func_80101938(StgRec *arg0);
@@ -85,14 +85,14 @@ void func_80102E04(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
-void func_80103DF4(StgRec *);
-void func_80103E30(StgRec *);
+void Stg_leaper_tilt_forward(StgRec *);
+void Stg_leaper_walk_step(StgRec *);
 void func_80103DB4(StgRec *arg0);
-void func_801041CC(StgRec *);
-void func_80104240(StgRec *);
+void Stg_leaper_turn_to_player(StgRec *);
+void Stg_leaper_approach_step(StgRec *);
 void func_8010418C(StgRec *arg0);
 void func_801043A8(StgRec *);
-void func_80104470(StgRec *);
+void Stg_leaper_leap_rebound_fall(StgRec *);
 void func_80104368(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
@@ -486,7 +486,7 @@ extern s16 D_800C1CAA;
 extern s32 D_801176FC[3];
 extern u8 D_80117708[];
 extern u8 D_80117714[];
-void func_80105E98(StgRec *arg0);
+void Stg_entry_object_step(StgRec *arg0);
 
 /* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
 #ifdef NON_MATCHING
@@ -631,7 +631,7 @@ void Stg_init_entry_object(StgRec *obj) {
     obj->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers */
     obj->f40 = 0x2C808080;
     obj->f0D = 0x78;
-    func_80105E98(obj);
+    Stg_entry_object_step(obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_init_entry_object);
@@ -641,7 +641,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011774C[];
 
 /* Calls D_8011774C[byte at +9](record), then func_80051B68(record, 5, -1, 0). */
-void func_80105E98(StgRec *rec) {
+void Stg_entry_object_step(StgRec *rec) {
     PS1_FN(StgFn, D_8011774C[*(u8 *)((u8 *)rec + 0x9) /* PS1-layout */])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
@@ -654,8 +654,8 @@ void func_80105EF4(StgRec *rec) {
 extern u32 D_80098A58;
 
 /*
- * Per-frame step of a stage object the player can open or enter (the body tests the stage number, 0xE, 0x13 or 0x14, and scene flags 0x49, 0x6B and 0x64B;
- * whether it is a door is a guess). State +0x0A 0 waits: the player's heading rot.y has to lie between the object's heading
+ * Phase 0 of the entry object, a lift (D_8011774C[0], run by Stg_entry_object_step; phases 1 and 2 are Stg_lift_slide_to_limit and
+ * Stg_lift_carry_player). The body tests the stage number, 0xE, 0x13 or 0x14, and scene flags 0x49, 0x6B and 0x64B. State +0x0A 0 waits: the player's heading rot.y has to lie between the object's heading
  * (the halfword at +0x32) + 0x620 and + 0x9E0 and the player has to be bound to the object (f184 holds its address); then the state goes to 1, the player's
  * binding is cleared, bit 6 of its byte +0xBD is set and a sound request goes out (0x13 in stages 0xE and 0x14, 0x17 when the byte +0x05 is 0, else 6 unless
  * flag 0x49 is set). State 1 reads D_80098A58 (as 0 when flag 0x49 is set): with a non-negative value whose low byte is 0 and func_80042238(player) true it
@@ -663,7 +663,7 @@ extern u32 D_80098A58;
  * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
  */
 /* FAKEMATCH(D7, edited body): the &gate sub-record address (StgTurnGateRec form 2, 2026-11-18 19:45) is formed at entry and read once, for the heading, after the flag calls (D7, refused 2026-10-26 / 11-02). */
-void func_80105F14(StgRec *obj) {
+void Stg_entry_object_wait_player_use(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTurnGate2C *gate = &((StgTurnGateRec *)obj)->gate;
     s32 msg_flags;
@@ -940,7 +940,7 @@ void Stg_set_camera_by_stage(StgRec *rec) {
 
 extern s16 D_80098A72;
 /* When D_800C356C == 2 and D_80098A72 == 0: D_800C356C += 1 and func_80042314(D_800B51B0). */
-void func_80106834(StgRec *rec) {
+void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     if (D_800C356C == 2 && D_80098A72 == 0) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
@@ -949,7 +949,7 @@ void func_80106834(StgRec *rec) {
 
 /* When mask 0x08000000 of D_80098A58 is clear: f0E = 4, f09 = 2, func_8001A050(0x176, &f38),
  * func_80053A08(0, 0x1B). */
-void func_8010688C(StgRec *rec) {
+void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     if (!(D_80098A58 & 0x08000000)) {
         rec->f0E = 4;
         rec->f09 = 2;
@@ -1009,7 +1009,7 @@ extern u32 D_800B5270;
 /* When D_800B5226 != 0 and D_800B5270 equals the record's address: f09 = 1, f03 = 2,
  * func_8001A050(0x113, &f38), func_8002F9C4(record, &f03), f0D = 0x1E. func_80051B68(record, 5,
  * -1, 0) is called in every case. */
-void func_80106A14(StgRec *rec) {
+void Stg_burst_object_wait_hold(StgRec *rec) {
     if (D_800B5226 != 0) {
         if (D_800B5270 == PS1_A(rec)) {
             rec->f09 = 1;
@@ -1113,7 +1113,7 @@ extern u32 D_80117778[];
 
 /* Calls D_80117778[f08](record), then RotMatrixYXZ from the vector at +0x30 into the matrix at
  * +0x18 and ScaleMatrix on it with (0x1000, 0x1000, 0x1000). */
-void func_80106E18(StgFx *h) {
+void Stg_player_contact_frame_update(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     VECTOR scale;
 
@@ -1226,7 +1226,7 @@ extern u32 D_80117790[];
 
 /* Calls D_80117790[f08](r), then builds the matrix at +0x18 with RotMatrixYXZ from a zero rotation
  * and scales it with ScaleMatrix by (0x1000, f2C, 0x1000). */
-void func_8010713C(StgFx *h) {
+void Stg_hit_switch_frame_update(StgFx *h) {
     StgRec *r = (StgRec *)h;
     SVECTOR rot;
     VECTOR scale;
@@ -1246,7 +1246,7 @@ void func_8010713C(StgFx *h) {
 /* Sets the words at +0x18, f20, f28 to 0x1000 and f1C, f24, f30, f34 to 0, ORs mask 0x06
  * into f00, calls func_8002F9C4(r, &f03), sets f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080 and
  * f2C = 0x1000 (f2C is first cleared, then set last). */
-void func_801071C4(StgRec *r) {
+void Stg_hit_switch_init(StgRec *r) {
     *(u32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
     r->f1C = 0;
     r->f20 = 0x1000;
@@ -1269,7 +1269,7 @@ extern u32 D_8011779C[];
 /* If the word at +0x48 is nonzero sets f09 = 1; calls func_800341BC with a copy of f38 lowered by
  * 0x28 in y and 0x80 in z, passing f01 and the +0x48 word's address; then calls D_8011779C[f09](r)
  * and clears the +0x48 word. */
-void func_80107248(StgRec *rec) {
+void Stg_hit_switch_step(StgRec *rec) {
     StgPos pos;
     s32 *tail = (s32 *)((u8 *)rec + 0x48); /* PS1-layout: the word over f48 and the next halfword */
 
@@ -1349,7 +1349,7 @@ extern u32 D_801177A8[];
 
 /* Calls D_801177A8[f08](r), then builds the matrix at +0x18 with RotMatrixYXZ from rotation (0,
  * 0x400, 0) and scales it with ScaleMatrix by (0x1000, f2C, 0x1000). */
-void func_80107480(StgFx *h) {
+void Stg_switch_gate_frame_update(StgFx *h) {
     StgRec *r = (StgRec *)h;
     SVECTOR rot;
     VECTOR scale;
@@ -1690,7 +1690,7 @@ extern u32 D_80117950[5];
  * for the first 1/2/3 of e0..e2; for stage 0x13 and n == 1 may also set flag 0x4B
  * (func_80053A08(4, 0xE), f08++). Stage 0xE then calls Stg_row_spawn_walk + func_80031A4C, stage 0x14
  * calls Stg_row_spawn_walk_all once (f09 = 1). If flag a is set, only func_80031A4C(r). */
-void func_80107DDC(ObjHdr *h) {
+void Stg_flag_tally_spawn_rows(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 *fl;
     u32 a;
@@ -3783,7 +3783,7 @@ s32 func_8010C46C(StgRec *);
  * f08 = 1. After the switch it always calls func_80051B68(obj, 1, 0, 0) and
  * func_800341BC(&pos, 0x28, 0, 0x8000, f01, ...) and clears the word at +0x320. */
 void func_8010BB8C(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions st00:Stg_interactive_object_state, st09:Stg_interactive_object_state, st0e:func_8010148C (in other stage overlays): the same 72 B frame, registers saved at sp+56/60/64/68, unused local area sp+36..55 */
+    /* unused frame slot shared with the sibling functions st00:Stg_interactive_object_state, st09:Stg_interactive_object_state, st0e:Stg_interactive_object_state (in other stage overlays): the same 72 B frame, registers saved at sp+56/60/64/68, unused local area sp+36..55 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     u8 next; /* the new state, read before the case 3 flag stores to match the load order; a byte local too: an s32 changes 11 listing lines (which flag loads/stores surround the increment, which register carries the delayed state store) */
     u16 *flags = (u16 *)((u8 *)obj + 0x308); /* PS1-layout; declared before pl to match the prologue order */

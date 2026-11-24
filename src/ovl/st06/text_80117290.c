@@ -757,7 +757,7 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
     return 0;
 }
 
-/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and func_80042208() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
+/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     u8 *s2;
     u32 hit;
@@ -778,7 +778,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
             r->fB2 = r->f6E;
             r->f6E = r->f6E - step;
             if (r->f6E <= 0) {
-                if (r->f09 != 2 && func_80042208() != 0) {
+                if (r->f09 != 2 && Player_disable_hits_if_alive() != 0) {
                     r->f440 = r->f440 & 0xFFF3;
                     r->fB2 = 0;
                     r->f6E = 0;
@@ -1446,15 +1446,15 @@ void Stg_stage_slots_create(StgRec *rec) {
     rec->f08++;
 }
 
-/* Calls func_8011A204, Stg_route_group_keep_distance and func_8011ABA8 on rec. */
-void func_8011A114(StgRec *rec) {
-    func_8011A204(rec);
+/* Calls Stg_route_group_unpack_slots, Stg_route_group_keep_distance and Stg_route_group_check_stops on rec. */
+void Stg_route_group_step(StgRec *rec) {
+    Stg_route_group_unpack_slots(rec);
     Stg_route_group_keep_distance(rec);
-    func_8011ABA8(rec);
+    Stg_route_group_check_stops(rec);
 }
 
 /* For i below D_80125A04[f03].count: func_800318D8 on the record at D_8012BAC8[i]. Then func_80031A4C(r). */
-void func_8011A14C(StgRec *r) {
+void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
@@ -1467,7 +1467,7 @@ void func_8011A14C(StgRec *r) {
 void func_8011A1FC(StgRec *r) {}
 
 /* For i below D_80125A04[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_8012BB08[i] = w, else D_8012BB08[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries. */
-void func_8011A204(StgRec *r) {
+void Stg_route_group_unpack_slots(StgRec *r) {
     s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
     u32 w;
 
@@ -1729,7 +1729,7 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 delta, s16 width) {
 }
 
 /* For i below D_80125A04[f03].count: func_8011AC6C on the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C. */
-void func_8011ABA8(StgRec *r) {
+void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
@@ -1923,28 +1923,28 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     St06_update_raid_progress_effects(progress);
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
-            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
+            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x622);
                 return;
             }
-            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x623);
                 return;
             }
-            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x624);
                 return;
             }
-            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x625);
                 if (Sce_flag_test(0x629) == 0) {
                     func_8001DA8C(0x629);
                 }
-            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
+            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x626);
                 scene->f09 = scene->f09 + 1;
@@ -3262,7 +3262,7 @@ void func_8011E128(StgRec *rec) {
 }
 
 /* f00 |= 2 when Sce_flag_test(4) is set. Calls the handler D_8012B6E0[f09](r); +0xAC = the 8 bytes at +0x14. When the halfword at +0xBC has mask 1: f09 = 0, the halfword over state and f0B = 0, and mask 1 of that halfword is cleared. */
-void func_8011E228(StgRec *r) {
+void Stg_run_route_phase(StgRec *r) {
     if (Sce_flag_test(4U) != 0) {
         r->f00 |= 2;
     }
@@ -3714,7 +3714,7 @@ void func_8011F2B0(ObjHdr *hdr) {
 extern u32 D_800C4C6C[];
 extern VECTOR D_8012B838[1];
 /* src = the record in D_800C4C6C[0]; pos and fix copied from it; f00 |= 6; func_8002F9C4(r, NULL); fB4 = 0x808080; f78 = 0; the matrix words f8C..fA8 = (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0); f08 += 1; ScaleMatrix(matrix at +0x8C, D_8012B838); +0xAC = pos. */
-void func_8011F2EC(StgRec *r) {
+void Stg_follow_slot0_init(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
 
     ((StgMove *)r)->pos = src->pos;
@@ -3739,7 +3739,7 @@ void func_8011F2EC(StgRec *r) {
 }
 
 /* src = the record in D_800C4C6C[0]; pos and fix copied from it, rot.z = 0, +0xAC = pos. */
-void func_8011F3DC(StgRec *r) {
+void Stg_follow_slot0_step(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     ((StgMove *)r)->pos = src->pos;
     ((StgMove *)r)->fix = src->fix;

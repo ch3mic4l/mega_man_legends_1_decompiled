@@ -28,7 +28,7 @@ Six functions MATCHING (no FUNCTIONAL, no new functest), each on the first or se
 | 9 | `st09:Stg_entry_setup` | `st09:Stg_entry_setup` (604 B) |
 | 11 | `st0b:Stg_anim_start` | `st0b:func_80116340` (156 B) |
 | 12 | `st0c:func_80100C18` | `st0c:func_80100C18` |
-| 14 | `st0e:func_8010148C` | `st0e:func_8010148C` (1,080 B) |
+| 14 | `st0e:Stg_interactive_object_state` | `st0e:Stg_interactive_object_state` (1,080 B) |
 | 16 | `st10:Stg_entry_setup` | `st10:Stg_entry_setup` (860 B) |
 | 18 | aborts | SIGABRT: `pc_ps1_fn: R4: 0x20001300 is not a function entry` |
 | 19 | `st13:func_80105F14` | `st13:func_80105F14` (820 B) |
@@ -49,4 +49,4 @@ Stages 1..30 not listed ran to 20,000 frames. After the six conversions (the fin
 | 23 | `st17:func_801144B4` | none in 20,000 frames |
 | 29 | `st1d:func_80111300` | `st1d:func_801113A4` (936 B) |
 
-None of the stops is on the swarm list (`.team/wave27/funcs-on-swarm.txt`, checked for every function named below). Next, smallest first: `st08:func_80111644` (156), `st04:func_80102358` (444), `st1b:func_80100818` (520), `st1a:Stg_entry_setup` (532), `st09:Stg_entry_setup` (604), `st14:func_801044F8` (756), `st13:func_80105F14` (820, mml-coder's file), `st10:Stg_entry_setup` (860), `st1d:func_801113A4` (936), `st0e:func_8010148C` (1,080), `st02:func_80101CC0` (792, mml-coder5's file).
+None of the stops is on the swarm list (`.team/wave27/funcs-on-swarm.txt`, checked for every function named below). Next, smallest first: `st08:func_80111644` (156), `st04:func_80102358` (444), `st1b:func_80100818` (520), `st1a:Stg_entry_setup` (532), `st09:Stg_entry_setup` (604), `st14:func_801044F8` (756), `st13:func_80105F14` (820, mml-coder's file), `st10:Stg_entry_setup` (860), `st1d:func_801113A4` (936), `st0e:Stg_interactive_object_state` (1,080), `st02:func_80101CC0` (792, mml-coder5's file).

@@ -314,12 +314,12 @@ extern u32 D_80114214[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
-void func_8010F274(StgRec *arg0);
+void Stg_group_release_members(StgRec *arg0);
 void func_8010F324(StgRec *arg0);
 void func_8010FD94(StgRec *);
 extern u8 D_8009CF88[];
 extern u8 D_80118588[];
-void func_8010FCD0(StgRec *arg0);
+void Stg_route_group_check_stops(StgRec *arg0);
 void St08_init_static_model_once(StgFx *h);
 extern u32 D_80114224[];
 void func_80110084(ObjHdr *arg0);
@@ -415,7 +415,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                 Scene_add_fade_step(7);
                 if (Sce_flag_test(0x315) == 0) {
                     if (*round_ptr == 3) {
-                        func_8005C218(0x5C);
+                        Moji_set_call_index(0x5C);
                         func_80053A08(0, 0x12);
                         func_8001DA8C(0x315);
                     } else {

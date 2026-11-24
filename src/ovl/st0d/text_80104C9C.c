@@ -301,7 +301,7 @@ extern u32 D_8010DBF8[];
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls D_8010DBF8[f08](rec, sub), then
  * RotMatrixYXZ(rot) into the matrix at +0x8C, ScaleMatrix with the vector D_801000F0, and
  * copies the 8 bytes at +0x14 to +0xAC. */
-void func_80104F40(StgRec *rec, s32 *sub) {
+void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
     StgMove *m = (StgMove *)rec;
     VECTOR scale;
     MATRIX *mtx;
@@ -322,7 +322,7 @@ extern s16 D_800BBCF8[];
 /* Handler with sub as halfword pair {a, b}. When f0C == 0: pos.y = b + ((D_800BBCF8[a & 0x3F]
  * * 5) >> 12) and a++; otherwise pos.y = b. Then fix.x, fix.y, fix.z = pos.x, pos.y, pos.z <<
  * 16. */
-void func_80105058(StgRec *rec, s32 *sub) {
+void Stg_bob_hover_or_hold(StgRec *rec, s32 *sub) {
     /* the table's StgFn2 passes the sub-record as s32 *; its halfwords are read through casts (a local u16 * copy adds a move) */
     if (((StgRec *)rec)->f0C == 0) {
         ((StgMove *)rec)->pos.y = (((u16 *)sub)[1] + ((D_800BBCF8[((u16 *)sub)[0] & 0x3F] * 5) >> 12));
@@ -3548,7 +3548,7 @@ extern s8 Game_stage[];
 
 /* t = func_80036294(f0C). Calls D_801124C0[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and t's f0C
  * == 0. */
-void func_8010AF94(ObjHdr *h) {
+void Stg_slot_emitter_run_variant(ObjHdr *h) {
     u8 *other;
 
     other = func_80036294(((StgRec *)h)->f0C);
@@ -3818,7 +3818,7 @@ void func_8010BB48(StgRec *, s32, s8);
  * 0x10. For each of four 2-byte entries at +0x28, when mask 0x01 of its flags is set it calls
  * func_8010BB48(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 9), else sets that
  * mask when i < (f0F >> 1). */
-void func_8010B9B8(StgRec *rec) {
+void Stg_slot_emitter_single_step(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;

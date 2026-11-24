@@ -122,7 +122,7 @@ void Hud_row5_clear(void);
 s32 func_80042238(u8 *);
 void func_80017C30(u32);
 void St17_step_air_battle_hp_messages(StgRec *r);
-s32 func_80116900(void);
+s32 Stg_health_bar_lock_if_alive(void);
 s32 func_80053A08(s32, s32);
 extern u32 D_80098A58;
 extern s16 D_80098A72;
@@ -166,7 +166,7 @@ void St17_step_air_battle_605(StgFx *header) {
         St17_step_air_battle_hp_messages(battle);
         if (battle->f0C != battle->f0D) {
             if (St17_update_air_battle_remaining_targets(battle) != 0) {
-                if (func_80116900() != 0) {
+                if (Stg_health_bar_lock_if_alive() != 0) {
                     battle->f09 += 1;
                 } else {
                     battle->f08 = 2;
@@ -243,7 +243,7 @@ void St17_step_air_battle_606(StgFx *header) {
     case 2:
         St17_step_air_battle_hp_messages(battle);
         if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
-            if (func_80116900() != 0) {
+            if (Stg_health_bar_lock_if_alive() != 0) {
                 battle->f09 += 1;
                 return;
             }
@@ -322,7 +322,7 @@ void St17_step_air_battle_607(StgFx *header) {
     case 2:
         St17_step_air_battle_hp_messages(battle);
         if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
-            if (func_80116900() != 0) {
+            if (Stg_health_bar_lock_if_alive() != 0) {
                 player->fBD = player->fBD | 0x40;
                 battle->f09 += 1;
                 return;
@@ -816,7 +816,7 @@ s32 St17_update_air_battle_remaining_targets(StgRec *battle) {
 extern u32 D_800C1C84[];
 /* When the s16 D_800C1B6C is > 0: the halfword at D_800C1C84 = 0xFFFF and return 1; otherwise
  * return 0. */
-s32 func_80116900(void) {
+s32 Stg_health_bar_lock_if_alive(void) {
     if (D_800C1B6C > 0) {
         *(u16 *)D_800C1C84 = 0xFFFF; /* PS1-layout */
         return 1;

@@ -88,7 +88,7 @@ void Stg_apply_slot5_vertex_pair_12(StgRec *arg0);
 void func_8010264C(StgRec *arg0);
 void func_80102134(StgRec *);
 extern u32 D_80104E1C[];
-void func_80102698(StgRec *arg0);
+void Stg_step_scheduled_animation(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);
 /* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
@@ -175,8 +175,9 @@ void Stg_start_animation_7(StgRec *r) {
 void func_80102940(StgRec *);
 extern u32 D_801052D4[];
 
+/* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
 /* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then func_80102940(rec). */
-void func_80102D70(StgRec *rec) {
+void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, D_801052D4[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -187,7 +188,7 @@ void func_80102D70(StgRec *rec) {
 
 void Stg_init_vertex_schedules_b(StgRec *arg0);
 /* Frame update of the track actor, the only entry of its f03 table (D_80103DC4[0]): the first frame (f08 0) runs the init
- * Stg_init_vertex_schedules_b, then every frame the step func_80102D70 (f09 phase, fix to pos, func_80102940); in any phase but 0 and 5 it
+ * Stg_init_vertex_schedules_b, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, func_80102940); in any phase but 0 and 5 it
  * queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
     u32 phase;
@@ -195,7 +196,7 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Stg_init_vertex_schedules_b((StgRec *)h);
     }
-    func_80102D70((StgRec *)h);
+    Stg_step_scheduled_animation_b((StgRec *)h);
     phase = ((StgRec *)h)->f09;
     if ((phase != 0) && (phase != 5)) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
@@ -591,11 +592,11 @@ void Stg_texture_spawn_set(StgRec *r) {
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* Proposed Stg_step_node_pair4_cycle: D_80105C34 slot 0 updates four even bytes
+/* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 0 updates four even bytes
  * in table row 0 of node sublist 0, pair 4; mask 0x18 of f0C selects their base.
- * Uses the pair/row helpers Stage_node_pair_read, Table_copy_row8 and func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_80103858(StgRec *r) {
+ * Uses the pair/row helpers Stage_node_pair_read, Table_copy_row8 and func_8002DE04. */
+void Stg_texture_cycle_pair4(StgRec *r) {
     u8 uv[8];
     s32 hdr[4];
     u32 count;
@@ -616,11 +617,11 @@ void func_80103858(StgRec *r) {
 extern u8 D_80105BE0[][2];
 extern u8 D_80105BE1[][2];
 
-/* Proposed Stg_step_node_pair4_sequence: D_80105C34 slot 1 uses the fourteen-frame
+/* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 1 uses the fourteen-frame
  * D_80105BE0/BE1 cell/tick sequence to update four even bytes of table row 0,
- * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_801038E4(StgRec *rec) {
+ * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/func_8002DE04. */
+void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
     s32 hdr[4];
     s32 cell_base;
@@ -645,11 +646,11 @@ void func_801038E4(StgRec *rec) {
 
 extern u8 D_80105BFD[][2];
 
-/* Proposed Stg_step_node_pair5_sequence: D_80105C34 slot 2 uses D_80105BFD
+/* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 2 uses D_80105BFD
  * durations and D_80105BE0 cells for a five-frame update of four even bytes in row 0,
- * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_801039C4(StgRec *rec) {
+ * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/func_8002DE04. */
+void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
     s32 hdr[4];
     s32 cell_base;
@@ -673,15 +674,15 @@ void func_801039C4(StgRec *rec) {
 }
 
 extern u8 D_80105C09[];
-/* Proposed Stg_step_node_pair6_sequence: D_80105C34 slot 3 uses D_80105C09
+/* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 3 uses D_80105C09
  * durations and D_80105BE0 cells for a nine-frame update of four even bytes in row 0,
- * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_80103AA4(StgRec *r) {
+ * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/func_8002DE04. */
+void Stg_texture_sequence_pair6(StgRec *r) {
     u8 uv[8];
     s32 hdr[4];
     u8 count; /* Widening to s32/u32 changes one listing line, with unchanged size. */
-    u8 cell_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
+    u8 cell_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:Stg_texture_sequence_pair6) */
 
     Stage_node_pair_read(hdr, r->f1C, 0, 6);
     Table_copy_row8(uv, hdr[2], 0);
@@ -704,11 +705,11 @@ void func_80103AA4(StgRec *r) {
 
 extern u8 D_80105C1D[];
 extern u8 D_80105C1C[];
-/* Proposed Stg_step_node_pair7_sequence: D_80105C34 slot 4 steps twelve frames
+/* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 4 steps twelve frames
  * from D_80105C1C/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
- * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_80103B84(StgRec *r) {
+ * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/func_8002DE04. */
+void Stg_texture_sequence_pair7(StgRec *r) {
     s32 hdr[4];
     u8 uv[8];
     s32 count;

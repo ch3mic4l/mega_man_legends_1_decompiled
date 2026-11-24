@@ -68,7 +68,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
-s32 func_8011974C(StgAnim *);
+s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -2191,9 +2191,9 @@ s32 func_80112918(StgRec *);
 extern u32 D_8011E168[];
 void func_80110018(StgRec *arg0);
 #define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
-s32 func_80042208(void);
+s32 Player_disable_hits_if_alive(void);
 /* Hit test of the two-child actor (its +0x4E0 group): a hit word whose low 24 bits are the damage and with mask
- * 0x18000000 takes it from f6E (f09 4 at 0, except in the opening ruin where func_80042208 keeps it alive), flashes it
+ * 0x18000000 takes it from f6E (f09 4 at 0, except in the opening ruin where Player_disable_hits_if_alive keeps it alive), flashes it
  * (f15E 0x7FFF), marks both linked children (f0E mask 0x20) and plays 0xA0 or 0xA2; other hits play 0xA3. Returns 1.
  * Also in st09. */
 s32 Stg_take_hit_mark_children(StgRec *rec) {
@@ -2218,7 +2218,7 @@ s32 Stg_take_hit_mark_children(StgRec *rec) {
                     dmg = HIT_TAB_BYTE9(rec);
                     rec->f09 = 4;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-                } else if (func_80042208() != 0) {
+                } else if (Player_disable_hits_if_alive() != 0) {
                     rec->f6E = 0;
                     t->f00 &= 0xFFFD;
                 } else {

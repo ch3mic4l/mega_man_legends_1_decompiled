@@ -28,7 +28,7 @@ This supplies both the accepted class and 32 damage, exceeding 30.
 The boss's ordinary damage reader is different:
 `src/ovl/st0a/text_80108794.c:func_8010EBE8` accepts `0x18000000` but
 rejects `0x20000000`. Nonzero ordinary damage reduces life. A lethal hit
-requires `func_80042208()`; otherwise life is held at 1. State 8 starts the
+requires `Player_disable_hits_if_alive()`; otherwise life is held at 1. State 8 starts the
 death sequence. `func_8010E254` state 3 sets `0x604` after its animation
 completion condition. A class-20 carrier interrupt is therefore not by
 itself proof of ordinary boss damage or defeat.

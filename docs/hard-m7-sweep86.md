@@ -34,7 +34,7 @@ pointer grew the frame.
 | `func_801071D0` | st0b | 491-610 | the callee `Stg_rowtab_create` is called with a 5th stack argument while a3 is untouched; 4th/5th parameters gave 15-21 lines |
 | `func_801072C0` | st1d | 565 (15 lines, 200 vs 204 B) | goto-loop form; the sibling `func_80109078` (st1a) takes the same fix |
 | `func_8010C9CC` | st14 | 123 | only the s0/s1 swap between `arg0` and the `p` pointer |
-| `func_80103AA4` | st1e | 125 (6 lines, 220 vs 224 B) | the target has `move v1,v0; addiu v0,v0,0x2f` and the stored temps in another order |
+| `Stg_texture_sequence_pair6` (was `func_80103AA4`) | st1e | 125 (6 lines, 220 vs 224 B) | the target has `move v1,v0; addiu v0,v0,0x2f` and the stored temps in another order |
 | `func_80114610` | st1a | 30 (4 lines) | the second script cursor's `lb` / `lw` register pair (v1/v0) is swapped; the first half matches (`StgScriptCur`); the farm permuter (5 min) hit 0 only with `int new_var = 0; ... [idx + new_var]`, a no-op index device: not taken |
 
 Skipped without trying: `func_8010EA34` (the name is in two units, a probable family), `func_8012B948` (st05: its declaration conflicts with `func_8005C224`, 4 arguments
@@ -63,6 +63,6 @@ locals assigned a constant, `&rec->field` pointer locals, pad arrays, `unused` p
 ## Farm permuter results of the four jobs left queued
 
 - `func_801231A0` (st1a): hit at 0, plain (the `p->f88 = owner->f88` copy moves up behind the owner lookup): MATCHING in m7-sweep87 r1.
-- `func_80103AA4` (st1e): hit at 0 only with `new_var` plus a `;`-statement and an alias `hi = arg0->f0D` temp: a scheduling device, not taken (plain 125).
+- `Stg_texture_sequence_pair6` (st1e, was `func_80103AA4`): hit at 0 only with `new_var` plus a `;`-statement and an alias `hi = arg0->f0D` temp: a scheduling device, not taken (plain 125).
 - `func_80100E5C` (st17): best 15 needs `new_var`/`new_var2`/`new_var3` temps for `0x24`, `0`, `0x02000000`: a device, not taken (plain 526).
 - `func_801072C0` (st1d): best 45 needs `if (arg0 || sum) { next = i + 1; } else { next = i + 1; }`: a device, not taken (plain 565).
