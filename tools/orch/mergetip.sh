@@ -123,6 +123,17 @@ if ! git diff --cached --quiet HEAD -- docs/claims.md; then
     exit 1
   fi
 fi
+# the functest registry however it merged (m7-sceneal1; m7-harden8fix4 r1 review P2 #1: regmerge.py put an added entry inside a
+# backslash-continued comment, which compiles and drops the test): the registered tests of the merged functest.h and main.c, read from
+# preprocessed text, must be both sides' union less what a side removed (tools/orch/regcheck.py); else refused before any build, the
+# merge left staged for a hand resolve
+RG=$(git merge-base HEAD $SHA)
+for f in src/pc/functest/functest.h src/pc/functest/main.c; do
+  git diff --cached --quiet HEAD -- "$f" && continue
+  { git show "$RG:$f" > "$S/rg.base" && git show "HEAD:$f" > "$S/rg.ours" && git show "$SHA:$f" > "$S/rg.theirs" && git show ":$f" > "$S/rg.out"; } 2>> "$L" \
+    && .venv/bin/python tools/orch/regcheck.py "$S/rg.base" "$S/rg.ours" "$S/rg.theirs" "$S/rg.out" >> "$L" 2>&1 \
+    || { echo "MERGE CONFLICT in $LANE: $f (the merged registry is not both sides' tests: tools/orch/regcheck.py; see $L; merge left staged for the orchestrator)"; exit 1; }
+done
 # release list: always block-merged when the lane changed it (a clean line merge had brought back retired entries)
 RB=$(git merge-base HEAD $SHA)
 if ! git diff --quiet $RB $SHA -- config/release_milestones.yaml && ! git diff --quiet HEAD $SHA -- config/release_milestones.yaml; then  # identical yaml (criss-cross bases): nothing to merge
