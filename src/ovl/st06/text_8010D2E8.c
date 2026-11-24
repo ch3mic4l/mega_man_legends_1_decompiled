@@ -464,7 +464,7 @@ void func_8010DF30(StgRec *r) {
 /* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
  * func_800322A8(record, 0, 0), f09 = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00 and sets f08 = 1;
  * otherwise func_80032488(record). */
-void func_8010DF94(StgRec *r) {
+void Stg_talker_turn_back_release_51A4(StgRec *r) {
     s16 delta;
     PL_WORK *pl;
 

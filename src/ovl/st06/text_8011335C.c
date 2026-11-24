@@ -305,7 +305,7 @@ void func_80113BDC(StgRec *r) {
 
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
  * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
-void func_80113C40(StgRec *r) {
+void Stg_talker_turn_back_release_5424(StgRec *r) {
     s16 delta;
     PL_WORK *pl;
 

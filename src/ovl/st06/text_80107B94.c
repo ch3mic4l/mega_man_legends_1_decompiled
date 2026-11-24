@@ -2373,7 +2373,7 @@ void func_8010C2B4(StgRec *r) {
  * is 0 and func_8003A13C() is 0: calls func_800322A8(r, 0, 0), sets f09 = 0, clears the mask
  * 0x80 of D_800B526D, ORs the player's f00 with 2, sets f08 = 1 and returns. Otherwise calls
  * func_80032488(r). */
-void func_8010C318(StgRec *r) {
+void Stg_talker_turn_back_release_513C(StgRec *r) {
     s16 delta;
     PL_WORK *pl;
 
