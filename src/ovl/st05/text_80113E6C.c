@@ -99,7 +99,7 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
-void func_80102188(TitleCtl *h);
+void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
@@ -287,7 +287,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
-void func_8010CE38(StgRec *arg0);
+void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -1925,7 +1925,7 @@ void func_80116CF0(StgRec *obj) {
 }
 
 /* State 0: state = 1, fAC = 0, falls into state 1. State 1: when D_80098A58 & 0x200000, fAC = 8, state = 2; it returns either way. State 2: when (s8)fA7 < 0: state = 1, fAC = 0. */
-void func_80116D10(StgRec *r) {
+void Stg_anim_8_on_window_flag_b(StgRec *r) {
     u8 st;
 
     st = r->state;
@@ -1952,9 +1952,9 @@ void func_80116D10(StgRec *r) {
 /* A step handler of the stage object that the Item Development / Leave choices start (the state machine of Stg_init_support_choice_actor's object, one of the handlers D_80131808 picks by +9): step 0 (state byte +0xA = 0) moves to step 1,
  * clears the animation byte +0xAC and copies the halfword at +0xC into the turn limit +0x64; steps 0 and 1 then turn the wander angle (the halfword at +0x352, the sub-record's +0xA) toward the player: func_80031BEC
  * turns from the object's position (+0x14) to the player's (Player_work +0x14), starting from the heading +0x56 plus the wander angle, limited to +0x64, and the result is added to the wander angle (mod 0x1000).
- * Then, while bit 2 of +0xF is set, +0xAC becomes 8 when bit 0x200000 of D_80098A58 (the text state) is set, otherwise 0 when the signed byte +0xA7 is negative. No result. Which object this is was not seen on screen (the
- * name stays `func_`). */
-void func_80116DA4(StgRec *obj) {
+ * Then, while bit 2 of +0xF is set, +0xAC becomes 8 when bit 0x200000 of D_80098A58 (the text state) is set, otherwise 0 when the signed byte +0xA7 is negative. No result. Entry 2 of
+ * D_80131808; the name follows the object's init (Stg_init_support_choice_actor) and what the step does, not what the object looks like (not seen on screen). */
+void St05_step_support_choice_actor_face_player(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record; its halfword at +0xA is the wander angle */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     char st = obj->state; /* plain char and int: the types that match (permuter) */
