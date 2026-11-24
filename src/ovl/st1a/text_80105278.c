@@ -409,9 +409,8 @@ void MainGate_cue_0D_select_timed_sequences(StgRec *rec) {
     }
 }
 
-/* At age zero, passes D_80130610 to func_8001EAE8.
- * The owning event is unknown. */
-void func_80105DA0(StgRec *rec) {
+/* Cue 0x0E of the MainGate cue table D_80131270: at age zero, spawns the record D_80130610 through func_8001EAE8. */
+void MainGate_cue_0E_spawn_record(StgRec *rec) {
     if (rec->f10 == 0) {
         func_8001EAE8(D_80130610);
     }

@@ -127,7 +127,7 @@ void func_8011864C(StgRec *);
 void func_80118654(StgRec *);
 void func_801188B0(StgRec *);
 void func_801188B8(StgRec *);
-void func_801188C0(StgRec *arg0);
+void St17_cue_timeline_03_spawn_record_1AA8(StgRec *arg0);
 extern u32 D_80121FBC[];
 void Stg_sequence_pair_select_first_2B78(s32 arg0);
 extern u32 D_80121FCC[];
@@ -248,17 +248,15 @@ void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
     }
 }
 
-/* At f10 == 0, pass D_80122074 to func_8001EAE8.
- * The table and scene sequence are not identified. */
-void func_80119700(StgRec *obj) {
+/* Timeline 06 (D_80122628) group 1, cue 2: at f10 == 0, spawns the record D_80122074 through func_8001EAE8. */
+void St17_cue_timeline_06_spawn_record_2074(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8001EAE8(D_80122074);
     }
 }
 
-/* At f10 == 0, pass D_80122060 to func_8001EAE8.
- * The table and scene sequence are not identified. */
-void func_80119738(StgRec *obj) {
+/* Timeline 06 (D_80122628) group 1, cue 3: at f10 == 0, spawns the record D_80122060 through func_8001EAE8. */
+void St17_cue_timeline_06_spawn_record_2060(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8001EAE8(D_80122060);
     }

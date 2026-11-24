@@ -299,3 +299,6 @@ Stg_sequence_pair_select_first_2B78 = 0x80118B44; // type:func
 Stg_sequence_pair_select_second_2B78 = 0x80118B7C; // type:func
 Stg_sequence_pair_select_first_2B88 = 0x801198BC; // type:func
 Stg_sequence_pair_select_second_2B88 = 0x801198F4; // type:func
+St17_cue_timeline_03_spawn_record_1AA8 = 0x801188C0; // type:func
+St17_cue_timeline_06_spawn_record_2074 = 0x80119700; // type:func
+St17_cue_timeline_06_spawn_record_2060 = 0x80119738; // type:func

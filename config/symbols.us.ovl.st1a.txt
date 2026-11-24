@@ -533,3 +533,4 @@ Stg_sequence_pair_select_first_9700 = 0x80102438; // type:func
 Stg_sequence_pair_select_second_9700 = 0x80102470; // type:func
 Stg_sequence_pair_select_first_9714 = 0x801039DC; // type:func
 Stg_sequence_pair_select_second_9714 = 0x80103A14; // type:func
+MainGate_cue_0E_spawn_record = 0x80105DA0; // type:func

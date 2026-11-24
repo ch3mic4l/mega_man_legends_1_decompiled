@@ -1983,8 +1983,8 @@ void func_801188B0(StgRec *unused_0) {}
 /* Empty handler; the argument is unused. */
 void func_801188B8(StgRec *unused_0) {}
 
-/* When f10 == 0: func_8001EAE8(D_80121AA8). */
-void func_801188C0(StgRec *obj) {
+/* Timeline 03 (D_80121F08) group 1, cue 3: when f10 == 0, spawns the record D_80121AA8 through func_8001EAE8. */
+void St17_cue_timeline_03_spawn_record_1AA8(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8001EAE8(D_80121AA8);
     }
