@@ -857,18 +857,18 @@ s32 __real_Actor_probe_target_direction(u8 *obj, u8 *pl, s16 *a, s32 *b);
 s32 __wrap_Actor_probe_target_direction(u8 *obj, u8 *pl, s16 *a, s32 *b) {
     return ft_hook_Actor_probe_target_direction != NULL ? ft_hook_Actor_probe_target_direction(obj, pl, a, b) : __real_Actor_probe_target_direction(obj, pl, a, b);
 }
-/* st05's func_8011CF8C (C now, called inside its overlay by Stg_landing_sequence_step: a double like the Stg_actor_shadow_take_hit one; with the hook set it records the call, else the production function runs) */
+/* st05's St05_spawn_kind3_fx_at_four_points (C now, called inside its overlay by Stg_landing_sequence_step: a double like the Stg_actor_shadow_take_hit one; with the hook set it records the call, else the production function runs) */
 FtObjCall *ft_hook_st05_8011CF8C;
-void __real_st05__func_8011CF8C(StgRec *obj);
-void st05__func_8011CF8C(StgRec *obj) {
+void __real_st05__St05_spawn_kind3_fx_at_four_points(StgRec *obj);
+void st05__St05_spawn_kind3_fx_at_four_points(StgRec *obj) {
     if (ft_hook_st05_8011CF8C != NULL) {
         ft_hook_st05_8011CF8C((u8 *)obj);
         return;
     }
-    __real_st05__func_8011CF8C(obj);
+    __real_st05__St05_spawn_kind3_fx_at_four_points(obj);
 }
-_Static_assert(FT_SAME_TYPE(st05__func_8011CF8C, func_8011CF8C), "st05__func_8011CF8C vs func_8011CF8C (include/ovl/st05obj.h)");
-_Static_assert(FT_SAME_TYPE(__real_st05__func_8011CF8C, func_8011CF8C), "__real_st05__func_8011CF8C vs func_8011CF8C");
+_Static_assert(FT_SAME_TYPE(st05__St05_spawn_kind3_fx_at_four_points, St05_spawn_kind3_fx_at_four_points), "st05__St05_spawn_kind3_fx_at_four_points vs St05_spawn_kind3_fx_at_four_points (include/ovl/st05obj.h)");
+_Static_assert(FT_SAME_TYPE(__real_st05__St05_spawn_kind3_fx_at_four_points, St05_spawn_kind3_fx_at_four_points), "__real_st05__St05_spawn_kind3_fx_at_four_points vs St05_spawn_kind3_fx_at_four_points");
 
 /* Stg_step_animation_block's callees (st05_Stg_step_animation_block.c), through ft_hook_anim */
 FtAnimHook *ft_hook_anim;
@@ -2013,7 +2013,7 @@ s32 __wrap_Camera_move_end_scene_restore(void) {
     return rv;
 }
 
-/* st08 func_801082F0 (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start of main, a recording hook of its own; NULL outside that test. */
+/* st08 St08_step_painter_talk_camera_on_kind_50 (src/pc/functest/st08_St08_step_painter_talk_camera_on_kind_50.c): the scene-hold camera start of main, a recording hook of its own; NULL outside that test. */
 FtCamHoldHook *ft_hook_camera_hold;
 void __real_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch);
 void __wrap_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
@@ -2493,7 +2493,7 @@ FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_3C10, st0b__Stg_step_model_row_halfword_script_pair_2A_40_a, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__Stg_step_model_row_halfword_script_pair_2A_40_b, (void *a, void *b), (a,b), a,b,0)
-/* st0b's func_8010CD90 and St0b_set_actor_or_parts_tint (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st0b's func_8010CD90 and St0b_set_actor_or_parts_tint (C, called by St0b_init_lake_multipart_companion and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_CD90, st0b__func_8010CD90, (StgRec * a), (a), a, 0, 0)
 void func_8010CD90(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step double type");

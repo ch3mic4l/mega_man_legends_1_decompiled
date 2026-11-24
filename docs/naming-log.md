@@ -11928,3 +11928,20 @@ adjacent changed lines); then `tools/branchclash.py` after the commit.
   not applied (one comment hunk next to a decomp-claimed line, st10 `text.c:553`).
 - LOGO `func_8001D2E4` / `func_8001D2C8` (main `_SsVmKeyOffNow` / `SpuGetVoiceEnvelope`): not named; asm in `psyq_text`, SDK names
   (m7-extfam4 r1 question 2, not ruled).
+
+## m7-stgapply51 r1
+
+Single-copy st00-st0f MATCHING functions (ruling 23), rows in `docs/naming.md`, "m7-stgapply51 r1". Item 1 (D16 rows) and item 2
+(branch-conflict rows) had nothing to apply: st05 `func_80107950` stays skipped (lane6 m7-stgapply42 r1 reviewed CHANGES, its fix
+not yet in master).
+- st08 `St08_step_painter_talk_camera_on_kind_50` (was `func_801082F0`, 464 B; its functest moves with it).
+- st05 `St05_turn_to_point_ahead_of_linked_object` (was `func_80112284`, 448 B) and `St05_spawn_kind3_fx_at_four_points` (was
+  `func_8011CF8C`, 184 B).
+- st0d `St0d_run_scene_animation_actor` (was `func_80103828`, 228 B; its functest moves with it).
+- st06 `St06_end_city_hall_contribution_dialogue` (was `func_8010EA84`, 228 B; the m7-stgnamesw1 r1 proposal).
+- st0b `St0b_init_lake_multipart_companion` (was `func_8010CC94`, 252 B; kind 0x31 from the per-kind list `D_801190DC`).
+- st03 `St03_spawn_kind_09_actor_4F7C_0` (was `func_80101064`, 100 B).
+
+Skipped in m7-stgapply51 r1 (reasons; figures in the task report): a piece family in `tools/dupes.py --list` (st0e `func_801005A0`),
+lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint scalar externs, "declared 2 times"), 16 B pool rows with
+multi-copy names (the family lane's), and functions whose object or global is not identified (st02 `func_801009D4`).

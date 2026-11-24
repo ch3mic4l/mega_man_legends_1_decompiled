@@ -278,3 +278,4 @@ St03_forest_script_actor_run = 0x8010A788; // type:func
 Stg_run_route_phase = 0x801106B8; // type:func
 St03_eighth_scale_actor_run = 0x80111F98; // type:func
 St03_spawn_actor_list_1C_500C_2 = 0x801013D4; // type:func
+St03_spawn_kind_09_actor_4F7C_0 = 0x80101064; // type:func

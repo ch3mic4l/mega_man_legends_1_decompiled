@@ -462,7 +462,7 @@ void functest_st05_Stg_anim_palette_step(void);
 void functest_st05_orb_shift(void);
 void functest_st05_Stg_near_obj_register(void);
 void functest_st08_Stg_update_bouncing_actor(void);
-void functest_st08_func_801082F0(void);
+void functest_st08_St08_step_painter_talk_camera_on_kind_50(void);
 void functest_st05_Title_setup_after_disc_load(void);
 void functest_st05_St05_step_tossed_bounce(void);
 void functest_st08_Stg_walker_slide_on_player_heading(void);
@@ -996,7 +996,7 @@ void functest_st13_Stg_actor_chaser_check_wall_and_ground(void);
 void functest_st1a_Stg_actor_chaser_check_wall_and_ground(void);
 void functest_st0f_Stg_near_actor_init(void);
 void functest_st0d_func_80102068(void);
-void functest_st0d_func_80103828(void);
+void functest_st0d_St0d_run_scene_animation_actor(void);
 void functest_st0d_St0d_step_boat_shop_timed_actor(void);
 
 void functest_st1e_Ending_step_kind_13_effect(void);
