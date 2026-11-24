@@ -2493,7 +2493,7 @@ FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_3C10, st0b__Stg_step_model_row_halfword_script_pair_2A_40_a, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__Stg_step_model_row_halfword_script_pair_2A_40_b, (void *a, void *b), (a,b), a,b,0)
-/* st0b's func_8010CD90 and St0b_set_actor_or_parts_tint (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st0b's func_8010CD90 and St0b_set_actor_or_parts_tint (C, called by St0b_init_lake_multipart_companion and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_CD90, st0b__func_8010CD90, (StgRec * a), (a), a, 0, 0)
 void func_8010CD90(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step double type");

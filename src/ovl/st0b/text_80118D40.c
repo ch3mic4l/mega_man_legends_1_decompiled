@@ -294,7 +294,7 @@ extern u32 D_8011B42C[];
 void func_8010CC58(ObjHdr *arg0);
 void func_8010CD90(StgRec *);
 extern StgPos32Arr D_80120350[];
-void func_8010CC94(StgRec *arg0);
+void St0b_init_lake_multipart_companion(StgRec *arg0);
 extern u32 D_8011B438[];
 void func_8010CD90(StgRec *arg0);
 void func_8010CEA0(StgRec *arg0);
