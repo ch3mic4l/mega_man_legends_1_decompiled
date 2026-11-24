@@ -432,3 +432,7 @@ Stg_waypoint_actor_run = 0x8011E030; // type:func
 Stg_roaming_npc_step = 0x8010C698; // type:func
 Stg_run_queued_obj_slot = 0x80102288; // type:func
 Stg_anim_8_on_window_flag = 0x801121E8; // type:func
+Stg_talker_wait_request_done_513C = 0x8010C2B4; // type:func
+Stg_talker_wait_request_done_51A4 = 0x8010DF30; // type:func
+Stg_talker_wait_request_done_53DC = 0x801130F4; // type:func
+Stg_talker_wait_request_done_5424 = 0x80113BDC; // type:func

@@ -2359,7 +2359,7 @@ void func_8010C20C(StgRec *r) {
 
 /* When D_800987B0[0] is 0: calls Camera_move_end_scene_restore() and func_800322A8(r, 1, 0),
  * increments f08 and returns. Otherwise calls func_80032488(r). */
-void func_8010C2B4(StgRec *r) {
+void Stg_talker_wait_request_done_513C(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
         func_800322A8((u8 *)r, 1, 0);
