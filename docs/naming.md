@@ -25,6 +25,14 @@ repo, and records the source of every name. No name goes into the symbol files w
   in that unit takes `_b`, `_c`, ... in address order. When the unit already has the plain name, the new copies start at `_b`
   (a suffix the unit already uses is skipped). The copy's comment says which copy it is and what differs from the others, if anything
   (its own tables, a callee in another pool).
+- **Overlay and LOGO copies of main functions** (user 2026-11-24 10:30; m7-extfam4 r1 question 1). An overlay links into its own
+  namespace and cannot reuse a main name, so a copy of a main function (the same masked asm, `tools/families.py --extent`) takes its
+  namespace prefix (`Stg_` in the stages, `ShlNN_` in the shell overlays, `Logo_` in LOGO) plus main's name without main's subsystem
+  prefix, when main's name describes the copy's body alone: `Math_distance_3s16` -> `Stg_distance_3s16` / `Shl05_distance_3s16`,
+  `StgFx_countdown_next` -> `Stg_fx_countdown_next`, main `Frame_vsync_cb` -> `Logo_vsync_cb`. When main's name names its caller's
+  context or main's own data rather than the body (main `Scene_run_takeoff_handler`'s "takeoff"), the copy gets a behaviour name in
+  its namespace. Same-unit copies (two in one overlay, or a second copy inside main) follow the suffix rule above. A reviewed name
+  never changes.
 
 ## The naming pass: every finished function (user decision 2026-10-12)
 A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalence test. Each finished function gets, in its own
@@ -9195,8 +9203,6 @@ Each function is unique under the full-extent masked hash (`tools/families.py --
 | `st02 0x8010644C`, `st17 0x80114AA0`, `st1e 0x80103AA4` | `Stg_texture_sequence_pair6` (was st02 `func_8010644C`, st17 `func_80114AA0`, st1e `func_80103AA4`) | func (family) | named by m7-extfam4 r1 (all 3 copies; the m7-stgapply15 r1 item 3 proposal, not faulted by its review; ruling 23): pair 6, a 9-frame sequence (224 B, same masked asm, `tools/families.py --extent`). |
 | `st02 0x80106200`, `st17 0x80114854`, `st1e 0x80103858` | `Stg_texture_cycle_pair4` (was st02 `func_80106200`, st17 `func_80114854`, st1e `func_80103858`) | func (family) | named by m7-extfam4 r1 (all 3 copies; the m7-stgapply15 r1 item 3 proposal, not faulted by its review; ruling 23): pair 4, the U bytes cycled over four cells by mask 0x18 of f0C (140 B, same masked asm, `tools/families.py --extent`). |
 
-### m7-stgapply38 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)
-
 ### m7-stgapply44 r1: single-copy st00-st0f renames (retried reverts, pool rows, 2026-11-24)
 Each function is unique under the full-extent masked hash (`tools/families.py --extent`) and `tools/dupes.py --list`, lint-clean at BASE (formlint, devicelint, extentlint), and no hunk lies in a function a live row of another lane claims (ruling 23, section level). Rows of the m7-stgnamesw1 r1 pool are applied in place above; this section holds the names that had no proposal row.
 
@@ -9288,3 +9294,11 @@ New names for 2- and 3-copy stage families with no row before (`tools/families.p
 | `st08 0x80101478`, `st08 0x801100C0` (proposed) | `St08_place_player_at_saved_pose`, `St08_place_player_at_saved_pose_b` | func | proposed by m7-stgapply47 r1, not applied (inherited extentlint at BASE: other st08 files declare `void func_80101478();` without parameters, findings the rename would bring into the range): 144 B, 2 copies in one unit (suffix rule): the player's kind byte = 3 and f09 = 1 (`D_800B51B8`/`D_800B51B9`), the three halfword coordinates go to savedPos (`D_800B55E8`/`EA`/`EC`) and, shifted left 16, to the saved fixed position (`D_800B55D8`/`DC`/`E0`), the heading to `D_800B55F2`, `D_800B55F0`/`F4`/`F8` cleared and mask 0x10 set in `D_800B526D`. |
 | `st00 0x801008A4`, `st00 0x80100E9C`, `st00 0x80101F44` (proposed) | `Title_cue_reset_actor_state`, `_b`, `_c` | func | proposed by m7-stgapply47 r1, not applied (inherited formlint at BASE: `func_801008A4` and `func_80100E9C` re-read `c->obj` twice, a NEEDED form without a comment): 48 B, 3 copies in one unit (suffix rule): a title cue entry (e.g. `D_8011B30C`, header word 0x005A0400 before it): on the cue's tick 0 (`c->f10 == 0`) the cued record `c->obj` gets f09 = 0 and state = 0. |
 | `st0b 0x80118C34`, `st0c 0x8010189C` (proposed) | `Stg_stage_start_setup_cue_script` | func | proposed by m7-stgapply47 r1, not applied (the st0c caller `func_801019A8` carries two devicelint D15 carry-temp findings at BASE, lines 892-893, which the rename's caller hunk would bring into the range): 204 B, 2 copies: step 3 of the stage-start handler (st0b `func_80118D40` / st0c `func_801019A8`): `func_8001E6C0(0, 0, 0)`, `Pool_apply_flags`-proposed `func_8002EE90(0x56, 0x80)`, the camera stop-word address `D_800BC7F0` chosen by stage (Lake Jyun or the other), the cue script (`Stg_cue_request_entry_place_player`, `Stg_cue_request_entry_and_spawn_fx`) installed in fA4, `func_8001EAE8` on the ten 0x14-byte spawn records, then player kind = 3, f09 = 1, word +0x0C = 0. |
+
+### m7-maincopy1 r1: copies of main functions (the user 2026-11-24 rule, "Rules")
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x80106524`, `st06 0x8010687C`, `st1b 0x8010022C` | `Stg_run_row_handler_c` (st05, was `func_80106524`), `Stg_run_row_handler_c` (st06, was `func_8010687C`), `Stg_run_row_handler` (st1b, was `func_8010022C`) | func (family) | m7-maincopy1 r1: copies of main `Scene_run_takeoff_handler` (64 B, same masked asm, `tools/families.py --extent`): unless byte +0x08 is 0xFF, call word 1 of the handler row whose address is at +0xA4, with the record. "Takeoff" names main's caller, so a behaviour name (the user 2026-11-24 rule); the suffixes follow address order over all copies of the unit (suffix rule), so st05 and st06 start at `_c` while their lower copies wait. Chosen over the four earlier proposals (m7-maincopy1 r1 in `docs/naming-log.md`). The other 27 copies keep `func_` (live claims). |
+| `main 0x80032488` | `Actor_anim_step_primary_b` (proposed; stays `func_80032488`) | func | m7-maincopy1 r1 (suffix rule, same unit): the second main copy of `Actor_anim_step_primary` (176 B), the same steps on the same fields, its own callees `func_80033A28` / `func_8003346C`. Applied in 74e0fefc17 and reverted in 9b4be05e8e: `tools/branchclash.py` CONFLICT in 19 game-code files with decomp, lane3 and lane6. |
+| `main 0x800318D8` | `Pool_defer_class60_free` (proposed, as in the earlier row; stays `func_800318D8`) | func | m7-maincopy1 r1: same masked asm as `Pool_defer_child_effect_free` but its own pool (`D_8009CF88`, the class 0x60 slots), so that name does not describe it; the behaviour name of the earlier proposal. Not applied: a comment hunk at st10 `text.c:553` sits next to a line naming `func_8001F070`, which decomp's live m7-mainname24 r1 claims (callers' comments). |
