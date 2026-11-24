@@ -130,8 +130,8 @@ void Stg_intro_effect_step(StgRec *obj) {
         player->f74 = 0;
         player->f00 |= 3;
         player->fBD |= 0x10;
-        func_80103A14(0);
-        func_801039DC(0);
+        Stg_sequence_pair_select_second_9714(0);
+        Stg_sequence_pair_select_first_9714(0);
         effectPos[0] = 150;
         effectPos[1] = (u16)-193;
         effectPos[2] = 1500;
@@ -152,7 +152,7 @@ void Stg_intro_effect_step(StgRec *obj) {
         break;
     case 2:
         if (D_80098A72 == 0) {
-            func_801039DC(4);
+            Stg_sequence_pair_select_first_9714(4);
             obj->f05++;
             D_80139710 &= ~0x80;
             obj->f06++;
@@ -192,11 +192,11 @@ void MainGate_title_cue_02_start_player_tracks(StgRec *scene) {
     case 0:
         scene->f06 = 0;
         ((PL_WORK *)D_800B51B0)->f00 |= 1;
-        func_80103A14(4);
-        func_801039DC(1);
+        Stg_sequence_pair_select_second_9714(4);
+        Stg_sequence_pair_select_first_9714(1);
         break;
     case 15:
-        func_80103A14(1);
+        Stg_sequence_pair_select_second_9714(1);
         break;
     }
     func_80103A4C();
@@ -304,8 +304,8 @@ void MainGate_step_camera_entry(StgRec *scene) {
         D_800B5224 = 0;
         player->f00 |= 3;
         player->fBD |= 0x10;
-        func_80103A14(2);
-        func_801039DC(2);
+        Stg_sequence_pair_select_second_9714(2);
+        Stg_sequence_pair_select_first_9714(2);
         scene->f06 = scene->f06 + 1;
         break;
     case 1:
@@ -323,7 +323,7 @@ void MainGate_step_camera_entry(StgRec *scene) {
         break;
     case 2:
         if (scene->f10 == 0x28) {
-            func_801039DC(5);
+            Stg_sequence_pair_select_first_9714(5);
         }
         break;
     }
@@ -464,11 +464,11 @@ void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
         D_800B5224 = 0;
         player->f00 |= 3;
         ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
-        func_80103A14(3);
-        func_801039DC(3);
+        Stg_sequence_pair_select_second_9714(3);
+        Stg_sequence_pair_select_first_9714(3);
         break;
     case 0x3C:
-        func_801039DC(6);
+        Stg_sequence_pair_select_first_9714(6);
         break;
     }
     func_80103A4C();
@@ -662,7 +662,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         if (!(D_80139710 & 2)) {
             func_8002EE90(0x17E, 0x80);
         }
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         if (D_80139710 != 0) {

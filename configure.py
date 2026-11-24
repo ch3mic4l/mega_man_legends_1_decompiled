@@ -565,7 +565,7 @@ def write_shared_rules(n, build_dir=None, shifted=False):
     n.rule("objcopy", command=f"{TOOLS}objcopy -O binary $in $out", description="OBJCOPY $out")
     n.rule("psxexe", command=f"{PYTHON} {PSXEXE} -o $out $in --elf $elf --region $region --sp $sp",
            description="PSXEXE $out")
-    n.rule("export_symbols", command=f"{PYTHON} {OVL_SYMBOLS} export --elf $in -o $out",
+    n.rule("export_symbols", command=f"{PYTHON} {OVL_SYMBOLS} export --elf $in $aliases -o $out",
            description="SYMS $out")
     n.rule("filter_undefined", command=f"{PYTHON} {OVL_SYMBOLS} filter --elf $elf --baseline $baseline -o $out $in",
            description="UNDEF $out")
@@ -1028,6 +1028,13 @@ def objdiff_config(units):
     }
 
 
+def link_aliases(version):
+    """[the overlays' second-link-name file] (`config/link_aliases.<version>.txt`, tools/ovl_symbols.py "Second link names"), or []
+    for a version without one."""
+    path = f"config/link_aliases.{version}.txt"
+    return [path] if (ROOT / path).is_file() else []
+
+
 def main_symbols_script(version, unit, build_dir=None):
     return f"{build_dir or default_build_dir(version)}/{unit}.symbols.ld"
 
@@ -1042,6 +1049,7 @@ def regeneration_inputs(units, names, version, archives=(), disc_image=False):
         # what extraction reads: the payloads are cut out of these archives by these scripts
         found += [f"config/overlays.{version}.yaml", "tools/extract_ovl.py", "tools/mmlarc.py"]
         found += [units[n]["archive"] for n in overlays]
+        found += link_aliases(version)  # the export edge's --aliases flag is written only when the file exists
     if archives:
         # what unpacking reads: the archives, the inventory naming the code chunks, the unpacker
         found += [f"config/overlays.{version}.yaml", BUILD_ARC, "tools/mmlarc.py"]
@@ -1182,8 +1190,10 @@ def main(argv=None):
             if unit.get("overlay"):
                 syms = main_symbols_script(args.version, unit["symbols_from"], build_dir)
                 if syms not in declared:
+                    aliases = link_aliases(args.version)
                     n.build(syms, "export_symbols", f"{build_dir}/{unit['symbols_from']}.elf",
-                            implicit=[OVL_SYMBOLS])
+                            implicit=[OVL_SYMBOLS, *aliases],
+                            variables={"aliases": " ".join(f"--aliases {a}" for a in aliases)})
                     declared.add(syms)
                 outputs.append(build_overlay(n, name, unit, args.version, unit_compiler(compilers, unit["compiler"]),
                                              build_dir, bool(shift_args), tree))

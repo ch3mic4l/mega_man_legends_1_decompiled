@@ -124,8 +124,9 @@ void func_80107D68(StgRec *rec) {
     }
 }
 
+/* The Stg_actor_back_off_and_fire family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1d. */
 /* A five-step handler of the stage record (state 0 starts, 1 and 3 slide the record by an offset that follows the countdown at +0x32C and snap it back to the saved position when the ground drops by more than 0x20, 2 waits, 4 slides by 0xE0 and then sets bit 0 and the table byte). State 2 ends by calling Stg_actor_spawn_shot. */
-void func_8010808C(StgRec *record) {
+void Stg_actor_back_off_and_fire(StgRec *record) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)record + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 ground_y;
     s32 dy;

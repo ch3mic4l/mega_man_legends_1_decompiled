@@ -84,7 +84,7 @@ work is shared and is not summed as per-function time.
 | Unit / function | Lines / score | C / expected B | Disposition and controlling history |
 | --- | ---: | ---: | --- |
 | support func_801D9388 | 0 / 0 | 380 / 380 | Fresh miss above; existing zero retains refused devices. |
-| st0c func_801028DC | 3 / 15 | 388 / 388 | No fresh form; explicitly excluded family; one halfword read cannot justify two manufactured field uses (11-03 solsw34). Prior solsw11/45, stagefam3. |
+| st0c Stg_hopper_chase_player | 3 / 15 | 388 / 388 | No fresh form; explicitly excluded family; one halfword read cannot justify two manufactured field uses (11-03 solsw34). Prior solsw11/45, stagefam3. |
 | main Dbg_menu_step_headgear | 4 / 275 | 720 / 720 | Fresh miss above; hold value scheduling remains. |
 | st0c func_80101E90 | 7 / 285 | 640 / 644 | No fresh form; dependent shadow copy/y update and argument setup. Typed pointer, arithmetic and memcpy already tried: prior solsw11/19/22/45, stagerule1. |
 | st0a Stg_actor_shadow_step | 7 / 285 | 640 / 644 | Same 644 B family; prior solsw12/17/30/49 and retry2a. No dependent-store reversal or reload barrier. |
@@ -110,7 +110,7 @@ The current `tools/families.py --json` inventory reports four pool families:
   st1a Stg_wander_pick, st1b Stg_wander_pick, st1c Stg_wander_pick.
 - 644 B: owned st0a Stg_actor_shadow_step and st0c func_80101E90; others st05 func_8010A9EC,
   st06 Stg_actor_shadow_step, st10 Stg_actor_shadow_step, st11 func_801007CC.
-- 388 B: pool-listed st0c func_801028DC, protected by the explicit family exclusion;
+- 388 B: pool-listed st0c Stg_hopper_chase_player, protected by the explicit family exclusion;
   others st05 func_8010B438, st06 func_80108F6C, st0a func_801029CC,
   st10 func_80101F5C, st11 func_80101218.
 - 236 B: owned st03 Stg_turn_relative_to_player; other st05 Stg_turn_relative_to_player (explicitly excluded).

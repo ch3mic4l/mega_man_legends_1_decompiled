@@ -21,7 +21,8 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
 - File table: 248 × `{lba, size, first4}` at 0x80082CD0. The game reads files by LBA, so a rebuilt disc
   must keep every LBA.
 - Globals: `Player_work` 0x800B51B0 (0x5F4), `Game_work` 0x800C1B10 (0x210), `Sce_flag` 0x800BE378,
-  `Moji_work` 0x800BB6B8, `Scene_work` 0x800C4C48.
+  `Moji_work` 0x800BB6B8, `Scene_work` 0x800C4C48 (0xA8 B, `SceneRec` in `include/scene.h`; main's label is `D_800C4C48`, and
+  `Scene_work` is the overlays' second link name for it, `config/link_aliases.us.txt`, m7-sceneal1).
 
 - Map visit record: `D_800BC9B8` (0xA00, saved at image +0x1280..+0x1C7F; loaded back from the image's copy `D_800B7030` =
   `Cd_sector_ring` +0x1280 by `func_8005DBB4` mode 1, filled with -1 at mode 0, new game) is the sub-ruin maps' visited-cell

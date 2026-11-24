@@ -164,7 +164,7 @@ start). `not reached` = still queued or running in the sweep when this was writt
 | main:func_800441CC | 592 B | - | - | not reached (#1 pending, #2 pending) |
 | main:func_800414F0 | 604 B | - | - | not reached (#1 pending, #2 pending) |
 | st0b:func_80115780 | 620 B | - | - | not reached (#1 pending, #2 pending) |
-| st0d:func_8010B29C | 620 B | - | - | not reached (#1 pending, #2 pending) |
+| st0d:Stg_draw_slot_pair_spiral | 620 B | - | - | not reached (#1 pending, #2 pending) |
 | st0b:func_80115BCC | 660 B | - | - | not reached (#1 pending, #2 pending) |
 | st0d:func_8010B6E8 | 660 B | - | - | not reached (#1 pending, #2 pending) |
 | st0a:func_80110AC4 | 668 B | - | - | not reached (#1 pending, #2 pending) |

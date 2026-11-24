@@ -47,7 +47,7 @@ void func_801004E4(void);
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
-void func_80100530(void);
+void Stg_area_row_handler_run(void);
 void func_80100584(StgRec *arg0);
 void Scene_spawn_list(void *);
 s32 Sce_flag_test(u32 arg0);
@@ -80,7 +80,7 @@ extern u8 D_80115470[];
 void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
@@ -1393,11 +1393,11 @@ void Stg_turning_actor_throw_fragments(StgRec *r) {
     }
 }
 
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 extern u32 D_801161BC[];
 
 /* Per-frame entry of a record: copies pos and fix to pos2 and fix2, the point at 0x320 to rot2, sets f15E to 0x4210 and calls the handler
- * D_801161BC[f08]. It then calls func_80017684 on the words at 0x310 with a scratchpad area (0x120, 8), func_8003346C, and func_8002C8CC(rec, 0x50,
+ * D_801161BC[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), func_8003346C, and func_8002C8CC(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
  * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
 void Stg_shooter_run(StgRec *r) {
@@ -1408,7 +1408,7 @@ void Stg_shooter_run(StgRec *r) {
     ((StgMove *)r)->rot2 = *(StgPos *)((u8 *)r + 0x320); /* PS1-layout */
     r->f15E = 0x4210;
     PS1_FN(StgFn, D_801161BC[r->f08])(r);
-    func_80017684((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
+    Memory_copy_words((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
     func_8003346C((u8 *)r);
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
@@ -1512,8 +1512,9 @@ void func_8010AEE4(StgRec *rec) {
 
 void Stg_track_player_pitch(StgRec *);
 
-/* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there). */
-void func_8010AF04(StgRec *actor) {
+/* Action 0 of the shooter (D_801161C8[0]; the st0c/st10/st11 copies share the body): counts the cooldown f36C down, probes the line to the
+ * player in range and, on a hit with the cooldown at 0, sets f09 = 1 (Stg_shooter_fire) with burst 3; with mask 0x14 of f36A it turns the turret toward the player. */
+void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1550,7 +1551,7 @@ void func_8010AF04(StgRec *actor) {
 
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Turn toward the player, launch a shot and effect, and advance the burst. */
-void func_8010B0A8(StgRec *r) {
+void Stg_shooter_fire(StgRec *r) {
     StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;

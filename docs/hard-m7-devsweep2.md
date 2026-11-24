@@ -33,7 +33,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | function | unit | outcome | why | commit |
 |---|---|---|---|---|
 | Title_draw_lower_quads | main | c MATCHING at -G0 (D1 amendment 2026-10-28, sixteenth; was FUNCTIONAL) | devicelint D4, a zero parked in a local read eight times; m7-repromote3: plain form 27 differing lines, 480 vs 472 B (score 798) | 93f954d9e |
-| func_80111718 | st00 | a MATCHING (stagerule1 F301: the st09 func_801178B4 body, s8 views for the -1 stores; was c FUNCTIONAL) | devicelint D4, -1 parked in a local; m7-repromote3: plain form (0xFF constants in place of `none`): 43 differing lines, 244 vs 248 B | 3a3f60a8d |
+| func_80111718 | st00 | a MATCHING (stagerule1 F301: the st09 Stg_watch_init body, s8 views for the -1 stores; was c FUNCTIONAL) | devicelint D4, -1 parked in a local; m7-repromote3: plain form (0xFF constants in place of `none`): 43 differing lines, 244 vs 248 B | 3a3f60a8d |
 | func_80100694 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 12 differing lines (score 275) | b8ba5c4bf |
 | func_801018DC | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 14 differing lines (score 70), 4 B longer; 2026-11-01 MATCHING (m7-stagesingle1-r1): the byte is re-read through f28 for the store instead of a pointer local, the masked value held in an int | b8ba5c4bf |
 | func_80101CC0 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form (literal 2, one arm): 4 differing lines (score 220) | b8ba5c4bf |

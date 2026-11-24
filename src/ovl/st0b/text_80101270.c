@@ -67,7 +67,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 void func_8002EE90(s32 a, s32 b);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
@@ -228,7 +228,7 @@ void St0b_finish_lake_boat_arrival(StgRec *scene) {
             scene->f05 = scene->f05 + 1;
             break;
         case 1:
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             func_80042314(D_800B51B0);
@@ -811,7 +811,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
         if (D_80098A72 == 0) {
             func_8002EE90(0x56, 0x80);
             if (scene->state & 1) {
-                func_8003697C();
+                Fog_first_setup();
             }
             func_8001F158();
             func_80042314(D_800B51B0);
@@ -1135,7 +1135,7 @@ void func_80102F24(ObjHdr *h) {
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_801033C8(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
-void func_80102F98(StgRec *rec) {
+void St0b_start_mode_1_anim_1_script_row_0_a(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
@@ -1588,7 +1588,7 @@ void func_80103D5C(ObjHdr *h) {
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_80104404(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
-void func_80103DE0(StgRec *rec) {
+void St0b_start_mode_1_anim_1_script_row_0_b(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;

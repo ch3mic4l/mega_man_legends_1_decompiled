@@ -434,11 +434,11 @@ void Stg_obj_links_spin_16_frames(StgRec *rec) {
     }
 }
 
-/* A six-state handler of a pushed record: state 0 sets up (fAC 0x20, clears two flag bits of group f00, keeps the heading f56 in 0..0xFFF)
+/* Entry 6 of the linked-object actor's f09 table D_80114BB4 (hops back), a six-state handler: state 0 sets up (fAC 0x20, clears two flag bits of group f00, keeps the heading f56 in 0..0xFFF)
  * and nudges it back; 1 starts the push (f44 = -0x190) with a 3-tick countdown; 2 counts group f04 down and 3 keeps moving by (f44, f46); in 3 and 4
  * the hit mask of func_8004B414 (stored at group +0x5C) clears f44 on bits 0xF00 and leaves for state 4 / 5 on bit 0x1000 (state 4 ramps f46 up by
  * 16 per tick as f04 counts down); 5 counts f04 down and sets bit 0 of group f00 when it runs out. */
-void func_80104180(StgRec *actor) {
+void Stg_obj_links_hop_back(StgRec *actor) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
     s32 elapsed;
@@ -521,9 +521,9 @@ void func_80104180(StgRec *actor) {
     }
 }
 
-/* The mirror of func_80104180 (same six states, f44 push and f46 ramp with the opposite sign: f44 = +0x190 then +0xA0, nudge +0x460, fAC 0x1E / 0x1F,
+/* Entry 7 of D_80114BB4 (hops forward): the mirror of Stg_obj_links_hop_back (same six states, f44 push and f46 ramp with the opposite sign: f44 = +0x190 then +0xA0, nudge +0x460, fAC 0x1E / 0x1F,
  * -0x960 on the first move). State 4 ramps f46 up by 16 per tick as the group's f04 counts down; 5 sets bit 0 of group f00 when f04 runs out. */
-void func_801043B8(StgRec *actor) {
+void Stg_obj_links_hop_forward(StgRec *actor) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
     s32 elapsed;
@@ -1315,7 +1315,7 @@ void func_80105B78(StgRec *h) {
 }
 
 /* Switch on state. 0: state = 1 (2 when f03 has mask 0x80), fAC = 0, f32C = 0x1E, f330 = 0, clears mask 0x80 of f03, then falls into 1. 1: decrements f04 of the group at +0x328 and sets mask 1 in its f00 when it goes negative. 2: sets mask 0x20 in f328. Then sets f09 = 3 and clears the state/f0B halfword when: f03 has mask 0x20 and Sce_flag_test(f362) is nonzero; or f03 lacks mask 0x20 and either f80 (unsigned) is <= 0x31FFFF or the masked address bits of f33C are nonzero. */
-void func_80105B98(StgRec *rec) {
+void Stg_actor_wait_or_wake(StgRec *rec) {
     s32 test_result;
     /* u16 kept: widening `remaining` to u32/s32 gives 1 differing line (formlint) */
     u16 remaining;
@@ -1391,7 +1391,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 }
 
 /* Switch on state. 0: state = 1, fAC = 1, clears the halfword at +0x330, falls into 1. 1: when fA6 is 1 plays sound 0xB0 at the position; f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); stores func_8004B414(rec) in the word at +0x370; sets pos.y = func_80048E6C(rec) (fix.y = pos.y << 16). When pos.y differs from pos2.y by 0x21 or more: copies pos2 to pos and fix2 to fix, f09 = 1, clears the state/f0B halfword and sets f0E = 4 if the halfword at +0x328 has mask 0x10, else 2. Else, when the word at +0x370 has mask 0xF00, does the same stores (f09, halfword clear, f0E) without the copies. Else, when the halfword at +0x328 has mask 0x10, sets mask 1 in it. */
-void func_80105DF4(StgRec *rec) {
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 pos_y;

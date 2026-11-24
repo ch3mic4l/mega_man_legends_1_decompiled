@@ -1,10 +1,10 @@
-/* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st09 func_80103A68 and func_80103CC4, two state
+/* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st09 Stg_actor_wait_or_wake and Stg_actor_wander_walk, two state
  * handlers with D16 sites (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
- * ASM func_80103A68: state 0: state 1 (2 with f03 & 0x80), fAC 0, +0x32C 0x1E, +0x330 0, f03 &= 0x7F, then the state 1
+ * ASM Stg_actor_wait_or_wake: state 0: state 1 (2 with f03 & 0x80), fAC 0, +0x32C 0x1E, +0x330 0, f03 &= 0x7F, then the state 1
  * code: +0x32C -= 1 and, below 0 (s16), +0x328 |= 1. State 2: +0x328 |= 0x20; with f03 & 0x20 the site needs
  * Sce_flag_test((u16)f362) != 0; else with (u32)f80 > 0x31FFFF it needs the low 24 bits of +0x33C; else it runs; the
  * site is f09 = 3 and the halfword clear.
- * ASM func_80103CC4: state 0: state 1, fAC 1, +0x330 0, then state 1: sound 0xB0 when (s8)fA6 == 1; f56 = (f56 + f66)
+ * ASM Stg_actor_wander_walk: state 0: state 1, fAC 1, +0x330 0, then state 1: sound 0xB0 when (s8)fA6 == 1; f56 = (f56 + f66)
  * & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); +0x370 = func_8004B414(rec); h = func_80048E6C(rec); pos.y = h, fix.y = h
  * << 16. A height step over 0x20 against pos2.y: pos = pos2, fix = fix2, then (as for a probe & 0xF00 without the
  * step) f09 = 1, the site, f0E = 4 with +0x328 & 0x10, else 2. Otherwise +0x328 & 0x10 sets +0x328 |= 1.
@@ -19,8 +19,8 @@
 #include <stdint.h>
 #include <string.h>
 
-void st09__func_80103A68(StgRec *);
-void st09__func_80103CC4(StgRec *);
+void st09__Stg_actor_wait_or_wake(StgRec *);
+void st09__Stg_actor_wander_walk(StgRec *);
 
 #define FA_REC 0x140000u
 #define FA_WIN 0x380u
@@ -149,7 +149,7 @@ static void fa_check(void (*fn)(StgRec *), int (*model)(void), unsigned *sites) 
     }
 }
 
-void functest_st09_func_80103A68(void) {
+void functest_st09_Stg_actor_wait_or_wake(void) {
     static const u8 f03s[] = {0, 0x80, 0x20, 0xA0, 0xFF, 0x7F, 0x5F};
     static const u32 f80s[] = {0, 0x31FFFF, 0x320000, 0xFFFFFFFF};
     static const u32 f33Cs[] = {0, 0x1000000, (1u << 31) | 0x1234, 1};
@@ -171,14 +171,14 @@ void functest_st09_func_80103A68(void) {
         rec[0xA] = (u8)s; rec[0x3] = f03s[a]; /* PS1-layout: state, f03 */
         p32(rec, 0x80, f80s[b]); p32(rec, 0x33C, f33Cs[c]); p16(rec, 0x32C, timers[t]);
         fa_flag = (s32)(k * (fa_seed | 1));
-        fa_check(st09__func_80103A68, fa_model_3A68, &sites);
+        fa_check(st09__Stg_actor_wait_or_wake, fa_model_3A68, &sites);
     }
     FT_CHECK(sites > 0);
     ft_hook_Sce_flag_test = o1;
     memcpy(ps1ram + FA_REC, saved, FA_WIN);
 }
 
-void functest_st09_func_80103CC4(void) {
+void functest_st09_Stg_actor_wander_walk(void) {
     static const u8 fA6s[] = {1, 0, 0xFF, 0x81};
     static const s32 probes[] = {0, 0x100, 0xF00, 0x1000, -1, 0xFF};
     static const s32 deltas[] = {0, 0x20, 0x21, -0x20, -0x21, 0x10000, 0x10021, -0x7FFF};
@@ -203,7 +203,7 @@ void functest_st09_func_80103CC4(void) {
         rec[0xA] = (u8)s; rec[0xA6] = fA6s[a]; /* PS1-layout: state, fA6 */
         p16(rec, 0x328, flagset[f]); p16(rec, 0x2E, (u16)y2s[y]);
         fa_probe = probes[p]; fa_ground = y2s[y] + deltas[d];
-        fa_check(st09__func_80103CC4, fa_model_3CC4, &sites);
+        fa_check(st09__Stg_actor_wander_walk, fa_model_3CC4, &sites);
     }
     FT_CHECK(sites > 0);
     ft_hook_func_8002FEA4 = o1; ft_hook_func_8004B414 = o2; ft_hook_func_80048E6C = o3; ft_hook_func_8001A050 = o4;

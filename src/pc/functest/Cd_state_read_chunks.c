@@ -9,7 +9,7 @@
  *   - the consumer: the sub-state D_800989C8 (`sltiu 10`, others only step the ring) 0 reads the record header (type -1: Cd_state 4 and return, the flag left
  *     set), stores the type, the byte and sector counts and per type the parameters, sets the sub-state to type + 1 (types 4, 9, 10: the image goes out at once,
  *     sub-state 0); 1, 8, 9 copy data (0x800 bytes by func_800176DC, the rest byte by byte, 8 and 9 only when their flag byte is set); 2 and 4 send one 32 x 32
- *     block per sector by LoadImage; 6 is the sound bank (header copy by func_80017684 and SsVabOpenHeadSticky, then SsVabTransBodyPartly until it answers the
+ *     block per sector by LoadImage; 6 is the sound bank (header copy by Memory_copy_words and SsVabOpenHeadSticky, then SsVabTransBodyPartly until it answers the
  *     bank's own id, SsVabTransCompleted(1) after each); every sector clears its flag and steps D_800987A8 (10 wraps to 0).
  *
  * The four CD routines, func_8001B33C and the five library calls are recorded (ft_hook_ldr, wraps.c), with Cd_state, the sub-state and the ring index at the
@@ -28,7 +28,7 @@
 #include <string.h>
 
 void Cd_state_read_chunks(void);
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 void Memory_copy_blocks16(void *src, void *dst, s32 count);
 void func_800176DC(void *src, void *dst, s32 blocks);
 
@@ -370,7 +370,7 @@ static void model(void) {
                     w32(W + 0x18, r32(W + 0x18) + 0x800);
                     w32(W + 0x14, r32(W + 0x14) - 0x800);
                 } else if (r32(W + 0x14) != 0) {
-                    func_80017684((s32 *)host(rec), (s32 *)host(r32(W + 0x18)), (s32)r32(W + 0x14) / 4);
+                    Memory_copy_words((s32 *)host(rec), (s32 *)host(r32(W + 0x18)), (s32)r32(W + 0x14) / 4);
                     w32(W + 0x14, 0);
                     k = r32(W + 8);
                     v = (u32)note(FTL_VABOPEN, k * 0x1820 + VABA, (s16)k, (s32)r32(W + 0x10));

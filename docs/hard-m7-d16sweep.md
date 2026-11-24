@@ -1,0 +1,47 @@
+# D16 sweep: sites with no ruled form yet
+
+The D16 sweep tasks (m7-d16sweep5, 6, 7) replace hand-written cast stores over typed fields with the ruled macros
+(`include/ovl/stgrec.h`, `include/ps1ops.h`; user 2026-11-08 and 2026-11-10). This log lists the sites the sweep carries:
+a ruled macro exists for the class, but it changes the PS1 bytes, or `--classify` gives no allowed form. They keep the cast
+store until a ruling or a typed record gives them a form.
+
+## st14 `func_8010E594` (`src/ovl/st14/text_8010CB98.c`), carried (orchestrator 2026-11-23 21:41, m7-d16sweep6 review)
+
+The function resets a sub-record: four halfwords to 0, two halfwords to -1, two words from tables. m7-d16sweep6 converted the
+four zero halfwords to `STG_SET_BYTE_PAIR` (reviewed). The other three sites date from before m7-d16sweep6 (its BASE `bc334b2f20`)
+and are carried. At m7-d16sweep7's BASE (`7de1eb5e63`), the body is exactly `bc334b2f20`'s apart from the four reviewed
+conversions: `git diff bc334b2f20 7de1eb5e63 -- src/ovl/st14/text_8010CB98.c` shows only those four lines.
+
+| line | store | class | form tried | result |
+|---|---|---|---|---|
+| 1023 | `*(s16 *)((u8 *)r + 0x08) = -1` over `f08`, `f09` | A2 | `STG_SET_BYTE_PAIR(r->f08, r->f09, 0xff, 0xff)` | with line 1024 too: `tools/diff.py func_8010E594` 1 differing line (score 5): `li v0,-1` becomes `li v0,0xffff`. The macro's u16 value is built with `ori`; the original loads the constant -1 with `addiu` and stores the halfword twice. ST14.BIN differs (`make check` failed in m7-d16sweep6; re-measured 2026-11-23 in m7-d16sweep7) |
+| 1024 | `*(s16 *)((u8 *)r + 0x02) = -1` over `f02`, `f03` | A1 | `STG_SET_BYTE_PAIR(r->f02, r->f03, 0xff, 0xff)` | same line (both stores share the `v0` constant) |
+| 1025 | `*(u32 *)((u8 *)r + 0x0C) = D_80115D54[table_index]` over `f0C`..`f0F` | C-wide-computed | none: `--classify` says "by hand: a computed value over three or four fields (no allowed form)" | not tried |
+
+No ruled form yet. Possible levers (each one needs a ruling): a pair macro whose PS1 arm takes the signed constant
+(`(s16)-1`), or the post-1.0 per-kind record types (`docs/PLAN.md`, M12 note), which would give this sub-record halfword fields.
+These sites are not retried by the sweep (orchestrator 2026-11-23 21:37).
+
+## Other sites the sweep leaves
+
+At m7-d16sweep7's BASE, `devicelint --classify --summary` counts 44 sites. Those with no allowed form (`--classify` macro column
+"by hand", 29 sites, and class B, 3 sites with no macro) are listed in `.venv/bin/python tools/devicelint.py --classify --tsv`.
+Per file (m7-d16sweep7 r1 review, P3): st00 `text_801010C4.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `text_80117290.c` 2 C-wide
+and 2 C-wide-computed, st14 `text_8010CB98.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
+compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `text_80111718.c`,
+st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `text_80111718.c`'s second site among them). The 29 "by hand" sites include the two st06
+computed stores, st10's two and st14's computed store.
+The two hopper clears (st10 `Stg_hopper_bounce_drop`, st0c `func_80102568`) have a macro but no observation point for a
+functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
+
+## m7-sceneuse1 r3 (the d16sweep8 item)
+
+Five of the sites above went to the ruled macros once their claims were no longer live (ruling 23: stgapply33 and stgapply34
+done, no queued or running task's row names the files): st02 `text_80103D8C.c` `func_80104AB8`, 3 E (`STG_SET_HALF_PAIR_WORD`
+over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and st06 `text_80117290.c` `func_80119514` and
+`func_801196E8`, 2 C-wide (`STG_SET_BYTE_QUAD` over `f08`/`f09`/`state`/`f0B`). `make check` byte-identical; new functests
+`st02_func_80104AB8` (the same 133-instruction asm as st00 `func_80117D80`, whose test it mirrors) and `st06_func_80119514`
+(both functions); a hand mutant storing only part of the field failed at each of the five sites. `devicelint --classify
+--summary`: 44 sites to 39 (24 functions, 18 files). Left: st06's two computed words at +0xC (C-wide-computed over four fields,
+no allowed form) and st00 `text_801010C4.c`'s three A1 sites, which lane6's m7-stgapply37 r1 brief takes (its item 1, the
+stgapply16 D16 patch).

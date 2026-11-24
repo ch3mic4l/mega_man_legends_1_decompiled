@@ -762,7 +762,7 @@ extern StgPos D_8011A6B0;
 extern StgPos32 D_8011A6B8;
 void Stg_obj_links_update(ObjHdr *h);
 
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
 /* The per-frame kind entry of the actor with children (kind table word st1d D_80114088): saves the motion block, runs its mode
  * handler (D_80114C7C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (func_8003346C, func_8002C8CC).
@@ -781,7 +781,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->f32A = rand();
     PS1_FN(StgFn, D_80114C7C[rec->f08])(rec);
-    func_80017684((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
+    Memory_copy_words((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
     func_8003346C((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->f00 & 2) {
@@ -1607,8 +1607,9 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
     }
 }
 
-/* state = 1, f385 = 0xA. If f1DA has mask 1: f0E = 0, fAC = 0xD; else f0E = 1, fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
-void func_80109538(StgRec *rec) {
+/* State 3 of the foe's patrol table (slot 3 of D_80114CE4).
+ * state = 1, f385 = 0xA. If f1DA has mask 1: f0E = 0, fAC = 0xD; else f0E = 1, fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
+void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {
@@ -1731,8 +1732,9 @@ void Stg_state_tint_step_alt(StgRec *obj) {
     }
 }
 
-/* fAC = 0 with func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
-void func_80109878(StgRec *rec) {
+/* State 0 of the foe's approach table (slot 0 of D_80114D00).
+ * fAC = 0 with func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
+void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f385 = 0xA;
@@ -1886,8 +1888,9 @@ void func_80109D7C(StgRec *obj) {
     PS1_FN(StgFn, D_80114D14[obj->state])(obj);
 }
 
-/* Steps f56 towards the player: f56 = (f56 + func_80031BEC(pos, the player pos, f56, f382)) & 0xFFF. When that step is 0 (as a halfword): fAC = 3, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), reads descriptor byte [0xB] of D_80098844[f02], sets state = 1 and stores the byte in the halfword at +0xC8. */
-void func_80109DB8(StgRec *rec) {
+/* State 0 of the foe's close-range mode (slot 0 of D_80114D14).
+ * Steps f56 towards the player: f56 = (f56 + func_80031BEC(pos, the player pos, f56, f382)) & 0xFFF. When that step is 0 (as a halfword): fAC = 3, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), reads descriptor byte [0xB] of D_80098844[f02], sets state = 1 and stores the byte in the halfword at +0xC8. */
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
@@ -1929,8 +1932,9 @@ void func_80109EA4(StgRec *rec) {
     }
 }
 
-/* When fA7 is -1: the byte at +0x386 = 0x3C; if f03 is not 2 then f09 = 0 and state = 6, else f09 = 8 and state = 0. If the byte at +0xCA has mask 0x80 the byte at +0xCB = 0 (and the mask is set again in +0xCA). Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
-void func_80109EDC(StgRec *rec) {
+/* State 4 of the foe's close-range mode (slot 4 of D_80114D14).
+ * When fA7 is -1: the byte at +0x386 = 0x3C; if f03 is not 2 then f09 = 0 and state = 6, else f09 = 8 and state = 0. If the byte at +0xCA has mask 0x80 the byte at +0xCB = 0 (and the mask is set again in +0xCA). Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
+void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 

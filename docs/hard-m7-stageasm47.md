@@ -20,7 +20,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st00 func_8010E6E0` | 75 | 75 | FUNCTIONAL unchanged | 392 / 312 | Eligible; earlier attempts must be read before a new probe |
 | `st00 func_80110070` | 0 | 0 | FUNCTIONAL unchanged | 244 / 244 | Foreign family: shl_05, st05, st09, st0a, st0b, st13, st14; Recorded exclusion: D2 copy family (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_8011085C` | 19 | 19 | FUNCTIONAL unchanged | 836 / 836 | Foreign family: st09 |
-| `st00 func_80111718` | 0 | 0 | MATCHING since m7-stagerule1 F301 (the st09 func_801178B4 body; was FUNCTIONAL unchanged) | 248 / 248 | Foreign family: st09, st1a, st1d (includes conservative unverified candidate); Recorded exclusion: parked constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st00 Stg_watch_init` | 0 | 0 | MATCHING since m7-stagerule1 F301 (the st09 Stg_watch_init body; was FUNCTIONAL unchanged) | 248 / 248 | Foreign family: st09, st1a, st1d (includes conservative unverified candidate); Recorded exclusion: parked constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_80111810` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st00 func_80112568` | 36 | 36 | FUNCTIONAL unchanged | 376 / 372 | Foreign family: st09 |
 | `st00 func_801129D4` | 8 | 8 | FUNCTIONAL unchanged | 224 / 224 | Eligible; Typed matrix stays 8; j428 best reorders the state increment before initialization, rejected; state-byte load/store placement and relocation spelling differ |
@@ -61,10 +61,10 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_80103710` | 6 | 6 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st14, st1d |
 | `st0e Stg_actor_reaction_begin` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Foreign family: st09, st13, st14, st1d |
 | `st0e func_80104F10` | 20 | 20 | FUNCTIONAL unchanged | 400 / 400 | Eligible; Nested unsigned lifetime gate stays 20; threshold constant and copy/load register scheduling differ |
-| `st0e func_80106380` | 1 | 1 | FUNCTIONAL unchanged | 220 / 220 | Foreign family: st09, st13 |
+| `st0e Stg_start_hit_knockback` | 1 | 1 | FUNCTIONAL unchanged | 220 / 220 | Foreign family: st09, st13 |
 | `st0e func_8010645C` | 1 | 1 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st13 |
 | `st0e func_80106898` | 5 | 5 | FUNCTIONAL unchanged | 168 / 168 | Foreign family: st09, st13 |
-| `st0e func_8010714C` | 76 | 76 | FUNCTIONAL unchanged | 728 / 772 | Foreign family: st03, st05, st14, st1a |
+| `st0e Stg_hoverer_chase_player` | 76 | 76 | FUNCTIONAL unchanged | 728 / 772 | Foreign family: st03, st05, st14, st1a |
 | `st0e func_801081AC` | 34 | 34 | FUNCTIONAL unchanged | 276 / 300 | Recorded exclusion: Recorded single-use +0xCC view and toggle scheduling; hard-m7-farmhits24 |
 | `st0e func_8010918C` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st0e func_8010A2A4` | 17 | 17 | FUNCTIONAL unchanged | 820 / 820 | Foreign family: st13, st14 |

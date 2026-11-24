@@ -160,7 +160,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         }
         ((PL_WORK *)D_800B51B0)->f00 |= 2; /* Matching form: the player record is addressed afresh here, not through the cached pl */
         func_80042314(D_800B51B0);
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         /* Matching form: the f03 and f08 pairs are chained assignments (both object pointers are loaded before the stores) */
@@ -200,7 +200,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         mode = &D_800C356C;
         if (*mode == 2) {
             func_80031824(PS1_P(u8, rec->f24));
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             rec->f04 += 1;
@@ -272,7 +272,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 16:
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         PS1_P(StgRec, rec->f24)->pos.x = 0x6F;

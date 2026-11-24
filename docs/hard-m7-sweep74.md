@@ -10,7 +10,7 @@ Range base `3b65ccb7`. A fresh sweep of the 30 forged-card stages (`ssweep.sh N`
 | 9 | `pc_missing_func` | `st09:func_80119A5C` (756 B, ASM, family) | coder3 |
 | 14 | `pc_missing_func` | `st0e:Stg_row_spawn_walk` (700 B, ASM, a copy of `st13:Stg_row_spawn_walk` / `st14:Stg_row_spawn_walk`) | coder3's family |
 | 18 | `pc_ps1_fn: R4: 0x20001300 is not a function entry` | the forged card, not a PC bug (`docs/hard-m7-sweep72.md`) | |
-| 20 | `pc_missing_func` | `st14:func_801011D4` (248 B, ASM here) | the swarm: `queue/*.st14-text_801011D4.patch` is queued; not touched |
+| 20 | `pc_missing_func` | `st14:Stg_watch_init` (248 B, ASM here) | the swarm: `queue/*.st14-text_801011D4.patch` is queued; not touched |
 | 26 | `pc_missing_func` | `st1a:func_80125840` (756 B, ASM, family) | coder3 |
 | 29 | `pc_missing_func` | `st1d:func_8011174C` (228 B, ASM) | mine (below) |
 
@@ -38,7 +38,7 @@ Stage 29 after `func_80111AF0`: **20,000 frames reached**. The stage's stops wer
 | 9 | `st09:func_80119A5C` (756 B, family) | coder3 |
 | 14 | `st0e:Stg_row_spawn_walk` (700 B, family copy of `st13:Stg_row_spawn_walk`, `st14:Stg_row_spawn_walk`) | coder3 |
 | 18 | the forged-card abort | `docs/hard-m7-sweep72.md` |
-| 20 | `st14:func_801011D4` (248 B) | the swarm (`queue/*.st14-text_801011D4.patch`) |
+| 20 | `st14:Stg_watch_init` (248 B) | the swarm (`queue/*.st14-text_801011D4.patch`) |
 | 26 | `st1a:func_80125840` (756 B, family) | coder3 |
 
 Naming pass: `func_80112870` became `Stg_anim_palette_step` (the family's name, row in `docs/naming.md`); the other st1d functions keep `func_` names (the stage object is not named; rows in `docs/naming.md`), their parameters are `obj`.

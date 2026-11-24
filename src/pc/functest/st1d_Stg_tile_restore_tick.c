@@ -4,7 +4,7 @@
  *   - the words at R + 0x18, + 0x20, + 0x28 = 0x1000 and the words at + 0x1C, + 0x24 = 0 (a 3x3 matrix of halfwords: the identity with the first halfword and its neighbour);
  *   - a0 = lb R[0xC] << 10; the halfword at R + 0x18 = lbu R[0xB] << 8 (stored in the delay slot of the call, so before it); RotMatrixY(a0, R + 0x18) (a real library routine: it multiplies the
  *     matrix by the turn, so the halfword written above is the m00 it turns);
- *   - R[0xB] = lbu R[0xB] - 1; when that byte is 0: func_8001B2F0(0x10) (the sound stub, run for real), R[8] += 1, R[0] &= 0xFD, and the word at D_8015C008 + 12 * (lw R[0x44]) = lw R[0x30]
+ *   - R[0xB] = lbu R[0xB] - 1; when that byte is 0: Sound_key_off_voice(0x10) (the sound stub, run for real), R[8] += 1, R[0] &= 0xFD, and the word at D_8015C008 + 12 * (lw R[0x44]) = lw R[0x30]
  *     (the tile record's node word: the retargeted node put back).
  * Nothing else is written but the stack.
  *
@@ -27,7 +27,7 @@
 #include <string.h>
 
 void st1d__Stg_tile_restore_tick(StgRec *obj);
-void func_8001B2F0(s16 voice);
+void Sound_key_off_voice(s16 voice);
 
 #define O_REC 0x0016D000u /* the record (0x50 bytes) */
 #define O_IDX8 0x0015C008u /* D_8015C008: the node words of the 12-byte tile records */
@@ -85,7 +85,7 @@ static void af0_model(unsigned flaw) {
     if (flaw == F_FIRE1 ? ((v0 & 0xFF) == 1) : ((v0 & 0xFF) == 0)) {
         u32 cell = af0_rd32(r + 0x44);
 
-        func_8001B2F0(0x10);
+        Sound_key_off_voice(0x10);
         af0_wr8(r + 8, af0_rd8(r + 8) + (flaw == F_STATE2 ? 2 : 1));
         af0_wr8(r + 0, af0_rd8(r + 0) & (flaw == F_MASKFE ? 0xFE : 0xFD));
         af0_wr32(O_IDX8 + cell * (flaw == F_STRIDE8 ? 8 : 12), af0_rd32(r + (flaw == F_SRC2C ? 0x2C : 0x30)));

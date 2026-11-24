@@ -559,12 +559,12 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
     } while (slot < 5);
 }
 
-void func_8001B2F0(s16 arg0);
+void Sound_key_off_voice(s16 arg0);
 extern u16 D_800C0F96[];
 s32 func_8001DE84(void);
 void func_80042314(u8 *);
 
-/* Entry check: when state < 3 and func_8001DE84() is nonzero, it runs func_8001B2F0(0x11), edits
+/* Entry check: when state < 3 and func_8001DE84() is nonzero, it runs Sound_key_off_voice(0x11), edits
  * the D_80122B48 record and sets state = 3, f0E = 1. Then a switch on state. Cases 0, 1, 2 and 4
  * count f1C up and act at fixed counts: case 0 steps state at 40, case 1 (it sets D_800C0F96[0] to
  * the OR of three PL_WORK halfwords) at 0x6C, case 2 sets state = 6 at 0x140, case 4 steps state
@@ -585,7 +585,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             func_80053AA4(0);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_8001B2F0(0x11);
+        Sound_key_off_voice(0x11);
         PS1_P(StgRec, D_80122B48)->fAC = 1;
         PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
         PS1_P(StgRec, D_80122B48)->f0C = 0x2E;
@@ -1046,7 +1046,7 @@ extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 extern s8 D_800A395C;
 
@@ -1077,7 +1077,7 @@ void St17_start_playable_scene(StgRec *scene) {
             player->f169 = 0;
             player->fBD |= 0x10;
             Cd_enqueue_2(0, 1, 0);
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             scene->f05 += 1;
@@ -1721,7 +1721,7 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
             player->f168 = 0;
             player->f169 = 0;
             player->fBD |= 0x10;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
@@ -1775,8 +1775,8 @@ void St17_step_timeline_cue_00_signal_links(StgRec *scene) {
 
 void St17_draw_subtractive_fade_tile(StgRec *);
 void St17_step_player_byte_script_pair(PL_WORK *);
-void func_80118B44(s32 arg0);
-void func_80118B7C(s32 arg0);
+void Stg_sequence_pair_select_first_2B78(s32 arg0);
+void Stg_sequence_pair_select_second_2B78(s32 arg0);
 
 /* On entry, places the player and the two linked actors at fixed positions.
  * Starts both player script cursors, switches their clips at tick 0x1E and steps both scripts each call. */
@@ -1812,8 +1812,8 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         player->savedRot.x = 0;
         player->f448 = 0x81;
         player->fBD |= 0x10;
-        func_80118B44(0);
-        func_80118B7C(0);
+        Stg_sequence_pair_select_first_2B78(0);
+        Stg_sequence_pair_select_second_2B78(0);
         second_link = PS1_P(StgRec, scene->f24);
         second_link->pos.x = -0x1000;
         second_link->pos.y = -0x1400;
@@ -1828,8 +1828,8 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         scene->f0B = 0;
         scene->f06 = 0;
     } else if (tick == 0x1E) {
-        func_80118B44(2);
-        func_80118B7C(2);
+        Stg_sequence_pair_select_first_2B78(2);
+        Stg_sequence_pair_select_second_2B78(2);
     }
     St17_draw_subtractive_fade_tile(scene);
     St17_step_player_byte_script_pair((PL_WORK *)D_800B51B0);
@@ -1842,17 +1842,17 @@ void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
     switch (scene->f10) {
     case 0x19:
         ((PL_WORK *)D_800B51B0)->f448 = 0x82;
-        func_80118B7C(3);
+        Stg_sequence_pair_select_second_2B78(3);
         break;
     case 0x23:
-        func_80118B44(2);
-        func_80118B7C(1);
+        Stg_sequence_pair_select_first_2B78(2);
+        Stg_sequence_pair_select_second_2B78(1);
         break;
     case 0x2D:
-        func_80118B7C(3);
+        Stg_sequence_pair_select_second_2B78(3);
         break;
     case 0x41:
-        func_80118B7C(1);
+        Stg_sequence_pair_select_second_2B78(1);
         break;
     }
     St17_draw_subtractive_fade_tile(scene);
@@ -1983,8 +1983,8 @@ void func_801188B0(StgRec *unused_0) {}
 /* Empty handler; the argument is unused. */
 void func_801188B8(StgRec *unused_0) {}
 
-/* When f10 == 0: func_8001EAE8(D_80121AA8). */
-void func_801188C0(StgRec *obj) {
+/* Timeline 03 (D_80121F08) group 1, cue 3: when f10 == 0, spawns the record D_80121AA8 through func_8001EAE8. */
+void St17_cue_timeline_03_spawn_record_1AA8(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8001EAE8(D_80121AA8);
     }
@@ -2094,7 +2094,7 @@ extern StgVoicePair D_80122B78[]; /* one record (unsized: St17_step_player_byte_
 
 /* Clears the first script's position and entries (D_80122B78 idx1, prev1, cur1) and sets its address =
  * D_80121FBC[script_index]. */
-void func_80118B44(s32 script_index) {
+void Stg_sequence_pair_select_first_2B78(s32 script_index) {
     u32 *p = &D_80121FBC[script_index];
 
     D_80122B78[0].idx1 = 0;
@@ -2105,7 +2105,7 @@ void func_80118B44(s32 script_index) {
 
 /* Clears the second script's position and entries (D_80122B78 idx2, prev2, cur2) and sets its address =
  * D_80121FCC[script_index]. */
-void func_80118B7C(s32 script_index) {
+void Stg_sequence_pair_select_second_2B78(s32 script_index) {
     u32 *p = &D_80121FCC[script_index];
 
     D_80122B78[0].idx2 = 0;
@@ -2297,7 +2297,7 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
             player->savedRot.y = 0x800;
             player->f448 = 0;
             player->fBD |= 0x10;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);

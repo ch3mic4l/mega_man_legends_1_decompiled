@@ -105,7 +105,7 @@ void St06_step_intro_cues_until_skip(StgRec *r) {
 void Stg_finish_city_hall_intro(StgRec *scene) {
     switch (scene->f05) {
     case 0:
-        func_8003697C();
+        Fog_first_setup();
         ((PL_WORK *)D_800B51B0)->kind = 3;
         ((PL_WORK *)D_800B51B0)->f09 = 1;
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x72D;
@@ -293,7 +293,7 @@ void St06_step_skippable_cutscene(StgRec *r) {
  * and retire the controller. */
 void St06_finish_city_hall_initial_scene(StgRec *scene) {
     Cd_enqueue_2(0, 1, 0);
-    func_8003697C();
+    Fog_first_setup();
     func_80042314(D_800B51B0);
     D_800A395C = 1;
     func_80039820();
@@ -368,7 +368,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
 
     actor = PS1_P(StgRec, scene->f24);
     Cd_enqueue_2(0, 1, 0);
-    func_8003697C();
+    Fog_first_setup();
     D_800A395C = 1;
     if (scene->state & 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;

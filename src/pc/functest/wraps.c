@@ -284,7 +284,7 @@ FtGenHook *ft_gen_hook;
 
 #define FTG_ARG(x) ((long long)(intptr_t)(x))
 
-/* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
+/* the callees of st00's Stg_actor_back_off_and_fire: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
 FtMove *ft_hook_func_8002FEA4;
 FtPosMove *ft_hook_func_8002FFC4;
 FtProbeRec *ft_hook_func_8004B414;
@@ -343,7 +343,7 @@ void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {
     }
 }
 
-/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_func_80102FC0.c) and the generic one (st05_func_80118DE0.c); one wrapper each,
+/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_Stg_actor_back_off_and_fire.c) and the generic one (st05_func_80118DE0.c); one wrapper each,
  * the own hook first, then the generic hook, else the production function */
 s32 __wrap_func_8004B414(u8 *rec) {
     if (ft_hook_func_8004B414 != NULL) {
@@ -373,7 +373,7 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
     return 0;
 }
 
-/* the callees of st00's func_80102C9C: same rule */
+/* the callees of st00's Stg_actor_charge_at_player: same rule */
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
 FtFree *ft_hook_func_800319F4;
@@ -819,7 +819,7 @@ FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 /* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
 FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
-FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
+FTG_R(FTG_4327C, Game_zenny_cannot_pay, (s32 cost), (cost), cost, 0, 0)
 
 /* St05_actor_shadow_step's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
  * hook's third (the generic hook has three), and the overlay's damage handler Stg_actor_shadow_take_hit (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
@@ -1486,8 +1486,8 @@ _Static_assert(FT_SAME_TYPE(__real_Chase_reset, Chase_reset), "__real_Chase_rese
 _Static_assert(FT_SAME_TYPE(__wrap_Chase_reset, Chase_reset), "__wrap_Chase_reset vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8005C224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8004327C, func_8004327C), "__real_func_8004327C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8004327C, func_8004327C), "__wrap_func_8004327C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Game_zenny_cannot_pay, Game_zenny_cannot_pay), "__real_Game_zenny_cannot_pay vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_cannot_pay, Game_zenny_cannot_pay), "__wrap_Game_zenny_cannot_pay vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_add, Game_zenny_add), "__wrap_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Player_refill_selected_weapon, Player_refill_selected_weapon), "__real_Player_refill_selected_weapon vs its declaration");
@@ -1736,7 +1736,7 @@ _Static_assert(FT_SAME_TYPE(__real_Math_pitch_between_positions, Math_pitch_betw
 /* st05_func_8010FE4C.c: the overlay's step (the double and its real alias) has the production type func_8010FF58 (include/ovl/st05obj.h), the dispatch type of the state table */
 _Static_assert(FT_SAME_TYPE(st05__func_80105D08, func_80105D08), "st05__func_80105D08 (the FTG_D double) vs func_80105D08");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80105D08, func_80105D08), "__real_st05__func_80105D08 vs func_80105D08");
-_Static_assert(FT_SAME_TYPE(func_80107E08, ObjCall), "func_80107E08 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
+_Static_assert(FT_SAME_TYPE(Stg_roamer_frame, ObjCall), "Stg_roamer_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
 _Static_assert(FT_SAME_TYPE(func_801137AC, ObjCall), "func_801137AC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
 _Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
 _Static_assert(FT_SAME_TYPE(Stg_eighth_scale_actor_frame_update, ObjCall), "Stg_eighth_scale_actor_frame_update (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
@@ -2051,8 +2051,8 @@ FTG_D(FTG_ST1A_25F4, st1a__MainGate_draw_red_fan, (s16 a, s16 b, s16 c, s16 d), 
 
 /* Stage camera calls made inside st1a; pack three 16-bit setup arguments losslessly. */
 FTG_D(FTG_ST1A_3B34, st1a__MainGate_set_stage1A_entry_request_at, (s8 a, s16 b, s16 c, s16 d, u16 e), (a,b,c,d,e), a,b, ((uint64_t)(u16)c << 32) | ((u32)(u16)d << 16) | e)
-FTG_D(FTG_ST1A_3A14, st1a__func_80103A14, (s32 a), (a), a,0,0)
-FTG_D(FTG_ST1A_39DC, st1a__func_801039DC, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_3A14, st1a__Stg_sequence_pair_select_second_9714, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_39DC, st1a__Stg_sequence_pair_select_first_9714, (s32 a), (a), a,0,0)
 FTG_D(FTG_ST1A_3A4C, st1a__func_80103A4C, (void), (), 0,0,0)
 
 /* SDK matrix input/output and the stage anchor lookup are independent boundaries. */
@@ -2270,11 +2270,11 @@ void st0c__func_8010A048(StgRec *rec) {
 
 /* The actor-tick fixture records damage-helper entry independently per copy. */
 int ft_famport2_actor_wrap;
-s32 __real_st0c__func_80102A60(StgRec *rec);
-s32 st0c__func_80102A60(StgRec *rec) {
+s32 __real_st0c__Stg_actor_shadow_take_hit(StgRec *rec);
+s32 st0c__Stg_actor_shadow_take_hit(StgRec *rec) {
     if (ft_famport2_actor_wrap && ft_gen_hook)
         return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
-    return __real_st0c__func_80102A60(rec);
+    return __real_st0c__Stg_actor_shadow_take_hit(rec);
 }
 s32 __real_st10__Stg_actor_shadow_take_hit(StgRec *rec);
 s32 st10__Stg_actor_shadow_take_hit(StgRec *rec) {
@@ -2601,8 +2601,8 @@ void __real_st06__St06_select_scene_script_by_flag_629(StgRec *);
 void st06__St06_select_scene_script_by_flag_629(StgRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__St06_select_scene_script_by_flag_629(r); }
 void __real_st06__func_80105CE0(StgHdlRec *);
 void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
-void __real_func_8003697C(void);
-void __wrap_func_8003697C(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_func_8003697C(); }
+void __real_Fog_first_setup(void);
+void __wrap_Fog_first_setup(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_Fog_first_setup(); }
 void __real_Game_advance_pending_chapter(void);
 void __wrap_Game_advance_pending_chapter(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_Game_advance_pending_chapter(); }
 

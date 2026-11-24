@@ -334,13 +334,13 @@ skip_reset:
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 
-/* While D_80098A72 is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: func_8003697C(), f05++.
+/* While D_80098A72 is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: Fog_first_setup(), f05++.
  * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
  * When state is not 0 it ends with func_8001EC0C() and func_8001F070(). */
 void St0b_step_lake_stage_reload_request(StgRec *rec) {
@@ -353,7 +353,7 @@ void St0b_step_lake_stage_reload_request(StgRec *rec) {
             goto advance;
         case 1:
             if (Cd_is_busy() == 0) {
-                func_8003697C();
+                Fog_first_setup();
                 goto advance;
             }
             break;

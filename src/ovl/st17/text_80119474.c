@@ -127,11 +127,11 @@ void func_8011864C(StgRec *);
 void func_80118654(StgRec *);
 void func_801188B0(StgRec *);
 void func_801188B8(StgRec *);
-void func_801188C0(StgRec *arg0);
+void St17_cue_timeline_03_spawn_record_1AA8(StgRec *arg0);
 extern u32 D_80121FBC[];
-void func_80118B44(s32 arg0);
+void Stg_sequence_pair_select_first_2B78(s32 arg0);
 extern u32 D_80121FCC[];
-void func_80118B7C(s32 arg0);
+void Stg_sequence_pair_select_second_2B78(s32 arg0);
 extern u32 D_80121FDC[];
 void func_80118C94(StgRec *arg0);
 void func_801192B4(StgRec *);
@@ -248,17 +248,15 @@ void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
     }
 }
 
-/* At f10 == 0, pass D_80122074 to func_8001EAE8.
- * The table and scene sequence are not identified. */
-void func_80119700(StgRec *obj) {
+/* Timeline 06 (D_80122628) group 1, cue 2: at f10 == 0, spawns the record D_80122074 through func_8001EAE8. */
+void St17_cue_timeline_06_spawn_record_2074(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8001EAE8(D_80122074);
     }
 }
 
-/* At f10 == 0, pass D_80122060 to func_8001EAE8.
- * The table and scene sequence are not identified. */
-void func_80119738(StgRec *obj) {
+/* Timeline 06 (D_80122628) group 1, cue 3: at f10 == 0, spawns the record D_80122060 through func_8001EAE8. */
+void St17_cue_timeline_06_spawn_record_2060(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8001EAE8(D_80122060);
     }
@@ -334,7 +332,7 @@ extern u32 D_801226AC[];
 extern u32 D_80122B90;
 /* Reset the first shared byte-script cursor and select its script from D_801226AC.
  * The script contents are not identified. */
-void func_801198BC(s32 script_index) {
+void Stg_sequence_pair_select_first_2B88(s32 script_index) {
     u32 *p = &D_801226AC[script_index];
 
     D_80122B8A = 0;
@@ -350,7 +348,7 @@ extern u32 D_801226D0[];
 extern u32 D_80122B94;
 /* Reset the second shared byte-script cursor and select its script from D_801226D0.
  * The script contents are not identified. */
-void func_801198F4(s32 script_index) {
+void Stg_sequence_pair_select_second_2B88(s32 script_index) {
     u32 *p = &D_801226D0[script_index];
 
     D_80122B8D = 0;
@@ -629,8 +627,8 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
         /* fixed store order: f170 first changes 7 lines (its store moves above the f00 read) */
         player->fC0 = scene->f28;
         player->f170 = 0;
-        func_801198BC(0);
-        func_801198F4(0);
+        Stg_sequence_pair_select_first_2B88(0);
+        Stg_sequence_pair_select_second_2B88(0);
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 1;
@@ -681,7 +679,7 @@ void St17_step_scene_2A_actor_and_script_cues(StgRec *scene) {
         actor->f08++;
         break;
     case 0xA:
-        func_801198BC(3);
+        Stg_sequence_pair_select_first_2B88(3);
         break;
     case 0x1E:
         actor = PS1_P(St17SceneActor, scene->f2C);
@@ -689,12 +687,12 @@ void St17_step_scene_2A_actor_and_script_cues(StgRec *scene) {
         break;
     case 0xA0:
         D_800B55F8 = 0x83;
-        func_801198BC(1);
-        func_801198F4(1);
+        Stg_sequence_pair_select_first_2B88(1);
+        Stg_sequence_pair_select_second_2B88(1);
         break;
     case 0xD2:
-        func_801198BC(2);
-        func_801198F4(2);
+        Stg_sequence_pair_select_first_2B88(2);
+        Stg_sequence_pair_select_second_2B88(2);
         break;
     }
     func_8011992C();
@@ -799,7 +797,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8001DA8C(u32);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
@@ -829,7 +827,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
         return;
     case 2:
         if (D_800C356C[0] == 2) {
-            func_8003697C();
+            Fog_first_setup();
             pl = (PL_WORK *)D_800B51B0;
             func_80042314((u8 *)pl);
             pl->f168 = 0;
