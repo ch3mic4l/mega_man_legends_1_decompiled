@@ -269,7 +269,7 @@ void Stg_particle_emitter_run(ObjHdr *h);
 void func_80110128(StgRec *rec);
 void func_8011027C(StgRec *arg0);
 extern u32 D_80117260[];
-void func_801106B8(StgRec *rec);
+void Stg_run_route_phase(StgRec *rec);
 void func_80110768(StgRec *arg0);
 extern u32 D_8011734C[];
 void func_80110BEC(ObjHdr *h);
@@ -1292,7 +1292,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* The first-state handler of the D_8011C7FC pool (the st00 func_801193D4 pattern): point the slot at its script from D_8011C6EC,
+/* The first-state handler of the D_8011C7FC pool (the st00 Stg_anim_start_b pattern): point the slot at its script from D_8011C6EC,
  * set up the first frame, step it once with Stg_anim_advance, and func_800319F4 on a nonzero result; then state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnim *a = (StgAnim *)rec;

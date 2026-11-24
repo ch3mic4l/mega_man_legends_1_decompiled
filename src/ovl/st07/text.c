@@ -777,7 +777,7 @@ void Title_step_fx_modes_4_5(StgHdlRec *h) {
     }
 }
 
-/* A stage object reached through its word at +0x44 (or +0x3C) by func_801012A0: the bytes +9, +0xA, +0xC and +0x110 (PS1-layout). */
+/* A stage object reached through its word at +0x44 (or +0x3C) by Title_step_linked_actor_and_effect_cues: the bytes +9, +0xA, +0xC and +0x110 (PS1-layout). */
 typedef struct {
     u8 pad0[0x9];
     u8 f09;   /* 0x09 */
@@ -791,8 +791,9 @@ typedef struct {
 /* f10 == 0: f110 = 0xA on the record at +0x3C; on the one at +0x44, f0C = 1, f09 = 6, f0A = 0; on the one at +0x48, f38 = (0x180, -0xC8, 0), f09 = 0.
    f10 == 0x1E: on the +0x48 record f38 = (-0x80, -0xC8, 0), f09 = 1, f0A = 0. f10 == 0x28: on the +0x44 record f110 = 9, f0C = 0.
    f10 == 0x3C: on the +0x38 record f09 = 2, f0A = 0. */
-/* Proposed Title_step_linked_effect_targets. Changes linked object controls and effect target coordinates at frames zero, 0x1E, 0x28 and 0x3C. */
-void func_801012A0(StgHdlRec *h) {
+/* The last cue handler of D_80106354 (Title_step_linked_actor_cues is an earlier one): changes linked object controls and effect target coordinates
+ * at frames zero, 0x1E, 0x28 and 0x3C. */
+void Title_step_linked_actor_and_effect_cues(StgHdlRec *h) {
     StgObjX *o;
     StgFx *fx;
 
@@ -1961,11 +1962,9 @@ extern u8 D_8010682C[], D_80106844[], D_8010687C[], D_801068AC[];
 extern u32 D_80108C20, D_80108C24; /* two addresses (PS1-layout words) */
 void Stg_step_scheduled_actor(StgRec *);
 
-/* The same set-up as func_80103EDC with the other two tables: the words D_80108C20 and D_80108C24 get the table addresses, then the
- * counter +8 steps and Stg_step_scheduled_actor runs on the record. */
-/* Proposed Stg_init_scene_tracks. Initializes the model and two schedules chosen by stage 6, advances f08
- * and calls Stg_step_scheduled_actor. */
-void func_80103460(StgRec *r) {
+/* The same set-up as St07_init_scheduled_actor_alt with the other two tables: the words D_80108C20 and D_80108C24 get the table addresses
+ * (one pair when the stage byte D_800C1B62 is 6, another otherwise), then the counter +8 steps and Stg_step_scheduled_actor runs on the record. */
+void St07_init_scheduled_actor(StgRec *r) {
     u32 var;
 
     func_8002F9C4((u8 *)r, NULL);
@@ -2325,9 +2324,7 @@ void Stg_step_scheduled_actor_alt(StgRec *);
 
 /* Set-up of the actor slot whose stage byte D_800C1B62 is 6 or not: flag group, animation 0, the two words of the size and colour; the words
  * D_80108C38 and D_80108C3C get the addresses of the two tables, then the handler Stg_step_scheduled_actor_alt runs on it after the counter +8 steps. */
-/* Proposed Stg_init_scene_tracks_alt. Initializes the model and alternate schedules chosen by stage 6,
- * advances f08 and calls Stg_step_scheduled_actor_alt. */
-void func_80103EDC(StgRec *r) {
+void St07_init_scheduled_actor_alt(StgRec *r) {
     u32 var;
 
     func_8002F9C4((u8 *)r, NULL);

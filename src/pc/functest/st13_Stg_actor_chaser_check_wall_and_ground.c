@@ -4,8 +4,8 @@
  * Hooks alter branch operands and source blocks to prove the post-call reloads. */
 #include "ftcov.h"
 #include "ovl/stgrec.h"
-void __real_st13__func_8010103C(StgRec *);
-void __real_st1a__func_80116C10(StgRec *);
+void __real_st13__Stg_actor_chaser_check_wall_and_ground(StgRec *);
+void __real_st1a__Stg_actor_chaser_check_wall_and_ground(StgRec *);
 #define REC 0x140010u
 #define START (REC - 16u)
 #define WIN 0x600u
@@ -71,10 +71,10 @@ static void run_fixture(void (*run)(StgRec *)) {
     ft_gen_hook = saved_hook; memcpy(ps1ram + START, saved, WIN);
 }
 
-void functest_st13_func_8010103C(void) {
-    run_fixture(__real_st13__func_8010103C);
+void functest_st13_Stg_actor_chaser_check_wall_and_ground(void) {
+    run_fixture(__real_st13__Stg_actor_chaser_check_wall_and_ground);
 }
 
-void functest_st1a_func_80116C10(void) {
-    run_fixture(__real_st1a__func_80116C10);
+void functest_st1a_Stg_actor_chaser_check_wall_and_ground(void) {
+    run_fixture(__real_st1a__Stg_actor_chaser_check_wall_and_ground);
 }

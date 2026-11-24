@@ -2047,11 +2047,11 @@ void func_80103984(ObjHdr *h) {
     }
 }
 
-s32 func_80103CD8(StgRec *);
+s32 Stg_talk_npc_wait_select(StgRec *);
 void func_80103C28(StgRec *);
 s32 func_80103E08(void);
 
-/* Switch on f09. 0: func_80103C28(rec), then f09++. 1: f09++ once func_80103CD8(rec) is non-zero. 2: f56 is stepped by func_80031BEC(&pos, &player pos,
+/* Switch on f09. 0: func_80103C28(rec), then f09++. 1: f09++ once Stg_talk_npc_wait_select(rec) is non-zero. 2: f56 is stepped by func_80031BEC(&pos, &player pos,
  * f56, f64); when that step is 0 and func_8003A13C() returns 0, calls func_80063BC8(&pos, 3, 0, func_80103E08()) and func_800322A8(rec, 8, 0),
  * sets state = 0 and f09++. 3: once D_800987B0[0] is 0, calls Camera_move_end_scene_restore and f09++. 4: f56 is stepped by func_80031D5C(sub flags,
  * f56, f64); when that step is 0 and func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and sets f09 = 1.
@@ -2071,7 +2071,7 @@ void Stg_step_player_turn_sequence(StgRec *rec) {
         rec->f09++;
         break;
     case 1:
-        if (func_80103CD8(rec) != 0) {
+        if (Stg_talk_npc_wait_select(rec) != 0) {
             rec->f09++;
         }
         break;
@@ -2142,8 +2142,9 @@ void func_80103C28(StgRec *r) {
 }
 
 extern s32 D_801061A0[4];
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The first of the two st0f copies (the suffix rule, docs/naming.md), with its own camera target D_801061A0. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
-s32 func_80103CD8(StgRec *r) {
+s32 Stg_talk_npc_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;

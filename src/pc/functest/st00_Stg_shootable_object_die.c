@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st00__func_80114170(StgRec *);
+void st00__Stg_shootable_object_die(StgRec *);
 #define REC 0x140000u
 #define FX 0x150000u
 #define SCALE 0x11cb08u
@@ -85,10 +85,10 @@ static void model(void) {
 }
 static void exercise(void) {
     memcpy(ps1ram+REC,expected,WIN);memcpy(ps1ram+FX,effect_image,sizeof effect_image);memcpy(ps1ram+SCALE,scale_image,16);
-    count=seen=0;model();st00__func_80114170((StgRec *)(ps1ram+REC));
+    count=seen=0;model();st00__Stg_shootable_object_die((StgRec *)(ps1ram+REC));
     FT_CHECK(seen==count && memcmp(ps1ram+REC,expected,WIN)==0 && memcmp(ps1ram+FX,effect_image,sizeof effect_image)==0 && memcmp(ps1ram+SCALE,scale_image,16)==0);
 }
-void functest_st00_func_80114170(void) {
+void functest_st00_Stg_shootable_object_die(void) {
     static const u8 states[]={0,1,2,3,127,255};
     static const u8 types[]={0,1,2,3,0x11,0x12,0xff};
     static const u32 scales[]={0,2147483647u,2147483648u,4294967295u};

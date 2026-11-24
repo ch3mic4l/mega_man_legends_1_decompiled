@@ -293,7 +293,7 @@ void func_80113B34(StgRec *r) {
 }
 
 /* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0), f08 += 1. Else func_80032488(record). */
-void func_80113BDC(StgRec *r) {
+void Stg_talker_wait_request_done_5424(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
         func_800322A8((u8 *)r, 1, 0);

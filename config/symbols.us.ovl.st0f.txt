@@ -100,3 +100,5 @@ St0f_spawn_list_early_set_E1_4DB4_0 = 0x80100BD8; // type:func
 St0f_spawn_list_early_set_E1_4DC4_0 = 0x80100CD4; // type:func
 St0f_init_talk_npc = 0x801043CC; // type:func
 Stg_talk_npc_step_via_request = 0x80103F60; // type:func
+Stg_talk_npc_wait_select = 0x80103CD8; // type:func
+Stg_talk_npc_wait_select_b = 0x80104490; // type:func
