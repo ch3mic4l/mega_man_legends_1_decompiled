@@ -579,9 +579,8 @@ void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
     }
 }
 
-/* A scene-cue handler (D_801247F8): when D_80098A72 is 0 sets the state byte (+0x0A) = 1 and calls
- * func_8001F158 (advances the scene script). */
-void Stg_cue_wait_98A72_then_advance_script(StgHdlRec *h) {
+/* When D_80098A72 is 0 sets the state byte (+0x0A) = 1 and calls func_8001F158(). */
+void func_8010772C(StgHdlRec *h) {
     if (D_80098A72 == 0) {
         ((StgRec *)h)->state = 1;
         func_8001F158();

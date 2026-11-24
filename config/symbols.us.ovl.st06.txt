@@ -396,5 +396,9 @@ St06_init_table_cue_actor = 0x80115FA8; // type:func
 St06_run_follow_fall_land_state = 0x8010F7E8; // type:func
 St06_step_camera_feed_input_from_131 = 0x801028B8; // type:func
 St06_hold_flyer_anim_0 = 0x801177A4; // type:func
+<<<<<<< HEAD
 Stg_waypoint_actor_run = 0x8011E030; // type:func
 Stg_cue_wait_98A72_then_advance_script = 0x8010772C; // type:func
+=======
+Stg_half_scale_obj_frame_update = 0x8011E030; // type:func
+>>>>>>> parent of b3224ff055 ([sym] st05/st06: func_801067A0, func_8010772C -> Stg_cue_wait_98A72_then_advance_script (2-copy family))

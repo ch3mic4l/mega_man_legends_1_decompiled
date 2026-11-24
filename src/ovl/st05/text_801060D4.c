@@ -406,9 +406,8 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
 }
 
 
-/* A scene-cue handler (D_80130810): waits until the flag word D_80098A72 is 0, then sets state = 1 and
- * calls func_8001F158 (advances the scene script). */
-void Stg_cue_wait_98A72_then_advance_script(TitleCtl *h) {
+/* When D_80098A72 == 0: state = 1, func_8001F158(). */
+void func_801067A0(TitleCtl *h) {
     if (D_80098A72 == 0) {
         ((StgRec *)h)->state = 1;
         func_8001F158();
