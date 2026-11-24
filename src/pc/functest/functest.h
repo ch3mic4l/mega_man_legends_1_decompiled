@@ -723,7 +723,7 @@ void functest_st06_Stg_talker_init_keep_f09_51CC(void);
 
 void functest_st06_Stg_talker_init_keep_f09_513C(void);
 
-void functest_st06_func_80112C9C(void);
+void functest_st06_St06_talker_init_53D0(void);
 
 void functest_st06_Stg_talker_init_keep_f09_53DC(void);
 

@@ -795,7 +795,7 @@ static const struct {
     {"st06_Stg_talker_init_keep_f09_51A4", functest_st06_Stg_talker_init_keep_f09_51A4},
     {"st06_Stg_talker_init_keep_f09_51CC", functest_st06_Stg_talker_init_keep_f09_51CC},
     {"st06_Stg_talker_init_keep_f09_513C", functest_st06_Stg_talker_init_keep_f09_513C},
-    {"st06_func_80112C9C", functest_st06_func_80112C9C},
+    {"st06_St06_talker_init_53D0", functest_st06_St06_talker_init_53D0},
     {"st06_Stg_talker_init_keep_f09_53DC", functest_st06_Stg_talker_init_keep_f09_53DC},
     {"st06_Stg_step_actor_motion_snapshot", functest_st06_Stg_step_actor_motion_snapshot},
     {"st00_St00_set_matrix_at_slot0_actor_midpoint", functest_st00_St00_set_matrix_at_slot0_actor_midpoint},
