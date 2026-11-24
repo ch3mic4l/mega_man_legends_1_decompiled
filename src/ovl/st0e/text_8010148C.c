@@ -44,7 +44,9 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
 /* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-/* The state handler of an interactive stage object (the same machine as st00 Stg_interactive_object_state, st09 Stg_interactive_object_state, st13 func_8010BB8C and st14 func_80108290: identical asm).
+/* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st14, st1a, st1d and st13
+ * func_8010BB8C (still address-named). st0e's copy, with its own callees and the state table D_80110294.
+ * The state handler of an interactive stage object.
  * State byte +8: 0 runs the set-up Stg_interactive_object_setup and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
@@ -54,7 +56,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10 releases the player (func_8002EE90(0x3FE, 2), func_80042314,
  * f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the effect func_800341BC (0x28) with the group's word at
  * +0x320, cleared afterwards. Ported from st00's MATCHING C (the same locals: the group pointer first, the next state in a byte local, the kind an s8). */
-void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes a second argument */ {
+void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_80110294 passes a second argument */ {
     u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 nextState; /* a byte (or s16): as an s32, 11 differing lines */

@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic actor and player. m7-d16sweep5 r1: st0e func_8010148C has the same asm as st09/st1a Stg_interactive_object_state
+/* DATA-OK: synthetic actor and player. m7-d16sweep5 r1: st0e Stg_interactive_object_state has the same asm as st09/st1a Stg_interactive_object_state
  * (the 1080 B F270 family): a copy of st09's test with the st0e callees (Stg_interactive_object_setup, func_80101D20, func_80101D6C (gated by ft_stage_sixmode_wrap, as their doubles are)).
  * The D16 site: state 3's grab clears Player_work f0C..f0F with one STG_SET_BYTE_QUAD; the model stores the word (p32 +0xC) and
  * every run compares the whole player image. Negative controls (each grab run): a model that clears only f0C/f0D, and one
@@ -19,7 +19,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0e__func_8010148C(StgRec *, s32);
+void st0e__Stg_interactive_object_state(StgRec *, s32);
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec)+32)
 #define SOUND -1
@@ -136,7 +136,7 @@ static void run(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s3
     release_flags=(u8)(player[0]^0x80u); memcpy(&D_80098A58,&message,4);
     memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player));
     planned=seen=0; grabbed=0; model(mode,group,binding,first,second,probe,message);
-    st0e__func_8010148C((StgRec *)(ps1ram+BASE+16),0);
+    st0e__Stg_interactive_object_state((StgRec *)(ps1ram+BASE+16),0);
     FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(D_800B51B0,player,sizeof(player))==0);
     FT_CHECK((u32)D_80098A58==message);
     if(grabbed) {
@@ -147,7 +147,7 @@ static void run(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s3
         if(player[0x10]) { FT_CHECK(memcmp(D_800B51B0,alt,sizeof alt)!=0); spill_seen++; }
     }
 }
-void functest_st0e_func_8010148C(void) {
+void functest_st0e_Stg_interactive_object_state(void) {
     static const s32 answers[]={0,1,2,4,8,16,32,64,128,0x100,-1,0xFF00,0x10080};
     static const s32 probes[]={0,1,-1,0x100,(-2147483647-1)};
     static const u16 groups[]={0,2,0xFFFD,0xFFFF};

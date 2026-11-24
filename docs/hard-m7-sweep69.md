@@ -20,5 +20,5 @@ Left alone on purpose: mentions of the old name in `src/ovl/st03/text.c:77` (a c
 `tools/pc/configure_pc.py:508` (a comment) name `st05's func_801008F4`; those files are not this lane's, `rename.py` had rewritten them and the changes
 were reverted. The next session on those files should update the three comments.
 
-Not converted (the 6-function cap): `st1d:func_801113A4` (936 B), `st0e:func_8010148C` (1,080 B, FUNCTIONAL-first). None of the functions is on the swarm
+Not converted (the 6-function cap): `st1d:func_801113A4` (936 B), `st0e:Stg_interactive_object_state` (1,080 B, FUNCTIONAL-first). None of the functions is on the swarm
 list (`.team/wave27/funcs-on-swarm.txt`).

@@ -9096,3 +9096,9 @@ Each function is unique under the full-extent masked hash (`tools/families.py --
 | Old | New | Kind | Source |
 |---|---|---|---|
 | `st03:func_80112098` | `St03_eighth_scale_actor_init_then_step` | func | m7-stgapply40 r1 (248 B, `text_80111524.c`; entry 0 of the three-entry state table `D_80117414`, before `func_80112190` (entry 1, the `Stg_floater_mode_step` proposal of m7-stgpair10 r1) and the release `func_80112220`). The st03 form of `Stg_eighth_scale_actor_init` (slot 0 of the same tables in st05 and st0e; not one family: the hash differs): keeps pos at +0xAC as the home position, clears the angles, speeds and offsets, sets f00 bits 6, builds the matrix at +0x8C from the angles at a scale of 0x200 (1/8), sets f6E = 0x400, f78 = `D_80117424` and f10 = `D_80117430`, step f08 = 1 with mode f09 = 0 and the colour 0x808080, then runs entry 1 once directly. Unlike the st05/st0e init it sets no heading from f0C and gives f10 a table. Keeps its comment (the `(the twin of Stg_route_actor_init)` note stays: the same set-up shape). |
+
+### m7-extfam4 r1: the rest of the `--extent` pool (single-name families, one copy per unit)
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x8010148C`, `st14 0x80108290` | `Stg_interactive_object_state` (was st0e `func_8010148C`, st14 `func_80108290`) | func (family) | m7-extfam4 r1: same masked body (1,080 B) as the named copies st00, st09, st1a, st1d (`tools/families.py --extent`); one copy per unit, so the plain family name. Each copy keeps its own callees and handler table. |

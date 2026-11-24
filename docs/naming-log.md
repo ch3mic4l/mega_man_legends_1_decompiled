@@ -11655,3 +11655,8 @@ findings, formlint after `make expected`); each finding was traced to the rename
   `Scene_add_fade_step`, `Actor_probe_target_direction` and `Contact_probe_actor`: formlint findings in the stage callers
   (`Stg_walker_step` x6, `Stg_walker_check_player_behind` x3, `Stg_enemy_shot_init` x5 with others). `Stage_idx_swap_node`
   (`func_8003AC9C`) and `Stage_pickup_drop_first` (`func_80047148`): callers inside live lane3 / lane6 claims.
+
+## m7-extfam4 r1
+
+- `Stg_interactive_object_state` (1,080 B): st0e 8010148C, st14 80108290 (named copies: st00, st09, st1a, st1d). Their functests move
+  with them (`st0e_Stg_interactive_object_state.c`, `st14_Stg_interactive_object_state.c`).
