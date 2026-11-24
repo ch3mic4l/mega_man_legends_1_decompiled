@@ -97,7 +97,7 @@ s32 Contact_probe_and_damage(u8 *record, s32 damage) {
     if (*(u32 *)(record + 0xC4) & 0xFF000000) { /* PS1-layout: the byte at +0xC7 */
         return 0x7FFF;
     }
-    hit_mask = func_80049C24(record);
+    hit_mask = Contact_probe_actor(record);
     if (hit_mask != 0) {
         if (hit_mask > 0 && (hit_mask & 0xFFFF) <= 0x7FFF && (hit_mask & 0xF0000)) {
             Stage_idx_damage(hit_mask, damage);

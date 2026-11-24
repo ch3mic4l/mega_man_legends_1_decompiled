@@ -8,13 +8,13 @@
  *   - the signed byte r+0xE: when it is 0 the trail effect is made, else it is counted down (stored) and the effect is made when the new byte is 0; the effect: func_80031618() and, for a non-NULL fx,
  *     fx+0 := 1, fx+2 := 0xF, fx+3 := 4, fx+0xC := 0, the halfwords fx+0x1C / 0x1E / 0x20 := r+0x90 / 0x92 / 0x94, r+0xE := 2;
  *   - the halfwords r+0x90 / 0x92 / 0x94 := r+0x14 / 0x16 / 0x18 (the position the move just made);
- *   - the hit section, always: func_80049C24(r); when it returns nonzero or the word r+0x9C has bit 0x02000000: r+0x8 := 4, r+0x96 := 0, r+0x97 := 0x40; else when r+0 & 1:
+ *   - the hit section, always: Contact_probe_actor(r); when it returns nonzero or the word r+0x9C has bit 0x02000000: r+0x8 := 4, r+0x96 := 0, r+0x97 := 0x40; else when r+0 & 1:
  *     func_800341BC(r+0x14, lhu r+0x98 + 0x10, 0, 0xA000, lbu r+1, r+0x9C, (lb r+0xD) | 0x08000000, 0, 0x80); finally the word r+0x9C := 0.
  *
  * Every callee is a **recording double** (wraps.h; test doubles of pc_functest only): func_80030150 through the generic hook (FTG_30150), func_800318D8 through ft_hook_pool (FTP_18D8), func_80031618
- * through ft_hook_debris (FTG_31618), func_80049C24 through ft_hook_func_80049C24 (wraps.c, added with this test) and func_800341BC through ft_hook_func_800341BC. A double logs one entry at its call: the
+ * through ft_hook_debris (FTG_31618), Contact_probe_actor through ft_hook_Contact_probe_actor (wraps.c, added with this test) and func_800341BC through ft_hook_func_800341BC. A double logs one entry at its call: the
  * callee, its arguments (a pointer as the RAM offset it points to) and a snapshot of the record (0xA0 bytes), then applies the case's scripted effect (func_80030150 writes the case's three position
- * halfwords at r+0x14; func_80031618 returns the case's fx record or NULL; func_80049C24 returns the case's value).
+ * halfwords at r+0x14; func_80031618 returns the case's fx record or NULL; Contact_probe_actor returns the case's value).
  *
  * Expectations. (1) `lits`: literal rows written by hand: the start image, the expected call list and the expected stores as numbers; the expected complete image is the start image plus those stores and
  * must equal the C's result byte for byte (so must the asm model's). (2) `model()`: the asm above on the same start image, called with the same doubles; the C's call log (with the record snapshots, so
@@ -73,7 +73,7 @@ typedef struct {
     u8 tab[TAB_LEN];
     u16 after[3];   /* what func_80030150 leaves in the position */
     u32 fx;         /* func_80031618's result: a RAM offset, 0 for NULL */
-    s32 hit;        /* func_80049C24's result */
+    s32 hit;        /* Contact_probe_actor's result */
 } Case;
 
 typedef struct {
@@ -420,13 +420,13 @@ static int run(const Case *cs, const Lit *lit, unsigned seen[F_NFLAW]) {
     ft_gen_hook = gen_hook;
     ft_hook_pool = pool_hook;
     ft_hook_debris = debris_hook;
-    ft_hook_func_80049C24 = hit_hook;
+    ft_hook_Contact_probe_actor = hit_hook;
     ft_hook_func_800341BC = fx_hook;
     st1a__Stg_enemy_shot_fly_aimed((StgRec *)(ps1ram + cs->rec));
     ft_gen_hook = NULL;
     ft_hook_pool = NULL;
     ft_hook_debris = NULL;
-    ft_hook_func_80049C24 = NULL;
+    ft_hook_Contact_probe_actor = NULL;
     ft_hook_func_800341BC = NULL;
     if (!same_log(cs->name, &c_log, &m_log))
         ok = 0;
@@ -501,7 +501,7 @@ static const Lit lits[] = {
      17, {R(0x34, 4, 0x00010000), R(0x38, 4, 0x00020000), R(0x3C, 4, 0x00030000), R(0x40, 4, 0x00040000), R(0x2C, 8, 0x0400030002000100ull), R(0x0B, 1, 4), R(0x0A, 1, 4),
           R(0x96, 1, 0xA4), R(0x97, 1, 0xA5), R(0x9A, 2, 4), R(0x1C, 4, 0x00310000), R(0x20, 4, 0x00010000), R(0x24, 4, 0x03030000), R(0x14, 6, 0x033302220111ull), R(0x0E, 1, 4),
           R(0x90, 6, 0x033302220111ull), R(0x9C, 4, 0)}},
-    /* the timer runs out (1 -> 0): func_800318D8, then the hit section alone (func_80049C24 returns 1): the state 4, the bytes 0 / 0x40, no frame effect although f00 & 1; f9C is cleared */
+    /* the timer runs out (1 -> 0): func_800318D8, then the hit section alone (Contact_probe_actor returns 1): the state 4, the bytes 0 / 0x40, no frame effect although f00 & 1; f9C is cleared */
     {{"end", REC0, 1, 0x34, 9, 4, 1, 1, 7, {0x0100, 0x0200, 0x0300, 0x0400}, {0x00010000, 0x00020000, 0x00030000, 0x00040000}, 1, 2, 3, 4, 5, {0x1111, 0x2222, 0x3333}, 0xEE, 0xEF,
       0x20, 0x3C, 5, TAB_A0, {0x0111, 0x0222, 0x0333}, 0, 1},
      2, {{K_END, {REC0}, 1}, {K_HIT, {REC0}, 1}},
@@ -517,7 +517,7 @@ static const Lit lits[] = {
           A(FX + 0x1C, 6, 0x333322221111ull), R(0x0E, 1, 2), R(0x90, 6, 0x033302220111ull), R(0x9C, 4, 0)}},
     /* the timer 0 wraps to 0xFF (no end); the state 3 -> 5; negative velocities (x: -0xD0 << 16 added to 0x00500000 gives 0xFF800000; y: 0x4000 << 16 onto 0x00020000; z: (-0x100 - 0x200) << 16 = 0xFD000000
      * onto 0x30000000 wraps to 0x2D000000); the trail counter 1 -> 0 makes the effect, which gets no record (NULL): the counter stays 0; the flag
-     * 0x02000000 of f9C is a hit by itself (func_80049C24 returns 0): state 4, 0 / 0x40 over the table bytes */
+     * 0x02000000 of f9C is a hit by itself (Contact_probe_actor returns 0): state 4, 0 / 0x40 over the table bytes */
     {{"flag", REC0, 1, 0x01, 1, 3, 0, -2, 1, {0x0100, 0x0200, 0x0300, 0x0400}, {0x00500000, 0x00020000, 0x30000000, 0x00040000}, -0x100, 0x4000, -0x100, 0x30, -0x200, {0x1111, 0x2222, 0x3333}, 0xEE, 0xEF,
       0x20, 0, 0x02000005, TAB_A0, {0x0111, 0x0222, 0x0333}, 0, 0},
      3, {{K_MOVE, {REC0 + 0x1C, REC0 + 0x14}, 2}, {K_ALLOC, {0}, 0}, {K_HIT, {REC0}, 1}},

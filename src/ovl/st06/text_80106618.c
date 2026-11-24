@@ -172,7 +172,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         Camera_reset_behind_player();
         D_800989FD = 1;
         scene->pad0[0] = 0;
-        func_8001E3F0(0x16);
+        Scene_add_fade_step(0x16);
         Game_advance_pending_chapter();
         break;
     }

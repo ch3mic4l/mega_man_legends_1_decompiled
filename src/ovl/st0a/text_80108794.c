@@ -85,7 +85,7 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 Stg_spawn_woods_boss(void);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
@@ -124,7 +124,6 @@ void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
-void func_8003187C(u8 *rec);
 void func_80031A4C(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
@@ -1279,7 +1278,7 @@ void Stg_launch_from_second_point(StgRec *r) {
     ((StgMove *)r)->rot = ((StgMove *)r)->rot; /* the original copies the rotation onto itself */
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 void Stg_turning_actor_fire_burst(StgRec *);
 void Stg_turning_actor_throw_fragments(StgRec *);
 
@@ -1304,7 +1303,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
     }
     if (actor->f09 != 3) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
-        if ((func_80030418((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
+        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
             s[0x4E] |= 2; /* PS1-layout */
             s[0x50] = 0x14; /* PS1-layout */
             s[0x4F] = 3; /* PS1-layout */
@@ -2412,7 +2411,7 @@ typedef struct {
 PS1_LAYOUT(StgLinks440, 0xF0);
 
 /* Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
- * func_800318D8 pool, then gives the record itself back (func_8003187C). Any link may be 0. */
+ * func_800318D8 pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
 void func_8010CB1C(StgRec *rec) {
     StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
@@ -2428,7 +2427,7 @@ void func_8010CB1C(StgRec *rec) {
     if (links->part[1] != 0) {
         func_800318D8(PS1_P(u8, links->part[1]));
     }
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 /* Empty: the body does nothing. */

@@ -42,7 +42,7 @@ void func_800319F4(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 extern u8 D_8011607C[];
 extern u8 D_8011621C[];
 extern u8 D_80116264[];
@@ -4094,10 +4094,10 @@ s32 func_8010C420(StgRec *obj) {
     return 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
 /* Copies the StgPos at +0x180 to +0xC4 of r and the player pos to the player fC4, then calls
- * func_80030418(r, player, {2, 9, 4}, out); returns 0 when mask 0x10 of its result is set, else 1. */
+ * Actor_probe_target_direction(r, player, {2, 9, 4}, out); returns 0 when mask 0x10 of its result is set, else 1. */
 s32 func_8010C46C(StgRec *rec) {
     s32 out[4];
     s16 ids[3];
@@ -4107,7 +4107,7 @@ s32 func_8010C46C(StgRec *rec) {
     ids[0] = 2;
     ids[1] = 9;
     ids[2] = 4;
-    if (func_80030418((u8 *)rec, D_800B51B0, ids, out) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, ids, out) & 0x10) {
         return 0;
     }
     return 1;
