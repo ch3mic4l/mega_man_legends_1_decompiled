@@ -547,3 +547,4 @@ Stg_area_row_handler_run = 0x8010098C; // type:func
 Stg_obj_regrow_x = 0x80125DB4; // type:func
 Stg_obj_regrow_start_on_flags = 0x80125C88; // type:func
 MainGate_init_indexed_near_effect = 0x8012A118; // type:func
+MainGate_cue_12_clear_actor_flags_and_request_event = 0x80105F88; // type:func
