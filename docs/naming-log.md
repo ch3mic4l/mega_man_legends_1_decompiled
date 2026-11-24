@@ -11489,3 +11489,6 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
   of main's scene table `D_80089024`) and `St05_dispatch_f0C_handler_a` / `_b` (st05 8012563C / 80125FF8): new names.
 - `Stg_turn_z_unless_mode_0` (st0b 80118594, st0c 8010B698; 2 x 64 B): the m7-stgpair8 r1 proposal; the st0c line of
   `include/ovl/st0c_decls.h` by hand.
+- Proposed, not applied (inherited formlint at BASE): `St06_cue_spawn_and_face_actor_800_a` / `_b` (st06 8010400C / 80104DF8),
+  `St06_start_scene_place_player_and_spawn_4_a` / `_b` (st06 801043FC / 801052F0) and `St06_step_message_38_actor_cue_a` / `_b`
+  (st06 801046DC / 801055D0).
