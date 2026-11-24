@@ -1747,9 +1747,8 @@ void Stg_actor_reaction_run_start(u8 *h) {
     *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
 }
 
-/* State 3 of the foe's reaction mode (slot 3 of D_8011E088, run by Stg_actor_reaction_step): runs on at f44 until a wall contact (fC4 mask 0xF00) or f80 above
- * 0x200000, then sets f380 to the reverse heading, animation 0xE / 0xD by the turn side, and state 4 (Stg_actor_reaction_turn_back). Same asm in st0e, st13, st14, st1d. */
-void Stg_actor_reaction_run(u8 *hdr) {
+/* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+void func_8010D3A4(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
