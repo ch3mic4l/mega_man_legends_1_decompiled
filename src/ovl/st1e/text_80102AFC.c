@@ -705,11 +705,11 @@ void func_80103AA4(StgRec *r) {
 
 extern u8 D_80105C1D[];
 extern u8 D_80105C1C[];
-/* Proposed Stg_step_node_pair7_sequence: D_80105C34 slot 4 steps twelve frames
+/* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 4 steps twelve frames
  * from D_80105C1C/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
- * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_80103B84(StgRec *r) {
+ * node sublist 0, pair 7, through Stage_node_pair_read/Table_copy_row8/func_8002DE04. */
+void Stg_texture_sequence_pair7(StgRec *r) {
     s32 hdr[4];
     u8 uv[8];
     s32 count;

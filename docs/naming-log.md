@@ -11660,3 +11660,4 @@ findings, formlint after `make expected`); each finding was traced to the rename
 
 - `Stg_interactive_object_state` (1,080 B): st0e 8010148C, st14 80108290 (named copies: st00, st09, st1a, st1d). Their functests move
   with them (`st0e_Stg_interactive_object_state.c`, `st14_Stg_interactive_object_state.c`).
+- `Stg_texture_sequence_pair7` (432 B): st02 8010652C, st17 80114B80, st1e 80103B84 (the m7-stgapply15 r1 item 3 proposal).

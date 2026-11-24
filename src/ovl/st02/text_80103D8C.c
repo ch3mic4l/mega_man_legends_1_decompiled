@@ -1609,13 +1609,13 @@ void func_8010644C(StgRec *rec) {
 extern u8 D_80107E88[];
 extern u8 D_80107E89[];
 
-/* f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
+/* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
+ * f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
  * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
  * Stage_node_pair_read(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: Table_copy_row8(uv, tile_info[2],
  * slot), sets the eight bytes of uv from s0 (even bytes) and s1 (odd bytes) plus constants, and
  * calls func_8002DE04(the address tile_info[2], slot, uv). */
-/* Proposed name: Stg_texture_animate_tile7 (copies outside pool). */
-void func_8010652C(StgRec *rec) {
+void Stg_texture_sequence_pair7(StgRec *rec) {
     s32 tile_info[4];
     u8 uv[8];
     s32 tick;

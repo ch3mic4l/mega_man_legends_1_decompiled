@@ -81,3 +81,4 @@ Stg_init_vertex_schedules_a = 0x8010227C; // type:func
 Stg_init_vertex_schedules_b = 0x80102A88; // type:func
 Stg_step_scheduled_animation = 0x80102698; // type:func
 Stg_step_scheduled_animation_b = 0x80102D70; // type:func
+Stg_texture_sequence_pair7 = 0x80103B84; // type:func
