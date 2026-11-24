@@ -2183,7 +2183,7 @@ extern u32 D_80125150[];
 /* Sets f15E = 0x4210. When the mask 0x02 of f00 is set, calls func_8002C8CC(h, 0x30, 0x200, 0).
  * Calls the handler D_80125150[f03] with h, then func_80051B68(h, 3, -1, 0) when f09 is nonzero,
  * else func_80051B68(h, 1, -1, 0). */
-void func_8010BD58(ObjHdr *h) {
+void Stg_talker_frame_update_1AD8(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
