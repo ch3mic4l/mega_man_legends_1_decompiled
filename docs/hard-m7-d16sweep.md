@@ -26,5 +26,10 @@ These sites are not retried by the sweep (orchestrator 2026-11-23 21:37).
 
 At m7-d16sweep7's BASE, `devicelint --classify --summary` counts 44 sites. Those with no allowed form (`--classify` macro column
 "by hand", 29 sites, and class B, 3 sites with no macro) are listed in `.venv/bin/python tools/devicelint.py --classify --tsv`.
+Per file (m7-d16sweep7 r1 review, P3): st00 `text_801010C4.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `text_80117290.c` 2 C-wide
+and 2 C-wide-computed, st14 `text_8010CB98.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
+compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `text_80111718.c`,
+st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `text_80111718.c`'s second site among them). The 29 "by hand" sites include the two st06
+computed stores, st10's two and st14's computed store.
 The two hopper clears (st10 `Stg_hopper_bounce_drop`, st0c `func_80102568`) have a macro but no observation point for a
 functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
