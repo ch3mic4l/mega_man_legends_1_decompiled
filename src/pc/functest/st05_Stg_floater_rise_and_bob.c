@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, RAM offsets of the symbols and the constants of the asm. */
 /* Equivalence test of `Stg_floater_rise_and_bob` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__Stg_floater_rise_and_bob; m7-card-t9zk): the per-frame step of
- * a stage object that rises (pos.y - 2; negative Y is up), bobs and spins, and is taken by the player's touch (a mode handler of D_80132190, reached through Stg_floater_mode_step). The expectation comes from the original asm
+ * a stage object that rises (pos.y - 2; negative Y is up), bobs and spins, and is taken by the player's touch (a mode handler of D_80132190, reached through func_80122BA4). The expectation comes from the original asm
  * (Stg_floater_rise_and_bob.s of the matching build), read instruction by instruction:
  *
  *   - the state byte +0xA: 0 = set the halfword +0xC0 to 0x3C, set bit 1 of the byte +0, state + 1, and go on as state 1; 1 = the halfword counter +0xC0 minus 1: not below zero: +0x16 minus 2,

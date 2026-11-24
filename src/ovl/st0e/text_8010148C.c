@@ -2340,7 +2340,7 @@ void Stg_eighth_scale_actor_init(StgRec *rec) {
 
 /* Calls D_801103D8[f09](rec); the 8 bytes at 0xAC = the 8 bytes at pos.
  * When fBC has mask 1: f09 = 0; state and f0B = 0; fBC &= 0xFFFE. */
-void Stg_floater_mode_step(StgRec *rec) {
+void func_80105AB0(StgRec *rec) {
     PS1_FN(StgFn, D_801103D8[rec->f09])(rec);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     if ((u16)rec->fBC & 1) {
@@ -2355,7 +2355,7 @@ void func_80105B40(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Mode 0 of a floating object (f09 table D_801103D8, run by Stg_floater_mode_step): state 0 sets the timer +0xC0 to 0x3C, state 1
+/* Mode 0 of a floating object (f09 table D_801103D8, run by func_80105AB0): state 0 sets the timer +0xC0 to 0x3C, state 1
  * moves it up 2 a frame (pos.y - 2; negative Y is up) until the timer runs out, state 2 bobs it about that height
  * (f46 = 0x10 times D_800BBCF8) and spins f54/f56/f58. A player within 0x80 vertically and 0x20 across: sound 5, mode 4.
  * Matching form (m7-swfix16): the three differences in a row, |dy| as a ternary. Test: st05_Stg_floater_rise_and_bob.c. */
