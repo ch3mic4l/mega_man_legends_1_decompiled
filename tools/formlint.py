@@ -762,22 +762,37 @@ class Job:
         self.note, self.error = f"error: {message}", True
 
 
-def prepare_job(root, unit, func):
+def prepare_job(root, unit, func, text=None):
+    """TEXT (m7-retrotool1, tools/namepreflight.py --manifest --formlint): lint this text as the unit's file in place of the
+    file on disk (a function's BASE body set into the tip file); its tier is then read from the text, not from the build."""
     job = Job(root, unit, func)
     try:
-        return _prepare_job(job, root, unit, func)
+        return _prepare_job(job, root, unit, func, text)
     except LintError as e:
         job.fail(str(e))
         return job
 
 
-def _prepare_job(job, root, unit, func):
-    tier = check_tier(root, unit, func, job.comp)
+def text_tier(text, func):
+    """'matching', 'functional', 'asm' or None for FUNC in TEXT, read without the build (devicelint's matching-build text: a body
+    under `#ifdef NON_MATCHING` is blanked there, so a C body it still sees is MATCHING)."""
+    if func in devicelint.Src(text).funcs:
+        return "matching"
+    if re.search(rf"^[ \t]*(?:[A-Za-z_]\w*[ \t*]+)+{re.escape(func)}\s*\([^;{{}}]*\)\s*\{{", text, re.M):
+        return "functional"
+    if re.search(rf"\bINCLUDE_ASM\s*\([^)]*\b{re.escape(func)}\s*\)", text):
+        return "asm"
+    return None
+
+
+def _prepare_job(job, root, unit, func, text=None):
+    tier = check_tier(root, unit, func, job.comp) if text is None else text_tier(text, func)
     if tier != "matching":
         what = {"functional": "FUNCTIONAL (`#ifdef NON_MATCHING`)", "asm": "still INCLUDE_ASM", None: "not found in the file"}[tier]
         job.note = f"{func} is {what}: skipped"
         return job
-    text = (Path(root) / unit["source"]).read_text(**decompile_text_kw())
+    if text is None:
+        text = (Path(root) / unit["source"]).read_text(**decompile_text_kw())
     classes = fakematch.marked(text).get(func)
     if classes is not None:
         # FAKEMATCH: plain C with a marked style device; the plain-form checks still apply, an invalid marker is an error.
