@@ -4386,10 +4386,11 @@ void Stg_texture_spawn_set(StgRec *obj) {
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
+/* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
+ * Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
  * and with t = (f0C & 0x18) * 8 stores t + 6, t + 1, t + 0x3D and t + 0x3F into the bytes 0, 2, 4
  * and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
-void func_80114854(StgRec *obj) {
+void Stg_texture_cycle_pair4(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
     u32 timer;

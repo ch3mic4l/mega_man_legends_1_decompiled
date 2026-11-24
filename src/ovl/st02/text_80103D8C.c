@@ -1498,9 +1498,10 @@ s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Cycles tile 4 texture columns from f0C, reading its UV data with Table_copy_row8
- * and writing it through func_8002DE04. Proposed name: Stg_texture_scroll_tile4 (copies outside pool). */
-void func_80106200(StgRec *rec) {
+/* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
+ * Cycles tile 4 texture columns from f0C, reading its UV data with Table_copy_row8
+ * and writing it through func_8002DE04. */
+void Stg_texture_cycle_pair4(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
     u32 tick;

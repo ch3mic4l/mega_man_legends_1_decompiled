@@ -132,3 +132,4 @@ Stg_texture_sequence_pair7 = 0x8010652C; // type:func
 Stg_texture_sequence_pair4 = 0x8010628C; // type:func
 Stg_texture_sequence_pair5 = 0x8010636C; // type:func
 Stg_texture_sequence_pair6 = 0x8010644C; // type:func
+Stg_texture_cycle_pair4 = 0x80106200; // type:func

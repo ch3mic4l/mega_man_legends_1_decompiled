@@ -592,11 +592,11 @@ void Stg_texture_spawn_set(StgRec *r) {
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* Proposed Stg_step_node_pair4_cycle: D_80105C34 slot 0 updates four even bytes
+/* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 0 updates four even bytes
  * in table row 0 of node sublist 0, pair 4; mask 0x18 of f0C selects their base.
- * Uses the pair/row helpers Stage_node_pair_read, Table_copy_row8 and func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_80103858(StgRec *r) {
+ * Uses the pair/row helpers Stage_node_pair_read, Table_copy_row8 and func_8002DE04. */
+void Stg_texture_cycle_pair4(StgRec *r) {
     u8 uv[8];
     s32 hdr[4];
     u32 count;

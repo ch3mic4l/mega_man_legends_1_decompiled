@@ -11664,3 +11664,4 @@ findings, formlint after `make expected`); each finding was traced to the rename
 - `Stg_texture_sequence_pair4` (224 B): st02 8010628C, st17 801148E0, st1e 801038E4 (the m7-stgapply15 r1 item 3 proposal).
 - `Stg_texture_sequence_pair5` (224 B): st02 8010636C, st17 801149C0, st1e 801039C4 (the m7-stgapply15 r1 item 3 proposal).
 - `Stg_texture_sequence_pair6` (224 B): st02 8010644C, st17 80114AA0, st1e 80103AA4 (the m7-stgapply15 r1 item 3 proposal).
+- `Stg_texture_cycle_pair4` (140 B): st02 80106200, st17 80114854, st1e 80103858 (the m7-stgapply15 r1 item 3 proposal).
