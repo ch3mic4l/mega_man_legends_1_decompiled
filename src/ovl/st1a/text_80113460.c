@@ -1188,10 +1188,11 @@ void func_80115800(void *unused, StgInitB *cursor, s32 script_index) {
 void Stg_step_model_row_script_pair_rows_10_12(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* matching: an s32 idx changes sixteen listing lines (formlint) */
+    s8 idx2; /* matching: an s32 idx2 changes eighteen listing lines and shrinks the function from 328 to 320 bytes (formlint) */
 
     idx = sc->fE;
+    /* `sc->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
     if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
         if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
             sc->fE = 0;
@@ -1205,6 +1206,7 @@ void Stg_step_model_row_script_pair_rows_10_12(u8 *rec, void *cur) {
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
+    /* `sc->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
     if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
         if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
             sc->f11 = 0;
