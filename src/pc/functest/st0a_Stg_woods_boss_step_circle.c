@@ -6,11 +6,11 @@
  * f42 -= turn (& 0xFFF); D_80116248 -> +0x4A8, D_80116250 -> +0x4B0; a = f64 + 80031198(D_80116248, pos);
  * FFC4(.., a & 0xFFF, 0x5000, 0, 0); fF2 |= 1; f42 = (a + f66 - f56) & 0xFFF; +0x4A8 -> pos, +0x4B0 ->
  * +0x1C. Then f0D: player holding the record (pl+0x76 != 0, pl+0xC0 == the record): f4--, only below 0
- * f0D = St0a_woods_boss_pick_next_attack (4 if +0x442 & 0xF < 6, else 3); else f4--, below 0 the same (threshold 9);
+ * f0D = func_8010E95C (4 if +0x442 & 0xF < 6, else 3); else f4--, below 0 the same (threshold 9);
  * else with f40 == 0: |pl.y - pos.y| < 0x200: t = (s16)BEC(pos, pl pos, (s16)f56, 0x80), |t| < 0x80
  * and f80 <= 0x1FFFFF -> 2, |t| < 0x80 and f80 <= 0x11FFFFF -> 0xB; else t = (s16)BEC(.., 0x600),
  * |t| < 0x600 -> 1. A pick sets f44 = (f56 + f42) & 0xFFF and f0 |= 1. Tail: fA6 != 0 -> sound
- * 0xF6 with pos. St0a_woods_boss_pick_next_attack is the real one (same unit). */
+ * 0xF6 with pos. func_8010E95C is the real one (same unit). */
 #include "functest.h"
 #include "memmap.h"
 #include "wraps.h"

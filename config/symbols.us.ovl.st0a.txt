@@ -248,5 +248,3 @@ Stg_shooter_wait_next_shot = 0x8010B374; // type:func
 Stg_area_row_handler_run = 0x80100530; // type:func
 Stg_shooter_watch = 0x8010AF04; // type:func
 Stg_shooter_fire = 0x8010B0A8; // type:func
-St0a_update_timed_scene_actor = 0x8010F0F4; // type:func
-St0a_woods_boss_pick_next_attack = 0x8010E95C; // type:func
