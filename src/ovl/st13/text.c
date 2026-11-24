@@ -223,7 +223,7 @@ void St13_step_console_exit_gate(TitleCtl *area) {
 }
 
 /* When Sce_flag_test(0x7B0) is nonzero, calls Scene_start_transition(0). */
-void func_801007D0(TitleCtl *h) {
+void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *h) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }

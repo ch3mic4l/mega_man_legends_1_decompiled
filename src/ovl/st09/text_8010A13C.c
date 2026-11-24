@@ -52,7 +52,7 @@ extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_8010071C(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
 void func_8010074C(StgRec *arg0);
 void func_80100AF8(void);

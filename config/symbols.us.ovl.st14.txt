@@ -235,3 +235,5 @@ Stg_spin_object_turn_step = 0x80101DCC; // type:func
 Stg_spin_object_release = 0x80101E40; // type:func
 Stg_actor_hop_wall_stop = 0x8010C490; // type:func
 Stg_entry_object_wait_player_use = 0x801023E4; // type:func
+Stg_area_start_transition_0_on_flag_7B0_1 = 0x801004B4; // type:func
+Stg_area_start_transition_0_on_flag_7B0_2 = 0x801004E4; // type:func

@@ -38,7 +38,7 @@ extern u8 D_801162B4[];
 extern u8 D_80116304[];
 extern u8 D_8011638C[];
 void Stg_install_kind_handlers(void);
-void func_801007D0(TitleCtl *);
+void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void func_80100800(TitleCtl *);
 void Scene_spawn_list(void *);
 extern u8 D_80117294[];

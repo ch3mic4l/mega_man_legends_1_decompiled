@@ -180,7 +180,7 @@ void St09_step_flag_transition(StgRec *r) {
 }
 
 /* If Sce_flag_test(0x7B0) is set, calls Scene_start_transition(0). */
-void func_8010071C(StgRec *r) {
+void Stg_area_start_transition_0_on_flag_7B0(StgRec *r) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }
