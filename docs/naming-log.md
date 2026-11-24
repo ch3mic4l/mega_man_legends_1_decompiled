@@ -11555,3 +11555,9 @@ UNKNOWN piece 2. That leaves 10 copies (6,916 B). **No copy is renamed:**
 - st0c `func_80102568` (`Stg_hopper_bounce_drop`): devicelint D16 cast-wide-store at BASE (`+0xA`).
 - st1a `func_80107D68` (`Stg_actor_charge_at_player`): formlint 1 PLAIN MATCH at BASE (the `rec->pos.y` reread).
 - st0c `func_80102134` (`Stg_hopper_wait_hit`): formlint 2 NEEDED without a comment at BASE (local `state`).
+
+## m7-extfam3 r1
+
+The same-unit copies of the one-name `tools/families.py --extent` families, named by the suffix rule (`docs/naming.md`, "Rules";
+orchestrator 2026-11-24 04:27), one `[sym]` commit per family, `make check` byte-identical each; pool, skips and checks in the task report.
+- `Stg_actor_shadow_take_hit` (600 B): st05 8010D1A8 -> `Stg_actor_shadow_take_hit_b` (named copies: st05, st06, st0a, st0c, st10, st11).
