@@ -11046,25 +11046,20 @@ Fix round of m7-stgapply14 r1 (lane4; review `m7-stgapply14-r1-review.md`, CHANG
   `docs/claims.md`; the historical row text is left as it is and this entry corrects it. With the st17 revert, 16 renames
   of that task remain applied.
 
-## m7-mainname16 r1
+## m7-stgapply20 r1
 
-Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
-Each rename went through `tools/rename.py`, `make check`, formlint, extentlint, devicelint and `tools/branchclash.py`; a rename that
-exposed a lint in a caller had the fix in its own commit.
-- **Named (14 functions, 2,520 B):** `Actor_probe_player_direction`, `Math_compute_launch_pitch` (FAKEMATCH, identifiers only),
-  `Map_clip_box`, `Screen_fx_stop`, `Stage_node_pair_read`, `Pool_take_classE0_object_at`, `Math_pitch_between_positions`,
-  `Sound_seq_slot_is_playing`, `Map_set_probe_vector` (the m7-mainname15 r1 proposal, its swfix conflict gone), `Map_test_point_outside`,
-  `Effect_take_sprite_primitive` (the earlier `Effect_take_prim28` proposal, respelt after `Effect_take_line_primitive`),
-  `Contact_probe_and_damage`, `Weapon_get_slot_hit_value`, `Map_probe_record_ceiling`. Rows in `docs/naming.md`.
-- **Lint fixes the renames exposed:** formlint NEEDED comments in `Moji_cmd_A7_screen_fx`; the formlint PLAIN forms of five st17 timer
-  locals and one st1e count local (`u32`); `(u32)` left shifts in the `Map_clip_box` and `Stage_trigger_test` functests; PS1-layout tags in
-  the `Pool_take_classE0_object_at` functest and at `Actor_action_aim_target`'s pitch call; `(u8 *)obj` for `&obj->f00` in the st10/st11/st12
-  `Stg_npc_move_or_free` copies.
-- **Reverted to a proposal:** `Cd_enqueue_7_id` (`func_8001D648`): branchclash CONFLICT in st00 `text_80111718.c` / `text_80118B1C.c`
-  with master, farmhits, lane3 and lane4 at its call sites.
-- **Still proposals or kept:** `func_80031CA4` (fakematch findings in a FAKEMATCH caller), `func_800355F0` (the copy form needs a
-  ruling), `func_8005D298` (D16 sites), `func_8003D6DC` (D12); `func_80037BB4`, `func_80037634`, `func_800424D4` kept (role not certain);
-  `func_80037738`, `func_80049C24`, `func_80051BAC`, `func_8003697C` skipped (open lanes change lines at their call sites).
+Lane4, st10-st1f single-copy renames under ruling 23 (live claims only); BASE ce1a9ba891 (Step 0 master merge).
+- **Applied (8 renames, 9,636 B):** st17 `func_8011696C` -> `St17_step_record_scroll` (248 B; the m7-stgapply11 r1 proposal),
+  `func_80118578` -> `St17_step_timeline_unlock_and_spawn_records` (212 B; new); st1a `func_80113460` ->
+  `MainGate_step_actor_variant_0_scene_cues` (2,468 B), `func_80113EE8` -> `MainGate_step_actor_variant_1_scene_cues` (1,424 B),
+  `func_80114E90` -> `MainGate_step_kind_09_actor_scene_cues` (2,376 B), `func_80115B48` -> `MainGate_step_kind_0B_actor_scene_cues`
+  (2,660 B), `func_80117AB4` -> `St1a_init_record_eighth_scale` (88 B); st14 `func_8010E800` -> `St14_init_phase_actor_play_clip_0`
+  (160 B). The four st1a step slots get one short comment each in place of their two blocks.
+- **Item 3:** st1a `func_801130A8`'s cursor is typed (`StgTextCur` view), its D16 word store is gone; the name stays a proposal.
+- **Not applied:** st17 `func_80118BB4` (`St17_step_player_byte_script_pair`: inherited extentlint at BASE, the scalar
+  `extern u32 D_80122B78` used by address and an untagged byte view at its line 2140); st14 `func_8010D374` (three proposal rows
+  name it differently); st10 `func_80100C10`, st16 `func_80101804` (swfix m7-d16sweep5 r1 running, claims their files); st1d
+  `func_8010F738` (the same function as st0e `func_80104BDC`, a family).
 ## m7-stgapply15 r1
 
 Stage families of 2 or 3 copies, under ruling 23 (live claims only). Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. The family guard (`tools/dupes.py` plus a full-extent `mask_function` hash over every ELF symbol above 16 B) confirmed exactly two members for each family.
@@ -11129,3 +11124,112 @@ a CONFLICT, or whose callers carry a devicelint, formlint or fakematch finding w
 - **Still proposals or kept:** `Sce_flag_clear` (`func_8001DCD0`, live lane3 claim); `func_80031EF0` (swfix fnname9 row);
   `func_800355F0`, `func_8005D298`, `func_8003D6DC`, `func_800665FC`, `func_80042044` (as before); `func_80037C14` kept (the proposed
   "hit points" disagrees with the tile reading of `func_80037BB4`'s row); `func_80039CA0` kept (its first two inputs unresolved).
+
+## m7-stgapply20fix r1
+
+Fix round of review m7-stgapply20-r1 (lane4, 2026-11-23).
+- **P2 (item 3):** reverted, the brief's default. st1a `func_801130A8` goes back to its BASE form (the cursor parameter, its
+  declaration and the PC double as before m7-stgapply20 r1); its `docs/naming.md` row is back to the D16 classification (the
+  word store over f04..f07 has no ruled form). `MainGate_start_cursor_script` stays a proposal. A typed `StgTextCur *`
+  boundary needs its own task with a fixture driving the real helper (idx, cur, prev, str, neighbouring fields preserved).
+- **P2 timing (P3):** moot, item 3 was not kept.
+- **P3 (docs):** the st1a `0x80117AB4` row lists both callers of `St1a_init_record_eighth_scale`.
+## m7-stgapply15 r1
+
+Stage families of 2 or 3 copies, under ruling 23 (live claims only). Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. The family guard (`tools/dupes.py` plus a full-extent `mask_function` hash over every ELF symbol above 16 B) confirmed exactly two members for each family.
+- **New families named (item 1):** `MainGate_init_kind_09_actor` / `_0B_actor` (st1a), `St17_set_stage17_entry_request_saved_pose_a` / `_b`, `St0b_step_phase_and_animate_a` / `_b`, `Flutter_init_actor_model_a` / `_b` (st1b), `St15_init_actor_model_a` / `_b`, and `St05_step_route_walk_and_retreat_0` / `_2` (FAKEMATCH, identifiers only).
+- **Pool proposals applied:** `Stg_slot_emitter_spread_step` (m7-stgpair7 r1) and `Stg_hover_bob_frame_update` (m7-stgpair8 r1), st0b and st0d.
+- **Kept as proposals:**
+  - `Stg_slot_emitter_spiral_step`: devicelint D7 early-address in its st0d copy at BASE.
+  - `Stg_step_model_row_sequence_pair`: formlint, 2 NEEDED without a comment at BASE.
+  - `Stg_step_model_row_script_pair_3F`: formlint, 8 PLAIN MATCHES in st1a at BASE.
+  - The st05 `text_801060D4` spawn pairs: inherited extentlint.
+  - The texture handler set (item 3): st02 is under live m7-stgapply12.
+- **Item 2:** `Stg_actor_hop_wall_stop` waits, because lane4's `wraps.c` edit (m7-stgapply14) is not on master.
+- **Item 4:** no D16 row could be applied. Every candidate site is in a file of m7-d16sweep4's claim, or has D15 in a caller.
+
+## m7-stgapply21 r1
+
+Stage families of 4+ copies, under ruling 23 (live claims only); a second master merge (cdb4ac94dd) after swfix m7-d16sweep4 landed. Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. Copies found by a full-extent `dupes.mask_function` hash over every ELF function above 16 B and confirmed by the same calls in order.
+- **Completions:** `Stg_actor_setup` (st14, st1d; the comments now say the actor starts 0x20 lower, negative Y is up), `Stg_near_mode2_walk` (st04; family at 18), `Stg_particle_emitter_spawn_warmed` (st17; row 6987's proposal, family at 7).
+- **New family:** `Stg_script_cursor1_select` / `Stg_script_cursor2_select` (st13, st19).
+- **Skipped (live claims):** `Stg_throwable_fly` (st09, st13: renamed, then reverted in 7b8cc29de1, because both copies are FAKEMATCH and their registry rows in `src/pc/functest/main.c` are under m7-stgapply18 / m7-stgapply20 / m7-d16sweep5); item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 text_801010C4.c under m7-stgapply12 / m7-stgapply17, st09 text.c under m7-d16sweep5); row 8040; the 96 B st03/st1b flag-set (m7-stgapply19, m7-mainname15fix); `Stg_interactive_object_state` (m7-d16sweep5); `Stg_roaming_npc_step` (m7-stgapply19, m7-stgapply12).
+- **Skipped (need a name per copy):** st1d func_8010965C (st1d already has `Stg_chase_player_timed`); the two-per-overlay copies of `Stg_step_scheduled_animation` (st15, st1b, st1e), `Stg_start_animation_17` / `_19` (st1b) and the 88 B st1b/st1e group.
+- **Review notes on m7-stgapply16 r1:** addendum in `.team/m7-stgapply16-r1-report.md`; the st00 functest headers now describe the D16 store (0497013997, 007af749ac).
+## m7-mainname16 r1
+
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+Each rename went through `tools/rename.py`, `make check`, formlint, extentlint, devicelint and `tools/branchclash.py`; a rename that
+exposed a lint in a caller had the fix in its own commit.
+- **Named (14 functions, 2,520 B):** `Actor_probe_player_direction`, `Math_compute_launch_pitch` (FAKEMATCH, identifiers only),
+  `Map_clip_box`, `Screen_fx_stop`, `Stage_node_pair_read`, `Pool_take_classE0_object_at`, `Math_pitch_between_positions`,
+  `Sound_seq_slot_is_playing`, `Map_set_probe_vector` (the m7-mainname15 r1 proposal, its swfix conflict gone), `Map_test_point_outside`,
+  `Effect_take_sprite_primitive` (the earlier `Effect_take_prim28` proposal, respelt after `Effect_take_line_primitive`),
+  `Contact_probe_and_damage`, `Weapon_get_slot_hit_value`, `Map_probe_record_ceiling`. Rows in `docs/naming.md`.
+- **Lint fixes the renames exposed:** formlint NEEDED comments in `Moji_cmd_A7_screen_fx`; the formlint PLAIN forms of five st17 timer
+  locals and one st1e count local (`u32`); `(u32)` left shifts in the `Map_clip_box` and `Stage_trigger_test` functests; PS1-layout tags in
+  the `Pool_take_classE0_object_at` functest and at `Actor_action_aim_target`'s pitch call; `(u8 *)obj` for `&obj->f00` in the st10/st11/st12
+  `Stg_npc_move_or_free` copies.
+- **Reverted to a proposal:** `Cd_enqueue_7_id` (`func_8001D648`): branchclash CONFLICT in st00 `text_80111718.c` / `text_80118B1C.c`
+  with master, farmhits, lane3 and lane4 at its call sites.
+- **Still proposals or kept:** `func_80031CA4` (fakematch findings in a FAKEMATCH caller), `func_800355F0` (the copy form needs a
+  ruling), `func_8005D298` (D16 sites), `func_8003D6DC` (D12); `func_80037BB4`, `func_80037634`, `func_800424D4` kept (role not certain);
+  `func_80037738`, `func_80049C24`, `func_80051BAC`, `func_8003697C` skipped (open lanes change lines at their call sites).
+## m7-stgapply22 r1
+
+BASE 79bb74938b (Step 0 master merge). Reviewed 2- and 3-copy stage family proposals applied as renames, and new families named,
+under ruling 23 (live claims only). Every family's copies were checked by the full-ELF-extent masked hash (`dupes.mask_function`
+over every function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): no other copy. Each rename is
+byte-identical (`make check`), every copy of a family in one commit.
+- `Stg_talk_object_step` (st03 8010E198, st1b 80106F04; 360 B; the m7-stgpair9 r1 proposal).
+- `Stg_actor_init_on_floor` (st03 8010E300, st1b 8010706C; 168 B; the m7-stgpair8 r1 proposal); functests renamed with them (`src/pc/functest/st03_Stg_actor_init_on_floor.c`, `st1b_Stg_actor_init_on_floor.c`, both PASS).
+- `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0; 108 B; the m7-stgpair10 r1 proposal); the local `kind` (it holds f09, the phase) is `phase`.
+- `MainGate_init_kind_36_common`, `MainGate_init_kind_37_common` (st1a 8012742C, 8012800C; 96 B; new family, named here).
+- `St03_spawn_area_list_22_a`, `St03_spawn_area_list_22_b` (st03 8010156C, 80101638; 68 B; new family, named here; 9 declaration files of st03 follow).
+- `St02_scene_update_actor_a`, `_b`, `_c` (st02 80102888, 80103320, 80104114; 64 B; new family, named here after the m7-solsw87 r1 log proposal `Stg_scene_update_actor` for two of them).
+- `Stg_scene_actor_slide_neg_z` (st02 80102258, st1e 80101BF4; 24 B; the m7-stgpair10 r1 proposal; the st02 source comment's `Stg_scene_move_actor_back` dropped as the proposal says).
+- `Stg_scene_start_animation_15` (st02 8010303C) and `_a`, `_b` (st1b 80106284, 80106AFC); 76 B; the m7-solsw87 r1 log proposal for the st02 copy, carried to the family.
+- `Stg_start_animation_1A_a`, `_b` (st1b 8010644C, 80106BE0; 76 B): the st1b copies of st18 `Stg_start_animation_1A`, which already had its name.
+- `MainGate_step_kind_26_quad_actor` (st1a 80124AB4; 100 B): the unnamed copy of `MainGate_step_kind_31_vertical_effect`, named in its style for its own kind.
+- `St0a_step_woods_partner_mode` (st0a 8010387C; 112 B): the unnamed copy of `St0a_step_woods_scene_actor_mode`, named in its style for the partner's mode table.
+
+## m7-stgapply22fix r1
+Fix round of m7-stgapply22 r1 (review m7-stgapply22-r1).
+- `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0) reverted to the m7-stgpair10 r1 proposal (both copies back to
+  `func_`, local `kind`): the st1e copy's range had a formlint PLAIN MATCHES finding at m7-stgapply22 r1's BASE `79bb74938b` (the
+  `u8` local). Its byte-identical `u32` fix (230fd4e90a) stays, so a later round may reapply the pair.
+
+## m7-stgapply23 r1
+
+Ruling 23 (live claims only). BASE a062c18964 (Step 0 merge of master). The blockers stgapply20 r1 recorded, st10-st1f:
+- **Applied:** st17 `func_80118BB4` -> `St17_step_player_byte_script_pair` (m7-stgsingle26 r1), after its inherited extentlint was
+  fixed: `D_80122B78` is now `extern StgVoicePair D_80122B78[]` (one record, unsized), its setters `func_80118B44`/`func_80118B7C`
+  write its fields and the stepper reads it without the old PS1-layout cast view (caaac603e6). st14 `func_8010D374` ->
+  `St14_step_interpolated_leap_and_turn` (m7-stgsingle3 r1): of three proposals, the one that names the leap (f46 = -0x400 up,
+  +0x40 a tick) with X and yaw interpolated over 30 ticks; `Stg_step_timed_jump_turn` (no family: one copy) and
+  `St14_step_turning_jump` (leaves out the X travel) marked superseded. st1a `func_801130A8` -> `MainGate_start_cursor_script`
+  (m7-stgsingle26 r1), after its inherited D16 store became `PS1_SET_BYTE_QUAD_WORD` (FAKEMATCH ps1-split, edited body;
+  f0052602a5) with functest `st1a_MainGate_start_cursor_script` (real helper, neighbours, negative controls, a hand mutant killed).
+- **Still blocked:** st10 `func_80100C10` (`St10_step_message_scene_player_cues`) and st16 `func_80101804`
+  (`Stg_step_flight_actor_spawn_and_countdown`): swfix `mml-m7-d16sweep5-r1` is running and its claim row covers st10 `text.c` and
+  st16 `text_80100F68.c` (live).
+- **Family guard:** the five addresses' full ELF extents, masked by `dupes.mask_function`, match no other function symbol above 16 B.
+
+## m7-stgapply23fix r1
+
+Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-review.md`). BASE 6bae95d4c6 (Step 0 merge of master).
+- **Reverted to a proposal:** st14 `0x8010D374` `St14_step_interpolated_leap_and_turn` is `func_8010D374` again (definition and
+  `config/symbols.us.ovl.st14.txt`; no declaration, caller or functest used the name; the three `docs/naming.md` rows back to their
+  BASE state of m7-stgapply23 r1, the proposal row noting the revert). The rename (`1e12c304f6`) landed before the function's range was
+  lint-clean: formlint's inherited `s16 v` PLAIN MATCHES finding (widening to s32 matches, recorded in the row at BASE) was fixed only
+  after it, in `29154acfcd`. The m7-stgapply23 r1 section above and its report said the range was lint-clean at BASE: that was wrong
+  for formlint. `29154acfcd`'s byte-identical form fix and comments stay; the name is reapplied in m7-stmatch1, whose base has them.
+- **Addendum to [m7-stgapply20fix r1](#m7-stgapply20fix-r1)** (its two carried P3 outcomes, so far only in the ignored report
+  `.team/m7-stgapply20fix-r1-report.md`, corrected in m7-stgapply23 r1 after its Checks): `tools/reportlint.py` gave
+  `reportlint: 0 findings` (run with `--tree` in a detached worktree at its tip `1ce915e676`), and `make pc-san-test-farm` was skipped
+  because that revert left no new code.
+- **Docs:** the st17 `0x80118BB4` row in `docs/naming.md` now says that each script's newly read byte goes to both its `cur` and its
+  `prev` slot (the same byte, not the previous one) and that the two current bytes are forwarded to the player's f168/f169;
+  `docs/hard-m7-farmhits3.md` now names the direct `D_80122B78[0].idx1` read that replaced the separate `D_80122B82` reference.
+- **Functest registry:** swfix d16sweep5's claim naming `src/pc/functest/functest.h` and `main.c` does not block lane4's entries in
+  them (orchestrator ruling 2026-11-23 14:45, `.team/orch/carried-findings.md`: union-merged shared append lists); no change.

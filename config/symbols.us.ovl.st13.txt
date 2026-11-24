@@ -237,3 +237,5 @@ Stg_actor_enter_phase1_clip_0F = 0x80101B84; // type:func
 Stg_take_top_classE0_slot_and_free = 0x80115268; // type:func
 Stg_actor_variant_wait_player_near = 0x8010D408; // type:func
 Stg_actor_reaction_turn_hold_tint = 0x8010ED4C; // type:func
+Stg_script_cursor1_select = 0x80113758; // type:func
+Stg_script_cursor2_select = 0x80113794; // type:func

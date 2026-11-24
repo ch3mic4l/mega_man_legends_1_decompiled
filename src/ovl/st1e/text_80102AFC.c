@@ -188,7 +188,7 @@ void func_80102D70(StgRec *rec) {
 void func_80102A88(StgRec *arg0);
 /* If f08 == 0: func_80102A88(rec). Then func_80102D70(rec). If f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80102DE0(ObjHdr *h) {
-    u8 kind;
+    u32 kind;
 
     if (((StgRec *)h)->f08 == 0) {
         func_80102A88((StgRec *)h);

@@ -128,17 +128,9 @@ void func_80118654(StgRec *);
 void func_801188B0(StgRec *);
 void func_801188B8(StgRec *);
 void func_801188C0(StgRec *arg0);
-extern u8 D_80122B82;
-extern u8 D_80122B81;
-extern u8 D_80122B80;
 extern u32 D_80121FBC[];
-extern u32 D_80122B78;
 void func_80118B44(s32 arg0);
-extern u8 D_80122B85;
-extern u8 D_80122B84;
-extern u8 D_80122B83;
 extern u32 D_80121FCC[];
-extern u32 D_80122B7C;
 void func_80118B7C(s32 arg0);
 extern u32 D_80121FDC[];
 void func_80118C94(StgRec *arg0);
@@ -478,7 +470,7 @@ void func_80119BD4(StgRec *unused_0) {}
 extern u8 D_801226F0[];
 extern u16 D_80122A04[12]; /* three tint rows of four halfwords */
 
-u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+u8 * Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void St17_draw_screen_tint(void);
 
 /* Requests entry 0 and starts the linked actor on tick zero. Sets up
@@ -498,9 +490,9 @@ void St17_step_tint_scene_cue_01(StgRec *controller) {
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        func_80105530(D_80122A04, 4, 1, 0x14, -3, 0);
-        func_80105530(D_80122A04 + 4, 5, 2, 0x14, -4, 0);
-        func_80105530(D_80122A04 + 8, 0xA, 3, 0x14, -6, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A04, 4, 1, 0x14, -3, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A04 + 4, 5, 2, 0x14, -4, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A04 + 8, 0xA, 3, 0x14, -6, 0);
         break;
     case 21:
     case 31:
@@ -524,8 +516,8 @@ void St17_step_tint_scene_cue_02(StgRec *controller) {
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        func_80105530(D_80122A1C, 0xA, 3, 0x14, -5, 0);
-        func_80105530(D_80122A1C + 4, 5, 1, 0x14, -6, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A1C, 0xA, 3, 0x14, -5, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A1C + 4, 5, 1, 0x14, -6, 0);
         break;
     case 2:
         break;
@@ -549,7 +541,7 @@ void St17_step_tint_scene_cue_03(StgRec *controller) {
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        func_80105530(D_80122A2C, 0xA, 3, 0x14, -5, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A2C, 0xA, 3, 0x14, -5, 0);
         break;
     case 20:
         linked_actor = PS1_P(StgRec, controller->f30);

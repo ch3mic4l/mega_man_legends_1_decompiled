@@ -968,7 +968,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
             } else {
                 obj->f56 = r;
             }
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B in one halfword store */
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B in one halfword store; D16 deferred (m7-d16sweep5fix r1): case 0 rewrites f0B before any read or call, so no fixture can tell the pair macro from a state-only store */
             goto enter_fall;
         }
         break;
@@ -1108,13 +1108,13 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
                     fx->f3 = 3;
-                    fx->f1C = (u16)obj->f180[D_80113EC4[i]].vx;
+                    fx->f1C = obj->f180[D_80113EC4[i]].vx;
                     fx->f1E = (u16)obj->f180[D_80113EC4[i]].vy - i * 0xC;
-                    fx->f20 = (u16)obj->f180[D_80113EC4[i]].vz;
+                    fx->f20 = obj->f180[D_80113EC4[i]].vz;
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             }
             if (((StgSub *)tail)->flags & 8) {
                 /* NEEDED (formlint plain variants): reread tail->fA x2 cached in a new local of the
@@ -1132,7 +1132,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     }
                     tail->fA = 0;
                 }
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             } else {
                 func_8001A050(0xA0, &obj->pos);
             }

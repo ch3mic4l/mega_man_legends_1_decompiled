@@ -1099,8 +1099,10 @@ void Ending_turn_and_move_actor(StgRec *actor) {
     func_8002FEA4((u8 *)actor, 0x80, 0, 0);
 }
 
-/* Adds 0xFFF36886 to the word f24. */
-void func_80101BF4(StgRec *r) {
+/* Phase handler D_80104A24[4]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
+ * which the dispatcher copies to pos (when f0D is 0), so the actor slides about 12.6 units toward -Z per call (no end
+ * test). Same family as st02 Stg_scene_actor_slide_neg_z. */
+void Stg_scene_actor_slide_neg_z(StgRec *r) {
     r->f24 += 0xFFF36886;
 }
 

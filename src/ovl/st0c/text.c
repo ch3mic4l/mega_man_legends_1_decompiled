@@ -823,7 +823,7 @@ void func_8010189C(StgHdlRec *rec) {
     pl = (PL_WORK *)D_800B51B0;
     pl->kind = 3;
     pl->f09 = 1;
-    *(u32 *)((u8 *)pl + 0x0C) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
 }
 
 /* When f08 != 0xFF: calls the code address in the word at +4 of the record whose address is in
@@ -1251,9 +1251,9 @@ void func_80102568(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = (u16)obj->f180[D_8010CEA4[obj->f0B][i]].vx;
+                        fx->f1C = obj->f180[D_8010CEA4[obj->f0B][i]].vx;
                         fx->f1E = (u16)obj->f180[D_8010CEA4[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = (u16)obj->f180[D_8010CEA4[obj->f0B][i]].vz;
+                        fx->f20 = obj->f180[D_8010CEA4[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;
@@ -1269,7 +1269,7 @@ void func_80102568(StgRec *obj) {
             obj->f56 = r;
         }
         /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; D16 deferred (m7-d16sweep5fix r1): case 0 rewrites f0B before any read or call, so no fixture can tell the pair macro from a state-only store */
         /* fall through */
     case 0:
         obj->fAC = 4;
@@ -1415,7 +1415,7 @@ s32 func_80102A60(StgRec *rec) {
                     i++;
                 } while (i < 4);
                 rec->f09 = 3;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             }
             if (((StgSub *)t)->flags & 8) {
                 /* matching form: `t->fA` read twice (cached in a local: 7 differing lines, 600 -> 604 B) */
@@ -1431,7 +1431,7 @@ s32 func_80102A60(StgRec *rec) {
                     }
                     t->fA = 0;
                 }
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             } else {
                 func_8001A050(0xA0, &rec->pos);
             }

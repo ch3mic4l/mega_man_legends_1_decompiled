@@ -4,7 +4,7 @@
  * clear 6E/B0/B2, set 10=E7B4 before 22A8(rec,3,0); clear byte A.
  * No branches; signed and out-of-halfword height returns tested. */
 #include "ftcov1d_fixture.h"
-void st1b__func_8010706C(StgRec *);
+void st1b__Stg_actor_init_on_floor(StgRec *);
 static void model(unsigned char *im) {
     unsigned char *r = im + FC_REC;
     unsigned h;
@@ -16,5 +16,5 @@ static void model(unsigned char *im) {
     fc_w16(r+0x6e,0); fc_w16(r+0xb0,0); fc_w16(r+0xb2,0); fc_w32(r+0x10,PS1_A(ps1ram+0x10e7b4));
     fc_event(FTG_22A8, FC_REC, 3, 0, 0); r[0xa]=0;
 }
-static void step(void) { st1b__func_8010706C((StgRec *)(ps1ram+FC_REC)); }
-void functest_st1b_func_8010706C(void) { fc_run(model,step); }
+static void step(void) { st1b__Stg_actor_init_on_floor((StgRec *)(ps1ram+FC_REC)); }
+void functest_st1b_Stg_actor_init_on_floor(void) { fc_run(model,step); }

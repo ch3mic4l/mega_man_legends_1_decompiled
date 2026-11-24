@@ -1233,8 +1233,10 @@ extern u8 D_8011F4D4;
 extern s8 D_8011F4D5;
 extern u32 D_801196B0[];
 extern u32 D_8011F4CC;
-/* Sets D_8011F4D6 = 0, D_8011F4D4 = 0, D_8011F4D5 = -1 and D_8011F4CC = D_801196B0[idx] (u32). */
-void func_80111E84(s32 idx) {
+/* Selects script idx for cursor 1 of the stage's two byte-string script cursors (the record D_8011F4C8):
+ * f4 = D_801196B0[idx] (D_8011F4CC), position fE = 0, bytes fC = 0 and fD = -1. Stg_script_cursors_advance
+ * then steps it each frame; the actor cues call this when a scene starts. */
+void Stg_script_cursor1_select(s32 idx) {
     u32 *p = &D_801196B0[idx];
 
     D_8011F4D6 = 0;
@@ -1248,8 +1250,9 @@ extern u8 D_8011F4D7;
 extern s8 D_8011F4D8;
 extern u32 D_801197A8[];
 extern u32 D_8011F4D0;
-/* Sets D_8011F4D9 = 0, D_8011F4D7 = 0, D_8011F4D8 = -1 and D_8011F4D0 = D_801197A8[tbl_idx]. */
-void func_80111EC0(s32 tbl_idx) {
+/* Selects script tbl_idx for cursor 2 of the record D_8011F4C8 (see Stg_script_cursor1_select): f8 =
+ * D_801197A8[tbl_idx] (D_8011F4D0), position f11 = 0, bytes fF = 0 and f10 = -1. */
+void Stg_script_cursor2_select(s32 tbl_idx) {
     u32 *p = &D_801197A8[tbl_idx];
 
     D_8011F4D9 = 0;
@@ -1276,7 +1279,7 @@ extern StgByteCur D_8011F4C8[];
 
 /* Advances the byte cursor D_8011F4C8 (StgByteCur) the way func_80111C6C advances its cursor, but
  * over the strings at f4 and f8 with the position bytes fE and f11 (D_8011F4D6 and D_8011F4CC
- * reset by func_80111E84). Finally pl->f168 = cur->fC and pl->f169 = cur->fF. */
+ * reset by Stg_script_cursor1_select). Finally pl->f168 = cur->fC and pl->f169 = cur->fF. */
 void Stg_script_cursors_advance(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_8011F4C8;
@@ -1471,15 +1474,15 @@ void St19_actor_cue_01_restart_single_actor(StgHdlRec *cue) {
     }
 }
 
-/* When f10 is 0 or 0x1E: func_80111E84(0) and func_80111EC0(0). In every case Stg_script_cursors_advance. */
+/* When f10 is 0 or 0x1E: Stg_script_cursor1_select(0) and Stg_script_cursor2_select(0). In every case Stg_script_cursors_advance. */
 void St19_actor_cue_02_select_scripts(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_80111E84(0);
-        func_80111EC0(0);
+        Stg_script_cursor1_select(0);
+        Stg_script_cursor2_select(0);
     }
     if (((StgRec *)h)->f10 == 0x1E) {
-        func_80111E84(0);
-        func_80111EC0(0);
+        Stg_script_cursor1_select(0);
+        Stg_script_cursor2_select(0);
     }
     Stg_script_cursors_advance();
 }
@@ -1499,7 +1502,7 @@ void St19_actor_cue_03_slide_player_and_select_script(StgHdlRec *header) {
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     }
     if (((StgRec *)header)->f10 == 0xC) {
-        func_80111E84(1);
+        Stg_script_cursor1_select(1);
         player->f448 = 0x82;
     }
     Stg_script_cursors_advance();
@@ -1518,22 +1521,22 @@ void St19_actor_cue_04_set_linked_actor_state(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0xA: func_80111E84(2). When f10 is 0x19: func_80111EC0(2) and D_800B55F8 = 0x83. In
+/* When f10 is 0xA: Stg_script_cursor1_select(2). When f10 is 0x19: Stg_script_cursor2_select(2) and D_800B55F8 = 0x83. In
  * every case Stg_script_cursors_advance. */
 void St19_actor_cue_05_select_scripts(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0xA) {
-        func_80111E84(2);
+        Stg_script_cursor1_select(2);
     }
     if (r->f10 == 0x19) {
-        func_80111EC0(2);
+        Stg_script_cursor2_select(2);
         D_800B55F8 = 0x83;
     }
     Stg_script_cursors_advance();
 }
 
-void func_80111E84(s32 a);
-void func_80111EC0(s32 a);
+void Stg_script_cursor1_select(s32 a);
+void Stg_script_cursor2_select(s32 a);
 
 /* Sets the two script selectors and advances their cursors each frame.
  * Applies the timed state and parameter changes to the linked actor. */
@@ -1541,8 +1544,8 @@ void St19_actor_cue_06_advance_linked_actor_state(StgHdlRec *header) {
     StgRec *actor;
 
     if (((StgRec *)header)->f10 == 0xA) {
-        func_80111E84(1);
-        func_80111EC0(0);
+        Stg_script_cursor1_select(1);
+        Stg_script_cursor2_select(0);
     }
     if (((StgRec *)header)->f10 == 0x19) {
         actor = PS1_P(StgRec, ((StgRec *)header)->f28);
@@ -1683,14 +1686,14 @@ void St19_actor_cue_0A_select_scripts_and_set_linked_actor_states(StgHdlRec *hea
         D_800B55F8 = 0x80;
     }
     if (((StgRec *)header)->f10 == 1) {
-        func_80111E84(3);
-        func_80111EC0(0);
+        Stg_script_cursor1_select(3);
+        Stg_script_cursor2_select(0);
     }
     if (((StgRec *)header)->f10 == 0xA) {
-        func_80111E84(4);
+        Stg_script_cursor1_select(4);
     }
     if (((StgRec *)header)->f10 == 0x28) {
-        func_80111EC0(4);
+        Stg_script_cursor2_select(4);
         D_800B55F8 = 0x84;
     }
     if (((StgRec *)header)->f10 == 0x190) {

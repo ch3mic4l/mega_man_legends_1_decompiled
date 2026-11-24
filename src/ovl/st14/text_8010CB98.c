@@ -424,7 +424,7 @@ void func_8010D374(StgRec *rec) {
         if ((rec->f32C & 0x80) && rec->f366 < 3) {
             rec->f362 = func_80031198((SVECTOR *)((u8 *)rec + 0x370) /* PS1-layout */, (SVECTOR *)&pl->pos);
         } else {
-            s16 v = 0xC00;
+            s32 v = 0xC00;
 
             if (*(u16 *)(g + 6) & 1) { /* PS1-layout */
                 v = 0x400;
@@ -433,6 +433,7 @@ void func_8010D374(StgRec *rec) {
             *(s16 *)(g + 0x48) = -0x200; /* PS1-layout */
         }
         {
+            /* a and b stay s16: as s32 they are 16 and 15 lines off */
             s16 a = *(s16 *)(g + 0x3A); /* PS1-layout */
             s16 b = *(s16 *)(g + 0x38); /* PS1-layout */
 
@@ -462,6 +463,7 @@ void func_8010D374(StgRec *rec) {
         rec->f330 = rec->f330 - 1;
         rec->f46 = rec->f46 + 0x40;
         func_8002FEA4((u8 *)rec, 0, rec->f46, 0);
+        /* f332 and f362 are read again, not cached: a local is 19 lines off (840 B) and 32 lines off (848 B) against 844 B */
         rec->pos.x = (rec->f330 * (s16)rec->f368 + (rec->f332 - rec->f330) * (s16)rec->f370) / rec->f332;
         rec->f56 = (rec->f330 * rec->f360 + (rec->f332 - rec->f330) * rec->f362) / rec->f332;
         if (rec->f330 == 0) {
@@ -1093,10 +1095,10 @@ void func_8010E728(ObjHdr *h) {
     }
 }
 
-/* When state == 0: mask 0x02 set in f00, func_8002F9C4(rec, &f03), f158 = 0x02000200, f15C = 0x200
- * (with f15E as one word) and then f15E = 0x4210, f56 = 0x800, func_800322A8(rec, 0, 0), f0D += 1,
- * f0E += 1, state += 1. */
-void func_8010E800(StgRec *rec) {
+/* Slot 0 of the phase table D_80115D9C (run by func_8010E728), once, when state == 0: f00
+ * mask 0x02, func_8002F9C4(rec, &f03), scale 0x200 on all three axes, colour 0x4210, f56 = 0x800, clip 0
+ * started (func_800322A8(rec, 0, 0)), then f0D, f0E and state each advance by 1. */
+void St14_init_phase_actor_play_clip_0(StgRec *rec) {
     if (rec->state == 0) {
         rec->f00 |= 2;
         func_8002F9C4((u8 *)rec, &rec->f03);
