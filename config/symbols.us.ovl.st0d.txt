@@ -184,6 +184,7 @@ St0d_spawn_list_once_C384 = 0x80100940; // type:func
 St0d_spawn_list_once_C39C = 0x801009F0; // type:func
 St0d_spawn_list_once_C3B4 = 0x80100AA0; // type:func
 St0d_spawn_list_once_C3CC = 0x80100B50; // type:func
+Stg_install_kind_handlers = 0x80100184; // type:func
 Stg_slot_emitter_single_step = 0x8010B9B8; // type:func
 Stg_bob_frame_update_no_hit = 0x80104F40; // type:func
 Stg_bob_hover_or_hold = 0x80105058; // type:func

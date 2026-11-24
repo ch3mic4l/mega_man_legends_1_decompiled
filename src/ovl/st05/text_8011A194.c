@@ -42,7 +42,7 @@ void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
-void func_8010088C(void);
+void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
 extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
@@ -852,7 +852,7 @@ void Stg_actor_init_with_anim_f0E(StgRec *obj) {
 }
 
 /* Moves the record with func_8002FEA4(rec, f44, 0, 0). If f0D is 0 it calls func_80032488(rec); otherwise it calls func_800322A8(rec, f0E, 0) and clears f0D. */
-void func_8011A988(StgRec *obj) {
+void Stg_move_forward_and_animate(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
     if (obj->f0D == 0) {
         func_80032488(obj);

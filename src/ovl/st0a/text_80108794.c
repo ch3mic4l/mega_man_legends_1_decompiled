@@ -36,7 +36,7 @@ extern u8 D_80114818[];
 extern u8 D_801148D8[];
 extern u8 D_80114918[];
 extern u8 D_80114950[];
-void func_80100314(void);
+void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;

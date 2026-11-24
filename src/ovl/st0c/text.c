@@ -352,7 +352,7 @@ void Stg_finish_subgate_entry_scene(StgRec *controller) {
 
 /* Stores the addresses of D_8010C0BC, D_8010C1FC, D_8010C200, D_8010C2BC, D_8010C2FC and
  * D_8010C300 into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
-void func_80100BB0(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C0BC);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010C1FC);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010C200);
@@ -513,7 +513,7 @@ void St0c_step_flag_28_transition(StgRec *rec) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_8010CB48), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
-void func_801010DC(StgRec *rec) {
+void St0c_scene_spawn_list_once_a(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB48);
         Stage_idx_clear_hp(0x19D);
@@ -522,7 +522,7 @@ void func_801010DC(StgRec *rec) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_8010CB48), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
-void func_80101130(StgRec *rec) {
+void St0c_scene_spawn_list_once_b(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB48);
         Stage_idx_clear_hp(0x19D);
@@ -531,7 +531,7 @@ void func_80101130(StgRec *rec) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_8010CB50), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
-void func_80101184(StgRec *rec) {
+void St0c_scene_spawn_list_once_c(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB50);
         Stage_idx_clear_hp(0x19D);
@@ -540,7 +540,7 @@ void func_80101184(StgRec *rec) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_8010CB58), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
-void func_801011D8(StgRec *rec) {
+void St0c_scene_spawn_list_once_d(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB58);
         Stage_idx_clear_hp(0x19D);
@@ -549,7 +549,7 @@ void func_801011D8(StgRec *rec) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_8010CB60), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
-void func_8010122C(StgRec *rec) {
+void St0c_scene_spawn_list_once_e(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB60);
         Stage_idx_clear_hp(0x19D);
@@ -558,7 +558,7 @@ void func_8010122C(StgRec *rec) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_8010CB68), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
-void func_80101280(StgRec *rec) {
+void St0c_scene_spawn_list_once_f(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB68);
         Stage_idx_clear_hp(0x19D);

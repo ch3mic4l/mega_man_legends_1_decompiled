@@ -45,7 +45,7 @@ extern u8 D_80102638[];
 extern u8 D_8010263C[];
 extern u8 D_80102650[];
 /* Stores the addresses of D_80102480, D_80102604, D_80102634, D_80102638, D_8010263C, D_80102650 at scratchpad +0x58, +0x5C, +0x60, +0x64, +0x68, +0x6C. */
-void func_80100034(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80102480);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80102604);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80102634);
@@ -657,7 +657,7 @@ void Stg_init_vertex_schedules(StgRec *rec) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
-void func_80101064(StgRec *r) {
+void Stg_start_animation_1_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -805,7 +805,7 @@ void St15_init_object_vertex_schedules_10_13(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
-void func_801015A0(StgRec *r) {
+void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -956,7 +956,7 @@ void Stg_start_animation_10(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 0, 0), state++. */
-void func_80101A6C(StgRec *r) {
+void Stg_start_animation_0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;

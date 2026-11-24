@@ -40,7 +40,7 @@ extern u8 D_8010A7AC[];
 extern u8 D_8010A808[];
 /* Stores the addresses of D_8010A570, D_8010A6F0, D_8010A6F4, D_8010A7A8, D_8010A7AC and D_8010A808 in the six
  * scratchpad words at offsets 0x58 to 0x6C (in that order). */
-void func_80100200(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010A570);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010A6F0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010A6F4);
@@ -2699,7 +2699,7 @@ extern u32 D_8010C984[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010C984[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
-void func_80104F7C(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -3092,7 +3092,7 @@ extern u32 D_8010C9CC[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010C9CC[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
-void func_80105B18(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -3285,7 +3285,7 @@ extern u32 D_8010CA2C[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010CA2C[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
-void func_801060E8(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_c(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;

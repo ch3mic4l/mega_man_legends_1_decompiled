@@ -705,7 +705,10 @@ def variants_for(src, char_unsigned):
 # --- compiling and comparing --------------------------------------------------------------------------
 
 def compile_variant(root, unit, comp, text, work, name):
-    """Compile `text` as the unit's file into `work/name.o`; returns the path. The real directory is `-iquote`d."""
+    """Compile `text` as the unit's file into `work/name.o`; returns the path. The real directory is `-iquote`d. A
+    supplied compilation context (`prepare_job(comp=...)`, tools/namepreflight.py's BASE context) may carry
+    `comp["_redefine"]` ({name in the text: name in this checkout's expected objects}): the object's symbols are then
+    renamed with objcopy after the compile, the only adaptation made to that context's code."""
     src_dir = (Path(root) / unit["source"]).parent
     c_file = Path(work) / (name + ".c")
     c_file.write_text(text, **decompile_text_kw())
@@ -714,6 +717,13 @@ def compile_variant(root, unit, comp, text, work, name):
         gprobe.compile_c(root, c_file, comp, comp["g"], out, ("-iquote", str(src_dir)))
     except gprobe.ProbeError as e:
         raise LintError(str(e)) from e
+    ren = comp.get("_redefine")
+    if ren:
+        table = Path(work) / (name + ".redefine")
+        table.write_text("".join(f"{a} {b}\n" for a, b in sorted(ren.items()) if a != b))
+        r = subprocess.run([f"{configure.TOOLS}objcopy", f"--redefine-syms={table}", str(out)], capture_output=True, text=True)
+        if r.returncode:
+            raise LintError(f"objcopy --redefine-syms on {out.name} failed: {(r.stderr or r.stdout).strip()}")
     return out
 
 
@@ -751,6 +761,7 @@ class Job:
 
     def __init__(self, root, unit, func):
         self.root, self.unit, self.func = root, unit, func
+        self.obj_func = func                          # the function's name in the compiled object (prepare_job(obj_func=))
         self.comp = m2ctx.unit_compiler(unit["name"], source=unit["source"])
         self.note = None
         self.src = None
@@ -762,22 +773,44 @@ class Job:
         self.note, self.error = f"error: {message}", True
 
 
-def prepare_job(root, unit, func):
+def prepare_job(root, unit, func, text=None, comp=None, obj_func=None):
+    """TEXT (m7-retrotool1, tools/namepreflight.py --manifest --formlint): lint this text as the unit's file in place of the
+    file on disk; its tier is then read from the text, not from the build. COMP (m7-retrotool1fix, review P2 #3): compile in
+    these settings instead of this checkout's (another revision's compilers.yaml, include tree and `-iquote` directory;
+    `_redefine` renames the object's symbols, `compile_variant`); OBJ_FUNC: FUNC's name in that object (and in the expected
+    one) when the text spells it otherwise."""
     job = Job(root, unit, func)
+    if comp is not None:
+        job.comp = comp
+    if obj_func:
+        job.obj_func = obj_func
     try:
-        return _prepare_job(job, root, unit, func)
+        return _prepare_job(job, root, unit, func, text)
     except LintError as e:
         job.fail(str(e))
         return job
 
 
-def _prepare_job(job, root, unit, func):
-    tier = check_tier(root, unit, func, job.comp)
+def text_tier(text, func):
+    """'matching', 'functional', 'asm' or None for FUNC in TEXT, read without the build (devicelint's matching-build text: a body
+    under `#ifdef NON_MATCHING` is blanked there, so a C body it still sees is MATCHING)."""
+    if func in devicelint.Src(text).funcs:
+        return "matching"
+    if re.search(rf"^[ \t]*(?:[A-Za-z_]\w*[ \t*]+)+{re.escape(func)}\s*\([^;{{}}]*\)\s*\{{", text, re.M):
+        return "functional"
+    if re.search(rf"\bINCLUDE_ASM\s*\([^)]*\b{re.escape(func)}\s*\)", text):
+        return "asm"
+    return None
+
+
+def _prepare_job(job, root, unit, func, text=None):
+    tier = check_tier(root, unit, func, job.comp) if text is None else text_tier(text, func)
     if tier != "matching":
         what = {"functional": "FUNCTIONAL (`#ifdef NON_MATCHING`)", "asm": "still INCLUDE_ASM", None: "not found in the file"}[tier]
         job.note = f"{func} is {what}: skipped"
         return job
-    text = (Path(root) / unit["source"]).read_text(**decompile_text_kw())
+    if text is None:
+        text = (Path(root) / unit["source"]).read_text(**decompile_text_kw())
     classes = fakematch.marked(text).get(func)
     if classes is not None:
         # FAKEMATCH: plain C with a marked style device; the plain-form checks still apply, an invalid marker is an error.
@@ -945,11 +978,11 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
             if isinstance(obj, LintError):
                 job.fail(f"the file does not compile: {str(obj).strip().splitlines()[-1] if str(obj).strip() else ''}")
                 continue
-            pending.append((job, None, pool.submit(_judge, (root, job.func, obj, target, elf, original, None, None))))
+            pending.append((job, None, pool.submit(_judge, (root, job.obj_func, obj, target, elf, original, None, None))))
             for k, v in enumerate(job.variants):
                 if v.edits is None:
                     continue
-                args = (root, job.unit, job.comp, job.func, apply_edits(job.src.text, v.edits), work, f"v{n}_{k}", target,
+                args = (root, job.unit, job.comp, job.obj_func, apply_edits(job.src.text, v.edits), work, f"v{n}_{k}", target,
                         elf, original, base_bytes[job.unit["source"]], obj)
                 pending.append((job, v, pool.submit(_work, args)))
         for job, v, fut in pending:
@@ -974,7 +1007,7 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
             cands = [(k, v.edits) for k, (v, res) in enumerate(job.results) if res["status"] == "match" and v.edits]
             cands.sort(key=lambda c: (not job.results[c[0]][0].gate, job.results[c[0]][0].pos))
             if len(cands) > 1:
-                args = (root, job.unit, job.comp, job.func, job.src.text, work, f"c{n}", cands, target, elf, original,
+                args = (root, job.unit, job.comp, job.obj_func, job.src.text, work, f"c{n}", cands, target, elf, original,
                         base_bytes[job.unit["source"]], base[job.unit["source"]])
                 combos.append((job, pool.submit(_combine, args)))
         for job, fut in combos:

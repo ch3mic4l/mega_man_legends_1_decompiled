@@ -1891,9 +1891,10 @@ masked:
     r->f56 = (u16) r->f56 & 0xFFF;
 }
 
-/* Decrements f385 (byte); when it reaches 0 sets f44 = 0x80, f385 = 0x78, state = 0, fAC = 1, fCA
- * &= 0xFE and calls func_800322A8(rec, 1, 0). */
-void func_8010E0F0(StgRec *rec) {
+/* Slot 2 of the second foe's patrol table D_80114E78: the alt twin of Stg_actor_patrol_resume_walk (slot 2 of D_80114CE4),
+ * with walk speed f44 = 0x80 instead of 0x50. Counts the byte f385 down; at 0 sets f44 = 0x80, reloads f385 = 0x78,
+ * state = 0, fAC = 1, clears mask 0x01 of fCA and starts animation 1 (func_800322A8(rec, 1, 0)). */
+void Stg_actor_patrol_resume_walk_alt(StgRec *rec) {
     u8 remaining;
 
     remaining = rec->f385 - 1;

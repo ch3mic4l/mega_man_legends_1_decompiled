@@ -31,7 +31,7 @@ extern u8 D_8010A6F4[];
 extern u8 D_8010A7A8[];
 extern u8 D_8010A7AC[];
 extern u8 D_8010A808[];
-void func_80100200(void);
+void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern u32 D_8010AF44;
@@ -1060,7 +1060,7 @@ s32 St04_start_face_player_message_when_bound(StgRec *rec) {
 extern u32 D_8010CAA8[];
 
 /* Saves pos2, fix2 and rot2; calls D_8010CAA8[f03]; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0); if f09 != 0, func_80032488, else f09++. */
-void func_801078A0(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_d(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
 
     m->pos2 = m->pos;

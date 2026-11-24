@@ -35,7 +35,7 @@ void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
-void func_8010088C(void);
+void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
 extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
@@ -486,7 +486,7 @@ void Stg_update_paired_actor(StgRec *obj) {
     }
     if (func_8003648C(ctrl->query, (u8 *)obj)) ctrl->flags |= 0x10;
     else ctrl->flags &= ~0x10;
-    if (ctrl->flags & 2) func_80116254(obj);
+    if (ctrl->flags & 2) St05_paired_actor_take_hit(obj);
     PS1_FN(StgFn, D_801313F8[obj->f09])(obj);
     if (ctrl->flags & 1) {
         switch (obj->f09) {
@@ -515,7 +515,7 @@ void Stg_update_paired_actor(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_update_paired_actor);
 #endif
 
-/* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: func_80116254(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
+/* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: St05_paired_actor_take_hit(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
  * that bit cleared. Then the halfword at +0x312 counts down to 0 and so does the one at +0x35A. */
 void func_801143D8(StgRec *rec) {
     s16 block_timer;
@@ -532,7 +532,7 @@ void func_801143D8(StgRec *rec) {
     }
     rec->f308 = updated_flags;
     if (*(u16 *)state_block & 2) { /* PS1-layout */
-        func_80116254(rec);
+        St05_paired_actor_take_hit(rec);
     }
     PS1_FN(StgFn, D_801313F8[rec->f09])(rec);
     if (*(u16 *)state_block & 1) { /* PS1-layout */
@@ -551,7 +551,7 @@ void func_801143D8(StgRec *rec) {
 }
 
 
-/* As func_801143D8 (sub-record at +0x308, D_801313F8[f09]) but calls func_80116380(rec) when f308 & 2. */
+/* As func_801143D8 (sub-record at +0x308, D_801313F8[f09]) but calls St05_paired_actor_take_counted_hit(rec) when f308 & 2. */
 void func_801144D4(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
@@ -567,7 +567,7 @@ void func_801144D4(StgRec *rec) {
     }
     rec->f308 = updated_flags;
     if (*(u16 *)state_block & 2) { /* PS1-layout */
-        func_80116380(rec);
+        St05_paired_actor_take_counted_hit(rec);
     }
     PS1_FN(StgFn, D_801313F8[rec->f09])(rec);
     if (*(u16 *)state_block & 1) { /* PS1-layout */
@@ -1544,12 +1544,13 @@ s16 St05_select_adjacent_route_exit(StgRec *actor) {
     return direction;
 }
 
-/* The hit reaction of a stage object with the sub-record at +0x308 (called by func_801143D8 while bit 1 of the sub-record's flags is set). The word at +0x31C is the hit it took: the low
+/* The hit reaction of the paired actors (the objects whose state table is D_801313F8: called by Stg_update_paired_actor and func_801143D8 while bit 1 of the
+ * sub-record +0x308's flags is set). The word at +0x31C is the hit it took: the low
  * 24 bits are the damage, bits 27 to 29 say the hit was one that hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of the companion object (+0x33C);
  * the object's life +0x6E (the old value kept in +0xB2) is reduced by the damage, and when it is used up and the companion's byte +0xE has not bit 7 the object is done for: sound
  * 0xA2, mode +9 = 8, the sub-record's flags lose bit 1 and get bit 2, the companion's byte +0xE = 0x40. Otherwise sound 0xA0. Either way the colour +0x15E is white (0x7FFF) and bit 1 of the
  * companion's byte +0xF is set. It always returns 1 (the callers ignore it). The `done` label is the matching form's shared tail. */
-s32 func_80116254(StgRec *obj) {
+s32 St05_paired_actor_take_hit(StgRec *obj) {
     s32 hit = *(s32 *)((u8 *)obj + 0x31C); /* PS1-layout: a word over f31C and f31E */
     s32 dmg = hit & 0x00FFFFFF; /* the damage taken, 24 bits */
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
@@ -1584,13 +1585,13 @@ extern u32 D_80138020;
 extern u8 D_801317CC[];
 extern s32 D_801317D0[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-/* The hit reaction of a stage object with the sub-record at +0x308, the variant with a damage counter at +0x35C (the sibling of func_80116254, called by func_801144D4 while bit 1 of the sub-record's
+/* The paired actors' hit reaction with a damage counter at +0x35C (the sibling of St05_paired_actor_take_hit, called by func_801144D4, which runs the same state table D_801313F8, while bit 1 of the sub-record's
  * flags is set). The word at +0x31C is the hit it took: the low 24 bits are the damage, bits 27 to 29 say the hit hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of
  * the companion object (+0x33C) and takes the damage off the counter +0x35C; while the counter is above 0, or the companion's byte +0xE has bit 7, the sound is 0xA0. When it is used up the sound is
  * 0xA2, scene flag 0x605 is set and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is set and the globals D_80138078, D_80138080 and D_80138020 are set
  * to 0, 8 and the scratchpad byte 0. Either way the colour +0x15E is white (0x7FFF) and bit 1 of the companion's byte +0xF is set. Last, whenever scene flag 0x605 is set the object goes to mode 1,
  * state 5, its and the companion's state and halfword at +9 / +0xA are cleared and Hud_row_take is called (what that does is not known). It always returns 1. */
-s32 func_80116380(StgRec *obj) {
+s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
     s32 hit = *(s32 *)((u8 *)obj + 0x31C); /* PS1-layout: a word over f31C and f31E */
     s32 dmg = hit & 0x00FFFFFF; /* the damage taken, 24 bits */
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
@@ -1983,7 +1984,7 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
 extern u32 D_80131820[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2. Calls D_80131820[f03](rec). When f00 & 2: func_8002C8CC(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
-void func_80116E8C(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;

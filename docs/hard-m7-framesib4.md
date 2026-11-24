@@ -86,7 +86,7 @@ The pool is the brief's nine census rows of ruled UB classes; the figures and th
 
 | Function | Target bytes | Disposition | Evidence |
 |---|---:|---|---|
-| `st13:func_80107D40` | 96 | FAKEMATCH | [D12 state-byte arms](hard-m7-ubfree1.md) |
+| `st13:St13_dispatch_player_area_trigger` | 96 | FAKEMATCH | [D12 state-byte arms](hard-m7-ubfree1.md) |
 | `logo:func_80011DA8` | 480 | FUNCTIONAL | [Independent byte stores](hard-m7-ubfree1.md) |
 | `main:func_80063BC8` | 104 | FUNCTIONAL | [Active byte needs absolute_externs](hard-m7-ubfree1.md) |
 | `main:func_80031F84` | 308 | FUNCTIONAL | [No caller width](hard-m7-ubfree1.md) |

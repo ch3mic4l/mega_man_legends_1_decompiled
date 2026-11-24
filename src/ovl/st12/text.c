@@ -44,7 +44,7 @@ extern u8 D_80108034[];
 extern u8 D_8010804C[];
 extern u8 D_80108050[];
 /* Stores the addresses of D_80107E38, D_80107FC4, D_80107FE0, D_80108034, D_8010804C, D_80108050 in the scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
-void func_801001D4(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80107E38);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80107FC4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80107FE0);
@@ -546,7 +546,7 @@ extern u32 D_80108B40[];
 typedef void Fn8(u8 *);
 
 /* Index: when the byte at 0xD is 0, D_80108B40[byte 3], else D_80108B38[byte 8]; calls that function with obj. */
-void func_80101034(ObjHdr *obj) {
+void StgFx_dispatch_source_or_child(ObjHdr *obj) {
     u32 fn;
 
     if (*(s8 *)((u8 *)obj + 0xD) == 0) { /* PS1-layout */

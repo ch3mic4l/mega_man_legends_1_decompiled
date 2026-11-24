@@ -33,7 +33,7 @@ Not st09 or st1d (lanes 2 and 3). Family copies share the figure; each is listed
 | `st03:func_8010D3E4` | 1 line, 32 vs 28 B | not takeable: shares its first `nop` with `func_8010D400` (`docs/hard-ptrorder.md`: a splat change) |
 | `st05:Stg_anim_palette_step` | 11 lines (500 vs 496 B) | the `a1` / `a2` swap of `docs/hard.md`; dwaudit2 and swfix14 tried; unchanged |
 | `support:Support_draw_frame` | 8 lines, score 250 | swfix13/15/18 logged it; unchanged |
-| `st13:func_80107D40` | 10 lines, 96 B | farmhits5: the hit needs an unset-local test; stays |
+| `st13:St13_dispatch_player_area_trigger` | 10 lines, 96 B | farmhits5: the hit needs an unset-local test; stays |
 | `st05:func_8010A9EC` | 6 lines, score 280 | farmperm4 / swfix15: 20 min farm runs, no hit; unchanged |
 | `st05:func_8011B534`, `func_8011B0B4` | 27 / 24 lines | farmperm4: best 265 / 460 after two 20-25 min runs; unchanged |
 | `st00:func_8010C35C` | 4 lines (score 400), farm best 60 | farmperm4; **a 30 min farm run was queued for this task** (below) |
