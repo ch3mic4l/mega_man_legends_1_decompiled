@@ -1479,7 +1479,7 @@ extern u32 D_801161C8[];
 
 /* Hit check of a record: Chase_step_toward_player_with_yaw on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
  * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last. */
-void func_8010ADD8(StgRec *r) {
+void Stg_shooter_step(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u32 dmg;
 
