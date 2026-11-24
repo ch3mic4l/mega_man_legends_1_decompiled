@@ -417,3 +417,4 @@ St06_finish_cd_scene = 0x80103998; // type:func
 St06_cue_spawn_and_set_entries_1_to_4 = 0x80103C34; // type:func
 St06_init_flyer_then_update = 0x80117160; // type:func
 St06_step_talk_npc_14 = 0x8010ECE8; // type:func
+St06_step_scene_path_actor = 0x80110E20; // type:func

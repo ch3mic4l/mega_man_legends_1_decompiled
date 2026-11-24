@@ -488,11 +488,12 @@ void St06_init_scene_path_actor(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 
-/* Mode handler. When mask 2 of f32C is set calls func_80111DF0(record); calls the handler D_8012525C[f09]. Unless mask 0x200 of f32C
+/* Mode 1 of the scene path actor (D_8012524C[1], after St06_init_scene_path_actor). When mask 2 of f32C is set calls func_80111DF0(record);
+ * calls the handler D_8012525C[f09] (slot 2 Stg_path_mover_step). Unless mask 0x200 of f32C
  * is set or f09 is 3: calls St06_step_actor_height_toward_player(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
  * St06_step_actor_height_in_band(record). When mask 1 of f04 of the group at +0x328 is set: St06_select_mode_from_event_flags(record), f0B = 0, clears that mask.
  * Always sets the group's f18 = 0. */
-void func_80110E20(StgRec *r) {
+void St06_step_scene_path_actor(StgRec *r) {
     u32 flags;
     StgGrp328 *grp;
 
