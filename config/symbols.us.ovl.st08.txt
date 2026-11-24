@@ -248,3 +248,6 @@ St08_spawn_list_and_clear_slot_4_flags_2FE0 = 0x80100A94; // type:func
 St08_spawn_list_and_clear_slot_4_flags_2FF8 = 0x80100B94; // type:func
 St08_spawn_list_and_clear_slot_4_flags_3010 = 0x80100C94; // type:func
 St08_spawn_list_and_clear_slot_4_flags_3028 = 0x80100D94; // type:func
+St08_area_spawn_then_unlock_museum_door_a = 0x801010B0; // type:func
+St08_area_spawn_then_unlock_museum_door_b = 0x8010116C; // type:func
+Stg_idle_wait_start = 0x80102FA8; // type:func

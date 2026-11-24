@@ -797,7 +797,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8001DA8C(u32);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
@@ -827,7 +827,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
         return;
     case 2:
         if (D_800C356C[0] == 2) {
-            func_8003697C();
+            Fog_first_setup();
             pl = (PL_WORK *)D_800B51B0;
             func_80042314((u8 *)pl);
             pl->f168 = 0;

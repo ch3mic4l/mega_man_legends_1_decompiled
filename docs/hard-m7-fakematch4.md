@@ -24,7 +24,7 @@ Each new functest models the asm (call order, the re-reads after each call, ever
 | st0b | `func_80110EDC` | 660 | MATCHING | FUNCTIONAL | as st05's | copy; same mutant |
 | st13 | `func_80102600` | 660 | MATCHING | FUNCTIONAL | as st05's | its own test kept (`st13_func_80102600`) |
 | st14 | `func_80110130` | 660 | MATCHING | FUNCTIONAL | as st05's | copy; same mutant |
-| st00 | `func_80102600` | 612 | MATCHING | MATCHING | the cast halfword store over `state`/`f0B` (D16) is now `STG_SET_BYTE_PAIR` (as its st14 copy); byte-identical | existing `st00_func_80102600` (see found work) |
+| st00 | `func_80102600` | 612 | MATCHING | MATCHING | the cast halfword store over `state`/`f0B` (D16) is now `STG_SET_BYTE_PAIR` (as its st14 copy); byte-identical | existing `st00_Stg_actor_mode_update` (see found work) |
 
 None of the 11 family copies could stay MATCHING or become FAKEMATCH: each holds the f90/f94 halfword cast stores, an excluded
 (UB) class. Their frame-sibling pads stay as written. The copied tests double the three same-overlay callees through a private
@@ -34,7 +34,7 @@ None of the 11 family copies could stay MATCHING or become FAKEMATCH: each holds
 - st1a `func_801076CC` and st1d `func_80105914` (the 612 B family) clear `state`/`f0B` through a `StgStateHw` halfword view over the
   two byte fields; the named `STG_SET_BYTE_PAIR` macro (st00, st14) is the allowed form (the 11-10 refusal of a `u16` view over two
   byte fields).
-- `st00_func_80102600`'s test covers one branch (group flags 1 and 2 clear): a mutant of the state/f0B clear survives it. Widening it
+- `st00_Stg_actor_mode_update`'s test covers one branch (group flags 1 and 2 clear): a mutant of the state/f0B clear survives it. Widening it
   to the state-change branch would cover the 612 B family's copies too.
 - The FAKEMATCH bodies keep formlint's optional `(u16)` casts (st03 `func_8010AA28`/`func_8010AB8C`, st05 `func_8010CE38`): the
   FAKEMATCH rule keeps the FUNCTIONAL body unchanged.

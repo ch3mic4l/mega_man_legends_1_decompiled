@@ -23,7 +23,7 @@ Step 0: all 25 famport3 ranked bodies remeasured with `tools/diff.py FUNC --unit
 | `func_80108028` | st0c | 144 | 832/716 | `st0a:func_8010B0A8`, `st0c:func_80108028`, `st10:func_80107D4C`, `st11:func_80106964` | famport1..3: Shooter; see prior retry notes below |
 | `func_80107D4C` | st10 | 144 | 832/716 | `st0a:func_8010B0A8`, `st0c:func_80108028`, `st10:func_80107D4C`, `st11:func_80106964` | famport1..3: Shooter; see prior retry notes below |
 | `func_80106964` | st11 | 144 | 832/716 | `st0a:func_8010B0A8`, `st0c:func_80108028`, `st10:func_80107D4C`, `st11:func_80106964` | famport1..3: Shooter; see prior retry notes below |
-| `func_8010B29C` | st0d | 145 | 408/620 | `st0b:func_80115780`, `st0d:func_8010B29C` | famport1..3: Scalar packet; see prior retry notes below |
+| `func_8010B29C` | st0d | 145 | 408/620 | `st0b:func_80115780`, `st0d:Stg_draw_slot_pair_spiral` | famport1..3: Scalar packet; see prior retry notes below |
 | `func_8010695C` | st0c | 182 | 1216/1328 | `st0a:func_801099DC`, `st0c:func_8010695C`, `st10:func_80106680`, `st11:func_80105298` | famport1..3: Turn timers; see prior retry notes below |
 | `func_80106680` | st10 | 182 | 1216/1328 | `st0a:func_801099DC`, `st0c:func_8010695C`, `st10:func_80106680`, `st11:func_80105298` | famport1..3: Turn timers; see prior retry notes below |
 | `func_80105298` | st11 | 182 | 1216/1328 | `st0a:func_801099DC`, `st0c:func_8010695C`, `st10:func_80106680`, `st11:func_80105298` | famport1..3: Turn timers; see prior retry notes below |

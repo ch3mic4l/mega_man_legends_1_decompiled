@@ -301,3 +301,5 @@ Stg_step_model_row_halfword_script_pair_2A_40_a = 0x80103C10; // type:func
 Stg_step_model_row_halfword_script_pair_2A_40_b = 0x8010444C; // type:func
 Stg_spark_write_sprite_packet = 0x8010AB6C; // type:func
 Stg_spark_write_aged_sprite_packet = 0x8010AC10; // type:func
+St0b_start_mode_1_anim_1_script_row_0_a = 0x80102F98; // type:func
+St0b_start_mode_1_anim_1_script_row_0_b = 0x80103DE0; // type:func

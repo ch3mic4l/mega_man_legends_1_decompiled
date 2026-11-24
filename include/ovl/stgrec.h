@@ -1036,7 +1036,7 @@ typedef struct {
 } StgTail348;
 PS1_LAYOUT(StgTail348, 0x3C);
 
-/* The record tail from +0x348 up to the two bytes at 0x3C and 0x3D (StgRec 0x384 and f385) that func_80104624 (st0e) clears and sets after
+/* The record tail from +0x348 up to the two bytes at 0x3C and 0x3D (StgRec 0x384 and f385) that Stg_actor_knockback_step (st0e) clears and sets after
  * its animation calls (PS1-layout: cast the record with (StgTail348B *)((u8 *)r + 0x348), tagged PS1-layout). */
 typedef struct {
     u8 pad0[0x3C];

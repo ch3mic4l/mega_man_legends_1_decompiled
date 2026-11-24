@@ -160,7 +160,7 @@ void func_80031A4C(u8 *);
  * 27 of D_80098A58 is held, then starts the player's pose 0x35; 5 waits for that pose to end; 10 plays a sound
  * (func_8001DA8C), gives the player back (func_80042314, f184 = 0) and frees the event. What the event is in the stage was not seen.
  */
-void func_80108DA4(StgRec *evt) {
+void Stg_hold_marker_hold_player(StgRec *evt) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     MATRIX *m;
     VECTOR scale;

@@ -559,12 +559,12 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
     } while (slot < 5);
 }
 
-void func_8001B2F0(s16 arg0);
+void Sound_key_off_voice(s16 arg0);
 extern u16 D_800C0F96[];
 s32 func_8001DE84(void);
 void func_80042314(u8 *);
 
-/* Entry check: when state < 3 and func_8001DE84() is nonzero, it runs func_8001B2F0(0x11), edits
+/* Entry check: when state < 3 and func_8001DE84() is nonzero, it runs Sound_key_off_voice(0x11), edits
  * the D_80122B48 record and sets state = 3, f0E = 1. Then a switch on state. Cases 0, 1, 2 and 4
  * count f1C up and act at fixed counts: case 0 steps state at 40, case 1 (it sets D_800C0F96[0] to
  * the OR of three PL_WORK halfwords) at 0x6C, case 2 sets state = 6 at 0x140, case 4 steps state
@@ -585,7 +585,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             func_80053AA4(0);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_8001B2F0(0x11);
+        Sound_key_off_voice(0x11);
         PS1_P(StgRec, D_80122B48)->fAC = 1;
         PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
         PS1_P(StgRec, D_80122B48)->f0C = 0x2E;
@@ -1046,7 +1046,7 @@ extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 extern s8 D_800A395C;
 
@@ -1077,7 +1077,7 @@ void St17_start_playable_scene(StgRec *scene) {
             player->f169 = 0;
             player->fBD |= 0x10;
             Cd_enqueue_2(0, 1, 0);
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             scene->f05 += 1;
@@ -1721,7 +1721,7 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
             player->f168 = 0;
             player->f169 = 0;
             player->fBD |= 0x10;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
@@ -2297,7 +2297,7 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
             player->savedRot.y = 0x800;
             player->f448 = 0;
             player->fBD |= 0x10;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);

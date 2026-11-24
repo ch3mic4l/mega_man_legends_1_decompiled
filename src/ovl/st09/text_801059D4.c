@@ -722,7 +722,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
     return 1;
 }
 
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 void func_8003346C(u8 *);
 void Stg_obj_links_update(ObjHdr *h);
 extern u32 D_8011DF0C[];
@@ -747,7 +747,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->f32A = rand();
     PS1_FN(StgFn, D_8011DF0C[rec->f08])(rec);
-    func_80017684((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
+    Memory_copy_words((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
     func_8003346C((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->f00 & 2) {
@@ -2025,7 +2025,7 @@ s32 Stg_react_pick_weighted(StgRec *r) {
  * 0x88 set, and the damage becomes the step length of the descriptor (D_80098844 by the byte +2, byte +9). With group flag 8 the step counter +0x352 runs up by the damage:
  * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: func_80031198 gives the bearing to the target (the record's position, or the
  * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
- * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of st00's func_801041B0 for the group at +0x348.
+ * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of st00's Stg_actor_take_hit for the group at +0x348.
  * The same function as st00's Stg_slot_hit_reaction (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */

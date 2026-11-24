@@ -187,18 +187,17 @@ extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
-s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
- * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
+ * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
-void func_80102600(StgRec *rec);
+void Stg_actor_mode_update(StgRec *rec);
 void func_80102864(StgRec *h);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
-void func_80102FC0(StgRec *obj);
+void Stg_actor_back_off_and_fire(StgRec *obj);
 extern u8 D_8011BEEC[];
 extern u8 D_8011BEF8[];
 s32 func_8004B414(u8 *);
@@ -229,14 +228,14 @@ u8 *func_80031518(void);
  * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and func_8002FFC4 (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
 extern StgPos D_8011BF08;
-/* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by func_80102600 when group flag bit 1 is set; always returns 1): the group
+/* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by Stg_actor_mode_update when group flag bit 1 is set; always returns 1): the group
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
  * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
  * With group flag 8 the step counter +0xA runs up by the tick: below the length (and bit 0x20000000 clear) the sound is 0xA0 (the first descriptor sets the
  * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: func_80031198 gives the angle to the target (the position, or D_8011BF08 when group
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
-s32 func_801041B0(StgRec *rec);
+s32 Stg_actor_take_hit(StgRec *rec);
 extern u32 D_8011BF2C[];
 /* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
@@ -384,14 +383,15 @@ extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed b
 extern u8 D_801224EC[], D_801224ED[];
 void Stg_watch_update(StgRec *);
 
+/* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The reset of a stage-object record at the start of a stage: byte 0 = 1, bytes 0x1C and 0x1D = -1, the word +0x14 = the entry D_800C1B61 (a signed
  * byte) of the table the current stage's slot of D_8011C898 addresses, +0x18 = 0, the two flag bytes D_801224EC = -1 and D_801224ED = 0xFF, the scenario
  * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; the others none), byte +8 = 1, and then the
- * state handler Stg_watch_update. MATCHING again since m7-stagerule1 (F301), with the body of its MATCHING st09 sibling func_801178B4: the three -1 bytes
+ * state handler Stg_watch_update. MATCHING again since m7-stagerule1 (F301), with the body of its MATCHING st09 sibling Stg_watch_init (0x801178B4): the three -1 bytes
  * are stored through s8 views, which keeps them apart from the 0xFF of D_801224ED without the parked `none` local (devicelint D4) of the older
  * form. Each case calls func_8001DCD0 itself (the original's cases 9 and 14 keep their own branch). Equivalence test (kept):
- * src/pc/functest/st00_func_80111718.c. */
-void func_80111718(StgRec *obj) {
+ * src/pc/functest/st00_Stg_watch_init.c. */
+void Stg_watch_init(StgRec *obj) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below */
     obj->f00 = 1;
     *((s8 *)obj + 0x1D) = -1;
@@ -2695,16 +2695,16 @@ void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     }
 }
 
-void func_800398E0(s32 arg0);
+void Camera_set_shake_offset(s32 arg0);
 
 /* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
- * byte +0x08, calls func_800398E0(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
+ * byte +0x08, calls Camera_set_shake_offset(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
  * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
 void func_80115BD8(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         rec->f08++;
-        func_800398E0(0x1E);
+        Camera_set_shake_offset(0x1E);
         func_8001A050(0x118, &rec->f38);
     }
     *(s16 *)&rec->f20 = (8 - rec->f0B) << 9;
@@ -2721,7 +2721,7 @@ void func_80115C4C(StgRec *rec) {
     }
 }
 
-/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls func_8001B2F0(0xF) and func_80031A4C on the record (the call the dying
+/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and func_80031A4C on the record (the call the dying
  * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
 void func_80115CA4(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
@@ -2729,7 +2729,7 @@ void func_80115CA4(StgRec *obj) {
     /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
     obj->f0B--;
     if (obj->f0B == 0) {
-        func_8001B2F0(0xF);
+        Sound_key_off_voice(0xF);
         func_80031A4C((u8 *)obj);
     } else {
         if (obj->f0B == 0x10) {

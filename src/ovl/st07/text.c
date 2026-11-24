@@ -266,7 +266,7 @@ extern u8 D_800A395C, D_80098AA8[], D_80098AA9;
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
 void func_8002EE90(s32, s32);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
 
@@ -280,7 +280,7 @@ void Title_handoff_game_task(TitleCtl *title) {
     case 0:
         if (D_80098A72 == 0) {
             func_8002EE90(0x56, 0x80);
-            func_8003697C();
+            Fog_first_setup();
             Cd_enqueue_2(0, 1, 0);
             title->sub++;
         }

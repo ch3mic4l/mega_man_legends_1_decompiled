@@ -30,16 +30,17 @@ extern u8 D_80110CD9;
 extern u32 D_80110544[];
 void Stg_watch_update(StgRec *);
 
-/* Game_stage seen as a member of a one-byte record (PS1-layout), as in st09's func_801178B4 (the same function): a member access is reloaded after the stores below,
+/* Game_stage seen as a member of a one-byte record (PS1-layout), as in st09's Stg_watch_init (the same function): a member access is reloaded after the stores below,
  * a plain read of the scalar is kept in a register from the first use */
 typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
+/* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* Init: f00 = 1; bytes 0x1C and 0x1D = -1; the word at pos (+0x14) = D_80110544[Game_stage][D_800C1B61[0]] (a PS1
  * address), the word at +0x18 = 0; D_80110CD8[0] = -1, D_80110CD9 = 0xFF. Switch on Game_stage: func_8001DCD0 with
  * 0x630 (stage 0), 0x610 (9, 14), 0x620 (19), 0x609 (20), 0x605 (26), 0x604 (29). Then f08 = 1,
  * Stg_watch_update(rec). */
-void func_80109094(StgRec *rec) {
+void Stg_watch_init(StgRec *rec) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
     rec->f00 = 1;
     *((s8 *)rec + 0x1D) = -1;
@@ -2745,8 +2746,10 @@ void func_8010E7BC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110C60[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* When D_800C1B62[0] != 3 or D_800C1C84 == 0x3F: f08 = 2. Otherwise f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_8010E7F8(StgRec *rec) {
+/* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by func_8010E7BC): when D_800C1B62[0] is not 3 or all six zone
+ * bits of D_800C1C84 are set (0x3F), goes to mode 2 (nothing left to prompt); otherwise mode 1 (St0e_select_prompt_zone through
+ * func_8010E844) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
+void St0e_init_prompt_zone_trigger(StgRec *rec) {
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         rec->f08 = 2;
         return;

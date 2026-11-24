@@ -32,6 +32,11 @@ defined by more than one overlay, all at one address), so the names stay unprefi
 name at two addresses, in two ELFs or against main's, is an error.
 A symbol that a PC object defines (a global, a weak or a common symbol) is dropped: its definition in C replaces the
 RAM-image slot (stage 2 of docs/PLAN.md section 2.7's data model).
+Second link names (`--aliases config/link_aliases.us.txt`, the file the overlays' PS1 links read: tools/ovl_symbols.py, "Second link
+names"): each `ALIAS = TARGET;` gets TARGET's slot, so both names reach the same bytes (`PROVIDE(Scene_work = ps1ram + 0xC4C48);` beside
+`PROVIDE(D_800C4C48 = ps1ram + 0xC4C48);`). When a PC object defines TARGET in C, the alias names that definition
+(`PROVIDE(Scene_work = D_800C4C48);`). An alias a PC object defines itself is dropped like any other name. A target that is neither a data
+symbol nor defined in C, and an alias an ELF gives another address than its target's, are errors (exit 1).
 
 Exit 0; 1 on bad input (a symbol listed at two addresses, a malformed ELF); 2 for a missing file. One summary line on
 stderr: how many symbols were written, dropped as C-defined, and skipped (by reason).
@@ -48,6 +53,7 @@ from elftools.elf.elffile import ELFFile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+import ovl_symbols  # noqa: E402
 import symfile  # noqa: E402
 
 # the PS1 address windows (include/memmap.h is the source of truth; the generator runs without a compiler)
@@ -191,6 +197,49 @@ def defined_by(object_paths):
     return names
 
 
+def apply_aliases(syms, aliases, c_defined, elf_addrs=None):
+    """Adds each (alias, target) of `aliases` to `syms` ({name: (address, expr)}, after the C-defined names were dropped) with its target's
+    slot; for a target `c_defined` holds, the expression is the target's name. Returns [(alias, target)] added. `elf_addrs` ({name: address},
+    every global the ELFs define) checks that an alias an ELF already holds (an overlay ELF links main.symbols.ld) sits at its target's
+    address. GenError for a target with no slot and no C definition, or an alias at another address."""
+    added = []
+    elf_addrs = elf_addrs or {}
+    for alias, target in aliases:
+        if alias in c_defined:
+            continue
+        if target in syms:
+            addr, expr = syms[target]
+        elif target in c_defined:
+            addr, expr = elf_addrs.get(target), target
+        else:
+            raise GenError(f"alias {alias} = {target}: {target} is not a data symbol of the ELFs and no PC object defines it")
+        if alias in elf_addrs and addr is not None and elf_addrs[alias] != addr:
+            raise GenError(f"alias {alias} is at 0x{elf_addrs[alias]:08X} in an ELF, its target {target} at 0x{addr:08X}")
+        syms[alias] = (addr if addr is not None else 0, expr)
+        added.append((alias, target))
+    return added
+
+
+def read_alias_file(path):
+    """[(alias, target)] of a second-link-name file (tools/ovl_symbols.py `read_aliases`); GenError for a bad or missing file."""
+    try:
+        return ovl_symbols.read_aliases(Path(path).read_text().splitlines())
+    except OSError as e:
+        raise GenError(f"{path}: {e.strerror}", 2) from None
+    except ValueError as e:
+        raise GenError(f"{path}: {e}") from None
+
+
+def global_addresses(elf_paths):
+    """{name: address} of the global symbols of the ELFs (the first ELF's address wins; data_symbols checks the data ones agree)."""
+    out = {}
+    for path in elf_paths:
+        for name, value, bind, _typ, shndx in symbols(open_elf(path)):
+            if name and bind == "STB_GLOBAL" and shndx != "SHN_UNDEF":
+                out.setdefault(name, value)
+    return out
+
+
 def render(syms, elf_label, bss=None):
     """The text of syms.ld for {name: (address, expr)}, sorted by address then name, then (with `bss` = (start, end)) the two symbols
     `pc_main_bss_start` / `pc_main_bss_end` that tell pc_game which range of ps1ram to clear after loading the EXE (the EXE header
@@ -212,6 +261,7 @@ def main(argv=None):
     ap.add_argument("--elf", required=True, help="the matching build's main ELF (build/us/main.elf)")
     ap.add_argument("--out", required=True, help="the linker input file to write (build/pc/syms.ld)")
     ap.add_argument("--overlay-elf", action="append", default=[], help="an overlay's ELF (build/us/ovl/<id>.elf), repeatable: its data symbols")
+    ap.add_argument("--aliases", help="second link names, `ALIAS = TARGET;` lines (config/link_aliases.us.txt): ALIAS gets TARGET's slot")
     ap.add_argument("objects", nargs="*", help="the PC objects: a symbol one of them defines is not emitted")
     args = ap.parse_args(argv)
     try:
@@ -222,6 +272,9 @@ def main(argv=None):
         dropped = sorted(n for n in syms if n in c_defined)
         for n in dropped:
             del syms[n]
+        aliased = []
+        if args.aliases:
+            aliased = apply_aliases(syms, read_alias_file(args.aliases), c_defined, global_addresses([args.elf, *args.overlay_elf]))
         bss = bss_bounds(args.elf)
         text = render(syms, args.elf, bss)
     except GenError as e:
@@ -232,7 +285,7 @@ def main(argv=None):
     out.write_text(text)
     why = ", ".join(f"{n} {r}" for r, n in sorted(skipped.items()))
     print(f"gen_syms: {len(syms)} data symbols written to {args.out} ({from_overlays} from {len(args.overlay_elf)} overlay ELFs), "
-          f"{len(dropped)} defined in C, {sum(skipped.values())} skipped ({why})", file=sys.stderr)
+          f"{len(dropped)} defined in C, {len(aliased)} alias(es), {sum(skipped.values())} skipped ({why})", file=sys.stderr)
     return 0
 
 

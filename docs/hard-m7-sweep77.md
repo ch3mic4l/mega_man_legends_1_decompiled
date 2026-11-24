@@ -10,7 +10,7 @@ nice, `SSWEEP_OUT` in the scratchpad), after `make pc`.
 | stage | result | stop function (size, tier) | whose |
 |---|---|---|---|
 | 1-13, 15-19, 21-25, 27-30 | **120,000 frames reached** (exit 0, "pc_game: frames 120000 reached", all 6 presses went down) | | |
-| 14, 20, 26 | not swept (coder3's family `st0e:Stg_row_spawn_walk`, the swarm's `st14:func_801011D4`, coder3's `st1a:func_80125840`: the stops of sweep76; master's merge brings the families, not re-swept here) | | |
+| 14, 20, 26 | not swept (coder3's family `st0e:Stg_row_spawn_walk`, the swarm's `st14:Stg_watch_init`, coder3's `st1a:func_80125840`: the stops of sweep76; master's merge brings the families, not re-swept here) | | |
 
 No new stop: the 27 stages that reached 60,000 frames at sweep76 all reach 120,000 with no `pc_missing_func`, no hang and no crash. So there was nothing to
 convert for step 2.

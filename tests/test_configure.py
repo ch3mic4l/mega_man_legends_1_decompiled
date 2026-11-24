@@ -1263,3 +1263,17 @@ def test_ensure_splat_says_so_when_the_split_does_not_write_the_target(tmp_path,
     monkeypatch.setattr(configure, "run_splat", lambda y: (y, True, ""))
     configure.ensure_splat(["main.yaml", "st01.yaml"])
     assert "main.yaml: the split did not write 1 INCLUDE_ASM target(s)" in capsys.readouterr().err
+
+
+def test_the_overlays_symbol_export_reads_the_link_aliases(monkeypatch, tmp_path):
+    """m7-sceneal1: main.symbols.ld carries the second link names (config/link_aliases.<ver>.txt) when the file exists, and a change
+    to it re-runs configure; a version without the file gets no flag."""
+    import io
+    import ninja_syntax
+    assert configure.link_aliases("us") == ["config/link_aliases.us.txt"]
+    assert "config/link_aliases.us.txt" in configure.regeneration_inputs(ALL_UNITS, ["main", "st05"], "us")
+    monkeypatch.setattr(configure, "ROOT", tmp_path)
+    assert configure.link_aliases("us") == []
+    buf = io.StringIO()
+    configure.write_shared_rules(ninja_syntax.Writer(buf, width=1000))
+    assert "export --elf $in $aliases -o $out" in buf.getvalue()

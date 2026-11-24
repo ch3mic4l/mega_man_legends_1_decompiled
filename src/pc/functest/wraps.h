@@ -1,5 +1,5 @@
 /* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), Actor_probe_player_direction (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
- * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_Stg_actor_mode_update.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
 #ifndef FT_WRAPS_H
@@ -79,7 +79,7 @@ extern FtMode *ft_hook_Map_overlay_select_stage_row;
 extern FtRow *ft_hook_func_8001E4C4;
 extern FtNone *ft_hook_st05__func_80107DB4;
 
-/* the callees of st00's func_80102FC0 (st00_func_80102FC0.c): recording doubles, NULL outside that test */
+/* the callees of st00's Stg_actor_back_off_and_fire (st00_Stg_actor_back_off_and_fire.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
 typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* func_8002FFC4 (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
@@ -103,7 +103,7 @@ extern FtPlSort *ft_hook_Buster_sort_parts_by_stat1;
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat2;
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
-/* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
+/* the callees of st00's Stg_actor_charge_at_player (st00_Stg_actor_charge_at_player.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
 typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;

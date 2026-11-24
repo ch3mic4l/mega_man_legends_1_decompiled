@@ -1575,7 +1575,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
         rec[0x44A] = 0;
         Actor_action_flags_reset(rec);
         Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
-        func_8001B2F0(0x16);
+        Sound_key_off_voice(0x16);
         func_8001A008(0x97, 0, 0);
         Camera_reset_follow_state();
         *(s16 *)(rec + 0x108) = 0;
@@ -1634,7 +1634,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
         rec[0x169] = 1;
         rec[0x44A] = 0;
         Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
-        func_8001B2F0(0x16);
+        Sound_key_off_voice(0x16);
         func_8001A008(0x98, 0, 0);
         Camera_reset_follow_state();
         *(s16 *)(rec + 0x108) = 0;
@@ -2440,8 +2440,8 @@ pad:
     *(s16 *)(rec + 0xA) = 0;
 }
 
-/* Does nothing. */
-void func_8003FFA8(void) {
+/* Entry 5 of Actor_action_first_handlers (linked word 0x8008A00C), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_5(void) {
 }
 
 /* Action 6 in Actor_action_first_handlers. Try weapon and movement requests for the
@@ -2483,12 +2483,12 @@ void Actor_action_choose_jump_followup(u8 *actor) {
     }
 }
 
-/* Does nothing. */
-void func_80040130(void) {
+/* Entry 9 of Actor_action_first_handlers (linked word 0x8008A01C), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_9(void) {
 }
 
-/* Does nothing. */
-void func_80040138(void) {
+/* Entry 10 of Actor_action_first_handlers (linked word 0x8008A020), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_10(void) {
 }
 
 
@@ -2500,8 +2500,8 @@ void Actor_action_try_phase_two_leap(u8 *actor) {
     }
 }
 
-/* Does nothing. */
-void func_80040170(void) {
+/* Entry 12 of Actor_action_first_handlers (linked word 0x8008A028), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_12(void) {
 }
 
 /* During phase 1, compare the actor height with the probed floor less the
@@ -2545,28 +2545,28 @@ void Actor_action_check_aim_exit(u8 *actor) {
     }
 }
 
-/* Does nothing. */
-void func_80040294(void) {
+/* Entry 15 of Actor_action_first_handlers (linked word 0x8008A034), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_15(void) {
 }
 
-/* Does nothing. */
-void func_8004029C(void) {
+/* Entry 16 of Actor_action_first_handlers (linked word 0x8008A038), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_16(void) {
 }
 
-/* Does nothing. */
-void func_800402A4(void) {
+/* Entry 17 of Actor_action_first_handlers (linked word 0x8008A03C), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_17(void) {
 }
 
-/* Does nothing. */
-void func_800402AC(void) {
+/* Entry 18 of Actor_action_first_handlers (linked word 0x8008A040), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_18(void) {
 }
 
-/* Does nothing. */
-void func_800402B4(void) {
+/* Entry 19 of Actor_action_first_handlers (linked word 0x8008A044), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_19(void) {
 }
 
-/* Does nothing. */
-void func_800402BC(void) {
+/* Entry 20 of Actor_action_first_handlers (linked word 0x8008A048), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_20(void) {
 }
 
 /* A check on an actor record: when the held buttons (+0x11C) meet the mask at +0x124 and the mask at +0x134, sets the byte +9 to 1 and clears the
@@ -3788,8 +3788,8 @@ s32 func_80042238(u8 *actor) {
     }
 done:
     *(s16 *)(actor + 0xB4) = 0; /* PS1-layout */
-    func_8001B2F0(0x16);
-    func_8001B2F0(0x17);
+    Sound_key_off_voice(0x16);
+    Sound_key_off_voice(0x17);
     return 1;
 }
 

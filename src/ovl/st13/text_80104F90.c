@@ -6272,7 +6272,7 @@ void func_80110070(StgRec *rec) {
  * 12, and a nonzero sub.f4 is decremented. Then func_8001A050(0x1B6, &pos) when the byte fA4 is 5
  * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1. */
 /* FAKEMATCH(D12, D7, edited body): identical arms form the real sub-record address before the calls for the countdown reload (D12, refused 2026-11-02, admitted 2026-11-18; D7 R2 scope 2026-11-11). */
-void func_801102D4(StgRec *r) {
+void Stg_ground_obj_mode6_walk(StgRec *r) {
     StgSub *sub;
     /* Widening the countdown to s32 changes 10 lines and shrinks 264 B to 260 B (formlint). */
     s16 t;

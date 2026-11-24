@@ -595,7 +595,7 @@ void func_80033A28(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_80036478(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80037738(s32 a, s32 b);
 void func_80039820(void);
 #include "distbyte.h"
@@ -623,7 +623,7 @@ void Hud_rows_clear(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801006F8(void);
 void func_8010097C(void);
-void func_8010098C(void);
+void Stg_area_row_handler_run(void);
 void MainGate_step_area_02_intro(StgRec *arg0);
 void func_80100C24(StgRec *arg0);
 void Stg_actor_spawn_shot(StgRec *arg0);

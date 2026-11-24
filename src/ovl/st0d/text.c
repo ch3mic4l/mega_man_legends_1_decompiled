@@ -566,7 +566,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
@@ -581,7 +581,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
     switch (step) {
     case 0:
         func_8002EE90(0x56, 0x80);
-        func_8003697C();
+        Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
         scene->f05++;
         break;
@@ -1001,7 +1001,7 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         func_8002EE90(0x56, 0x80);
         Cd_enqueue_2(0, 1, 0);
         if (rec->state & 1) {
-            func_8003697C();
+            Fog_first_setup();
         }
         rec->f05 = rec->f05 + 1;
         break;

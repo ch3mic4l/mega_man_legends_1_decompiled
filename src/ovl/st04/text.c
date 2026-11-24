@@ -2919,10 +2919,10 @@ void Stg_watcher_init(StgRec *obj) {
 }
 
 extern u32 D_8010C9B8[];
-s32 func_80105A8C(s32 arg0);
+s32 Stg_watcher_clear_player_selection(s32 arg0);
 
 /* Slot 1 of the watcher's kind table D_8010C9AC (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
- * and a rand() seed over sub.f2/sub.cnt, calls func_80105A8C on sub mask 0x0002, then the state handler D_8010C9B8[f09] (0
+ * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler D_8010C9B8[f09] (0
  * func_801057B4, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
  * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st10's copy (relocation-masked match). */
 void Stg_watcher_frame_update(StgRec *obj) {
@@ -2940,7 +2940,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand()); /* the halfword over f2 and cnt */
     sub = &obj->sub;
     if (sub->flags & 2) {
-        func_80105A8C((s32)PS1_A(obj));
+        Stg_watcher_clear_player_selection((s32)PS1_A(obj));
     }
     /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 20 differing lines,
      * size 420 -> 416 B. */
@@ -3067,7 +3067,7 @@ extern s8 Game_stage[];
  * f0B, clears mask 0x0002 of its halfword at +0x348 and sets D_800B5334 = 0; then if Game_stage[0] == STAGE_APPLE_MARKET calls
  * Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, otherwise calls Scene_start_transition(0x1D) and sets SCENE_STATE_BYTE =
  * 0. */
-s32 func_80105A8C(s32 record_address) {
+s32 Stg_watcher_clear_player_selection(s32 record_address) {
     StgRec *obj;
 
     obj = PS1_P(StgRec, D_800B5334);

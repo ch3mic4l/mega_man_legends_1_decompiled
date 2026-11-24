@@ -188,7 +188,7 @@ memberships for all pool families. No external source was edited.
 | 552 | `st12:Stg_wander_pick` | `st03:Stg_wander_pick`, `st04:Stg_wander_pick`, `st05:Stg_wander_pick`, `st06:Stg_wander_pick`, `st08:Stg_wander_pick`, `st0a:Stg_wander_pick`, `st0b:Stg_wander_pick`, `st0c:Stg_wander_pick`, `st0d:Stg_wander_pick`, `st0f:Stg_wander_pick`, `st10:Stg_wander_pick`, `st11:Stg_wander_pick`, `st13:Stg_wander_pick`, `st19:Stg_wander_pick`, `st1a:Stg_wander_pick`, `st1b:Stg_wander_pick`, `st1c:Stg_wander_pick` |
 | 244 | `st05:func_80122764` | `st00:func_80110070`, `st06:func_8011DEA8`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `st14:func_801107AC`, `shl_05:func_800D935C` |
 | 424 | `st05:func_80123878` | `st03:func_8011137C`, `st06:func_8011FC94`, `st08:func_8010B0A0`, `st0c:func_80109974`, `st12:func_80106F28`, `st19:func_8010B64C`, `st1b:func_8010A380` |
-| 772 | `st05:func_8012478C` | `st03:func_801125F8`, `st0e:func_8010714C`, `st14:func_801115E0`, `st1a:func_80120950` |
+| 772 | `st05:func_8012478C` | `st03:func_801125F8`, `st0e:Stg_hoverer_chase_player`, `st14:Stg_hoverer_chase_player`, `st1a:func_80120950` |
 | 720 | `st05:func_801214A0` | `st06:func_8011CBE4`, `st08:func_8010A148` |
 | 572 | `st05:func_8012A16C` | `st06:func_8011A59C`, `st08:func_8010F6C4` |
 | 308 | `st05:func_80121770` | `st06:func_8011CEB4`, `st08:func_8010A418` |

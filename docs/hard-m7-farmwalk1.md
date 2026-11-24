@@ -25,7 +25,7 @@ The frames column of a stopped walk is the last scripted input the game saw befo
 
 Stop messages:
 
-- `st14:func_801011D4`: `pc_missing_func: st14:func_801011D4 (0x801011D4, 248 bytes asm)`
+- `st14:Stg_watch_init`: `pc_missing_func: st14:Stg_watch_init (0x801011D4, 248 bytes asm)`
 - `st19:Stg_entry_setup`: `pc_missing_func: st19:Stg_entry_setup (0x801005CC, 436 bytes asm)`
 - `main:func_8003354C`: `pc_missing_func: func_8003354C (0x8003354C, 76 bytes asm)`
 - `main:Actor_action_leap_sideways`: `pc_missing_func: Actor_action_leap_sideways (0x8003E224, 644 bytes asm)`
@@ -63,7 +63,7 @@ Stop messages:
 | 17 | 32 (seeds 1-32) | - | - |
 | 18 | 24 (seeds 1-2, 4-5, 7-9, 11, 13-14, 17-23, 26-32) | seed 3: `main:Actor_action_leap_sideways` at pass >= 48873; seed 6: `main:Actor_action_leap_sideways` at pass >= 19823; seed 10: `main:Actor_action_leap_sideways` at pass >= 22895; seed 12: `main:Actor_action_leap_sideways` at pass >= 28963; seed 15: `main:Actor_action_leap_sideways` at pass >= 32259; seed 16: `st12:func_80105DA0` at pass >= 40328; seed 24: `main:Actor_action_leap_sideways` at pass >= 42354; seed 25: `main:Actor_action_leap_sideways` at pass >= 28530 | - |
 | 19 | 26 (seeds 1-6, 8-9, 11-17, 19, 21-27, 30-32) | seed 7: `main:Actor_action_step_ledge` at pass >= 24536; seed 10: `main:Actor_action_step_ledge` at pass >= 57094; seed 18: `main:Actor_action_step_ledge` at pass >= 40538; seed 20: `main:Actor_action_step_ledge` at pass >= 12812; seed 28: `main:Actor_action_step_ledge` at pass >= 28305; seed 29: `main:Actor_action_step_ledge` at pass >= 17265 | - |
-| 20 | 0 (seeds none) | seed 1: `st14:func_801011D4` at pass >= 4925; seed 2: `st14:func_801011D4` at pass >= 4925; seed 3: `st14:func_801011D4` at pass >= 4925; seed 4: `st14:func_801011D4` at pass >= 4925; seed 5: `st14:func_801011D4` at pass >= 4925; seed 6: `st14:func_801011D4` at pass >= 4925; seed 7: `st14:func_801011D4` at pass >= 4925; seed 8: `st14:func_801011D4` at pass >= 4925; seed 9: `st14:func_801011D4` at pass >= 4925; seed 10: `st14:func_801011D4` at pass >= 4925; seed 11: `st14:func_801011D4` at pass >= 4925; seed 12: `st14:func_801011D4` at pass >= 4925; seed 13: `st14:func_801011D4` at pass >= 4925; seed 14: `st14:func_801011D4` at pass >= 4925; seed 15: `st14:func_801011D4` at pass >= 4925; seed 16: `st14:func_801011D4` at pass >= 4925; seed 17: `st14:func_801011D4` at pass >= 4925; seed 18: `st14:func_801011D4` at pass >= 4925; seed 19: `st14:func_801011D4` at pass >= 4925; seed 20: `st14:func_801011D4` at pass >= 4925; seed 21: `st14:func_801011D4` at pass >= 4925; seed 22: `st14:func_801011D4` at pass >= 4925; seed 23: `st14:func_801011D4` at pass >= 4925; seed 24: `st14:func_801011D4` at pass >= 4925; seed 25: `st14:func_801011D4` at pass >= 4925; seed 26: `st14:func_801011D4` at pass >= 4925; seed 27: `st14:func_801011D4` at pass >= 4925; seed 28: `st14:func_801011D4` at pass >= 4925; seed 29: `st14:func_801011D4` at pass >= 4925; seed 30: `st14:func_801011D4` at pass >= 4925; seed 31: `st14:func_801011D4` at pass >= 4925; seed 32: `st14:func_801011D4` at pass >= 4925 | - |
+| 20 | 0 (seeds none) | seed 1: `st14:Stg_watch_init` at pass >= 4925; seed 2: `st14:Stg_watch_init` at pass >= 4925; seed 3: `st14:Stg_watch_init` at pass >= 4925; seed 4: `st14:Stg_watch_init` at pass >= 4925; seed 5: `st14:Stg_watch_init` at pass >= 4925; seed 6: `st14:Stg_watch_init` at pass >= 4925; seed 7: `st14:Stg_watch_init` at pass >= 4925; seed 8: `st14:Stg_watch_init` at pass >= 4925; seed 9: `st14:Stg_watch_init` at pass >= 4925; seed 10: `st14:Stg_watch_init` at pass >= 4925; seed 11: `st14:Stg_watch_init` at pass >= 4925; seed 12: `st14:Stg_watch_init` at pass >= 4925; seed 13: `st14:Stg_watch_init` at pass >= 4925; seed 14: `st14:Stg_watch_init` at pass >= 4925; seed 15: `st14:Stg_watch_init` at pass >= 4925; seed 16: `st14:Stg_watch_init` at pass >= 4925; seed 17: `st14:Stg_watch_init` at pass >= 4925; seed 18: `st14:Stg_watch_init` at pass >= 4925; seed 19: `st14:Stg_watch_init` at pass >= 4925; seed 20: `st14:Stg_watch_init` at pass >= 4925; seed 21: `st14:Stg_watch_init` at pass >= 4925; seed 22: `st14:Stg_watch_init` at pass >= 4925; seed 23: `st14:Stg_watch_init` at pass >= 4925; seed 24: `st14:Stg_watch_init` at pass >= 4925; seed 25: `st14:Stg_watch_init` at pass >= 4925; seed 26: `st14:Stg_watch_init` at pass >= 4925; seed 27: `st14:Stg_watch_init` at pass >= 4925; seed 28: `st14:Stg_watch_init` at pass >= 4925; seed 29: `st14:Stg_watch_init` at pass >= 4925; seed 30: `st14:Stg_watch_init` at pass >= 4925; seed 31: `st14:Stg_watch_init` at pass >= 4925; seed 32: `st14:Stg_watch_init` at pass >= 4925 | - |
 | 21 | 27 (seeds 1-5, 7-9, 11, 13-14, 16-24, 26-32) | seed 6: `main:Actor_action_leap_sideways` at pass >= 22252; seed 10: `main:Actor_action_leap_sideways` at pass >= 43029; seed 12: `main:Actor_action_leap_sideways` at pass >= 39791; seed 15: `main:Actor_action_leap_sideways` at pass >= 32259; seed 25: `main:Actor_action_leap_sideways` at pass >= 28530 | - |
 | 22 | 32 (seeds 1-32) | - | - |
 | 23 | 32 (seeds 1-32) | - | - |
@@ -88,7 +88,7 @@ Results of every walk: `build/pc/walkfarm/last.json` (local, not committed).
 - **Farm against this machine, same binary** (`tools/pc/swalk.sh N SEED 60000 300` here, then the farm's record): 17 walks, **0 mismatches** in the kind, the stop
   function, the stop unit and the last scripted input (`last_pass`): s1x1, s2x32, s13x7 (reached 59945 / 59999 / 59894); s9x1 (`func_80046438` at 41795), s9x5
   (`st1a:func_80116874` 48222), s3x3 (`Actor_action_leap_sideways` 48873), s3x7 (`Actor_action_step_ledge` 36283), s14x5 (`func_8003354C` 48055), s18x16 (`st12:func_80105DA0` 40328),
-  s20x1 (`st14:func_801011D4` 4925), s25x1 (`st19:Stg_entry_setup` 4925), s26x4 (`st1a:Stg_actor_init` 10803), s26x27 (`st1a:func_8010E6A8` 33396), s29x2
+  s20x1 (`st14:Stg_watch_init` 4925), s25x1 (`st19:Stg_entry_setup` 4925), s26x4 (`st1a:Stg_actor_init` 10803), s26x27 (`st1a:func_8010E6A8` 33396), s29x2
   (`st1d:func_8010B988` 12643); and the three FAILs below (6557, 55453, 55453, the same message). A first smoke run (4 walks) had shown the farm's `timeout` printing "dumped core"
   into the output of an aborting walk (a stop became a FAIL); the job script now drops that line (`ulimit -c 0` was set; the notice comes from `timeout`, not a core file).
 - **Against coder2's local sweeps** (`m7-sweep78`, `m7-sweep79` reports): not comparable one to one, because the trees differ: their `decomp` tip `d985bae1` already had
@@ -109,7 +109,7 @@ Results of every walk: `build/pc/walkfarm/last.json` (local, not committed).
    game never reads on the PS1 (to be decided from the asm: `s->reverb`). Not converted or fixed here (a runtime contract, not a path stop). Replay:
    `tools/pc/swalk.sh 24 22 60000 300` (the stage 24 card is the one of `ssweep.sh`).
 2. **Stages 14, 20 and 25 are single-stop stages on this tree**: stage 14 (31 of 32 seeds) stops at `main:func_8003354C` by pass 52,762 at the latest, stage 20 (all 32) at
-   `st14:func_801011D4` at pass 4925, stage 25 (all 32) at `st19:Stg_entry_setup` at pass 4925: the first thing the stage does after Continue. Behind them the stages are unwalked.
+   `st14:Stg_watch_init` at pass 4925, stage 25 (all 32) at `st19:Stg_entry_setup` at pass 4925: the first thing the stage does after Continue. Behind them the stages are unwalked.
 3. Stage 9 walks (32 seeds) end in five different functions (`main:func_80046438`, `Actor_action_leap_sideways`, `st1a:func_80116874`, `st07:Title_step_intro_load`, `st00:Stg_turn_pick_weighted`; 16 reach 60,000):
    the stage links to the other stage overlays through its doors, so a walk there reaches `st1a`, `st07` and `st00` code.
 
@@ -120,7 +120,7 @@ Results of every walk: `build/pc/walkfarm/last.json` (local, not committed).
 
 | rank | walks | stop | size | state on other branches |
 |---|---|---|---|---|
-| 1 | 32 | `st14:func_801011D4` | 248 B | asm everywhere (stage 20, all seeds, pass 4925): **open** |
+| 1 | 32 | `st14:Stg_watch_init` | 248 B | asm everywhere (stage 20, all seeds, pass 4925): **open** |
 | 2 | 32 | `st19:Stg_entry_setup` | 436 B | C on decomp and match; asm on lane4, swfix, lane6 |
 | 3 | 31 | `main:func_8003354C` | 76 B | C on decomp (`10eb87c1`); asm elsewhere |
 | 4 | 31 | `main:Actor_action_leap_sideways` | 644 B | C on decomp and match |
@@ -135,5 +135,5 @@ Results of every walk: `build/pc/walkfarm/last.json` (local, not committed).
 | 13 | 1 | `st00:Stg_turn_pick_weighted` | 204 B | C on decomp and match |
 | 14 | 1 | `st12:func_80105DA0` | 472 B | asm everywhere: **open** (stage 18, seed 16) |
 
-Open on every branch: `st14:func_801011D4`, `st1a:Stg_actor_init`, `st1a:func_80116874`, `st1a:MainGate_setup_area_1_intro`, `st1a:func_8010E6A8`, `st12:func_80105DA0` (the `st1a` four are one overlay: stages 9 and 26).
+Open on every branch: `st14:Stg_watch_init`, `st1a:Stg_actor_init`, `st1a:func_80116874`, `st1a:MainGate_setup_area_1_intro`, `st1a:func_8010E6A8`, `st12:func_80105DA0` (the `st1a` four are one overlay: stages 9 and 26).
 Next: merge `decomp` into master, merge master here, and re-run `tools/pc/walk_farm.py` (about 7 minutes of farm time): the ranked table then shows the stops behind the converted ones.

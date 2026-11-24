@@ -142,7 +142,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
             D_800B525C = 0;
             D_800B5318 = 0;
             D_800B5319 = 0;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);

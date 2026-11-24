@@ -24,8 +24,8 @@ void functest_d16grab_restore(void) {
     static void (*const users[])(void) = {
         functest_st03_func_801138D8, functest_st03_Stg_walker_appear_at_player, functest_st04_func_8010A044,
         functest_st04_func_8010A32C, functest_st05_func_8012AB24, functest_st05_St05_step_player_request_45_then_free,
-        functest_st0c_func_8010BBD4, functest_st10_func_8010DFB8, functest_st10_Stg_walker_appear_at_player,
-        functest_st11_func_80108DA4, functest_st12_Stg_walker_appear_at_player, functest_st13_func_8011417C,
+        functest_st0c_Stg_hold_marker_hold_player, functest_st10_Stg_hold_marker_hold_player, functest_st10_Stg_walker_appear_at_player,
+        functest_st11_Stg_hold_marker_hold_player, functest_st12_Stg_walker_appear_at_player, functest_st13_func_8011417C,
         functest_st13_Stg_walker_appear_at_player, functest_st1b_func_8010B9DC, functest_st1b_Stg_walker_appear_at_player,
         functest_st05_func_80126508, functest_st08_Stg_walker_appear_at_player,
     };

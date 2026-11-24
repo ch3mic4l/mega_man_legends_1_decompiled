@@ -211,3 +211,6 @@ Stg_actor_reaction_turn_quarter = 0x80109E1C; // type:func
 Stg_actor_defeat_release = 0x8010B214; // type:func
 Stg_obj_regrow_x = 0x80104A6C; // type:func
 Stg_obj_regrow_start_on_flags = 0x80104940; // type:func
+Stg_hoverer_chase_player = 0x801115E0; // type:func
+Stg_actor_knockback_step = 0x8010AF40; // type:func
+Stg_watch_init = 0x801011D4; // type:func
