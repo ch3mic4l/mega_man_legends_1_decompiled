@@ -1,0 +1,363 @@
+"""tools/namepreflight.py --manifest (m7-retrotool1): the rename manifest, claim timing, BASE eligibility and competing claims,
+each with a passing and a failing control, on throwaway repositories (no game data)."""
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import namepreflight  # noqa: E402
+
+HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
+CALLER = "src/ovl/st05/text_80110D38.c"
+DEF = "src/main/game_80031618.c"
+SYM = "config/symbols.us.main.txt"
+FIX_OLD = "src/pc/functest/func_80031734.c"
+CLEAN = "void func_80031734(void) {\n    D_800B0000 = 1;\n}\n"
+PADDED = "void func_80031734(void) {\n    s32 pad[2];\n    D_800B0000 = 1;\n}\n"
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def write(repo, path, text):
+    p = repo / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+def claims(repo, *rows):
+    write(repo, "docs/claims.md", HEAD + "".join(f"| {a} | {b} | {c} |\n" for a, b, c in rows))
+
+
+def commit(repo, msg):
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", msg)
+    return git(repo, "rev-parse", "HEAD")
+
+
+def make_repo(tmp_path, body=CLEAN, rows=()):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    write(repo, SYM, "Boot_start = 0x800133D8; // type:func\n")
+    write(repo, CALLER, "void f(void) {\n    func_80031734();\n}\n\nvoid g(void) {\n    return;\n}\n")
+    write(repo, DEF, body)
+    write(repo, FIX_OLD, "void functest_func_80031734(void) { func_80031734(); }\n")
+    write(repo, "src/pc/functest/main.c", '    {"func_80031734", functest_func_80031734},\n')
+    claims(repo, *rows)
+    base = commit(repo, "base")
+    git(repo, "checkout", "-q", "-b", "swfix")
+    return repo, base
+
+
+def rename(repo, move_test=False, msg="[sym] rename"):
+    new = "Pool_take_object"
+    sym = repo / SYM
+    sym.write_text(sym.read_text() + f"{new} = 0x80031734; // type:func\n")
+    for path in (CALLER, DEF, FIX_OLD, "src/pc/functest/main.c"):
+        p = repo / path
+        p.write_text(p.read_text().replace("func_80031734", new))
+    if move_test:
+        git(repo, "mv", FIX_OLD, f"src/pc/functest/{new}.c")
+    return commit(repo, msg)
+
+
+def own_claim(repo, scope, state="in progress (swfix)"):
+    text = (repo / "docs/claims.md").read_text()
+    (repo / "docs/claims.md").write_text(text + f"| swfix | {scope} | {state} |\n")
+    return commit(repo, "[docs] claims: swfix")
+
+
+ALL_FILES = f"m7-mine r1: `{CALLER}`, `{DEF}`, `{SYM}`, `{FIX_OLD}`, `src/pc/functest/main.c`"
+
+
+def manifest(repo, base, *extra, monkeypatch=None, tasks=(), capsys=None):
+    if monkeypatch is not None:
+        monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: list(tasks))
+        monkeypatch.setattr(namepreflight, "servbot_tips", lambda: [])
+    code = namepreflight.main([f"{base}..HEAD", "--manifest", "--repo", str(repo), "--lane", "swfix", *extra])
+    return code, capsys.readouterr().out
+
+
+# --- item 1: the manifest -------------------------------------------------------------------------------------------
+
+def test_manifest_lists_address_names_callers_fixtures_and_registry(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES + ", `src/pc/functest/Pool_take_object.c`")
+    rename(repo, move_test=True)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith("| main | 80031734 |"))
+    assert "func_80031734 -> Pool_take_object" in row
+    assert f"{CALLER}:f" in row and f"{CALLER}:g" not in row
+    assert f"`{FIX_OLD}` -> `src/pc/functest/Pool_take_object.c`" in row
+    assert "BASE src/pc/functest/main.c:1" in row and "TIP src/pc/functest/main.c:1" in row
+    assert f"{DEF} / {DEF}" in row
+    assert code == 0, out
+
+
+def test_a_range_without_renames_has_an_empty_manifest(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "no rename in the range's own commits" in out
+    assert out.strip().splitlines()[-1].startswith("namepreflight: manifest 0 rename(s)")
+    assert code == 0
+
+
+# --- item 2: claim timing ---------------------------------------------------------------------------------------------
+
+def test_claim_before_the_first_edit_passes(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    claim = own_claim(repo, ALL_FILES + ", `src/pc/functest/Pool_take_object.c`")
+    rename(repo, move_test=True)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "[T1]" not in out and "[T3]" not in out
+    assert f"- `{CALLER}`: first edit" in out and f"claim commit {claim[:10]}" in out
+    assert code == 0, out
+
+
+def test_edit_before_claim_is_t1_with_both_commits(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    edit = rename(repo)
+    claim = own_claim(repo, ALL_FILES)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [T1]") and CALLER in l)
+    assert f"first edited in {edit[:10]}" in line and f"claim commit {claim[:10]} (after the edit)" in line
+    assert code == 1
+
+
+def test_a_claim_released_before_a_later_edit_is_t2(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    text = (repo / "docs/claims.md").read_text().replace("in progress (swfix)", "done")
+    (repo / "docs/claims.md").write_text(text)
+    commit(repo, "[docs] claims: release")
+    p = repo / CALLER
+    p.write_text(p.read_text().replace("Pool_take_object();", "Pool_take_object(); /* again */"))
+    late = commit(repo, "[sym] late edit")
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert any(l.startswith("namepreflight: [T2]") and f"edited in {late[:10]}" in l for l in out.splitlines()), out
+    assert code == 1
+
+
+def test_a_renamed_fixture_path_missing_from_the_claim_is_t3(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)  # the old fixture path only
+    edit = rename(repo, move_test=True)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [T3]"))
+    assert "src/pc/functest/Pool_take_object.c" in line and edit[:10] in line and f"from `{FIX_OLD}`" in line
+    assert code == 1
+
+
+def test_a_section_claim_must_list_the_renamed_address(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    scope = f"m7-mine r1: `{CALLER}`, `{SYM}`, `{FIX_OLD}`, `src/pc/functest/main.c`; main `{DEF}` 80099990"
+    own_claim(repo, scope)
+    rename(repo)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert any(l.startswith("namepreflight: [T4]") and "80031734" in l for l in out.splitlines()), out
+    assert code == 1
+
+
+def test_a_section_claim_listing_the_address_passes(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    scope = f"m7-mine r1: `{CALLER}`, `{SYM}`, `{FIX_OLD}`, `src/pc/functest/main.c`; main `{DEF}` 80099990 80031734"
+    own_claim(repo, scope)
+    rename(repo)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "[T4]" not in out and code == 0, out
+
+
+def test_timing_all_times_every_edited_file(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)
+    write(repo, "docs/notes.md", "x\n")
+    commit(repo, "[docs] notes")
+    code, out = manifest(repo, base, "--timing", "all", monkeypatch=monkeypatch, capsys=capsys)
+    assert any(l.startswith("namepreflight: [T1]") and "docs/notes.md" in l for l in out.splitlines()), out
+    code2, out2 = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "docs/notes.md" not in out2 and code2 == 0
+
+
+# --- item 3: BASE eligibility -------------------------------------------------------------------------------------------
+
+def test_a_clean_base_body_is_eligible(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
+    assert row.endswith("| same | yes |"), row
+    assert "[B1]" not in out and code == 0
+
+
+def test_a_base_lint_finding_cleaned_after_the_rename_stays_ineligible(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path, body=PADDED)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    p = repo / DEF
+    p.write_text(p.read_text().replace("    s32 pad[2];\n", ""))
+    clean = commit(repo, "[sym] cleanup: drop the pad")
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    assert "[D5]" in cells[1] and cells[4] == "clean", row  # BASE finding, tip clean: printed apart
+    assert cells[7] == "edited" and cells[8] == "no (BASE finding)"
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [B1]"))
+    assert "ineligible at BASE even if a later commit cleaned it" in line and clean[:10] in line
+    assert code == 1
+
+
+# --- item 4: competing claims from the claiming task's own range ----------------------------------------------------
+
+def other_lane(repo, base, tmp_path):
+    """lane3: an old commit changing f (before its task's BASE), its task's Step 0 master merge, then a commit changing g."""
+    git(repo, "checkout", "-q", "-b", "lane3", base)
+    p = repo / CALLER
+    p.write_text(p.read_text().replace("func_80031734();", "func_80031734(); /* old work */"))
+    old = commit(repo, "[st05] older work on f")
+    git(repo, "checkout", "-q", "master")
+    write(repo, "README", "m\n")
+    commit(repo, "master moves")
+    git(repo, "checkout", "-q", "lane3")
+    git(repo, "merge", "-q", "--no-edit", "master")
+    step0 = git(repo, "rev-parse", "HEAD")
+    p.write_text(p.read_text().replace("    return;", "    return; /* new */"))
+    tip = commit(repo, "[st05] the task's own work on g")
+    git(repo, "checkout", "-q", "swfix")
+    report = tmp_path / "other-report.md"
+    report.write_text(f"Summary.\n\nReview range: `{step0}..{tip}`\n\nSTATUS: DONE\n")
+    task = {"id": "mml-m7-other-r1", "state": "running", "lane": "lane3", "report": str(report), "started": "0"}
+    return old, step0, tip, task
+
+
+def competing_setup(tmp_path):
+    repo, base = make_repo(tmp_path, rows=[("lane3", f"m7-other r1: `{CALLER}`", "in progress (lane3)")])
+    old, step0, tip, task = other_lane(repo, base, tmp_path)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    return repo, base, old, step0, tip, task
+
+
+def test_competing_claim_from_its_own_range_changes_no_caller(tmp_path, monkeypatch, capsys):
+    repo, base, old, step0, tip, task = competing_setup(tmp_path)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |"))
+    assert f"{step0[:10]}..{tip[:10]}" in row and "| LIVE |" in row and row.endswith("| none | changes no manifest caller |")
+    assert "[C1]" not in out and code == 0, out
+
+
+def test_competing_claim_from_the_wrong_range_would_change_a_caller(tmp_path, monkeypatch, capsys):
+    """The cross-branch merge base pulls the lane's older work in (stgapply27fix review P2 #1): given that range the caller f
+    counts, so the result depends on the range, and the default is the task's own."""
+    repo, base, old, step0, tip, task = competing_setup(tmp_path)
+    code, out = manifest(repo, base, "--task-range", f"mml-m7-other-r1={base}..{tip}", monkeypatch=monkeypatch,
+                         tasks=[task], capsys=capsys)
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [C1]"))
+    assert "st05 f" in line and "LIVE" in line and "(--task-range)" in line
+    assert code == 1
+
+
+def test_a_historical_competing_claim_is_printed_not_counted(tmp_path, monkeypatch, capsys):
+    repo, base, old, step0, tip, task = competing_setup(tmp_path)
+    task = dict(task, state="done")
+    code, out = manifest(repo, base, "--task-range", f"mml-m7-other-r1={base}..{tip}", monkeypatch=monkeypatch,
+                         tasks=[task], capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |"))
+    assert "competing, historical (not counted)" in row and "[C1]" not in out and code == 0, out
+
+
+# --- acknowledgements -------------------------------------------------------------------------------------------------
+
+def test_an_ack_line_disposes_of_one_finding(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path)
+    edit = rename(repo)
+    own_claim(repo, ALL_FILES)
+    report = tmp_path / "report.md"
+    acks = "".join(f"- namepreflight ack [T1] `{p}`: orchestrator disposition 2026-11-24 for this historical lapse\n"
+                   for p in (CALLER, DEF, SYM, FIX_OLD, "src/pc/functest/main.c"))
+    report.write_text(acks)
+    code, out = manifest(repo, base, "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
+    assert out.count("namepreflight: ACKNOWLEDGED") == 5 and edit[:10] in out
+    assert code == 0, out
+    report.write_text(acks + "- namepreflight ack [T1] `nothing like this`: no finding has it\n- namepreflight ack [T1] x: y\n")
+    code, out = manifest(repo, base, "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
+    assert "matches no finding" in out and "malformed ack line" in out and code == 1
+
+
+def test_formlint_reads_a_supplied_texts_tier():
+    import formlint
+    text = ("void a(void) {\n}\n#ifdef NON_MATCHING\nvoid b(void) {\n}\n#else\nINCLUDE_ASM(\"x\", b);\n#endif\n"
+            "INCLUDE_ASM(\"x\", c);\nvoid d(void) {\n    if (c()) {\n    }\n}\n")
+    assert [formlint.text_tier(text, n) for n in ("a", "b", "c", "e")] == ["matching", "functional", "asm", None]
+
+
+def test_only_limits_the_base_section(tmp_path, monkeypatch, capsys):
+    repo, base = make_repo(tmp_path, body=PADDED)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    code, out = manifest(repo, base, "--only", "Some_other_name", monkeypatch=monkeypatch, capsys=capsys)
+    assert "0 renamed function(s) (--only)" in out and "[B1]" not in out and code == 0, out
+
+
+def test_a_release_row_added_after_the_edit_is_named_not_a_claim(tmp_path, monkeypatch, capsys):
+    """d16sweep8: the game files appear only in the release row, written after the edits: T1 says so."""
+    repo, base = make_repo(tmp_path)
+    rename(repo)
+    rel = own_claim(repo, ALL_FILES, state="done (swfix)")
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [T1]") and CALLER in l)
+    assert f"named only by a closed own row at {rel[:10]} (after the edit: a release cannot claim)" in line
+    assert code == 1
+
+
+def test_body_status_tells_a_comment_cleanup_from_the_same_body():
+    """stgapply39 family 377: a NEEDED note added after the rename is a cleanup formlint reads (status `comments`)."""
+    lit = "{\n    x = 1;\n}"
+    assert namepreflight.body_status(lit, lit, [], lit, lit) == "same"
+    assert namepreflight.body_status(lit, lit, [], lit, "{\n    x = 1; /* NEEDED: reread */\n}") == "comments"
+    assert namepreflight.body_status(lit, "{\n    x = 2;\n}", []) == "edited"
+    assert namepreflight.body_status("{\n    a();\n}", "{\n    b();\n}", []) == "identifiers"
+
+
+def competing_unnamed(tmp_path):
+    repo, base = make_repo(tmp_path, rows=[("lane3", "m7-other r1: main naming pass and their callers' identifiers",
+                                            "in progress (lane3)")])
+    old, step0, tip, task = other_lane(repo, base, tmp_path)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    return repo, base, tip, task
+
+
+def test_competing_task_without_a_path_is_judged_from_its_own_range(tmp_path, monkeypatch, capsys):
+    """mainname17 (stgapply27fix review): its row names no stage path; --competing judges its own range anyway."""
+    repo, base, tip, task = competing_unnamed(tmp_path)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    assert not any(l.startswith(f"| `{CALLER}` |") for l in out.splitlines())  # path matching cannot see it
+    code, out = manifest(repo, base, "--competing", "mml-m7-other-r1", monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |") and "mml-m7-other-r1" in l)
+    assert "| LIVE |" in row and row.endswith("| none | changes no manifest caller |"), row
+    assert "[C1]" not in out and code == 0, out
+
+
+def test_competing_task_from_the_wrong_range_is_c1(tmp_path, monkeypatch, capsys):
+    repo, base, tip, task = competing_unnamed(tmp_path)
+    code, out = manifest(repo, base, "--competing", "mml-m7-other-r1", "--task-range", f"mml-m7-other-r1={base}..{tip}",
+                         monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [C1]"))
+    assert "(--competing)" in line and "st05 f" in line and code == 1
+
+
+def test_a_row_naming_only_the_category_still_fails_with_a_hint(tmp_path, monkeypatch, capsys):
+    """stgapply38: "functests" in the row is not the destination's path (T3 stands), but the finding names the word."""
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES + ", with their functests")
+    rename(repo, move_test=True)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    line = next(l for l in out.splitlines() if l.startswith("namepreflight: [T3]"))
+    assert "names only the category (`functests`" in line and code == 1

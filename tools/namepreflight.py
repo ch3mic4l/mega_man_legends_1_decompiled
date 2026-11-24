@@ -82,6 +82,18 @@ work is not in master: no master subject names the task (announcements and rever
 round is merged in `servbot tip ls --all` with its revision an ancestor of master; else `historical`, and a task absent from `servbot ls --all` is historical too. Only a failing Servbot call is
 unknown: every row `LIVE` (exit 1, not 2). This lane's own rows are `own-lane`. `--late` needs `--rule base`.
 
+`--manifest` (m7-retrotool1, retro 2026-11-24 #1; advisory, ruling 23 stays the authority): the rename manifest of the
+range's own commits (address, old -> new, commits, defining file at BASE and TIP, callers at TIP, fixture old -> new, registry
+lines), then claim timing per file it touches (`--timing all`: every edited file): [T1] an edit before this lane's open row
+covers the file, [T2] an edit after the row lapsed, [T3] a moved file's destination not covered, [T4] a section-level row
+without the renamed address (a release row naming it later is said so); then BASE eligibility, devicelint and FAKEMATCH marker problems measured on the BASE text (and
+`--formlint`: formlint on the BASE body set into the TIP file) apart from the TIP result: [B1] a BASE finding makes the
+function ineligible even if a later commit cleaned it; then competing claims, each other lane's row on a manifest file judged
+from its task's own range (its report's review range, else its tip from its Step 0 merge; `--task-range ID=A..B` replays;
+`--competing ID` judges a task whose row names no path, such as "their callers' identifiers"):
+[C1] a LIVE row whose range changes a manifest caller. `- namepreflight ack [TAG] `subject`: why` lines in `--report`
+dispose of one finding each. Tests: tests/test_namepreflight_manifest.py; full text in docs/commands.md.
+
 Output: a Markdown table to paste into a naming report (file | rename | claim row | lane/task | disposition), then the
 inherited and skipped lists. Last line `namepreflight: OK ...` (exit 0) or `namepreflight: UNRELEASED ...` (exit 1);
 exit 2 on a usage or git error. Standard library only; claim rows are parsed with tools/claimslint.py, git runs through
@@ -1194,6 +1206,8 @@ def run(a):
             raise Error(f"{rev}: not a commit")
     own = a.lane or git(a.repo, "branch", "--show-current").strip()
     r = Repo(a.repo, a.master)
+    if getattr(a, "manifest", False):
+        return run_manifest(a, git(a.repo, "rev-parse", base).strip(), git(a.repo, "rev-parse", tip).strip(), own, r)
     short = lambda c: c[:10]  # noqa: E731
 
     events = []  # (commit, path, base path, old, new)
@@ -1391,6 +1405,805 @@ def print_evidence(a, r, base, tip, own, reach, table):
     return live, counts
 
 
+# --- m7-retrotool1: the rename manifest, claim timing, BASE eligibility and competing claims (retro 2026-11-24 #1) -------------
+
+SYMFILE_UNIT = re.compile(r"^config/symbols\.[A-Za-z0-9]+\.(?:ovl\.)?([A-Za-z0-9_]+)\.txt$")
+UNIT_ADDR = re.compile(rf"\b({UNIT})\b[`\s:]*((?:0x)?8[0-9A-Fa-f]{{7}})(?![0-9A-Fa-f])")
+ROW_ADDR = re.compile(r"(?<![0-9A-Za-z_])(?:0x|func_)?(8[0-9A-Fa-f]{7})(?![0-9A-Fa-f])")
+REGISTRY = ("src/pc/functest/main.c", "src/pc/functest/functest.h", "src/pc/functest/wraps.c")
+ACK = re.compile(r"^\s*[-*]\s+namepreflight ack \[([A-Z]\d)\]\s+(?:`([^`]{8,})`|\"([^\"]{8,})\")\s*:\s*(.+)$")
+MANIFEST_TAGS = {
+    "T1": "edit before claim", "T2": "claim lapsed before a later edit", "T3": "renamed path not claimed",
+    "T4": "address missing from a section-level claim", "B1": "BASE lint finding (ineligible)",
+    "C1": "competing live claim whose own range changes a caller"}
+
+
+def name_word(name):
+    """NAME as a word that may follow `_` (`st13_func_8010BB8C`, `st13__func_...` hold `func_8010BB8C`), never a letter or digit."""
+    return re.compile(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9_])")
+
+
+def symfile_names(repo, rev, path, cache):
+    """{ADDR: (name, rest)} of a symbols file at REV ({} when absent)."""
+    key = (rev, path)
+    if key not in cache:
+        out = {}
+        for line in git(repo, "show", f"{rev}:{path}", check=False).splitlines():
+            m = SYMBOL_LINE.match(line.strip())
+            if m:
+                out[m.group(2).upper()] = (m.group(1), m.group(3))
+        cache[key] = out
+    return cache[key]
+
+
+def default_name(addr, rest):
+    return ("func_" if "type:func" in (rest or "") else "D_") + addr
+
+
+def manifest_renames(repo, base, tip, commits):
+    """The net renames of the range's own commits: [{unit, addr, old, new, kind, symfile, commits}], the old name read at
+    BASE and the new one at TIP (a default `func_`/`D_` name where the file has no line), only for addresses an own commit's
+    symbols diff touched (a rename a merge brought in is not the range's). A rename undone in the range drops out."""
+    touched, cache = {}, {}
+    for c in commits:
+        for line in git(repo, "diff", "-U0", f"{c}^", c, "--", "config/").splitlines():
+            if line.startswith("+++ b/"):
+                cur = line[6:]
+            elif line[:1] in "+-" and not line.startswith(("+++", "---")):
+                m = SYMBOL_LINE.match(line[1:].strip())
+                if m and SYMFILE_UNIT.match(cur or ""):
+                    touched.setdefault((cur, m.group(2).upper()), []).append(c)
+    out = []
+    for (path, addr), cs in sorted(touched.items()):
+        b = symfile_names(repo, base, path, cache).get(addr)
+        t = symfile_names(repo, tip, path, cache).get(addr)
+        rest = (t or b or (None, ""))[1]
+        old = b[0] if b else default_name(addr, rest)
+        new = t[0] if t else default_name(addr, rest)
+        if old == new:
+            continue
+        kind = "func" if "type:func" in rest or old.startswith("func_") or new.startswith("func_") else "data"
+        out.append({"unit": SYMFILE_UNIT.match(path).group(1), "addr": addr, "old": old, "new": new, "kind": kind,
+                    "symfile": path, "commits": list(dict.fromkeys(cs))})
+    return out
+
+
+def grep_files(repo, rev, word, paths):
+    out = git(repo, "grep", "-l", "-w", "-e", word, rev, "--", *paths, check=False)
+    return [l.split(":", 1)[1] for l in out.splitlines() if ":" in l]
+
+
+def file_at(repo, rev, path, cache):
+    key = (rev, path)
+    if key not in cache:
+        cache[key] = git(repo, "show", f"{rev}:{path}", check=False)
+    return cache[key]
+
+
+_C_FUNCS = {}
+
+
+def c_functions(text):
+    """{name: (first line, last line, literal-free body, body start, body end)} of the C definitions devicelint sees (the
+    matching build's), cached per text."""
+    if text in _C_FUNCS:
+        return _C_FUNCS[text]
+    _C_FUNCS[text] = _c_functions(text)
+    return _C_FUNCS[text]
+
+
+def _c_functions(text):
+    import devicelint
+    src = devicelint.Src(text)
+    return {n: (src.line(f[1]), src.line(f[3]), src.lit[f[2]:f[3] + 1], f[2], f[3] + 1) for n, f in src.funcs.items()}
+
+
+def definition_file(repo, rev, unit, name, cache):
+    """The path under the unit's directory that defines NAME at REV (a C body or an INCLUDE_ASM line), else None."""
+    for path in grep_files(repo, rev, name, [unit_dir(unit) + "/"]):
+        if not path.endswith(".c"):
+            continue
+        text = file_at(repo, rev, path, cache)
+        if name in c_functions(text) or re.search(rf"\bINCLUDE_ASM\s*\([^)]*\b{re.escape(name)}\s*\)", text) \
+                or re.search(rf"^[ \t]*(?:[A-Za-z_]\w*[ \t*]+)+{re.escape(name)}\s*\([^;{{}}]*\)\s*\{{", text, re.M):
+            return path
+    return None
+
+
+def fixture_prefix(unit):
+    return "" if unit in ("main", "logo") else f"{unit}_"
+
+
+def registry_rx(unit, name):
+    if unit in ("main", "logo"):
+        return re.compile(rf"(?<![\w]){re.escape(name)}(?![\w])")
+    return re.compile(rf"(?<![A-Za-z0-9]){re.escape(unit)}__?{re.escape(name)}(?![\w])")
+
+
+def manifest_entry_details(repo, base, tip, e, cache):
+    """Fill one rename's definition file, callers (path:function at TIP), fixtures (old at BASE, new at TIP) and registry
+    lines (old forms at BASE, new forms at TIP)."""
+    e["def_base"] = definition_file(repo, base, e["unit"], e["old"], cache) if e["kind"] == "func" else None
+    e["def_tip"] = definition_file(repo, tip, e["unit"], e["new"], cache) if e["kind"] == "func" else None
+    callers, decls = [], []
+    scope = [unit_dir(e["unit"]) + "/"] if e["unit"] not in ("main", "logo") else ["src/", ":(exclude)src/pc/"]
+    for path in grep_files(repo, tip, e["new"], scope + ["include/"]):
+        text = file_at(repo, tip, path, cache)
+        if path.endswith(".c"):
+            rx = name_word(e["new"])
+            for fn, (_a, _b, body, *_s) in sorted(c_functions(text).items()):
+                if fn != e["new"] and rx.search(body):
+                    callers.append(f"{path}:{fn}")
+        elif path.startswith("include/"):
+            decls.append(path)
+    e["callers"], e["decls"] = callers, decls
+    pre = fixture_prefix(e["unit"])
+    e["fixture_old"] = f"src/pc/functest/{pre}{e['old']}.c"
+    e["fixture_new"] = f"src/pc/functest/{pre}{e['new']}.c"
+    e["fixture_old_at_base"] = bool(git(repo, "ls-tree", "--name-only", base, e["fixture_old"], check=False).strip())
+    e["fixture_new_at_tip"] = bool(git(repo, "ls-tree", "--name-only", tip, e["fixture_new"], check=False).strip())
+    reg = []
+    for rev, name, side in ((base, e["old"], "BASE"), (tip, e["new"], "TIP")):
+        rx = registry_rx(e["unit"], name)
+        for path in REGISTRY:
+            for n, line in enumerate(file_at(repo, rev, path, cache).splitlines(), 1):
+                if rx.search(line):
+                    reg.append(f"{side} {path}:{n}")
+    e["registry"] = reg
+
+
+def manifest_files(repo, commits, entries, everything=False):
+    """{path: [own commits editing it, oldest first]} and {commit: {dest: source}} (moves): the files the manifest touches
+    (a file whose diff in an own commit names an old or new name of the manifest, a fixture path, a symbols file the
+    manifest uses) or, with EVERYTHING, every file an own commit edits (docs/claims.md left out: it is the claim itself)."""
+    words = set()
+    for e in entries:
+        words |= {e["old"], e["new"]}
+    rxs = [name_word(w) for w in sorted(words)]
+    fixed = {e["symfile"] for e in entries} | {e["fixture_old"] for e in entries} | {e["fixture_new"] for e in entries}
+    edits, moves = {}, {}
+    for c in commits:
+        status = git(repo, "diff", "-M", "--name-status", f"{c}^", c).splitlines()
+        changed = []
+        for line in status:
+            parts = line.split("\t")
+            if parts[0].startswith("R") and len(parts) == 3:
+                moves.setdefault(c, {})[parts[2]] = parts[1]
+                changed += [parts[1], parts[2]]
+            elif len(parts) >= 2:
+                changed.append(parts[-1])
+        gone = {l.split("\t")[-1] for l in status if l.startswith("D")}
+        born = {l.split("\t")[-1] for l in status if l.startswith("A")}
+        for e in entries:  # a fixture move git does not pair (a small file whose text the rename changes): old -> new
+            if e["fixture_old"] in gone and e["fixture_new"] in born:
+                moves.setdefault(c, {})[e["fixture_new"]] = e["fixture_old"]
+        per = file_diffs(git(repo, "diff", "-U0", "-M", f"{c}^", c)) if not everything else {}
+        for path in changed:
+            if path == CLAIMS:
+                continue
+            hit = everything or path in fixed
+            if not hit:
+                text = "\n".join("\n".join(r + a) for r, a in per.get(path, []))
+                src = moves.get(c, {}).get(path)
+                if src:
+                    text += "\n" + "\n".join("\n".join(r + a) for r, a in per.get(src, []))
+                hit = any(rx.search(text) or rx.search(path) for rx in rxs)
+            if hit:
+                edits.setdefault(path, []).append(c)
+    return edits, moves
+
+
+def section_addrs(scope, path):
+    """The function addresses a row lists for PATH (`st00 `src/.../text_X.c` 801053B8 8010C294; ...`: the addresses after the
+    file up to the next `;` or file mention), or None when the row names the file without addresses (a file-level claim)."""
+    found, plain = set(), False
+    base = path.rsplit("/", 1)[-1]
+    for m in re.finditer(rf"(?<![\w/]){re.escape(path)}\b|(?<![\w/]){re.escape(base)}\b", scope):
+        rest = scope[m.end():]
+        stop = re.search(rf";|\b{FILE}\b|\bsrc/", rest)
+        seg = rest[:stop.start()] if stop else rest
+        addrs = {a.upper() for a in ROW_ADDR.findall(seg)}
+        if addrs:
+            found |= addrs
+        else:
+            plain = True
+    return None if plain or not found else found
+
+
+PATH_TOKEN = re.compile(r"(?<![\w/.~-])((?:src|include|tools|tests|config|docs|redux)/[A-Za-z0-9_./<>*-]*[A-Za-z0-9_>*/])")
+
+
+def path_rx(token):
+    """A claim's path token as a regex: `<unit>`-style placeholders match one name part, `*` any part of a name; a token
+    ending in `/` is a directory."""
+    out = ""
+    for part in re.split(r"(<[^>]*>|\*)", token):
+        out += r"[A-Za-z0-9_]+" if part.startswith("<") else r"[^/]*" if part == "*" else re.escape(part)
+    return re.compile(out + (".*" if token.endswith("/") else "") + r"\Z")
+
+
+def any_path_patterns(scope):
+    """m7-retrotool1: every repository path a row names (any top directory, not only `src/` and the symbols files; placeholders
+    and globs allowed), outside exclusion lists, for claim timing."""
+    return [path_rx(m.group(1)) for m in PATH_TOKEN.finditer(scope) if not excluded(scope, m.start())]
+
+
+class Timing:
+    """Item 2: each manifest file's edits against this lane's own open claim rows at each editing commit's parent."""
+
+    def __init__(self, r, own, base, commits, entries):
+        self.r, self.own, self.base, self.commits = r, own, base, commits
+        self._ua, self._memo, self._paths = {}, {}, {}
+        self.by_def = {}  # (path) -> [(unit, addr)] of the manifest functions a row may claim by unit and address
+        for e in entries:
+            for p in (e.get("def_base"), e.get("def_tip")):
+                if p:
+                    self.by_def.setdefault(p, set()).add((e["unit"], e["addr"]))
+
+    def own_rows(self, rev, path, addr=None):
+        key = (rev, path, addr)
+        if key not in self._memo:
+            self._memo[key] = self._own_rows(rev, path, addr)
+        return self._memo[key]
+
+    def _own_rows(self, rev, path, addr=None):
+        """[(row line, raw, "ok" or "section")] of this lane's open rows at REV covering PATH: by path, or for a manifest
+        definition file by `UNIT ADDR`. With ADDR (a function renamed in PATH) a row that lists addresses for PATH (section
+        level) covers it only when it lists ADDR; a row naming the file without addresses covers the whole file."""
+        out = []
+        defs = self.by_def.get(path, set())
+        for n, lane, scope, state, raw, pats in self.r.claims_at(rev):
+            if self.own not in lane_names(lane) or is_closed(state):
+                continue
+            if scope not in self._paths:
+                self._paths[scope] = any_path_patterns(scope)
+            by_path = covers(pats, path) or any(rx.match(path) for rx in self._paths[scope])
+            if scope not in self._ua:
+                self._ua[scope] = {(u, x[-8:].upper()) for u, x in UNIT_ADDR.findall(scope)}
+            ua = self._ua[scope]
+            if not (by_path or ua & defs):
+                continue
+            if addr is None:
+                out.append((n, raw, "ok"))
+                continue
+            unit = next((u for u, x in defs if x == addr), None)
+            if (unit, addr) in ua or (by_path and section_addrs(scope, path) is None) or \
+                    (by_path and addr in (section_addrs(scope, path) or ())):
+                out.append((n, raw, "ok"))
+            else:
+                out.append((n, raw, "section"))
+        return out
+
+    def closed_naming(self, path, c):
+        """The first own commit after C whose claims hold a closed own row naming PATH (a release row), or None."""
+        before = {row[4] for row in self.r.claims_at(f"{c}^")}  # rows already there at the edit (an old closed row) do not count
+        for x in self.commits[self.commits.index(c) + 1:]:
+            for n, lane, scope, state, raw, pats in self.r.claims_at(x):
+                if raw not in before and self.own in lane_names(lane) and is_closed(state) and (
+                        covers(pats, path) or any(rx.match(path) for rx in any_path_patterns(scope))):
+                    return x
+        return None
+
+    def closed_listing(self, path, addr, c):
+        """The first own commit after C whose claims hold a new closed own row naming ADDR (with PATH or its unit), or None."""
+        before = {row[4] for row in self.r.claims_at(f"{c}^")}
+        for x in self.commits[self.commits.index(c) + 1:]:
+            for n, lane, scope, state, raw, pats in self.r.claims_at(x):
+                if (raw not in before and self.own in lane_names(lane) and is_closed(state) and addr in raw.upper()
+                        and (path in raw or (path_unit(path) or path) in raw)):
+                    return x
+        return None
+
+    CATEGORY = (("src/pc/functest/", r"functests?|fixtures?|wraps"), ("include/", r"declarations?|decls|headers?"),
+                ("src/", r"callers?'?"), ("docs/", r"naming(?:-log)?|docs"), ("config/", r"config|press|functest"))
+
+    def category_hint(self, path, c):
+        """The word by which an own open row at C^ claims PATH's kind without naming PATH ("callers' identifiers",
+        "functests"): a path claim is what the timing rule asks for, so the finding stands, with this for a human."""
+        rx = next((re.compile(rf"\b(?:{w})\b", re.I) for pre, w in self.CATEGORY if path.startswith(pre)), None)
+        if rx is None:
+            return None
+        for n, lane, scope, state, raw, pats in self.r.claims_at(f"{c}^"):
+            if self.own in lane_names(lane) and not is_closed(state):
+                m = rx.search(re.sub(r"`[^`]*`", " ", scope))  # prose only, not a path
+                if m:
+                    return f"`{m.group(0)}`, {CLAIMS}:{n}"
+        return None
+
+    def check(self, edits, moves, entries):
+        """[(tag, message)] findings and [line] notes (each file's first edit and the claim commit before it)."""
+        findings, notes = [], []
+        revs = [self.base] + self.commits
+        addr_of = {}
+        for e in entries:
+            for c in e["commits"]:
+                for p in (e.get("def_base"), e.get("def_tip")):
+                    if p and e["addr"] not in addr_of.get((c, p), []):
+                        addr_of.setdefault((c, p), []).append(e["addr"])
+        for path in sorted(edits):
+            cs = edits[path]
+            first_claim, was_covered, reported = None, False, False
+            for k, c in enumerate(cs):
+                rows = [x for x in self.own_rows(f"{c}^", path) if x[2] == "ok"]
+                is_dest = path in moves.get(c, {})
+                if not rows and not is_dest and reported and not was_covered:
+                    continue  # still before any claim: the T1 above stands for it
+                if not rows:
+                    reported = True
+                    after = next((x for x in self.commits[self.commits.index(c) + 1:]
+                                  if any(y[2] == "ok" for y in self.own_rows(x, path))), None)
+                    closed = None if after else self.closed_naming(path, c)
+                    claim = (f"claim commit {after[:10]} (after the edit)" if after else
+                             f"named only by a closed own row at {closed[:10]} (after the edit: a release cannot claim)"
+                             if closed else "no claim commit covers it in the range")
+                    hint = self.category_hint(path, c)
+                    if hint:
+                        claim += f"; the own open row at its parent names only the category ({hint})"
+                    if is_dest:
+                        tag, what = "T3", f"renamed path (from `{moves[c][path]}`) edited in {c[:10]} with no own open claim row covering the destination at its parent"
+                    elif k == 0:
+                        more = sum(1 for x in cs[k + 1:] if not any(y[2] == "ok" for y in self.own_rows(f"{x}^", path)))
+                        tag, what = "T1", (f"first edited in {c[:10]} before any own open claim row covers it"
+                                           + (f" ({more} later uncovered edit(s))" if more else ""))
+                    else:
+                        tag, what = "T2", f"edited in {c[:10]} after the own claim stopped covering it (first edit {cs[0][:10]})"
+                    findings.append((tag, f"`{path}`: {what}; {claim}"))
+                    continue
+                was_covered = True
+                for addr in addr_of.get((c, path), []):
+                    sec = self.own_rows(f"{c}^", path, addr)
+                    if sec and not any(x[2] == "ok" for x in sec):
+                        after = next((x for x in self.commits[self.commits.index(c) + 1:]
+                                      if any(y[2] == "ok" for y in self.own_rows(x, path, addr))), None)
+                        findings.append(("T4", f"`{path}`: function {addr} renamed in {c[:10]} while the own claim row "
+                                               f"({CLAIMS}:{sec[0][0]} at {c[:10]}^) lists addresses for the file without it; "
+                                               + (f"claim commit {after[:10]} (after the edit)" if after else
+                                                  f"listed only by a closed own row at {rel[:10]} (a release cannot claim)"
+                                                  if (rel := self.closed_listing(path, addr, c)) else
+                                                  "no claim commit lists it in the range")))
+                if first_claim is None:
+                    # the claim commit: the earliest revision from which a covering row stands without a gap up to the edit
+                    i = revs.index(c) - 1
+                    while i > 0 and any(y[2] == "ok" for y in self.own_rows(revs[i - 1], path)):
+                        i -= 1
+                    first_claim = (revs[i], rows[0][0])
+            if first_claim:
+                rev, n = first_claim
+                notes.append(f"- `{path}`: first edit {cs[0][:10]}, last edit {cs[-1][:10]} ({len(cs)} edit(s)); claim "
+                             + ("at BASE" if rev == self.base else f"commit {rev[:10]}") + f" ({CLAIMS}:{n})")
+        return findings, notes
+
+
+def include_tree(repo, rev, work):
+    """REV's include/ extracted under WORK (cached per revision), for the lints' macro and type reads."""
+    out = os.path.join(work, rev[:12])
+    if not os.path.isdir(out):
+        os.makedirs(out)
+        arch = subprocess.run(["git", "-C", repo, "archive", rev, "include"], capture_output=True, check=False)
+        subprocess.run(["tar", "-x", "-C", out], input=arch.stdout, capture_output=True, check=False)
+    return os.path.join(out, "include")
+
+
+def lint_text(path, text, name, include_dir, accepted):
+    """(devicelint findings, fakematch marker problems) of function NAME in TEXT (the file PATH's text at some revision)."""
+    import devicelint
+    import fakematch
+    dev = []
+    for h in devicelint.lint_source(None, text, include_dir, only={name}):
+        line, func, rid, msg = h
+        try:
+            hit = accepted.device(path, func, f"{rid} {devicelint.RULE[rid][1]}", msg, text) if accepted else None
+        except Exception:  # noqa: BLE001  an unreadable accepted list accepts nothing
+            hit = None
+        if hit is None:
+            dev.append(f"{path}:{line}: [{rid}] {msg}")
+    lines = {ln for ln, nm, _c, _n in fakematch.markers(text) if nm == name}
+    fake = [f"{path}:{ln}: {msg}" for ln, msg in fakematch.marker_problems(text) if ln in lines]
+    return dev, fake
+
+
+def body_status(base_body, tip_body, renames, base_raw=None, tip_raw=None):
+    """'same' (the BASE body with the manifest's renames is the tip body), 'comments' (the same code, but its comments
+    changed: formlint reads NEEDED notes, so a comment can be the cleanup), 'identifiers' (only identifiers differ: a naming
+    pass) or 'edited' (anything else: a cleanup after BASE, which cannot make BASE eligible)."""
+    if base_body is None or tip_body is None:
+        return "n/a"
+    b = base_body
+    for old, new in renames:
+        b = name_word(old).sub(new, b)
+    if TOKEN.findall(b) == TOKEN.findall(tip_body):
+        if base_raw is not None and tip_raw is not None:
+            r = base_raw
+            for old, new in renames:
+                r = name_word(old).sub(new, r)
+            if r.split() != tip_raw.split():
+                return "comments"
+        return "same"
+    tb, tt = TOKEN.findall(b), TOKEN.findall(tip_body)
+    if len(tb) == len(tt) and all(x == y or (IDENT.match(x) and IDENT.match(y)) for x, y in zip(tb, tt)):
+        return "identifiers"
+    return "edited"
+
+
+def formlint_runs(repo, root, jobs_in, nproc):
+    """{key: summary} for formlint jobs (key, path, func, text): each text compiled as the unit's file in ROOT's build
+    (tools/formlint.py, prepare_job with the text). One run per distinct (path, text)."""
+    import formlint
+    import diff as diffmod
+    units = {u["source"]: u for u in diffmod.load_units(root)}
+    out, groups = {}, {}
+    for key, path, func, text in jobs_in:
+        groups.setdefault((path, text), []).append((key, func))
+    for (path, text), items in groups.items():
+        unit = units.get(path)
+        if unit is None:
+            for key, _f in items:
+                out[key] = "error: no objdiff unit for " + path
+            continue
+        jl = [(key, formlint.prepare_job(root, unit, func, text)) for key, func in items]
+        try:
+            formlint.run_jobs(root, [j for _k, j in jl], nproc)
+        except Exception as ex:  # noqa: BLE001  a build or setup error is a result, never a crash
+            for key, _j in jl:
+                out[key] = f"error: {cell(str(ex), 100)}"
+            continue
+        for key, job in jl:
+            lines, bad = formlint.render(job, False)
+            if job.error:
+                out[key] = f"error: {cell(job.note or '; '.join(lines), 140)}"
+            elif job.note:
+                out[key] = "skipped: " + cell(job.note, 100)
+            elif bad:
+                hits = [" ".join(l.split()[:4]) for l in lines[1:] if l.lstrip().startswith("PLAIN MATCHES  ")
+                        or (l.lstrip().startswith("NEEDED  ") and l.rstrip().endswith("comment: NO"))]
+                out[key] = f"{bad} finding(s): " + cell("; ".join(hits), 160)
+            else:
+                out[key] = "clean"
+    return out
+
+
+def report_range(text):
+    """A report's `Review range` A..B (the field, else the first declaration in prose), or None."""
+    for line in text.splitlines():
+        m = re.search(r"review range\b[^`\n]*?`?([0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+)`?", line, re.I)
+        if m:
+            return m.group(1).strip("*_.")
+    return None
+
+
+def task_range(repo, rec, tips, overrides):
+    """(BASE, TIP, source) of a claiming task's own range: `--task-range ID=A..B`, else its report's review range, else its
+    merged or open lane tip (`servbot tip ls`) or its lane branch head from its Step 0 merge (the first master merge on the
+    lane's first-parent line at or after its Servbot start)."""
+    tid = rec.get("id", "")
+    if tid in overrides:
+        b, t = overrides[tid].split("..", 1)
+        return b, t, "--task-range"
+    rep = rec.get("report")
+    if rep and os.path.isfile(rep):
+        with open(rep, encoding="utf-8", errors="replace") as fh:
+            rng = report_range(fh.read())
+        if rng:
+            b, t = rng.split("..", 1)
+            ok = all(git(repo, "rev-parse", "--verify", "--quiet", f"{x}^{{commit}}", check=False).strip() for x in (b, t))
+            if ok:
+                return b, t, f"report {rep}"
+    tip = None
+    for t in tips:
+        if tid in str(t.get("tasks", "")) or tid in str(t.get("fixes", "")):
+            tip = t.get("rev")
+    lane = rec.get("lane")
+    if not tip and lane:
+        tip = git(repo, "rev-parse", "--verify", "--quiet", f"{lane}^{{commit}}", check=False).strip() or None
+    if not tip:
+        return None, None, "no report range, tip or lane branch"
+    try:
+        start = float(rec.get("started") or 0)
+    except (TypeError, ValueError):
+        start = 0
+    master = set(git(repo, "rev-list", "--first-parent", "master").split())
+    for line in git(repo, "log", "--first-parent", "--reverse", "--format=%H %ct %P", tip).splitlines():
+        sha, ct, *par = line.split()
+        if int(ct) >= start and len(par) == 2 and par[1] in master:
+            return sha, tip, "Step 0 merge after the Servbot start .. " + ("lane tip" if tip != lane else "lane head")
+    return None, None, "no Step 0 master merge after the Servbot start"
+
+
+def path_unit(path):
+    m = re.match(r"^src/(?:ovl/)?([A-Za-z0-9_]+)/", path)
+    return m.group(1) if m else None
+
+
+def func_key(repo, rev, path, fn, cache):
+    """(unit, address) of function FN of PATH at REV (a default name, else the unit's symbols file), or (unit, FN)."""
+    unit = path_unit(path)
+    d = DEFAULT_NAME.match(fn)
+    if d:
+        return unit, fn.split("_", 1)[1].upper()
+    sym = f"config/symbols.us.{'ovl.' if unit not in ('main', 'logo') else ''}{unit}.txt"
+    by_name = {v[0]: k for k, v in symfile_names(repo, rev, sym, cache).items()}
+    return unit, by_name.get(fn, fn)
+
+
+def changed_functions(repo, b, t, path, cache):
+    """{(unit, addr or name)} of the functions the own first-parent commits of B..T change in PATH (a hunk inside a C body,
+    by the definition at that commit; a name resolves to its address through the unit's symbols file at that commit)."""
+    out = set()
+    for c in own_commits(repo, b, t):
+        diff = git(repo, "diff", "-U0", f"{c}^", c, "--", path)
+        if not diff:
+            continue
+        text = git(repo, "show", f"{c}:{path}", check=False)
+        funcs = c_functions(text)
+        for h in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff, re.M):
+            lo = int(h.group(1))
+            hi = lo + max(int(h.group(2) if h.group(2) is not None else 1), 1) - 1
+            for fn, (a, z, *_r) in funcs.items():
+                if a <= hi and lo <= z:
+                    out.add(func_key(repo, c, path, fn, cache))
+    return out
+
+
+def run_manifest(a, base, tip, own, r):
+    import lint_accepted
+    commits = own_commits(a.repo, base, tip)
+    cache = {}
+    entries = manifest_renames(a.repo, base, tip, commits)
+    for e in entries:
+        manifest_entry_details(a.repo, base, tip, e, cache)
+    findings = []  # (tag, message)
+    print(f"## Rename manifest ({base[:10]}..{tip[:10]}, lane {own}, {len(commits)} own commit(s))\n")
+    print("| unit | address | old -> new | commits | definition (BASE / TIP) | callers at TIP | fixture (BASE -> TIP) | registry |")
+    print("|---|---|---|---|---|---|---|---|")
+    for e in entries:
+        fx = (f"`{e['fixture_old']}`" if e["fixture_old_at_base"] else "none") + " -> " + \
+             (f"`{e['fixture_new']}`" if e["fixture_new_at_tip"] else "none")
+        defs = f"{e['def_base'] or '-'} / {e['def_tip'] or '-'}"
+        print(f"| {e['unit']} | {e['addr']} | {e['old']} -> {e['new']} | {', '.join(c[:10] for c in e['commits'])} | {defs} | "
+              f"{cell(', '.join(e['callers']) or 'none', 400)}{' (decl: ' + ', '.join(e['decls']) + ')' if e['decls'] else ''} | "
+              f"{fx} | {cell('; '.join(e['registry']) or 'none', 300)} |")
+    if not entries:
+        print("| - | - | no rename in the range's own commits | - | - | - | - | - |")
+
+    # item 2: claim timing
+    edits, moves = manifest_files(a.repo, commits, entries, everything=(a.timing == "all"))
+    tm = Timing(r, own, base, commits, entries)
+    tf, notes = tm.check(edits, moves, entries)
+    findings += tf
+    print(f"\n## Claim timing ({'every file the range edits' if a.timing == 'all' else 'the files the manifest touches'}: "
+          f"{len(edits)} file(s))\n")
+    for n in notes:
+        print(n)
+    for tag, msg in tf:
+        print(f"- [{tag}] {msg}")
+    if not edits:
+        print("- no file")
+
+    # item 3: BASE eligibility
+    only = {x.strip() for x in (a.only or "").split(",") if x.strip()}
+    funcs = [e for e in entries if e["kind"] == "func" and (not only or e["new"] in only or e["old"] in only)]
+    print(f"\n## BASE eligibility ({len(funcs)} renamed function(s){' (--only)' if only else ''}; measured at BASE "
+          f"{base[:10]}, the tip apart)\n")
+    print("| function | BASE devicelint | BASE fakematch | BASE formlint | tip devicelint | tip fakematch | tip formlint | body BASE -> tip | eligible |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    work = os.path.join(os.path.expanduser("~/.cache/mml-tmp"), f"namepreflight-{os.getpid()}")
+    acc = lint_accepted.Accepted(root=a.repo)
+    renames = [(e["old"], e["new"]) for e in entries]
+    fl_jobs, rows = [], []
+    try:
+        for e in funcs:
+            res = {}
+            for side, rev, name, path in (("BASE", base, e["old"], e["def_base"]), ("tip", tip, e["new"], e["def_tip"])):
+                if not path:
+                    res[side] = (None, None, None, None, None)
+                    continue
+                text = file_at(a.repo, rev, path, cache)
+                body = c_functions(text).get(name)
+                if body is None:
+                    res[side] = ("not MATCHING C", "-", text, None, None)
+                    continue
+                dev, fake = lint_text(path, text, name, include_tree(a.repo, rev, work), acc)
+                res[side] = (dev, fake, text, body[2], text[body[3]:body[4]])
+            bstat = body_status(res["BASE"][3], res["tip"][3], renames, res["BASE"][4], res["tip"][4])
+            e["body"] = bstat
+            if a.formlint and res["tip"][3] is not None:
+                tip_text = res["tip"][2]
+                fl_jobs.append(((e["addr"], e["unit"], "tip"), e["def_tip"], e["new"], tip_text))
+                if res["BASE"][3] is not None and bstat in ("edited", "identifiers", "comments"):
+                    b = res["BASE"][4]
+                    for old, new in renames:
+                        b = name_word(old).sub(new, b)
+                    _f, _l, _lit, i, j = c_functions(tip_text)[e["new"]]
+                    fl_jobs.append(((e["addr"], e["unit"], "BASE"), e["def_tip"], e["new"], tip_text[:i] + b + tip_text[j:]))
+            rows.append((e, res, bstat))
+        if fl_jobs:
+            # formlint compiles in this checkout's build: each manifest name becomes the name this checkout's symbols file
+            # gives its address (the expected objects and the linked ELF use those), in the text and as the function linted
+            here = {}
+            for x in entries:
+                try:
+                    with open(os.path.join(a.repo, x["symfile"]), encoding="utf-8") as fh:
+                        cur = {m.group(2).upper(): m.group(1) for m in map(SYMBOL_LINE.match, map(str.strip, fh)) if m}
+                except OSError:
+                    cur = {}
+                name = cur.get(x["addr"]) or default_name(x["addr"], "type:func" if x["kind"] == "func" else "")
+                if name != x["new"]:
+                    here.setdefault(x["unit"], {})[x["new"]] = name
+            mapped = []
+            for key, path, func, text in fl_jobs:
+                unit_map = here.get(key[1], {})  # names are per unit: ten copies of a family share the new name
+                for new, name in unit_map.items():
+                    text = name_word(new).sub(name, text)
+                mapped.append((key, path, unit_map.get(func, func), text))
+            fl_jobs = mapped
+        fl = formlint_runs(a.repo, os.path.abspath(a.repo), fl_jobs, a.jobs) if fl_jobs else {}
+    finally:
+        if os.path.isdir(work):
+            import shutil
+            shutil.rmtree(work, ignore_errors=True)
+
+    def show(x):
+        if x is None:
+            return "-"
+        if isinstance(x, str):
+            return x
+        return "clean" if not x else f"{len(x)}: " + cell("; ".join(x), 220)
+
+    for e, res, bstat in rows:
+        key = (e["addr"], e["unit"])
+        if not a.formlint:
+            bf = tf_ = "not run (--formlint)"
+        else:
+            tf_ = fl.get(key + ("tip",), "-")
+            bf = fl.get(key + ("BASE",), tf_ if bstat == "same" else "-")
+        bdev, bfake = res["BASE"][0], res["BASE"][1]
+        base_bad = [x for x in (bdev if isinstance(bdev, list) else []) + (bfake if isinstance(bfake, list) else [])]
+        if a.formlint and "finding(s)" in bf:
+            base_bad.append(f"formlint {bf}")
+        verdict = "no (BASE finding)" if base_bad else "yes"
+        if base_bad:
+            body_cs = [c for c in commits if e["def_tip"] and (e["unit"], e["addr"]) in
+                       changed_functions(a.repo, f"{c}^", c, e["def_tip"], cache) and c not in e["commits"]]
+            later = (" (body changed after BASE in " + ", ".join(c[:10] for c in body_cs) + ")") if body_cs else ""
+            findings.append(("B1", f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: {len(base_bad)} BASE finding(s), "
+                                   f"ineligible at BASE even if a later commit cleaned it{later}: {cell('; '.join(base_bad), 240)}"))
+        print(f"| {e['unit']} {e['addr']} {e['new']} | {show(bdev)} | {show(bfake)} | {bf} | {show(res['tip'][0])} | "
+              f"{show(res['tip'][1])} | {tf_} | {bstat} | {verdict} |")
+
+    # item 4: competing claims, each judged from the claiming task's own range
+    print("\n## Competing claims (other lanes' rows on a manifest file at the rename's parent; caller coverage from each "
+          "claiming task's own BASE..tip range and attempt; authority: ruling 23)\n")
+    overrides = dict(x.split("=", 1) for x in (a.task_range or []))
+    try:
+        tasks, err = servbot_tasks(), None
+    except Error as ex:
+        tasks, err = [], str(ex)
+    try:
+        tips, terr = servbot_tips(), None
+    except Error as ex:
+        tips, terr = [], str(ex)
+    ev = Evidence(a.repo, a.master, tasks, None, base, tip, current=a.task, lane=own, rule="23", servbot_error=err,
+                  tips=tips, tips_error=terr)
+    by_id = {t.get("id"): t for t in tasks if isinstance(t, dict)}
+    seen, crow = set(), 0
+    print("| file | claim row | lane / task | ruling 23 | task range (source) | manifest callers it changes | result |")
+    print("|---|---|---|---|---|---|---|")
+    for e in entries:
+        wanted = {}  # path -> {(unit, addr or name)} of the manifest's functions there (callers and the definition)
+        for cf in e["callers"]:
+            p, fn = cf.split(":", 1)
+            wanted.setdefault(p, set()).add(func_key(a.repo, tip, p, fn, cache))
+        if e.get("def_tip"):
+            wanted.setdefault(e["def_tip"], set()).add((e["unit"], e["addr"]))
+        for path, want in sorted(wanted.items()):
+            for c in e["commits"][:1]:
+                for n, lane, scope, state, raw, pats in r.claims_at(f"{c}^"):
+                    if own in lane_names(lane) or not covers(pats, path) or (path, raw) in seen:
+                        continue
+                    seen.add((path, raw))
+                    bare, att = bare_task(scope)
+                    verdict, _cites = ev.verdict23(False, lane, scope, state)
+                    rid = f"mml-m7-{bare}-r{att or 1}" if bare else None
+                    rec = by_id.get(rid) if rid else None
+                    if rec is None and rid in overrides:
+                        rec = {"id": rid}
+                    if rec is None:
+                        print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {bare or '?'} | {verdict} | no Servbot record "
+                              f"`{rid}` | - | not judged |")
+                        continue
+                    b, t, src = task_range(a.repo, rec, tips, overrides)
+                    if not b:
+                        print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {rid} | {verdict} | none ({src}) | - | not judged |")
+                        continue
+                    hit = sorted(f"{u} {x}" for u, x in changed_functions(a.repo, b, t, path, cache) & want)
+                    crow += 1
+                    res = "competing" if hit else "changes no manifest caller"
+                    if hit and verdict == "LIVE":
+                        findings.append(("C1", f"`{path}`: {CLAIMS}:{n} ({lane}, {rid}) is LIVE and its range "
+                                               f"{b[:10]}..{t[:10]} ({cell(src, 60)}) changes {', '.join(hit)}"))
+                        res = "competing, LIVE (counted)"
+                    elif hit:
+                        res = f"competing, {verdict} (not counted)"
+                    print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {rid} | {verdict} | {b[:10]}..{t[:10]} "
+                          f"({cell(src, 60)}) | {', '.join(hit) or 'none'} | {res} |")
+    # --competing ID: a task whose row covers files it does not name ("their callers' identifiers"), judged on every
+    # manifest file from its own range whether or not a row names the file (or is still there at the rename's parent)
+    for rid in [x for v in (a.competing or []) for x in v.split(",") if x]:
+        rec = by_id.get(rid) or ({"id": rid} if rid in overrides else None)
+        bare = re.sub(r"^mml-m7-|-r\d+$", "", rid)
+        for e in entries:
+            want = {}
+            for cf in e["callers"]:
+                p, fn = cf.split(":", 1)
+                want.setdefault(p, set()).add(func_key(a.repo, tip, p, fn, cache))
+            if e.get("def_tip"):
+                want.setdefault(e["def_tip"], set()).add((e["unit"], e["addr"]))
+            c = e["commits"][0]
+            row = next(((n, lane, scope, state) for n, lane, scope, state, raw, pats in r.claims_at(f"{c}^")
+                        if bare_task(scope)[0] == bare and own not in lane_names(lane)), None)
+            verdict = ev.verdict23(False, row[1], row[2], row[3])[0] if row else "no row at the rename's parent"
+            where = f"{CLAIMS}:{row[0]} at {c[:10]}^" if row else "--competing"
+            for path, w in sorted(want.items()):
+                if (rid, path) in seen:
+                    continue
+                seen.add((rid, path))
+                if rec is None:
+                    print(f"| `{path}` | {where} | {rid} | {verdict} | no Servbot record `{rid}` | - | not judged |")
+                    continue
+                b, t, src = task_range(a.repo, rec, tips, overrides)
+                if not b:
+                    print(f"| `{path}` | {where} | {rid} | {verdict} | none ({src}) | - | not judged |")
+                    continue
+                hit = sorted(f"{u} {x}" for u, x in changed_functions(a.repo, b, t, path, cache) & w)
+                crow += 1
+                res = "changes no manifest caller"
+                if hit and verdict == "LIVE":
+                    findings.append(("C1", f"`{path}`: {rid} (--competing) is LIVE and its range {b[:10]}..{t[:10]} "
+                                           f"({cell(src, 60)}) changes {', '.join(hit)}"))
+                    res = "competing, LIVE (counted)"
+                elif hit:
+                    res = f"competing, {verdict} (not counted)"
+                print(f"| `{path}` | {where} | {rid} | {verdict} | {b[:10]}..{t[:10]} ({cell(src, 60)}) | "
+                      f"{', '.join(hit) or 'none'} | {res} |")
+    if not crow and not seen:
+        print("| - | no other lane's row covers a manifest file | - | - | - | - | - |")
+
+    # acknowledgements: `- namepreflight ack [TAG] `subject`: why` lines in the report (one finding each)
+    acks, bad_acks = [], []
+    if a.report:
+        with open(a.report, encoding="utf-8", errors="replace") as fh:
+            for i, line in enumerate(fh.read().splitlines(), 1):
+                if "namepreflight ack" not in line:
+                    continue
+                m = ACK.match(line)
+                if not m or len(m.group(4).split()) < 3:
+                    bad_acks.append(f"{a.report}:{i}: malformed ack line (`- namepreflight ack [T1] `subject`: why, 3+ words`)")
+                    continue
+                acks.append([i, m.group(1), m.group(2) or m.group(3), False])
+    open_f = []
+    for tag, msg in findings:
+        hit = next((x for x in acks if not x[3] and x[1] == tag and x[2] in msg), None)
+        if hit:
+            hit[3] = True
+            print(f"namepreflight: ACKNOWLEDGED ({a.report}:{hit[0]}) [{tag}] {msg}")
+        else:
+            open_f.append((tag, msg))
+            print(f"namepreflight: [{tag}] {msg}")
+    for x in acks:
+        if not x[3]:
+            bad_acks.append(f"{a.report}:{x[0]}: ack [{x[1]}] `{x[2]}` matches no finding")
+    for b in bad_acks:
+        print(f"namepreflight: {b}")
+    counts = ", ".join(f"{t} {sum(1 for x, _ in open_f if x == t)}" for t in MANIFEST_TAGS if any(x == t for x, _ in open_f))
+    tail = (f"namepreflight: manifest {len(entries)} rename(s), {len(edits)} file(s) timed, {len(funcs)} function(s) at BASE, "
+            f"{crow} competing row(s) judged: ")
+    if open_f or bad_acks:
+        print(tail + f"{len(open_f)} finding(s) not acknowledged ({counts or 'none'}), {len(bad_acks)} ack problem(s) (advisory)")
+        return 1
+    print(tail + f"OK ({len(findings)} acknowledged)")
+    return 0
+
+
 def main(argv=None, skipped_text=None):
     """SKIPPED_TEXT (tools/reportlint.py [M1]): the report's text in place of `--skipped REPORT`, so no file is written."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -1418,6 +2231,26 @@ def main(argv=None, skipped_text=None):
                          "queued or running now, or reviewed CHANGES and not yet merged; a task absent from Servbot is "
                          "historical; only an unreadable Servbot is unknown = LIVE) or `base` (the base rule and clauses "
                          "(i)-(iii), --late)")
+    ap.add_argument("--manifest", action="store_true",
+                    help="m7-retrotool1: the rename manifest (address, old/new name, callers, fixtures, registry lines), claim "
+                         "timing per file, BASE eligibility (devicelint and fakematch at BASE and at the tip; formlint with "
+                         "--formlint) and competing claims judged from each claiming task's own range (advisory)")
+    ap.add_argument("--timing", choices=("manifest", "all"), default="manifest",
+                    help="with --manifest: time the files the manifest touches (default) or every file the range edits")
+    ap.add_argument("--formlint", action="store_true",
+                    help="with --manifest: also run tools/formlint.py on each renamed function at the tip and on its BASE body "
+                         "set into the tip file (compiles; needs this checkout's build)")
+    ap.add_argument("--only", metavar="NAME[,NAME]",
+                    help="with --manifest: measure BASE eligibility (and --formlint) for these renamed functions only "
+                         "(old or new names)")
+    ap.add_argument("-j", "--jobs", type=int, default=8, help="with --formlint: parallel compiles (default 8)")
+    ap.add_argument("--report", help="with --manifest: a report whose `- namepreflight ack [TAG] `subject`: why` lines "
+                                     "acknowledge findings (one each)")
+    ap.add_argument("--competing", action="append", metavar="ID[,ID]",
+                    help="with --manifest: judge these tasks' own ranges on every manifest file even when their claim row "
+                         "names no path of it (\"callers' identifiers\") or is gone at the rename's parent")
+    ap.add_argument("--task-range", action="append", metavar="ID=BASE..TIP",
+                    help="with --manifest: a claiming task's own range in place of its report's (replay; repeatable)")
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     a.skipped_text = skipped_text
