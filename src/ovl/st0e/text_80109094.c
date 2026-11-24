@@ -2746,8 +2746,10 @@ void func_8010E7BC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110C60[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* When D_800C1B62[0] != 3 or D_800C1C84 == 0x3F: f08 = 2. Otherwise f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_8010E7F8(StgRec *rec) {
+/* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by func_8010E7BC): when D_800C1B62[0] is not 3 or all six zone
+ * bits of D_800C1C84 are set (0x3F), goes to mode 2 (nothing left to prompt); otherwise mode 1 (St0e_select_prompt_zone through
+ * func_8010E844) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
+void St0e_init_prompt_zone_trigger(StgRec *rec) {
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         rec->f08 = 2;
         return;

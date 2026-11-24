@@ -262,7 +262,7 @@ void St0e_step_turn_to_player_and_move(StgRec *arg0);
 void St0e_test_child_move_end(StgRec *arg0);
 void St0e_step_child_death_fall(StgRec *arg0);
 void St0e_reset_move_state(StgRec *arg0);
-void func_8010571C(StgRec *arg0);
+void St0e_start_child_turn_countdown(StgRec *arg0);
 void St0e_enter_rising_mode(StgRec *arg0);
 void St0e_clamp_actor_below_ceiling(StgRec *arg0);
 void St0e_clamp_actor_to_floor(StgRec *arg0);

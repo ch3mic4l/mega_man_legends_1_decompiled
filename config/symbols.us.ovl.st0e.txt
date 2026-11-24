@@ -133,3 +133,5 @@ Stg_hoverer_chase_player = 0x8010714C; // type:func
 Stg_actor_knockback_step = 0x80104624; // type:func
 Stg_watch_init = 0x80109094; // type:func
 Stg_start_hit_knockback = 0x80106380; // type:func
+St0e_init_prompt_zone_trigger = 0x8010E7F8; // type:func
+St0e_start_child_turn_countdown = 0x8010571C; // type:func
