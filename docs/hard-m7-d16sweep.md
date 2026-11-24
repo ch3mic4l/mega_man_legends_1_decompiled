@@ -56,3 +56,14 @@ converted, because none is both ruled and free:
   for a functest (m7-d16sweep6, above).
 - st14 `text_8010CB98.c` `func_8010E594` (A1, A2): carried, not retried (orchestrator 2026-11-23 21:37, above).
 - The other 32 sites: `--classify` gives "by hand" (C-prim 8, C-wide 4, C-wide-computed 9, E 8) or class B with no macro (3).
+
+## m7-sceneuse1 r5 addendum (2026-11-24): the two st06 C-wide-computed stores
+
+The sceneuse1 r3 review's two P2 sites (st06 `text_80117290.c` `func_80119514` and `func_801196E8`, the table word `e->f4` stored
+over the byte fields f0C..f0F) now go through the ps1-split macro `PS1_SET_BYTE_QUAD_WORD` (wide-store, user 2026-11-19 R1; as st1a
+`MainGate_start_cursor_script`), so both functions are FAKEMATCH(ps1-split, edited body) with the functest `st06_func_80119514` (both
+functions) kept. In the same bodies the `+0x328` words became `STG_SET_HALF_PAIR` / `STG_SET_HALF_PAIR_WORD` over `f328`/`f32A`, the
+`StgStateHw` view clears `STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0)`, the `*(u8 *)&o->f0C` cast the field itself and the `StgMove` view
+`o->pos`. Measured: `tools/diff.py` MATCH for both, `make check` byte-identical; the functest gained partial-store controls for the
+byte and halfword +0xC and the halfword +0x328 (455 checks), and four hand mutants (byte-only and halfword-only +0xC, halfword-only
++0x328 in each function) each fail it. The C-wide-computed count above drops by 2 (9 -> 7 by hand).
