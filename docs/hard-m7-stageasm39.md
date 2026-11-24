@@ -26,7 +26,7 @@ The five store-width candidates started from their historical 1-line independent
 | `st19 St19_track_target_and_turn` | 1 | 0 | MATCHING | 260 / 260 | Named high bytes; typed saved-position pointer formed after lookup. Halfword turn is required (wide: 3 lines, 256 B). |
 | `st19 func_80110630` | 1 | 1 | FUNCTIONAL (unchanged) | 148 / 148 | One call delay slot: record argument move versus nop. |
 | `st19 func_80113048` | 1 | 1 | FUNCTIONAL (unchanged) | 236 / 236 | Guarded body retains a single-use early +0x4E0 pointer; no promotion. |
-| `st06 func_80117BF0` | 0 | 3 | FUNCTIONAL (unchanged) | 516 / 516 | Typed halfword flags/child/count/timer view matches only with an early counter preload; ordinary += has 3 scheduling lines. Guard retained. Farm input used byte flags (8 lines), before the halfword refinement. |
+| `st06 St06_step_flyer_launch_child` | 0 | 3 | FUNCTIONAL (unchanged) | 516 / 516 | Typed halfword flags/child/count/timer view matches only with an early counter preload; ordinary += has 3 scheduling lines. Guard retained. Farm input used byte flags (8 lines), before the halfword refinement. |
 | `st06 func_80119B78` | 3 | 3 | FUNCTIONAL (unchanged) | 276 / 276 | Link-word store moves past record initialization; K&R narrow arguments remain. Not reached beyond measurement. |
 | `st0e func_80105228` | 3 | 0 | MATCHING | 196 / 196 | Typed motion block accesses active/kind/timer; plain word descriptor index. |
 | `st06 func_801067CC` | 5 | 5 | FUNCTIONAL (unchanged) | 180 / 176 | Extra instruction and saved-position address scheduling around helper calls. |

@@ -11091,6 +11091,15 @@ merged); `tools/namepreflight.py --evidence`: 42 renames in 2 files, 52 historic
 - **Not reached (orchestrator stop 10:35):** the 4+-copy families held only by unresolved asm pieces (24 B x 12, 84 B x 5,
   136/44/40 B st09/st1d, 40 B st02 x 4) and the inherited-lint pool rows (item 3).
 
+## m7-stgnamesw1 r1
+- The Opus naming swarm's 158 st00-st0f proposals (`opusswarm1`, 2026-11-23) checked against the code at BASE `8559dd2d7b` and
+  recorded as `(proposed)` rows in `docs/naming.md`, section "m7-stgnamesw1 r1": 130 kept (15 with a corrected name), 3 dropped for
+  an older row, 4 already applied at BASE, 21 confirmations of existing rows; 6 older `docs/naming.md` rows replaced in place
+  (st05 `0x8010BAD0`, `0x801075B4`, `0x801076E8`, `0x8010781C`; st06 `0x8010EA84`; st08 `0x80108EF0`). Families named once across
+  all copies: `Stg_kind_actor_back_off_advance` (st00, st09), `Stg_clear_entry_word` (10 copies, st07-st1e),
+  `Stg_walker_enter_step` (6 copies, st03-st1b). The older naming-log proposals they supersede (st07 `Stg_clear_entry_counter`,
+  `Stg_step_grounded_actor_anim_0` / `_13`, `Stg_step_transform_angles`, `Stg_dispatch_effect_state`; st00 `Stg_slot_approach_state`;
+  st02's m7-solsw87 `Stg_` rows) stay here as history; the `docs/naming.md` rows name them.
 ## m7-stgapply20fix r1
 
 Fix round of review m7-stgapply20-r1 (lane4, 2026-11-23).
@@ -11225,3 +11234,20 @@ Stage families of 4+ copies, under ruling 23 (live claims only); a second master
 ## m7-stmatch1 r1
 
 - **Reapplied:** st14 `0x8010D374` `St14_step_interpolated_leap_and_turn` (was `func_8010D374`), the m7-stgsingle3 r1 proposal that m7-stgapply23fix r1 returned to a proposal. Its form fix (`29154acfcd`, the inherited `s16 v` widened) is in this task's base, and the function's range was lint-clean before the rename: `tools/formlint.py --unit st14/text_8010CB98 func_8010D374` exit 0 (three NEEDED sites with comments, one `PLAIN MATCHES (expression)` cast that is only shown and not counted), `tools/devicelint.py --tree src/ovl/st14` no finding in the function. Rows: `docs/naming.md` (st14 0x8010D374, the applied row and the two superseded ones).
+
+## m7-stgapply25fix r1
+
+Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only; the claim row lists every path.
+- **Finding 2 (st07):** `St07_step_grounded_actor_anim_13` (0x80102D84) and `St07_step_grounded_actor_anim_0` (0x80102EA8) become
+  `St07_step_actor_anim_13` and `St07_step_actor_anim_0`. The first call sets pos.y = (u16)pos.y + `func_80048E6C`(a) and fix.y = that
+  sum << 16, so the incoming Y is kept; nothing found shows the spawner passes a floor-relative Y of 0, so the name stays neutral. The
+  fixture moves to `src/pc/functest/st07_St07_step_actor_anim_13.c`. The older proposal rows above (`Stg_step_grounded_actor_anim_13` /
+  `_0`, m7-stgnamesw1 r1's list) are history and keep their text.
+- **Finding 3 (the live-claim skips, re-screened 2026-11-23 against `servbot ls --all --json` and every open lane's claims):**
+  m7-stgapply22 r1 and m7-d16sweep5 r1 are done and in master (c6c136c6a3). Of the 49 rows: 9 st05 renames applied (`St05_advance_scene_cue_after_message_frame_B6`,
+  `St05_reset_title_scenario_set_flag_1FF`, seven `Title_` handlers in `text.c`). Still proposals: the 31 st02 rows (29 edit
+  `text_80103D8C.c`, which lane3's m7-stgapply26 r1 claims while its fix round m7-stgapply26fix r1 runs; `func_8010176C` edits only
+  `text.c` but its symbols file `config/symbols.us.ovl.st02.txt` is in the same live row; `func_80103A20` has a formlint PLAIN MATCHES at
+  BASE), the 6 st03 rows (`text_8010CD68.c`, `text_8010EC54.c`, `text_8010BB0C.c` and `text_80111524.c` are in that live row), st05
+  `func_80107054` and `func_801068A4` (extentlint scalar-extern findings at BASE) and st05 `func_80102188` (extentlint finding at
+  `text.c:970`).

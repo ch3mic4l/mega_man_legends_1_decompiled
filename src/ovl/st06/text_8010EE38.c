@@ -129,7 +129,7 @@ extern u32 D_80125204[];
  * the group at +0x328 (+/- the signed byte at +0x365 * 0x28 when mask 0x100 of the group's f04 is set, else both by f44 / 2, mask
  * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then func_8003346C(record). Otherwise func_800322A8(record, fAC, fA4).
  * When mask 8 of the group's f04 is set calls func_80110A54(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
-void func_8010F154(ObjHdr *h) {
+void St06_step_timed_motion_actor(ObjHdr *h) {
     StgGrp328 *grp;
     u8 anim; /* matching: narrow local; s32/u32 changes 2 lines (fAD != anim compares the byte as the original does) */
 
@@ -337,7 +337,7 @@ void St06_step_timed_actor_motion(StgRec *actor) {
 }
 
 /* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
-void func_8010F7E8(StgRec *r) {
+void St06_run_follow_fall_land_state(StgRec *r) {
     if (r->f32C & 2) {
         func_80110AF0(r);
     }
