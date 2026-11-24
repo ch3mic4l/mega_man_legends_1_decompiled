@@ -894,7 +894,7 @@ static const struct {
     {"st07_func_801026F8", functest_st07_func_801026F8},
     {"st07_Stg_init_scene_actor", functest_st07_Stg_init_scene_actor},
     {"st07_Stg_step_actor_motion_snapshot", functest_st07_Stg_step_actor_motion_snapshot},
-    {"st07_func_80103EDC", functest_st07_func_80103EDC},
+    {"st07_St07_init_scheduled_actor_alt", functest_st07_St07_init_scheduled_actor_alt},
     {"st07_St07_step_actor_anim_13", functest_st07_St07_step_actor_anim_13},
     {"st07_Stg_step_scripted_actor", functest_st07_Stg_step_scripted_actor},
     {"st03_St03_init_forest_dialog_partner", functest_st03_St03_init_forest_dialog_partner},
