@@ -124,7 +124,7 @@ All copies below are outside the pool and untouched.
 | st14 func_8010E0B0 | 252 | st0e func_80100BAC |
 | st14 func_801107AC | 244 | st00 func_80110070; st05 func_80122764; st06 func_8011DEA8; st09 func_80113878; st0a func_80112638; st0b func_80111558; st13 func_80102C7C; shl_05 func_800D935C |
 | st1d Stg_actor_variant_init | 408 | st09, st0e, st13 and st14 Stg_actor_variant_init |
-| st1d func_8010965C | 268 | st09 func_8010BED8; st0e func_80103710; st14 func_8010A02C; st1d func_8010E278 |
+| st1d Stg_chase_player_timed_b | 268 | st09 func_8010BED8; st0e func_80103710; st14 func_8010A02C; st1d func_8010E278 |
 
 ## Questions and naming
 

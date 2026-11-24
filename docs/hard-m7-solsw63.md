@@ -140,7 +140,7 @@ No family was promoted or ported. All copies outside the pool were untouched.
 | 352 | st0e:func_801019DC | st00:func_80107060, st09:func_8010A68C, st13:func_8010C0DC, st14:func_801087E0, st1a:func_8010D124, st1d:func_80113788 |
 | 180 | st0e:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin_alt | st09:Stg_actor_reaction_begin, st13:Stg_actor_reaction_begin, st14:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin |
 | 408 | st0e:Stg_actor_variant_init | st09:Stg_actor_variant_init, st13:Stg_actor_variant_init, st14:Stg_actor_variant_init, st1d:Stg_actor_variant_init |
-| 268 | st0e:func_80103710 | st09:func_8010BED8, st14:func_8010A02C, st1d:func_8010965C, st1d:func_8010E278 |
+| 268 | st0e:func_80103710 | st09:func_8010BED8, st14:func_8010A02C, st1d:Stg_chase_player_timed_b, st1d:func_8010E278 |
 | 280 | st06:func_8010DD70, st06:func_8010E234 | st06:func_8010C0F4, st06:func_80112F34 |
 | 268 | st0e:func_8010645C | st09:func_801161E0, st13:func_80103C20 |
 | 220 | st0e:Stg_start_hit_knockback | st09:Stg_start_hit_knockback, st13:func_80103B44 |

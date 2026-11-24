@@ -486,7 +486,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80101FAC", "func_80101FD4", "func_80100270"]),
                         # Ending_init_entry_mode_actor's next-step callee (C, same overlay)
                         ("st1e", ["Ending_refresh_model_and_step_actor"]),
-                        ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08",
+                        ("st0f", ["func_80103C28", "Stg_talk_npc_wait_select", "func_80103E08",
                                   "Stg_near_actor_step", "Stg_entry_finish_tracking_and_flags"]),
                         ("shl_02", ["Stg_shot_fx_spawn", "Stg_near_obj_register"]),
                         ("shl_03", ["Shl03_spawn_impact", "Shl_spawn_trail_effect", "Shl03_register_collision"]),

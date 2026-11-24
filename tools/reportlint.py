@@ -61,6 +61,10 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         stgname8fix, stgsingle14, fnname5, stgpair3) were renames across an open claim or a report without its
                         preflight (m7-orchtool1). A range that holds no commit (`TIP..TIP`, a BASE past TIP) is a finding too
                         (m7-harden7, retro 2026-11-23 #2), like a blank, `HEAD` or one-revision `Review range:` field.
+                        A pasted skipped entry for a file the range does not change is a finding unless the report's skipped
+                        rows account for it by address: a deferral line covering the file names a function address (a row
+                        skipped for a stated reason, live claim, lint or body difference, is not a deferred rename; lane1
+                        stgapply35 had 11 such false findings; m7-extfam3)
 
   [E1-E4] naming       With --brief whose checks name tools/namepreflight.py (m7-harden7, retro 2026-11-23 #1): [E1] the report
           evidence     retains the `namepreflight --evidence` output (heading, per-file table, last line), pasted or attached as a
@@ -122,6 +126,9 @@ NP_CORE_RE = re.compile(r"namepreflight: (?:OK \(\d+ rename\(s\) in \d+ file\(s\
 NP_SKIPPED_FILE_RE = re.compile(r"^\s*- `([^`]+)`: \S")
 RANGE_FULL_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 NP_OWNERLESS_RE = re.compile(r"^\s*- `[^`]+`: no open claim on ")   # namepreflight's entry for a file nobody claims
+# m7-extfam3: a function address in a skipped row (`8010374C`, `0x8010374C`, `func_8010374C`), never a file name's own digits
+NP_ROW_ADDR_RE = re.compile(r"(?<![0-9A-Fa-f])(?:0x)?8[0-9A-Fa-f]{7}(?![0-9A-Fa-f])")
+NP_FILE_TOKEN_RE = re.compile(r"[\w./-]*\.(?:c|h|s|txt|md|py)\b")
 REVIEW_RANGE_DECL_RE = re.compile(r"review range\b\s*(?:is\b|[:=])?\s*[*_]*(`[^`\n]*`|[^\s*_`]*\.\.[^\s*_`]*)?", re.I)
 REVIEW_RANGE_FIELD_RE = re.compile(r"^\W*review range\s*[*_]*\s*[:=]\s*(.*)$", re.I)   # `Review range: VALUE` (a field)
 
@@ -261,6 +268,16 @@ def np_real(tree, rbase, rtip, lane, master, report_text=""):
     return got, None
 
 
+def skipped_by_address(report_text, path):
+    """[M1] (m7-extfam3): True when the report's skipped rows account for PATH by address: one of its deferral lines (the lines
+    namepreflight --skipped reads) covers PATH and names a function address outside the file names. Such a row was skipped for a
+    stated reason, so namepreflight's entry for its file stands for no deferred rename, and an unchanged file is expected."""
+    for line in namepreflight.deferral_lines(report_text or ""):
+        if namepreflight.covers(namepreflight.row_patterns(line), path) and NP_ROW_ADDR_RE.search(NP_FILE_TOKEN_RE.sub(" ", line)):
+            return True
+    return False
+
+
 def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     """[M1] (m7-orchtool1fix2, review P2 #1; exact evidence since m7-orchtool1fix3): run namepreflight over the review range
     itself (the pasted heading's master and lane, else master and the tree's branch; the report as its `--skipped` input) and
@@ -292,6 +309,8 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
             problems.append(f"the pasted skipped entry `{e[:120]}` is not one namepreflight prints for this report's deferrals "
                             f"(master {master}): name the file under the report's deferrals and paste the real entry with its owners")
         elif fm and fm.group(1) not in changed:
+            if skipped_by_address(report_text, fm.group(1)):
+                continue                   # a skipped row with its address and reason (m7-extfam3), not a deferred rename
             problems.append(f"the pasted skipped entry for `{fm.group(1)}` names a file the review range does not change: "
                             "it stands for no row")
         elif fm and NP_OWNERLESS_RE.match(e):
