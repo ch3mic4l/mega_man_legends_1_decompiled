@@ -884,16 +884,10 @@ void func_801019A8(StgHdlRec *hdl) {
         func_801014BC((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
-            /* s32 temporaries: a direct s16 -> s16 copy compiles to lhu, the original loads these three with lh.
-             * Carry Q2 (user 2026-11-10): sy and sz are read through the player-work pointer D_800B51B0 before the
-             * stores to the globals D_800C3560/D_800C3562, which may alias it; the temp-free three-store form
-             * measured 3 differing lines (m7-pcplay55), so no temp-free order matches. */
-            s32 sx = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.x)[1]; /* PS1-layout: upper halfword of the 16.16 x */
-            s32 sy = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.y)[1]; /* PS1-layout: upper halfword */
-            s32 sz = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.z)[1]; /* PS1-layout: upper halfword */
-            D_800C3560 = sx;
-            D_800C3562 = sy;
-            D_800C3564 = sz;
+            /* the upper halves of the player's 16.16 savedFix words (the st0b copy func_80118D40's form) */
+            D_800C3560 = ((PL_WORK *)D_800B51B0)->savedFix.x >> 16;
+            D_800C3562 = ((PL_WORK *)D_800B51B0)->savedFix.y >> 16;
+            D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
             D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
         }
         func_8001EC0C();
