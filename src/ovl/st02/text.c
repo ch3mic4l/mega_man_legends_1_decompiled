@@ -1734,9 +1734,9 @@ void Stg_step_sequences_ab(StgRec *);
  * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(rec, f4) for
  * the first table or func_80102A68(rec, f4) for the second and advances that cursor by 6. Always
  * ends with Stg_step_sequences_ab(rec). */
-/* Proposed: Stg_step_sequence_triggers. */
+/* Stg_step_sequence_triggers (the earlier proposal) with the suffix of the stepper it ends with, as the st00 copies (m7-stgname14 r1). */
 /* Proposed globals: Stg_sequence_a_trigger, Stg_sequence_b_trigger. */
-void func_80102C44(StgRec *rec) {
+void Stg_step_sequence_triggers_ab(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
     StgTrig *trigger = PS1_P(StgTrig, D_8010A608);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
@@ -1957,15 +1957,15 @@ void St02_scene_update_actor_b(ObjHdr *obj) {
     func_801032B8((StgRec *)obj);
 }
 
-void func_80102C44(StgRec *a);
+void Stg_step_sequence_triggers_ab(StgRec *a);
 void St02_scene_update_actor_b(ObjHdr *h);
 
-/* When f03 == 0: St02_scene_update_actor_b(obj) and func_80102C44(obj). */
+/* When f03 == 0: St02_scene_update_actor_b(obj) and Stg_step_sequence_triggers_ab(obj). */
 void St02_step_sequence_actor_ab(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     if (rec->f03 == 0) {
         St02_scene_update_actor_b(obj);
-        func_80102C44(rec);
+        Stg_step_sequence_triggers_ab(rec);
     }
 }
 
@@ -2042,13 +2042,13 @@ void Stg_start_sequence_c(StgRec *, s32);
 extern u32 D_8010A624;
 void Stg_start_sequence_d(StgRec *arg0, s32 arg1);
 void Stg_step_sequences_cd(StgRec *);
-/* Same two-table trigger as func_80102C44 with cursors D_8010A620 (calls Stg_start_sequence_c(rec, f4))
+/* Same two-table trigger as Stg_step_sequence_triggers_ab with cursors D_8010A620 (calls Stg_start_sequence_c(rec, f4))
  * and D_8010A624 (calls Stg_start_sequence_d(rec, f4)); each advances by 6 when its entry matches (first
  * byte not 0xFF, f0 equals the halfword at Scene_work +8, f2 equals the word at Scene_work
  * +0x1C). Always ends with Stg_step_sequences_cd(rec). */
-/* Proposed: Stg_step_sequence_triggers. */
+/* Stg_step_sequence_triggers (the earlier proposal) with the suffix of the stepper it ends with, as the st00 copies (m7-stgname14 r1). */
 /* Proposed globals: Stg_sequence_c_trigger, Stg_sequence_d_trigger. */
-void func_801035F4(StgRec *rec) {
+void Stg_step_sequence_triggers_cd(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
     StgTrig *trigger = PS1_P(StgTrig, D_8010A620);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
@@ -2063,7 +2063,7 @@ void func_801035F4(StgRec *rec) {
     Stg_step_sequences_cd(rec);
 }
 
-extern StgTrig D_80107868[]; /* the two scene-trigger tables func_801035F4 walks (6-byte entries, 0xFF-terminated) */
+extern StgTrig D_80107868[]; /* the two scene-trigger tables Stg_step_sequence_triggers_cd walks (6-byte entries, 0xFF-terminated) */
 extern StgTrig D_801078D0[];
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as Stg_init_sequence_actor_cd calls it, with a third argument */
 /* Two bytes inside StgRec's pad115 that Stg_init_sequence_actor_cd sets to -1 at init (PS1-layout: the view starts at record +0x140). */
@@ -2076,7 +2076,7 @@ typedef struct {
 PS1_LAYOUT(St02Bytes140, 0x8);
 
 /* Init step of the record (St02_step_sequence_actor_cd runs it while the state byte +8 is 0): takes its stage-bank entry (func_8002F9C4, no key), sets the
- * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of func_801035F4 and steps the state. */
+ * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of Stg_step_sequence_triggers_cd and steps the state. */
 #ifdef NON_MATCHING
 void Stg_init_sequence_actor_cd(StgRec *h) {
     StgScale *scale = (StgScale *)((u8 *)h + 0x158); /* PS1-layout */
@@ -2301,12 +2301,12 @@ void func_80103CDC(StgRec *rec) {
 }
 
 void func_80032488(void *rec);
-void func_801035F4(StgRec *a);
+void Stg_step_sequence_triggers_cd(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
 void Stg_sync_linked_roll_to_anim(StgRec *);
 
 /* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
- * Finally func_801035F4(obj) and Stg_sync_linked_roll_to_anim(obj). */
+ * Finally Stg_step_sequence_triggers_cd(obj) and Stg_sync_linked_roll_to_anim(obj). */
 void St02_step_sequence_actor_cd(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         Stg_init_sequence_actor_cd((StgRec *)obj);
@@ -2316,6 +2316,6 @@ void St02_step_sequence_actor_cd(ObjHdr *obj) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         func_80032488((u8 *)(StgRec *)obj);
     }
-    func_801035F4((StgRec *)obj);
+    Stg_step_sequence_triggers_cd((StgRec *)obj);
     Stg_sync_linked_roll_to_anim((StgRec *)obj);
 }

@@ -83,7 +83,7 @@ extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
 s32 Map_probe_record_ceiling(u8 *);
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
-void func_8010C820(StgRec *);
+void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
@@ -1223,7 +1223,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sequences_ab)
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
-void func_8010C820(StgRec *a) {
+void Stg_step_sequence_triggers_ab(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_80122470);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
@@ -1700,7 +1700,7 @@ void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
     D_800B51E0[0] = ((StgRec *)h)->pos.z;
     if (((StgRec *)h)->f08 != 0) {
         St00_step_published_scene_actor_mode((StgRec *)h);
-        func_8010C820((StgRec *)h);
+        Stg_step_sequence_triggers_ab((StgRec *)h);
     } else {
         St00_init_published_scene_actor((StgRec *)h);
     }
@@ -1712,7 +1712,7 @@ void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
 extern u32 D_8011C5CC[];
 /* Starts the first message/script list slot: stores the idx-th pointer of table D_8011C5CC in D_80122478, clears D_8012247C, then
  * calls func_8002D320 on obj's field f88 with a value from func_8002D404 of the first byte of that data. Called by
- * func_8010DAE0 with a trigger's value; idx is that value. */
+ * Stg_step_sequence_triggers_sprite with a trigger's value; idx is that value. */
 void func_8010D8C0(StgRec *obj, s32 idx) {
     D_80122478 = D_8011C5CC[idx];
     D_8012247C = 0;
@@ -1721,7 +1721,7 @@ void func_8010D8C0(StgRec *obj, s32 idx) {
 
 extern u32 D_8011C5F4[];
 /* Same as func_8010D8C0 for the second list: stores the idx-th pointer of table D_8011C5F4 in D_80122480, clears D_80122484, then
- * calls func_8002D320 on obj's field f88. Called by func_8010DAE0 with a trigger's value; idx is that value. */
+ * calls func_8002D320 on obj's field f88. Called by Stg_step_sequence_triggers_sprite with a trigger's value; idx is that value. */
 void func_8010D934(StgRec *obj, s32 idx) {
     D_80122480 = D_8011C5F4[idx];
     D_80122484 = 0;
@@ -1784,8 +1784,8 @@ void func_8010D934(StgRec *, s32);
 /* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
- * The same function as st00's func_8010C820 (identical asm: tools/families.py). */
-void func_8010DAE0(StgRec *a) {
+ * The same function as st00's Stg_step_sequence_triggers_ab (identical asm: tools/families.py). */
+void Stg_step_sequence_triggers_sprite(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_80122488);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
@@ -2076,7 +2076,7 @@ void St00_step_tinted_scene_actor_mode(StgRec *obj) {
 }
 
 /* The per-frame step of a st00 stage handler (queued-object table entry). It publishes the record's position to the two camera
- * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + func_8010DAE0 once
+ * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + Stg_step_sequence_triggers_sprite once
  * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
  * colour word f15E steps by 0x421 and the flag clears when it reaches 0x4210. h: the record. The owner and the camera words'
  * meaning are not known, so the name stays. */
@@ -2089,7 +2089,7 @@ void func_8010E500(ObjHdr *h) {
     D_800B51E0[0] = rec->pos.z;
     if (rec->f08 != 0) {
         St00_step_tinted_scene_actor_mode(rec);
-        func_8010DAE0(rec);
+        Stg_step_sequence_triggers_sprite(rec);
     } else {
         St00_init_actor_trigger_cursors(rec);
     }
@@ -2111,7 +2111,7 @@ void func_8010E500(ObjHdr *h) {
 
 extern u32 D_8011C784[];
 /* Starts the first message/script list slot (this overlay's second set): stores the idx-th pointer of table D_8011C784 in D_80122490,
- * clears D_80122494, then calls func_8002D320 on obj's field f88. Called by func_8010E818 with a trigger's value. */
+ * clears D_80122494, then calls func_8002D320 on obj's field f88. Called by Stg_step_sequence_triggers_sprite_alt with a trigger's value. */
 void func_8010E5F8(StgRec *obj, s32 idx) {
     D_80122490 = D_8011C784[idx];
     D_80122494 = 0;
@@ -2120,7 +2120,7 @@ void func_8010E5F8(StgRec *obj, s32 idx) {
 
 extern u32 D_8011C790[];
 /* Same for the second list: stores the idx-th pointer of table D_8011C790 in D_80122498, clears D_8012249C, then calls
- * func_8002D320 on obj's field f88. Called by func_8010E818 with a trigger's value. */
+ * func_8002D320 on obj's field f88. Called by Stg_step_sequence_triggers_sprite_alt with a trigger's value. */
 void func_8010E66C(StgRec *obj, s32 idx) {
     D_80122498 = D_8011C790[idx];
     D_8012249C = 0;
@@ -2183,8 +2183,8 @@ void func_8010E66C(StgRec *, s32);
 /* The two cursors D_801224A0 / D_801224A4 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
- * The same function as st00's func_8010C820 (identical asm: tools/families.py). */
-void func_8010E818(StgRec *a) {
+ * The same function as st00's Stg_step_sequence_triggers_ab (identical asm: tools/families.py). */
+void Stg_step_sequence_triggers_sprite_alt(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_801224A0);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
@@ -2299,7 +2299,7 @@ void St00_step_scene_actor_and_track_position(ObjHdr *actor_header) {
     } else {
         St00_init_tracked_scene_actor(actor);
     }
-    func_8010E818(actor);
+    Stg_step_sequence_triggers_sprite_alt(actor);
     D_800B51C4[0] = actor->pos.x;
     D_800B51C6[0] = actor->pos.y;
     D_800B51C8[0] = actor->pos.z;
