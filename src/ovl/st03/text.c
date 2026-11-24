@@ -449,8 +449,10 @@ void Stg_check_forest_scene_trigger(TitleCtl *controller) {
 
 u8 *func_80031418(void);
 
-/* When f04 is 0: obj = func_80031418(); when non-NULL, bytes 0, 2 and 4 of it = 1, 9 and 2. Then f04 = 0xFF. */
-void func_80101064(TitleCtl *h) {
+/* Slot 0 of the area handler table D_80114F7C (slots 1 and 2: St03_spawn_actor_lists_13_25_4F7C_1,
+ * St03_spawn_actor_list_15_4F7C_2). When f04 is 0: takes a class-0x20 actor slot (func_80031418) and,
+ * when it got one, marks it in use (byte 0 = 1) as kind 9 (byte 2) with byte 4 = 2. Then f04 = 0xFF. */
+void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h) {
     u8 *obj;
 
     if (((StgRec *)h)->f04 == 0) {

@@ -48,7 +48,7 @@ void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void St03_spawn_actor_list_16_4F58_0(TitleCtl *h);
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *func_80031418(void);
-void func_80101064(TitleCtl *h);
+void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
