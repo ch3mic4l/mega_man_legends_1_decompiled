@@ -1563,8 +1563,8 @@ void St0d_dispatch_boat_shop_actor_state(StgRec *rec, s32 *unused, StgInitA *ini
 void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 
-/* The kind of func_80102B14 (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
- * brightness (func_80102B14 sets slots 0..19). No handler of the kind (St0d_step_boat_shop_timed_actor_cues, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
+/* The kind of St0d_init_boat_shop_script_actor (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
+ * brightness (St0d_init_boat_shop_script_actor sets slots 0..19). No handler of the kind (St0d_step_boat_shop_timed_actor_cues, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
  * 0x220..0x2C7 stays opaque here; the generic StgRec keeps f180[11] and pad1E0. */
 typedef struct St0dVertexRec {
     STG_REC_HEAD_PREFIX
@@ -1583,11 +1583,12 @@ STATIC_ASSERT(STG_OFF(St0dVertexRec, vtx) == 0x180, st0dvertexrec_off_vtx);
 STATIC_ASSERT(STG_OFF(St0dVertexRec, f2C8) == 0x2C8, st0dvertexrec_off_f2c8);
 #endif
 
-/* An init-state handler of an st0d stage record (rec; scene is the scene-work pointer the table passes, unused here; init is the init record): sets
+/* State 0 of the boat shop script actor (D_8010D5E0[0], run by St0d_dispatch_boat_shop_actor_state; then St0d_step_boat_shop_timed_actor_cues):
+ * rec is the record, scene the scene-work pointer the table passes (unused here), init the script record. Sets
  * flag bit 1, runs func_8002F9C4, sets the colour words at +0x158..+0x15E, fills the halfword at +6 of the 20 eight-byte entries from +0x180 with
- * 0x4210 (the 20th with 0xC210), starts animation 1, clears the two halfwords at the start of the init record, runs func_80103690 and
- * func_801036B8 on it and moves on to the next state (f08 + 1, f09 = 0). */
-void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
+ * 0x4210 (the 20th with 0xC210), starts animation 1, clears the two halfwords at the start of the init record, starts its two script cursors
+ * (func_80103690, func_801036B8) and moves on to the next state (f08 + 1, f09 = 0). */
+void St0d_init_boat_shop_script_actor(StgRec *rec, s32 *scene, StgInitA *init) {
     s8 i; /* signed byte counter (D9): the asm sign-extends it every pass (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,0x12`, and `sll`/`sra 21` for the entry offset); an int counter drops these and is 24 B short */
 
     rec->f00 = rec->f00 | 2;

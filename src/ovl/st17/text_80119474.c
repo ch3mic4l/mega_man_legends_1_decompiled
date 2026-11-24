@@ -371,9 +371,10 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
-/* Advance the two shared byte-script cursors, stopping on 0x7E and wrapping on 0x7F.
- * Copy their current bytes into player f168/f169. The script contents are not identified. */
-void func_8011992C(void) {
+/* The step that goes with Stg_sequence_pair_select_first_2B88 / _second_2B88: advances both byte-script
+ * cursors of the block D_80122B88 (0x7E holds, 0x7F restarts at 0, else +1), stores each cursor's
+ * current byte and copies them to player f168/f169. The script contents are not identified. */
+void Stg_sequence_pair_step_player(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgScriptCur *c = (StgScriptCur *)D_80122B88; /* PS1-layout */
     s8 t; /* matching: t stays a signed byte (widening it changes twenty listing lines, including load/store scheduling, and shrinks the function from 232 to 224 bytes) */
@@ -654,10 +655,10 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
     case 2: /* kept: without it the compare tree takes case 0 as its root (22 lines) */
         break;
     }
-    func_8011992C();
+    Stg_sequence_pair_step_player();
 }
 
-void func_8011992C(void);
+void Stg_sequence_pair_step_player(void);
 extern u8 D_800B55F8;
 
 typedef struct {
@@ -695,7 +696,7 @@ void St17_step_scene_2A_actor_and_script_cues(StgRec *scene) {
         Stg_sequence_pair_select_second_2B88(2);
         break;
     }
-    func_8011992C();
+    Stg_sequence_pair_step_player();
 }
 
 /* Empty handler; the argument is unused. */

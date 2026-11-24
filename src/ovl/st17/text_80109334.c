@@ -285,9 +285,10 @@ PS1_LAYOUT(St17TextCur, 0x10);
 
 extern s32 D_8011BACC[];
 
-/* Reset the first text cursor and delay, and select its script from D_8011BACC.
- * The script contents are not identified. */
-void func_801098B4(u8 *record_bytes, s32 script_index) {
+/* Reset the first text cursor and delay, and select its script from D_8011BACC: the third copy of
+ * St17_text_pair_select_first (suffix rule), group 0B's; only the script table differs. The script
+ * contents are not identified. */
+void St17_text_pair_select_first_c(u8 *record_bytes, s32 script_index) {
     St17TextCur *cur = (St17TextCur *)record_bytes;
 
     cur->f04 = 0;
@@ -297,9 +298,10 @@ void func_801098B4(u8 *record_bytes, s32 script_index) {
 
 extern s32 D_8011BAEC[];
 
-/* Reset the second text cursor and delay, and select its script from D_8011BAEC.
- * The script contents are not identified. */
-void func_801098D4(u8 *record_bytes, s32 script_index) {
+/* Reset the second text cursor and delay, and select its script from D_8011BAEC: the third copy of
+ * St17_text_pair_select_second (suffix rule), group 0B's; only the script table differs. The script
+ * contents are not identified. */
+void St17_text_pair_select_second_c(u8 *record_bytes, s32 script_index) {
     St17TextCur *cur = (St17TextCur *)record_bytes;
 
     cur->f06 = 0;
@@ -369,8 +371,8 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
             obj->f48 = 0;
             obj->f0C = 0;
             obj->f0D = 0;
-            func_801098B4(cur, 0);
-            func_801098D4(cur, 0);
+            St17_text_pair_select_first_c(cur, 0);
+            St17_text_pair_select_second_c(cur, 0);
             func_800322A8((u8 *)obj, 5, 0);
         } else if ((u32)(D_800C4C58 - 0x16) < 0x28 || D_800C4C58 >= 0x1AF) {
             func_80032488(obj);
@@ -381,19 +383,19 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
         case 0xB4:
         case 0x12C:
         case 0x1AE:
-            func_801098D4(cur, 1);
+            St17_text_pair_select_second_c(cur, 1);
             break;
         case 0x10E:
         case 0x4B:
         case 0x1F4:
-            func_801098B4(cur, 1);
+            St17_text_pair_select_first_c(cur, 1);
             /* falls through */
         case 0xA5:
         case 0x17C:
-            func_801098D4(cur, 0);
+            St17_text_pair_select_second_c(cur, 0);
             break;
         case 0x19A:
-            func_801098B4(cur, 1);
+            St17_text_pair_select_first_c(cur, 1);
             break;
         }
         St17_group_0B_step_text_cursors(obj, cur);

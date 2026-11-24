@@ -208,8 +208,8 @@ void func_8010651C(void);
 void func_80106524(StgHdlRec *arg0);
 void func_80017C30(u32);
 extern u32 D_80098A58;
-void func_80106670(TitleCtl *h);
-void func_801067D0(TitleCtl *h);
+void St05_scene_cue_message_78_then_fade(TitleCtl *h);
+void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
@@ -1120,8 +1120,8 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
  * (animation 6, 10 ticks), sets f09 = 5 and swaps the route (func_80116528). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void St05_step_route_walk_and_retreat_0(StgRec *rec) {
-    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
-     * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
+    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_2, func_801143D8 and
+     * func_801144D4 (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
     s32 value = -1; /* -1 (no link) for the link test of case 0, then the squared distance of cases 2 and 3: the asm holds -1 in a1 from the prologue and sums the distance into a1 */
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -1223,8 +1223,8 @@ wait:
  * retreats, then expires the pause through the same route flags and helpers). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void St05_step_route_walk_and_retreat_2(StgRec *rec) {
-    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
-     * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
+    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_0, func_801143D8 and
+     * func_801144D4 (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
     s32 value = -1; /* -1 (no link) for the link test of case 0, then the squared distance of cases 2 and 3: the asm holds -1 in a1 from the prologue and sums the distance into a1 */
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
