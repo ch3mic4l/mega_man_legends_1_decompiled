@@ -395,7 +395,8 @@ extern u32 D_8010E058; /* address of a StgFx */
 /* State machine for r: turns it (f56, f54), then a countdown at +0x0C times the StgFx pair in D_8010E054/D_8010E058, created by
  * func_80102CF4 and replaced twice (old pair's f08 = 2); the last replacement calls func_80017C30(0xB) unless D_800C1B62[0] is 7 and
  * Sce_flag 0x21 is set. Then r moves each call (pos, f58, func_8002FEA4); only when the countdown reaches 0 is the pair dropped
- * (f08 = 2) and r put at a fixed position. */
+ * (f08 = 2) and r put at a fixed position. The countdown is the halfword over f0C/f0D (the computed-pair and read macros); its
+ * zero tests stay signed halfword reads, as the asm tests them (the u16 read macro gives andi for the sll: 4 lines). */
 void func_80101804(StgRec *r) {
     switch (r->state) {
     case 0:
@@ -416,7 +417,7 @@ void func_80101804(StgRec *r) {
         r->state++;
         break;
     case 3:
-        *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
+        STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) - 1);
         if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
             STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x40, 0);
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 0));
@@ -425,7 +426,7 @@ void func_80101804(StgRec *r) {
         }
         break;
     case 4:
-        *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
+        STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) - 1);
         if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;
@@ -436,7 +437,7 @@ void func_80101804(StgRec *r) {
         }
         break;
     case 5:
-        *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
+        STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) - 1);
         if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
             STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x28, 0);
             PS1_P(StgFx, D_8010E054)->f08 = 2;
@@ -454,7 +455,7 @@ void func_80101804(StgRec *r) {
         r->pos.x += 0x18; /* store order kept for the match: f58 last */
         r->f58 -= 0x10;
         func_8002FEA4((u8 *)r, 0x900, -0xFA, 0);
-        *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
+        STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) - 1);
         if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;

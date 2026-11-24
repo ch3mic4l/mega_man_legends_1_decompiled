@@ -1,0 +1,8 @@
+/* DATA-OK: synthetic bytes only. m7-d16sweep8 r1: st0b func_80118580, the halfword add(s) over the byte pair(s) at +0x0C through
+ * STG_SET_BYTE_PAIR_HALF / STG_GET_BYTE_PAIR_HALF (MATCHING); the fixture, the model and its negative controls are in d16pairadd.h. */
+#define PA_SYM st0b__func_80118580
+#define PA_ENTRY functest_st0b_func_80118580
+#define PA_N 1
+#define PA_K0 0x0C
+#define PA_V0 0x11
+#include "d16pairadd.h"
