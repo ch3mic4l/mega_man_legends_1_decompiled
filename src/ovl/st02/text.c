@@ -400,7 +400,7 @@ void St02_place_flight_actor_and_step_modes(StgHdlRec *scene) {
 }
 
 /* When f10 == 0x32: the record at f24 gets f09 = 3, state = 0. When f10 == 0: the record at f28 gets f09 = 0, state = 0. */
-void func_801008D8(StgHdlRec *scene) {
+void St02_cue_link24_mode_3_and_link28_mode_0(StgHdlRec *scene) {
     StgRec *rec = (StgRec *)scene;
     StgRec *linked_actor;
 
@@ -637,7 +637,7 @@ void St02_flight_scene_7_place_actors(StgHdlRec *scene) {
 }
 
 /* When f10 == 0: the record at f24 gets f56 = 0x400, f09 = 6 and state = 0. */
-void func_80100E74(StgHdlRec *scene) {
+void St02_flight_scene_8_face_link24_actor_mode_6(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     StgRec *linked_actor;
 
@@ -1316,8 +1316,7 @@ void St02_update_actor_pos_and_pose(StgRec *rec) {
 }
 
 /* f44 = 0xFF9C0000, f48 = 0xF4000000, f4C = 0x01000000, f0C = -0x4C, state++. */
-/* Proposed: Stg_scene_init_actor_drift. */
-void func_80102080(StgRec *r) {
+void St02_init_drift_actor_angles(StgRec *r) {
     STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0xff9c);
     STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0xf400);
     STG_SET_HALF_PAIR(r->f4C, r->f4E, 0, 0x100);
@@ -1794,8 +1793,7 @@ void func_80102E1C(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 7: state++. */
-/* Proposed: Stg_scene_wait_animation_frame_07. */
-void func_80102EA4(StgRec *rec) {
+void St02_scene_wait_animation_frame_07(StgRec *rec) {
     u8 *animation_frame;
 
     animation_frame = PS1_P(u8, rec->f98);
@@ -2263,8 +2261,7 @@ void func_80103BE8(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0x12: state++. */
-/* Proposed: Stg_scene_wait_animation_frame_12. */
-void func_80103C28(StgRec *rec) {
+void St02_scene_wait_animation_frame_12(StgRec *rec) {
     u8 *animation_frame;
 
     animation_frame = PS1_P(u8, rec->f98);
