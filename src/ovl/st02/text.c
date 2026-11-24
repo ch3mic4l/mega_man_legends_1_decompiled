@@ -1386,8 +1386,7 @@ void func_80102278(StgRec *rec) {
 }
 
 /* f0C = 0x4B, f54 = f56 = f58 = 0, state++. */
-/* Proposed: Stg_scene_init_actor_turn. */
-void func_801022CC(StgRec *rec) {
+void St02_init_turning_actor(StgRec *rec) {
     rec->f0C = 0x4B;
     rec->f58 = 0;
     rec->f54 = 0;
@@ -1481,8 +1480,7 @@ void Stg_scene_step_spinning_actor(StgRec *rec) {
 }
 
 /* f44 = 0, f48 = 0x08000000, f4C = 0, f0C = 0, state++. */
-/* Proposed: Stg_scene_init_actor_ascent. */
-void func_80102514(StgRec *rec) {
+void St02_init_actor_half_turn_y(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0x800);
     STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);

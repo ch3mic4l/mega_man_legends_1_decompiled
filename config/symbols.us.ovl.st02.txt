@@ -122,3 +122,5 @@ St02_scene_wait_animation_frame_12 = 0x80103C28; // type:func
 St02_scene_wait_animation_frame_07 = 0x80102EA4; // type:func
 St02_init_drift_actor_angles = 0x80102080; // type:func
 St02_flight_scene_8_face_link24_actor_mode_6 = 0x80100E74; // type:func
+St02_init_actor_half_turn_y = 0x80102514; // type:func
+St02_init_turning_actor = 0x801022CC; // type:func
