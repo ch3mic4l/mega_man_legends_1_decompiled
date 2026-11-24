@@ -52,7 +52,6 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
-void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);

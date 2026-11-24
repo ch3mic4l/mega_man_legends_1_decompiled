@@ -828,7 +828,6 @@ void Stg_step_woods_fade_scene_cue(StgRec *scene) {
     PS1_P(StgRec, scene->f34)->f38.y = D_8011B5FC;
 }
 
-void func_8003187C(u8 *rec);
 void func_80031A4C(u8 *rec);
 extern u8 D_80115508[];
 

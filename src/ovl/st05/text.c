@@ -297,7 +297,6 @@ void Title_step_display_actor_turn(TitleCtl *ctl) {
     PS1_P(PL_WORK, D_80137DA0)->savedRot.y = func_80031198((SVECTOR *)&PS1_P(PL_WORK, D_80137DA0)->pos, (SVECTOR *)&((StgMove *)PS1_P(StgRec, ctl->obj))->pos);
 }
 
-void func_8003187C(u8 *rec);
 
 /* On the first frame, set the player action and open message 5.
  * Return the linked actor to its pool if flag 1 is set, then record that release. */

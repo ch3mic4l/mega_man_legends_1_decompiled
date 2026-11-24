@@ -2310,7 +2310,6 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     Stg_emit_lake_actor_effect(rec);
 }
 
-void func_8003187C(u8 *arg0);
 
 /* Calls func_8003187C(rec), then func_80031824 on the record whose address is the word at +0x450. */
 void St0b_free_multi_part_actor_and_child(StgRec *rec) {
