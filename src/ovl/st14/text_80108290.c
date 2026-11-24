@@ -1032,7 +1032,8 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
 
 /* state = 1, f385 = 0xA. When mask 0x01 of the halfword f1DA is set: f0E = 0 and fAC = 0xD;
  * otherwise f0E = 1 and fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
-void func_80109F08(StgRec *rec) {
+/* State 3 of the foe's patrol table (slot 3 of D_80115B68). */
+void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {

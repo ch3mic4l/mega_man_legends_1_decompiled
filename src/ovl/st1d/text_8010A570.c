@@ -1908,9 +1908,10 @@ void func_8010E0F0(StgRec *rec) {
     }
 }
 
-/* Sets state = 1 and f385 = 0xA. If mask 0x01 of f1DA is set, f0E = 0 and fAC = 0xD, else f0E = 1
+/* State 3 of the second foe's patrol table (slot 3 of D_80114E78).
+ * Sets state = 1 and f385 = 0xA. If mask 0x01 of f1DA is set, f0E = 0 and fAC = 0xD, else f0E = 1
  * and fAC = 0xE; then calls func_800322A8(rec, fAC, 0). */
-void func_8010E154(StgRec *rec) {
+void Stg_actor_patrol_look_start_alt(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {

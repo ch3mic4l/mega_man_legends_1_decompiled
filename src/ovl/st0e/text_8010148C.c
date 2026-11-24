@@ -1096,8 +1096,9 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
     }
 }
 
-/* state = 1; f385 = 0xA. When f1DA has mask 1: f0E = 0, fAC = 0xD; otherwise f0E = 1, fAC = 0xE. func_800322A8(rec, fAC, 0). */
-void func_801035EC(StgRec *rec) {
+/* State 3 of the foe's patrol table (slot 3 of D_8011032C).
+ * state = 1; f385 = 0xA. When f1DA has mask 1: f0E = 0, fAC = 0xD; otherwise f0E = 1, fAC = 0xE. func_800322A8(rec, fAC, 0). */
+void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {

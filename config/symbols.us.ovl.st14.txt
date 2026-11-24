@@ -205,3 +205,4 @@ Stg_actor_wait_or_wake = 0x80106438; // type:func
 Stg_actor_wander_walk = 0x80106694; // type:func
 Stg_actor_close_face_player = 0x8010A788; // type:func
 Stg_actor_close_end = 0x8010A8AC; // type:func
+Stg_actor_patrol_look_start = 0x80109F08; // type:func
