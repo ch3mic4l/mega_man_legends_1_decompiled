@@ -121,9 +121,9 @@ void functest_st06_func_80119514(void) {
                 u8 *o = q_want + i * Q_WIN;
                 if (!(q_give_mask >> i & 1)) continue;
                 want_ac[i] = PS1_KSEG0_BASE + Q_REC + i * Q_WIN;
-                o[0] = e[0]; o[2] = e[1]; o[4] = e[2]; o[3] = e[3];
+                o[0] = e[0]; o[2] = e[1]; o[4] = e[2]; o[3] = e[3]; /* PS1-layout */
                 q_place(o, e, i != 5 ? 0 : want_ac[1]);
-                o[0xC] |= 0x10;
+                o[0xC] |= 0x10; /* PS1-layout */
             }
         } else if (f09s[f] == 1) {
             if (sc) { want_self[9] = 2; wr16(want_self, 0xA, 0); }
