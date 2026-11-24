@@ -50,7 +50,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
         rotation.vx = shot->f66;
     } else {
         Nearobj_mask_clear(shot->f0D);
-        rotation.vx = func_80039B80();
+        rotation.vx = Camera_get_shot_pitch();
     }
     rotation.vy = shot->f64 & 0xFFF;
     rotation.vz = 0;

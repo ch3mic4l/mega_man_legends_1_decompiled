@@ -166,7 +166,7 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
 | R3 | UBSan load of null pointer (s16) | same as R2 | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
 | R4-R13 | UBSan load/store "with insufficient space for an object" (u32, s8, u8; 10 sites) | st1a `func_801024A8` ← `func_8010358C` ← `Scene_step_transition` | src/ovl/st1a/text.c:1272-1287 | stage 26 area 2, seed 2 |
 | R14 | ASan SEGV, read at the RAM image + 0x200000 | `Moji_draw_89_color` ← `Moji_run_windows` (the text command dispatch) ← `Game_run_frame_loop` | src/main/game_800485E4.c:5153 | stage 26 area 13, 6,800 |
-| R15 | ASan SEGV, wild read | `RotMatrixYXZ` ← `func_800334C4` ← `Actor_step_pool_20` | src/pc/psyq/libgte.c:211 | stage 2 areas 2 and 3, 5,000 |
+| R15 | ASan SEGV, wild read | `RotMatrixYXZ` ← `Actor_pose_build_yxz` ← `Actor_step_pool_20` | src/pc/psyq/libgte.c:211 | stage 2 areas 2 and 3, 5,000 |
 | R16 | UBSan member access within null `StgRec`, then ASan SEGV at 0x14 | `func_8001A050` ← st17 `func_80104900` ← `func_801036EC` | src/ovl/st17/text_801039E0.c:777 | stage 23 area 3 on master (behind R1 here) |
 
 ### Per report
@@ -174,7 +174,7 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
 - **R1, R2/R3, R15: fixed on master.** All three are wild reads of the PC build that master's later tasks already fixed. That is why
   sansweep1, on master `1a73671ce`, never saw them. Master's sanitizer binary runs stage 2 area 2 and stage 24 area 0 to pass 5,600 with
   no report.
-  - R15, stage 2: `func_800334C4` got the record's PS1 address as an `s32`. Master passes the record pointer (m7-pcplay3).
+  - R15, stage 2: `Actor_pose_build_yxz` got the record's PS1 address as an `s32`. Master passes the record pointer (m7-pcplay3).
   - R2/R3, st18: a vertex-script cursor that is still 0 is read through. Master reads low RAM with `PS1_P_LOW` (m7-stagefix2).
   - R1, st17: the script addresses are 0 before their first set. Master uses `PS1_P_LOW` (m7-stagefix3).
   - Merging master brings all three. Nothing was changed here.

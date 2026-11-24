@@ -20,13 +20,13 @@ extern s32 D_800987E0;
 extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
 s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
 s32 Game_zenny_cannot_pay(s32 cost);
-void func_8005C224(s32 value);
+void Moji_set_price(s32 value);
 
 /* Switch on f09; each case acts only when (s32)D_80098A58 >= 0, and its choice is the low byte of
  * D_80098A58. Every func_80053A08(0, n) call below is paired with f0E = 8 and f0D = 1. Case 0 -
  * choice 1 gives message 0x63, f09 = 0xFF; choice 0 gives 0x68 and f09 = 0xFF when
- * Game_zenny_cannot_pay(-1) is -1, else 0x58 and f09 = 1; choice 2 calls func_8005C224(0x5DC), gives 0x67
- * and f09 = 9. Case 1 - choices 0-5 call func_8005C224 with a constant (for 4 and 5 a byte global
+ * Game_zenny_cannot_pay(-1) is -1, else 0x58 and f09 = 1; choice 2 calls Moji_set_price(0x5DC), gives 0x67
+ * and f09 = 9. Case 1 - choices 0-5 call Moji_set_price with a constant (for 4 and 5 a byte global
  * times 0xB4 / 0x96) minus one of the counters D_800C1B38, 3C, 40, 44, 4C, 48; choice 6 sets f09 =
  * 0xFF and returns; otherwise message choice + 0x6C and f09 += 1 + D_80098A58. Cases 2-7 - when
  * D_800987E0 is nonzero, add it to one of those six counters, Game_zenny_add(-amt, 0, 1) and
@@ -65,7 +65,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                     actor->f09 = 1;
                 }
             } else if (choice == 2) {
-                func_8005C224(0x5DC);
+                Moji_set_price(0x5DC);
                 func_80053A08(0, 0x67);
                 actor->f0E = 8;
                 actor->f0D = 1;
@@ -77,22 +77,22 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         if ((s32)D_80098A58 >= 0) {
             switch (D_80098A58 & 0xFF) {
             case 0:
-                func_8005C224(0x1F4 - D_800C1B38[0]);
+                Moji_set_price(0x1F4 - D_800C1B38[0]);
                 break;
             case 1:
-                func_8005C224(0xC8 - D_800C1B3C[0]);
+                Moji_set_price(0xC8 - D_800C1B3C[0]);
                 break;
             case 2:
-                func_8005C224(0xFA - D_800C1B40[0]);
+                Moji_set_price(0xFA - D_800C1B40[0]);
                 break;
             case 3:
-                func_8005C224(0xC8 - D_800C1B44[0]);
+                Moji_set_price(0xC8 - D_800C1B44[0]);
                 break;
             case 4:
-                func_8005C224(D_800C1B77 * 0xB4 - D_800C1B4C[0]);
+                Moji_set_price(D_800C1B77 * 0xB4 - D_800C1B4C[0]);
                 break;
             case 5:
-                func_8005C224(D_800C1B76 * 0x96 - D_800C1B48[0]);
+                Moji_set_price(D_800C1B76 * 0x96 - D_800C1B48[0]);
                 break;
             case 6:
                 actor->f09 = 0xFF;
@@ -210,7 +210,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 actor->f09 = 0xFF;
                 break;
             case 2:
-                func_8005C224(0x5DC);
+                Moji_set_price(0x5DC);
                 func_80053A08(0, 0x67);
                 actor->f0E = 8;
                 actor->f0D = 1;

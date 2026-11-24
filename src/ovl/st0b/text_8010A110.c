@@ -145,7 +145,7 @@ void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
 void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_80103C10(void *, void *);
+void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 D_8011A75C[];
 void func_8010355C(ObjHdr *h);
 void St0b_step_animation_8_script_rows_1_0(StgRec *arg0);
@@ -156,7 +156,7 @@ void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
 void func_80103BC8(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_8010444C(void *, void *);
+void Stg_step_model_row_halfword_script_pair_2A_40_b(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 void func_80103D5C(ObjHdr *h);
@@ -603,9 +603,8 @@ void Stg_spark_step_slow_rise(StgRec *rec, s32 spark_addr) {
 u32 *Effect_take_sprite_primitive(void);
 
 /* Allocates a packet with Effect_take_sprite_primitive and fills it from the spark at spark_ref,
- * fading color by the spark's step. The packet primitive and effect identity are
- * not identified, so the function keeps its address name. */
-void func_8010AB6C(s32 spark_ref, s32 color) {
+ * fading color by the spark's step: slot 0 of the spark packet writer table. */
+void Stg_spark_write_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 *packet;
 
@@ -627,7 +626,7 @@ extern u8 D_8011B3D8[];
 /* Builds a fading spark packet, using the lifetime-indexed D_8011B3D8 coordinate values.
  * The packet primitive and effect identity are not identified, so the function
  * and coordinate table keep their address names. */
-void func_8010AC10(s32 spark_ref, s32 color) {
+void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
     u32 *packet;
@@ -2215,8 +2214,8 @@ void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
 }
 
 /* Returns 1 when f56 is within 0x50 of Bearing_between_vec(rec + 0x1C, player fix) (difference tested
- * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy func_80119D90's form). */
-s32 func_8010DB7C(StgRec *rec) {
+ * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy's form). */
+s32 Stg_actor_faces_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
@@ -2268,7 +2267,7 @@ void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
     *(s16 *)(blk + 0x18) = (u16)*(s16 *)(blk + 0x18) - 1; /* PS1-layout */
 }
 
-s32 func_8010DB7C(StgRec *);
+s32 Stg_actor_faces_player(StgRec *);
 
 /* Advances while the contact timer runs. The selected contact mode
  * determines whether contact can finish the step early. */
@@ -2291,7 +2290,7 @@ void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
         }
     } else if (rec->f0C == 2) {
         func_8003648C((u8 *)contact_state + 0x40, (u8 *)rec); /* PS1-layout */
-        if (func_8010DB7C(rec) != 0) {
+        if (Stg_actor_faces_player(rec) != 0) {
             goto set_flag;
         }
         if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
@@ -2961,7 +2960,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 }
 
 void func_8002CA10(void *, s32, s32, s32);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 /* Timer step: f0B is decremented (as a u8). With f0F mask 0x01 clear, the halfword at +0x9A =
  * (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6; bytes +0x96 and +0x97 = entries idx * 2 of
  * D_8011B61C and D_8011B61D (D_8011B628 and D_8011B629 when f0F mask 0x08 is set); f8C =
@@ -2971,7 +2970,7 @@ void func_80037738(s32 a, s32 b);
  * func_800318D8(rec). Then when the word at +0xBC has mask 0x02000000: that word = 0, f08++,
  * return. Else func_800341BC(rec + 0x14, halfword +0x98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E |
  * 0x08000000, 0, 0x80); word +0xBC = 0; v = func_80049C24(rec); f08++ when v is nonzero; when
- * f0F mask 0x04 is clear, func_80037738(v, 0x28).
+ * f0F mask 0x04 is clear, Stage_idx_damage_hit_mask(v, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8011B634. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 hit;
@@ -3026,7 +3025,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08 += 1;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(hit, 0x28);
+        Stage_idx_damage_hit_mask(hit, 0x28);
     }
 }
 
@@ -3167,7 +3166,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
 
     hit = func_80049C24((u8 *)obj);
     if (hit != 0) {
-        func_80037738(hit, D_8011B64C[obj->f0D]);
+        Stage_idx_damage_hit_mask(hit, D_8011B64C[obj->f0D]);
     }
     if (hit != 0 || (obj->f9C & 0x02000000)) {
         obj->f0B = 0x18;
@@ -3971,7 +3970,7 @@ void func_80111970(StgRec *rec, s32 *sub) {
  * = 0x808080, f10 = 0; state_data's halfword 0 = 0, halfword 1 = pos.y; f44, f46, f48 = 0. Then two
  * func_80031618() records, each when non-NULL: kind = 1, f2 = 0x15, f3 = 0 (first) or 1
  * (second), f0C = f01, f06 |= 0x20 (the first also f0D = 0). f08++. */
-void func_80111A9C(StgRec *rec, s32 *state_data) {
+void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *state_data) {
     StgFx *fx;
     u16 *halves = (u16 *)state_data; /* the table's StgFn2 passes the record's sub-record as s32 *; its first two halfwords are used here */
 
@@ -4347,7 +4346,7 @@ extern u8 D_8011BBC0[];
 /* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
  * = 0x808080; f10 = the address of D_8011BBC0; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
  * f44, f46, f48 = 0; f09 = 0; f08++. */
-void func_801127A0(StgRec *rec, s16 *state_data) {
+void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
         func_8002F9EC((u8 *)rec, 0);

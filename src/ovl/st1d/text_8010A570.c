@@ -111,15 +111,15 @@ void Stg_actor_knockback_step(StgRec *rec) {
 
 /* Allocates an effect with func_80031618; when it is non-NULL sets kind 5, f2 0x80, f3 0x40, f38 =
  * the StgPos at +0x180 and calls func_80047148(rec, +0x180). Always f08 = 2 and f00 &= 0xFD. */
-void func_8010A844(StgRec *rec) {
-    StgFx *fx;
+void Stg_actor_defeat_release(StgRec *rec) {
+    StgFx *effect;
 
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
-        fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        effect->kind = 5;
+        effect->f2 = 0x80;
+        effect->f3 = 0x40;
+        effect->f38 = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
         func_80047148(rec, (u8 *)rec + 0x180); /* PS1-layout */
     }
     rec->f08 = 2;
@@ -188,11 +188,11 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-/* Calls func_8010944C(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
+/* Calls Stg_actor_reaction_turn_quarter(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
 
-    func_8010944C((StgRec *)rec);
+    Stg_actor_reaction_turn_quarter((StgRec *)rec);
     rec->f387 = 1;
     c[0] = 0x10; /* PS1-layout */
     c[1] = 0x10; /* PS1-layout */
@@ -1863,14 +1863,14 @@ void Stg_actor_patrol_walk_alt(StgRec *rec) {
 /* Steps f56 by 0x40 per call; with f0E (s8) == 0 it steps down until f56 equals (f380 - 0x400) &
  * 0xFFF, otherwise it steps up until f56 equals (f380 + 0x400) & 0xFFF. On arrival sets state = 2
  * and f385 = 5 without stepping. f56 is masked with 0xFFF in every case. */
-void func_8010E068(StgRec *h) {
+void Stg_actor_reaction_turn_quarter_alt(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
-    s16 next;
+    s16 next; /* s16 kept: an s32 gives 17 differing lines, 136 -> 116 B (formlint) */
 
     r = (StgRec *)raw;
     if ((s8) r->f0E == 0) {
-        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) { /* r->f380 read twice: one cached local gives 5 differing lines (formlint) */
             goto arrived;
         }
         next = r->f56 - 0x40;
@@ -1888,7 +1888,7 @@ store_up:
 store:
     r->f56 = next;
 masked:
-    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+    r->f56 = (u16) r->f56 & 0xFFF;
 }
 
 /* Decrements f385 (byte); when it reaches 0 sets f44 = 0x80, f385 = 0x78, state = 0, fAC = 1, fCA

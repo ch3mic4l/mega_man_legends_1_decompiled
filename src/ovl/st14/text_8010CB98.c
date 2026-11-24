@@ -20,7 +20,7 @@
 #include "bearing.h"
 #include "stage_id.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -1168,7 +1168,7 @@ void func_8010E9DC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115DB0[obj->f08])(obj);
 }
 
-void func_8005D4D4(void);
+void Hud_life_gauge_blink_hold(void);
 s32 func_80048E6C(u8 *);
 extern u32 D_8009884C;
 extern u8 D_80115DBC[];
@@ -1254,7 +1254,7 @@ void St14_boss_init_combat(StgRec *rec) {
     rec->pos.y = h >> 0x10;
     func_8002F9C4((u8 *)rec, 0);
     t = &((St14BossRec *)rec)->work;
-    func_8005D4D4();
+    Hud_life_gauge_blink_hold();
     i = 0; /* set before the f78 store: the original's counter register is loaded here */
     rec->f78 = (s32)PS1_A(D_80115DBC);
     v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */
@@ -1572,7 +1572,7 @@ void St14_boss_state_4_return_on_fA7(StgRec *rec) {
 }
 
 void func_80047148(void *, void *);
-void func_8005D4E8(void);
+void Hud_life_gauge_blink_clear(void);
 void func_8005D6E8(void *);
 
 /* On completion of the defeat clip, create the effect if a slot is available.
@@ -1590,7 +1590,7 @@ void St14_boss_finish_defeat_clip(StgRec *boss) {
             fx->f0D = 2;
         }
         func_80047148(boss, &boss->pos);
-        func_8005D4E8();
+        Hud_life_gauge_blink_clear();
         func_8005D6E8(boss);
         boss->f08 = 2;
         boss->f09 = 0;

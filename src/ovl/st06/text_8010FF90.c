@@ -18,7 +18,7 @@
 #include "ovl/st06_decls.h"
 /* Step machine on state (f0B marks a started step); each step sets fAC and f330, and the group timer at +0x328 ends it. Steps 0,
  * 2 and 3 move the actor with func_8002FEA4. Any hit (func_80049C24) in step 2 restores pos, plays sound 0xEE and goes to step 3;
- * only when *D_800C4C48 is 0 does the hit also get func_80037738, plus the func_80110734 effect near f180 when func_80037BB4 is
+ * only when *D_800C4C48 is 0 does the hit also get Stage_idx_damage_hit_mask, plus the func_80110734 effect near f180 when func_80037BB4 is
  * not 0. The last step sets mask 0x801 in the group's f04. */
 /* Wind up and charge until the group timer expires or the actor hits a target.
  * Apply damage and feedback on contact, roll back the move and recoil before signalling completion. */
@@ -87,7 +87,7 @@ void Stg_step_charge_attack(StgRec *actor) {
             if (hit_target != 0) {
                 show_hit_effect = func_80037BB4(hit_target);
                 if (*D_800C4C48 == 0) {
-                    func_80037738(hit_target, 0xF);
+                    Stage_idx_damage_hit_mask(hit_target, 0xF);
                     if (show_hit_effect != 0) {
                         effect_pos = *(StgPos *)&actor->f180[0];
                         effect_pos.x = effect_pos.x - (rsin(actor->f56) >> 5);

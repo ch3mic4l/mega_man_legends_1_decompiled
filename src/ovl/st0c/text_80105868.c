@@ -353,9 +353,9 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
     return 0;
 }
 
-void func_800334C4(u8 *);
+void Actor_pose_build_yxz(u8 *);
 
-/* f46 += 4; f54 += 0x20, set to 0x400 when above 0x400; then func_80032538(rec) and func_800334C4(rec). */
+/* f46 += 4; f54 += 0x20, set to 0x400 when above 0x400; then func_80032538(rec) and Actor_pose_build_yxz(rec). */
 void Stg_step_tilt_and_vertical_speed(StgRec *rec) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = rec->f46 + 4;
@@ -367,7 +367,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *rec) {
         rec->f54 = 0x400;
     }
     func_80032538(rec);
-    func_800334C4((u8 *)rec);
+    Actor_pose_build_yxz((u8 *)rec);
 }
 
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
@@ -1814,7 +1814,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
  * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
  * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
- * r = func_80049C24(rec), f08++ when r != 0; when mask 4 of f0F is clear, func_80037738(r, 0x28).
+ * r = func_80049C24(rec), f08++ when r != 0; when mask 4 of f0F is clear, Stage_idx_damage_hit_mask(r, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 r;
@@ -1869,7 +1869,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(r, 0x28);
+        Stage_idx_damage_hit_mask(r, 0x28);
     }
 }
 

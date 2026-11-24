@@ -11,7 +11,7 @@ extern u8 D_800B5558[];
 extern s16 D_800B5206[];
 #define REC 0x1a0000u
 #define FX 0x1b0000u
-#define FLAG 0x000A3960u /* D_800A3960 (byte): func_80039B80's camera flag */
+#define FLAG 0x000A3960u /* D_800A3960 (byte): Camera_get_shot_pitch's camera flag */
 #define WORD 0x000A396Cu /* D_800A396C (word): the aim it returns */
 #define FXSIZE 0x100u
 static unsigned step, available, seed;

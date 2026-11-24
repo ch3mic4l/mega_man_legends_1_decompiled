@@ -664,7 +664,7 @@ south of it (-577..-63, between walls that hang down to -63) are flush with the 
 whose top is -577 with no roof over it is the rim of the hole left by tile 278.
 
 **The exact condition: a damaging special weapon, locked on.** The panel breaks only through `Stage_idx_damage` with damage of
-1 or more (`Contact_probe_and_damage(rec, damage)` or `func_80037738`). In every caller, the ones that pass damage are the special-weapon
+1 or more (`Contact_probe_and_damage(rec, damage)` or `Stage_idx_damage_hit_mask`). In every caller, the ones that pass damage are the special-weapon
 overlays shl_03 (0x20), shl_04 (0x80), shl_06 (0x20), shl_08 (0x20) and shl_0a (0x40). Overlay shl_0k serves slot k, as slot 13 is
 shl_0d and the Splash Mine (slot 11) is shl_0b. These cannot break it:
 - the buster (`func_80043A8C` and `func_800434F0`: damage 0);

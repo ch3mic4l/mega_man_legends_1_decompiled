@@ -1313,11 +1313,11 @@ void func_80103410(void *rec, void *blk) {
     t->f08 = (s16)t->f06;
 }
 
-void func_80103C10(void *, void *);
+void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 D_8011A75C[];
 
 /* Calls the handler D_8011A75C[f09] with the record, calls func_80032488 on it when f0D is 0, then
- * calls func_80103C10 with the record and the address at +0x4E0. */
+ * calls Stg_step_model_row_halfword_script_pair_2A_40_a with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_8010355C(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
@@ -1327,7 +1327,7 @@ void func_8010355C(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
-    func_80103C10((StgRec *)h, p);
+    Stg_step_model_row_halfword_script_pair_2A_40_a((StgRec *)h, p);
 }
 
 /* Sets up the scene actor, selecting its animation and table entry
@@ -1531,10 +1531,13 @@ void func_80103BC8(void *rec, StgTabRec *sub, s32 idx) {
  * at f10 indexed by f0A) and, when it differs from the previous value (f02, f08), calls
  * func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(entry, 0x2A, 0x40, 6));
  * f02 and f08 are then updated. */
-void func_80103C10(void *rec, void *blk) {
+void Stg_step_model_row_halfword_script_pair_2A_40_a(void *rec, void *blk) {
     StgTabRec *t = (StgTabRec *)blk;
-    u16 val;
+    u32 val;
 
+    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -1547,8 +1550,11 @@ void func_80103C10(void *rec, void *blk) {
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
+    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;
@@ -1561,14 +1567,14 @@ void func_80103C10(void *rec, void *blk) {
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
-void func_8010444C(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_2A_40_b(void *arg0, void *arg1);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 
 /* Calls the handler D_8011A938[f09] with the record and calls func_80032488 on it when f0D is 0.
- * Then, only when the byte D_800C4C4F is 0, calls func_8010444C with the record and the address at
+ * Then, only when the byte D_800C4C4F is 0, calls Stg_step_model_row_halfword_script_pair_2A_40_b with the record and the address at
  * +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for a conditional tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_80103D5C(ObjHdr *h) {
@@ -1581,7 +1587,7 @@ void func_80103D5C(ObjHdr *h) {
         func_80032488((StgRec *)h);
     }
     if (D_800C4C4F == 0) {
-        func_8010444C((StgRec *)h, sub);
+        Stg_step_model_row_halfword_script_pair_2A_40_b((StgRec *)h, sub);
     }
 }
 
@@ -1804,10 +1810,13 @@ void func_80104404(void *rec, StgTabRec *sub, s32 idx) {
  * at f10 indexed by f0A) and, when it differs from the previous value (f02, f08), calls
  * func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(entry, 0x2A, 0x40, 6));
  * f02 and f08 are then updated. */
-void func_8010444C(void *rec, void *blk) {
+void Stg_step_model_row_halfword_script_pair_2A_40_b(void *rec, void *blk) {
     StgTabRec *t = (StgTabRec *)blk;
-    u16 val;
+    u32 val;
 
+    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -1820,8 +1829,11 @@ void func_8010444C(void *rec, void *blk) {
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
+    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;
@@ -1834,7 +1846,7 @@ void func_8010444C(void *rec, void *blk) {
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 extern u32 D_8011AAF8[];
@@ -2131,7 +2143,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     } else actor->f15E = 0x4210;
     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
     tail->random = rand();
-    func_8005D4C0();
+    Hud_life_gauge_blink_once();
     if (tail->flags & 0x40) St0b_apply_multi_part_damage((StgRec *)actor);
     if ((tail->flags & 0x1000) &&
         func_80031EF0((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
@@ -2261,7 +2273,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     }
     PS1_P(StgRec, *(u32 *)(sub + 0xD0))->f15E = 0x4210; /* PS1-layout */
     *(u16 *)(sub + 2) = rand(); /* PS1-layout */
-    func_8005D4C0();
+    Hud_life_gauge_blink_once();
     tick = *(s32 *)(sub + 0xCC); /* PS1-layout */
     *(s32 *)(sub + 0xCC) = tick + 1; /* PS1-layout */
     offs = D_800BBCF8[tick]; /* matching form: an unsigned halfword local, so the table entry is loaded with lhu before the shifts */

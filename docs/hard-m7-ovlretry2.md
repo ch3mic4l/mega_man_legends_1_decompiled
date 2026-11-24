@@ -103,7 +103,7 @@ better than the start).
 | st0e `Stg_watch_update` | 1216 B | 82 lines | `smwoeitc` | 2210 | stays FUNCTIONAL: no hit |
 | st0b `Stg_scroll_vram_strips` | 1228 B | 100 lines | `spdbek21` | 2485 | stays FUNCTIONAL: no hit |
 | st00 `Stg_watch_update` | 1216 B | 105 lines | `smwobctl` | 2620 | stays FUNCTIONAL: no hit |
-| st1a `Stg_place_owner_orbit_sprite` | 536 B | 60 lines | `smygbv85` | 2630 | stays FUNCTIONAL: no hit |
+| st1a `Stg_place_owner_orbit_sprite` | 536 B | 60 lines | `smygbv85` | 2630 | stays FUNCTIONAL: no hit; sceneuse1 r5 (2026-11-24): retyped `D_800C4C6C[0]` to `Scene_work.f24` and the halfword `*(u16 *)(D_800C4C48 + 8)` to `PS1_GET_BYTE_PAIR_HALF(Scene_work.f08, Scene_work.f09)`: still 60 differing lines, 500 vs 536 B (unchanged; the frame is 0x28 against 0x20 and the table reads are off, not the scene record), so BASE's body is kept |
 | st1a `Stg_watch_update` | 1216 B | 105 lines | `smwo4va3` | 2720 | stays FUNCTIONAL: no hit |
 | st0e `Stg_fx_spark_line` | 248 B | 64 lines | `smwhr6f4` | 2770 | stays FUNCTIONAL: no hit |
 | st1d `Stg_watch_update` | 1216 B | 105 lines | `smwmkyzz` | 2780 | stays FUNCTIONAL: no hit |

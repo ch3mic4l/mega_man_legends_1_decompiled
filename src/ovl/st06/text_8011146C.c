@@ -804,7 +804,7 @@ extern u32 D_801253F0[];
 
 /* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
  * D_801253F0[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
-void func_80112B90(ObjHdr *h) {
+void Stg_talker_frame_update_1B48(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
@@ -878,7 +878,7 @@ void func_80112C9C(StgRec *rec) {
  * func_800322A8(record, 1, 0), D_8012BA70 = func_80031198(record pos, player pos), f08 = 2.
  * Otherwise func_80032488(record) when f0D is 0, else func_800322A8(record, (s8)f0E, 0) and f0D =
  * 0. */
-void func_80112DB8(StgRec *r) {
+void Stg_talker_wait_select_53D0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
     SVECTOR *rec_pos;
@@ -922,7 +922,7 @@ void func_80112ED0(StgRec *r) {
  * D_801253F8, f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is
  * pos shifted left 16 and pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and
  * adds 1 to f08. */
-void func_80112F34(StgRec *rec) {
+void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
@@ -991,12 +991,12 @@ void func_801130F4(StgRec *r) {
 
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
  * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
-void func_80113158(StgRec *r) {
-    s16 delta;
+void Stg_talker_turn_back_release_53DC(StgRec *r) {
+    s32 delta;
     PL_WORK *pl;
 
     delta = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);

@@ -1058,15 +1058,15 @@ void Stg_step_sine_height(StgRec *r) {
     r->f20 = (u32)((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + 0xFC180000);
 }
 
-void func_800334C4(StgRec *);
+void Actor_pose_build_yxz(u8 *);
 extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
 /* Runs the f09 phase handler from D_801027E8, rounds the fixed-point position to pos
- * (func_80030150) and updates the object transform through func_80032538/func_800334C4. */
+ * (func_80030150) and updates the object transform through func_80032538/Actor_pose_build_yxz. */
 void St18_step_phase_and_transform(StgRec *rec) {
     PS1_FN(StgFn, D_801027E8[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032538(rec);
-    func_800334C4(rec);
+    Actor_pose_build_yxz((u8 *)rec);
 }
 
 /* An object-loop handler (D_80101DF0[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */

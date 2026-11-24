@@ -1004,7 +1004,7 @@ void func_80125BC4(StgRec *door) {
  * func_8001DCD0(0x7B1). Setup: f0B = 0x10; the matrix words at +0x18, +0x20, +0x28 = 0x1000, +0x1C
  * and +0x24 = 0, then the halfword at +0x18 = 0; f08 = (u8)(f08 + 1); RotMatrixY((s32)f0C << 10)
  * on the matrix at +0x18; f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). */
-void func_80125C88(StgRec *r) {
+void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
             /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
@@ -1052,7 +1052,7 @@ void func_80125C88(StgRec *r) {
 /* f0B -= 1; when it is 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Always
  * after that: the matrix words at +0x18, +0x20, +0x28 = 0x1000 and +0x1C, +0x24 = 0, the halfword at
  * +0x18 = (u32)(0x10 - f0B) << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18. */
-void func_80125DB4(StgRec *record) {
+void Stg_obj_regrow_x(StgRec *record) {
     record->f0B = record->f0B - 1;
     if (record->f0B == 0) {
         record->f08++;

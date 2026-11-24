@@ -12,7 +12,7 @@
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
-void func_800334C4(u8 *arg0);
+void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -335,7 +335,7 @@ void Stg_spark_step_slow_rise(u8 *a, u8 *h) {
 u32 *Effect_take_sprite_primitive(void);
 /* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
-void func_801028D0(u8 *entry, s32 color) {
+void Stg_spark_write_sprite_packet_AF38(u8 *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 *packet;
 
@@ -355,7 +355,7 @@ extern u8 D_8011AF44[];
 
 /* Fills a spark packet from Effect_take_sprite_primitive(): colour faded by step, fA | fC << 16, fE, f8,
  * and four words built from id = D_8011AF44[life >> 2] (word 5 tagged 0x4E0000). */
-void func_80102974(u8 *h, s32 color) {
+void Stg_spark_write_aged_sprite_packet_AF38(u8 *h, s32 color) {
     StgSpark *spark = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
     u32 *packet;
@@ -374,7 +374,7 @@ void func_80102974(u8 *h, s32 color) {
     packet[8] = 8;
 }
 
-/* As func_80102974 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
+/* As Stg_spark_write_aged_sprite_packet_AF38 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
 /* Address name retained: spark packet; primitive identity unproven. */
 void Stg_spark_write_aged_sprite_packet_early(u8 *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
@@ -478,5 +478,5 @@ void St17_step_scene_cued_actor_roll(ObjHdr *header) {
     } else {
         func_80032538(actor);
     }
-    func_800334C4((u8 *)actor);
+    Actor_pose_build_yxz((u8 *)actor);
 }

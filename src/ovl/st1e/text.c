@@ -1193,7 +1193,7 @@ void func_80101EA4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-void func_800334C4(StgRec *);
+void Actor_pose_build_yxz(u8 *);
 extern u32 D_80104A4C[];
 
 /* Runs the actor state handler, then updates position and animation unless
@@ -1204,7 +1204,7 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
         func_80030150(((StgMotionArr *)hdr)->fix.values, ((StgMotionArr *)hdr)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         if (((StgRec *)hdr)->f09 == 4) {
             func_80032538((StgRec *)hdr);
-            func_800334C4((StgRec *)hdr);
+            Actor_pose_build_yxz((u8 *)hdr);
             return;
         }
         func_80032488((void *)(StgRec *)hdr);

@@ -335,7 +335,7 @@ extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C 
 extern u8 D_80118598;
 void Cd_enqueue_4_id(u32);
 void func_80042314(u8 *);
-void func_8005C230(s32);
+void Moji_set_timer_value(s32);
 u8 St08_insert_trial_time_rank(u32 *, u32);
 void St08_set_trial_message_value(StgRec *);
 s32 St08_trial_round_over(StgRec *);
@@ -348,7 +348,7 @@ s32 St08_trial_round_over(StgRec *);
  * reply and advance D_800C1C60 up to 3; 5 reply line, with func_8005C24C(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
  * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
- * word at +0x48 to func_8005C230. What the scene is (the meaning of the messages and judgements) is not known from the code.
+ * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
 /* Start a round, count its frames and compare the result with its time limit.
  * Play the result cues and advance the round or exit when the reply ends. */
@@ -486,7 +486,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         }
         break;
     }
-    func_8005C230(*(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
+    Moji_set_timer_value(*(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
 }
 
 extern u8 D_800C356E;

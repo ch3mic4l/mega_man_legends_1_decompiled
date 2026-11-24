@@ -116,7 +116,7 @@ void Shl09_dispatch_flying_state(StgFx *header) {
 }
 
 /* Spawns the record: the handler table D_800D96F8, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
- * func_80039B80, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
+ * Camera_get_shot_pitch, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
  * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
  * (func_8002F9C4), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
 /* Initializes a flying effect at the player attachment position using current aim and yaw.
@@ -137,7 +137,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    pitch = func_80039B80();
+    pitch = Camera_get_shot_pitch();
     rec->f54 = pitch;
     /* matching: the halfword through an address formed from the symbol; a plain `pl->rot.y` reads it from the constant address and the call
      * to func_80037634 below then loads the record address again instead of deriving it from the one kept in a register */
@@ -519,7 +519,7 @@ void Shl09_copy_attachment_position(StgRec *rec) {
 
 extern s16 D_800B5206[];
 
-/* Builds a rotation (x = func_80039B80(), y = D_800B5206[0], z = 0) with RotMatrixYXZ, scales it by 0x1000 on each axis, applies
+/* Builds a rotation (x = Camera_get_shot_pitch(), y = D_800B5206[0], z = 0) with RotMatrixYXZ, scales it by 0x1000 on each axis, applies
  * it to the vector (0, 0, -0x1000) and stores (component * length) >> 4 for x, y and z in out[0..2]. */
 /* Writes a three-component forward step from current aim, player yaw and the supplied length.
  * Called by flying-effect initialization, forward collision registration and transient effect spawning. */
@@ -528,7 +528,7 @@ void Shl09_calculate_forward_step(s16 *out, s32 length) {
     SVECTOR transform_input;
     VECTOR vector;
 
-    transform_input.vx = func_80039B80();
+    transform_input.vx = Camera_get_shot_pitch();
     transform_input.vz = 0;
     transform_input.vy = D_800B5206[0];
     RotMatrixYXZ(&transform_input, &matrix);

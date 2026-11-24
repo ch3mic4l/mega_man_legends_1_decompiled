@@ -186,8 +186,8 @@ After m7-stagefix3, **138 of the 145** starts reach the frame bound (137 before)
   overlay, so this is a real path. Its four script reads and those of its st19 twin `func_80111C6C` go through `PS1_P_LOW`
   (PS1 byte-identical, both MATCHING; functest `script_low_cursor`). The PC then follows Redux: 15 equal samples (stage and
   position, pass 5,000 to 8,500).
-- **Stage 2, areas 2 and 3 (SIGSEGV in `RotMatrixYXZ` from `func_800334C4`): a real path, fixed on lane6.** Redux calls
-  `func_800334C4` with the slot `0x8009F4C8` from st02 `func_80102990` in the stage's scene. st02 declared it `func_800334C4(s32)`
+- **Stage 2, areas 2 and 3 (SIGSEGV in `RotMatrixYXZ` from `Actor_pose_build_yxz`): a real path, fixed on lane6.** Redux calls
+  `Actor_pose_build_yxz` with the slot `0x8009F4C8` from st02 `func_80102990` in the stage's scene. st02 declared it `Actor_pose_build_yxz(s32)`
   and passed `PS1_A(rec)`, a raw address in a pointer parameter on the PC. lane6's m7-pcplay3 (`53ff2b3da`) makes the fix (pass the
   record); with the same change both cards stand in stage 3 at the frame bound. These two starts still stop on this branch.
 - **st07 `Stg_entry_setup` (stage 7, areas 5 and 7, `ps1_to_host: 0x000000ff`).** `D_80105658` has 7 entries, so area 7 reads the

@@ -105,12 +105,12 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-/* The same function as st0e's func_801048F8 (identical asm: tools/families.py).
- * The same function as st09's func_8010D0C0 (identical asm: tools/families.py). */
+/* The same function as st0e's Stg_actor_defeat_release (identical asm: tools/families.py).
+ * The same function as st09's Stg_actor_defeat_release (identical asm: tools/families.py). */
 /* Allocates an effect of kind 0x80 at the first stored actor point
  * and calls func_80047148 when allocation succeeds. Then sets f08 = 2 and
  * clears mask 0x02; the actor and effect identities are unknown. */
-void func_8010F454(StgRec *rec) {
+void Stg_actor_defeat_release_alt(StgRec *rec) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();
@@ -191,10 +191,10 @@ void Stg_actor_reaction_begin_alt(StgRec *actor) {
     tint[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-/* Calls func_8010E068(rec), then stores bytes: 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
+/* Calls Stg_actor_reaction_turn_quarter_alt(rec), then stores bytes: 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
 void Stg_actor_reaction_turn_hold_tint_alt(StgRec *h) {
     u8 *rec = (u8 *)h;
-    func_8010E068(h);
+    Stg_actor_reaction_turn_quarter_alt(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     rec[0x387] = 1;
     rec[0x64] = 0x10;
@@ -359,7 +359,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     }
 }
 
-/* f0B -= 1. If f0F has the mask 1 clear: f9A = (f9A + 8) & 0x3F. Otherwise idx = (0xF0 - (f0B & 0xFF)) % 6; f96, f97 = D_80114EE4[idx * 2], D_80114EE5[idx * 2] (or D_80114EF0, D_80114EF1 if f0F has the mask 8); f8C = 0x2C808080; func_8002CA10(&pos, 0x30, 0x200, 0). Then if f0B != 0 and pos.y < 0: f44 += f4C, f46 += f4E, f48 += f50; f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; func_80030150(fix, pos); f90, f92, f94 = pos.x, y, z. Otherwise f00 = 0 and func_800318D8(rec). If the word at +0xBC has the mask 0x02000000: it is cleared, f08++, and the function returns. Otherwise func_800341BC(&pos, the halfword at f98, 0, 0xA000, f01, the address rec + 0xBC, f0E | 0x08000000, 0, 0x80); the word at +0xBC = 0; hit = func_80049C24(rec); if hit != 0: f08++. Then, whether or not hit was nonzero, if f0F has the mask 4 clear: func_80037738(hit, 0x28).
+/* f0B -= 1. If f0F has the mask 1 clear: f9A = (f9A + 8) & 0x3F. Otherwise idx = (0xF0 - (f0B & 0xFF)) % 6; f96, f97 = D_80114EE4[idx * 2], D_80114EE5[idx * 2] (or D_80114EF0, D_80114EF1 if f0F has the mask 8); f8C = 0x2C808080; func_8002CA10(&pos, 0x30, 0x200, 0). Then if f0B != 0 and pos.y < 0: f44 += f4C, f46 += f4E, f48 += f50; f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; func_80030150(fix, pos); f90, f92, f94 = pos.x, y, z. Otherwise f00 = 0 and func_800318D8(rec). If the word at +0xBC has the mask 0x02000000: it is cleared, f08++, and the function returns. Otherwise func_800341BC(&pos, the halfword at f98, 0, 0xA000, f01, the address rec + 0xBC, f0E | 0x08000000, 0, 0x80); the word at +0xBC = 0; hit = func_80049C24(rec); if hit != 0: f08++. Then, whether or not hit was nonzero, if f0F has the mask 4 clear: Stage_idx_damage_hit_mask(hit, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_80114EFC. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags;
@@ -414,7 +414,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08++;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(hit, 0x28);
+        Stage_idx_damage_hit_mask(hit, 0x28);
     }
 }
 

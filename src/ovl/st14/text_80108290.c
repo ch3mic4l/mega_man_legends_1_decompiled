@@ -20,7 +20,7 @@
 #include "ovl/st0e_decls.h"
 #include "stage_id.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -978,14 +978,14 @@ void Stg_actor_patrol_walk(StgRec *rec) {
  * when f0E is nonzero it steps up by 0x40 unless it equals (f380 + 0x400) & 0xFFF. In the
  * equal cases state = 2 and f385 = 5 instead. In every case f56 is then reduced to its low 12
  * bits. */
-void func_80109E1C(StgRec *h) {
+void Stg_actor_reaction_turn_quarter(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
-    s16 next;
+    s16 next; /* s16 kept: an s32 gives 17 differing lines, 136 -> 116 B (formlint) */
 
     r = (StgRec *)raw;
     if ((s8) r->f0E == 0) {
-        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) { /* r->f380 read twice: one cached local gives 5 differing lines (formlint) */
             goto arrived;
         }
         next = r->f56 - 0x40;
@@ -1003,7 +1003,7 @@ store_up:
 store:
     r->f56 = next;
 masked:
-    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+    r->f56 = (u16) r->f56 & 0xFFF;
 }
 
 /* f385 -= 1 (byte); when the byte is 0 afterwards: f44 = 0x50, f385 = 0x78, state = 0, fAC =
@@ -1704,7 +1704,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
 /* fx = func_80031618(); when it is non-NULL: header flag = 5, header kind = 0x80, fx f3 =
  * 0x40, the 8 bytes at fx f38 = the 8 bytes at f180[0], func_80047148(rec, &f180[0]). Always
  * afterwards, f08 = 2 and f00 &= 0xFD (clears mask 0x02). */
-void func_8010B214(StgRec *rec) {
+void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();
@@ -1784,10 +1784,10 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint[2] = 0x10; /* PS1-layout */
 }
 
-/* func_80109E1C(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
+/* Stg_actor_reaction_turn_quarter(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
-    func_80109E1C(h);
+    Stg_actor_reaction_turn_quarter(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     record_bytes[0x387] = 1;
     record_bytes[0x64] = 0x10;
