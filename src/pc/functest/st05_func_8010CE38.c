@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st05 St05_steer_with_ground_limit.s, 376 B).
+/* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st05 func_8010CE38.s, 376 B).
  * The steering step, by the state byte +0xA: 0 stores state 1, f44 = 0xC0, f66 = 0x18, fAC = 9 and runs state 1; other states skip
  * to the sound test. State 1: func_80031BEC(player + 0x14 (D_800B51B0), rec + 0x14, (s16)f56, 0x18); f56 re-read, + r, & 0xFFF;
  * func_8002FEA4(rec, (s16)f44 read after the turn, 0, 0); c = func_8004B414(rec); h = func_80048E6C(rec); pos.y (+0x16) = h and
@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__St05_steer_with_ground_limit(StgRec *rec);
+void st05__func_8010CE38(StgRec *rec);
 
 #define REC 0x1E0000u
 #define WIN 0x400u
@@ -92,7 +92,7 @@ static void model(unsigned flaw) {
     }
     if (M8(0xA4) == 0 || M8(0xA4) == 8) put(&expected, 5, 0xD7, REC + 0x14, 0, 0);
 }
-void functest_st05_St05_steer_with_ground_limit(void) {
+void functest_st05_func_8010CE38(void) {
     static const s32 colls[] = {0, 0x100, 0x7000F0FF, 0xF00};
     static const s32 grounds[] = {0x40, -0x7FF0, 0x12345};
     static const u16 subs[] = {0, 0x100, 0x200, 0x1FF, 0xFE00};
@@ -114,7 +114,7 @@ void functest_st05_St05_steer_with_ground_limit(void) {
         memcpy(ps1ram + REC, win_init, WIN);
         memset(&actual, 0, sizeof actual); memset(&expected, 0, sizeof expected);
         memcpy(win_model, win_init, WIN); model(0);
-        st05__St05_steer_with_ground_limit((StgRec *)(ps1ram + REC));
+        st05__func_8010CE38((StgRec *)(ps1ram + REC));
         FT_CHECK(memcmp(&actual, &expected, sizeof actual) == 0);
         FT_CHECK(memcmp(ps1ram + REC, win_model, WIN) == 0);
         for (flaw = 1; flaw <= 2; ++flaw) {

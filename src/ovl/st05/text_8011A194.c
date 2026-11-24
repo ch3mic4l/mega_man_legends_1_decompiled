@@ -296,7 +296,7 @@ void func_80036478(u8 *, u8, u32);
 extern u8 D_8013227C[];
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
-void St05_steer_with_ground_limit(StgRec *arg0);
+void func_8010CE38(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
