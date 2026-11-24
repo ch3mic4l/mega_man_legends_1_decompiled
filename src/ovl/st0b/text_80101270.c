@@ -2813,10 +2813,11 @@ void St0b_step_child_spawn_bursts(StgRec *rec) {
     }
 }
 
-/* Sets f15E to 0x4210, increments the byte at +0x43C, clears f440 and the halfword at +0x442,
+/* Entry 0 of D_8011AB40 (entry 1 is Stg_step_lake_child_spawn), the set-up of the lake child spawn.
+ * Sets f15E to 0x4210, increments the byte at +0x43C, clears f440 and the halfword at +0x442,
  * increments f0D, clears mask 0x4000 of f380, sets mask 2 of the byte whose address is the word at
  * +0x450 and clears the halfword at +0x45E. */
-void func_80106228(StgRec *r) {
+void St0b_init_lake_child_spawn(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: the 0x43C..0x45E bytes have no named StgRec fields */
     u8 *flags;
 
@@ -3261,9 +3262,10 @@ void func_801070B0(void *rec) {
 
 extern u32 D_8011ABEC[];
 
-/* Calls the handler D_8011ABEC[f09] with the record and the address of the block at +0x380, then
- * calls func_80032488 on the record when f0D is 0. */
-void func_801070D0(ObjHdr *h) {
+/* Class handler (D_801190D0[2]): calls the mode handler D_8011ABEC[f09] (St0b_init_actor_anim_0_mode_1, St0b_step_drift_x_and_up,
+ * St0b_init_actor_rowtab_mode_3, func_80107298) with the record and the address of the block at +0x380, then the animation tick
+ * func_80032488 when f0D is 0. */
+void St0b_step_actor_modes_and_anim(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn2, D_8011ABEC[rec->f09])(rec, (s32 *)((u8 *)rec + 0x380) /* PS1-layout */);
