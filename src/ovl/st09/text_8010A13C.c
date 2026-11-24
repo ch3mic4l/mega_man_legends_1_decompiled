@@ -995,8 +995,9 @@ void Stg_actor_patrol_resume_walk(StgRec *r) {
     }
 }
 
-/* state = 1, f385 = 0xA; with f1DA mask 1 set f0E = 0 and fAC = 0xD, else f0E = 1 and fAC = 0xE; func_800322A8 (record, fAC, 0). */
-void func_8010BDB4(StgRec *r) {
+/* State 3 of the foe's patrol table (slot 3 of D_8011E030).
+ * state = 1, f385 = 0xA; with f1DA mask 1 set f0E = 0 and fAC = 0xD, else f0E = 1 and fAC = 0xE; func_800322A8 (record, fAC, 0). */
+void Stg_actor_patrol_look_start(StgRec *r) {
     r->state = 1;
     r->f385 = 0xA;
     if ((u16)r->f1DA & 1) {
@@ -1120,8 +1121,9 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* fAC = 0, func_800322A8 (record, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
-void func_8010C0F4(StgRec *r) {
+/* State 0 of the foe's approach table (slot 0 of D_8011E04C).
+ * fAC = 0, func_800322A8 (record, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
+void Stg_actor_approach_start(StgRec *r) {
     r->fAC = 0;
     func_800322A8((u8 *)r, 0, 0);
     r->f385 = 0xA;
@@ -1282,8 +1284,9 @@ void func_8010C5F8(StgRec *obj) {
     PS1_FN(StgFn, D_8011E060[obj->state])(obj);
 }
 
-/* step = func_80031BEC (pos, the player's pos, f56, f382); f56 += step, masked 0xFFF; when step (as s16) is 0: fAC = 3, fCA |= 2, func_800322A8 (record, fAC, 0), state = 1, the halfword at +0xC8 = byte +0xB of the record D_80098844[f02] translates to. */
-void func_8010C634(StgRec *r) {
+/* State 0 of the foe's close-range mode (slot 0 of D_8011E060).
+ * step = func_80031BEC (pos, the player's pos, f56, f382); f56 += step, masked 0xFFF; when step (as s16) is 0: fAC = 3, fCA |= 2, func_800322A8 (record, fAC, 0), state = 1, the halfword at +0xC8 = byte +0xB of the record D_80098844[f02] translates to. */
+void Stg_actor_close_face_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
@@ -1325,8 +1328,9 @@ void func_8010C720(StgRec *r) {
     }
 }
 
-/* When fA7 == -1: the byte at +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state = 0; when the byte at +0xCA has mask 0x80, the byte at +0xCB = 0 (and mask 0x80 is ORed into +0xCA again); the halfword at +0x382 = 0x10, fAC = 1, func_800322A8 (record, 1, 0). */
-void func_8010C758(StgRec *r) {
+/* State 4 of the foe's close-range mode (slot 4 of D_8011E060).
+ * When fA7 == -1: the byte at +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state = 0; when the byte at +0xCA has mask 0x80, the byte at +0xCB = 0 (and mask 0x80 is ORed into +0xCA again); the halfword at +0x382 = 0x10, fAC = 1, func_800322A8 (record, 1, 0). */
+void Stg_actor_close_end(StgRec *r) {
     u8 *grp = (u8 *)r + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)r + 0xC4; /* PS1-layout */
 
@@ -1547,7 +1551,7 @@ void Stg_actor_hop_end(StgRec *r) {
     }
 }
 
-/* Per-frame step of a stage record (same code as st0e func_80104624 and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
+/* Per-frame step of a stage record (same code as st0e Stg_actor_knockback_step and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
  * colour bytes at +0x64 into f15E; switch on state moves it with func_8002FFC4 or plays animations when fA7 is -1, state 4 turns f56 toward
  * the player; then func_80032488, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
@@ -3034,7 +3038,7 @@ void func_8010F51C(StgRec *r) {
  * counts down sub.f4. Animation frames cue a positional sound, and
  * animation completion plus an expired countdown advances f09. */
 /* FAKEMATCH(D12, D7, edited body): identical arms form the real sub-record address before the calls for the countdown reload (D12, refused 2026-11-02, admitted 2026-11-18; D7 R2 scope 2026-11-11). */
-void func_8010F780(StgRec *r) {
+void Stg_ground_obj_mode6_walk(StgRec *r) {
     StgSub *sub;
     /* Widening the countdown to s32 changes 10 lines and shrinks 264 B to 260 B (formlint). */
     s16 t;

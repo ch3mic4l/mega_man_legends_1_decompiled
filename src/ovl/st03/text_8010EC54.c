@@ -115,7 +115,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
-void func_80105178(StgRec *rec);
+void Stg_roamer_frame(StgRec *rec);
 void func_801071E0(StgRec *rec);
 extern u32 D_80116E28[];
 void Stg_near_actor_run(ObjHdr *h);
@@ -486,12 +486,13 @@ void func_8010F238(StgRec *rec) {
 }
 
 extern s16 D_800B5206[];
+/* The Stg_walker_slide_on_player_heading family (same asm, tools/families.py --extent; m7-extfam1 r1): also st08, st10, st12, st13, st1b. */
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
  * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_8010F7EC.
  * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
-void func_8010F248(StgRec *rec) {
+void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 contact;
     /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
@@ -1067,8 +1068,10 @@ void St03_step_timed_actor_fall(StgRec *rec) {
 
 extern u32 D_80117254[];
 
-/* An object-loop handler (D_801144E8): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801104C0(ObjHdr *h) {
+/* An object-loop handler (D_801144E8): main calls it through ObjCall; the slot is viewed as a StgRec.
+ * Saves pos2, fix2 and rot2, sets fBE = rand(), runs the mode handler D_80117254[f08], rebuilds the
+ * matrix at +0x8C from the rotation at +0x54 scaled by 0x200 and calls the collision helper func_80051B68. */
+void Stg_waypoint_actor_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     VECTOR scale;
     MATRIX *mat;

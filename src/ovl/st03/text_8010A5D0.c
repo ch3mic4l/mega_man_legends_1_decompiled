@@ -107,7 +107,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
-void func_80105178(StgRec *rec);
+void Stg_roamer_frame(StgRec *rec);
 void func_801071E0(StgRec *rec);
 extern u32 D_80116E28[];
 void Stg_near_actor_run(ObjHdr *h);
@@ -565,7 +565,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * Scene flag 0x1A releases the actor; every call ends with the common actor update.
  * The actor's identity and the fixed turn target's purpose are unknown. */
 void Stg_player_dialog_step(StgRec *actor) {
-    /* Shared unused sibling slot at sp+0x10..0x1F: original st03 func_8010F248 has
+    /* Shared unused sibling slot at sp+0x10..0x1F: original st03 Stg_walker_slide_on_player_heading has
      * a 0x30 frame, saves at 0x20..0x2C, and no access or address into this interval. */
     s32 unused[4];
     SVECTOR target;

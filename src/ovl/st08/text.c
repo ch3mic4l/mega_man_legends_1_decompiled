@@ -532,8 +532,10 @@ void St08_spawn_area_list_then_clear_lock_4_c(StgRec *r) {
 void func_80101424(void);
 extern u8 D_80112FA0[];
 
-/* State byte f04. 0: func_80101424(), Scene_spawn_list(&D_80112FA0); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_801010B0(StgRec *r) {
+/* Area 0 of the area table D_80113088, state byte f04. Step 0: func_80101424(), spawns the list D_80112FA0 and, with scene flag
+ * 0x37 set, releases spawned actors 5 and 6; f04 = 1. Step 1: once flag 0x225 or 0x37 is set, unlocks slot 4, the museum door
+ * (Scene_update_paired_slot_flags(4, 0, 0), as St08_unlock_museum_door_on_flag_225_or_37), and ends (f04 = 0xFF). */
+void St08_area_spawn_then_unlock_museum_door_a(StgRec *r) {
     u32 v;
 
     v = r->f04;
@@ -557,8 +559,10 @@ void func_801010B0(StgRec *r) {
 }
 
 extern u8 D_80112FA8[];
-/* State byte f04. 0: func_80101424(), Scene_spawn_list(&D_80112FA8); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_8010116C(StgRec *r) {
+/* Area 0 of the area table D_801130A0, state byte f04. Step 0: func_80101424(), spawns the list D_80112FA8 and, with scene flag
+ * 0x37 set, releases spawned actors 5 and 6; f04 = 1. Step 1: once flag 0x225 or 0x37 is set, unlocks slot 4, the museum door
+ * (Scene_update_paired_slot_flags(4, 0, 0), as St08_unlock_museum_door_on_flag_225_or_37), and ends (f04 = 0xFF). */
+void St08_area_spawn_then_unlock_museum_door_b(StgRec *r) {
     u32 v;
 
     v = r->f04;

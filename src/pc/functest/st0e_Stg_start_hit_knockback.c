@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include "ovl/stgrec.h"
 #include <string.h>
-void st0e__func_80106380(StgRec *);
+void st0e__Stg_start_hit_knockback(StgRec *);
 #define REC 0x140000u
 static u8 expected[sizeof(StgRec)];
 static unsigned calls;
@@ -32,7 +32,7 @@ static void move(u8 *p, s32 a, s32 b, s32 c) {
     half(0x46, post_velocity); half(0x4E, post_acceleration);
     memcpy(p, expected, sizeof(expected));
 }
-void functest_st0e_func_80106380(void) {
+void functest_st0e_Stg_start_hit_knockback(void) {
     static const u16 updates[][2]={{0xFD00,0x80},{0xFFF0,0x30},{0x7FFF,1},{0x8000,0x8000},{0xFFFF,1},{0x8000,0xFFFF},{0x1234,0x4321},{0xFFFF,0xFFFF}};
     static const u8 states[] = {0, 5, 6, 7, 255};
     static const u32 masks[] = {0, 0x07FFFFFF, 0x08000000, 0x10000000, 0x20000000, (1u << 31), 0xFFFFFFFF};
@@ -48,7 +48,7 @@ void functest_st0e_func_80106380(void) {
         if (active) half(0x108, 0);
         calls = 0; facing = returns[r];
         post_velocity=updates[(s+m+r)%8][0];post_acceleration=updates[(s+m+r)%8][1];
-        st0e__func_80106380((StgRec *)(ps1ram + REC));
+        st0e__Stg_start_hit_knockback((StgRec *)(ps1ram + REC));
         if (active) { expected[9] = 6; expected[0xA] = 0; half(0x46, (u16)(post_velocity+post_acceleration)); }
         FT_CHECK(calls == (active ? 2u : 0u));
         FT_CHECK(memcmp(ps1ram + REC, expected, sizeof(expected)) == 0);

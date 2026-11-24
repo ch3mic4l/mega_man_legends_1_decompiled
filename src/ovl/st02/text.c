@@ -1770,9 +1770,9 @@ void St02_init_object_anim_10_and_trigger_cursors(StgRec *rec) {
     rec->f08++;
 }
 
-/* func_800322A8(rec, 0x10, 0), f0B = 0, state++. */
-/* Proposed: Stg_scene_start_animation_10. */
-void func_80102DDC(StgRec *rec) {
+/* A scene step of D_801076FC: starts animation 0x10 (func_800322A8), clears the count f0B that the next step
+ * (func_80102E1C) raises to 4, and moves to the next state. */
+void St02_scene_start_animation_10_clear_count(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->f0B = 0;
     rec->state += 1;

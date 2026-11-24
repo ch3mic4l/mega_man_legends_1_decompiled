@@ -101,9 +101,10 @@ void func_8010097C(void) {
     D_800989FC = 0;
 }
 
+/* The Stg_area_row_handler_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d. */
 /* Calls the function at PS1_P(u32, D_8012E8DC[(s8)D_800C1B62])[(s8)D_800C1B61] with D_800989F8
  * as its argument. */
-void func_8010098C(void) {
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8012E8DC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
@@ -1195,7 +1196,7 @@ void St1a_draw_screen_flash(s32 unused, s32 row_index) {
 }
 
 /* Zeroes D_80139702, D_80139701 and D_80139700 and sets D_80139708 = D_8012F74C[sequence_index]. */
-void func_80102438(s32 sequence_index) {
+void Stg_sequence_pair_select_first_9700(s32 sequence_index) {
     u32 *entry = &D_8012F74C[sequence_index];
 
     D_80139702 = 0;
@@ -1205,7 +1206,7 @@ void func_80102438(s32 sequence_index) {
 }
 
 /* Zeroes D_80139705, D_80139704 and D_80139703 and sets D_8013970C = D_8012F794[sequence_index]. */
-void func_80102470(s32 sequence_index) {
+void Stg_sequence_pair_select_second_9700(s32 sequence_index) {
     u32 *entry = &D_8012F794[sequence_index];
 
     D_80139705 = 0;
@@ -1445,11 +1446,11 @@ void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
         player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
         player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
         player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
-        func_80102470(0);
-        func_80102438(0);
+        Stg_sequence_pair_select_second_9700(0);
+        Stg_sequence_pair_select_first_9700(0);
         break;
     case 0x50:
-        func_80102438(3);
+        Stg_sequence_pair_select_first_9700(3);
         player->f448 = 0x85;
         break;
     }
@@ -1466,15 +1467,15 @@ void MainGate_arena_cue_04_step_actor_and_tracks(StgRec *scene) {
     switch (frame) {
     case 0x0:
         PS1_P(StgRec, scene->f24)->f09 = 0;
-        func_80102470(1);
-        func_80102438(1);
+        Stg_sequence_pair_select_second_9700(1);
+        Stg_sequence_pair_select_first_9700(1);
         break;
     case 0x3C:
         actor = PS1_P(StgRec, scene->f24);
         actor->f09 = actor->f09 + 1;
         break;
     case 0x64:
-        func_80102438(4);
+        Stg_sequence_pair_select_first_9700(4);
         break;
     }
     func_801024A8();
@@ -1701,19 +1702,19 @@ void MainGate_arena_cue_0F_select_player_tracks(StgRec *scene) {
     switch (scene->f10) {
     case 0:
         player->f00 |= 2;
-        func_80102470(2);
-        func_80102438(2);
+        Stg_sequence_pair_select_second_9700(2);
+        Stg_sequence_pair_select_first_9700(2);
         PS1_P(StgRec, scene->f24)->f09 = 0;
         break;
     case 0x78:
-        func_80102438(5);
+        Stg_sequence_pair_select_first_9700(5);
         break;
     case 0xF0:
-        func_80102470(3);
+        Stg_sequence_pair_select_second_9700(3);
         break;
     case 0x127:
-        func_80102438(5);
-        func_80102470(2);
+        Stg_sequence_pair_select_first_9700(5);
+        Stg_sequence_pair_select_second_9700(2);
         break;
     }
     func_801024A8();
@@ -1895,7 +1896,7 @@ void func_801039A0(StgRec *obj) {
 }
 
 /* Zeroes D_80139716, D_80139715 and D_80139714 and sets D_8013971C = D_8012FF0C[sequence_index]. */
-void func_801039DC(s32 sequence_index) {
+void Stg_sequence_pair_select_first_9714(s32 sequence_index) {
     u32 *entry = &D_8012FF0C[sequence_index];
 
     D_80139716 = 0;
@@ -1905,7 +1906,7 @@ void func_801039DC(s32 sequence_index) {
 }
 
 /* Zeroes D_80139719, D_80139718 and D_80139717 and sets D_80139720 = D_8012FF50[sequence_index]. */
-void func_80103A14(s32 sequence_index) {
+void Stg_sequence_pair_select_second_9714(s32 sequence_index) {
     u32 *entry = &D_8012FF50[sequence_index];
 
     D_80139719 = 0;

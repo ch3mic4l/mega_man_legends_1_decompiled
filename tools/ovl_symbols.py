@@ -8,8 +8,9 @@ here: GNU ld 2.42 rejects every MIPS `jal` to a symbol taken from a just-symbols
 ("relocation truncated to fit: R_MIPS_26"), even when the target is 0x100 bytes from the caller,
 while `%hi/%lo` and `.word` references resolve. The same values as a linker script do work, so:
 
-  ovl_symbols.py export --elf main.elf -o main.symbols.ld
-      one `name = 0xADDRESS;` per symbol main.elf defines: the `--just-symbols` file as a script
+  ovl_symbols.py export --elf main.elf [--aliases config/link_aliases.us.txt] -o main.symbols.ld
+      one `name = 0xADDRESS;` per symbol main.elf defines: the `--just-symbols` file as a script; with
+      `--aliases`, also one line per second link name (below), at its target's address in main.elf
   ovl_symbols.py filter --elf main.elf [--baseline SYMS.txt...] -o OUT.ld IN.txt...
       splat's undefined-symbol scripts for one overlay minus every name main.elf defines (those
       would shadow main's symbol); what stays are addresses main never labels (data and bss the
@@ -21,6 +22,16 @@ splat script is the *original* layout's, so it is never compared with the rebuil
 consistency check is against that original layout instead: a resident-owned name that splat gave a
 different address than the original layout has (the `--baseline` symbol files' own assignments, or
 the address an auto name `func_80031A00` spells) is a conflict, and `filter` exits 1.
+
+Second link names (`--aliases FILE`, m7-sceneal1): `config/link_aliases.<ver>.txt` lists lines `ALIAS = TARGET;` (comments
+`#` to the end of the line, blanks). Each gives the overlays a second name for a datum main.elf defines under TARGET, at
+TARGET's address in that ELF, so the alias follows TARGET when main moves (a shifted tree) and no address is written down
+twice. It exists for overlay C that wants a typed declaration (`extern SceneRec Scene_work;`, include/scene.h) while other
+bodies of the same unit keep the old name's type (`extern u8 D_800C4C48[];`). Only the overlays' links see an alias: main
+links without it, so main's own C keeps TARGET. The PC build reads the same file (tools/pc/gen_syms.py: the alias gets
+TARGET's ps1ram slot). Refused (exit 1, naming the line): a malformed line, an alias or a target that is not a C
+identifier, an alias listed twice, an alias main.elf already defines (main's label was renamed: drop the alias), and a
+target main.elf does not define.
 """
 import argparse
 import re
@@ -52,6 +63,41 @@ def defined_symbols(elf):
 def export_script(defined):
     """Linker script text assigning every symbol, sorted by address then name."""
     return "".join(f"{name} = 0x{addr:08X};\n" for name, addr in sorted(defined.items(), key=lambda kv: (kv[1], kv[0])))
+
+
+ALIAS_RE = re.compile(r"^\s*(?P<alias>[A-Za-z_]\w*)\s*=\s*(?P<target>[A-Za-z_]\w*)\s*;\s*(?:#.*)?$")
+
+
+def read_aliases(lines):
+    """[(alias, target), ...] of an alias file's lines (see the module text), in file order. ValueError names a bad line."""
+    out, seen = [], set()
+    for no, line in enumerate(lines, 1):
+        body = line.split("#", 1)[0].strip()
+        if not body:
+            continue
+        m = ALIAS_RE.match(line)
+        if not m:
+            raise ValueError(f"line {no}: not `ALIAS = TARGET;`: {line.strip()!r}")
+        if m["alias"] in seen:
+            raise ValueError(f"line {no}: {m['alias']} is listed twice")
+        if m["alias"] == m["target"]:
+            raise ValueError(f"line {no}: {m['alias']} is its own target")
+        seen.add(m["alias"])
+        out.append((m["alias"], m["target"]))
+    return out
+
+
+def resolve_aliases(aliases, defined):
+    """{alias: address} for [(alias, target)] against main.elf's `defined` names. ValueError for an alias main.elf defines
+    itself or a target it does not define."""
+    out = {}
+    for alias, target in aliases:
+        if alias in defined:
+            raise ValueError(f"{alias}: main.elf defines this name itself (its label was renamed?): drop the alias")
+        if target not in defined:
+            raise ValueError(f"{alias} = {target}: main.elf does not define {target}")
+        out[alias] = defined[target]
+    return out
 
 
 def parse_assignments(lines):
@@ -98,6 +144,8 @@ def main(argv=None):
         p = sub.add_parser(name)
         p.add_argument("--elf", type=Path, required=True, help="the resident EXE's linked ELF")
         p.add_argument("-o", "--output", type=Path, required=True)
+        if name == "export":
+            p.add_argument("--aliases", type=Path, help="second link names, `ALIAS = TARGET;` lines (config/link_aliases.<ver>.txt)")
         if name == "filter":
             p.add_argument("--baseline", action="append", default=[], type=Path,
                            help="symbol file(s) with the original layout's assignments (splat's symbols.<ver>.main.txt)")
@@ -106,6 +154,12 @@ def main(argv=None):
     defined = defined_symbols(args.elf)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.cmd == "export":
+        if args.aliases:
+            try:
+                defined = defined | resolve_aliases(read_aliases(args.aliases.read_text().splitlines()), defined)
+            except ValueError as e:
+                print(f"{args.aliases}: {e}", file=sys.stderr)
+                return 1
         args.output.write_text(export_script(defined))
         return 0
     baseline = {}

@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic actor images, kind table and callee results. m7-d16sweep5 r1: st0c func_80102A60 (the same handler as st10 Stg_actor_shadow_take_hit; this test is a copy of st10_Stg_actor_shadow_take_hit.c),
+/* DATA-OK: synthetic actor images, kind table and callee results. m7-d16sweep5 r1: st0c Stg_actor_shadow_take_hit (the same handler as st10 Stg_actor_shadow_take_hit; this test is a copy of st10_Stg_actor_shadow_take_hit.c),
  * the damage handler, with its two D16 sites (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
  * ASM: amount = the low 24 bits of the word +0x35C; zero: return 1. Without mask 0x38000000: sound 0xA3. With it:
  * fB2 = f6E, f6E -= amount; when (s16)f6E <= 0: fB2 = f6E = -1, sub flags &= 0xFFF3, amount = byte 0x19 of the kind's
@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include <string.h>
 
-s32 st0c__func_80102A60(StgRec *);
+s32 st0c__Stg_actor_shadow_take_hit(StgRec *);
 extern u8 D_8010CEB4[4];
 extern u32 D_80098844;
 
@@ -120,7 +120,7 @@ static int sh_model(u32 w35C, u8 limit) {
     return site;
 }
 
-void functest_st0c_func_80102A60(void) {
+void functest_st0c_Stg_actor_shadow_take_hit(void) {
     static const u32 words[] = {0, 0x00000001, 0x08000001, 0x10000040, 0x20000100, 0x28FFFFFF, 0x38000020, 0x00800000, 0x30001234};
     static const u16 lifes[] = {0, 1, 0x20, 0x100, 0x7FFF, 0x8000, 0xFFFF};
     static const u16 flagset[] = {0, 8, 0xC, 0xFFFF, 0x104};
@@ -159,7 +159,7 @@ void functest_st0c_func_80102A60(void) {
         memcpy(sh_want, rec, SH_WIN); memcpy(sh_fxwant, ps1ram + SH_FX, sizeof sh_fxwant);
         sh_planned = sh_seen = sh_allocs = 0;
         site = sh_model(words[w], limit);
-        ret = st0c__func_80102A60((StgRec *)rec);
+        ret = st0c__Stg_actor_shadow_take_hit((StgRec *)rec);
         FT_CHECK(ret == 1);
         FT_CHECK(sh_seen == sh_planned);
         FT_CHECK(memcmp(rec, sh_want, SH_WIN) == 0);

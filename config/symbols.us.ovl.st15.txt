@@ -45,3 +45,4 @@ St15_set_stage15_entry_request = 0x801002B8; // type:func
 Stg_actor_move_forward_fast = 0x80101B64; // type:func
 St15_init_actor_model_a = 0x801019D0; // type:func
 St15_init_actor_model_b = 0x80101C40; // type:func
+Stg_init_vertex_schedules = 0x80100FF0; // type:func

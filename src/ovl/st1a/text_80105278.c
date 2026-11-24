@@ -409,9 +409,8 @@ void MainGate_cue_0D_select_timed_sequences(StgRec *rec) {
     }
 }
 
-/* At age zero, passes D_80130610 to func_8001EAE8.
- * The owning event is unknown. */
-void func_80105DA0(StgRec *rec) {
+/* Cue 0x0E of the MainGate cue table D_80131270: at age zero, spawns the record D_80130610 through func_8001EAE8. */
+void MainGate_cue_0E_spawn_record(StgRec *rec) {
     if (rec->f10 == 0) {
         func_8001EAE8(D_80130610);
     }
@@ -1182,7 +1181,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
  * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
  * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st1a D_801315F8 (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
- * negative Y is up) and animation 0xC; else mode 0 (func_80107950) on the ground (func_80048E6C) with animation 0. */
+ * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
 void Stg_actor_setup(StgRec *rec) {
     StgGrp328 *group;
     s32 type_value;
@@ -1326,7 +1325,7 @@ void func_80107930(StgRec *header) {
 /* Initializes a wait or scene/proximity test selected by mask 0x80.
  * Counts down the group timer or selects f09 = 3 when the checks allow it;
  * the actor identity is unknown. */
-void func_80107950(StgRec *rec) {
+void Stg_actor_wait_or_wake(StgRec *rec) {
     s32 test_result;
     /* u16 kept: widening `remaining` to u32/s32 gives 1 differing line (formlint) */
     u16 remaining;
@@ -1404,7 +1403,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 /* Turns and moves the record, queries collision and ground height,
  * and restores the previous pose on a large height change. Collision or
  * group flags select the next handler; the actor identity is unknown. */
-void func_80107BAC(StgRec *rec) {
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 y;

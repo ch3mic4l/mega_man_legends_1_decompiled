@@ -639,7 +639,7 @@ void func_8010D1F8(ObjHdr *h);
 void St06_init_grounded_actor_facing_F38(StgRec *r);
 void func_8010DA68(StgRec *arg0);
 void func_8010DAA4(StgRec *arg0);
-void func_8010DAE0(StgRec *arg0);
+void St06_init_actor_pose_and_anim_f0E(StgRec *arg0);
 void func_8010E0E0(StgRec *arg0);
 void func_8010EA84(StgRec *actor);
 void St06_talk_npc_14_setup(StgRec *);

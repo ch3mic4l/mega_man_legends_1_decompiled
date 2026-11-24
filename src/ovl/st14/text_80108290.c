@@ -1026,7 +1026,8 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
 
 /* state = 1, f385 = 0xA. When mask 0x01 of the halfword f1DA is set: f0E = 0 and fAC = 0xD;
  * otherwise f0E = 1 and fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
-void func_80109F08(StgRec *rec) {
+/* State 3 of the foe's patrol table (slot 3 of D_80115B68). */
+void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {
@@ -1154,8 +1155,9 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* fAC = 0, func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
-void func_8010A248(StgRec *rec) {
+/* State 0 of the foe's approach table (slot 0 of D_80115B84).
+ * fAC = 0, func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
+void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f385 = 0xA;
@@ -1327,10 +1329,11 @@ void func_8010A74C(StgRec *obj) {
     PS1_FN(StgFn, D_80115B98[obj->state])(obj);
 }
 
-/* step = func_80031BEC(&pos, the player's pos, f56, f382); f56 = (f56 + step) & 0xFFF; when
+/* State 0 of the foe's close-range mode (slot 0 of D_80115B98).
+ * step = func_80031BEC(&pos, the player's pos, f56, f382); f56 = (f56 + step) & 0xFFF; when
  * (s16)step == 0: fAC = 3, fCA |= 2, func_800322A8(rec, fAC, 0), state = 1 and the halfword
  * +0xC8 = byte 0xB of the descriptor D_80098844[f02]. */
-void func_8010A788(StgRec *rec) {
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
@@ -1372,10 +1375,11 @@ void func_8010A874(StgRec *rec) {
     }
 }
 
-/* Only when the signed byte fA7 == -1: byte +0x386 = 0x3C; f09 = 0 and state = 6 when f03 !=
+/* State 4 of the foe's close-range mode (slot 4 of D_80115B98).
+ * Only when the signed byte fA7 == -1: byte +0x386 = 0x3C; f09 = 0 and state = 6 when f03 !=
  * 2, else f09 = 8 and state = 0; when mask 0x80 of byte +0xCA is set, byte +0xCB = 0 and +0xCA
  * is OR-ed with 0x80 again; the halfword at +0x382 = 0x10; fAC = 1; func_800322A8(rec, 1, 0). */
-void func_8010A8AC(StgRec *rec) {
+void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 
@@ -1606,11 +1610,12 @@ void Stg_actor_hop_end(StgRec *rec) {
     }
 }
 
+/* The Stg_actor_knockback_step family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st13, st1d. */
 /* Per-frame step of a drifting object with a tint ramp: ramps the colour bytes at +0x64..+0x66 into f15E (f03 == 2),
  * moves along f56 in states 0/1, waits for the animation in states 2..4 (4 also turns toward the player), then
  * bounces (fC4) and, on a floor hit with mask 0x300000 == 0x100000, plays animation 9 or 0xB and enters state 2.
- * The same function as st0e's func_80104624 (identical asm: tools/families.py). */
-void func_8010AF40(StgRec *rec) {
+ * The same function as st0e's Stg_actor_knockback_step (identical asm: tools/families.py). */
+void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *p348;
     StgHitC4 *p0C4;
     u8 *chan;

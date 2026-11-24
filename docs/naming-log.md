@@ -11436,6 +11436,22 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   replaces the m7-solsw87 r1 note `Stg_scene_update_animated_actor` (nothing in the body ties it to a scene).
 - Skipped: `Stg_watcher_clear_player_selection` (st04 80105A8C, st10 80105360; the m7-stgpair6 proposal) because the live
   mainname17 r1 edits those bodies; families whose range is not lint-clean at BASE or whose files a live task claims (the report).
+## m7-stgapply31 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Families come from the full-extent masked hash (`dupes.mask_function` over every function
+symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
+- First, the m7-stgapply28 r1 review's two P3 comment fixes: the st19 frame updates snapshot pos/fix/rot after the state handler
+  (not last frame's values), and `Stg_hold_marker_wait_interact` steps its sprite only for f3 nonzero and not 3, before it queues
+  the marker (all three copies and their naming rows).
+- Two proposals applied: `Stg_watcher_frame_update` (m7-stgpair6 r1; st04 801055F0, st10 80104EC4) and
+  `Stg_select_halfword_script_pair` (m7-stgpair10 r1; st17 8010A364, st19 80114FC4); new comments.
+- New names (rows in `docs/naming.md`, section m7-stgapply31 r1): `Stg_actor4e0_frame_update` (st00 8010A68C, st13 80111814; it
+  runs the `Stg_actor4e0_*` state table); `St03_slow_walk_actor_frame_update` / `St03_fixed_point_walk_actor_frame_update` (st03
+  8010C7E8 / 8010DAE8, named per kind table; m7-macretry1 r1 had kept them for want of the walk names their handlers now carry);
+  `St1a_start_script_track_0_a` / `_b` and `St1a_start_script_track_1_a` / `_b` (st1a 80111F40 / 80117910, 80111F60 / 80117930).
+- Kept as proposals: `Stg_gunner_run` (st1a 8010FFD8, st1d 8010B8D0; an inherited formlint PLAIN MATCHES in st1d at BASE) and
+  `Stg_watcher_clear_player_selection` (the live mainname17 r1 edits both bodies). Families whose files a live task claims are
+  listed in the report.
 ## m7-mainname19 r1
 
 Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
@@ -11473,7 +11489,7 @@ taken as clean when it printed exactly those 40.
   `func_80047228`, `func_8001DA8C`, `func_8001DCD0`, `func_80031518`, `func_80031824`, `func_800318D8`, `func_80031A4C`,
   `func_80048E6C`, `func_80030150`, `func_80031618` and `func_80042314`; a live claim covers a caller hunk of `func_8005C150`,
   `func_8003AC9C` and `func_800302E4`.
-## m7-stgapply31 r1
+## m7-stgapply33 r1
 Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
 commit, `make check` byte-identical. Families come from the full-extent masked hash (`dupes.mask_function` over every function
 symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
@@ -11518,3 +11534,50 @@ findings, formlint after `make expected`); each finding was traced to the rename
   `Scene_add_fade_step`, `Actor_probe_target_direction` and `Contact_probe_actor`: formlint findings in the stage callers
   (`Stg_walker_step` x6, `Stg_walker_check_player_behind` x3, `Stg_enemy_shot_init` x5 with others). `Stage_idx_swap_node`
   (`func_8003AC9C`) and `Stage_pickup_drop_first` (`func_80047148`): callers inside live lane3 / lane6 claims.
+commit, `make check` byte-identical. Families come from the full-extent masked hash over every function symbol above 16 B
+(as in m7-stgapply31 r1).
+- Proposals applied: `Stg_watcher_clear_player_selection` (m7-stgpair10 r1; st04 80105A8C, st10 80105360; no live claim
+  on its files at BASE); `St08_area_spawn_then_unlock_museum_door_a` / `_b` (m7-stgapply26 r1; st08 801010B0 / 8010116C, renamed after
+  `St08_unlock_museum_door_on_flag_225_or_37`); `Stg_ground_obj_mode6_walk` (m7-stgpair4 r1; st09 8010F780, st13 801102D4, st1a
+  8010F9A8; FAKEMATCH, identifier-only); `Stg_roamer_frame` (m7-stgpair3 r1; st03 80105178, st05 80107E08); `Stg_waypoint_actor_run`
+  (m7-stgpair9 r1; st03 801104C0, st04 80107CB8, st06 8011E030).
+- Superseded: `Stg_advance_flags_23A_23B_by_timer_and_spawn` (st03 80101B70, st1b 8010157C) replaces the single-copy proposal
+  `St03_advance_flags_23A_23B_by_timer` (m7-stgsingle23 r1). Its `St03_` prefix cannot name the st1b copy, and the body ends with
+  the record spawn (st13's twin is `St13_step_flag_23A_23B_phase_and_spawn_records`).
+- New names: `St0b_start_mode_1_anim_1_script_row_0_a` / `_b` (st0b 80102F98 / 80103DE0, after `St0b_start_mode_3_anim_2_script_row_B`);
+  `Stg_hold_marker_hold_player` (st0c 8010BBD4, st10 8010DFB8, st11 80108DA4; step 2 of the hold marker after `Stg_hold_marker_init`
+  and `Stg_hold_marker_wait_interact`; the older "kept" rows predate that family).
+- Applied and corrected in the pass, because the first name missed an existing proposal (the m7-stgapply8 r1 review's P2 1):
+  - `Stg_roamer_frame_update`, renamed to `Stg_roamer_frame`.
+  - `Stg_half_scale_obj_frame_update`, renamed to `Stg_waypoint_actor_run`.
+  - `Stg_cue_wait_98A72_then_advance_script`, reverted. The standing `Stg_scene_cue_arm_skip_after_fade` (m7-stgpair10 r1) stays
+    a proposal; its own text calls it weak for st06.
+- Applied and reverted: `Stg_actor_start_walk` (m7-stgpair10 r1). The st14 caller `func_8010C2BC` has an inherited formlint finding
+  that the rename brings into the range.
+- Kept as proposals:
+  - Inherited formlint: `Stg_actor_start_turn_around` and `Stg_waypoint_actor_init` / `Stg_route_phase_pause` (in their st04 copies).
+  - Inherited fakematch findings in a caller: `Stg_actor_airborne_move` and `Stg_actor_hop_wall_stop`.
+  - Families whose files a live task claims are listed in the report.
+
+## m7-extfam1 r1
+The family names of `tools/families.py --extent` given to their unnamed `func_` copies (rows in `docs/naming.md`, section m7-extfam1 r1),
+one `[sym]` commit per family, `make check` byte-identical each; the pool, skips and checks are in the task report.
+- `Stg_actor_charge_at_player`: st00 80102C9C (named copies: st09, st14, st1d).
+- `Stg_hoverer_chase_player`: st0e 8010714C, st14 801115E0 (named copies: st03, st05, st1a).
+- `Stg_actor_knockback_step`: st0e 80104624, st14 8010AF40 (named copies: st09, st13, st1d).
+- `Stg_actor_take_hit`: st00 801041B0 (named copies: st09, st14, st1a, st1d).
+- `Stg_sprite_fx_init`: st13 80104654 (named copies: st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d).
+- `Stg_actor_back_off_and_fire`: st00 80102FC0, st1a 8010808C (named copies: st09, st14, st1d).
+- `Stg_draw_slot_pair_spiral`: st0d 8010B29C (named copies: st0b).
+- `Stg_actor_mode_update`: st00 80102600 (named copies: st09, st14, st1a, st1d).
+- `Stg_actor_shadow_take_hit`: st0c 80102A60 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_walker_slide_on_player_heading`: st03 8010F248 (named copies: st08, st10, st12, st13, st1b).
+- `Stg_hopper_hop_short`: st0c 801021A0 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_init`: st0c 80101D04 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_chase_player`: st0c 801028DC (named copies: st05, st06, st0a, st10, st11).
+- `Stg_watch_init`: st00 80111718, st09 801178B4, st0e 80109094, st14 801011D4, st1a 80124060, st1d 801108AC (named copies: st13).
+- `Stg_start_hit_knockback`: st09 80116104, st0e 80106380 (named copies: st13).
+- `Stg_talk_npc_setup`: st0c 80105794 (named copies: st03, st05, st06, st08, st0a, st10, st11, st12, st1b).
+- `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
+- `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
+- `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).

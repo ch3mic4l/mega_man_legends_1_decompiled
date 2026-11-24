@@ -28,9 +28,11 @@ Handled here, with no wake (each one a line in `.team/orch/wake-events.log`, pri
   * a lane-tip farm test that PASSED: its `held-tips.txt` line gets `jN PASS` (`jN pending` or `+ jN` before); a job that
     `pending-merges.txt` lists is left to automerge.sh, whose own AUTOMERGE event wakes the orchestrator.
   * with lane tips in Servbot (`servbot tip add`, 2026-11-15; `held-tips.txt` and `pending-merges.txt` are then not needed): a passed
-    test and an APPROVE of a task that an open tip names change nothing here, because the tip's status is read off the queue; a tip
-    that becomes `ready` is merged by tools/orch_automerge.py, whose AUTOMERGE event wakes the orchestrator.
-  Anything else about a review wakes the orchestrator: APPROVE of a task no tip names (a merge decision), and every review with
+    test and an APPROVE with no finding of a task that an open tip names change nothing here, because the tip's status is read off
+    the queue; a tip that becomes `ready` is merged by tools/orch_automerge.py, whose AUTOMERGE event wakes the orchestrator.
+  Anything else about a review wakes the orchestrator: APPROVE of a task no tip names (a merge decision), APPROVE with at least one
+  finding (m7-prereview1: lint-only and P3-only reviews end APPROVE and their findings are carried, verdict rule 2026-11-24; the wake
+  has the line `carry: the findings go into the lane's next brief as "Also first" ...`), and every review with
   VERDICT: CHANGES REQUESTED. Such a wake carries the findings' titles and names the live tasks queued `--after` that review, which
   Servbot holds (servbot a3e5df6: `servbot show` lists the blocker) until the orchestrator queues a fix round as its own task with its
   own review and re-points them (`servbot after TASK --drop REVIEW --add FIX-REVIEW`). Nothing is written into a follow-up's brief or
@@ -60,6 +62,7 @@ from orch_automerge import NO_VERDICT_RE, load_retests, retest_due
 
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
+CARRY = 'carry: the findings go into the lane\'s next brief as "Also first" (verdict rule 2026-11-24)'   # an APPROVE with findings (m7-prereview1)
 READY_POLLS = 5       # a ready tip nobody merges for this many polls wakes the orchestrator
 FINDING_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s*(?:\*\*)?\s*[\[(]?(P[0-3])\b[\]),:]?\s*(?:[—–:-]\s*)?(.*)$")
 REF_RE = re.compile(r"`([\w./-]+:\d+(?:-\d+)?)`")
@@ -314,8 +317,12 @@ class Watcher:
         if t.get("state") != "done" or verdict is None or not done:
             return wake("the review did not finish with a verdict")
         if verdict == "APPROVE":
+            if findings:
+                head.append(f"  {CARRY}")
             if not tip:
                 return wake("APPROVE is a merge decision (no open tip names the task: `servbot tip add --lane L --rev SHA --task ID`)")
+            if findings:
+                return wake(f"APPROVE with {len(findings)} finding(s): the tip goes on as its status says; the findings are carried")
             notes = "; ".join(f"{p} {title[:80]}" for p, title, _ in findings)
             self._log(f"{short} review APPROVE: tip {tip['id']} of {tip['lane']} is {tip['status']}" + (f" ({tip['why']})" if tip.get("why") else "")
                       + (f"; the review's notes: {notes}" if notes else ""))
