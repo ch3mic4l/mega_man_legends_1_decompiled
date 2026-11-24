@@ -919,7 +919,7 @@ void func_8010B67C(void) {}
 
 /* The halfword at 0x0C += 0x11. */
 void func_8010B684(StgRec *rec) {
-    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
+    *(s16 *)((u8 *)rec + 0x0C) += 0x11; /* PS1-layout */
 }
 
 /* Calls func_8010B67C() when f09 is 0, else func_8010B684(r). */
