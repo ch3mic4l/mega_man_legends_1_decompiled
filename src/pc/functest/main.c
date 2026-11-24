@@ -107,7 +107,7 @@ static const struct {
     {"st13_Stg_step_launched_object_blink_out", functest_st13_Stg_step_launched_object_blink_out},
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
-    {"st08_func_8010F32C", functest_st08_func_8010F32C},
+    {"st08_Stg_route_group_unpack_slots", functest_st08_Stg_route_group_unpack_slots},
     {"st08_func_80102A24", functest_st08_func_80102A24},
     {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},

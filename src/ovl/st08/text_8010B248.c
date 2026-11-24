@@ -2397,20 +2397,20 @@ void Stg_stage_slots_create(StgRec *rec) {
     rec->f08++;
 }
 
-void func_8010F32C(StgRec *);
+void Stg_route_group_unpack_slots(StgRec *);
 void Stg_route_group_keep_distance(StgRec *);
-void func_8010FCD0(StgRec *);
-/* Calls func_8010F32C, Stg_route_group_keep_distance and func_8010FCD0 with the record. */
-void func_8010F23C(StgRec *r) {
-    func_8010F32C(r);
+void Stg_route_group_check_stops(StgRec *);
+/* Calls Stg_route_group_unpack_slots, Stg_route_group_keep_distance and Stg_route_group_check_stops with the record. */
+void Stg_route_group_step(StgRec *r) {
+    Stg_route_group_unpack_slots(r);
     Stg_route_group_keep_distance(r);
-    func_8010FCD0(r);
+    Stg_route_group_check_stops(r);
 }
 
 extern u8 D_80118588[];
 
 /* For i below D_801141BC[f03].count: func_800318D8 on the record at the PS1 address D_80118548[i]. Then this record is freed with func_80031A4C. */
-void func_8010F274(StgRec *r) {
+void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_801141BC[r->f03].count; i++) {
@@ -2426,7 +2426,7 @@ void func_8010F324(StgRec *r) {}
 /* Unpacks the record's words at +0x14 into the D_80118588 byte buffer, lowest byte first.
  * The count comes from the record-type row of D_801141BC.
  * Its caller prepares the unpacked data before the following stage helpers. */
-void func_8010F32C(StgRec *rec) {
+void Stg_route_group_unpack_slots(StgRec *rec) {
     s16 byte_index; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps; NEEDED: s32 is 31 lines off, 176 -> 144 B. */
     u32 packed_word;
 
@@ -2689,7 +2689,7 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 gap, s16 span) {
 void func_8010FD94(StgRec *arg0);
 
 /* For i below D_801141BC[f03].count: func_8010FD94 on the record at D_8009CF88 + D_80118588[i] * 0x10C. */
-void func_8010FCD0(StgRec *r) {
+void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_801141BC[r->f03].count; i++) {

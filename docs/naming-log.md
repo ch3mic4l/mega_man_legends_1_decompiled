@@ -11622,3 +11622,7 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
 - `Stg_title_controller_phase_1_walk` (st0e 80100CA8, st14 8010E1AC; 2 x 224 B): the m7-stgpair10 r1 proposal.
 - `Stg_spin_object_turn_step` (st0e 80109C8C, st14 80101DCC; 2 x 116 B): the m7-stgpair10 r1 proposal.
 - `Stg_spin_object_release` (st0e 80109D00, st14 80101E40; 2 x 116 B): the m7-stgpair10 r1 proposal.
+- `Stg_route_group_check_stops` (st05 8012A778, st06 8011ABA8, st08 8010FCD0; 3 x 196 B): the m7-stgpair10 r1 proposal.
+- `Stg_group_release_members` (st05 80129D1C, st06 8011A14C, st08 8010F274; 3 x 176 B): the m7-stgpair7 r1 proposal.
+- `Stg_route_group_unpack_slots` (st05 80129DD4, st06 8011A204, st08 8010F32C; 3 x 176 B): the m7-stgpair10 r1 proposal.
+- `Stg_route_group_step` (st05 80129CE4, st06 8011A114, st08 8010F23C; 3 x 56 B): the m7-stgpair10 r1 proposal.

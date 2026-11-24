@@ -8957,21 +8957,21 @@ void Stg_stage_slots_create(StgRec *rec) {
     rec->f08++;
 }
 
-void func_80129DD4(u8 *);
+void Stg_route_group_unpack_slots(u8 *);
 void Stg_route_group_keep_distance(StgRec *);
-void func_8012A778(StgRec *);
+void Stg_route_group_check_stops(StgRec *);
 
-/* Calls func_80129DD4(rec), Stg_route_group_keep_distance(rec) and func_8012A778(rec). */
-void func_80129CE4(StgRec *obj) {
-    func_80129DD4((u8 *)obj);
+/* Calls Stg_route_group_unpack_slots(rec), Stg_route_group_keep_distance(rec) and Stg_route_group_check_stops(rec). */
+void Stg_route_group_step(StgRec *obj) {
+    Stg_route_group_unpack_slots((u8 *)obj);
     Stg_route_group_keep_distance(obj);
-    func_8012A778(obj);
+    Stg_route_group_check_stops(obj);
 }
 
 
 /* For each index below the count of the table entry D_801376EC[f03] calls func_800318D8 on the record whose address D_80137FC8[index] holds, then releases this record
  * (func_80031A4C). */
-void func_80129D1C(StgRec *obj) {
+void Stg_group_release_members(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 32 differing lines, size 176 -> 156 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
@@ -8988,7 +8988,7 @@ extern u8 D_80138008[];
 
 /* For each index below the count of D_801376EC[byte 3], unpacks the bytes of the words at +0x14 into D_80138008[index] (the low byte of word index >> 2 shifted right by
  * (index & 3) * 8). */
-void func_80129DD4(u8 *record_bytes) {
+void Stg_route_group_unpack_slots(u8 *record_bytes) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 31 differing lines, size 176 -> 144 B. */
     s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
     u32 word;
@@ -9263,7 +9263,7 @@ s16 Stg_route_cell_clear(StgBox *box, s16 direction, s16 forward_gap, s16 side_g
 void func_8012A83C(StgRec *);
 
 /* For each index below the count of the table entry D_801376EC[f03], calls func_8012A83C on the record at D_8009CF88 + D_80138008[index] * 0x10C. */
-void func_8012A778(StgRec *obj) {
+void Stg_route_group_check_stops(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 27 differing lines, size 196 -> 180 B. */
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 

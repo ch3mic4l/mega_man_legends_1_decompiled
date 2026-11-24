@@ -438,3 +438,7 @@ St05_run_scene_0C_with_slots = 0x80105220; // type:func
 St05_run_scene_0E_with_slots = 0x80103A58; // type:func
 St05_dispatch_f0C_handler_a = 0x8012563C; // type:func
 St05_dispatch_f0C_handler_b = 0x80125FF8; // type:func
+Stg_route_group_check_stops = 0x8012A778; // type:func
+Stg_group_release_members = 0x80129D1C; // type:func
+Stg_route_group_unpack_slots = 0x80129DD4; // type:func
+Stg_route_group_step = 0x80129CE4; // type:func

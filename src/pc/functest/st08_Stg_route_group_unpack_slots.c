@@ -12,7 +12,7 @@
 
 #include <string.h>
 
-void st08__func_8010F32C(StgRec *rec);
+void st08__Stg_route_group_unpack_slots(StgRec *rec);
 
 #define REC 0x001D0000u
 #define COUNTS 0x001141BCu
@@ -21,7 +21,7 @@ void st08__func_8010F32C(StgRec *rec);
 static u8 saved[PS1_RAM_SIZE], initial[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_scratch[PS1_SCRATCH_SIZE];
 
-void functest_st08_func_8010F32C(void) {
+void functest_st08_Stg_route_group_unpack_slots(void) {
     static const s16 counts[] = {-32768, -1, 0, 1, 2, 3, 4, 5, 7, 8, 9, 12, 15, 16};
     unsigned row, c, seed, i;
 
@@ -44,7 +44,7 @@ void functest_st08_func_8010F32C(void) {
                 memcpy(expected, ps1ram, sizeof expected);
                 for (i = 0; i < (count > 0 ? (unsigned)count : 0u); ++i)
                     expected[OUT + i] = expected[REC + 0x14 + i];
-                st08__func_8010F32C((StgRec *)(ps1ram + REC));
+                st08__Stg_route_group_unpack_slots((StgRec *)(ps1ram + REC));
                 FT_CHECK(memcmp(ps1ram, expected, sizeof expected) == 0);
                 FT_CHECK(memcmp(g_scratch, saved_scratch, sizeof saved_scratch) == 0);
             }

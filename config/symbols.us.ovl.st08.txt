@@ -248,3 +248,7 @@ St08_area_spawn_then_unlock_museum_door_a = 0x801010B0; // type:func
 St08_area_spawn_then_unlock_museum_door_b = 0x8010116C; // type:func
 Stg_bind_window_node_to_tile = 0x80101424; // type:func
 Stg_idle_wait_start = 0x80102FA8; // type:func
+Stg_route_group_check_stops = 0x8010FCD0; // type:func
+Stg_group_release_members = 0x8010F274; // type:func
+Stg_route_group_unpack_slots = 0x8010F32C; // type:func
+Stg_route_group_step = 0x8010F23C; // type:func
