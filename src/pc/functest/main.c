@@ -1109,6 +1109,22 @@ static const struct {
     {"st0b_func_801170A8", functest_st0b_func_801170A8},
     {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
     {"func_80031CA4", functest_func_80031CA4},
+    {"st00_func_80117D80", functest_st00_func_80117D80},
+    {"st00_func_80118648", functest_st00_func_80118648},
+    {"st08_Stg_walker_appear_at_player", functest_st08_Stg_walker_appear_at_player},
+    {"st05_func_80126508", functest_st05_func_80126508},
+    {"st05_func_8011A194", functest_st05_func_8011A194},
+    {"st09_func_80106904", functest_st09_func_80106904},
+    {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
+    {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},
+    {"st0a_func_80100860", functest_st0a_func_80100860},
+    {"st0a_func_801011B4", functest_st0a_func_801011B4},
+    {"st0b_func_80118C34", functest_st0b_func_80118C34},
+    {"st14_func_8010E594", functest_st14_func_8010E594},
+    {"d16sweep6_spark_pair", functest_d16sweep6_spark_pair},
+    {"st06_func_8010246C", functest_st06_func_8010246C},
+    {"st06_func_8010374C", functest_st06_func_8010374C},
+    {"st0e_func_801005A0", functest_st0e_func_801005A0},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

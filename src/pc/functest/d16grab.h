@@ -12,6 +12,7 @@
  * The fixture saves and puts back Player_work +0..+0x1F, f448 and the record: later functests share the same RAM
  * (src/pc/functest/d16grab_restore.c runs every user of this header and checks those bytes are put back).
  * A file defines DG_SYM (the overlay symbol), DG_ENTRY, DG_CASE (the step value), DG_F448 when the grab stores f448,
+ * DG_STEP when the step byte is not +9 (m7-d16sweep6 r1: st05 func_80126508 grabs on every call and steps +0xC),
  * and includes this header. */
 #include "functest.h"
 #include "wraps.h"
@@ -21,6 +22,10 @@
 #include <string.h>
 
 void DG_SYM(StgRec *);
+
+#ifndef DG_STEP
+#define DG_STEP 9u /* the record byte the handler switches on and steps after a grab */
+#endif
 
 #define DG_REC 0x140000u  /* the record: a free area of ps1ram, saved and put back */
 #define DG_PL 0xB51B0u    /* Player_work (docs/key-facts.md) */
@@ -91,7 +96,7 @@ void DG_ENTRY(void) {
             for (i = 0; i < DG_RECWIN; i++) {
                 ps1ram[DG_REC + i] = (u8)(i * 29 + seed);
             }
-            ps1ram[DG_REC + 9] = DG_CASE;
+            ps1ram[DG_REC + DG_STEP] = DG_CASE;
             memcpy(recb, ps1ram + DG_REC, DG_RECWIN);
             dg_calls = 0;
             dg_ret = grab ? (s32)(seed * 0x01010101u + 1) : 0;
@@ -99,7 +104,7 @@ void DG_ENTRY(void) {
             FT_CHECK(dg_calls == 1);
             if (grab) {
                 FT_CHECK(dg_pl_ok(ps1ram + DG_PL, before));
-                FT_CHECK(ps1ram[DG_REC + 9] == DG_CASE + 1);
+                FT_CHECK(ps1ram[DG_REC + DG_STEP] == DG_CASE + 1);
 #ifdef DG_F448
                 FT_CHECK(ps1ram[DG_PL + DG_F448_OFF] == DG_F448);
 #else
