@@ -5,9 +5,11 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "scene.h"
 #include <stdint.h>
 #include <string.h>
 extern u8 D_800C4C48[];
+extern s32 D_800C4C58;
 #define BASE 0x140000u
 #define SIZE 0x600u
 #define GUARD 16u
@@ -101,6 +103,46 @@ static void run(unsigned state, s32 key, u16 timer, u8 flag, unsigned seed) {
     memcpy(ps1ram + BASE, initial, SIZE); memcpy(D_800C4C48, scene_initial, sizeof scene_initial);
     st17__St17_group_06_step_clips_and_cued_scripts((StgRec *)(ps1ram + BASE + GUARD)); finish();
 }
+static u32 agetword(const u8 *p, unsigned o) { u32 v; memcpy(&v, p + o, 4); return v; }
+/* The function reads the scene key as Scene_work.f10, the overlays' second link name for D_800C4C48 (config/link_aliases.us.txt,
+ * include/scene.h; m7-sceneal1), while this test sets it through D_800C4C48. alias_checks proves the two names reach the same ps1ram
+ * bytes (tools/pc/gen_syms.py gives them one slot): the same address, every field written through the bytes read back through the
+ * typed record, and fields stored through the record read back through the bytes and main's scalar name for +0x10 (D_800C4C58). */
+static void alias_checks(void) {
+    u8 saved[sizeof(SceneRec)];
+    unsigned i;
+
+    FT_CHECK(sizeof(SceneRec) == 0xA8);
+    FT_CHECK((u8 *)&Scene_work == D_800C4C48);
+    FT_CHECK((u8 *)&D_800C4C58 == D_800C4C48 + 0x10);
+    FT_CHECK((uintptr_t)D_800C4C48 >= (uintptr_t)ps1ram && (uintptr_t)D_800C4C48 + sizeof(SceneRec) <= (uintptr_t)ps1ram + PS1_RAM_SIZE);
+    memcpy(saved, D_800C4C48, sizeof saved);
+
+    /* bytes -> record */
+    for (i = 0; i < sizeof(SceneRec); i++) D_800C4C48[i] = (u8)(i * 29 + 7);
+    FT_CHECK(Scene_work.f00 == D_800C4C48[0] && Scene_work.f01 == D_800C4C48[1]);
+    FT_CHECK((u32)Scene_work.f04 == agetword(D_800C4C48, 0x04));
+    FT_CHECK(Scene_work.f08 == D_800C4C48[8] && Scene_work.f09 == D_800C4C48[9]);
+    FT_CHECK(Scene_work.f0A == D_800C4C48[10] && Scene_work.f0B == D_800C4C48[11]);
+    FT_CHECK((u32)Scene_work.f0C == agetword(D_800C4C48, 0x0C) && (u32)Scene_work.f10 == agetword(D_800C4C48, 0x10));
+    FT_CHECK((u32)Scene_work.f14 == agetword(D_800C4C48, 0x14) && (u32)Scene_work.f18 == agetword(D_800C4C48, 0x18));
+    FT_CHECK((u32)Scene_work.f1C == agetword(D_800C4C48, 0x1C) && Scene_work.f24 == agetword(D_800C4C48, 0x24));
+    for (i = 0; i < 15; i++) FT_CHECK(Scene_work.f28[i] == agetword(D_800C4C48, 0x28 + 4 * i));
+    FT_CHECK(Scene_work.f64 == agetword(D_800C4C48, 0x64));
+    FT_CHECK(Scene_work.fA0 == agetword(D_800C4C48, 0xA0) && Scene_work.fA4 == agetword(D_800C4C48, 0xA4));
+
+    /* record -> bytes */
+    Scene_work.f00 = 0x5A;
+    Scene_work.f10 = 0x00000087;
+    Scene_work.f28[13] = 0x13572468u;
+    Scene_work.fA4 = 0x8BADF00Du;
+    FT_CHECK(D_800C4C48[0] == 0x5A && D_800C4C58 == 0x87 && agetword(D_800C4C48, 0x10) == 0x87u);
+    FT_CHECK(agetword(D_800C4C48, 0x28 + 4 * 13) == 0x13572468u && agetword(D_800C4C48, 0xA4) == 0x8BADF00Du);
+    word(D_800C4C48, 0x10, 0x2D);
+    FT_CHECK(Scene_work.f10 == 0x2D);
+
+    memcpy(D_800C4C48, saved, sizeof saved);
+}
 void functest_st17_St17_group_06_step_clips_and_cued_scripts(void) {
     static const s32 keys[] = {-1, 0, 0x1D, 0x1E, 0x1F, 0x2C, 0x2D, 0x2E, 0x36, 0x37, 0x38,
         0x86, 0x87, 0x88, 0x90, 0x91, 0x92, 0xAE, 0xAF, 0xB0, 0x1001E, 0x7FFFFFFF, -0x7FFFFFFF - 1};
@@ -108,6 +150,7 @@ void functest_st17_St17_group_06_step_clips_and_cued_scripts(void) {
     static const u16 timers[] = {0, 0x91, 0x92, 0x93, 0x8092, 0xFFFF};
     static const u8 flags[] = {0, 0x7F, 0x80, 0xFE, 0xFF};
     unsigned s, k, t, f;
+    alias_checks();
     ft_gen_hook = hook;
     for (mode = 0; mode < 4; mode++) for (s = 0; s < sizeof states; s++)
     for (k = 0; k < sizeof keys / sizeof keys[0]; k++) for (t = 0; t < sizeof timers / sizeof timers[0]; t++)

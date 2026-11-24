@@ -58,9 +58,8 @@ extern s32 D_800C4C58;
 /* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
  * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, func_801072E0(rec, t, 0), func_80107308(rec, t, 0), f08++, then as 1.
  * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
- * Then t f00 += 1 and, by D_800C4C58: 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: func_801072E0(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
+ * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: func_801072E0(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
  * Then func_80107330(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
-#ifdef NON_MATCHING
 void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
@@ -109,8 +108,8 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     case 5: /* empty arm kept: the jump table has six entries */
         break;
     }
-    *(u16 *)t += 1; /* PS1-layout: a bare halfword store; a struct-field store lets cc1 hoist the D_800C4C58 load above it */
-    switch (D_800C4C58) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are kept apart: merged, cc1 compiles them to one shared block */
+    t->f00 += 1;
+    switch (Scene_work.f10) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are separate blocks in the original: merged, cc1 compiles them to one shared block */
     case 0x1E:
         func_80107308(obj, t, 1);
         break;
@@ -137,9 +136,6 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", St17_group_06_step_clips_and_cued_scripts);
-#endif
 
 extern u32 D_8011B5F8[];
 /* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B5F8[script_index]. */
