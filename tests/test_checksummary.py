@@ -110,3 +110,12 @@ def test_no_brief_and_nothing_retained(tree):
     (tree / ".team/m7-x-r1-task.md").unlink()
     code, out = run(["summary", "--task", "m7-y-r1", "--tree", str(tree)])
     assert code == 1 and out[-1] == "checksummary: 0 required check(s): 0 retained, 0 missing; 0 output(s) read"
+
+
+def test_git_diff_range_and_an_empty_output(tree):
+    """`git diff --check A B` records A..B; a check that prints nothing (git diff --check, claimslint) reads `no output`."""
+    head = git(tree, "rev-parse", "HEAD")
+    base = git(tree, "rev-parse", "HEAD~1")
+    code, out = run(["run", "--task", "m7-x-r1", "--tree", str(tree), "--", "git", "diff", "--check", base, "HEAD"])
+    assert code == 0 and out[0].startswith(f"- git diff --check: no output (exit 0; `git diff --check {base} HEAD`; range "
+                                           f"{base[:10]}..{head[:10]} at {head[:10]};"), out

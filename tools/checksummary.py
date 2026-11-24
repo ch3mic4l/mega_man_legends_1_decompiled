@@ -244,7 +244,7 @@ def parse_output(path, text, tree=None, rng=None):
         "path": str(path), "kind": kind, "label": label, "label_from": label_from, "command": fields.get("command") or None,
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
-        "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes,
+        "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(),
     }
 
 
@@ -301,7 +301,7 @@ def rel(tree, p):
 def canonical(o, tree):
     """One canonical result line for the parsed output O."""
     show = lambda v: v if v is not None else UNRECORDED
-    result = f"`{o['line']}`" if o["line"] else "no summary line in the output"
+    result = f"`{o['line']}`" if o["line"] else "no output" if o.get("empty") else "no summary line in the output"
     lab = {"base": " at BASE", "tip": " at tip"}.get(o["label"], "")
     if lab and o.get("label_from") == "file name":
         lab += " (by its file name)"
@@ -340,6 +340,10 @@ def command_range(tree, words, rev):
         if re.fullmatch(r"[\w./^~-]+\.\.[\w./^~-]+", w) and not w.startswith("."):
             a, b = w.split("..", 1)
             return a, b
+    if words[:2] == ["git", "diff"]:                  # `git diff --check A [B]`: A..B, B defaulting to the worktree's REV
+        revs = [w for w in words[2:] if not w.startswith("-")]
+        if revs:
+            return revs[0], revs[1] if len(revs) > 1 else rev
     return None
 
 
