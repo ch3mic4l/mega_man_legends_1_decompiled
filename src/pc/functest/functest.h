@@ -287,7 +287,7 @@ void functest_st03_St03_step_area_2_scene_select(void);
 void functest_st03_func_80111F98(void);
 void functest_st03_Stg_player_in_front_box(void);
 void functest_st03_func_8010D3E4(void);
-void functest_st13_func_80107D40(void);
+void functest_st13_St13_dispatch_player_area_trigger(void);
 void functest_st13_func_80107640(void);
 void functest_st0e_func_8010B9D0(void);
 void functest_st14_func_80103B10(void);

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80107D40` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_80107D40; proposed name
- * Stg_area_dispatch): the dispatch of an area record to its mode's handler. The asm (func_80107D40.s of the matching build's split), step by step, with R the record in a0:
+/* Equivalence test of the FUNCTIONAL `St13_dispatch_player_area_trigger` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__St13_dispatch_player_area_trigger):
+ * the dispatch of an area record to its mode's handler. The asm (St13_dispatch_player_area_trigger.s of the matching build's split), step by step, with R the record in a0:
  *   - a2 = lbu R+9 [the mode byte f09]; v0 = lb D_800C1B61 [the stage index, signed]; v1 = lb R+0xC [the entry index f0C, signed];
  *   - a2 = a2 << 2; v0 = v0 << 2; a1 = (v1 << 2) + v1, then a1 = a1 << 1 [= f0C * 10];
  *   - v0 = the word at 0x80110000 + v0 + 0x77FC [D_801177FC[stage index]: the stage's table of entries]; v3 = the word at 0x80110000 + a2 + 0x7828 [D_80117828[f09]: the handler];
@@ -36,7 +36,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80107D40(StgRec *area);
+void st13__St13_dispatch_player_area_trigger(StgRec *area);
 
 #define O_REC 0x001F0000u /* the record */
 #define REC_LEN 0x40u
@@ -160,7 +160,7 @@ static void model(const Case *c, unsigned flaw, int *n, u32 *a1, s32 *a2) {
 }
 
 static void report(const char *what, const Case *c, int n, u32 a1, s32 a2) {
-    fprintf(stderr, "st13 func_80107D40(%s) rec 0x%X stage %d f09 %u f0C %d: ", what, (unsigned)c->base, c->stage, c->f09, c->f0C);
+    fprintf(stderr, "st13 St13_dispatch_player_area_trigger(%s) rec 0x%X stage %d f09 %u f0C %d: ", what, (unsigned)c->base, c->stage, c->f09, c->f0C);
     if (nev != 1)
         fprintf(stderr, "%d calls, want 1\n", nev);
     else
@@ -176,7 +176,7 @@ static int run_case(const Case *c, const char *what) {
 
     setup(c);
     model(c, 0, &n, &a1, &a2);
-    st13__func_80107D40((StgRec *)(ps1ram + c->base));
+    st13__St13_dispatch_player_area_trigger((StgRec *)(ps1ram + c->base));
     ok = nev == 1 && ev[0].n == n && ev[0].rec == c->base && ev[0].a1 == a1 && ev[0].a2 == a2 && memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0 &&
          memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) == 0;
     if (!ok)
@@ -236,7 +236,7 @@ static void gen_case(Case *c, unsigned seed, int wide) {
 #define NCASE 4000
 #define NFLAW 9
 
-void functest_st13_func_80107D40(void) {
+void functest_st13_St13_dispatch_player_area_trigger(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, k, seen[NFLAW + 1] = {0}, states[2] = {0}, zero_word = 0, stages[NSTAGE] = {0}, modes[NMODE] = {0};
@@ -263,11 +263,11 @@ void functest_st13_func_80107D40(void) {
         for (k = 0; k < NSTAGE; k++)
             c.sw[k] = stage_word(k);
         setup(&c);
-        st13__func_80107D40((StgRec *)(ps1ram + c.base));
+        st13__St13_dispatch_player_area_trigger((StgRec *)(ps1ram + c.base));
         ok = nev == 1 && ev[0].n == l->n && ev[0].rec == O_REC && ev[0].a1 == l->a1 && ev[0].a2 == l->a2 && memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0 &&
              memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) == 0;
         if (!ok)
-            fprintf(stderr, "st13 func_80107D40: literal row \"%s\" fails\n", l->name);
+            fprintf(stderr, "st13 St13_dispatch_player_area_trigger: literal row \"%s\" fails\n", l->name);
         FT_CHECK(ok);
         {
             int n;
@@ -311,14 +311,14 @@ void functest_st13_func_80107D40(void) {
     FT_CHECK(zero_word >= 10); /* a zero stage word ran (the entry address is passed as 0 + f0C * 10) */
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st13 func_80107D40: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st13 St13_dispatch_player_area_trigger: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
 
     /* (3) the image check rejects a stray store, a missing call and a second call */
     gen_case(&c, 1, 0);
     setup(&c);
-    st13__func_80107D40((StgRec *)(ps1ram + c.base));
+    st13__St13_dispatch_player_area_trigger((StgRec *)(ps1ram + c.base));
     FT_CHECK(nev == 1 && memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0);
     ps1ram[PS1_RAM_SIZE - 1] ^= 1;
     FT_CHECK(memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) != 0);
