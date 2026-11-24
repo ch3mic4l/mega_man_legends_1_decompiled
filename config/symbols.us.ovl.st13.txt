@@ -250,3 +250,4 @@ Stg_actor_close_face_player = 0x8010E084; // type:func
 Stg_actor_close_end = 0x8010E1A8; // type:func
 Stg_actor_patrol_look_start = 0x8010D804; // type:func
 Stg_actor_approach_start = 0x8010DB44; // type:func
+Stg_actor4e0_frame_update = 0x80111814; // type:func

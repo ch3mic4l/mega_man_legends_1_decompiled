@@ -722,6 +722,8 @@ probes: its `PLAIN MATCHES` and `NEEDED ... comment: NO` lines are the finding, 
 `tools/extentlint.py --range <base> <head>` and `tools/xdeclcheck.py --range <base> <head>` (from any checkout holding both commits; run with
 `.venv/bin/python`) and `git diff --check <base> <head>`: a `LINT` or `XDECL` line is a finding. As your last action, reply in this pane with the review path and one line.
 
+**Verdict (user 2026-11-24).** `VERDICT: CHANGES REQUESTED` only for a P1 finding or a P2 of class `code`, `rule`, `docs` or `process`. Findings that are all P3, or P2 of class `lint`, get `VERDICT: APPROVE`; the orchestrator carries them into the lane's next brief as "Also first" (no fix round). Same rule in `docs/lane-rules.md`, "Reviewer rules".
+
 **Lean reviews (user 2026-10-24, saving Codex usage).** A review is a reading of the diff plus the lints; the build and the test suites
 are someone else's job:
 - **No PC test suites.** Never run `make pc-test`, `make pc-test-quick`, `make pc-san-test`, their `-farm` forms or a mutation run. The

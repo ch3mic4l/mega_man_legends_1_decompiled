@@ -1,11 +1,11 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
 /* Equivalence test of the FAKEMATCH `Stg_scene_effect_step` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_effect_step): a stage object's state handler.
  * The expectation comes from the original asm (Stg_scene_effect_step.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
- *   if the word +0x10 of the object is 0: func_801002C8(0); r := the record at the word +0x30; byte r+9 := 1; words r+0x1C, +0x20, +0x24 := 0; byte r+0xA := 0;
+ *   if the word +0x10 of the object is 0: St02_request_stage_2_entry(0); r := the record at the word +0x30; byte r+9 := 1; words r+0x1C, +0x20, +0x24 := 0; byte r+0xA := 0;
  *   D_800BBBE0 := 3; D_800BBAC8, D_800BBA90 := 0; D_800BBBE8, D_800BBBE4 := 0 (words); halfword D_800BBC02 := -0x200; then the bytes at the addresses held in the words +0x24, +0x28,
  *   +0x2C, +0x34 (loaded after the stores above) &= 0xFD, and the byte at the address in the word +0x30 |= 2.
  *   always: halfword D_800BBC02 -= 6; if the scratchpad halfword at 2 has its low three bits all set: func_80105724(word +0x30, 0x190, -0x64, 0x12C, 1).
- * func_801002C8 and func_80105724 are overlay-local, so the model runs the production ones in place (func_80105724 draws two rand values and takes a pool record from func_80031618: rand is
+ * St02_request_stage_2_entry and func_80105724 are overlay-local, so the model runs the production ones in place (func_80105724 draws two rand values and takes a pool record from func_80031618: rand is
  * seeded the same way before the C run and before each model run, the pool's in-use words are cleared). The image of ps1ram and the scratchpad are compared after each call. Flawed models
  * run on the same cases and must each be rejected at least once. */
 #include "functest.h"
@@ -22,7 +22,7 @@
 #include <string.h>
 
 void st02__Stg_scene_effect_step(StgHdlRec *h);
-void st02__func_801002C8(s8 arg0);
+void st02__St02_request_stage_2_entry(s8 arg0);
 StgFx *st02__func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
 
 #define H 0x00170000u /* the object */
@@ -42,7 +42,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {
     "mask 0xFE", "no mask on f28", "no mask on f34", "no |= 2 on f30", "D_800BBC02 := -0x100", "delta -5", "D_800BBBE4 kept", "scratchpad test & 3", "arg 0x191", "arg y -0x63", "arg z 0x12D",
-    "last arg 2", "no func_801002C8", "func_801002C8(1)", "init always", "byte 9 := 3", "delta only in init", "D_800BBBE0 := 2", "f30 masked instead of set", "no func_80105724",
+    "last arg 2", "no St02_request_stage_2_entry", "St02_request_stage_2_entry(1)", "init always", "byte 9 := 3", "delta only in init", "D_800BBBE0 := 2", "f30 masked instead of set", "no func_80105724",
     "byte A kept", "D_800BBAC8 kept", "word +0x24 kept",
 };
 
@@ -91,7 +91,7 @@ static void model(int flaw) {
     psyq_srand(SEED);
     if (flaw == F_ALWAYSINIT || rd32(ps1ram, H + 0x10) == 0) {
         if (flaw != F_NOCALL1) {
-            st02__func_801002C8(flaw == F_ARG1 ? 1 : 0);
+            st02__St02_request_stage_2_entry(flaw == F_ARG1 ? 1 : 0);
         }
         f30 = rd32(ps1ram, H + 0x30);
         ps1ram[(f30 + 9) & PSMASK] = flaw == F_REC09 ? 3 : 1;

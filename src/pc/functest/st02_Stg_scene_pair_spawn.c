@@ -12,7 +12,7 @@
 #include <string.h>
 
 void st02__Stg_scene_pair_spawn(StgHdlRec *);
-void __real_st02__func_801002C8(s8);
+void __real_st02__St02_request_stage_2_entry(s8);
 u8 *__real_st02__Stg_particle_emitter_spawn_warmed(u16 *, u8, u8, s16, u32, u8);
 #define REC 0x1E0000u
 #define A 0x1F0000u
@@ -46,8 +46,8 @@ static void mode_effect(u8 *ram) {
         wr32(ram + REC + 0x30, PS1_KSEG0_BASE + obj_b);
     }
 }
-void st02__func_801002C8(s8 mode) {
-    if (!active) { __real_st02__func_801002C8(mode); return; }
+void st02__St02_request_stage_2_entry(s8 mode) {
+    if (!active) { __real_st02__St02_request_stage_2_entry(mode); return; }
     record(&actual, ps1ram, 1, (u32)(s32)mode, 0, 0, 0, 0, NULL);
     mode_effect(ps1ram);
 }

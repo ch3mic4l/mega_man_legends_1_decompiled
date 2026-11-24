@@ -602,8 +602,9 @@ void Stg_hold_marker_init(StgRec *obj) {
 
 void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
 /* Step 1 of the hold marker's f08 table (D_8010E178[1], after Stg_hold_marker_init): f08++ once the player's current selection
- * (D_800B5334) is this record. Every frame it queues the marker as a near object (func_800341BC) at f38, or for f3 != 0 at the
- * halfwords +0x1C/+0x1E/+0x20, then stepping the sprite (Stg_hold_marker_cycle_sprite_u) unless f3 is 3. Same family as the
+ * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
+ * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
+ * object (func_800341BC). Same family as the
  * st0c and st10 copies (relocation-masked match). */
 void Stg_hold_marker_wait_interact(StgRec *h) {
     StgFx *obj = (StgFx *)h;

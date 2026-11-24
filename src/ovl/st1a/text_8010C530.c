@@ -3137,8 +3137,8 @@ typedef struct {
 PS1_LAYOUT(StgScriptPair, 0xC);
 
 /* Starts script track 0 of the owner's track pair: position and wait 0, script = D_80132164[script]. The copy of
- * func_80117910 (text_80113460.c) with its own table. */
-void func_80111F40(StgRec *owner, s32 script) {
+ * St1a_start_script_track_0_b (text_80113460.c) with its own table. */
+void St1a_start_script_track_0_a(StgRec *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos0 = 0;
@@ -3146,9 +3146,9 @@ void func_80111F40(StgRec *owner, s32 script) {
     tracks->wait0 = 0;
 }
 
-/* Starts script track 1 of the owner's track pair, as func_80111F40 does track 0: position and wait 0, script =
- * D_801321B8[script]. The copy of func_80117930 (text_80113460.c) with its own table. */
-void func_80111F60(StgRec *owner, s32 script) {
+/* Starts script track 1 of the owner's track pair, as St1a_start_script_track_0_a does track 0: position and wait 0, script =
+ * D_801321B8[script]. The copy of St1a_start_script_track_1_b (text_80113460.c) with its own table. */
+void St1a_start_script_track_1_a(StgRec *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos1 = 0;
@@ -3223,14 +3223,14 @@ void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
     }
     switch (D_800C4C58) {
     case 0x1:
-        func_80111F60(tracks, 0);
-        func_80111F40(tracks, 0);
+        St1a_start_script_track_1_a(tracks, 0);
+        St1a_start_script_track_0_a(tracks, 0);
         return;
     case 0x3C:
-        func_80111F60(tracks, 4);
+        St1a_start_script_track_1_a(tracks, 4);
         return;
     case 0xAA:
-        func_80111F60(tracks, 0);
+        St1a_start_script_track_1_a(tracks, 0);
         return;
     }
 }
@@ -3243,26 +3243,26 @@ void MainGate_cue_04_switch_track_actor_pose(StgRec *actor, StgRec *tracks) {
     func_80032488(actor);
     switch (D_800C4C58) {
     case 1:
-        func_80111F60(tracks, 4);
-        func_80111F40(tracks, 0);
+        St1a_start_script_track_1_a(tracks, 4);
+        St1a_start_script_track_0_a(tracks, 0);
         break;
     case 0x32:
-        func_80111F60(tracks, 0);
+        St1a_start_script_track_1_a(tracks, 0);
         break;
     case 0x8C:
-        func_80111F60(tracks, 0);
+        St1a_start_script_track_1_a(tracks, 0);
         break;
     case 0xD2:
-        func_80111F60(tracks, 0);
+        St1a_start_script_track_1_a(tracks, 0);
         break;
     case 0x122:
-        func_80111F60(tracks, 0);
+        St1a_start_script_track_1_a(tracks, 0);
         break;
     case 0x3C:
     case 0x96:
     case 0xDC:
     case 0x140:
-        func_80111F60(tracks, 4);
+        St1a_start_script_track_1_a(tracks, 4);
         break;
     }
 }
@@ -3271,8 +3271,8 @@ void MainGate_cue_04_switch_track_actor_pose(StgRec *actor, StgRec *tracks) {
  * Applies vertical motion and ticks the animation on every update. */
 void MainGate_cue_05_step_track_actor_height(StgRec *actor, StgRec *tracks) {
     if (D_800C4C58 == 1) {
-        func_80111F60(tracks, 5);
-        func_80111F40(tracks, 1);
+        St1a_start_script_track_1_a(tracks, 5);
+        St1a_start_script_track_0_a(tracks, 1);
     }
     func_8002FEA4((u8 *) actor, 0, actor->f46, 0);
     func_80032488(actor);
@@ -3282,8 +3282,8 @@ void MainGate_cue_05_step_track_actor_height(StgRec *actor, StgRec *tracks) {
  * forward and vertical motion and ticks the animation every update. */
 void MainGate_cue_07_step_track_actor_motion(StgRec *actor, StgRec *tracks) {
     if (D_800C4C58 == 1) {
-        func_80111F60(tracks, 1);
-        func_80111F40(tracks, 1);
+        St1a_start_script_track_1_a(tracks, 1);
+        St1a_start_script_track_0_a(tracks, 1);
     }
     func_8002FEA4((u8 *) actor, actor->f44, actor->f46, 0);
     func_80032488(actor);
