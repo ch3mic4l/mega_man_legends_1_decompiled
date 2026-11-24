@@ -25,6 +25,17 @@ stdout line), or the run hit its hard timeout (the cap); 2: usage or git error.
 MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --same-group --grace 30 --timeout T+40 pytest
 .venv/bin/python -m pytest; the extra 40 s are a backstop only).
 
+Workers (m7-parpytest1, user 2026-11-24 12:10): each pytest call runs with pytest-xdist, `-n N --dist loadgroup` (N = 8;
+MERGETESTS_WORKERS overrides; 0 runs serially as before, with no `-n`, no memory cap and the stored times as they are). With
+workers, the call runs under a memory cap (MERGETESTS_MEMMAX, default 16G; 0 or `none` turns it off; the desktop ran out of
+memory on 2026-11-23): in a systemd user scope (`systemd-run --user --scope -p MemoryMax=M -p MemorySwapMax=0`, no sudo; the
+command keeps its pid and process group, so the supervision below is unchanged), else `prlimit --as=M` (each process at most M),
+else none; the summary line names it and the scope's peak memory (mergetests_hook reads the cgroup's memory.peak). The plan
+budgets the call's wall time: a file's stored (serial) seconds divided by PAR_SPEEDUP (5 at 8 workers, measured on the
+2026-11-24 merge set; WORKERS * PAR_SPEEDUP / 8 for other counts, at least 1). Under xdist several tests run at once: the
+INCONCLUSIVE line names every test that had started and not finished (the hook's events, else xdist's -v start lines without
+their `[gwN] [ NN%] OUTCOME` completion line).
+
 At the cap (m7-orchtool1; t232 and gate 163 on 2026-11-21): this script owns the deadline. It sends SIGINT to the pytest call's process
 group first, so pytest runs its finally blocks and fixture teardown (a killed tests/test_configure.py shifted-tree test had left
 build/us-pytest-shift behind), waits up to GRACE (30) s, then SIGKILLs the group. pytest runs with -v, so the progress names each test
@@ -43,6 +54,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -56,6 +68,9 @@ FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run wit
 LONG_SECS = {"tests/test_team_sh.py": 600.0, "tests/test_session_cycle.py": 120.0}   # their cost without a stored time
 GENERIC = {"README.md", "__init__.py", "conftest.py", "Makefile.in", "CMakeLists.txt", "index.md", ".gitignore", "main.c", "main.py"}
 TEST = re.compile(r"tests/test_[^/]*\.py")
+DEFAULT_WORKERS = 8   # pytest-xdist workers per call (m7-parpytest1); MERGETESTS_WORKERS overrides, 0 = serial
+DEFAULT_MEMMAX = "16G"   # the cap of a call with workers; MERGETESTS_MEMMAX overrides, 0 or none = no cap
+PAR_SPEEDUP = 5.0     # serial seconds / wall seconds at DEFAULT_WORKERS workers (m7-parpytest1: the 2026-11-24 merge set)
 GRACE = 30.0          # seconds from the SIGINT at the cap to SIGKILL
 BACKSTOP = 40.0       # mml_temp's own --timeout is the cap plus this: it never fires before GRACE has run out
 
@@ -111,10 +126,17 @@ def load_times(path):
     return times
 
 
-def plan(selected, times, cap):
+def speedup(workers):
+    """The factor a file's stored serial seconds are divided by with WORKERS xdist workers (1 when serial)."""
+    return 1.0 if workers <= 0 else max(1.0, workers * PAR_SPEEDUP / DEFAULT_WORKERS)
+
+
+def plan(selected, times, cap, workers=0):
     """(run, skipped) for SELECTED ({file: reason}): run in order, the changed files first, each group cheapest first by TIMES; all of
-    them when they fit the cap, else taken in that order while they fit (without TIMES, the changed files only)."""
-    cost = {f: (times or {}).get(f, LONG_SECS.get(f, DEFAULT_SECS)) for f in selected}
+    them when they fit the cap, else taken in that order while they fit (without TIMES, the changed files only). With WORKERS, a
+    file costs its stored (serial) seconds divided by speedup(WORKERS): the cap is wall time."""
+    k = speedup(workers)
+    cost = {f: (times or {}).get(f, LONG_SECS.get(f, DEFAULT_SECS)) / k for f in selected}
     order = sorted(selected, key=lambda f: (selected[f] != "changed", cost[f], f))
     if sum(cost.values()) <= cap:
         return order, []
@@ -137,6 +159,40 @@ def pytest_cmd(timeout):
         return shlex.split(cmd)
     return [sys.executable, "tools/mml_temp.py", "run", "--same-group", "--grace", f"{GRACE:g}", "--timeout",
             f"{round(timeout + BACKSTOP, 3):g}", "pytest", ".venv/bin/python", "-m", "pytest"]
+
+
+def workers_from_env():
+    """MERGETESTS_WORKERS as a count (DEFAULT_WORKERS when unset or empty); None when it is no whole number >= 0."""
+    v = os.environ.get("MERGETESTS_WORKERS", "").strip()
+    if not v:
+        return DEFAULT_WORKERS
+    return int(v) if v.isdigit() else None
+
+
+def mem_bytes(text):
+    """'16G' (K/M/G/T, base 1024) or a byte count as bytes; 0 for '0' or 'none'; None when unreadable."""
+    t = text.strip().lower()
+    if t in ("0", "none", ""):
+        return 0
+    m = re.fullmatch(r"(\d+)([kmgt]?)", t)
+    if not m:
+        return None
+    return int(m.group(1)) * 1024 ** " kmgt".index(m.group(2) or " ")
+
+
+def mem_prefix(limit):
+    """(command prefix, extra env, description) that caps a call at LIMIT bytes: a systemd user scope (MemoryMax, no swap; the
+    command is exec'd, so it keeps its pid and process group), else prlimit --as (per process), else nothing."""
+    if limit <= 0:
+        return [], {}, "no memory cap"
+    scope = ["systemd-run", "--user", "--scope", "--quiet", "-p", f"MemoryMax={limit}", "-p", "MemorySwapMax=0", "--"]
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        if subprocess.run([*scope, "true"], stdin=subprocess.DEVNULL, capture_output=True, timeout=30).returncode == 0:
+            return scope, {"MERGETESTS_MEMCAP": str(limit)}, f"memory cap {limit / 2**20:g} MiB (systemd user scope, MemoryMax)"
+    if shutil.which("prlimit"):
+        return (["prlimit", f"--as={limit}", "--"], {},
+                f"memory cap {limit / 2**20:g} MiB per process (prlimit --as; no systemd user scope)")
+    return [], {}, "no memory cap (neither systemd-run --user --scope nor prlimit works)"
 
 
 def group_census(pgid, proc="/proc"):
@@ -223,7 +279,7 @@ def wait_group(p, secs):
     return True
 
 
-def run_call(cmd, timeout):
+def run_call(cmd, timeout, extra_env=None):
     """(returncode, stdout, stderr, hit the cap, events) for CMD stopped at TIMEOUT. CMD runs in a process group of its own that this
     script alone supervises (m7-orchtool1fix, review P2 #3: the wrapper had started pytest in another group, so the kill at the cap
     missed it): at the cap SIGINT to the group, GRACE s for it to empty, then SIGKILL, and this returns once the group is empty, or
@@ -233,7 +289,7 @@ def run_call(cmd, timeout):
     with tempfile.TemporaryDirectory(prefix="mergetests-") as d:
         ev = Path(d) / "events"
         ev.write_text("")
-        env = dict(os.environ, MERGETESTS_EVENTS=str(ev),
+        env = dict(os.environ, **(extra_env or {}), MERGETESTS_EVENTS=str(ev),
                    PYTHONPATH=os.pathsep.join(x for x in (str(HOOK_DIR), os.environ.get("PYTHONPATH")) if x))
         with open(Path(d) / "out", "w+", encoding="utf-8", errors="replace") as fo, \
                 open(Path(d) / "err", "w+", encoding="utf-8", errors="replace") as fe:
@@ -289,8 +345,9 @@ QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$"
 
 
 def hook_events(text):
-    """(failed ids, running test or None) from mergetests_hook's JSON lines; a torn last line is ignored."""
-    bad, running = [], None
+    """(failed ids, running tests or None) from mergetests_hook's JSON lines; a torn last line is ignored. RUNNING joins, in start
+    order, every test whose start has no finish yet (one when serial; under xdist each worker's own), `, ` between them."""
+    bad, running = [], {}
     for line in text.splitlines():
         try:
             kind, node = json.loads(line)
@@ -298,11 +355,25 @@ def hook_events(text):
             continue
         if kind == "failed":
             bad.append(node)
-        elif kind == "start":
-            running = node
-        elif kind == "finish" and node == running:
-            running = None
-    return bad, running
+        elif kind == "start" and isinstance(node, str):
+            running.pop(node, None)
+            running[node] = True
+        elif kind == "finish":
+            running.pop(node, None)
+    return bad, ", ".join(running) or None
+
+
+def hook_peak(text):
+    """[peak bytes, max bytes] from mergetests_hook's last `peak` event, or None."""
+    peak = None
+    for line in text.splitlines():
+        try:
+            kind, val = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if kind == "peak" and isinstance(val, list) and len(val) == 2 and all(isinstance(x, int) for x in val):
+            peak = val
+    return peak
 
 
 def bare_node(line):
@@ -322,6 +393,39 @@ def bare_node(line):
         if depth == 0:
             return i == len(rest) - 1
     return False
+
+
+# pytest-xdist -v (m7-parpytest1): a test's start is its bare node id on a line of its own (the serial -v start line), its end
+# `[gwN] [ NN%] OUTCOME nodeid` (outcome first; no reason). With --dist loadgroup a grouped test's id ends in `@group`.
+XDIST_LINE = re.compile(r"^\[gw\d+\] \[\s*\d+%\]")
+XDIST_DONE = re.compile(r"^\[gw\d+\] \[\s*\d+%\] (PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS) (tests/[^\s:]+\.py::\S.*?)[ \t]*$")
+GROUP_SUFFIX = re.compile(r"@[\w.-]+$")
+
+
+def xdist_progress(stdout, events=""):
+    """progress() for a run with xdist workers: the hook's events first, then the text. Every `[gwN] [ NN%]` line must be a
+    completion (XDIST_DONE), every other test line a start that is one bare node id (its `@group` suffix aside); anything else is
+    an unreadable progress line, a failure. The running tests are the started ones with no completion, in start order."""
+    bad, running = hook_events(events)
+    started, done, unread = {}, set(), []
+    for raw in stdout.splitlines():
+        line = raw.rstrip()
+        if XDIST_LINE.match(line):
+            m = XDIST_DONE.match(line)
+            if not m:
+                unread.append(line)
+                continue
+            done.add(m.group(2))
+            if m.group(1) in ("FAILED", "ERROR"):
+                bad.append(m.group(2))
+        elif NODE_LINE.match(line):
+            if bare_node(GROUP_SUFFIX.sub("", line)):
+                started[line] = True
+            else:
+                unread.append(line)
+    seen = ", ".join(n for n in started if n not in done) or None
+    bad += [f"unreadable progress line: {x[:160]}" for x in unread]
+    return list(dict.fromkeys(bad)), running or seen
 
 
 def progress(stdout, events=""):
@@ -366,6 +470,14 @@ def main(argv=None):
     ap.add_argument("--failed", help="write the failing test ids here")
     ap.add_argument("--dry-run", action="store_true", help="print the selection only")
     a = ap.parse_args(argv)
+    workers = workers_from_env()
+    if workers is None:
+        print(f"mergetests: MERGETESTS_WORKERS={os.environ.get('MERGETESTS_WORKERS')!r} is no whole number >= 0")
+        return 2
+    memmax = mem_bytes(os.environ.get("MERGETESTS_MEMMAX") or DEFAULT_MEMMAX) if workers else 0
+    if memmax is None:
+        print(f"mergetests: MERGETESTS_MEMMAX={os.environ.get('MERGETESTS_MEMMAX')!r} is no size (16G, 8192M, bytes, 0 or none)")
+        return 2
     try:
         paths = changed_paths(a.base)
         files = [f for f in git("ls-files", "-z", "--", "tests/test_*.py").split("\0") if TEST.fullmatch(f)]
@@ -374,7 +486,7 @@ def main(argv=None):
         return 2
     tests = {f: Path(f).read_text(errors="replace") for f in files if Path(f).is_file()}
     sel = select(paths, tests)
-    run, skipped = plan(sel, load_times(a.times), a.cap)
+    run, skipped = plan(sel, load_times(a.times), a.cap, workers)
     for f in run:
         print(f"mergetests: selected {f} ({sel[f]})" + (f" with -k '{FILTERS[f]}' (its other cases: the gate)" if f in FILTERS else ""))
     for f in skipped:
@@ -386,6 +498,10 @@ def main(argv=None):
         return 0
     if a.dry_run:
         return 0
+    prefix, xenv, memnote = mem_prefix(memmax) if workers else ([], {}, "")
+    xargs = ["-n", str(workers), "--dist", "loadgroup"] if workers else []
+    print(f"mergetests: {f'{workers} xdist workers (-n {workers} --dist loadgroup), {memnote}' if workers else 'serial (no -n)'}",
+          flush=True)
     # the calls in plan order (changed first, then stored time): each run of plain files is one call, a filtered file a call of its own
     # where it stands (m7-orchharden1); together within the cap: each call gets what is left, and none starts once it is used up
     calls = []
@@ -405,16 +521,19 @@ def main(argv=None):
             ids.append(f"timeout: the {a.cap:g} s cap was used up before {' '.join(rest)} started")
             break
         left = round(left, 3)
-        rc, out, err, capped, events = run_call([*pytest_cmd(left), "-v", "-p", "no:cacheprovider", "-p", "mergetests_hook", "-rfE",
-                                                 *files], left)
+        rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, "-v", "-p", "no:cacheprovider", "-p",
+                                                 "mergetests_hook", "-rfE", *files], left, xenv)
         sys.stdout.write(out[-20000:])
         sys.stdout.write(err[-4000:])
+        peak = hook_peak(events)
+        if peak:
+            print(f"mergetests: peak memory {peak[0] / 2**20:.0f} MiB of the {peak[1] / 2**20:.0f} MiB cap")
         if rc == UNSETTLED:             # m7-harden3: never inconclusive, never a pass
             ids.append(f"unsettled: the pytest process group of {' '.join(files)} did not empty within {KILL_WAIT:g} s after SIGKILL")
             break
         capped = capped or rc == 124
         if rc != 0 or capped:
-            bad, running = progress(out, events)
+            bad, running = (xdist_progress if workers else progress)(out, events)
             found = list(dict.fromkeys(FAILED.findall(out) + bad))
             if capped and not found:
                 # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
