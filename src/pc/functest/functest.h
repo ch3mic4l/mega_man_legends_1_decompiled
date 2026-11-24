@@ -926,7 +926,7 @@ void functest_st06_St06_start_anim_1_select_table_0(void);
 void functest_st06_St06_init_forward_motion_launch(void);
 void functest_st06_St06_init_table_cue_actor(void);
 void functest_st06_St06_init_tab_actor_and_slide_x(void);
-void functest_st06_func_8011594C(void);
+void functest_st06_Stg_actor_init_with_anim_f0E(void);
 void functest_st06_Stg_leash_obj_init(void);
 
 void functest_st19_St19_init_group_actor_script_cursors(void);
@@ -1007,7 +1007,7 @@ void functest_st09_Stg_step_launched_object_blink_out(void);
 
 void functest_st03_Stg_actor_init_on_floor(void);
 void functest_st03_Stg_leash_obj_init(void);
-void functest_st05_func_8011A87C(void);
+void functest_st05_Stg_actor_init_with_anim_f0E(void);
 void functest_st05_St05_init_kind9_scene_actor(void);
 void functest_st1c_Stg_near_actor_init(void);
 void functest_st05_St05_step_scene_actor_intro(void);

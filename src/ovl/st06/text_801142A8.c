@@ -700,7 +700,7 @@ extern u32 D_8012556C[];
 
 /* Sets f15E = 0x4210; when f00 has the mask 0x02 set it calls func_8002C8CC(r, 0x30, 0x200, 0); calls the handler D_8012556C[f08](record);
  * then calls func_80051B68(r, 3, -1, 0) when f09 is nonzero and func_80051B68(r, 1, -1, 0) otherwise. */
-void func_801158B8(ObjHdr *h) {
+void Stg_actor_step_shadow_and_hit(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
@@ -714,10 +714,10 @@ void func_801158B8(ObjHdr *h) {
     }
 }
 
-/* The same function as st05's func_8011A87C (identical asm: tools/families.py). */
+/* The same function as st05's Stg_actor_init_with_anim_f0E (identical asm: tools/families.py). */
 /* Set-up: sets f00 mask 0x02, calls func_8002F9C4, sets f158..f15E, clears the motion fields and copies pos and rotation into
  * the StgMove pos2/rot2/fix2 copies; calls func_800322A8(r, f0E, 0) and steps f08. */
-void func_8011594C(StgRec *r) {
+void Stg_actor_init_with_anim_f0E(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;

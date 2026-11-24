@@ -913,7 +913,7 @@ static const struct {
     {"st06_St06_init_forward_motion_launch", functest_st06_St06_init_forward_motion_launch},
     {"st06_St06_init_table_cue_actor", functest_st06_St06_init_table_cue_actor},
     {"st06_St06_init_tab_actor_and_slide_x", functest_st06_St06_init_tab_actor_and_slide_x},
-    {"st06_func_8011594C", functest_st06_func_8011594C},
+    {"st06_Stg_actor_init_with_anim_f0E", functest_st06_Stg_actor_init_with_anim_f0E},
     {"st06_Stg_leash_obj_init", functest_st06_Stg_leash_obj_init},
 
     {"st19_St19_init_group_actor_script_cursors", functest_st19_St19_init_group_actor_script_cursors},
@@ -986,7 +986,7 @@ static const struct {
 
     {"st03_Stg_actor_init_on_floor", functest_st03_Stg_actor_init_on_floor},
     {"st03_Stg_leash_obj_init", functest_st03_Stg_leash_obj_init},
-    {"st05_func_8011A87C", functest_st05_func_8011A87C},
+    {"st05_Stg_actor_init_with_anim_f0E", functest_st05_Stg_actor_init_with_anim_f0E},
     {"st05_St05_init_kind9_scene_actor", functest_st05_St05_init_kind9_scene_actor},
     {"st1c_Stg_near_actor_init", functest_st1c_Stg_near_actor_init},
     {"st05_St05_step_scene_actor_intro", functest_st05_St05_step_scene_actor_intro},

@@ -420,3 +420,5 @@ Stg_roamer_frame = 0x80107E08; // type:func
 St05_step_talk_npc_turn_and_talk = 0x80116F7C; // type:func
 St05_play_anim_C_on_ground_once = 0x8010B8B0; // type:func
 St05_init_turned_model_object = 0x8012B0B4; // type:func
+Stg_actor_step_shadow_and_hit = 0x8011A7E8; // type:func
+Stg_actor_init_with_anim_f0E = 0x8011A87C; // type:func

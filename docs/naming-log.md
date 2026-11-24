@@ -11462,3 +11462,5 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
   m7-stgpair5fix r1 for the D16 store at PL_WORK +0xC, which is `STG_SET_BYTE_QUAD` since m7-d16sweep4; functests renamed.
 - `St06_cue_walk_actor_then_place_actor_and_player_a` / `_b` (st06 80104084 / 80104E70; 2 x 376 B, byte-identical): new; cue 0
   of scene 1 in `D_801242C4` and of scene 0xB in `D_80124374`.
+- `Stg_actor_step_shadow_and_hit` (st05 8011A7E8, st06 801158B8; 2 x 148 B) and its f08 slot 0 `Stg_actor_init_with_anim_f0E`
+  (st05 8011A87C, st06 8011594C; 2 x 268 B, functests renamed): the m7-stgpair8 r1 and m7-stgpair9 r1 proposals.
