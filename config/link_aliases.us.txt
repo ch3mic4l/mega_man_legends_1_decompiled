@@ -1,0 +1,7 @@
+# Second link names for data main.elf defines (tools/ovl_symbols.py, "Second link names"; m7-sceneal1).
+# One `ALIAS = TARGET;` per line: the overlays' links (main.symbols.ld) and the PC build (tools/pc/gen_syms.py) give ALIAS
+# TARGET's address. Main links without these names. Names only, no addresses: TARGET spells its own.
+
+# The scene record (docs/key-facts.md; include/scene.h, SceneRec): typed for new overlay C, while older bodies keep the
+# overlays' `extern u8 D_800C4C48[]`.
+Scene_work = D_800C4C48;

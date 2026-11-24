@@ -87,6 +87,7 @@ import pc_check  # noqa: E402
 PYTHON = ".venv/bin/python"
 SDL_MARKER = "bin/.sdl3-src.sha256"       # tools/fetch.py writes it when the source is installed
 ARENA_LD = "src/pc/runtime/arena.ld"
+LINK_ALIASES = "config/link_aliases.us.txt"  # tools/ovl_symbols.py, "Second link names": read by gen_syms.py
 SELFTEST_DIR = "src/pc/selftest/"
 GPUTEST_DIR = "src/pc/gputest/"
 GPUSOFT_DIR = "src/pc/gpusoft/"
@@ -289,7 +290,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80049C24",
                         # cone probe of st19 St19_step_aim_release_child
                         "func_80031DCC",
-                        # the turn and the pool free of st00's func_80102C9C (src/pc/functest/st00_func_80102C9C.c)
+                        # the turn and the pool free of st00's Stg_actor_charge_at_player (src/pc/functest/st00_Stg_actor_charge_at_player.c)
                         "func_80031BEC", "func_80031824", "func_800319F4",
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
                         "func_80031F84",
@@ -586,7 +587,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "St0a_reset_timer_from_table", "St0a_init_scripted_actor_timer_rows",
                                   "Stg_near_actor_step",
                                   "Stg_actor_shadow_step"]),
-                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "Stg_turning_actor_check_attack", "Stg_route_point_event", "func_8010A048", "func_80102A60", "Stg_entry_finish_tracking_and_flags",
+                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "Stg_turning_actor_check_attack", "Stg_route_point_event", "func_8010A048", "Stg_actor_shadow_take_hit", "Stg_entry_finish_tracking_and_flags",
                                   "Stg_actor_shadow_step",
                                   "Stg_near_actor_step"]), ("st10", ["Stg_turning_actor_check_attack", "Stg_actor_shadow_take_hit",
                                   "Stg_actor_shadow_step",
@@ -854,7 +855,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
     # an overlay: ld -r of its objects, every symbol it defines (and every reference to a function of its own ELF) prefixed <id>__
     n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --elf $elf --out $out $in", description="OVL $id")
-    n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --out $out $ovl_elfs $in",
+    # the overlays' second link names (config/link_aliases.us.txt, tools/ovl_symbols.py): the same file the PS1 overlay links read
+    n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {LINK_ALIASES} --out $out $ovl_elfs $in",
            description="GEN $out")
     n.rule("sdl3", command=f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl} -j $${{PC_JOBS:-{JOBS}}}",
            description=f"SDL3 (static, nice 19, at most {JOBS} jobs; `make PC_JOBS=N` lowers it)", pool="console")
@@ -885,7 +887,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
     # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
-    # --wrap=func_80049C54, Actor_probe_player_direction, func_80047228 (Math_steer_direction is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's `Stg_entry_setup` (was `func_801008F4`) (st05_Stg_entry_setup_dbl.c), the three of st00's func_80102FC0 not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real Stg_actor_spawn_shot (was func_80104078), func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_func_80102FC0.c) and FUNCTEST_GEN_WRAPS (the callees of st05's Stg_step_title_continue, func_80118DE0 and func_80118FF8, st05_Stg_step_title_continue.c, st05_func_80118DE0.c, st05_func_80118FF8.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
+    # --wrap=func_80049C54, Actor_probe_player_direction, func_80047228 (Math_steer_direction is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's `Stg_entry_setup` (was `func_801008F4`) (st05_Stg_entry_setup_dbl.c), the three of st00's Stg_actor_back_off_and_fire not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real Stg_actor_spawn_shot (was func_80104078), func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_Stg_actor_back_off_and_fire.c) and FUNCTEST_GEN_WRAPS (the callees of st05's Stg_step_title_continue, func_80118DE0 and func_80118FF8, st05_Stg_step_title_continue.c, st05_func_80118DE0.c, st05_func_80118FF8.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
     n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                    f"$syms -T {ARENA_LD} " + ("-T src/pc/functest/san_large.ld " if sanitize else "") + "-lm"
@@ -990,7 +992,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt],
          variables={"objs": " ".join(chd_check_objs), "libs": libpcrt})
     # the self-test objects are not inputs: they need the SDL3 headers, and a test program defines no game symbol
-    syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", *ovl_elfs],
+    syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs],
                 variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
     n.newline()
     n.build("libs", "phony", [libgame, libpcrt, syms])
@@ -999,7 +1001,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     closure_dir = f"{b}/closure"
     closure_out = [f"{closure_dir}/stubs.c", f"{closure_dir}/r4_main.c", f"{closure_dir}/r4_ovl.c", f"{closure_dir}/closure.json"]
     n.build(closure_out, "closure", [libgame, *ovl_objs],
-            implicit=[libpcrt, elf, *ovl_elfs, *[e[:-4] + ".bin" for e in ovl_elfs], "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/pc/redux_fncov.py",
+            implicit=[libpcrt, elf, *ovl_elfs, *[e[:-4] + ".bin" for e in ovl_elfs], "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, "tools/pc/redux_fncov.py",
                       "tools/progress.py"])
     outputs.extend(closure_out)
     stub_flags = unique(rt_flags + ["-fno-builtin", "-foptimize-sibling-calls"])

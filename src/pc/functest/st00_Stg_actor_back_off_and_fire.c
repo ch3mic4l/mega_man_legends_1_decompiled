@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event ids, the table slots and the expected values derived by hand from the asm. */
-/* Equivalence test of `func_80102FC0` of the st00 overlay (src/ovl/st00/text_80102C9C.c, MATCHING since m7-swfix16; the C symbol of the PC build is st00__func_80102FC0): a state handler of an actor
- * slot whose group sits at record +0x328. The expectation comes from the original asm, read instruction by instruction (func_80102FC0.s of the matching build's split):
+/* Equivalence test of `Stg_actor_back_off_and_fire` of the st00 overlay (src/ovl/st00/text_80102C9C.c, MATCHING since m7-swfix16; the C symbol of the PC build is st00__Stg_actor_back_off_and_fire): a state handler of an actor
+ * slot whose group sits at record +0x328. The expectation comes from the original asm, read instruction by instruction (Stg_actor_back_off_and_fire.s of the matching build's split):
  *
  *   - the state byte (+0xA) is compared with 5 (sltiu: a value of 5 or more, so also 0x80..0xFF, leaves at once) and picks one of five blocks by the jump table jtbl_8010008C
  *     of the overlay's head data (the slots: 0 -> the start block, 1 -> 0x302C, 2 -> 0x30B8, 3 -> 0x30FC, 4 -> 0x313C, decoded from the .word list, not from the C);
@@ -31,7 +31,7 @@
 
 #include <stdlib.h>
 
-void st00__func_80102FC0(StgRec *rec);
+void st00__Stg_actor_back_off_and_fire(StgRec *rec);
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -78,7 +78,7 @@ static s32 g_height;
 static int g_hook_rec_ok;
 static unsigned g_hook_bad;
 
-#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 func_80102FC0 (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 Stg_actor_back_off_and_fire (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
 
 static u32 desc_off(u8 f02) { return DB + 0x100u * (f02 % 4u) + 0x80u; }
 
@@ -439,11 +439,11 @@ static void run_case(const Case *c, const char *what) {
     g_log.n = 0;
     g_height = c->height;
     g_hook_rec_ok = 1;
-    st00__func_80102FC0((StgRec *)(ps1ram + REC));
+    st00__Stg_actor_back_off_and_fire((StgRec *)(ps1ram + REC));
     mdl = want;
     d = sf_diff(&mdl);
     if (d != 0) {
-        fprintf(stderr, "st00 func_80102FC0: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "st00 Stg_actor_back_off_and_fire: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     FT_CHECK(d == 0);
     FT_CHECK(g_hook_rec_ok && g_hook_bad == 0);
@@ -468,7 +468,7 @@ static void run_case(const Case *c, const char *what) {
     }
 }
 
-void functest_st00_func_80102FC0(void) {
+void functest_st00_Stg_actor_back_off_and_fire(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     Case c;
     unsigned i, w, flawed;
@@ -515,7 +515,7 @@ void functest_st00_func_80102FC0(void) {
         }
         g_wrong = 0;
         if (flawed == 0) {
-            fprintf(stderr, "st00 func_80102FC0: flawed model %u was not rejected by any literal row\n", w);
+            fprintf(stderr, "st00 Stg_actor_back_off_and_fire: flawed model %u was not rejected by any literal row\n", w);
         }
         FT_CHECK(flawed > 0);
     }
@@ -545,7 +545,7 @@ void functest_st00_func_80102FC0(void) {
         run_case(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "st00 func_80102FC0: state>=5 %u, 0..4: %u %u %u %u %u, with a height block %u\n", c_paths[0], c_paths[1], c_paths[2], c_paths[3], c_paths[4], c_paths[5],
+        fprintf(stderr, "st00 Stg_actor_back_off_and_fire: state>=5 %u, 0..4: %u %u %u %u %u, with a height block %u\n", c_paths[0], c_paths[1], c_paths[2], c_paths[3], c_paths[4], c_paths[5],
                 c_paths[6]);
     }
     FT_CHECK(c_paths[0] > 20 && c_paths[1] > 100 && c_paths[2] > 100 && c_paths[3] > 100 && c_paths[4] > 100 && c_paths[5] > 100 && c_paths[6] > 500);

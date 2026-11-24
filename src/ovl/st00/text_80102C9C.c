@@ -185,18 +185,19 @@ extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
-s32 func_801041B0(StgRec *);
+s32 Stg_actor_take_hit(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
- * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
+ * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
-void func_80102600(StgRec *rec);
+void Stg_actor_mode_update(StgRec *rec);
 void func_80102864(StgRec *h);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
-/* The state handler of an actor slot whose group sits at +0x328 (PS1-layout; the sibling of func_80102FC0 with the state handler row D_8011BEA8): the group word +0x33C bit 25 clears
+/* The Stg_actor_charge_at_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1d. */
+/* The state handler of an actor slot whose group sits at +0x328 (PS1-layout; the sibling of Stg_actor_back_off_and_fire with the state handler row D_8011BEA8): the group word +0x33C bit 25 clears
  * +8 of the group. Phase 0 sets +0xAC = 2, +0x64 = 0, the counter (group +4) to 5 and group +8 to the byte +0xA of the descriptor (D_80098844 by the byte +2, then the halfword +6
  * of the group) and falls into phase 1: the counter counts down; at or above 0 the handler ends, below it the state is 2 and the counter 5 and phase 2 counts it down (above 0: ends),
  * then state 3, the sound 0xB4 at the position and the counter = the signed byte +0xD (group flag 0x20 cleared) or 0x2D. Phase 3 (counter below 4: state 4 and +0x64 = 0x100) falls into phase 4:
@@ -205,7 +206,7 @@ void Stg_actor_turn_to_player(StgRec *rec);
  * group +0x48 (before the height call), the height (func_80048E6C) goes to +0x16 and +0x20 (<< 16); a height more than 0x20 from +0x2E sets byte +9 = 8, the halfword +0xA = 0, flag 0x40
  * of +3, restores the motion block from its second copy and the counter -1; group +0x48 bits 0xF00 set the counter -1. Phase 5 frees the record's slot when flag 0x20 of +3 is set (func_80031824),
  * counts the counter down and, below 0, sets group +0x34 = 0x1E and group flag 1. */
-void func_80102C9C(StgRec *rec) {
+void Stg_actor_charge_at_player(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     s32 turn;
     s32 h;
@@ -307,7 +308,7 @@ void func_80102C9C(StgRec *rec) {
 void Stg_actor_spawn_shot(StgRec *);
 s32 func_8004B414(u8 *);
 
-/* The move by `turn` and the height block of func_80102FC0 (written out in each phase that moves). */
+/* The move by `turn` and the height block of Stg_actor_back_off_and_fire (written out in each phase that moves). */
 #define MOVE_GROUND(turn) \
     func_8002FEA4((u8 *)obj, (turn), 0, 0); \
     func_8004B414((u8 *)obj); \
@@ -319,6 +320,7 @@ s32 func_8004B414(u8 *);
         ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2; \
     }
 
+/* The Stg_actor_back_off_and_fire family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1d. */
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the group's +0x4 is a counter): phase 0 plays sound 0xB1, sets +0xAC = 0x15, the counter to 0xD
  * and +0x8 to 0, falls into phase 1: the counter counts down; while it stays >= 0 the record is moved by func_8002FEA4 (-0x70) and the height is taken; below 0 the state is 2
  * and the counter 0 (group +0x6 nonzero) or 0x10, and phase 2 counts it down, at or below 0 state 3, +0xAC + 1, counter 0xB and Stg_actor_spawn_shot. Phase 3 counts down: while
@@ -327,10 +329,10 @@ s32 func_8004B414(u8 *);
  * into +0x16 and +0x20 = height << 16; a height more than 0x20 from +0x2E restores the motion block from its second copy) follows each move.
  * MATCHING (m7-swfix16; was FUNCTIONAL): the jump table, the blocker the FUNCTIONAL comment recorded, is this object's .rodata since m7-ovljtbl. Each moving
  * phase has the move and height block written out (MOVE_GROUND: cc1 joins the copies of phases 1 and 3 and shares only the compare's tail with phase 4's),
- * with the counter's negative test first and the move in the else. Measured in place with tools/diff.py func_80102FC0 --unit st00/text_80102C9C: the
+ * with the counter's negative test first and the move in the else. Measured in place with tools/diff.py Stg_actor_back_off_and_fire --unit st00/text_80102C9C: the
  * FUNCTIONAL form (one block after the switch reached by goto), 100 differing lines, 564 vs 652 B; the block in each phase, 80 lines, 648 B; with the
- * negative test first, the counter's reset as an if/else and the height in a local of its own, MATCH. Equivalence test (kept): src/pc/functest/st00_func_80102FC0.c. */
-void func_80102FC0(StgRec *obj) {
+ * negative test first, the counter's reset as an if/else and the height in a local of its own, MATCH. Equivalence test (kept): src/pc/functest/st00_Stg_actor_back_off_and_fire.c. */
+void Stg_actor_back_off_and_fire(StgRec *obj) {
     u8 *grp = (u8 *)obj + 0x328; /* PS1-layout */
     s32 desc_val;
     s32 y;
@@ -874,14 +876,15 @@ void Stg_actor_spawn_shot(StgRec *rec) {
 extern StgPos D_8011BF08;
 s32 func_80031198(SVECTOR *, SVECTOR *);
 
-/* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by func_80102600 when group flag bit 1 is set; always returns 1): the group
+/* The Stg_actor_take_hit family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
+/* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by Stg_actor_mode_update when group flag bit 1 is set; always returns 1): the group
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
  * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
  * With group flag 8 the step counter +0xA runs up by the tick: below the length (and bit 0x20000000 clear) the sound is 0xA0 (the first descriptor sets the
  * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: func_80031198 gives the angle to the target (the position, or D_8011BF08 when group
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
-s32 func_801041B0(StgRec *rec) {
+s32 Stg_actor_take_hit(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     u32 w = *(u32 *)(s + 0x14);
     s32 a = w & PSX_TAG_ADDR_MASK;

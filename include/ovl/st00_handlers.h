@@ -4,9 +4,9 @@
 #include "ovl/stgrec.h"
 
 /* The handlers of st00 (src/ovl/st00/text_80102C9C.c) that the functests call. The declaration is the handler's interface (a StgFn, which the stage-object dispatch calls it through):
- * the definition includes this header, so the compiler rejects a definition of another type, and the test includes it under the PC build's overlay prefix (`#define func_80102C9C
- * st00__func_80102C9C` before the include) so that the symbol it calls has the same declaration. */
-StgFn func_80102C9C;
+ * the definition includes this header, so the compiler rejects a definition of another type, and the test includes it under the PC build's overlay prefix (`#define Stg_actor_charge_at_player
+ * st00__Stg_actor_charge_at_player` before the include) so that the symbol it calls has the same declaration. */
+StgFn Stg_actor_charge_at_player;
 StgFn Stg_bounce_update; /* the launch and bounce state handler of an actor slot (FUNCTIONAL, test src/pc/functest/st00_Stg_bounce_update.c) */
 
 #endif

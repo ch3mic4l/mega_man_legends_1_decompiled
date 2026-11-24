@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event ids, the table slots and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80102C9C` of the st00 overlay (src/ovl/st00/text_80102C9C.c; the C symbol of the PC build is st00__func_80102C9C): a state handler of an
- * actor slot whose group sits at record +0x328 (the sibling of func_80102FC0). The expectation comes from the original asm, read instruction by instruction (func_80102C9C.s of the
+/* Equivalence test of the FUNCTIONAL `Stg_actor_charge_at_player` of the st00 overlay (src/ovl/st00/text_80102C9C.c; the C symbol of the PC build is st00__Stg_actor_charge_at_player): a state handler of an
+ * actor slot whose group sits at record +0x328 (the sibling of Stg_actor_back_off_and_fire). The expectation comes from the original asm, read instruction by instruction (Stg_actor_charge_at_player.s of the
  * matching build's split):
  *
  *   - first, the word at +0x33C (lw) and 0x02000000: set stores a zero halfword to the group's +8 (+0x330); then the state byte (+0xA) is compared with 6 (sltiu: 6 or more, so also
@@ -40,16 +40,16 @@
 #include "ovl/stgrec.h"
 
 /* the shared declaration of the handler (include/ovl/st00_handlers.h), under the PC build's overlay prefix */
-#define func_80102C9C st00__func_80102C9C
+#define Stg_actor_charge_at_player st00__Stg_actor_charge_at_player
 #include "ovl/st00_handlers.h"
-#undef func_80102C9C
+#undef Stg_actor_charge_at_player
 
 #include <stdlib.h>
 
 /* CS() gives the defaults of a row and the row's own designators override them (the later designator wins) */
 #pragma GCC diagnostic ignored "-Woverride-init"
 
-_Static_assert(FT_SAME_TYPE(st00__func_80102C9C, StgFn), "func_80102C9C is a stage-object handler (StgFn)");
+_Static_assert(FT_SAME_TYPE(st00__Stg_actor_charge_at_player, StgFn), "Stg_actor_charge_at_player is a stage-object handler (StgFn)");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "the turn hook has the declaration of func_80031BEC");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook has the declaration of func_80031824");
 
@@ -114,7 +114,7 @@ static const Case *g_c;
 static int g_hook_rec_ok;
 static unsigned g_hook_bad;
 
-#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 func_80102C9C (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 Stg_actor_charge_at_player (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
 
 static u32 desc_off(u8 f02) { return DB + 0x100u * (f02 % 4u) + 0x80u; }
 
@@ -588,7 +588,7 @@ static unsigned check_row(const Row *r, SfImg *m, SfImg *pre, const Log *lg, con
             src[1] ^= (u8)(r->c.sc_p2x >> 8);
             src[2] ^= (u8)r->c.sc_p2y;
             src[3] ^= (u8)(r->c.sc_p2y >> 8);
-            RK(sf_ld16(m, REC + 0x16) == (u16)(src[2] | (src[3] << 8)));
+            RK(sf_ld16(m, REC + 0x16) == (u16)(src[2] | ((u32)src[3] << 8)));
             for (i = 0; i < 8; i++) {
                 RK(sf_ld8(m, REC + 0x14 + i) == src[i]);
             }
@@ -645,11 +645,11 @@ static void run_case(const Case *c, const char *what) {
     sf_to_ram(&pre);
     g_log.n = 0;
     g_hook_rec_ok = 1;
-    st00__func_80102C9C((StgRec *)(ps1ram + REC));
+    st00__Stg_actor_charge_at_player((StgRec *)(ps1ram + REC));
     mdl = want;
     d = sf_diff(&mdl);
     if (d != 0) {
-        fprintf(stderr, "st00 func_80102C9C: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "st00 Stg_actor_charge_at_player: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     FT_CHECK(d == 0);
     FT_CHECK(g_hook_rec_ok && g_hook_bad == 0);
@@ -694,7 +694,7 @@ static void run_case(const Case *c, const char *what) {
     }
 }
 
-void functest_st00_func_80102C9C(void) {
+void functest_st00_Stg_actor_charge_at_player(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     Case c;
     unsigned i, w, flawed;
@@ -744,7 +744,7 @@ void functest_st00_func_80102C9C(void) {
         }
         g_wrong = 0;
         if (flawed == 0) {
-            fprintf(stderr, "st00 func_80102C9C: flawed model %u was not rejected by any literal row\n", w);
+            fprintf(stderr, "st00 Stg_actor_charge_at_player: flawed model %u was not rejected by any literal row\n", w);
         }
         FT_CHECK(flawed > 0);
     }
@@ -809,7 +809,7 @@ void functest_st00_func_80102C9C(void) {
         run_case(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "st00 func_80102C9C: state>=6 %u, 0..5: %u %u %u %u %u %u, height block %u, restore %u, free %u, sound %u, stop %u, placements %u (%u %u %u %u %u), g48 %u\n", c_paths[P_GE6], c_paths[P_S0],
+        fprintf(stderr, "st00 Stg_actor_charge_at_player: state>=6 %u, 0..5: %u %u %u %u %u %u, height block %u, restore %u, free %u, sound %u, stop %u, placements %u (%u %u %u %u %u), g48 %u\n", c_paths[P_GE6], c_paths[P_S0],
                 c_paths[P_S1], c_paths[P_S2], c_paths[P_S3], c_paths[P_S4], c_paths[P_S5], c_paths[P_HEIGHT], c_paths[P_RESTORE], c_paths[P_FREE], c_paths[P_SOUND], c_paths[P_STOP], c_paths[P_OV], g_ov_used[1],
                 g_ov_used[2], g_ov_used[3], g_ov_used[4], g_ov_used[5], c_paths[P_G48]);
     }

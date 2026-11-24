@@ -11515,3 +11515,26 @@ commit, `make check` byte-identical. Families come from the full-extent masked h
   - Inherited formlint: `Stg_actor_start_turn_around` and `Stg_waypoint_actor_init` / `Stg_route_phase_pause` (in their st04 copies).
   - Inherited fakematch findings in a caller: `Stg_actor_airborne_move` and `Stg_actor_hop_wall_stop`.
   - Families whose files a live task claims are listed in the report.
+
+## m7-extfam1 r1
+The family names of `tools/families.py --extent` given to their unnamed `func_` copies (rows in `docs/naming.md`, section m7-extfam1 r1),
+one `[sym]` commit per family, `make check` byte-identical each; the pool, skips and checks are in the task report.
+- `Stg_actor_charge_at_player`: st00 80102C9C (named copies: st09, st14, st1d).
+- `Stg_hoverer_chase_player`: st0e 8010714C, st14 801115E0 (named copies: st03, st05, st1a).
+- `Stg_actor_knockback_step`: st0e 80104624, st14 8010AF40 (named copies: st09, st13, st1d).
+- `Stg_actor_take_hit`: st00 801041B0 (named copies: st09, st14, st1a, st1d).
+- `Stg_sprite_fx_init`: st13 80104654 (named copies: st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d).
+- `Stg_actor_back_off_and_fire`: st00 80102FC0, st1a 8010808C (named copies: st09, st14, st1d).
+- `Stg_draw_slot_pair_spiral`: st0d 8010B29C (named copies: st0b).
+- `Stg_actor_mode_update`: st00 80102600 (named copies: st09, st14, st1a, st1d).
+- `Stg_actor_shadow_take_hit`: st0c 80102A60 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_walker_slide_on_player_heading`: st03 8010F248 (named copies: st08, st10, st12, st13, st1b).
+- `Stg_hopper_hop_short`: st0c 801021A0 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_init`: st0c 80101D04 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_chase_player`: st0c 801028DC (named copies: st05, st06, st0a, st10, st11).
+- `Stg_watch_init`: st00 80111718, st09 801178B4, st0e 80109094, st14 801011D4, st1a 80124060, st1d 801108AC (named copies: st13).
+- `Stg_start_hit_knockback`: st09 80116104, st0e 80106380 (named copies: st13).
+- `Stg_talk_npc_setup`: st0c 80105794 (named copies: st03, st05, st06, st08, st0a, st10, st11, st12, st1b).
+- `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
+- `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
+- `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).

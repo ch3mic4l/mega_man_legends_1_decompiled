@@ -43,7 +43,7 @@ void func_801004E4(void);
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
-void func_80100530(void);
+void Stg_area_row_handler_run(void);
 void func_80100584(StgRec *arg0);
 void Scene_spawn_list(void *);
 s32 Sce_flag_test(u32 arg0);

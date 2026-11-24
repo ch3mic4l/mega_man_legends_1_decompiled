@@ -129,7 +129,7 @@ members and their other copies; every other copy is untouched:
 | 244 | st13 func_80102C7C | st00 func_80110070; st05 func_80122764; st06 func_8011DEA8; st09 func_80113878; st0a func_80112638; st0b func_80111558; st14 func_801107AC; shl_05 func_800D935C |
 | 280 | st06 func_80112F34 | st06 func_8010C0F4; st06 func_8010DD70; st06 func_8010E234 |
 | 268 | st13 func_80103C20 | st09 func_801161E0; st0e func_8010645C |
-| 220 | st13 func_80103B44 | st09 func_80116104; st0e func_80106380 |
+| 220 | st13 func_80103B44 | st09 Stg_start_hit_knockback; st0e Stg_start_hit_knockback |
 | 168 | st13 func_8010405C | st09 func_8011661C; st0e func_80106898 |
 | 476 | st09 func_801088B0 | st00 func_80104A08 |
 | 316 | st13 func_80100CA0 | st1a func_80116874 |

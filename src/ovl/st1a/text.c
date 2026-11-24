@@ -101,9 +101,10 @@ void func_8010097C(void) {
     D_800989FC = 0;
 }
 
+/* The Stg_area_row_handler_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d. */
 /* Calls the function at PS1_P(u32, D_8012E8DC[(s8)D_800C1B62])[(s8)D_800C1B61] with D_800989F8
  * as its argument. */
-void func_8010098C(void) {
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8012E8DC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 

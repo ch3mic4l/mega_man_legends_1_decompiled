@@ -284,7 +284,7 @@ FtGenHook *ft_gen_hook;
 
 #define FTG_ARG(x) ((long long)(intptr_t)(x))
 
-/* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
+/* the callees of st00's Stg_actor_back_off_and_fire: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
 FtMove *ft_hook_func_8002FEA4;
 FtPosMove *ft_hook_func_8002FFC4;
 FtProbeRec *ft_hook_func_8004B414;
@@ -343,7 +343,7 @@ void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {
     }
 }
 
-/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_func_80102FC0.c) and the generic one (st05_func_80118DE0.c); one wrapper each,
+/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_Stg_actor_back_off_and_fire.c) and the generic one (st05_func_80118DE0.c); one wrapper each,
  * the own hook first, then the generic hook, else the production function */
 s32 __wrap_func_8004B414(u8 *rec) {
     if (ft_hook_func_8004B414 != NULL) {
@@ -373,7 +373,7 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
     return 0;
 }
 
-/* the callees of st00's func_80102C9C: same rule */
+/* the callees of st00's Stg_actor_charge_at_player: same rule */
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
 FtFree *ft_hook_func_800319F4;
@@ -2270,11 +2270,11 @@ void st0c__func_8010A048(StgRec *rec) {
 
 /* The actor-tick fixture records damage-helper entry independently per copy. */
 int ft_famport2_actor_wrap;
-s32 __real_st0c__func_80102A60(StgRec *rec);
-s32 st0c__func_80102A60(StgRec *rec) {
+s32 __real_st0c__Stg_actor_shadow_take_hit(StgRec *rec);
+s32 st0c__Stg_actor_shadow_take_hit(StgRec *rec) {
     if (ft_famport2_actor_wrap && ft_gen_hook)
         return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
-    return __real_st0c__func_80102A60(rec);
+    return __real_st0c__Stg_actor_shadow_take_hit(rec);
 }
 s32 __real_st10__Stg_actor_shadow_take_hit(StgRec *rec);
 s32 st10__Stg_actor_shadow_take_hit(StgRec *rec) {

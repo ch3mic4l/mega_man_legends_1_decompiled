@@ -7,7 +7,7 @@ stages 20, 9, 26 (and 18) then named more. The walk is `tools/pc/swalk.sh`, 60,0
 
 | function | size | commit | form |
 |---|---|---|---|
-| `st14:func_801011D4` | 248 B | `f1974ba9` | the last of the seven copies of st13's `func_80104F90` (same form) |
+| `st14:Stg_watch_init` | 248 B | `f1974ba9` | the last of the seven copies of st13's `func_80104F90` (same form) |
 | `st12:func_80105DA0` | 472 B | `908ec466` | an exact copy of st03's `Stg_intro_step` |
 | `st1a:func_80116874` | 316 B | `b687ceeb` | see "Flags" (early address) |
 | `st1a:func_8010E6A8` | 828 B | `7389ecc8` | local `StgGrp348` (PS1-layout, 0x38 B) for the effect group at +0x348 |

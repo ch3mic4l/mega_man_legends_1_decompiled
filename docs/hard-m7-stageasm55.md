@@ -51,7 +51,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st0b `func_80114E5C` | 2 → 2 | FUNCTIONAL | 192 / 192 | stageasm44 | Foreign exact family: st0e:Stg_object_step_then_fill_packet. |
 | st0b `func_80115068` | 72 → 72 | FUNCTIONAL | 540 / 520 | stageasm44 | Foreign exact family: st0e:func_8010D9F8. |
 | st0b `func_80115270` | 74 → 74 | FUNCTIONAL | 540 / 520 | stageasm44 | Foreign exact family: st0e:func_8010DC00. |
-| st0b `func_80115780` | 145 → 145 | FUNCTIONAL | 408 / 620 | stageasm44 | Foreign exact family: st0d:func_8010B29C. |
+| st0b `func_80115780` | 145 → 145 | FUNCTIONAL | 408 / 620 | stageasm44 | Foreign exact family: st0d:Stg_draw_slot_pair_spiral. |
 | st0b `func_80115BCC` | 118 → 118 | FUNCTIONAL | 484 / 660 | stageasm44 | Foreign exact family: st0d:func_8010B6E8. |
 | st0b `Stg_anim_palette_step` | 11 → 11 | FUNCTIONAL | 500 / 500 | stageasm44 | Foreign exact family: st00:Stg_anim_palette_step, st02:func_80105E60, st03:Stg_anim_palette_step, st05:Stg_anim_palette_step, st07:func_80105034, st08:Stg_anim_palette_step, st0d:Stg_anim_palette_step, st13:func_80113D98, st15:Stg_anim_palette_step, st16:Stg_anim_palette_step, st17:Stg_anim_palette_step, st1e:func_801034B8. |
 | st0b `func_80116728` | 47 → 47 | FUNCTIONAL | 772 / 772 | sweep97:13; stageasm44,48,50 | Excluded (searched): Prior tail-statement search stayed at 95. Typed-player probes, component copy and flattened flags did not improve current 46; signed player sentinel retained. No fresh angle. |
@@ -75,7 +75,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_8010A5F8` | 21 → 21 | FUNCTIONAL | 340 / 340 | stageasm45,51 | Foreign exact family: st09:func_8010C4A4, st0e:func_80103CDC, st13:func_8010DEF4. |
 | st14 `func_8010A948` | 16 → 16 | FUNCTIONAL | 196 / 200 | stageasm45,51 | Foreign exact family: st09:func_8010C7F4, st0e:func_8010402C, st13:func_8010E244. |
 | st14 `func_8010AA10` | 13 → 13 | FUNCTIONAL | 236 / 236 | stageasm45,51 | Foreign exact family: st09:func_8010C8BC, st0e:func_801040F4, st13:func_8010E30C. |
-| st14 `func_8010AF40` | 25 → 0 (m7-stagerule1 F274) | MATCHING | 708 / 724 | stageasm45,51 | Foreign exact family: st09:func_8010CDEC, st0e:func_80104624, st13:func_8010E83C. |
+| st14 `func_8010AF40` | 25 → 0 (m7-stagerule1 F274) | MATCHING | 708 / 724 | stageasm45,51 | Foreign exact family: st09:func_8010CDEC, st0e:Stg_actor_knockback_step, st13:func_8010E83C. |
 | st14 `func_8010B39C` | 1 → 1 | FUNCTIONAL | 180 / 180 | stageasm45,51 | Foreign exact family: st09:Stg_actor_reaction_begin, st0e:Stg_actor_reaction_begin, st13:Stg_actor_reaction_begin. |
 | st14 `func_8010B714` | 24 → 24 | FUNCTIONAL | 292 / 300 | stageasm45,51 | Foreign exact family: st09:Stg_actor_init. |
 | st14 `func_8010B840` | 6 → 6 | FUNCTIONAL | 332 / 332 | stageasm45,51 | Foreign exact family: st09:func_8010D6EC. |
@@ -85,7 +85,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_8010E03C` | 0 → 0 | FUNCTIONAL | 116 / 116 | stageasm45,51 | Foreign exact family: st0e:Stg_title_controller_run. |
 | st14 `func_8010E0B0` | 0 → 0 | FUNCTIONAL | 252 / 252 | stageasm45,51 | Foreign exact family: st0e:func_80100BAC. |
 | st14 `func_801107AC` | 0 → 0 | FUNCTIONAL | 244 / 244 | stageasm45,51 | Foreign exact family: st00:func_80110070, st05:func_80122764, st06:func_8011DEA8, st09:func_80113878, st0a:func_80112638, st13:func_80102C7C, shl_05:func_800D935C. |
-| st14 `func_801115E0` | 75 → 75 | FUNCTIONAL | 728 / 772 | stageasm45,51 | Foreign exact family: st03:func_801125F8, st05:func_8012478C, st0e:func_8010714C. |
+| st14 `func_801115E0` | 75 → 75 | FUNCTIONAL | 728 / 772 | stageasm45,51 | Foreign exact family: st03:func_801125F8, st05:func_8012478C, st0e:Stg_hoverer_chase_player. |
 | st14 `func_80112868` | 124 → 124 | FUNCTIONAL | 740 / 920 | stageasm45,51 | Foreign exact family: st09:func_801174E0, st0e:func_8010E424, st11:func_801090A8. |
 
 ## Remaining ranking

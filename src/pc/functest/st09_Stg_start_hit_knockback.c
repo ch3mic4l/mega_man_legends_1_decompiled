@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record patterns, flags and scripted bearing results.
- * st09/func_80116104.s: byte +9 == 6 or no 0x38000000 hit bits ->
+ * st09/Stg_start_hit_knockback.s: byte +9 == 6 or no 0x38000000 hit bits ->
  * no stores/calls. Otherwise clear +108, bearing(), select its low halfword
  * or (result+0x800)&0xFFF, set velocity/flags, move(), then state=0,
  * mode=6 and halfword velocity += acceleration. Four added call-effect
@@ -12,7 +12,7 @@
 #include "runtime.h"
 #include <string.h>
 #include <stdint.h>
-void st09__func_80116104(StgRec *);
+void st09__Stg_start_hit_knockback(StgRec *);
 #define REC 0x140000u
 static u8 before[2][sizeof(StgRec)];
 static unsigned calls,edit_move,effects;
@@ -40,7 +40,7 @@ static void move(u8 *p,s32 a,s32 b,s32 c) {
     FT_CHECK(memcmp(p,before[1],sizeof(StgRec))==0);
     call_effects(p,1);if(edit_move) { put16(p+0x46 /* PS1-layout */,0x7fff); put16(p+0x4E /* PS1-layout */,1); }
 }
-void functest_st09_func_80116104(void) {
+void functest_st09_Stg_start_hit_knockback(void) {
     static const u8 modes[]={5,6,7,255};
     static const u32 flags[]={0,0x07ffffff,0x08000000,0x10000000,0x20000000,0x38000000,0xffffffff};
     static const s32 results[]={0,0xffff,0x10000,-1,-32768,-0x800,0x12345,0x7fff};
@@ -66,7 +66,7 @@ void functest_st09_func_80116104(void) {
             expected[9]=6;expected[0xA]=0;put16(expected+0x46,half(expected+0x46)+half(expected+0x4E));
         }
         memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;
-        st09__func_80116104((StgRec *)(ps1ram+REC));
+        st09__Stg_start_hit_knockback((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==(active?2:0));
         FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
     }
