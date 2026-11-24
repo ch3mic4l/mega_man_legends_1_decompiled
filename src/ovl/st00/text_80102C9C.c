@@ -956,21 +956,21 @@ call_a0:
     return 1;
 }
 
-void func_801044B4(StgRec *obj);
+void St00_init_scaled_actor_anim_0(StgRec *obj);
 void func_80104808(StgRec *rec);
 
-/* Calls func_80104808(rec) when f08 is non-zero, else func_801044B4(rec). */
+/* Calls func_80104808(rec) when f08 is non-zero, else St00_init_scaled_actor_anim_0(rec). */
 void func_80104474(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80104808((StgRec *)h);
         return;
     }
-    func_801044B4((StgRec *)h);
+    St00_init_scaled_actor_anim_0((StgRec *)h);
 }
 
 /* Phase 0 of an st00 actor (called by func_80104474 while f08 is 0): resets the three scale halfwords (StgScale, +0x158..+0x15C) to 0x200,
  * sets f15E and f56 and clears fAC, starts animation fAC through func_800322A8 and moves on to phase 1 (f08++). Argument: the actor record. No return value. */
-void func_801044B4(StgRec *obj) {
+void St00_init_scaled_actor_anim_0(StgRec *obj) {
     StgScale *scale = (StgScale *)((u8 *)obj + 0x158); /* PS1-layout */
 
     func_8002F9C4((u8 *)obj, 0);

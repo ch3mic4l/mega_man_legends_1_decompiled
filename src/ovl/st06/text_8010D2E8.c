@@ -302,10 +302,11 @@ void func_8010DAA4(StgRec *obj) {
     PS1_FN(StgFn, D_801251A4[obj->f08])(obj);
 }
 
-/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
- * f15E = 0x4210, rot.x = rot.z = 0, fix = pos << 16 per axis, f78, f10, f44, f46, f48, f4C, f4E, f50 and f09 = 0, f64 = 0x80,
- * pos2/rot2/fix2 = pos/rot/fix, func_800322A8(record, f0E, 0), f0D = 0 and next mode f08 (+0x08). */
-void func_8010DAE0(StgRec *r) {
+/* Mode 0 of D_80125198 (run by func_8010DA68): sets bit 1 of f00, func_8002F9C4, scale 0x200 on all axes, colour 0x4210,
+ * rot.x = rot.z = 0, the 16.16 position from pos, clears the speeds and f78/f10/f09, f64 = 0x80, saves pos/rot/fix
+ * into pos2/rot2/fix2, starts the record's own animation f0E (func_800322A8), f0D = 0, next mode (f08++).
+ * Near-twin of St06_init_moving_talk_npc (other constants); the object kind is not known. */
+void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
