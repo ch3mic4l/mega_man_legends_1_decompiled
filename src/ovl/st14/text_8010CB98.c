@@ -892,7 +892,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_i
 
 /* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state += 1. Every call: pos.x += 3 if f03 ==
  * 0, else pos.z += 3; then pos2, fix2 and rot2 are copied from pos, fix and rot. */
-void func_8010E1AC(StgRec *rec) {
+void Stg_title_controller_phase_1_walk(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     if (rec->state == 0) {
@@ -973,7 +973,7 @@ extern u8 D_800C4C48[]; /* main's scene record */
 /* Initializes the record's heading f56, animation 0x14 (func_800322A8) and six status bytes on its
  * first pass, and resets its +0x500 sub-record through func_8010E594 with table index 8. On every
  * pass the scene word at +0x10 may re-reset the sub-record with index 6, 7 or 8. */
-void func_8010E454(StgRec *r) {
+void Stg_title_controller_phase_5_sequences(StgRec *r) {
     StgRec *sub;
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 

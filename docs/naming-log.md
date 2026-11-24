@@ -11617,3 +11617,8 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
 - `Stg_entry_object_step` (st0e 8010A228, st13 80105E98, st14 80102368; 3 x 92 B): the m7-stgpair10 r1 proposal.
 - `Stg_entry_object_wait_camera_reset_player` (st0e 8010ABC4, st13 80106834, st14 80102D04; 3 x 88 B): the m7-stgpair10 r1 proposal.
 - `Stg_entry_object_wait_text_start_carry` (st0e 8010AC1C, st13 8010688C, st14 80102D5C; 3 x 88 B): the m7-stgpair10 r1 proposal.
+- `Stg_spin_object_init` (st0e 80109B24, st14 80101C64; 2 x 360 B): the m7-stgpair10 r1 and m7-stgpair9 r1 proposals.
+- `Stg_title_controller_phase_5_sequences` (st0e 80100F50, st14 8010E454; 2 x 320 B): the m7-stgpair9 r1 proposal.
+- `Stg_title_controller_phase_1_walk` (st0e 80100CA8, st14 8010E1AC; 2 x 224 B): the m7-stgpair10 r1 proposal.
+- `Stg_spin_object_turn_step` (st0e 80109C8C, st14 80101DCC; 2 x 116 B): the m7-stgpair10 r1 proposal.
+- `Stg_spin_object_release` (st0e 80109D00, st14 80101E40; 2 x 116 B): the m7-stgpair10 r1 proposal.

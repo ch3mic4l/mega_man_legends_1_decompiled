@@ -420,7 +420,7 @@ void func_8002F9C4(u8 *, u8 *);
 /* Init: f00 |= 6; func_8002F9C4(rec, rec + 3); f40 = 0x02808080; word +0x4C = 0.
  * If f03 == 0: 7 times func_80031618(); a non-NULL slot is stored in D_801162E0[i] with bytes 0 = 1, 2 = 0x18, 3 = 0, 0xC = f01.
  * Then Pool_take_classE0_object(): a non-NULL slot gets bytes 0 = f00, 2 = f02, 3 = 1, 0xC..0xF = 0, 8++, halfwords at 0x38, 0x3A, 0x3C = f38.x, .y, .z, func_8002F9C4(slot, slot + 3), words 0x40 = 0x2C808080, 0x4C = 0; the record gets f0D++ and its word at +0x48 = the slot address. f08++. */
-void func_80101C64(StgRec *rec) {
+void Stg_spin_object_init(StgRec *rec) {
     u32 i;
     u8 *o;
     u8 *o2;
@@ -470,7 +470,7 @@ void func_80101C64(StgRec *rec) {
 extern VECTOR D_801154A0[];
 
 /* fix.x, fix.z = 0; the words at pos2.x and pos2.z (halfwords x, y and z, w) = 0; fix2.x = 0; ang.z += 0x20; the word at pos.z = 0x1000 (z = 0x1000, w = 0); fix.y = fix.w = 0x1000; RotMatrixY(ang.z, matrix at +0x18); ScaleMatrix(matrix, D_801154A0). */
-void func_80101DCC(StgRec *h) {
+void Stg_spin_object_turn_step(StgRec *h) {
     StgMove *r = (StgMove *)h;
     MATRIX *matrix;
 
@@ -490,7 +490,7 @@ void func_80101DCC(StgRec *h) {
 
 
 /* func_80031A4C(rec); if f0D != 0, func_80031A4C on the record pointed to by the word at +0x48. Then func_80031988 on each of the 7 pointers D_801162E0[0..6]. */
-void func_80101E40(StgRec *rec) {
+void Stg_spin_object_release(StgRec *rec) {
     u32 i;
 
     func_80031A4C((u8 *)rec);

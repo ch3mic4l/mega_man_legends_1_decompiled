@@ -446,7 +446,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", Stg_title_controller_init);
 
 /* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state++. Then in every call: pos.x += 3
  * when f03 == 0, else pos.z += 3; then pos2 = pos, fix2 = fix, rot2 = rot. */
-void func_80100CA8(StgRec *rec) {
+void Stg_title_controller_phase_1_walk(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     if (rec->state == 0) {
@@ -521,7 +521,7 @@ extern u8 D_800C4C48[]; /* main's scene record */
 /* When the byte at +0x0A is 0: f56 = 0x100 (0x400 when f03 is nonzero), func_800322A8(r, 0x14, 0), the bytes at +0x117
  * and +0x10B = 0, at +0x14B, +0x147, +0x143 and +0x14F = -1, func_80101090(r, r + 0x500, 8), and +0x0A += 1. Then on the
  * scene word at +0x10: 0xA0 or 0x1E - func_80101090(r, r + 0x500, 6); 0x7C or 0x46 - 7; 0x5A or 0x8C - 8. */
-void func_80100F50(StgRec *r) {
+void Stg_title_controller_phase_5_sequences(StgRec *r) {
     StgRec *tab;
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 

@@ -362,7 +362,7 @@ void func_80109AE8(ObjHdr *hdr) {
  * func_80031618(); each non-NULL object address goes to D_80110D58[i] and its bytes 0, 2, 3 and 0xC are set to 1,
  * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
  * o[8]++, f0D++ and the record's word at +0x48 = its address. f08++ runs in every case. */
-void func_80109B24(StgRec *rec) {
+void Stg_spin_object_init(StgRec *rec) {
     u32 i;
     u8 *o;
     u8 *o2;
@@ -412,7 +412,7 @@ void func_80109B24(StgRec *rec) {
 /* On the StgMove view: clears fix.x, fix.z, the words of pos2.x and pos2.z and fix2.x; ang.z += 0x20; sets the
  * word at pos.z and fix.y/fix.w to 0x1000; RotMatrixY(ang.z, matrix at +0x18), then ScaleMatrix(matrix,
  * D_801105C4). */
-void func_80109C8C(StgRec *h) {
+void Stg_spin_object_turn_step(StgRec *h) {
     StgMove *r = (StgMove *)h;
     MATRIX *mtx;
 
@@ -432,7 +432,7 @@ void func_80109C8C(StgRec *h) {
 
 /* func_80031A4C(rec); when f0D != 0 also func_80031A4C on the record whose address is at +0x48. Then for i in
  * 0..6: func_80031988 on the object at D_80110D58[i]. */
-void func_80109D00(StgRec *rec) {
+void Stg_spin_object_release(StgRec *rec) {
     u32 i;
 
     func_80031A4C((u8 *)rec);
