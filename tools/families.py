@@ -18,7 +18,7 @@ State of a member (from `src/ovl/<unit>/*.c`): `ASM` (an `INCLUDE_ASM` line), `F
 disassembly names, over its whole extent: each `nonmatching NAME, 0xSIZE` header of `expected/split/<unit>/asm/` (every unit, main and LOGO
 included), its bytes from the unit's payload, hashed with the same `dupes.mask_function`. The piece mode misses a copy whose piece differs from
 the function (a split at a tail call or an unresolved jump, a size the piece checks drop) or whose dupes.py doubt is not only the indirect
-jump: m7-stgprop1 found copies for 175 of 184 st10-st1e "singles" this way (st13 `func_80104654` with the `Stg_sprite_fx_init` family, the
+jump: m7-stgprop1 found copies for 175 of 184 st10-st1e "singles" this way (st13 `func_80104654`, since m7-extfam1 named `Stg_sprite_fx_init`, with that family, the
 object-table installers st19 `func_8010055C`, st1a `func_801006F8`, ... with `St17_install_scratchpad_tables`). Trivial functions (<= 4
 words, mostly empty bodies) stay out unless `--trivial`. Needs `make expected` (the full disassembly). The users that import this module
 (`family_apply.py`, `untested_functional.py`, `autodecomp_farm.py`, `functriage.py --families`) keep the piece mode unless they ask for this.

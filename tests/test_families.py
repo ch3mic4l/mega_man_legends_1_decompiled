@@ -280,11 +280,11 @@ def _family_of(fams, unit, name):
 
 
 def test_extent_mode_finds_the_two_known_copies_of_m7_stgprop1():
-    """m7-stgprop1's two cases the piece mode drops: st13 func_80104654 is a copy of the Stg_sprite_fx_init family, and the object-table
+    """m7-stgprop1's two cases the piece mode drops: st13 Stg_sprite_fx_init is a copy of the Stg_sprite_fx_init family, and the object-table
     installers st19 func_8010055C / st1a func_801006F8 are copies of St17_install_scratchpad_tables and st0f's installer."""
     fams = _real_extent_families()
-    sprite = _family_of(fams, "st13", "func_80104654")
-    assert sprite is not None and {"Stg_sprite_fx_init"} <= {m["name"] for m in sprite["members"]}
+    sprite = _family_of(fams, "st13", "Stg_sprite_fx_init")  # func_80104654 until m7-extfam1 r1 gave it the family name
+    assert sprite is not None and {"st00", "st13"} <= {m["unit"] for m in sprite["members"] if m["name"] == "Stg_sprite_fx_init"}
     assert sprite["size"] == 0x290
     installer = _family_of(fams, "st19", "func_8010055C")
     assert installer is not None and installer is _family_of(fams, "st1a", "func_801006F8")

@@ -2381,12 +2381,13 @@ PS1_LAYOUT(Tab3, 3);
 extern Tab3 D_80100004;
 extern Tab3 D_80100008;
 
+/* The Stg_sprite_fx_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d. */
 /* Sets kind |= 2 on the StgFx and switches on f3; every case also sets f14, f22, f23 and f18 to constants. Case 0:
  * f08 = 1, f24 = 0x30, f0B = 3. Case 1: f08 = 2, f09 = 1, f24 = 1, the +0xA halfword = 0, and f18/f26 chosen by
  * (s8)f0C of 0, 1, 2. Case 2: f08 = 3, f09 = f3, f26 = 0x10, f24 = 0x28, +0xA = 0. Case 3: f08 = 4, f09 = 0xC, f26
  * = 0, +0xA = 0, f24 and f0C from the Tab3 tables D_80100004 and D_80100008 at (s8)f0C, kind |= 0x20. Case 4: f08
  * = 3, f09 = 0, f26 = 0, f24 = 0x28, +0xA = 0, kind |= 0x20. */
-void func_80104654(StgRec *rec) {
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
 
