@@ -1016,10 +1016,14 @@ extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte bu
 /* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
  * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's). */
 s32 func_800665FC(s32 mode) {
+    u16 edge = D_800C0C2A[0];
+    u16 pad = D_800C0C26[0];
+    s32 state = *(s8 *)D_80098914;
+
     D_80098912[0] = mode;
-    D_8009891A[0] = D_800C0C2A[0];
-    D_80098918[0] = D_800C0C26[0];
-    return PS1_FN(ScreenFn, D_8008FD10[*(s8 *)D_80098914])((ScreenWork *)&D_80098910);
+    D_8009891A[0] = edge;
+    D_80098918[0] = pad;
+    return PS1_FN(ScreenFn, D_8008FD10[state])((ScreenWork *)&D_80098910);
 }
 
 void Save_slots_init(void);
