@@ -11665,3 +11665,18 @@ findings, formlint after `make expected`); each finding was traced to the rename
 - `Stg_texture_sequence_pair5` (224 B): st02 8010636C, st17 801149C0, st1e 801039C4 (the m7-stgapply15 r1 item 3 proposal).
 - `Stg_texture_sequence_pair6` (224 B): st02 8010644C, st17 80114AA0, st1e 80103AA4 (the m7-stgapply15 r1 item 3 proposal).
 - `Stg_texture_cycle_pair4` (140 B): st02 80106200, st17 80114854, st1e 80103858 (the m7-stgapply15 r1 item 3 proposal).
+
+Skipped in m7-extfam4 r1 (reasons; figures in the task report):
+- Item 1, main/LOGO-named families (34 copies): no rule in `docs/naming.md` (Rules) names an overlay copy of a main or LOGO
+  function, so nothing was renamed; a proposed rule is a question in the report. The 30 `Scene_run_takeoff_handler` copies
+  carry four disagreeing standing proposals; main `func_80032488` and `func_800318D8` (suffix rule `_b`) are blocked by live
+  claims (stgapply39, stgapply39fix, stgapply41, d16sweep8); LOGO `func_8001D2C8` / `func_8001D2E4` are asm in `psyq_text`.
+- Item 2: st13 `func_8010BB8C` (`Stg_interactive_object_state`): devicelint D5 at BASE. st0c `func_80102568`
+  (`Stg_hopper_bounce_drop`): D16 at BASE. st1a `func_80107D68` (`Stg_actor_charge_at_player`): formlint 1 PLAIN MATCH.
+  st0c `func_80102134` (`Stg_hopper_wait_hit`): formlint 2 NEEDED without a comment. st13 `80106A9C` / st14 `80102F6C`
+  (`Stg_spawn_burst_square_and_finish`): they call the stale tail `func_8010D9F8`, so the name would be false. st07
+  `80103138` / `80103194` / `80103BB4` / `80103C10` (copies of st15's `St15_apply_vertex_pair_*`): the prefix is st15's,
+  and the m7-solsw89 proposals `Stg_restart_track_*` conflict with it; a question in the report.
+- Item 3: st06 `St06_step_message_38_actor_cue_a` / `_b` (formlint PLAIN MATCH) and `St06_cue_spawn_and_face_actor_800_a` /
+  `_b` (formlint NEEDED without a comment), as recorded by m7-stgapply36 r1.
+- Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard-m7-extfam4.md`).
