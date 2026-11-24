@@ -160,3 +160,7 @@ St0d_load_boat_shop_stage_request = 0x80101E04; // type:func
 Stg_bob_init_spawn_fx_pair = 0x80103EDC; // type:func
 Stg_hover_bob_init = 0x80104BE0; // type:func
 Stg_draw_slot_pair_spiral = 0x8010B29C; // type:func
+Stg_slot_emitter_single_step = 0x8010B9B8; // type:func
+Stg_bob_frame_update_no_hit = 0x80104F40; // type:func
+Stg_bob_hover_or_hold = 0x80105058; // type:func
+Stg_slot_emitter_run_variant = 0x8010AF94; // type:func

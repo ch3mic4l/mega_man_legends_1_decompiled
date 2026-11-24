@@ -4492,11 +4492,11 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_8011BBB0[];
-/* The same function as st0d's func_80104F40 (identical asm: tools/families.py). */
+/* The same function as st0d's Stg_bob_frame_update_no_hit (identical asm: tools/families.py). */
 /* Saves the transform, dispatches D_8011BBB0[f08] with the supplied data,
  * then builds and scales the rotation matrix at +0x8C and copies position
  * to +0xAC. The actor identity and handler data are unknown. */
-void func_80112B00(StgRec *rec, s32 *handler_data) {
+void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *handler_data) {
     StgMove *motion = (StgMove *)rec;
     VECTOR scale;
     MATRIX *rotation;
@@ -4515,7 +4515,7 @@ void func_80112B00(StgRec *rec, s32 *handler_data) {
 /* With state_data's halfwords h[0] (counter) and h[1] (base y): when f0C == 0, pos.y = h[1] +
  * ((D_800BBCF8[h[0] & 0x3F] * 5) >> 12) and h[0]++; otherwise pos.y = h[1]. Then fix.x, fix.y,
  * fix.z = pos.x, pos.y, pos.z << 16. */
-void func_80112C18(StgRec *rec, s32 *state_data) {
+void Stg_bob_hover_or_hold(StgRec *rec, s32 *state_data) {
     /* typed like its table (StgFn2); the record's first two halfwords are used */
     if (((StgRec *)rec)->f0C == 0) {
         ((StgMove *)rec)->pos.y = ((u16 *)state_data)[1] + ((D_800BBCF8[((u16 *)state_data)[0] & 0x3F] * 5) >> 12);
@@ -5870,7 +5870,7 @@ extern u32 D_8011BE48[];
 
 /* Looks up func_80036294(f0C). Calls D_8011BE48[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and the
  * signed byte at +0xC of that record is 0. */
-void func_80115478(ObjHdr *h) {
+void Stg_slot_emitter_run_variant(ObjHdr *h) {
     u8 *near = func_80036294(((StgRec *)h)->f0C);
 
     if (Game_stage[0] != STAGE_BOAT_SHOP || *(s8 *)(near + 0xC) /* PS1-layout */ != 0) {
@@ -6128,7 +6128,7 @@ void func_8011602C(StgRec *, s32, s8);
  * rot.y & 0xFFF, and y -= 0x10. For four byte-pair slots from +0x28: a slot with mask 0x01 of
  * its first byte set calls func_8011602C(rec, a, step), step++ and wraps to 0 at 9; an unset
  * slot i gets that mask set when i < (signed f0F >> 1). */
-void func_80115E9C(StgRec *rec) {
+void Stg_slot_emitter_single_step(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;
