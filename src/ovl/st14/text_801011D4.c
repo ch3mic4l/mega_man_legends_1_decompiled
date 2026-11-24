@@ -2775,7 +2775,7 @@ s32 Sce_flag_test(u32 n);
 /* Switch on state. 0: state = 1 (2 if f03 has mask 0x80); fAC = 0; the halfword at +0x32C = 0x1E; f330 = 0; f03 &= 0x7F; falls into 1.
  * 1: the halfword at +0x32C -= 1; when it goes below 0, the halfword at +0x328 |= 1.
  * 2: f328 |= 0x20. Then f09 = 3 and the halfword at +0xA = 0 when f03 has mask 0x20 and Sce_flag_test(the halfword at +0x362) != 0, or when f03 lacks mask 0x20 and (f80 <= 0x31FFFF or (the word at +0x33C & PSX_TAG_ADDR_MASK) != 0). */
-void func_80106438(StgRec *rec) {
+void Stg_actor_wait_or_wake(StgRec *rec) {
     s32 condition;
     u32 remaining;
     u16 *group_words;
@@ -2852,7 +2852,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 /* Switch on state. 0: state = 1; fAC = 1; the halfword at +0x330 = 0; falls into 1.
  * 1: if fA6 == 1: func_8001A050(0xB0, &pos). f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); the word at +0x370 = func_8004B414(rec); pos.y = func_80048E6C(rec), fix.y = pos.y << 16.
  * Then: if |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2, f09 = 1, the halfword at +0xA = 0, f0E = 4 if the halfword at +0x328 has mask 0x10 else 2. Else if the word at +0x370 has a mask in 0xF00: f09 = 1, the halfword at +0xA = 0, f0E = 4 or 2 the same way (pos kept). Else if the halfword at +0x328 has mask 0x10: it |= 1. */
-void func_80106694(StgRec *rec) {
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 pos_y;

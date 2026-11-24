@@ -331,3 +331,5 @@ St00_round_pos_from_fix_b = 0x8010DC84; // type:func
 St00_round_pos_from_fix_c = 0x8010E1E4; // type:func
 St00_start_anim_10_and_advance_a = 0x8010E9C4; // type:func
 St00_start_anim_10_and_advance_b = 0x8010EDD4; // type:func
+Stg_actor_wait_or_wake = 0x80102884; // type:func
+Stg_actor_wander_walk = 0x80102AE0; // type:func

@@ -186,3 +186,5 @@ Stg_actor_knockback_step_alt = 0x8010F180; // type:func
 Stg_linked_part_init = 0x8010ADCC; // type:func
 Stg_actor_reaction_turn_hold_tint_alt = 0x8010F690; // type:func
 Stg_actor_setup = 0x80105724; // type:func
+Stg_actor_wait_or_wake = 0x80105B98; // type:func
+Stg_actor_wander_walk = 0x80105DF4; // type:func
