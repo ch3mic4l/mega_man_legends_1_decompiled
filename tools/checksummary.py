@@ -81,6 +81,12 @@ def task_stem(task):
     return task[4:] if task.startswith("mml-") else task
 
 
+def farm_command(text):
+    """True when TEXT runs the farm test (`make pc-test-farm`, `make pc-san-test-farm`): its check is `farm`, in a brief's
+    `Checks:` line and in a recorded run alike (m7-retrotool2fix r1, retrotool2 review P2 #2)."""
+    return "pc-test-farm" in text or "pc-san-test-farm" in text
+
+
 def kind_of_command(cmd):
     """The check a command line runs, by the same name the brief and the retained output use: `make check`, `git diff --check`,
     `formlint`, `namepreflight --evidence`, `pytest test_a test_b`, ...; None for an empty command."""
@@ -90,7 +96,7 @@ def kind_of_command(cmd):
     if not words:
         return None
     if words[0] == "make" and len(words) > 1:
-        return f"make {words[1]}"
+        return "farm" if farm_command(words[1]) else f"make {words[1]}"
     if words[0] == "git" and len(words) > 1:
         return "git diff --check" if words[1] == "diff" and "--check" in words else f"git {words[1]}"
     if words[0] == "pytest" or words[0].endswith("/pytest"):
@@ -122,7 +128,7 @@ def brief_required(brief_text):
                 k = "farm"                     # the brief's `Tested: <sha> (group <id>, PASS ...)` form: the farm's own line
             elif re.fullmatch(r"\s*tests/\S+\.py\s*", cmd):
                 k = f"pytest {Path(cmd.strip()).stem}"
-            elif "pc-test-farm" in cmd or "pc-san-test-farm" in cmd:
+            elif farm_command(cmd):
                 k = "farm"
             else:
                 try:

@@ -159,3 +159,24 @@ def test_one_pytest_output_answering_two_required_files_prints_once(tree):
          sys.executable, "-c", "print('3 passed in 0.1s')"])
     code, out = run(["summary", "--task", "m7-x-r1", "--tree", str(tree)])
     assert sum(x.startswith("- pytest test_a test_b:") for x in out) == 1 and code == 1     # reportlint is still missing
+
+
+@pytest.mark.parametrize("target", ["pc-test-farm", "pc-san-test-farm"])
+def test_a_farm_make_target_runs_the_farm_check(tree, target):
+    """m7-retrotool2fix r1 (retrotool2 review P2 #2): `checksummary run make <farm target>` with no `--check` records the check
+    `farm`, the identity brief discovery gives the same command, so it answers the brief's farm requirement and its FARM line
+    gives the count (before the fix: kind `make <target>`, the farm requirement MISSING)."""
+    assert cs.kind_of_command(f"make {target}") == "farm" and cs.kind_of_command(f"nice make {target} JOBS=4") == "farm"
+    assert [k for k, _c in cs.brief_required(f"Checks: one `make {target}`.\n")] == ["farm", "reportlint"]
+    assert cs.kind_of_command("make pc-test") == "make pc-test" and cs.kind_of_command("make check") == "make check"
+    (tree / ".team/m7-x-r1-task.md").write_text(f"Checks: one `make {target}`.\n")
+    (tree / "Makefile").write_text(f"{target}:\n\t@echo 'pc-functest FARM: PASS (12 checks, 3 function(s); 1 job(s), 5 s wall)'\n")
+    code, out = run(["run", "--task", "m7-x-r1", "--tree", str(tree), "--", "make", target])
+    assert code == 0 and out[0].startswith("- farm: `pc-functest FARM: PASS (12 checks, 3 function(s)") and \
+        "output `.team/m7-x-r1-farm.txt`" in out[0], out
+    o = cs.parse_output(tree / ".team/m7-x-r1-farm.txt", (tree / ".team/m7-x-r1-farm.txt").read_text(), tree)
+    assert o["kind"] == "farm" and o["count"] == 12 and o["exit"] == 0, o
+    code, out = run(["summary", "--task", "m7-x-r1", "--tree", str(tree)])
+    by = {x.split(":", 1)[0]: x for x in out if x.startswith("- ")}
+    assert "MISSING" not in by["- farm"] and "pc-functest FARM: PASS (12 checks" in by["- farm"], out
+    assert "MISSING" in by["- reportlint"] and code == 1, out             # the report's own last check is still missing
