@@ -2695,16 +2695,16 @@ void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     }
 }
 
-void func_800398E0(s32 arg0);
+void Camera_set_shake_offset(s32 arg0);
 
 /* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
- * byte +0x08, calls func_800398E0(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
+ * byte +0x08, calls Camera_set_shake_offset(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
  * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
 void func_80115BD8(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         rec->f08++;
-        func_800398E0(0x1E);
+        Camera_set_shake_offset(0x1E);
         func_8001A050(0x118, &rec->f38);
     }
     *(s16 *)&rec->f20 = (8 - rec->f0B) << 9;
@@ -2721,7 +2721,7 @@ void func_80115C4C(StgRec *rec) {
     }
 }
 
-/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls func_8001B2F0(0xF) and func_80031A4C on the record (the call the dying
+/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and func_80031A4C on the record (the call the dying
  * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
 void func_80115CA4(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
@@ -2729,7 +2729,7 @@ void func_80115CA4(StgRec *obj) {
     /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
     obj->f0B--;
     if (obj->f0B == 0) {
-        func_8001B2F0(0xF);
+        Sound_key_off_voice(0xF);
         func_80031A4C((u8 *)obj);
     } else {
         if (obj->f0B == 0x10) {

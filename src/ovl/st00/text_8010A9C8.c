@@ -3283,7 +3283,7 @@ typedef struct {
     u32 f34;        /* 0x34 (fF0), address of the parent StgRec */
 } StgBlkBC;
 PS1_LAYOUT(StgBlkBC, 0x38);
-void func_800398E0(s32 arg0);
+void Camera_set_shake_offset(s32 arg0);
 s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 /* A child actor of the parent StgRec at +0xF0 (the slot f180[f0D] of that parent): it shudders (sound 0xC5), hops, dashes
  * forward until a wall hit (func_8004B414 mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
@@ -3357,7 +3357,7 @@ void Stg_child_dash_and_return(StgRec *rec) {
             if (blk->f04 == 0) {
                 rec->state = 5;
                 rec->f0E |= 4;
-                func_800398E0(0xA);
+                Camera_set_shake_offset(0xA);
                 func_8001A050(0xC6, &rec->pos);
             }
         }
@@ -3372,7 +3372,7 @@ void Stg_child_dash_and_return(StgRec *rec) {
         if (hitMask & 0x3F00) {
             rec->state = 5;
             rec->f0E |= 4;
-            func_800398E0(0xA);
+            Camera_set_shake_offset(0xA);
             func_8001A050(0xC6, &rec->pos);
         }
         if (rec->f44 == 0) {

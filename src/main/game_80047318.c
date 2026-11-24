@@ -31,7 +31,7 @@ void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void func_8002F9C4(u8 *rec, u8 *mode);
 u8 *func_80031618(void);
-void func_800398E0(s32 power);
+void Camera_set_shake_offset(s32 power);
 s32 Map_ground_height(s16 *pos);
 s32 Math_distance_3s16(s16 *a, s16 *b);
 s32 func_8001A050(s32 id, StgPos *pos);
@@ -111,7 +111,7 @@ void Effect_scale_start(u8 *rec) {
     } else if (rec[3] & 0x20) { /* PS1-layout: kind byte +3 */
         entry = 2;
         func_8002F9C4(rec, (u8 *)&entry);
-        func_800398E0(30);
+        Camera_set_shake_offset(30);
         {
             u8 *child = func_80031618();
             u32 position[2]; /* both source words are read before either store: the records may overlap */

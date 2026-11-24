@@ -1575,7 +1575,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
         rec[0x44A] = 0;
         Actor_action_flags_reset(rec);
         Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
-        func_8001B2F0(0x16);
+        Sound_key_off_voice(0x16);
         func_8001A008(0x97, 0, 0);
         Camera_reset_follow_state();
         *(s16 *)(rec + 0x108) = 0;
@@ -1634,7 +1634,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
         rec[0x169] = 1;
         rec[0x44A] = 0;
         Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
-        func_8001B2F0(0x16);
+        Sound_key_off_voice(0x16);
         func_8001A008(0x98, 0, 0);
         Camera_reset_follow_state();
         *(s16 *)(rec + 0x108) = 0;
@@ -3788,8 +3788,8 @@ s32 func_80042238(u8 *actor) {
     }
 done:
     *(s16 *)(actor + 0xB4) = 0; /* PS1-layout */
-    func_8001B2F0(0x16);
-    func_8001B2F0(0x17);
+    Sound_key_off_voice(0x16);
+    Sound_key_off_voice(0x17);
     return 1;
 }
 

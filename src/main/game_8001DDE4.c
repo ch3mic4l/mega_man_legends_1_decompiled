@@ -352,7 +352,7 @@ extern u8 D_800BC738;
 extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, D_800A3968, D_800A3964;
 extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
-void func_800398E0(s32 arg0);
+void Camera_set_shake_offset(s32 arg0);
 
 /* Initializes scripted camera motion in mode 3. Saves the current eye and
  * the low 12 bits of each angle as 16.16 values and clears the three rate
@@ -379,7 +379,7 @@ void func_8001E6C0(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC770 = (D_800A3968 & 0xFFF) << 16;
     D_800BC774 = (D_800A396C & 0xFFF) << 16;
     D_800BC778 = (D_800A3964 & 0xFFF) << 16;
-    func_800398E0(0);
+    Camera_set_shake_offset(0);
 }
 
 extern s32 D_800BC740;

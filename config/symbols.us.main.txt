@@ -1206,3 +1206,7 @@ Actor_action_first_nop_18 = 0x800402AC; // type:func
 Actor_action_first_nop_19 = 0x800402B4; // type:func
 Actor_action_first_nop_20 = 0x800402BC; // type:func
 Fog_first_setup = 0x8003697C; // type:func
+Camera_set_shake_offset = 0x800398E0; // type:func
+Game_zenny_cannot_pay = 0x8004327C; // type:func
+Memory_copy_words = 0x80017684; // type:func
+Sound_key_off_voice = 0x8001B2F0; // type:func

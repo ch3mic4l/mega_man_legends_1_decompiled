@@ -190,11 +190,11 @@ extern s32 D_8008CE08;
 extern s32 D_8008CE3C;
 
 /* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
- * func_8004327C(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
+ * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
  * Switch on state (pl = Player_work); state++ unless stated.
  * 0: pl->f09 = 0x10, pl byte 0xA = 0. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: when D_80098A58 has no mask 0x08000000: state++ if its low byte is 0, else state = 0x14.
- * 3: when func_8004327C(-0xA) < 0: func_8005382C(0, D_8008CE08, -1), state = 0x14; otherwise Game_zenny_add(-0xA, 0, 0), f0E = 0x10, state++.
+ * 3: when Game_zenny_cannot_pay(-0xA) < 0: func_8005382C(0, D_8008CE08, -1), state = 0x14; otherwise Game_zenny_add(-0xA, 0, 0), f0E = 0x10, state++.
  * 4: pl->f09 = 0x11, pl byte 0xA = 0. 5: when pl->fA7 < 0: f0E = 0x10, state++. 6: when f0E is 0: func_8001A050(0x13E, &f38), f0E = 0x10, state++; else f0E--.
  * 7: when f0E is 0: func_8005382C(0, D_8008CE00, -1), state++; else f0E--.
  * 8: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(pl->fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++.
@@ -225,7 +225,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         }
         break;
     case 3:
-        if (func_8004327C(-0xA) < 0) {
+        if (Game_zenny_cannot_pay(-0xA) < 0) {
             func_8005382C(0, D_8008CE08, -1);
             obj->state = 0x14;
         } else {

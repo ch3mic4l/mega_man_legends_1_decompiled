@@ -473,7 +473,7 @@ void Actor_pose_build(void *rec) {
     Actor_pose_stack_pop(POSE_MAT);
 }
 
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the native test compares two independent packed-frame models.
@@ -552,8 +552,8 @@ void Actor_anim_decode_frames(void *rec) {
     PoseVector8 *out1;
     PoseVector8 *out2;
 
-    func_80017684(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
-    func_80017684(f2, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
+    Memory_copy_words(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
+    Memory_copy_words(f2, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
     out1 = MEMMAP_PTR(SCRATCHPAD(0x120));
     out1[0].x = Pose_field((u32 *)f1, 0);
     out1[0].y = Pose_field((u32 *)f1, 1);
@@ -905,7 +905,7 @@ void func_80033A28(u8 *actor) {
     s32 groups_left;
 
     /* PS1-layout: byte offsets into the record and the packed frame words */
-    func_80017684(PS1_P(s32, frame_addresses[*PS1_P(u8, *(u32 *)(actor + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
+    Memory_copy_words(PS1_P(s32, frame_addresses[*PS1_P(u8, *(u32 *)(actor + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
     pose_out = MEMMAP_PTR(SCRATCHPAD(0x120));
     packed_words = MEMMAP_PTR(SCRATCHPAD(0x180));
     /* Each group uses nine packed words for eight vectors. The bit pattern repeats every three words. */

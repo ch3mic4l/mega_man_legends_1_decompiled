@@ -1299,7 +1299,7 @@ void St17_begin_orbit_opposite_path(StgRec *actor) {
     actor->f09 = 2;
     actor->state = 0;
 }
-void func_8001B2F0(s16 arg0);
+void Sound_key_off_voice(s16 arg0);
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* One pick of the cursor effect group: an effect point and how far its y is lowered (the asm's D_8011BCC9 is .drop of entry 0). */
@@ -1331,8 +1331,8 @@ void St17_cursor_effect_start(StgRec *obj) {
     obj->f44 = 0x280;
     *(s16 *)((u8 *)obj + 0x4E4) /* PS1-layout */ = 0;
     obj->f46 = 1;
-    func_8001B2F0(0x11);
-    func_8001B2F0(0x13);
+    Sound_key_off_voice(0x11);
+    Sound_key_off_voice(0x13);
     cursor = (StgCursorFx *)((u8 *)obj + 0x4E0); /* PS1-layout */
     for (i = 0; i < 4; i++) {
         *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[D_8011BCC8[i].point]; /* PS1-layout */

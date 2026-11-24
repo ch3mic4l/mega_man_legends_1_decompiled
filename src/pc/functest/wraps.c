@@ -819,7 +819,7 @@ FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 /* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
 FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
-FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
+FTG_R(FTG_4327C, Game_zenny_cannot_pay, (s32 cost), (cost), cost, 0, 0)
 
 /* St05_actor_shadow_step's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
  * hook's third (the generic hook has three), and the overlay's damage handler Stg_actor_shadow_take_hit (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
@@ -1486,8 +1486,8 @@ _Static_assert(FT_SAME_TYPE(__real_Chase_reset, Chase_reset), "__real_Chase_rese
 _Static_assert(FT_SAME_TYPE(__wrap_Chase_reset, Chase_reset), "__wrap_Chase_reset vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8005C224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8004327C, func_8004327C), "__real_func_8004327C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8004327C, func_8004327C), "__wrap_func_8004327C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Game_zenny_cannot_pay, Game_zenny_cannot_pay), "__real_Game_zenny_cannot_pay vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_cannot_pay, Game_zenny_cannot_pay), "__wrap_Game_zenny_cannot_pay vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_add, Game_zenny_add), "__wrap_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Player_refill_selected_weapon, Player_refill_selected_weapon), "__real_Player_refill_selected_weapon vs its declaration");

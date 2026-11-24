@@ -275,7 +275,7 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `Sound_command_start_sequence`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
 | Playback status | `SsIsEos` 1 | `Sound_seq_slot_is_playing`, S:1518–1526 |
 | Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `Sound_voice_start`, S:1733–1746 |
-| Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `func_8001B2F0`, S:2095; `func_8001B314`, S:2102 |
+| Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `Sound_key_off_voice`, S:2095; `func_8001B314`, S:2102 |
 | Main/player volume | `SsSetMVol` 1; `func_80070634` 1; `func_80070694` 1 | `Sound_mixer_step`, S:2027, :2054, :2056 (SEQ/SEP player volumes respectively) |
 | Stereo and allocation | `SsSetMono` 1; `SsSetStereo` 1; `func_80070974` 1; `SsSetReservedVoice` 1 | `Sound_mixer_step`, S:2045–2063 |
 | Reverb | `SsUtSetReverbType` 1; `SsUtReverbOn` 1; `SsUtSetReverbDepth` 1; `SsSetRVol` 1 | `Sound_mixer_step`, S:2070–2081 |

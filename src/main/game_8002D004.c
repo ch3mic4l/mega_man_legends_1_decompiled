@@ -1404,7 +1404,7 @@ void func_8002FA10(void *rec, void *key) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: native test src/pc/functest/Table_lookup_entry.c. This C matches, but two of its forms wait for a ruling: `table += 4;` advanced before the call and used after it, and the store through MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP). */
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
 typedef struct {
     u8 cls;
@@ -1443,7 +1443,7 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
         case 0x20:
         case 0x40:
             /* e->p4 and e->p8 are reread: cached in locals they miss (42 and 14 lines, 444 -> 424 / 432 B; formlint) */
-            func_80017684(PS1_P(s32, e->p4 + 0x10), (s32 *)(rec + 0xF8), 0x18); /* PS1-layout */
+            Memory_copy_words(PS1_P(s32, e->p4 + 0x10), (s32 *)(rec + 0xF8), 0x18); /* PS1-layout */
             *(u32 *)(rec + 0x9C) = *PS1_P(u32, e->p8); /* PS1-layout */
             *(u32 *)(rec + 0xA0) = e->p8 + 4;
             *(u32 *)(rec + 0x88) = e->p4;

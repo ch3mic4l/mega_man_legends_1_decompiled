@@ -559,12 +559,12 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
     } while (slot < 5);
 }
 
-void func_8001B2F0(s16 arg0);
+void Sound_key_off_voice(s16 arg0);
 extern u16 D_800C0F96[];
 s32 func_8001DE84(void);
 void func_80042314(u8 *);
 
-/* Entry check: when state < 3 and func_8001DE84() is nonzero, it runs func_8001B2F0(0x11), edits
+/* Entry check: when state < 3 and func_8001DE84() is nonzero, it runs Sound_key_off_voice(0x11), edits
  * the D_80122B48 record and sets state = 3, f0E = 1. Then a switch on state. Cases 0, 1, 2 and 4
  * count f1C up and act at fixed counts: case 0 steps state at 40, case 1 (it sets D_800C0F96[0] to
  * the OR of three PL_WORK halfwords) at 0x6C, case 2 sets state = 6 at 0x140, case 4 steps state
@@ -585,7 +585,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             func_80053AA4(0);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_8001B2F0(0x11);
+        Sound_key_off_voice(0x11);
         PS1_P(StgRec, D_80122B48)->fAC = 1;
         PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
         PS1_P(StgRec, D_80122B48)->f0C = 0x2E;
