@@ -1116,6 +1116,8 @@ static const struct {
     {"st09_func_80106904", functest_st09_func_80106904},
     {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
     {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},
+    {"st0a_func_80100860", functest_st0a_func_80100860},
+    {"st0a_func_801011B4", functest_st0a_func_801011B4},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 
