@@ -577,7 +577,7 @@ u32 *Effect_take_sprite_primitive(void);
 
 /* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
-void func_801091F0(StgSpark *spark, s32 color) {
+void Stg_spark_write_sprite_packet(StgSpark *spark, s32 color) {
     u32 *packet;
 
     packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
@@ -594,7 +594,7 @@ void func_801091F0(StgSpark *spark, s32 color) {
 
 extern u8 D_80116174[];
 
-/* Like func_801091F0 above, but words 3, 5, 7 and 9 carry a texture base from D_80116174[life >> 2]
+/* Like Stg_spark_write_sprite_packet above, but words 3, 5, 7 and 9 carry a texture base from D_80116174[life >> 2]
  * (base + 0x1F in words 5 and 9) in their low byte. */
 void func_80109294(StgSpark *spark, s32 color) {
     u32 base;

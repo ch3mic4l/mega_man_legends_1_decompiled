@@ -299,3 +299,4 @@ St0b_step_lake_scene_intro = 0x80101270; // type:func
 St0b_scene_step_until_choice = 0x80102430; // type:func
 Stg_step_model_row_halfword_script_pair_2A_40_a = 0x80103C10; // type:func
 Stg_step_model_row_halfword_script_pair_2A_40_b = 0x8010444C; // type:func
+Stg_spark_write_sprite_packet = 0x8010AB6C; // type:func

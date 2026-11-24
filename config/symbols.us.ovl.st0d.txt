@@ -161,3 +161,4 @@ St0d_spawn_list_and_set_flags_7E1_7E3_C30C = 0x80100454; // type:func
 St0d_spawn_list_and_set_flags_7E1_7E3_C324 = 0x80100534; // type:func
 St0d_spawn_list_and_set_flags_7E1_7E3_C33C = 0x80100668; // type:func
 St0d_spawn_list_and_set_flags_7E1_7E3_C354 = 0x801007B0; // type:func
+Stg_spark_write_sprite_packet = 0x80109324; // type:func

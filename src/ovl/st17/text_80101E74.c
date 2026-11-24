@@ -335,7 +335,7 @@ void Stg_spark_step_slow_rise(u8 *a, u8 *h) {
 u32 *Effect_take_sprite_primitive(void);
 /* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
-void func_801028D0(u8 *entry, s32 color) {
+void Stg_spark_write_sprite_packet_AF38(u8 *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 *packet;
 

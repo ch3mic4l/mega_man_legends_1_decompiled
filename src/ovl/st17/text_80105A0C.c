@@ -551,7 +551,7 @@ void St17_step_fast_growing_glow_spark(StgRec *unused, s32 *spark_words) {
 u32 *Effect_take_sprite_primitive(void);
 /* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
-void func_80106848(void *entry, s32 color) {
+void Stg_spark_write_sprite_packet_B524(void *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 *packet;
 

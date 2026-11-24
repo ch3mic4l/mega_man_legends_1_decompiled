@@ -2591,7 +2591,7 @@ void Stg_spark_step_slow_rise(StgRec *rec, StgPos *spark) {
 u32 *Effect_take_sprite_primitive(void);
 /* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
-void func_80109324(StgPos *entry, s32 color) {
+void Stg_spark_write_sprite_packet(StgPos *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 *packet;
 
@@ -2609,7 +2609,7 @@ void func_80109324(StgPos *entry, s32 color) {
 
 extern u8 D_8010E4C0[];
 
-/* Like func_80109324 above, but words 3, 5, 7 and 9 carry a texture base from D_8010E4C0[life >> 2]
+/* Like Stg_spark_write_sprite_packet above, but words 3, 5, 7 and 9 carry a texture base from D_8010E4C0[life >> 2]
  * (base + 0x1F in words 5 and 9) in their low byte. */
 void func_801093C8(StgPos *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */

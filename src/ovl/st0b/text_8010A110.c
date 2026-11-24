@@ -603,9 +603,8 @@ void Stg_spark_step_slow_rise(StgRec *rec, s32 spark_addr) {
 u32 *Effect_take_sprite_primitive(void);
 
 /* Allocates a packet with Effect_take_sprite_primitive and fills it from the spark at spark_ref,
- * fading color by the spark's step. The packet primitive and effect identity are
- * not identified, so the function keeps its address name. */
-void func_8010AB6C(s32 spark_ref, s32 color) {
+ * fading color by the spark's step: slot 0 of the spark packet writer table. */
+void Stg_spark_write_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 *packet;
 
