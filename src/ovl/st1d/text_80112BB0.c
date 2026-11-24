@@ -132,13 +132,13 @@ void Subcity_step_street_sequence_fade(StgFx *ctl) {
     }
 }
 
-/* Walks i from 0x1F down to 0 calling func_800317AC(i) until it returns a record; sets that record's flag = 1 and kind = 0 and stops. Then calls func_800319F4(rec). */
+/* Walks i from 0x1F down to 0 calling Pool_take_classE0_object_at(i) until it returns a record; sets that record's flag = 1 and kind = 0 and stops. Then calls func_800319F4(rec). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *rec) {
     s32 i = 0x1F;
     u8 *p;
 
     do {
-        p = func_800317AC(i);
+        p = Pool_take_classE0_object_at(i);
         if (p != NULL) {
             ((ObjHdr *)p)->flag = 1;
             ((ObjHdr *)p)->kind = 0;

@@ -973,7 +973,7 @@ void Stg_update_score_scene(void *record) {
         }
         break;
     case 9:
-        if (!(D_80098A58 & 0x08000000) && func_8001A0A8(0) == 0) {
+        if (!(D_80098A58 & 0x08000000) && Sound_seq_slot_is_playing(0) == 0) {
             if ((u8)D_80098A58 == 0) { func_80017C30(9); controller->f04 = 10; }
             else { func_80053A08(0, 8); controller->f04 = 13; }
         }

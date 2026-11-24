@@ -88,7 +88,7 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
             player->kind = 3;
             player->f09 = 0;
             player->f448 = 0x30;
-            *(u32 *)((u8 *)player + 0xC) = 0; /* PS1-layout: the word +0xC */
+            STG_SET_BYTE_QUAD(player->f0C, player->f0D, player->f0E, player->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
             nextState = obj->f08 + 1;
             obj->f00 = obj->f00 | 1;

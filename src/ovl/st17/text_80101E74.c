@@ -332,14 +332,14 @@ void Stg_spark_step_slow_rise(u8 *a, u8 *h) {
     }
 }
 
-u32 *func_8002D464(void);
-/* Fills a sprite packet from func_8002D464 for a spark: word 1 is the color minus step * 0x10101,
+u32 *Effect_take_sprite_primitive(void);
+/* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
 void func_801028D0(u8 *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 *packet;
 
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -353,7 +353,7 @@ void func_801028D0(u8 *entry, s32 color) {
 
 extern u8 D_8011AF44[];
 
-/* Fills a spark packet from func_8002D464(): colour faded by step, fA | fC << 16, fE, f8,
+/* Fills a spark packet from Effect_take_sprite_primitive(): colour faded by step, fA | fC << 16, fE, f8,
  * and four words built from id = D_8011AF44[life >> 2] (word 5 tagged 0x4E0000). */
 void func_80102974(u8 *h, s32 color) {
     StgSpark *spark = (StgSpark *)h; /* the table passes the spark entry */
@@ -361,7 +361,7 @@ void func_80102974(u8 *h, s32 color) {
     u32 *packet;
 
     id = D_8011AF44[spark->life >> 2];
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -383,7 +383,7 @@ void Stg_spark_write_aged_sprite_packet_early(u8 *entry, s32 color) {
 
     if (spark->phase < 2) {
         table_value = D_8011AF44[spark->life >> 2];
-        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = color - spark->step * 0x10101;
         /* NEEDED: fA is unsigned in the packed low half; without (u16), one listing line differs. */
         packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);

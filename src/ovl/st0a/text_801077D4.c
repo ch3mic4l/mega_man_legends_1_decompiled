@@ -115,7 +115,7 @@ extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
@@ -165,7 +165,7 @@ STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
-void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
@@ -576,13 +576,13 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
     }
 }
 
-s32 func_80048DAC(StgPos *);
+s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
+/* func_8002FEA4 (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *r, u32 *out) {
     func_8002FEA4((u8 *) r, (s32) r->f44, (s32) r->f46, 0);
-    if (func_80048DAC(&r->pos) != 0) {
+    if (Map_test_point_outside(&r->pos) != 0) {
         func_80031824((u8 *) r);
         return 1;
     }

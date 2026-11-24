@@ -41,7 +41,7 @@ class-08 and class-20 bits. A zero low24 amount still fails the first gate.
 
 | Class bits | Writer | Producer / action | Earned road ownership or Woods presence |
 |---|---|---|---|
-| 08 | main `Projectile_queue_homing_contact` | Main buster; `func_800375D4(player, 1)` supplies damage | Owned, unlimited ammunition. Power Raiser beta already raises damage to 32. Observed outgoing word `0x08000020`. |
+| 08 | main `Projectile_queue_homing_contact` | Main buster; `Weapon_get_slot_hit_value(player, 1)` supplies damage | Owned, unlimited ammunition. Power Raiser beta already raises damage to 32. Observed outgoing word `0x08000020`. |
 | 08 + 20 | main `func_800435F8` (the `QUEUE_CALL` macro) | Attached actor effect follows owner positions `+0x400` or `+0x418`, word `0x28000008`; setup `func_800433FC` | Normal-arm ground kick, owned without buying a part. Remove Splash Mine in START → Special Weapons; TRIANGLE then reaches setup `func_800433FC`. Passive capture `unequip-confirm` records row0, effect code80 and this outgoing word. Airborne carrier contact is not established. |
 | 10 | main `func_800441CC` | Explosion/effect damage from `D_80097DDC`; Splash Mine ends through this handler | Splash Mine slot11 already equipped, energy24. Thus no new weapon development is needed for class10. A kicked carrier bomb also explodes through this handler: `kick-trajectory` captures `0x1000000A` (damage10). The direct player-damage branch is not outgoing player damage. |
 | 10 + 20 | main `func_800441CC` | Special effect branch `0x31000000` | Zero low24: cannot interrupt the carrier by that word alone. |

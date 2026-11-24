@@ -755,7 +755,7 @@ void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8009884C;
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8011860C[];
-s32 func_80049448(u8 *);
+s32 Map_probe_record_ceiling(u8 *);
 /* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout). The halfwords are those the slot's handlers use
  * (text_80111B50.c: the countdown f04 and its reload f06, f08, the countdowns f0A, f34 and f36, f38 and its step f3A, the flag id f3C). */
 typedef struct {
@@ -811,7 +811,7 @@ void Stg_actor4e0_init(StgRec *obj) {
     obj->fB0 = life;
     obj->fB2 = life;
     if ((obj->f03 & 0x7F) == 0) {
-        height = func_80049448((u8 *)obj);
+        height = Map_probe_record_ceiling((u8 *)obj);
         grp->f3E = height;
         obj->pos.y = height;
         obj->f20 = (u32)(s32)height << 16;

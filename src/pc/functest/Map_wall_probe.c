@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_wall_probe` (src/main/game_800485E4.c): the wall probe of a point (the callee of Map_wall_probe_actor, which Actor_try_ledge_step
- * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
+ * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_set_probe_vector,
  * func_8002FE74 and Map_part_slope_height, all C. The asm is read from Map_wall_probe.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the best starts at -0x7FFF, or 0x7FFF when `dir` has the bit 2; the 8 bytes at the first argument are copied to S+0xC0 (both words loaded before either is
- *     stored); n = Map_cells_around_point(S+0xC0, 0); func_8004B3C0(vec) puts the vector's three words at S+0x124, 0x128, 0x12C (zeros for NULL); flip = 0x8000 when
+ *     stored); n = Map_cells_around_point(S+0xC0, 0); Map_set_probe_vector(vec) puts the vector's three words at S+0x124, 0x128, 0x12C (zeros for NULL); flip = 0x8000 when
  *     func_8002FE74(arg3) is 0, else 0; n == 0 returns the best at once; the cells are walked from the last listed to the first;
  *   - a cell with tile = Map_tile_by_index(cell) <= 0 is skipped; a positive tile selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the
  *     word at +8: its low 24 bits address a chain block whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box list); boxes are 0x10 bytes
@@ -141,7 +141,7 @@ static s32 model(const u8 *src, const s32 *vec, s32 s3, u8 arg3, Stat *st) {
         memcpy(&p4, src + 4, 4);
     wr32(sc, 0xC4, p4);
     s7 = Map_cells_around_point((SVECTOR *)(sc + 0xC0), 0); /* PS1-layout */
-    func_8004B3C0((Vec3i *)vec);
+    Map_set_probe_vector((Vec3i *)vec);
     t1 = (func_8002FE74(arg3) == 0) << 15;
     if (model_wrong == 1)
         t1 ^= 0x8000;

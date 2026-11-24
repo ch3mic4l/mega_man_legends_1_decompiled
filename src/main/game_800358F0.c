@@ -350,7 +350,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             velocity_or_step.vz = 0;
             velocity_or_step.vy = 0;
             velocity_or_step.vx = 0;
-            if (func_80030628(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
+            if (Actor_probe_player_direction(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
                 return 0;
             }
             chase[7] = 1; /* PS1-layout */
@@ -429,7 +429,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             velocity_or_step.vz = 9;
             velocity_or_step.vy = 9;
             velocity_or_step.vx = 9;
-            if (func_80030628(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
+            if (Actor_probe_player_direction(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
                 chase[0xE]--; /* PS1-layout */
                 if (chase[0xE] == 0) { /* PS1-layout */
                     goto clear;

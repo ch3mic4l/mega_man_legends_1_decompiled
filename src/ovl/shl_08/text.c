@@ -102,7 +102,7 @@ void Shl08_draw_trail(StgRec *rec);
 extern s8 D_800B56E6;
 extern u16 Shl08_speed_scales[];
 
-/* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: Pool_defer_child_effect_free(rec),
+/* Per frame. When Contact_probe_and_damage(rec, 0x20) is nonzero or f7C is nonzero: Pool_defer_child_effect_free(rec),
  * Nearobj_mask_clear(f0D) if f03 >= 0x80, then Shl08_spawn_impact(rec) (no return; execution
  * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
  * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
@@ -126,7 +126,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
     s32 scale;
     u32 pos_x, pos_y, pos_z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
 
-    if (func_80037694((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
+    if (Contact_probe_and_damage((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
         Pool_defer_child_effect_free((u8 *)rec);
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
@@ -188,7 +188,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
 
 /* Registers the record in the near-object table (Nearobj_append_pair): the first position is the record's +0x14, the second a stack copy of the
  * three halfwords at +0x2C, both with extent 0x30; the flag is 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is; the other
- * arguments are 0x200, the byte +1, the area +0xC4, the player's table value (func_800375D4, slot 8) | 0x88000000, 0 and 0x80. */
+ * arguments are 0x200, the byte +1, the area +0xC4, the player's table value (Weapon_get_slot_hit_value, slot 8) | 0x88000000, 0 and 0x80. */
 /* Registers current and previous shot positions with extent 0x30.
  * The player's slot-8 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
  * Called at initialization and after each live flight step. */
@@ -197,7 +197,7 @@ void Shl08_register_collision(StgRec *rec) {
     s32 contact_value;
 
     PS1_RESIDUE(previous_pos[3]);
-    contact_value = func_800375D4(D_800B51B0, 8);
+    contact_value = Weapon_get_slot_hit_value(D_800B51B0, 8);
     previous_pos[0] = *(u16 *)((u8 *)rec + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     previous_pos[1] = *(u16 *)((u8 *)rec + 0x2E); /* PS1-layout */
     previous_pos[2] = *(u16 *)((u8 *)rec + 0x30); /* PS1-layout */

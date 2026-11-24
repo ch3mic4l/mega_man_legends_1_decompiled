@@ -551,7 +551,7 @@ void St19_step_timed_sparks(StgRec *rec) {
  * queues one primitive whose colour fades and whose position circles with the counter. */
 #ifdef NON_MATCHING
 extern s32 rsin(s32);
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 void St19_sparks_step_draw(StgRec *rec) {
     u8 spark_index;
     for (spark_index = 0; spark_index < 16; spark_index++) {
@@ -571,7 +571,7 @@ void St19_sparks_step_draw(StgRec *rec) {
         vertex_words[0] = rec->f1C + ((rsin(counter_value << 3) * (u16)radius) >> 12);
         vertex_words[2] = *(u16 *)&rec->f20; /* PS1-layout: the low halfword */
         vertex_words[1] = *(u16 *)((u8 *)rec + 0x1E) - (*spark_counter << 2); /* PS1-layout */
-        pkt = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        pkt = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
         shade &= 0xFF;
         pkt[3] = 0x3D480040;
         pkt[1] = ((u32)shade << 16) | ((u32)shade << 8) | 0x2E000000 | shade;

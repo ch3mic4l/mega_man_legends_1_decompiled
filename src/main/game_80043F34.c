@@ -1246,11 +1246,11 @@ extern u16 D_80097EC4[];
 extern u16 D_80097EC6[];
 extern u8 Stage_pickup_sprite_radii[]; /* per pickup type: radius consumed by the effect queue renderer */
 void StgFx_refill_spray_entries(void);
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
 /* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at StgFx_dispatch_effect): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
- * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
+ * quad (code 0x2C) into the packet Effect_take_sprite_primitive returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {
     u32 uv0, uv1, uv2, uv3;
     s32 frame;
@@ -1270,7 +1270,7 @@ void Stage_pickup_update(u8 *rec) {
         uv1 = D_80097EC2[frame];
         uv2 = D_80097EC4[frame];
         uv3 = D_80097EC6[frame];
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         packet[1] = 0x2C808080;
         packet[2] = *(u32 *)(rec + 0x38); /* PS1-layout: the record's position words */
         packet[4] = *(u32 *)(rec + 0x3C); /* PS1-layout */

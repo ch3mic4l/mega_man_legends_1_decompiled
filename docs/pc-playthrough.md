@@ -594,11 +594,11 @@ for the current release criteria.
    0x13 and the chapter increment) on `card-attack-boss`'s route; separately, a New Game route to the uptown loadout (where the game sells or
    gives the buster parts) so the boss needs no forged card.
 19. **P19, resolved by m7-pcplay10 (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
-   `func_8001A0A8(0)` to answer 0 (`Game_over_state`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
+   `Sound_seq_slot_is_playing(0)` to answer 0 (`Game_over_state`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
    a run without `--no-audio` (`game_run.py` without it, and every `jev_pcrun.py` run: the walker, `jev_play.py --backend pc`) stays at step 4
    (cd 362) to the end of the run (12,000 passes), while `--no-audio` steps on at 99964 and reaches the card prompt (`att0.log`, `att1.log`,
    `att4.log`, `att3/`). The runs are equal until then. Row 31's stage 9 death steps on with and without it. *Proposed task (S):* m7-sndgo1:
-   why `func_8001A0A8(0)` stays nonzero with the audio path (jingle 0x41, or the attack's music on that channel), with the same death on Redux
+   why `Sound_seq_slot_is_playing(0)` stays nonzero with the audio path (jingle 0x41, or the attack's music on that channel), with the same death on Redux
    from the attack card as the reference. P2's null sink covers `--no-audio` only.
    *Resolved by m7-pcplay10 (fixed for the desktop case):* step 4 waits for sequence 0 (the GAME OVER jingle, `seq 0/0 playing 1` at
    step 3) to end, and only the sound sink's per-vblank `seq_tick` advances the libsnd HLE's sequencer. A headless run without
@@ -982,7 +982,7 @@ HUD's enemy row names the woods' boss: life 1536 at (-5376, 6656), hits of 8 on 
 while hp went to 0. A temporary probe of its record (not committed) shows why: the buster's hits land (the hit word at +0x454 reads
 0x04000000 while firing from about 430 units), but st0a `func_8010EBE8` (the damage intake) takes life off only when that word
 carries mask 0x18000000; any other hit plays sound 0xA3 and does nothing. 0x08000000 is or'ed in by main `Projectile_queue_homing_contact`, the
-player's special-weapon shot (its damage from `func_800375D4` slot 1). So the boss's death row 8 (`func_80114268`'s flag 0x604 via
+player's special-weapon shot (its damage from `Weapon_get_slot_hit_value` slot 1). So the boss's death row 8 (`func_80114268`'s flag 0x604 via
 `func_8010E254` state 3), then flag 0x10, scene 0x15 and the license scene 0x1A need a special weapon at chapter 1. The card's
 `uptown` loadout has none; the same card re-forged with `maingate` (special slot 13) changes the Continue path (the replay ends on
 stage 0), so a test needs its own route. **Next:** which special weapon a chapter-1 player can have (Roll's development after the
@@ -1797,7 +1797,7 @@ inputs; the crystal and the X Buster are late.)
 Census of everything that adds damage before the Main Gate boss (st1a arena, area 15; life 16,384), and a bench of each on decomp's
 phase-2 best leg (`rh3/s5win23_w35_m2_m3_w6`, the `seg_ch9_chained_phase1` preamble from decomp's stage-8 card). Levels are
 (attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`D_80089EAC`, read by
-`func_800375D4` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `D_80089A84` (12-byte rows, byte +1 plus the
+`Weapon_get_slot_hit_value` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `D_80089A84` (12-byte rows, byte +1 plus the
 rapid value the repeat threshold, byte +3 auto-repeat; `game_800426F8.c` case 2). Passes per shot are measured in Main Gate area 9
 (1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). A pass is about 1/29 s (a PC run of
 10,400 passes took 21,259 vblanks at 59.94 Hz). Ownership is flag 0x4C0 + slot; the part flags are the ones in the parts table

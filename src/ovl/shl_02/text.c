@@ -126,7 +126,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
 }
 
 void func_800318D8(u8 *arg0);
-/* When func_80037694(shot, 0) is nonzero or the halfword f7C is nonzero: func_800318D8(shot) if f03 &
+/* When Contact_probe_and_damage(shot, 0) is nonzero or the halfword f7C is nonzero: func_800318D8(shot) if f03 &
  * 0x40 else Pool_defer_child_effect_free(shot), then Stg_shot_fx_spawn(shot, 1) and return. Otherwise saves f1C, f20,
  * f24, f28 and pos into the words at +0x34, +0x38, +0x3C, +0x40 and the copy at +0x2C; if the
  * byte f0B (post-decremented) was nonzero, adds f44/f46/f48 << 8 to f1C/f20/f24, stores their
@@ -140,7 +140,7 @@ void Shl_update_aimed_shot(StgRec *shot) {
     u32 pos_y;
     u32 pos_z;
 
-    if ((func_80037694((u8 *)shot, 0) != 0) || (shot->f7C != 0)) {
+    if ((Contact_probe_and_damage((u8 *)shot, 0) != 0) || (shot->f7C != 0)) {
         if (shot->f03 & 0x40) {
             func_800318D8((u8 *)shot);
         } else {
@@ -182,7 +182,7 @@ extern s8 D_800B5321;
 /* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
- * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
+ * value (Weapon_get_slot_hit_value(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
 /* Registers an aimed shot between its extrapolated position and its current position.
  * Uses the player's slot-2 value unless D_800B5321 disables it; mask 0x40 selects the special tag.
@@ -192,7 +192,7 @@ void Stg_near_obj_register(StgRec *obj) {
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = func_800375D4(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
     rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
     rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */

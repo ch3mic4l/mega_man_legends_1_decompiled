@@ -814,14 +814,14 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     }
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
-/* Gets a GPU packet from func_8002D464() and fills it: word [2] = (u16)pos[0] | pos[1] << 16,
+/* Gets a GPU packet from Effect_take_sprite_primitive() and fills it: word [2] = (u16)pos[0] | pos[1] << 16,
  * word [4] = pos[2], and words [1], [3], [5], [6], [7], [8] and [9] with constants. */
 void St17_queue_textured_quad_at_point(s16 *pos) {
     u32 *packet;
 
-    packet = func_8002D464();
+    packet = Effect_take_sprite_primitive();
     packet[1] = 0x2C808080;
     packet[2] = (u32)(u16)pos[0] | ((u32)pos[1] << 0x10);
     packet[4] = (s32)pos[2];
@@ -1221,8 +1221,8 @@ void St17_draw_interpolated_sparks(ObjHdr *header) {
             coordinates[3] = (u32)(key->dep0 + key->depd * actor->f28) >> 4;
             fade = (u32)(key->fade0 + key->faded * actor->f28) >> 4;
             if (fade < 0x80) {
-                packet = func_8002D464();
-                /* PS1-layout: prim is the GPU packet returned by func_8002D464; the stores below write its words at
+                packet = Effect_take_sprite_primitive();
+                /* PS1-layout: prim is the GPU packet returned by Effect_take_sprite_primitive; the stores below write its words at
                    +0x04, +0x08, +0x0C, +0x10, +0x14, +0x18, +0x1C, +0x20 and +0x24 */
                 packet[1] = 0x2E808080 - fade * 0x10101;
                 packet[2] = (u16)coordinates[0] | ((u32)coordinates[1] << 0x10);

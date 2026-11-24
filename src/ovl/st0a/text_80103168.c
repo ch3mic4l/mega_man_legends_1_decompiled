@@ -112,7 +112,7 @@ extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
@@ -424,9 +424,10 @@ void Stg_step_woods_actor_retreat(StgRec *actor, u8 *unused, s16 *counters) {
 
 extern u32 D_80115960[];
 
-/* Calls the handler D_80115960[f08](rec, owner_bytes, counters), then func_8002C8CC(rec, 0x28, 0x200, 0)
- * when counters[1] is nonzero. */
-void func_8010387C(StgRec *r, u8 *owner_bytes, s16 *counters) {
+/* Entry D_80115938[3]: runs the woods partner's f08 mode from D_80115960 (the climb, turn-away and descent steps) with
+ * the owner bytes and counters, then queues its shadow (func_8002C8CC(rec, 0x28, 0x200, 0)) when counters[1] is nonzero.
+ * Same family as St0a_step_woods_scene_actor_mode (entry 2). */
+void St0a_step_woods_partner_mode(StgRec *r, u8 *owner_bytes, s16 *counters) {
     PS1_FN(StgFn3, D_80115960[r->f08])(r, owner_bytes, counters);
     if (counters[1] != 0) {
         func_8002C8CC((u8 *)r, 0x28, 0x200, 0);

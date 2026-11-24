@@ -115,7 +115,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
         if (pl->f184 != PS1_A(obj)) {
             break;
         }
-        if (func_80108B70(obj) & 0xFF) {
+        if (func_80108B70(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
             obj->f08 = obj->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -128,7 +128,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
             next = obj->f08 + 1;
             obj->f00 = obj->f00 | 1;
@@ -166,7 +166,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
             } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
-                s32 c = (s8)obj->f0C;
+                s32 c = obj->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);

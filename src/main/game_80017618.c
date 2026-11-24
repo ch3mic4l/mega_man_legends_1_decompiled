@@ -1632,7 +1632,7 @@ extern u8 D_80098AFC[];
 /* Return the sequence slot's playback flag from SsIsEos.
  * The flag is nonzero during normal playback. Return zero if either the
  * slot's signed state byte or its access number is -1. */
-s32 func_8001A0A8(s32 slot_index) {
+s32 Sound_seq_slot_is_playing(s32 slot_index) {
     s32 playing = 0;
 
     if (D_80098AFA[slot_index * 8] != -1) {
@@ -1660,7 +1660,7 @@ void Sound_frame_step(void) {
     if (D_80098958 != 0) {
         Sound_mixer_step();
         for (slot = 0, slot_offset = 0; slot < 4; slot++, slot_offset += 8) {
-            D_80098AFD[slot_offset] = func_8001A0A8(slot);
+            D_80098AFD[slot_offset] = Sound_seq_slot_is_playing(slot);
         }
         command = D_800BE4F8;
         if (PS1_P(u8, D_80098938) != D_800BE4F8) {
