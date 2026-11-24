@@ -19,7 +19,7 @@
 #include "nearobj.h"
 #include "ovl/st1a_decls.h"
 /* Switch on the byte at +9 (f09). Case 0: func_800322A8(rec, 0x11, 0) and f09++. Case 1:
- * func_80032488(rec) and f09++. Case 3: func_80117930(owner, 9), func_80117910(owner, 5), f09++,
+ * func_80032488(rec) and f09++. Case 3: St1a_start_script_track_1_b(owner, 9), St1a_start_script_track_0_b(owner, 5), f09++,
  * then falls into case 4, which calls func_80032488(rec). Cases 2 and 5 do nothing. */
 void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
@@ -33,8 +33,8 @@ void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
         record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
         break;
     case 3:
-        func_80117930(owner, 9);
-        func_80117910(owner, 5);
+        St1a_start_script_track_1_b(owner, 9);
+        St1a_start_script_track_0_b(owner, 5);
         record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
         /* fallthrough */
     case 4:
@@ -46,15 +46,15 @@ void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
     }
 }
 
-/* Switch on f09. Case 0: func_80117930(owner, 1), func_80117910(owner, 1), func_800322A8(rec,
+/* Switch on f09. Case 0: St1a_start_script_track_1_b(owner, 1), St1a_start_script_track_0_b(owner, 1), func_800322A8(rec,
  * 0x12, 0), f09++. Cases 1 and 3: func_80032488(rec). Case 2: f56 = 0, func_800322A8(rec, 0x13,
- * 0), f09++. Then, whatever f09 was, switches on D_800C4C58: 0x32 calls func_80117930(owner, 4),
- * 0x78 calls func_80117930(owner, 1). */
+ * 0), f09++. Then, whatever f09 was, switches on D_800C4C58: 0x32 calls St1a_start_script_track_1_b(owner, 4),
+ * 0x78 calls St1a_start_script_track_1_b(owner, 1). */
 void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
     switch (record->f09) {
     case 0:
-        func_80117930(owner, 1);
-        func_80117910(owner, 1);
+        St1a_start_script_track_1_b(owner, 1);
+        St1a_start_script_track_0_b(owner, 1);
         func_800322A8((u8 *)record, 0x12, 0);
         record->f09++;
         break;
@@ -70,17 +70,17 @@ void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
     }
     switch (D_800C4C58) {
     case 0x32:
-        func_80117930(owner, 4);
+        St1a_start_script_track_1_b(owner, 4);
         break;
     case 0x78:
-        func_80117930(owner, 1);
+        St1a_start_script_track_1_b(owner, 1);
         break;
     }
 }
 
 /* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), f09++. Cases 1 and 3: func_80032488(rec).
  * Case 2: func_800322A8(rec, 0, 0), f09++. Then switches on D_800C4C58: 0 calls
- * func_80117910(other, 2) and func_80117930(other, 5); 0x96 calls func_80117930(other, 2). */
+ * St1a_start_script_track_0_b(other, 2) and St1a_start_script_track_1_b(other, 5); 0x96 calls St1a_start_script_track_1_b(other, 2). */
 void MainGate_step_kind_13_scene_04_anims_14_00(StgRec *rec, StgRec *other) {
     switch (rec->f09) {
     case 0:
@@ -98,60 +98,60 @@ void MainGate_step_kind_13_scene_04_anims_14_00(StgRec *rec, StgRec *other) {
     }
     switch (D_800C4C58) {
     case 0x0:
-        func_80117910(other, 2);
-        func_80117930(other, 5);
+        St1a_start_script_track_0_b(other, 2);
+        St1a_start_script_track_1_b(other, 5);
         break;
     case 0x96:
-        func_80117930(other, 2);
+        St1a_start_script_track_1_b(other, 2);
         break;
     }
 }
 
-/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(owner, 1) and
- * func_80117930(owner, 4); 0x82 calls func_80117930(owner, 4); 0x78 and 0xBE call
- * func_80117930(owner, 1). */
+/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls St1a_start_script_track_0_b(owner, 1) and
+ * St1a_start_script_track_1_b(owner, 4); 0x82 calls St1a_start_script_track_1_b(owner, 4); 0x78 and 0xBE call
+ * St1a_start_script_track_1_b(owner, 1). */
 void MainGate_step_kind_13_scene_05_track_cues(StgRec *record, StgRec *owner) {
     func_80032488(record);
-    /* matching form: func_80117930 is called in each arm; one call after the switch (the argument chosen per arm) changes 15 lines and shrinks the function from 160 to 140 bytes */
+    /* matching form: St1a_start_script_track_1_b is called in each arm; one call after the switch (the argument chosen per arm) changes 15 lines and shrinks the function from 160 to 140 bytes */
     switch (D_800C4C58) {
     case 0x0:
-        func_80117910(owner, 1);
-        func_80117930(owner, 4);
+        St1a_start_script_track_0_b(owner, 1);
+        St1a_start_script_track_1_b(owner, 4);
         break;
     case 0x82:
-        func_80117930(owner, 4);
+        St1a_start_script_track_1_b(owner, 4);
         break;
     case 0x78:
     case 0xBE:
-        func_80117930(owner, 1);
+        St1a_start_script_track_1_b(owner, 1);
         break;
     }
 }
 
-/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(owner, 1) and
- * func_80117930(owner, 1); 0x28, 0x78 and 0x104 call func_80117930(owner, 4); 0x6E, 0xE6 and 0x17C
- * call func_80117930(owner, 1). */
+/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls St1a_start_script_track_0_b(owner, 1) and
+ * St1a_start_script_track_1_b(owner, 1); 0x28, 0x78 and 0x104 call St1a_start_script_track_1_b(owner, 4); 0x6E, 0xE6 and 0x17C
+ * call St1a_start_script_track_1_b(owner, 1). */
 void MainGate_step_kind_13_scene_0E_track_cues(StgRec *record, StgRec *owner) {
     func_80032488(record);
-    /* matching form: func_80117930 is called in each arm and the three identical arguments-4 arms stay apart; merged into one arm they change 20 lines and shrink the function from 240 to 212 bytes */
+    /* matching form: St1a_start_script_track_1_b is called in each arm and the three identical arguments-4 arms stay apart; merged into one arm they change 20 lines and shrink the function from 240 to 212 bytes */
     switch (D_800C4C58) {
     case 0x0:
-        func_80117910(owner, 1);
-        func_80117930(owner, 1);
+        St1a_start_script_track_0_b(owner, 1);
+        St1a_start_script_track_1_b(owner, 1);
         break;
     case 0x28:
-        func_80117930(owner, 4);
+        St1a_start_script_track_1_b(owner, 4);
         break;
     case 0x78:
-        func_80117930(owner, 4);
+        St1a_start_script_track_1_b(owner, 4);
         break;
     case 0x104:
-        func_80117930(owner, 4);
+        St1a_start_script_track_1_b(owner, 4);
         break;
     case 0x17C:
     case 0xE6:
     case 0x6E:
-        func_80117930(owner, 1);
+        St1a_start_script_track_1_b(owner, 1);
         break;
     }
 }
@@ -163,8 +163,8 @@ void func_8011801C(StgRec *record, StgRec *unused) {
 
 /* Byte f09: 0 calls func_800322A8(rec, 0x15, 0) and increments f09; 1 calls func_80032488(rec);
  * other values do nothing. Then, whatever f09 was, switches on D_800C4C58: 0 calls
- * func_80117910(owner, 3) and func_80117930(owner, 3); 0x14 and 0x3C call func_80117930(owner, 6);
- * 0x28 and 0x91 call func_80117930(owner, 3). */
+ * St1a_start_script_track_0_b(owner, 3) and St1a_start_script_track_1_b(owner, 3); 0x14 and 0x3C call St1a_start_script_track_1_b(owner, 6);
+ * 0x28 and 0x91 call St1a_start_script_track_1_b(owner, 3). */
 void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
     s32 s = record_bytes[9]; /* PS1-layout: record_bytes is a u8 * view of the record */
@@ -179,21 +179,21 @@ void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
     } else {
         func_80032488(record_bytes);
     }
-    /* matching form: func_80117930 is called in each arm and the arms for 0x14 and 0x3C stay apart; merged they change 8 lines and shrink the function from 252 to 244 bytes */
+    /* matching form: St1a_start_script_track_1_b is called in each arm and the arms for 0x14 and 0x3C stay apart; merged they change 8 lines and shrink the function from 252 to 244 bytes */
     switch (D_800C4C58) {
     case 0x0:
-        func_80117910(owner, 3);
-        func_80117930(owner, 3);
+        St1a_start_script_track_0_b(owner, 3);
+        St1a_start_script_track_1_b(owner, 3);
         break;
     case 0x14:
-        func_80117930(owner, 6);
+        St1a_start_script_track_1_b(owner, 6);
         break;
     case 0x3C:
-        func_80117930(owner, 6);
+        St1a_start_script_track_1_b(owner, 6);
         break;
     case 0x28:
     case 0x91:
-        func_80117930(owner, 3);
+        St1a_start_script_track_1_b(owner, 3);
         break;
     }
 }
@@ -234,26 +234,26 @@ void St1a_init_actor_owner_states(void *record, void *owner) {
 
     St1a_init_record_eighth_scale(rec);
     do {
-        func_80117910(owner, 4);
+        St1a_start_script_track_0_b(owner, 4);
     } while (0);
-    func_80117930(owner, 7);
+    St1a_start_script_track_1_b(owner, 7);
     func_800322A8((u8 *)rec, 0x16, 0);
     rec->f08++;
 }
 
-/* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(owner, 8);
- * 0xAF and 0x64 call func_80117930(owner, 7); 0xE6 increments D_800C4C4E. Always then calls
+/* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call St1a_start_script_track_1_b(owner, 8);
+ * 0xAF and 0x64 call St1a_start_script_track_1_b(owner, 7); 0xE6 increments D_800C4C4E. Always then calls
  * func_80032488(record). */
 void MainGate_step_kind_13_variant_1_scene_cues(void *record, void *owner) {
     if (SCENE_STATE_BYTE == 1) {
         switch (D_800C4C58) {
         case 0x73:
         case 0x46:
-            func_80117930(owner, 8);
+            St1a_start_script_track_1_b(owner, 8);
             break;
         case 0xAF:
         case 0x64:
-            func_80117930(owner, 7);
+            St1a_start_script_track_1_b(owner, 7);
             break;
         case 0xE6:
             D_800C4C4E += 1;
