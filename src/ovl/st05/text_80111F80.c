@@ -1088,7 +1088,7 @@ PS1_LAYOUT(St05Rec308, 0x58);
 extern u32 D_801313DC[];
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-/* Entry 0 of the dispatch table D_8012D960: the per-frame step of a stage object with a sub-record at +0x308 (the twin of Stg_roamer_frame_update for the +0x348 kind). It runs
+/* Entry 0 of the dispatch table D_8012D960: the per-frame step of a stage object with a sub-record at +0x308 (the twin of Stg_roamer_frame for the +0x348 kind). It runs
  * the object's mode routine D_801313DC[f08] (also once ahead of the first frame, when the mode is 0), copies the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets f15E to 0x4210 and f30A to a random number, then animates (func_80032304 when the animation byte
  * fAC changed, else func_80032538), turns the angle at +0x4E of the sub-record by a quarter of the turn rate f44 (negated when bit 8 of the sub-record's flags is set),
