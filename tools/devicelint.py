@@ -3725,9 +3725,13 @@ def _d16_quad_macro(target, width, value, op, prefix):
     return f"{prefix}_{FOUR_FIELD_SHAPES[shape]}({', '.join(fields + values)})"
 
 
-def _d16_word_macro(target, width, rhs, op, prefix):
+def _d16_word_macro(target, width, rhs, op, prefix, value=None):
     """The computed-pair macro call that replaces a class E (or C-wide-computed) store, or `by hand: why`. A computed word over a halfword and
-    two bytes takes the three-field macro (user ruling 2026-11-10, question 21); no other three- or four-field shape has one."""
+    two bytes takes the three-field macro (user ruling 2026-11-10, question 21); no other three- or four-field shape has one. A halfword
+    `+= K` / `-= K` (K a constant) over two adjacent real byte fields takes the computed-pair store of the pair read (user 2026-11-24:
+    `SET_BYTE_PAIR_HALF(lo, hi, GET_BYTE_PAIR_HALF(lo, hi) +- K)`); every other compound store stays by hand."""
+    if op in ("+=", "-=") and value is not None and width == 2 and not target["array"]:
+        return _d16_pair_compound_macro(target, rhs, op, prefix)
     if op != "=":
         return "by hand: a compound store reads the word (no allowed form)"
     if CONST_ONLY.fullmatch(rhs):
@@ -3750,6 +3754,24 @@ def _d16_word_macro(target, width, rhs, op, prefix):
     return f"{prefix}_{macro}({fields[0]}, {fields[1]}, {rhs})"
 
 
+def _d16_pair_compound_macro(target, rhs, op, prefix):
+    """The user 2026-11-24 form of a halfword `+= K` / `-= K` over two byte fields, or `by hand: why` (the D16 / byte-pair rulings in
+    docs/lane-rules-functions.md): the 11-10 computed-pair store with the question-31 pair read as its value. Both covered fields must be
+    real adjacent byte fields of one record (class E: plain, no gap), the pair aligned and the base free of side effects; any other
+    compound store keeps the by-hand text."""
+    hand = "by hand: a compound store reads the word (no allowed form)"
+    if target["covered"] is None or [f.size for f in target["covered"]] != [1, 1] or not all(f.plain for f in target["covered"]):
+        return hand
+    if target["off"] is None or target["off"] % 2:
+        return hand
+    fields = _d16_field_texts(target)
+    if isinstance(fields, str):
+        return hand
+    k = rhs if re.fullmatch(r"\w+", rhs) else f"({rhs})"
+    pair = f"{fields[0]}, {fields[1]}"
+    return f"{prefix}_SET_BYTE_PAIR_HALF({pair}, {prefix}_GET_BYTE_PAIR_HALF({pair}) {op[0]} {k})"
+
+
 def _d16_rows(path, fn):
     """[D16Row] of one function, classes A1 and A2 still `A`."""
     rows, body = [], fn.src.lit[fn.lo:fn.hi]
@@ -3769,7 +3791,7 @@ def _d16_rows(path, fn):
         elif cls in ("C-wide", "C-prim"):
             macro = _d16_quad_macro(target, site.width, value, op, prefix) if value is not None else "by hand: a computed value over three or four fields (no allowed form)"
         elif cls in ("E", "C-wide-computed"):
-            macro = _d16_word_macro(target, site.width, rhs, op, prefix)
+            macro = _d16_word_macro(target, site.width, rhs, op, prefix, value)
         else:
             macro = ""
         if target["array"] and isinstance(target["elements"], tuple):

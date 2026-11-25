@@ -418,11 +418,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Scene_clear_spawned_actor_tracking(), then func_8001E4C4(D_8010CB98, &D_8010CBA0[D_800C1B62[0]]), then D_800989FC =
+/* Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(D_8010CB98, &D_8010CBA0[D_800C1B62[0]]), then D_800989FC =
  * 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4(D_8010CB98, (u8 *)&D_8010CBA0[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows(D_8010CB98, (u8 *)&D_8010CBA0[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -499,7 +499,7 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
     } else {
         if (Sce_flag_test(0x30) != 0) {
             Stage_idx_clear_hp(0x19D);
-            func_8001E4C4(D_8010CB98, D_8010CBC0);
+            Scene_apply_area_lock_rows(D_8010CB98, D_8010CBC0);
             ctl->f04 = 0xFF;
         }
     }

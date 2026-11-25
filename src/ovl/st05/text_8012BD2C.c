@@ -207,11 +207,11 @@ void func_8010602C(s32 arg0, s32 arg1);
 void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
-void func_80106524(StgHdlRec *arg0);
+void Stg_run_row_handler_c(StgHdlRec *arg0);
 void func_80017C30(u32);
 extern u32 D_80098A58;
-void func_80106670(TitleCtl *h);
-void func_801067D0(TitleCtl *h);
+void St05_scene_cue_message_78_then_fade(TitleCtl *h);
+void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
@@ -1280,7 +1280,7 @@ void func_8012CA40(StgRec *obj) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            D_800C356C = 1; /* the request block in the order func_80106524 (st05) fills it too */
+            D_800C356C = 1; /* the request block in the order Stg_run_row_handler_c (st05) fills it too */
             D_800C356E = 8;
             D_800C356F = 2;
             D_800C3560 = 0x35F;

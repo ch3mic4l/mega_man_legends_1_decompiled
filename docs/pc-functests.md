@@ -146,7 +146,7 @@ use its two early answers 0 and the random cases never reach it, counted 0; its 
 `Actor_anim_request` is reached only by the selectors 5, 7 and every selector outside 0..7, negative ones included (the selector is a signed halfword, so they take the default tail; there the restart also needs bit 2 of +0x174 clear and the two animation bytes equal); 1 and 3 return at once after their +0x174 store. Per-function stops during the batch were not
 measured, only the final one (`Actor_action_jump`, pass 7340). m7-stage23: `Actor_action_jump` (the scripted-action step of a player record by its phase byte +0xA, 552 B:
 seven phases, the mask halfword +0x11C loaded once at entry, the phase re-read after each callee; the real callee chain `Actor_stick_step`, `func_80042044`,
-`Actor_turn_accel`, `Actor_move_local`, `func_8002FEA4` (with the libgte HLE and the sine table), `Actor_anim_request`, `Actor_action_flags_reset`, `func_800423C8` and the sound queue of
+`Actor_turn_accel`, `Actor_move_local`, `func_8002FEA4` (with the libgte HLE and the sine table), `Actor_anim_request`, `Actor_action_flags_reset`, `Actor_action_set_flag0` and the sound queue of
 `func_8001A008`; 49 literal rows with complete images, each also through an independent asm model, a collateral-store control, 20,000 seeded cases with path-coverage
 asserts, 10 flawed models, 80 mutants of the C of which 72 are caught and 8 equivalent (the dead +0xAD store behind a forcing `Actor_anim_request`, the `u8 0xFF` / `s8 -1`
 compare, the mask re-read no callee observes, `s16` / `u16` truncation, an `s16` mask, an `s8` switch on the phase, the disjoint order of `Actor_stick_step` and

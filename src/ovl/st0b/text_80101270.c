@@ -1768,9 +1768,9 @@ void St0b_step_animation_7_script_rows_9_B(StgRec *rec) {
     }
 }
 
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 
-/* When the state is 0: writes constants into f158, f15C and f15E (one word store), sets bit 1 of f00, calls func_8002F9EC, starts animation 0,
+/* When the state is 0: writes constants into f158, f15C and f15E (one word store), sets bit 1 of f00, calls Table_lookup_entry_alt, starts animation 0,
  * calls func_80104404 with 0 on the block at +0x4E0 and advances f0D and the state. */
 /* FAKEMATCH(D7, edited body): the +0x4E0 sub-record address is saved across model and animation setup for the table call (2026-11-18 ruling). */
 void func_80104364(StgRec *rec) {
@@ -1780,7 +1780,7 @@ void func_80104364(StgRec *rec) {
         rec->f158 = 0x02000200;
         STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
         rec->f00 |= 2;
-        func_8002F9EC((u8 *)rec, 0);
+        Table_lookup_entry_alt((u8 *)rec, 0);
         func_800322A8((u8 *)rec, 0, 0);
         func_80104404(rec, p, 0);
         rec->f0D = rec->f0D + 1;

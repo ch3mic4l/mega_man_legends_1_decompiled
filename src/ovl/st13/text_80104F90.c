@@ -4062,10 +4062,10 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
     Stg_interactive_object_take_damage(rec);
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 
 /* When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos at +0x310
- * of r, then func_80047148(r, &pos) and func_80031824(r).
+ * of r, then Stage_pickup_drop_first(r, &pos) and func_80031824(r).
  * Slot 4 of the interactive object's f08 table D_80118448; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
@@ -4075,7 +4075,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
-        func_80047148(rec, &rec->pos);
+        Stage_pickup_drop_first(rec, &rec->pos);
         func_80031824((u8 *)rec);
     }
 }
@@ -5414,7 +5414,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 /* Defeat mode (slot 7 of the mode table): spawns a kind-0x80 effect (flag 5, f3 = 0x40) at the
- * point f180[0] and calls func_80047148 there; then f08 = 2 (the pool release) and f00 bit 1 is
+ * point f180[0] and calls Stage_pickup_drop_first there; then f08 = 2 (the pool release) and f00 bit 1 is
  * cleared. */
 void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
@@ -5425,7 +5425,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
         *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
-        func_80047148(rec, &rec->f180[0]);
+        Stage_pickup_drop_first(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
     rec->f00 &= 0xFD;
@@ -6312,10 +6312,10 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the ground object (after func_8010FD0C's defeat): func_80047148 (record, record + 0x180), then hands
+/* Mode 7 of the ground object (after func_8010FD0C's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *rec) {
-    func_80047148(rec, &rec->f180[0]);
+    Stage_pickup_drop_first(rec, &rec->f180[0]);
     func_80031824((u8 *)rec);
 }
 

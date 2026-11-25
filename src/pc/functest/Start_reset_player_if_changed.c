@@ -5,7 +5,7 @@
  *   2. the snapshot test, in order, each a branch to the reset: lbu snap+0xB != lb D_800B5320 (the mode byte, which is the player's
  *      +0x170: 0x800B51B0 + 0x170; sign-extended, the snapshot byte not); lhu snap+8 != lhu D_800B5600 (one halfword over the first two list bytes); lbu snap+0xA != lbu D_800B5602. All three
  *      equal: return 1, nothing written;
- *   3. the reset: Actor_action_flags_reset(player), func_800423C8(player); then snap+0xB and player+0x170 are loaded again (lbu / lb, after the
+ *   3. the reset: Actor_action_flags_reset(player), Actor_action_set_flag0(player); then snap+0xB and player+0x170 are loaded again (lbu / lb, after the
  *      calls) and when they differ func_8002EE90(8, 0x80); then the byte player+0x110 = 0; return 1.
  *
  * The two player callees run for real (wraps.c's observer around them: ft_obs_pre / ft_obs_post, FUNCTEST_DOUBLES); func_8002EE90 is
@@ -14,7 +14,7 @@
  * list bytes; after each case the copies must equal the real ones, the call log must be the model's (callee, argument, order), func_8002EE90
  * must see +0x110 not yet cleared, and the return must be 1. Cases: random bytes with the test's fields forced equal or different one
  * by one (each branch), bytes >= 0x80 in the signed loads (snap+0xB equal as bytes to a negative D_800B5320 or +0x170 still takes the
- * reset / the call), and a twist after func_800423C8 (the observer changes snap+0xB and +0x170) that only the reload after the calls
+ * reset / the call), and a twist after Actor_action_set_flag0 (the observer changes snap+0xB and +0x170) that only the reload after the calls
  * sees. Negative controls: a model that compares +0xB and +0x170 as read before the calls, and a model with an unsigned D_800B5320,
  * each must differ on its case. Hand mutants killed: `(s8)` dropped from the D_800B5320 compare; the +0x110 clear moved above the calls. */
 #include "functest.h"

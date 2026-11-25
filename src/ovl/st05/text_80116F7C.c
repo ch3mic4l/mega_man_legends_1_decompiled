@@ -206,11 +206,11 @@ void func_8010602C(s32 arg0, s32 arg1);
 void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
-void func_80106524(StgHdlRec *arg0);
+void Stg_run_row_handler_c(StgHdlRec *arg0);
 void func_80017C30(u32);
 extern u32 D_80098A58;
-void func_80106670(TitleCtl *h);
-void func_801067D0(TitleCtl *h);
+void St05_scene_cue_message_78_then_fade(TitleCtl *h);
+void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
@@ -1584,7 +1584,6 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     St05Sub *s = (St05Sub *)sub;
     St05Start *e;
     u32 cur;
-    s32 z;
     s32 ty;
     s32 v;
 
@@ -1614,12 +1613,11 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     o->f58 = 0;
     o->pos.x = e->x;
     o->pos.y = e->y;
-    z = e->z; /* the asm loads it before the 16.16 store: the start entry may lie anywhere in RAM */
+    o->pos.z = e->z; /* the load-then-store form (user 2026-11-09, carry Q1 2026-11-11): the asm loads e->z here, ahead of the stores below (the start entry may lie anywhere in RAM), and stores it after them */
     o->x32 = (u32)(s32)o->pos.x << 16;
     o->fAD = 0xFF;
     o->f64 = 0;
     o->fAC = 0;
-    o->pos.z = z;
     o->y32 = (u32)(s32)o->pos.y << 16;
     o->z32 = (u32)(s32)o->pos.z << 16;
     v = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[8] << 4;

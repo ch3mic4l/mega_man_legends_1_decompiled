@@ -35,7 +35,7 @@ extern u32 D_8011AEE4[];
 void func_8010093C(ObjHdr *arg0);
 void func_8002FEA4(u8 *, s32, s32, s32);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *rec);
 
@@ -52,7 +52,7 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
     switch (actor->f08) {
     case 0:
         actor->f00 |= 2;
-        func_8002F9EC((u8 *)actor, NULL);
+        Table_lookup_entry_alt((u8 *)actor, NULL);
         actor->f158 = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
@@ -103,7 +103,7 @@ void St17_step_actor_negative_x(ObjHdr *header) {
     switch (actor->f08) {
     case 0:
         actor->f00 |= 2;
-        func_8002F9EC((u8 *)actor, NULL);
+        Table_lookup_entry_alt((u8 *)actor, NULL);
         actor->f158 = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
@@ -174,7 +174,7 @@ void St17_init_flyby_actor(StgRec *actor) {
     actor->pos.x = 0;
     actor->pos.z = 0;
     actor->f09 = phase + 1;
-    func_8002F9EC((u8 *)actor, &actor->f03);
+    Table_lookup_entry_alt((u8 *)actor, &actor->f03);
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;

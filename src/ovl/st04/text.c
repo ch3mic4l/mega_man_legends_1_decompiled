@@ -105,24 +105,24 @@ void Stg_entry_setup(void) {
 }
 
 s32 Sce_flag_test(u32 arg0);
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s32 D_800989FC;
 
-/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (func_8001E4C4); in
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (Scene_apply_area_lock_rows); in
  * scene 0 flag 2 (else flag 0x46) applies the override row 13 (else 12). Clears D_800989FC. */
 void func_8010044C(void) {
     StgEnt8 *entry;
 
-    func_8001E4C4((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(2) != 0) {
             entry = &D_8010AF4C[13];
-            func_8001E4C4((u8 *)&D_8010AF44, (u8 *)entry);
+            Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)entry);
         } else if (Sce_flag_test(0x46) != 0) {
             entry = &D_8010AF4C[12];
-            func_8001E4C4((u8 *)&D_8010AF44, (u8 *)entry);
+            Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)entry);
         }
     }
     D_800989FC = 0;
@@ -2716,11 +2716,11 @@ void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
 
 void St04_init_talk_npc(StgRec *arg0);
 s32 Stg_talk_npc_wait_select(StgRec *arg0);
-s32 func_801053BC(void);
+s32 St04_select_talk_message(void);
 /* Switch on f08, then always func_80051B68(obj, 1, -1, 0). Case 0 calls St04_init_talk_npc and advances f08; case 1
  * advances f08 when Stg_talk_npc_wait_select(obj) is nonzero; case 2 turns f56 toward the player by (s16)func_80031BEC(&pos,
  * player pos, f56, f64) and, once that turn is 0 and func_8003A13C() == 0, calls func_80063BC8(&pos, 3, 0,
- * func_801053BC()) and func_800322A8(obj, 8, 0), sets f09 = 0 and advances f08; case 3 waits for D_800987B0[0] ==
+ * St04_select_talk_message()) and func_800322A8(obj, 8, 0), sets f09 = 0 and advances f08; case 3 waits for D_800987B0[0] ==
  * 0, then calls Camera_move_end_scene_restore() and advances f08; case 4 waits for func_8003A13C() == 0, then
  * clears mask 0x40 of the player's fBD, sets mask 0x02 of the player's f00 and sets f08 = 1. */
 void Stg_talk_npc_step_via_request(StgRec *obj) {
@@ -2742,7 +2742,7 @@ void Stg_talk_npc_step_via_request(StgRec *obj) {
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, func_801053BC());
+                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, St04_select_talk_message());
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
                 obj->f08++;
@@ -2829,9 +2829,10 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
     return 0;
 }
 
-/* The item or message code for the current scene (the Game_work byte D_800C1B62): scene 0 answers 0x40 when the scene flag 0x20 is set, else 0x3F when 0x60E is,
+/* The message Stg_talk_npc_step_via_request (its only caller) posts with func_80063BC8(&pos, 3, 0, code), by the current scene (the Game_work byte
+ * D_800C1B62): scene 0 answers 0x40 when the scene flag 0x20 is set, else 0x3F when 0x60E is,
  * else 0x3E; scene 3 answers 0 when the flag 0x211 is set, else, when 0x20B is set, sets 0x20C and answers 0x20, else 0; every other scene 0. */
-s32 func_801053BC(void) {
+s32 St04_select_talk_message(void) {
     s32 code;
 
     code = 0;

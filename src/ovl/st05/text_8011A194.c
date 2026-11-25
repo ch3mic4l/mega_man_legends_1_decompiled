@@ -212,11 +212,11 @@ void func_8010602C(s32 arg0, s32 arg1);
 void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
-void func_80106524(StgHdlRec *arg0);
+void Stg_run_row_handler_c(StgHdlRec *arg0);
 void func_80017C30(u32);
 extern u32 D_80098A58;
-void func_80106670(TitleCtl *h);
-void func_801067D0(TitleCtl *h);
+void St05_scene_cue_message_78_then_fade(TitleCtl *h);
+void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
@@ -619,14 +619,14 @@ extern s16 D_800BBCF8[];
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
 void func_80119E3C(u8 *rec, u16 *s);
 u8 *func_80031618(void);
-void func_80047148(void *rec, void *pos);
+void Stage_pickup_drop_first(void *rec, void *pos);
 /* A stage object's phase handler with its own state byte (rec +0xA; PS1-layout: s the flag halfword of the sub-block, +4 a halfword countdown, +0xA a frame counter, +0x16 the
  * height step, the words +0x18 / +0x1C two hit fields). State 0 starts the effect 0xA1 (a kind-5 record 0x41 at the position), arms the countdown (0x78), sets flag bit 2 and picks
  * state 1 or 2 by func_8011953C at the point 0x3C00 ahead (the facing in quarters). State 1 turns by 0x20 and moves 0xC0; with the point inside, the countdown is re-armed, flag
  * bit 3 set and the state moves on. State 2 moves 0x100; with the point inside and the floor probe func_80048EA4 at or above -0x27F, flag 0x400 and the next state; with the point
  * outside it turns and moves 0xC0. In states 1 and 2 the countdown runs down and at zero the state is 4. State 3 adds the step to the height (8, 0xC at frame 30, 0x10 at 50),
  * moving while the frame counter is below 0x3C, until the height reaches -0xBF or a hit field fires. State 4 keeps adding it, spawns a companion record (func_80031418) and calls
- * func_80047148 at count 4, the effect 0xA1 (a kind-5 record 0x42 at a random point near the position) every fourth count, and moves on after count 9. State 5 sets flag
+ * Stage_pickup_drop_first at count 4, the effect 0xA1 (a kind-5 record 0x42 at a random point near the position) every fourth count, and moves on after count 9. State 5 sets flag
  * bit 0. Below state 4 an effect record (kind 1, 0xB) is spawned at the position each frame. */
 #define SW ((StgRec *)rec)
 void func_8011A194(u8 *rec, u16 *s) {
@@ -737,7 +737,7 @@ void func_8011A194(u8 *rec, u16 *s) {
                 ((StgMove *)n)->rot = ((StgMove *)rec)->rot;
                 func_8002FEA4((u8 *)n, -0x300, -0x400, 0);
             }
-            func_80047148(rec, &SW->pos);
+            Stage_pickup_drop_first(rec, &SW->pos);
         }
         if (!(s[2] & 3)) {
             fx = (StgFx *)func_80031618();
@@ -951,10 +951,10 @@ void func_8011A9EC(ObjHdr *h) {
 
 extern u8 D_801319C8[];
 extern u32 D_8009884C;
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 
 /* Entry 0 of D_80131988 (the mode table of func_8011A9EC): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
- * from f0C when f03 is 0, bank func_8002F9C4 (func_8002F9EC for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
+ * from f0C when f03 is 0, bank func_8002F9C4 (Table_lookup_entry_alt for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
  * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, func_80036478 on +0xA0), hit points from
  * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
 #ifdef NON_MATCHING
@@ -975,7 +975,7 @@ void St05_init_landing_actor(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f0C = obj->f0C & 0xF0;
     if (obj->f03 == 1) {
-        func_8002F9EC((u8 *)obj, 0);
+        Table_lookup_entry_alt((u8 *)obj, 0);
     } else {
         func_8002F9C4((u8 *)obj, 0);
     }
@@ -1033,12 +1033,11 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_init_landing_acto
 extern u32 D_80131998[];
 void Hud_life_gauge_blink_once(void);
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
+/* Mode 1 of the landing actor (D_80131988[1], after St05_init_landing_actor), its state machine (D_80131998 indexed by the byte +9, f09): with the word at +0x520
  * at most 0x1800 it calls Hud_life_gauge_blink_once (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
  * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls Stg_route_choose_move_state, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
- * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. The object is not known, so the function keeps
- * its address name. */
-void func_8011AFA0(StgRec *obj) {
+ * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. */
+void St05_step_landing_actor_states(StgRec *obj) {
     s32 left;
     u8 *row;
 
@@ -1100,7 +1099,7 @@ void Stg_landing_sequence_step(StgRec *obj) {
         break;
     case 2:
         if (cycle_words[2] & 1) {
-            func_8011CF8C(obj);
+            St05_spawn_kind3_fx_at_four_points(obj);
         }
         counter = cycle_words[2] - 1;
         cycle_words[2] = counter;
@@ -1170,7 +1169,7 @@ void Stg_landing_sequence_step(StgRec *obj) {
             obj->f44 = 0;
             obj->fAC = 0x13;
             obj->f09 = 0;
-            func_8011CF8C(obj);
+            St05_spawn_kind3_fx_at_four_points(obj);
         }
     set_height:
         obj->f20 = (u32)(s32)obj->pos.y << 16;
@@ -1185,8 +1184,8 @@ void Stg_landing_sequence_step(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_landing_sequence_step);
 #endif
 
-/* Entry 0 of D_80131998 (the handler table of func_8011AFA0, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
-void func_8011B3CC(StgRec *obj) {
+/* Entry 0 of D_80131998 (the handler table of St05_step_landing_actor_states, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
+void St05_step_landing_actor_wait(StgRec *obj) {
     s16 count = *(s16 *)((u8 *)obj + 0x444) /* PS1-layout */;
 
     if (count != 0) {
@@ -1291,7 +1290,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
             break;
         case 1:
             if (*(u16 *)(cycle_block + 4) & 1) { /* PS1-layout */
-                func_8011CF8C(obj);
+                St05_spawn_kind3_fx_at_four_points(obj);
             }
             obj->f44 = 0x400;
             func_8002FEA4((u8 *)obj, 0x400, 0, 0);
@@ -1319,7 +1318,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
             break;
         case 2:
             if (*(u16 *)(cycle_block + 4) & 1) { /* PS1-layout */
-                func_8011CF8C(obj);
+                St05_spawn_kind3_fx_at_four_points(obj);
             }
             turn_direction = *(s8 *)(cycle_block + 0xEF); /* PS1-layout */
             obj->f56 = (*(u16 *)&obj->f56 + ((s32)((u32)turn_direction << 6))) & 0xFFF;
@@ -1351,7 +1350,7 @@ void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
  * f74 to 1, f46 to -0x700 or -0xE00 by the mode byte and clears the counter); in state 3 they set the flag 1 of f440. While the signed byte f74 is nonzero, f46 grows by 0x80 and
  * func_8002FEA4(rec, 0, f46, 0) moves the record; pos.x, pos.z and the heading f56 are blended from the start to the target by counter / n (n is 0x1C, or 0x38 when the mode byte is not 0,
  * the heading corrected by 0x1000 across the wrap) and the counter runs up. At pos.y >= 0 the record lands on the target position and heading, the target is copied to the start,
- * state becomes 3, f44/f46/f48/f74 are cleared, fAC is 0x13, sound 0xCA plays and func_8011CF8C and func_800398F8(0x1E, 0x400, 0x2800, &pos) are called. Last the fixed words f1C/f20/f24 are
+ * state becomes 3, f44/f46/f48/f74 are cleared, fAC is 0x13, sound 0xCA plays and St05_spawn_kind3_fx_at_four_points and func_800398F8(0x1E, 0x400, 0x2800, &pos) are called. Last the fixed words f1C/f20/f24 are
  * taken from the position. */
 /* Prepare the jump, blend the actor's position and heading toward the target and apply gravity.
  * On landing, snap to the target, stop motion and play the sound and impact effects. */
@@ -1437,7 +1436,7 @@ void Stg_step_targeted_jump(StgRec *actor) {
             actor->f74 = 0;
             actor->fAC = 0x13;
             func_8001A050(0xCA, &actor->pos);
-            func_8011CF8C(actor);
+            St05_spawn_kind3_fx_at_four_points(actor);
             func_800398F8(0x1E, 0x400, 0x2800, (s16 *)&actor->pos);
         }
         /* matching form: y (0x20) is stored before z (0x24) */
@@ -1660,7 +1659,7 @@ void Stg_run_periodic_spawn(StgRec *rec) {
 
 /* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with flags +0, a halfword +2, a counter +4, mode bytes +0xE8/+0xE9, and the halfword spin f52). The first call of
  * a state sets the animation fAC to 2, 3 (with sound 0xCC) or 4 for state 0, 1 or 3. State 0, once fA7 is -1, sets the counter to 0x3C (0x78 when the flag 0x400 is set), clears the spin and
- * goes to state 1. State 1 runs the counter down (calling func_8011CF8C on odd values) and at 0 goes to state 2 with the counter 0x70 or 0x90 by the mode byte (the low bit of the halfword +2);
+ * goes to state 1. State 1 runs the counter down (calling St05_spawn_kind3_fx_at_four_points on odd values) and at 0 goes to state 2 with the counter 0x70 or 0x90 by the mode byte (the low bit of the halfword +2);
  * it calls func_8011D0E8(rec, 2, 0x10 or 8) and, when that returns the mask 2 and the byte +0xE9 is 0, goes to state 4 with the counter 0x40. State 2 runs the counter down, plays sound 0xCD every 10th
  * count, ramps the spin up (by 4 to 0x80, or by 2 to 0x40), then sets f44 from the halfword +2 (masked 0x3FF or 0x1FF) unless the flag 0x200 is set, may call Stg_spawn_downtown_actor_shot late in the count, adds the spin to the heading
  * f56 and moves with func_8002FEA4(rec, f44, 0, 0); at the end it clears f44 and the spin and goes to state 3. State 3 sets the flag 1 when fA7 is -1. State 4 calls func_8011D0E8(rec, 2, 0x20 or 0x10), counts
@@ -1714,7 +1713,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
             return;
         case 1:
             if (*(u16 *)(work + 4) & 1) { /* PS1-layout */
-                func_8011CF8C(actor);
+                St05_spawn_kind3_fx_at_four_points(actor);
             }
             count_test = *(u16 *)(work + 4) - 1; /* PS1-layout */
             *(u16 *)(work + 4) = count_test; /* PS1-layout */
@@ -1740,7 +1739,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
             break;
         case 2:
             if (*(u16 *)(work + 4) & 1) { /* PS1-layout */
-                func_8011CF8C(actor);
+                St05_spawn_kind3_fx_at_four_points(actor);
             }
             count_test = *(s16 *)(work + 4) % 10; /* PS1-layout */
             if (count_test == 0) {
@@ -1798,7 +1797,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
             break;
         case 4:
             if (*(u16 *)(work + 4) & 1) { /* PS1-layout */
-                func_8011CF8C(actor);
+                St05_spawn_kind3_fx_at_four_points(actor);
             }
             step_size = 0x20;
             if (!(*(u16 *)work & 0x400)) {
@@ -1827,7 +1826,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
 
 /* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (Stg_actor_apply_hit_damage sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
  * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag Stg_actor_apply_hit_damage needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
- * makes func_8011AFA0 call Stg_route_choose_move_state and pick the next state, St05_step_actor_response_transition), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
+ * makes St05_step_landing_actor_states call Stg_route_choose_move_state and pick the next state, St05_step_actor_response_transition), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
  * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
  * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
 void func_8011C5D8(StgRec *obj) {
@@ -2126,8 +2125,9 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_spawn_player_orbit
 
 /* Tries to allocate four kind-3 effects with func_80031618; a full pool skips that effect.
  * Reads x/z halfwords at obj + 0x198/0x19C, then every 0x18 bytes, and sets each effect's y to -0x14.
- * Object-state routines in this file call it. The visual meaning of kind 3 is unknown, so the function keeps its address name. */
-void func_8011CF8C(StgRec *obj) {
+ * Called by the landing, dash, targeted-jump and spinning-attack states of this file (on odd counter frames).
+ * The name says what it does: what kind 3 looks like on screen is not known. */
+void St05_spawn_kind3_fx_at_four_points(StgRec *obj) {
     s16 i; /* NEEDED (formlint): s32 gives 39 differing lines, 184 -> 172 B; the asm sign-extends the counter by 16. */
     StgFx *fx;
 
@@ -4608,7 +4608,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
  * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_break, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
 
     rec->f0B = 0;
@@ -6129,7 +6129,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
- * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
+ * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. func_8004B414 runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
@@ -6151,7 +6151,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
             fx->f38 = r->pos;
         }
         r->f08 = 2;
-        func_80047148(r, &r->pos);
+        Stage_pickup_drop_first(r, &r->pos);
     }
     func_8004B414((u8 *)r);
 }

@@ -37,10 +37,10 @@ void Stg_step_tracking_fire(StgRec *obj);
 void Stg_shot_init(StgRec *obj);
 /* Entry 3 of the mode table D_80131988 (src/ovl/st05/text_8011A194.c, run by func_8011A9EC by the byte f08): the state machine of the object that St05_init_landing_actor sets up (the byte f09 picks the state); StgFn. */
 void Stg_landing_sequence_step(StgRec *obj);
-s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object func_8011AFA0 steps (text_8011A194.c); always returns 1 */
+s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object St05_step_landing_actor_states steps (text_8011A194.c); always returns 1 */
 void Stg_route_choose_move_state(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
 /* The state routine that Stg_landing_sequence_step calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
-void func_8011CF8C(StgRec *obj);
+void St05_spawn_kind3_fx_at_four_points(StgRec *obj);
 /* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state D_80131398[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
 void func_80111F80(StgRec *obj);
 /* Entry 5 of the same mode table (text_80111F80.c): the same step, which always goes back to sub-state 1; StgFn. */
@@ -92,10 +92,10 @@ typedef struct {
     u32 f5C;        /* 0x5C */
 } St05Rec328;
 PS1_LAYOUT(St05Rec328, 0x60);
-/* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of D_80131398, so StgFn): it calls func_80112284 (asm). */
+/* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of D_80131398, so StgFn): it calls St05_turn_to_point_ahead_of_linked_object. */
 void func_80112264(StgRec *obj);
 /* What it calls (src/ovl/st05/text_80111F80.c): the approach of the object to the object linked at +0x35C. */
-void func_80112284(StgRec *obj);
+void St05_turn_to_point_ahead_of_linked_object(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
 void Stg_update_actor_and_companion(ObjHdr *h);
 /* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */

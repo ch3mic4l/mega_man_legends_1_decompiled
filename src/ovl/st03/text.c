@@ -145,7 +145,7 @@ void Stg_entry_setup(void) {
 }
 
 extern s32 D_801152E0;
-extern StgEnt8 D_801152E4; /* the 8-byte table func_8001E4C4 reads, ahead of D_801152EC */
+extern StgEnt8 D_801152E4[]; /* the 8-byte table Scene_apply_area_lock_rows reads, ahead of D_801152EC */
 extern StgEnt8 D_801152EC[];
 extern s32 D_800989FC;
 void Scene_clear_spawned_actor_tracking(void);
@@ -156,14 +156,14 @@ void St03_set_forest_landing_effects_state_2(void);
  * Runs the deferred landing-effect step when D_801152E0 is set to 1. */
 void Stg_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(2) != 0) {
-            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[14]);
+            Scene_apply_area_lock_rows((u8 *)D_801152E4, (u8 *)&D_801152EC[14]);
         } else if (Sce_flag_test(0xE) != 0) {
-            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[13]);
+            Scene_apply_area_lock_rows((u8 *)D_801152E4, (u8 *)&D_801152EC[13]);
         } else if (Sce_flag_test(0) != 0) {
-            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[12]);
+            Scene_apply_area_lock_rows((u8 *)D_801152E4, (u8 *)&D_801152EC[12]);
         }
     }
     D_800989FC = 0;
@@ -449,8 +449,10 @@ void Stg_check_forest_scene_trigger(TitleCtl *controller) {
 
 u8 *func_80031418(void);
 
-/* When f04 is 0: obj = func_80031418(); when non-NULL, bytes 0, 2 and 4 of it = 1, 9 and 2. Then f04 = 0xFF. */
-void func_80101064(TitleCtl *h) {
+/* Slot 0 of the area handler table D_80114F7C (slots 1 and 2: St03_spawn_actor_lists_13_25_4F7C_1,
+ * St03_spawn_actor_list_15_4F7C_2). When f04 is 0: takes a class-0x20 actor slot (func_80031418) and,
+ * when it got one, marks it in use (byte 0 = 1) as kind 9 (byte 2) with byte 4 = 2. Then f04 = 0xFF. */
+void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h) {
     u8 *obj;
 
     if (((StgRec *)h)->f04 == 0) {
@@ -577,8 +579,8 @@ void St03_spawn_actor_list_1B_500C_1(TitleCtl *h) {
     }
 }
 
-/* When f04 is 0: Stg_spawn_list_by_index(0x1C), then f04 = 0xFF. */
-void func_801013D4(TitleCtl *h) {
+/* D_8011500C[2] (after St03_spawn_actor_list_1B_500C_1): when f04 is 0, Stg_spawn_list_by_index(0x1C), then f04 = 0xFF. */
+void St03_spawn_actor_list_1C_500C_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         Stg_spawn_list_by_index(0x1c);

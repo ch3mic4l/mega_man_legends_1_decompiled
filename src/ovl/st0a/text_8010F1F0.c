@@ -38,7 +38,7 @@ extern u8 D_80114918[];
 extern u8 D_80114950[];
 void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;
 extern s32 D_80114EE8;
 extern s32 D_80114EF0;
@@ -257,7 +257,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_801072E0(s32 arg0);
 extern u8 D_80115E74[];
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
@@ -1444,7 +1444,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
  * The same function as st00's func_8010F47C (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *r) {
-    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_break, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
     r->f0B = 0;

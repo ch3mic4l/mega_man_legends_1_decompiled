@@ -211,7 +211,7 @@ static void model(u8 *r, Stat *st) {
         } else {
             st->c0_keep++;
         }
-        func_800423C8(r);
+        Actor_action_set_flag0(r);
         Actor_anim_request(r, 0x14, 0, 1);
         Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         func_8001A008(0x92, 0, 0);
@@ -338,7 +338,7 @@ static void model(u8 *r, Stat *st) {
         wr16(r, 0x48, 0);
         if (!FL(F_P7_TURN))
             r[0x44A] = 0;
-        func_800423C8(r);
+        Actor_action_set_flag0(r);
         Actor_anim_request(r, 0, 0, 0);
         wr16(r, 0x116, 0);
         if (!FL(F_P7_KEEP112))
@@ -940,7 +940,7 @@ static void fill_sine(void) {
     }
 }
 
-/* ---- the observed calls of the helpers (wraps.c, ft_obs_pre / ft_obs_post): Actor_action_flags_reset, func_800423C8, Actor_anim_request, Actor_stick_step and func_8001A008 ----
+/* ---- the observed calls of the helpers (wraps.c, ft_obs_pre / ft_obs_post): Actor_action_flags_reset, Actor_action_set_flag0, Actor_anim_request, Actor_stick_step and func_8001A008 ----
  * Each call of one of the five, from the model and from the C, is recorded at its entry: the callee, the arguments it was given (a record pointer as the host pointer), the record window
  * (EVWIN bytes), the whole sound queue area and its write pointer, the scratchpad, the GTE registers, and whether every other RAM byte still equals the run's entry image: with the first
  * three of those a helper's whole input is in the record (the bytes it reads are all in the window; Actor_stick_step also reads the sine table and writes the GTE and the scratchpad, which
@@ -1098,7 +1098,7 @@ static void obs_post(int fn) {
 }
 
 static const char *evname(int fn) {
-    static const char *const n[FTO_N] = {"?", "Actor_action_flags_reset", "func_800423C8", "Actor_anim_request", "Actor_stick_step", "func_8001A008"};
+    static const char *const n[FTO_N] = {"?", "Actor_action_flags_reset", "Actor_action_set_flag0", "Actor_anim_request", "Actor_stick_step", "func_8001A008"};
 
     return fn > 0 && fn < FTO_N ? n[fn] : "?";
 }

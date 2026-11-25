@@ -31,8 +31,9 @@ void func_80100224(void) {
 
 }
 
-/* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
-void func_8010022C(StgHdlRec *obj) {
+/* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). A copy of main Scene_run_takeoff_handler (user 2026-11-24
+ * rule: a behaviour name); st1b's first copy by address (suffix rule). */
+void Stg_run_row_handler(StgHdlRec *obj) {
     if (obj->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
     }
@@ -317,10 +318,10 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Scene_clear_spawned_actor_tracking(); func_8001E4C4(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
+/* Scene_clear_spawned_actor_tracking(); Scene_apply_area_lock_rows(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 

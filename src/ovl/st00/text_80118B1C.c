@@ -236,7 +236,7 @@ extern u32 D_8011BF2C[];
 void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
@@ -509,9 +509,9 @@ void func_80113564(StgRec *obj);
 void func_801135A0(StgRec *obj);
 void func_801135DC(StgRec *rec);
 void St00_init_fall_velocity(StgRec *rec);
-void func_80113C30(StgRec *rec);
+void St00_spawn_land_fx(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
-/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
+/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec);
 void St00_scroll_back_16_and_advance_a(StgRec *rec);
@@ -1122,10 +1122,8 @@ void Stg_anim_palette_step(StgAnim *a) {
 s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
-    s32 pad; /* an unused local: the original frame is 8 bytes */
-    u32 prev = a->cur_image;
     c = PS1_P(StgAnimCmd, a->entry);
-    a->prev_image = prev;
+    a->prev_image = a->cur_image;
     ctl = c->ctl;
     if (ctl < 0) {
         if (ctl == -1) {

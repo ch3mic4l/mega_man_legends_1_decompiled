@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801082F0` of the st08 overlay (src/ovl/st08/text_801077AC.c; the C symbol of the PC build is st08__func_801082F0), 464 bytes. A per-frame state
+/* Equivalence test of the FUNCTIONAL `St08_step_painter_talk_camera_on_kind_50` of the st08 overlay (src/ovl/st08/text_801077AC.c; the C symbol of the PC build is st08__St08_step_painter_talk_camera_on_kind_50), 464 bytes. A per-frame state
  * machine on the byte at +0xA of its record (s0), with the player record s1 = D_800B51B0. The asm, in order:
  *   0: t = St08_find_actor_kind_50() (the first of the 16 pool slots of 0x3C0 bytes at D_8009F108 whose byte +0 is not 0 and byte +2 is 0x50; the slot after the last when none); the words
  *      (s16 t+0x14) + 0x20, (s16 t+0x16) - 0x79, (s16 t+0x18) + 0x18 on the stack; Camera_move_start_scene_hold(words, 0x107, (s16 t+0x56) - 0x800, 0x12); byte s1[0] &= 0xFD;
@@ -32,7 +32,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st08__func_801082F0(StgRec *arg0);
+void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x400u /* the record bytes the function touches lie below +0x35B */
@@ -314,7 +314,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     return ok;
 }
 
-void functest_st08_func_801082F0(void) {
+void functest_st08_St08_step_painter_talk_camera_on_kind_50(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -329,11 +329,11 @@ void functest_st08_func_801082F0(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st08 func_801082F0", st08__func_801082F0, 0x7000u + i * 7u, i, seen));
+        FT_CHECK(run_case(name, "st08 St08_step_painter_talk_camera_on_kind_50", st08__St08_step_painter_talk_camera_on_kind_50, 0x7000u + i * 7u, i, seen));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st08 func_801082F0: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st08 St08_step_painter_talk_camera_on_kind_50: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

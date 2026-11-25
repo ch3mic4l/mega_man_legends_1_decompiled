@@ -44,7 +44,7 @@ void Stg_install_kind_handlers(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
-void func_8001E4C4(u8 *, u8 *);
+void Scene_apply_area_lock_rows(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
@@ -677,10 +677,12 @@ void Stg_step_painter_talk(StgRec *painter) {
     func_80051B68((u8 *)painter, 1, -1, 0U);
 }
 
-/* Holds the camera on a pool actor, waits for the scene, then restores player
- * control and restarts this actor's animation. State and pad flags advance after
- * the camera calls. */
-void func_801082F0(StgRec *rec) {
+/* Slot 1 of the painter's sub-state table D_80113B30 (after Stg_step_painter_talk, which sets f09 1
+ * for a plain talk): holds the camera on the kind-0x50 actor (St08_find_actor_kind_50) with player
+ * control off (mask 0x02), posts player request 0x14 at its position (func_80063BC8) once the camera
+ * is set, restores the camera and control when the request D_800987B0 is done, then restarts the
+ * idle animation and goes back to slot 0. */
+void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *target;
     s32 cam[3];

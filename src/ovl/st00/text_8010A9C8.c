@@ -243,7 +243,7 @@ extern u32 D_8011BF2C[];
 void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
@@ -2080,12 +2080,11 @@ void St00_step_tinted_scene_actor_mode(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-/* The per-frame step of a st00 stage handler (queued-object table entry). It publishes the record's position to the two camera
- * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + func_8010DAE0 once
- * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
- * colour word f15E steps by 0x421 and the flag clears when it reaches 0x4210. h: the record. The owner and the camera words'
- * meaning are not known, so the name stays. */
-void func_8010E500(ObjHdr *h) {
+/* D_8011A4B0[2], the sibling of St00_step_scene_actor_and_publish_position: publishes the record's position to the two position words the main
+ * camera compares (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + func_8010DAE0 once
+ * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 fades the colour in: every 4th frame (f0D)
+ * the colour word f15E steps by 0x421, and the flag clears when it reaches 0x4210. h: the record. */
+void St00_step_scene_actor_fade_in_and_publish_position(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 f0B_value;
 
@@ -2676,7 +2675,7 @@ void Stg_throwable_break(StgRec *rec) {
     s32 y;
     s32 z;
     StgFx *fx;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
@@ -2799,7 +2798,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * Slot 4 of the throwable's handler row D_8011C84C: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     rec->f88 = 0x3D48000E;
