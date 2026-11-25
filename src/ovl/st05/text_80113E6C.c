@@ -97,7 +97,7 @@ void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
-void func_80102150(TitleCtl *h);
+void Title_cue_actor_state_3(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
@@ -408,7 +408,7 @@ void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80112230(StgRec *arg0);
+void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 #ifdef NON_MATCHING
 extern u32 D_80138078, D_80138080, D_80138020;

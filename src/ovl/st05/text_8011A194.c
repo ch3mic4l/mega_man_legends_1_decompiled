@@ -104,7 +104,7 @@ void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
-void func_80102150(TitleCtl *h);
+void Title_cue_actor_state_3(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
@@ -416,7 +416,7 @@ void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80112230(StgRec *arg0);
+void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
 void func_801144D4(StgRec *arg0);
@@ -2862,8 +2862,9 @@ void func_8011E490(StgRec *obj) {
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* When f0F is 0, starts the animation 2 (func_800322A8) and adds 1 to f0F. */
-void func_8011E704(StgRec *obj) {
+/* St05_start_animation_2_once, entry 4 of D_80131A5C: the first call starts the animation 2 (func_800322A8) and
+ * sets f0F to 1, so later calls do nothing until f0F is cleared again. */
+void St05_start_animation_2_once(StgRec *obj) {
     if (*(s8 *)&obj->f0F == 0) {
         func_800322A8((u8 *)obj, 2, 0);
         *(s8 *)&obj->f0F = *(s8 *)&obj->f0F + 1;
@@ -3008,7 +3009,7 @@ void Stg_step_animation_block(ObjHdr *header) {
     }
 }
 
-void func_8011EBAC(StgRec *arg0);
+void St05_update_animation_block_actor(StgRec *arg0);
 
 /* Initializes the actor's movement and animation block, then starts its first
  * state handler. The block's current and previous flags start at 1; its frame
@@ -3031,14 +3032,15 @@ void Stg_init_animation_block(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = rec->f08 + 1;
-    func_8011EBAC(rec);
+    St05_update_animation_block_actor(rec);
 }
 
 void St05_step_animation_block_cue(StgRec *arg0);
 extern u32 D_80131B1C[];
 
-/* Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
-void func_8011EBAC(StgRec *obj) {
+/* St05_update_animation_block_actor, entry 1 of D_80131B10 (after Stg_init_animation_block): the per-frame step of an
+ * animation-block actor. Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
+void St05_update_animation_block_actor(StgRec *obj) {
     PS1_FN(StgFn, D_80131B1C[obj->f09])(obj);
     St05_step_animation_block_cue(obj);
 }

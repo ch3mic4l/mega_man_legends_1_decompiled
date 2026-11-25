@@ -936,8 +936,9 @@ void Title_cue_actor_mode_0_state_2(TitleCtl *hdr) {
     }
 }
 
-/* Handler step; only at f10 == 0: halfword at +0x0A of the record at f2C = 3. */
-void func_80102150(TitleCtl *hdr) {
+/* Title_cue_actor_state_3, the sibling of Title_cue_actor_state_4: on the step's first frame (f10 == 0) cues the actor
+ * whose record is at f2C into state 3 (its state halfword at +0x0A). */
+void Title_cue_actor_state_3(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *obj = (StgRec *)h;
     StgHalfA *half = PS1_P(StgHalfA, obj->f2C);
