@@ -571,3 +571,4 @@ Stg_install_object_tables = 0x801006F8; // type:func
 Stg_interactive_object_facing_test = 0x8010D4B4; // type:func
 Stg_interactive_object_available = 0x8010D468; // type:func
 Stg_actor_charge_at_player = 0x80107D68; // type:func
+Stg_spark_emitter_spawn_step = 0x8011FB90; // type:func

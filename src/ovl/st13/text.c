@@ -1053,7 +1053,7 @@ void func_80101D78(StgRec *rec) {
 /* anchor = func_80036294((s8)f0F) and fx = func_80031618(). When fx is non-NULL: fx kind = 1, f2 = 0x13, f3 = 0,
  * f0C = rec f01, f0D = rec f0D, f28 = rec fCC, f1C/f1E/f20 = the halfwords at anchor+0x188/0x18A/0x18C; then rec
  * f0C += 1 and f0E -= 1, and f08 += 1 when (s8)f0E reaches 0. Whether or not fx was allocated, f0D += 1. */
-void func_80101E4C(StgRec *rec) {
+void Stg_spark_emitter_spawn_step(StgRec *rec) {
     StgRec *anchor;
     StgFx *fx;
     /* matching form: s8 `left` (as s32: 3 differing lines, 228 -> 224 B) */
