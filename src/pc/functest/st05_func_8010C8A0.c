@@ -48,38 +48,52 @@ static s32 probe_call(u8 *rec) { take(K_PROBE, rec, 0, 0, 0); return probe; }
 /* PS1-layout: the record offsets below are the asm's (+0xA state, +0xAC, +0x44, +0x46, +0x110, sub at +0x348). */
 static void model(u8 *e) {
     u32 v, d;
+    /* PS1-layout: +0xA. */
     switch (e[0xA]) {
     case 0:
+        /* PS1-layout: +0x110, +0x44, +0x46, +0xA, +0xAC. */
         e[0xAC] = 0x25; put16(e + 0x44, (u16)-11); put16(e + 0x46, (u16)-24); e[0x110] = 7; e[0xA]++;
+        /* PS1-layout: +0x348, +0x34C, +0x350. */
         put16(e + 0x34C, 4); put16(e + 0x350, 0); put16(e + 0x348, get16(e + 0x348) & 0xFFF7);
         /* fallthrough */
     case 1:
+        /* PS1-layout: +0x34C. */
         v = get16(e + 0x34C) - 1u; put16(e + 0x34C, (u16)v);
         if ((s16)v >= 0) {
             if ((s16)v < 2) {
+                /* PS1-layout: +0x44, +0x46. */
                 emit(K_MOVE, (s16)get16(e + 0x44), (s16)get16(e + 0x46), 0);
                 emit(K_PROBE, 0, 0, 0);
             }
             return;
         }
+        /* PS1-layout: +0x34C, +0xA, +0xAC. */
         put16(e + 0x34C, 11); e[0xAC] = 0x26; e[0xA]++;
         /* fallthrough */
     case 2:
+        /* PS1-layout: +0x34C. */
         v = get16(e + 0x34C) - 1u; d = 8u - v;
+        /* PS1-layout: +0x34C. */
         put16(e + 0x34C, (u16)v);
         {
+            /* PS1-layout: +0x44. */
             s32 a1 = (s32)((u32)(s32)(s16)get16(e + 0x44) << 4);
+            /* PS1-layout: +0x46. */
             put16(e + 0x46, (u16)(d << 3));
             emit(K_MOVE, a1, (s32)(d << 19) >> 12, 0);
         }
         emit(K_PROBE, 0, 0, 0);
         if (probe == 0) return;
+        /* PS1-layout: +0x44. */
         if (probe & 0xF00) put16(e + 0x44, 0);
+        /* PS1-layout: +0x34C. */
         if ((probe & 0x1000) && (s16)get16(e + 0x34C) <= 0) {
+            /* PS1-layout: +0x34C, +0xA, +0xAC. */
             put16(e + 0x34C, 0x26); e[0xAC] = 0x27; e[0xA]++;
         }
         return;
     case 3:
+        /* PS1-layout: +0x34C. */
         v = get16(e + 0x34C) - 1u; put16(e + 0x34C, (u16)v);
         if ((s16)v >= 0) return;
         /* PS1-layout: the countdown at +0x34C, +0xAC and the state at +0xA. */
