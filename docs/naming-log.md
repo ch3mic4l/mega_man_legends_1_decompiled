@@ -11985,3 +11985,15 @@ Left as they were (each single copy by the full-extent hash; reasons as of this 
   0x80100534 / 0x801007B8, st17 0x801062CC / 0x801063D8 / 0x80106058 / 0x80106120 / 0x8010BF20 / 0x80109F28 / 0x80109FD4, st19
   0x80114BDC, st1d 0x8010F738); st17 0x80102038, st13 0x80101BF8, st1b 0x80101C00, st19 0x80108018 (hash members of cross-overlay
   families); st1a 0x8012369C (an 8 B empty handler identical to st00 0x8010089C and others, m7-stgsingle17 r1 review P2); the st1a pair 0x80119114 / 0x80111C40 (lane3's).
+
+## m7-maincopy3 r1
+Nothing renamed; both items stay proposals (ruling 23, live claims only).
+- Item 2, main `func_80032488` -> `Actor_anim_step_primary_b` (the suffix rule's `_b`, maincopy1's plan): skipped again. A probe
+  of `tools/rename.py func func_80032488 Actor_anim_step_primary_b --unit main` at BASE 9f107297c8 (164 files, written as the
+  unattached commit e52fb58b6c, working tree restored) test-merges with conflicts in game code with lane3 (`src/ovl/st00/text_80102C9C.c`,
+  `src/ovl/st07/text.c`) and lane6 (`src/ovl/st02/text.c`, `src/ovl/st02/text_80103D8C.c`, `src/ovl/st05/text_80110D38.c`,
+  `src/ovl/st0c/text_80105868.c`); master, decomp, farmhits, swfix, farmnode1 and lane1 merge it with no game-code conflict.
+- Item 1, the 27 `Scene_run_takeoff_handler` copies (maincopy1's suffix plan above) and main `func_800318D8`
+  (`Pool_defer_class60_free`): skipped. decomp's m7-mainname24 r1 was reviewed CHANGES and is not in master at either of this
+  task's master merges (9f107297c8, 06f23184b0; `git log master --grep='decomp mainname24'` empty), so its claim is live; its
+  fix2 review approved, so the next task can apply item 1 once the merge lands.
