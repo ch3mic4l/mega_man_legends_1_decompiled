@@ -1171,3 +1171,5 @@ void functest_st02_func_80104AB8(void);
 void functest_st06_func_80119514(void);
 void functest_st06_St06_place_city_hall_linked_slots(void);
 void functest_st0e_func_801005A0(void);
+void functest_st0c_Stg_run_state_clear_f48(void);
+void functest_st11_func_801005F4(void);
