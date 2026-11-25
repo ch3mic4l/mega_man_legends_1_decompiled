@@ -794,7 +794,7 @@ void func_8011650C(StgRec *r) {
 extern u32 D_80098928;
 /* f44 = 0x180, f46 = -0x200, f4E = 0x50, f54 = 0xE80; sound 0x15C at +0x14; f74 = 1; func_8002FEA4(rec, f44, f46, f48); f46 += f4E; the halfword at +0x108 = the state byte of the record whose address is entry f02 of the table that D_80098928 holds; f09 = 5; state = 0. */
 void func_8011656C(StgRec *r) {
-    u8 st;
+    u32 st;
 
     r->f44 = 0x180;
     r->f46 = -0x200;
@@ -803,7 +803,7 @@ void func_8011656C(StgRec *r) {
     func_8001A050(0x15C, (StgPos *)((u8 *)r + 0x14)); /* PS1-layout */
     r->f74 = 1;
     func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
-    r->f46 = (u16)r->f46 + (u16)r->f4E;
+    r->f46 += r->f4E;
     st = PS1_P(StgRec, PS1_P(u32, D_80098928)[r->f02])->state;
     r->f09 = 5;
     r->state = 0;
