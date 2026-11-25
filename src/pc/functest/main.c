@@ -1083,6 +1083,7 @@ static const struct {
     {"st1a_Stg_gunner_run", functest_st1a_Stg_gunner_run},
     {"st06_St06_step_message_38_actor_cue_a", functest_st06_St06_step_message_38_actor_cue_a},
     {"st0b_Stg_follow_slot0_jitter_step", functest_st0b_Stg_follow_slot0_jitter_step},
+    {"st14_func_8010BBBC", functest_st14_func_8010BBBC},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},

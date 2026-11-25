@@ -2067,9 +2067,9 @@ void func_8010BBBC(void *arg) {
     func_8001A050(0x197, at);
     v = func_80031F84(at, (u8 *)rec + 0x370 /* PS1-layout */, rec->f56, 0);
     if (v & 0xFFFF0000) {
-        rec->f56 = (s16) ((v + 0x800) & 0xFFF);
+        rec->f56 = (v + 0x800) & 0xFFF;
     } else {
-        rec->f56 = (s16) v;
+        rec->f56 = v;
     }
     rec->f44 = 0x80;
     rec->f46 = -0x280;
