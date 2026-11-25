@@ -7,7 +7,7 @@
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, func_800341BC's own `ft_hook_func_800341BC`, the handler through a private R4 table; test doubles of
  * pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x350 bytes), of the scratchpad
  * words 0x128..0x137 and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
- * case's scripted value (rand, func_8004B414, func_80048E6C). func_80032304, func_80032488, func_80032538 and the handlers have no other effect in the test.
+ * case's scripted value (rand, func_8004B414, func_80048E6C). Actor_anim_select_no_yaw_pose, func_80032488, func_80032538 and the handlers have no other effect in the test.
  *
  * The expectation is `model()`, the asm in its order on the same start image: the state byte +0xAC is read after the handler and again at the join (a1 is the value read once for the
  * branch), +0xAD at the compare, +0x54 for the scratchpad word and again for its sign, the halfword +0x16 after func_80048E6C, and a store in a delay slot happens before the call it sits in
@@ -102,7 +102,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "rand stored as a byte",
                                                "table index + 1", "flag test 0x100", "animation test index != 1", "func_80032488 and func_800322A8 swapped", "scratch word from +0x58 only",
-                                               "scratch word 4 from +0x58 when nonzero", "func_8003346C skipped", "+0x1C cleared after func_8004B414", "collision mask 0x2000",
+                                               "scratch word 4 from +0x58 when nonzero", "Actor_pose_build_yaw skipped", "+0x1C cleared after func_8004B414", "collision mask 0x2000",
                                                "height compare without the sign extension", "ninth argument >> 3", "seventh argument without the constant", "final +0x20 clear skipped",
                                                "stray RAM store", "a1 from +0xAD", "handler arguments swapped", "scratch word stored as a byte", "scratch word 4 skipped"};
 
@@ -715,7 +715,7 @@ static void literal_rows(void) {
     row_common(&l, 5, ROT, 0x5678, 0x0400, 1);
     check_case(&l.cs, 1, &l);
 
-    /* B: no flag, index 3 != 1, unchanged: func_80032538, then the scratchpad words (+0x128 = +0x54, +0x12C = 0 since +0x54 != 0) and func_8003346C; 0x1000 set: func_80048E6C not called, hit = 0 */
+    /* B: no flag, index 3 != 1, unchanged: func_80032538, then the scratchpad words (+0x128 = +0x54, +0x12C = 0 since +0x54 != 0) and Actor_pose_build_yaw; 0x1000 set: func_80048E6C not called, hit = 0 */
     row_start(&l, "B no flag, same index", 0, 3, 7, 0x0000, 0, 0x01, 0x00ABCDEF, 0x1000, 0x31, 0x31, ROT);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 0, C0, S0, 0);
@@ -767,7 +767,7 @@ static void literal_rows(void) {
     st(&l, 0x12C, 2, 0x9ABC, 2);
     check_case(&l.cs, 1, &l);
 
-    /* F: +0x54 = 0x8000 (negative, nonzero): word 2 is 0; the handler (index 1) changes +0xAC 4 -> 6 without the flag: func_80032304(rec, 6, 0) */
+    /* F: +0x54 = 0x8000 (negative, nonzero): word 2 is 0; the handler (index 1) changes +0xAC 4 -> 6 without the flag: Actor_anim_select_no_yaw_pose(rec, 6, 0) */
     row_start(&l, "F +0x54 negative, index changed", 1, 4, 0, 0x0000, 0x0020, 0x03, 0xFFFF8000, 0x0000, 0x40, 0x31, ROT8);
     l.cs.mut[0] = (Mut){K_H0 + 1, 0, 0xAC, 6};
     l.cs.nmut = 1;

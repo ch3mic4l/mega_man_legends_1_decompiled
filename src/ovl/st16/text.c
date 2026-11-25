@@ -269,7 +269,7 @@ void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
 /* Proposed Stg_dispatch_entry_A_step: dispatches word 1 of the table at fA4 when f08 is not 0xFF.
  * Other overlay copies defer the family rename.
  */
-void func_80100668(StgStepHdl *h) {
+void Stg_run_row_handler(StgStepHdl *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgStepFn, PS1_P(u32, h->fA4)[1])(h);
     }
@@ -291,7 +291,7 @@ extern s16 D_8010E050;
 
 /* Step machine on f04: waits for func_80042238 on the player, picks one of the CD loads 0x20010010..12 by rand()
  * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
- * each frame runs func_80100668 and the main updates; in state 0xA with D_80098A72 clear it fills the D_800C356x
+ * each frame runs Stg_run_row_handler and the main updates; in state 0xA with D_80098A72 clear it fills the D_800C356x
  * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
 void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     u8 *scene = D_800C4C48;
@@ -354,7 +354,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
             }
         }
     case 10:
-        func_80100668(h);
+        Stg_run_row_handler(h);
         func_8001EC0C();
         func_8001F070();
         if (h->f04 == 0xA && D_80098A72[0] == 0) {
@@ -501,7 +501,7 @@ void Stg_load_second_flight_scene_records(StgStepHdl *scene) {
 /* Proposed Stg_dispatch_entry_B_step: dispatches word 1 of the table at fA4 when f08 is not 0xFF.
  * Other overlay copies defer the family rename.
  */
-void func_80100C44(StgStepHdl *h) {
+void Stg_run_row_handler_b(StgStepHdl *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgStepFn, PS1_P(u32, h->fA4)[1])(h);
     }

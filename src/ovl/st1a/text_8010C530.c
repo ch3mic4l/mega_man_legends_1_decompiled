@@ -3120,7 +3120,7 @@ void MainGate_step_object_kind_5a(ObjHdr *header) {
     case 1:
         func_80033A28((u8 *)actor);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = actor->f58;
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
         return;
     }
 }

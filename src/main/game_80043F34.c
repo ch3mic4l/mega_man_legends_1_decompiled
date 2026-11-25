@@ -1210,12 +1210,13 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 #endif
 
-/* Actor_record_anim_class (proposed). Looks up the animation class of the unsigned record byte at +1.
- * Delegates to func_8002FE74 and preserves its full return value. */
-/* Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* Returns the pool class of the actor record's id byte (+1): func_8002FE74's class (0 or 0x10 for an id below 0x20, else the top three bits,
+ * 0xA0 folded into 0x80), the value func_80036294 switches on to find the record's pool. No caller found in the asm (main or overlays); the local keeps its
+ * old name. */
+/* Equivalence test: src/pc/functest/Actor_get_id_class.c. */
 /* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
-s32 func_80045FE4(u8 *record) {
-    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+s32 Actor_get_id_class(u8 *record) {
+    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: the class/id byte +1. */
 
     if (anim_class >= 0) {
         return anim_class;
@@ -1224,12 +1225,11 @@ s32 func_80045FE4(u8 *record) {
     }
 }
 
-/* Actor_record_anim_class_twin (proposed). Looks up the animation class of the unsigned record byte at +1.
- * This entry is the identical twin of func_80045FE4. */
-/* Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* The identical twin of Actor_get_id_class (no caller found either): the pool class of the record's id byte (+1). */
+/* Equivalence test: src/pc/functest/Actor_get_id_class.c. */
 /* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
-s32 func_80046008(u8 *record) {
-    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+s32 Actor_get_id_class_b(u8 *record) {
+    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: the class/id byte +1. */
 
     if (anim_class >= 0) {
         return anim_class;

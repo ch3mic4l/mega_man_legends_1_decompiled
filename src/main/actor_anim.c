@@ -143,7 +143,7 @@ void Actor_anim_select(void *rec, s32 unused, u32 anim_id, s32 entry_idx) {
 
 typedef struct { u32 w[5]; } B20; /* the 20-byte rotation part of a MATRIX, copied as five words */
 void func_80033A28(u8 *rec);
-void func_8003346C(u8 *rec);
+void Actor_pose_build_yaw(u8 *rec);
 
 /* Selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
@@ -158,11 +158,11 @@ void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
     *(u32 *)(rec + 0x98) = entry;
     *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
     func_80033A28(rec);
-    func_8003346C(rec);
+    Actor_pose_build_yaw(rec);
 }
 
-/* The twin of func_800322A8 without the second reload (func_8003346C): selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
-void func_80032304(u8 *rec, s32 anim_id, s32 entry_idx) {
+/* The twin of func_800322A8 without the second reload (Actor_pose_build_yaw): selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
+void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;
 
@@ -287,7 +287,7 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
 /* Animation tick of an actor record (PS1-layout; twin of Actor_anim_step_primary): counts the delay byte (+0xA5) down; at 0 reads the
  * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
  * (b & 0x7F) of the animation at +0x94, otherwise the next entry. The entry's first word becomes +0xA4. Then calls
- * func_80033A28 (pose reload) and func_8003346C. Called every frame by the stage overlays. */
+ * func_80033A28 (pose reload) and Actor_pose_build_yaw. Called every frame by the stage overlays. */
 void func_80032488(void *arg) {
     u8 *rec = arg;
     /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
@@ -328,7 +328,7 @@ void func_80032488(void *arg) {
         }
     }
     func_80033A28(rec);
-    func_8003346C(rec);
+    Actor_pose_build_yaw(rec);
 }
 
 /* The twin of Actor_anim_step_primary and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
@@ -714,7 +714,7 @@ void Actor_pose_stack_pop(MATRIX *matrix) {
 void Actor_joint_pose_build(u8 *rec, MATRIX *m);
 
 /* Builds the rotation matrix of the yaw word at +0x56 of the record and hands it on. */
-void func_8003346C(u8 *rec) {
+void Actor_pose_build_yaw(u8 *rec) {
     SVECTOR yaw;
     MATRIX rot_matrix;
 
@@ -725,7 +725,7 @@ void func_8003346C(u8 *rec) {
     Actor_joint_pose_build(rec, &rot_matrix);
 }
 
-/* Like func_8003346C (yaw only) but from all three angle halfwords at +0x54 of the record, rotated in Y, X, Z order
+/* Like Actor_pose_build_yaw (yaw only) but from all three angle halfwords at +0x54 of the record, rotated in Y, X, Z order
  * (RotMatrixYXZ); Actor_joint_pose_build then poses the joints with that matrix. The stage actors call it after each anim step. */
 void Actor_pose_build_yxz(u8 *rec) {
     MATRIX rot_matrix;
@@ -782,7 +782,7 @@ void Actor_reset_13_joint_scales(u8 *actor) {
     scales->flags |= 0x40;
 }
 
-/* Builds the pose of a jointed record from its root matrix m (func_8003346C turns the record by its yaw, Actor_pose_build_yxz by its three angles; st1d's
+/* Builds the pose of a jointed record from its root matrix m (Actor_pose_build_yaw turns the record by its yaw, Actor_pose_build_yxz by its three angles; st1d's
  * objects in text_8010A570.c pass a joint matrix of another record). The record's byte +1 picks, through func_8002FE74, where the joint matrices go
  * (+0x240 for class 0x40, else +0x1E8, 0x20 bytes each); m is kept at +0x160 and joint 0's matrix is m times the rotation of the scratchpad vector
  * 0x128. The signed byte +0xF9 is the joint count; joint i's entry is the four bytes at +0xF8 + 4 * i (byte 1 the parent, -1 for none, which leaves

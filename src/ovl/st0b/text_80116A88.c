@@ -301,9 +301,9 @@ void func_8010CD90(StgRec *arg0);
 void func_8010CEA0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_8011B43C[];
-void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 void St0b_step_ground_probe_actor_dispatch(ObjHdr *h);
@@ -1691,7 +1691,7 @@ void func_80118C34(StgHdlRec *handler) {
 }
 
 /* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with handler. */
-void func_80118D00(StgHdlRec *handler) {
+void Stg_run_row_handler(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, handler->fA4)[1])(handler);
     }

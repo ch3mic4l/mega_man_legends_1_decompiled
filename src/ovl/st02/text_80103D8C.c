@@ -91,7 +91,7 @@ extern s8 D_8010A5E0;
 void St02_cue_entry_1_linked_actors(StgHdlRec *h);
 void St02_flight_scene_13_1_two_actors_mode_9(StgHdlRec *h);
 void Stg_scene_start_actor_with_fill(StgHdlRec *h);
-void func_80101C80(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */
 void St02_init_scaled_object_anim_0(StgRec *arg0);
