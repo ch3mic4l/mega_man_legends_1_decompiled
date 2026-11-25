@@ -15,8 +15,8 @@ void st05__St05_step_timed_trial_opening(StgRec *);
 extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
-extern s32 D_80098A58;
-extern u32 D_800989CC[];
+extern u32 D_80098A58;
+extern u8 D_800989CC[]; /* the pool's in-use bit word, as bytes */
 #define REC 0x140000u
 #define WIN 0x100
 static u8 *active, expected[WIN];
@@ -48,17 +48,18 @@ void functest_st05_St05_step_timed_trial_opening(void) {
     static const s32 rets[] = {0, 1, -1, 0x100};
     static const s16 waits[] = {0, 1, -1};
     static const u8 msgs[] = {0, 1, 0x80};
-    static const s32 flags[] = {0, 0x08000000, (s32)0xF7FFFFFF, -1};
+    static const u32 flags[] = {0, 0x08000000, 0xF7FFFFFFu, 0xFFFFFFFFu};
     u8 saved[WIN], old788 = D_80098788;
     s16 olda72 = D_80098A72, old146 = D_800AD146;
-    s32 olda58 = D_80098A58;
-    u32 oldbits = D_800989CC[0];
+    u32 olda58 = D_80098A58;
+    u8 oldbits[4];
     FtGenHook *oldhook = ft_gen_hook;
     int oldwrap = ft_st05_collision_wrap;
     unsigned state, v, w, i;
     active = ps1ram + REC;
     memcpy(saved, active, WIN);
-    D_800989CC[0] = 0; /* no live slot: St05_free_pool_kinds_0E_18_19_21 frees nothing */
+    memcpy(oldbits, D_800989CC, 4);
+    memset(D_800989CC, 0, 4); /* no live slot: St05_free_pool_kinds_0E_18_19_21 frees nothing */
     ft_gen_hook = call; ft_st05_collision_wrap = 1;
     for (state = 0; state < 256; state++) for (v = 0; v < 4; v++) for (w = 0; w < 3; w++) for (mode = 0; mode < 3; mode++) {
         u8 *e = expected;
@@ -90,6 +91,6 @@ void functest_st05_St05_step_timed_trial_opening(void) {
         FT_CHECK(cursor == count && D_800AD146 == fade && memcmp(active, expected, WIN) == 0);
     }
     ft_gen_hook = oldhook; ft_st05_collision_wrap = oldwrap;
-    D_80098788 = old788; D_80098A72 = olda72; D_800AD146 = old146; D_80098A58 = olda58; D_800989CC[0] = oldbits;
+    D_80098788 = old788; D_80098A72 = olda72; D_800AD146 = old146; D_80098A58 = olda58; memcpy(D_800989CC, oldbits, 4);
     memcpy(active, saved, WIN);
 }
