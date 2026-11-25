@@ -512,3 +512,5 @@ St05_step_actor_turn_and_advance_z = 0x801187DC; // type:func
 St05_select_talk_message = 0x80117300; // type:func
 St05_step_chase_timed_wait = 0x80114AE0; // type:func
 St05_wait_object_interaction_target = 0x8012B298; // type:func
+St05_end_message_step = 0x8012B8FC; // type:func
+Title_cue_three_actors_state_2 = 0x80102008; // type:func

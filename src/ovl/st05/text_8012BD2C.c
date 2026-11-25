@@ -95,7 +95,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -838,7 +838,7 @@ void St05_wait_object_interaction_target(StgRec *arg0);
 void func_8012B44C(StgRec *arg0);
 void St05_set_trial_player_start_pose(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
-void func_8012B8FC(StgRec *arg0);
+void St05_end_message_step(StgRec *arg0);
 void func_8001D854(u8);
 void func_8012BB3C(void);
 extern u8 D_80098788;
@@ -1023,11 +1023,11 @@ void St05_step_timed_trial(StgRec *obj) {
 }
 
 /* Sequence step of the st05 record (state byte f0B): state 0 waits for the player check func_80042238, requests message 0x32 and advances; state 1 waits for
- * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
+ * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then St05_end_message_step resets the record. */
 s32 Sound_seq_slot_is_playing(s32 idx);
 
 /* Switch on f0B: 0: when func_80042238(player) is nonzero, func_80053A08(0, 0x32) and f0B += 1; 1: when mask 0x08000000 of D_80098A58 is
- * clear and Sound_seq_slot_is_playing(0) is 0, calls func_8012B8FC(record). */
+ * clear and Sound_seq_slot_is_playing(0) is 0, calls St05_end_message_step(record). */
 void St05_step_message_32(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
@@ -1038,13 +1038,13 @@ void St05_step_message_32(StgRec *obj) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
-            func_8012B8FC(obj);
+            St05_end_message_step(obj);
         }
         return;
     }
 }
 
-/* Same step as St05_step_message_32 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then func_8012B8FC resets the record. */
+/* Same step as St05_step_message_32 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then St05_end_message_step resets the record. */
 void St05_step_message_34(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
@@ -1055,7 +1055,7 @@ void St05_step_message_34(StgRec *obj) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
-            func_8012B8FC(obj);
+            St05_end_message_step(obj);
         }
         return;
     }
@@ -1071,7 +1071,7 @@ void St05_set_message_value_by_count(StgRec *);
 /* Sequence step of the st05 record like St05_step_message_37 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
  * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
  * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after Moji_set_text_param(index * 3 + D_80138018); state 2 requests message index + 3;
- * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
+ * state 3 waits for the window and sound slot 0, then St05_end_message_step resets the record.
  * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void St05_step_message_35(StgRec *rec) {
@@ -1111,7 +1111,7 @@ void St05_step_message_35(StgRec *rec) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
-            func_8012B8FC(rec);
+            St05_end_message_step(rec);
         }
         break;
     }
@@ -1159,7 +1159,7 @@ void St05_step_message_36(StgRec *trial) {
         if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
-            func_8012B8FC(trial);
+            St05_end_message_step(trial);
         }
         break;
     }
@@ -1203,7 +1203,7 @@ void St05_step_message_37(StgRec *obj) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
-            func_8012B8FC(obj);
+            St05_end_message_step(obj);
         }
         break;
     }
@@ -1243,7 +1243,7 @@ void St05_step_message_4D(StgRec *trial) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
-            func_8012B8FC(trial);
+            St05_end_message_step(trial);
         }
         break;
     }

@@ -96,7 +96,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -1034,9 +1034,10 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-/* Calls func_8001A008(0x1D, 1, 0), then clears f09, the byte at +0xA and f0B and sets f0E = f0F
- * + 1. */
-void func_8012B8FC(StgRec *obj) {
+/* The common end of the text_8012BD2C.c message steps (St05_step_message_32 and five more), once the window and sound slot 0
+ * are done: plays sound 0x1D and resets the record to its next message. Calls func_8001A008(0x1D, 1, 0), then clears f09,
+ * the byte at +0xA and f0B and sets f0E = f0F + 1. */
+void St05_end_message_step(StgRec *obj) {
     func_8001A008(0x1D, 1, 0);
     obj->f09 = 0;
     /* PS1-layout: record views use the explicit byte offsets below. */
