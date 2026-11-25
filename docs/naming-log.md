@@ -1151,7 +1151,7 @@ The report lists every other family copy and all dispositions.
 | `func_80103230` | `Stg_scene_advance_until_frame_18` (proposed) | D_80107710 state advances fixed Z and advances state on animation frame 0x18.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80103274` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_8010327C` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_80107710[state]. |
-| `func_801032B8` | `Stg_scene_dispatch_sequence_actor_ab` (proposed) | Actor update dispatches D_80107720[f09] and converts/moves the actor only when f0D is zero. |
+| `func_801032B8` | `Stg_scene_dispatch_sequence_actor_ab` (proposed; superseded: m7-stgapply69 r1 applied the family name `Stg_actor_run_step_and_animate`, `docs/naming.md`) | Actor update dispatches D_80107720[f09] and converts/moves the actor only when f0D is zero. |
 | `func_80103320` | `Stg_scene_update_actor` (proposed) | Actor entry initializes A/B sequences on f08 zero, otherwise runs func_801032B8. |
 | `func_80103360` | `Stg_scene_step_sequence_actor_ab` (proposed) | Actor entry with f03 zero updates its animation and A/B sequence triggers. |
 | `func_801033A4` | `Stg_start_sequence_c` (renamed) | Trigger func_801035F4 selects D_8010781C[index], resets its tick and starts channels 0x10/0x11 with parameters 0x33,0x37,5. |
@@ -1687,8 +1687,8 @@ Final proposal qualifiers (st16-vertex): same-unit table instances need distinct
 - `st16:func_801014CC`: `Stg_select_vertex_A_second_script`.
 - `st16:func_80101F5C`: `Stg_select_vertex_B_second_script`.
 - `st16:func_80101FAC`: `Stg_select_vertex_C_second_script`.
-- `st16:func_801014F4`: `Stg_step_vertex_A_scripts`.
-- `st16:func_80101FD4`: `Stg_step_vertex_B_scripts`.
+- `st16:func_801014F4`: `Stg_step_vertex_A_scripts` (superseded: m7-stgapply69 r1 applied `Stg_step_model_row_script_pair_33_37_a`).
+- `st16:func_80101FD4`: `Stg_step_vertex_B_scripts` (superseded: m7-stgapply69 r1 applied `Stg_step_model_row_script_pair_33_37_b`).
 - Vertex actor A is the func_801012A0 / D_80103BAC path; actor B is func_80101D24 / D_80103C5C. Script banks A/B/C are D_80103B8C/3B9C, D_80103C3C/3C4C, and D_80103C44/3C54. These are table-instance labels; the game identities remain unknown. B uses bank C in its alternate scene branch.
 - Shared field proposals are refined to first_script/first_value/first_previous/first_index for StgInitA f04/fC/fD/fE, and second_script/second_value/second_previous/second_index for StgInitB f08/fF/f10/f11. This avoids assuming that other overlays use vertex pair numbers 10/12. The private st16 fields retain their proven pair-specific names.
 - Formlint measured each cursor copy: widening idx changes 16 lines; widening idx2 changes 18 lines (328 -> 320 B); caching first/second script changes 8/7 lines (328 -> 324 B). Added these figures at all eight required sites. The animation decoder control already documents 9 lines (180 -> 172 B).
@@ -11704,6 +11704,38 @@ decomp, lane6 and swfix. The complete rename set of st05 `func_8011214C` was rev
 `src/pc/functest/st05_func_80111F80.c`, the `docs/pc-card-t9.md` T9za row and the `docs/naming.md` rows). `St05_step_attack_mode_reset`
 is a proposal again (its row in `docs/naming.md`); the function keeps the m7-stgapply61 r1 role comment. m7-stgapply61 r1 therefore
 applied 33 names (6,780 B), st05 24 (3,976 B).
+## m7-mainname27 r1
+
+Main naming pass under ruling 23 (live claims only), BASE c3ddad1e93 (the Step 0 master merge). Each candidate was probed alone in a
+scratch worktree (rename as a temporary commit; `tools/branchclash.py`, devicelint, extentlint and xdeclcheck on it; its hunks mapped to
+functions and checked against the live claim rows), then formlint on its MATCHING callers and fakematch on the real commit before it.
+- `func_80036478` -> `Chase_init` (20 B, `game_800358F0.c`): the m7-mainname14 r1 proposal (row `main 0x80036478`). Its body sets the chase
+  record's kind (+6) and height offset in units of 16 (+0xF) and clears its state (+7), so the next `Chase_step_toward_player_with_yaw`
+  starts the chase; its callers are the stage actors' init routines. m7-mainname26 r1's revert (branchclash with lane6 st06) has cleared:
+  lane6's m7-stgapply59 r1 is in master. Prep `6c0f9725fc` (byte-identical) resolves the extentlint findings the rename brings into range.
+- `func_8001EC0C` -> `Camera_step_scene_script` (1,124 B, `game_8001DDE4.c`): the m7-mainname11 r1 proposal (row `main 0x8001EC0C`). Its body
+  runs the camera record's command script (cursor word +0xC0) until a frame or selector wait blocks or opcode 0xFF holds it, then adds the
+  three rate vectors to the motion vectors; the scene-entry update in `game_envelope.c` and the stage scene handlers call it each frame.
+- `func_8001F070` -> `Scene_step_script_record` (232 B, same file): the m7-mainname4 r1 proposal (row `main 0x8001F070`). Its body counts
+  the frame on the four scene counters and, at the record's signed duration halfword +2 (-1 never ends), moves to the next 8-byte record,
+  resetting the selector counters whose selector byte (+8 / +9) changed. Called right after `Camera_step_scene_script` by the same handlers.
+- The blockers of the m7-mainname17 r1 revert (devicelint D16 in callers) are gone; prep `73029da420` (byte-identical) resolves the formlint
+  and extentlint findings both renames bring into range, and `func_80017C30`'s.
+- **Left as proposals** (each blocker named; retried only when it clears):
+  - `Fade_start_task` (`func_80017C30`, 612 B): its rename adds a new merge conflict with lane3 in st08 `text_801105AC.c`
+    (`tools/branchclash.py`); its caller prep (one declaration each in st05 / st08 / st17) is in `73029da420`.
+  - `Actor_action_step_turn` (`func_8003D6DC`): its own identical arms (devicelint D12) need a D12 FAKEMATCH marker (F2, user 2026-11-18),
+    a tier change, not part of a naming pass.
+  - `func_80047228`: the two hopper clears (st0c `func_80102568`, st10 `Stg_hopper_bounce_drop`, D16 A1) have a macro but no observation
+    point for a functest (`docs/hard-m7-d16sweep.md`); `func_8005D298`: its own D16 C-prim sites have no allowed form.
+  - `func_80033A28`, `func_800398F8`, `func_8001E6C0`, `func_8001EAE8`: devicelint D5 (a sibling comment that names no sibling of its own
+    file) in callers; `func_8002CA10`: D7 in st06 `func_80110BA4`.
+  - `Bearing_between_svec` (`func_80031198`, 133 callers): 35 formlint PLAIN MATCHES in seven `Stg_route_walk_to_point` /
+    `Stg_actor_take_hit` callers (st03 / 05 / 08 / 12 / 19 / 1a / 1d), a prep for a later pass.
+
+## m7-promo2 r1
+- Item 3, the four `Scene_run_takeoff_handler` copies left since m7-maincopy3 r1: renamed (st00 `func_8010190C` -> `Stg_run_row_handler`, st05 `func_801068F4` -> `Stg_run_row_handler_d`, st06 `func_80108170` -> `Stg_run_row_handler_e`, st0c `func_80101968` -> `Stg_run_row_handler`) with `tools/rename.py func`, plus the two declarations it does not rewrite (`include/ovl/st06_decls.h`, `include/ovl/st0c_decls.h`, as m7-maincopy3's 22b79a76a9). Blocker gone: decomp m7-mainname27 r1 (tip `5e4e74387d`) is an ancestor of master (merge `af841b0e9f`), and decomp m7-mainname28 r1's live row says "left to lane4: ... the four takeoff copies". make check and make pc-check green, no function's bytes changed.
+- branchclash after cf720cb082: `CONFLICT src/ovl/st06/text_80107B94.c with lane6; src/ovl/st0c/text.c with lane6; src/pc/functest/st0c_func_801019A8.c with lane6; src/pc/functest/wraps.h with lane6`. The st06 and st0c renames were reverted (the skip rule; lane6 m7-stgapply64 r1 is running); st00 and st05 stay. Their names stay proposals for a later pass once lane6's task is in master.
 
 ## m7-stgapply65 r1
 
@@ -11776,6 +11808,45 @@ Main naming pass under ruling 23 (live claims only), BASE `c104da9569` (the Step
 - The lane4 names (m7-promo2) and swfix's fnname5-9 rows (`func_80031EF0`) were not touched.
 
 ## m7-stgapply68 r1
+## m7-mainname29 r1
+Main naming pass under ruling 23 (live claims only), BASE `3157ac3fff` (the Step 0 master merge): the m7-mainname28 r1 blockers.
+- **Data named after a byte-identical declaration** (the m7-mainname4 r1 proposals that needed a bounded declaration first):
+  `D_8008A234` -> `StgFx_animated_sprite_uvs` and `D_8008A26C` -> `StgFx_scaled_sprite_uvs` (`game_80043F34.c`): the kind 0x82 / 0x84
+  sprite inits and steps read six (U, V) byte pairs, one per frame, into +0x22/+0x23; the second labels `D_8008A235` / `D_8008A26D` were
+  only the +1 byte of each pair. Prep `48d294096c` declares each as one `u8 [][2]`, unsized because main is -G32 (a sized 12-byte extern
+  would go through `$gp`, the asm uses lui/%lo). `D_800ACD40` -> `Scene_spawned_actor_addresses` (`game_8001DDE4.c`): the 32 tracked
+  slots' actor address words that `Scene_spawn_list`, the release and the clear use; prep `88617aa25a` declares it `u32 [32]` (the unit
+  is -G0, so the sized extern stays absolute) and the clear starts at `[0x1F]` in place of the second extern of slot 31's own label
+  `Scene_spawned_actor_last_address`.
+- **Named after a byte-identical caller repair:** `func_80031198` -> `Bearing_between_svec` (`game_8002D004.c`, 208 B): the
+  m7-mainname18 r1 proposal. After the second master merge (`f1973c40e1`, lane6's m7-stgapply64 with its route-walk caller repairs)
+  branchclash is OK and devicelint 0; formlint left only the `Stg_actor_take_hit` copies (st1a `67b07e2ca0`, st1d `eca6b786bc`: the five
+  PLAIN MATCHES each and the NEEDED comment on the `grp->f00` reread) and extentlint st00 `text_80102C9C.c` (`96798a25a1`: its second
+  declaration dropped, the `/* PS1-layout */` comment on one byte-view call). One hunk is a call line inside `func_80031EF0` (swfix's fnname5-9
+  rows are done in Servbot, historical under ruling 23; its own name is left to swfix).
+- **Named after byte-identical caller repairs:** `func_8002FFC4` -> `Position_add_rotated_offset` (`game_8002D004.c`, 148 B): branchclash OK
+  and devicelint 0 after the second master merge; formlint left st03 `Stg_follow_waypoint_route` (`t->w`, `t->h` cached in new u32 locals,
+  the NEEDED comments on the `rec->f0F` and `rec->f4C` rereads) and extentlint one untagged byte view in st19
+  `St19_step_move_reverse_heading` (the `/* PS1-layout */` comment above the call). The `Stg_turning_actor_recoil` copies that blocked
+  it in m7-mainname17 r1 no longer show a finding.
+- **Left as proposals (blocker measured in this pass):**
+  - `Camera_set_shake_from_distance` (`func_800398F8`): branchclash OK, but devicelint D5 in shl_03 `Shl03_update_shot` (the frame-slot
+    sibling it cites is in shl_06 / shl_04; no same-file sibling, and `Shl03_initialize_shot` uses sp+16..43 as live locals): no
+    byte-identical form; only a FUNCTIONAL demotion would clear it.
+  - `Stage_pickup_drop_row` (`func_80047228`): its two D16 A1 sites fit `STG_SET_BYTE_PAIR`, but the hopper rule (m7-d16sweep5 review)
+    holds (no functest observation point: case 0 rewrites f0B before any read), and a lane3 branchclash CONFLICT.
+  - Branchclash CONFLICT at BASE, so no caller repair was written (it would edit a running lane's file): `Actor_anim_unpack_pose`
+    (lane3, lane6), `Scene_spawn_record` (lane6), `Pool_take_class60_actor` (lane3, swfix), `Pool_release_small_effect`,
+    `Pool_defer_classE0_free`, `Pool_defer_classC0_free`, `Pool_take_class20_actor`, `Pool_record_of_id`, `Nearobj_append_single`,
+    `Pool_take_small_effect`, `Bearing_in_opposed_windows_vec` (lane3), `Actor_work_clear`, `Sce_flag_set`,
+    `Scene_advance_script_record`, `Camera_init_scene_motion` (lane3, lane6), `Sce_flag_clear` (devicelint 0; lane3, lane4, lane6),
+    `Camera_reset_to_player` (lane3, lane4, lane6), `Bearing_step_yaw` (lane3, lane6, farmhits), `Actor_end_check` (lane3, lane4,
+    lane6, master). `Fade_start_task` (`func_80017C30`) still conflicts with lane3 and lane4 after the second master merge.
+  - `StgFx_sprite_phase_holds` (`D_80097DE4`..): no byte-identical bounded declaration (the DE4/DE8/DEC reads go through `$gp`, sized;
+    DE5/DE6/DE7 through lui/%lo, unsized); one array needs an `absolute_externs` entry, a D1 amendment (user gate).
+- **Carried, not re-measured:** `Thread_reopen_entry`, `Boot_task_state`, `Camera_shake_offset` and `Stage_choice_groups` (their
+  m7-mainname28 r1 blockers).
+## m7-stgapply65 r1
 
 Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-25: 16 functions, 6,024 B. Item 3 of the brief (new names for
 single-copy MATCHING functions with no proposal, largest first: 11 named here; st07's and st0b's names were proposals in a source comment and in this log) and the
@@ -11797,13 +11868,6 @@ extentlint's "declared 2 times"), with an asm-derived functest and a failing mut
 - st06 (2, 400 B): `St06_play_scene_actor_last_anim` (`func_80114798`) and `St06_turn_to_player_then_post_request` (`func_80113B34`),
   the m7-stgnamesw1 r1 proposals, each after its one-line repair.
 
-Renamed and reverted in this pass: st03 `func_8010D020` (`St03_init_forest_dialog_lead`, the m7-stgnamesw1 r1 proposal): the rename
-rewrites the call in its only caller `Stg_step_forest_dialog_lead`, which brings that caller's inherited devicelint D5 finding (its pad
-array's sibling comment names a sibling of another file) into the range; the row is a proposal again with that reason.
-Left for a later pass: the st05 `func_80119188` cluster (its `u16` local repair needs a functest with same-file doubles of
-`func_801193C8`, `func_8011948C`, `func_80119718`, `func_80119A90`, `func_80119BE0` and the `D_80131900` phase handlers through
-`FUNCTEST_OVL_DOUBLES`; until then `func_801193C8`, `func_80119A90` and `func_80119BE0` stay proposals); the st02 rows in `text.c`
-(lane4's live m7-promo3 r1 row claims the file).
 Left proposals (claimed, not renamed): st05 `func_8011953C` (swfix m7-stgfamsw1 r1's live claim, its fix round m7-stgfamsw1fix2 r1
 running); st05 `func_801193C8` (`St05_apply_hit_damage`), `func_80119A90` (`St05_turn_tilt_or_sway`) and `func_80119BE0`
 (`St05_ease_height_to_selected_level`): renamed, then renamed back, because the rename rewrites the calls in their only caller
@@ -11912,3 +11976,31 @@ copy re-read (body, callers, callees, table slot from the unit's data).
     above). Renaming every copy in one commit would bring that finding into the range.
 - **Families 257 and 264** (the st00/st02/st16 StgFx source and child families, the brief's 257/263): not touched. swfix's
   m7-stgfamsw4 r1 is running, and its claim row takes them.
+Renamed and reverted in this pass: st03 `func_8010D020` (`St03_init_forest_dialog_lead`, the m7-stgnamesw1 r1 proposal): the rename
+rewrites the call in its only caller `Stg_step_forest_dialog_lead`, which brings that caller's inherited devicelint D5 finding (its pad
+array's sibling comment names a sibling of another file) into the range; the row is a proposal again with that reason.
+Left for a later pass: the st05 `func_80119188` cluster (its `u16` local repair needs a functest with same-file doubles of
+`func_801193C8`, `func_8011948C`, `func_80119718`, `func_80119A90`, `func_80119BE0` and the `D_80131900` phase handlers through
+`FUNCTEST_OVL_DOUBLES`; until then `func_801193C8`, `func_80119A90` and `func_80119BE0` stay proposals); the st02 rows in `text.c`
+(lane4's live m7-promo3 r1 row claims the file).
+
+## m7-stgapply69 r1
+
+The three repairs m7-stgapply67 r1 asked for (its held families; numbers as there, 0-based indexes of `tools/families.py --min-copies
+4 --extent --json` at 5b13ea35e8), then the renames they unblock.
+
+- **Family 155** (104 B, eight copies): applied as decided (`Stg_actor_run_step_and_animate`, `_a` / `_b` / `_c` in st15 and st1b).
+  First st1e `text_80102AFC.c` lost its second `func_80101C0C` declaration (the file does not call it; one declaration is kept).
+- **Family 366** (328 B, four copies): applied as decided (`Stg_step_model_row_script_pair_33_37_a` / `_b` per unit). First
+  st17 `St17_step_multi_phase_scene_actor` lost its `pad[4]` and its counter locals: cases 3 and 6 now count with plain
+  `cursor->f00++` stores (byte-identical; the 48 B frame needs no pad then), so its frame-slot comment, which named the st17 copies
+  and drew the D5 finding, is gone. New functest `st17_St17_step_multi_phase_scene_actor`, read from the asm, every jump-table case.
+- **Family 91** (296 B, ten copies): still held. The repair (the scalar externs as arrays) is not byte-identical, so it stays out:
+  - `extern u32 D_x[1];` with `D_x[0]` uses: each array reference is MEM_IN_STRUCT for cc1 2.x, so the `D += 4` after the counter
+    store is no longer folded into the base register and the global is reloaded. The steppers grow from 296 to 320 B (22 / 29
+    differing lines), the triggers differ in 18 / 24 lines, and the st15 / st18 / st1e payloads outgrow their chunks by 0x30 bytes
+    (`build_arc` fails).
+  - `(*D_x)` uses instead: st07 `func_801031F0` differs in 43 lines (244 B).
+  - The globals are real scalars (a u32 script cursor and an s16 counter whose addresses the read-modify-write helpers take), so
+    the open question is whether extentlint's scalar-extern check should accept them; until then the family keeps its proposals.
+- **Families 15 and 17**: unchanged (no single honest name, as m7-stgapply67 r1 decided). The st17 repair removes their lint hold.

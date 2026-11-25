@@ -28,7 +28,7 @@ extern u32 D_80109900;
 extern s16 D_80109904;
 
 void Ending_init_forward_actor(StgRec *r);
-void func_80101C0C(StgRec *);
+void Stg_actor_run_step_and_animate(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -1110,7 +1110,7 @@ extern u32 D_80104A24[];
 
 /* Calls the handler at D_80104A24[f09] with the record. Afterwards, when f0D is 0, runs
  * func_80030150 on the three words from 0x1C and pos, then func_80032488. */
-void func_80101C0C(StgRec *rec) {
+void Stg_actor_run_step_and_animate(StgRec *rec) {
     PS1_FN(StgFn, D_80104A24[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
@@ -1123,7 +1123,7 @@ void func_80101C74(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Ending_init_forward_actor((StgRec *)h);
     }
-    func_80101C0C((StgRec *)h);
+    Stg_actor_run_step_and_animate((StgRec *)h);
 }
 
 void Ending_refresh_model_and_step_actor(StgRec *arg0);

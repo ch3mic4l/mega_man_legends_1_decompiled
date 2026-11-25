@@ -7,8 +7,8 @@
  *   - the step is finished when, with n = the new f56, ad' = |n - t| (rechecked for the long-way cases): long way, t < f: ad' < 0x800 and not n < t; long way, not t < f: ad' < 0x800 and not t < n; short
  *     way, t < f: not t < n; short way, not t < f: not n < t. Finished: f56 = t, the byte at +0x09 = 3, Stg_route_point_event(r). Not finished: neither;
  *   - always: with s = r + 0xCC, f44 -= f4C when (s16)the halfword at s+0x1C < (s16)the halfword at s+0x1A, else f44 += f4C (a halfword store, f4C the halfword at +0x4C);
- *     func_8002FEA4(r, (s16)f44, 0, 0); Stg_route_actor_hit_on_contact(r); the halfword at s+0x18 = func_80031198(r+0x14, D_8012B884 + (u8)s[0x20] * 8) & 0xFFF.
- * Stg_route_point_event, func_8002FEA4, Stg_route_actor_hit_on_contact and func_80031198 are the real functions (their own tests cover them); the model calls them on the same arguments, with the whole memory put back
+ *     func_8002FEA4(r, (s16)f44, 0, 0); Stg_route_actor_hit_on_contact(r); the halfword at s+0x18 = Bearing_between_svec(r+0x14, D_8012B884 + (u8)s[0x20] * 8) & 0xFFF.
+ * Stg_route_point_event, func_8002FEA4, Stg_route_actor_hit_on_contact and Bearing_between_svec are the real functions (their own tests cover them); the model calls them on the same arguments, with the whole memory put back
  * between the model and the C, so what they see is equal. Nothing else is read or written: the whole RAM and scratchpad must equal the model's.
  *
  * Fixture. The table D_8012B884 (8-byte entries, indexed by the byte at +0xEC) holds random bytes; a 16 x 16 map of flat tiles (see st06_Stg_track_actor_tilt_to_ground) is in the scratchpad, and half of the cases
@@ -38,7 +38,7 @@ void st06__Stg_route_turn_advance(StgRec *arg0);
 void st06__Stg_route_point_event(StgRec *arg0);
 void st06__Stg_route_actor_hit_on_contact(StgMove *arg0);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
 #define NFLAW 14
 #define TAB_OFF 0x0012B884u /* D_8012B884 */
@@ -105,7 +105,7 @@ static void sp_model(u8 *r, unsigned flaw) {
         st06__Stg_route_actor_hit_on_contact((StgMove *)r);
     {
         u32 idx = r[0xEC] /* PS1-layout */;
-        s32 v = func_80031198((SVECTOR *)at(r, 0x14), (SVECTOR *)(ps1ram + TAB_OFF + idx * (flaw == 13 ? 4u : 8u)));
+        s32 v = Bearing_between_svec((SVECTOR *)at(r, 0x14), (SVECTOR *)(ps1ram + TAB_OFF + idx * (flaw == 13 ? 4u : 8u)));
 
         wrh(r, 0xCC + 0x18, (u32)v & (flaw == 14 ? 0x7FFu : 0xFFFu));
     }

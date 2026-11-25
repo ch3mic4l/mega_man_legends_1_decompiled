@@ -599,7 +599,7 @@ void Stg_request_entry_in_current_stage(s32 entry) {
 }
 
 /* When f0D is 0: the byte at +0x448 = 0, f0D += 1. */
-void func_80101398(StgRec *rec) {
+void Stg_cue_player_idle(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
         rec->f0D = rec->f0D + 1;
@@ -648,7 +648,7 @@ void func_8010143C(StgRec *rec) {
 }
 
 /* When f0D is 0: the byte at +0x448 = 0x80, the bytes at +0x168 and +0x169 = 0, f0D += 1. */
-void func_8010148C(StgRec *rec) {
+void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0x80;
         *(u8 *)((u8 *)rec + 0x168) /* PS1-layout */ = 0;
@@ -2526,7 +2526,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * sub f4 = f56; sub f2 = fAC; D_800B51B9 = 0x10; D_800B51BA = 0; mask 0x02 cleared in the player's
- * f00. Calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&copy of pos, &player pos),
+ * f00. Calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&copy of pos, &player pos),
  * D_800A396C + 0x6C) with v = {pos.x, pos.y - 0x30, pos.z, v[3] left unset}. Then fAC =
  * func_80105580(f02); sub f6 = the absolute value of the (s16) bearing func_80031BEC(&pos, &player
  * pos, f56, 0x800), shifted right by 3; sub cnt += 1. */
@@ -2546,7 +2546,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_80105580(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

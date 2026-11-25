@@ -326,7 +326,7 @@ advance_state:
  * 0x5: obj f09 = 1, state = 0. 0x43: obj f09 = 2, state = 0. 0x8D: obj f09 = 3, state = 0.
  * 0xCD: state &= 1; the record at f28 gets f08 = 2.
  * 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &obj->pos). */
-void func_801009AC(StgRec *rec) {
+void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     StgRec *obj;
 
     switch (rec->f10) {
@@ -394,7 +394,7 @@ void Stg_cue_cardon_actor_phase_5(StgRec *controller) {
     }
 }
 
-/* Calls D_80110150[f09](h); when f0D is 0: func_80032488(h); then, always, func_801010D8(h, the record at 0x500). */
+/* Calls D_80110150[f09](h); when f0D is 0: func_80032488(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
@@ -403,7 +403,7 @@ void Stg_title_controller_run(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
-    func_801010D8((StgRec *)h, p);
+    Stg_step_model_row_sequence_pair((StgRec *)h, p);
 }
 
 /* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
@@ -587,9 +587,10 @@ s32 func_8002D404(u32, s32, s32, u32);
 /* Steps two s16 sequences of the record blk, one pointed to by fC (index f4, current value f0, previous f2) and one by f10 (index fA, current f6, previous f8).
  * For each: unless the next entry is 0x3FFF, the index is reset to 0 when the next entry is 0x7FFF and increments otherwise; the current value is the entry at the index.
  * When the current value differs from the previous one: func_8002D320(the word at obj + 0x88, 0x110010 (first sequence) or 0x130012 (second), func_8002D404(value, 0x2A, 0x33, 6)). The previous value is then set to the current one, whether or not they differed. */
-void func_801010D8(void *obj, void *blk) {
+void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     StgSelPair *r = blk;
 
+    /* r->fC is read again for each use, as the asm loads it: one cached local of its own type changes 5 lines (formlint NEEDED) */
     if (PS1_P(s16, r->fC)[r->f4 + 1] != 0x3FFF) {
         if (PS1_P(s16, r->fC)[r->f4 + 1] == 0x7FFF) {
             r->f4 = 0;
@@ -602,6 +603,7 @@ void func_801010D8(void *obj, void *blk) {
         func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
+    /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
     if (PS1_P(s16, r->f10)[r->fA + 1] != 0x3FFF) {
         if (PS1_P(s16, r->f10)[r->fA + 1] == 0x7FFF) {
             r->fA = 0;

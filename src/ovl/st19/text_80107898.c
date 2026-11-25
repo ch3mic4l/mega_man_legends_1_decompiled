@@ -1867,9 +1867,9 @@ void Stg_route_actor_request_stage_change(u8 *h) {
     }
 }
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern u8 D_801181A0[];
-/* Sets f56 to func_80031198 of pos and the point D_801181A0[idx] (8 bytes each, idx the byte at
+/* Sets f56 to Bearing_between_svec of pos and the point D_801181A0[idx] (8 bytes each, idx the byte at
  * +0xEC), masked with 0xFFF, and the byte at +9 to 1. The words at +0xDC and +0xE0 both get
  * func_800302E4 of the points idx - 1 and idx.
  * Slot 0 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -1877,7 +1877,7 @@ void Stg_route_aim_point(StgRec *r) {
     s32 off;
     s32 val;
 
-    r->f56 = func_80031198((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    r->f56 = Bearing_between_svec((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)r + 0x9) /* PS1-layout */ = 1;
     off = *((u8 *)r + 0xEC) * 8;
     val = func_800302E4(D_801181A0 + off - 8, D_801181A0 + off);
@@ -1891,7 +1891,7 @@ void Stg_route_actor_hit_on_contact(StgMove *arg0);
  * +0xDC from func_800302E4(pos, D_801181A0[idx]). When the old +0xE0 value is below the new
  * one, adds 1 to the byte at +0xEC. At 0xD it sets the byte at +9 to 3 and f4C to 0x200, plays
  * sound 0x180 and returns. Otherwise it sets the byte at +9 to 2, the halfword at +0xE4 to the
- * func_80031198 angle to the next point (& 0xFFF), the halfword at +0xE6 to the absolute
+ * Bearing_between_svec angle to the next point (& 0xFFF), the halfword at +0xE6 to the absolute
  * difference from f56 (& 0xFFF, replaced by 0x1000 minus it when 0x800 or more) and the halfword
  * at +0xE8 to half of that.
  * Slot 1 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -1927,7 +1927,7 @@ void Stg_route_walk_to_point(StgRec *r) {
             return;
         }
         *((u8 *)r + 0x9) /* PS1-layout */ = 2;
-        ang = func_80031198((SVECTOR *) here, (SVECTOR *) (D_801181A0 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        ang = Bearing_between_svec((SVECTOR *) here, (SVECTOR *) (D_801181A0 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = ang;
         diff = r->f56 - ang;
         adiff = (diff < 0 ? -diff : diff) & 0xFFF;
@@ -1955,7 +1955,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_801181A0[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point D_801181A0[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St19Route *route = (St19Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
@@ -1997,7 +1997,7 @@ move:
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + route->point * 8)) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_route_turn_advance);

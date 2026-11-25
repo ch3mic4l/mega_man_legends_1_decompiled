@@ -190,9 +190,9 @@ void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
 void Stg_run_queued_obj_handlers(void);
-void func_8010602C(s32, s32);
-void func_80106074(s32);
-void func_80106098(void);
+void Stg_scene_slot_start(s32, s32);
+void Stg_scene_slot_stop(s32);
+void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
@@ -200,8 +200,6 @@ s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
 extern u32 D_80130638[];
-void func_8010602C(s32 arg0, s32 arg1);
-void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
@@ -731,7 +729,7 @@ STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, offset_position) == 0x374, st05_kind0sub
 
 extern u8 D_80130B18[];
 void St05_offset_actor_frame_update(StgRec *arg0);
-/* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by func_8002FFC4 (distance 0x100, direction f56);
+/* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by Position_add_rotated_offset (distance 0x100, direction f56);
  * f6E = fB0 = fB2 = 0x80; f78 = D_80130B18; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); St05_offset_actor_frame_update(rec). */
 void St05_init_offset_actor(StgRec *obj) {
     StgPos32Arr fix;
@@ -745,7 +743,7 @@ void St05_init_offset_actor(StgRec *obj) {
     PS1_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix = ((St05Kind0Sub5Rec *)obj)->fix;
     ((St05Kind0Sub5Rec *)obj)->offset_position.point = ((St05Kind0Sub5Rec *)obj)->pos;
-    func_8002FFC4(((St05Kind0Sub5Rec *)obj)->offset_position.values, fix.values, ((St05Kind0Sub5Rec *)obj)->rot.y, 0x100, 0, 0);
+    Position_add_rotated_offset(((St05Kind0Sub5Rec *)obj)->offset_position.values, fix.values, ((St05Kind0Sub5Rec *)obj)->rot.y, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;

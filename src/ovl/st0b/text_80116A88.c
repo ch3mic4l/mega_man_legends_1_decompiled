@@ -117,7 +117,7 @@ extern u8 D_80119D3C[];
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
 void func_80102234(StgRec *arg0);
-void func_801024DC(StgRec *h);
+void Stg_scene_run_until_fade_done(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
@@ -1314,9 +1314,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_scroll_vram_strips
 void func_801183FC(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
-void func_80118404(StgRec *rec) {
+void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     u16 x = rec->f38.x + 2;
-    s16 y = rec->f38.y - 1;
+    s16 y = rec->f38.y - 1; /* y stays s16 (the asm's width): s32 changes 6 differing lines, size 68 -> 56 B (formlint NEEDED) */
 
     rec->f38.y = y;
     rec->f38.x = x;
@@ -1330,9 +1330,9 @@ void func_80118404(StgRec *rec) {
 void func_80118448(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
-void func_80118450(StgRec *rec) {
+void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     u16 x = rec->f38.x;
-    s16 y;
+    s16 y; /* y stays s16 (the asm's width): s32 changes 2 differing lines (formlint NEEDED) */
 
     rec->f38.x = x - 2;
     y = rec->f38.y + 1;
@@ -1372,9 +1372,9 @@ void func_801184C0(StgRec *r) {
 void func_80118504(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
-void func_8011850C(StgRec *rec) {
-    rec->f38.x = (s16)((u16)rec->f38.x + 2);
-    rec->f38.y = (s16)((u16)rec->f38.y - 1);
+void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
+    rec->f38.x = (u16)rec->f38.x + 2;
+    rec->f38.y = (u16)rec->f38.y - 1;
     if (rec->f38.x == 0) {
         rec->f09 = 0;
     }
@@ -1470,10 +1470,10 @@ void Stg_request_entry_in_current_stage(s32 entry) {
 }
 
 /* When f0D is 0: the byte at 0x448 = 0, f0D++. */
-void func_80118730(StgRec *rec) {
+void Stg_cue_player_idle(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
-        rec->f0D = (s8)((u8)rec->f0D + 1);
+        rec->f0D = (u8)rec->f0D + 1;
     }
 }
 
@@ -1516,12 +1516,12 @@ void func_801187D4(StgRec *rec) {
 }
 
 /* When f0D is 0: the byte at 0x448 = 0x80, the bytes at 0x168 and 0x169 = 0, f0D++. */
-void func_80118824(StgRec *rec) {
+void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0x80;
         *(u8 *)((u8 *)rec + 0x168) /* PS1-layout */ = 0;
         *(u8 *)((u8 *)rec + 0x169) /* PS1-layout */ = 0;
-        rec->f0D = (s8)((u8)rec->f0D + 1);
+        rec->f0D = (u8)rec->f0D + 1;
     }
 }
 

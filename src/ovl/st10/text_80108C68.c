@@ -554,7 +554,7 @@ void func_801096CC(StgRec *obj, u32 hit_flags) {
 }
 
 extern s32 D_80114AA4[4];
-/* pl is Player_work. When pl->f184 equals obj: pl->f00 &= 0xFD, pl->fBD |= 0x40, pl->f184 = 0; D_80114AA4 = (obj's halfwords at 0x180, 0x182 - 0x20, 0x184); Camera_move_start_scene_hold(D_80114AA4, 0x100, func_80031198(&pl->pos, &obj->pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
+/* pl is Player_work. When pl->f184 equals obj: pl->f00 &= 0xFD, pl->fBD |= 0x40, pl->f184 = 0; D_80114AA4 = (obj's halfwords at 0x180, 0x182 - 0x20, 0x184); Camera_move_start_scene_hold(D_80114AA4, 0x100, Bearing_between_svec(&pl->pos, &obj->pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
 s32 Stg_walker_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
@@ -568,7 +568,7 @@ s32 Stg_walker_wait_select(StgRec *obj) {
         D_80114AA4[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_80114AA4[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_80114AA4[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_80114AA4, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80114AA4, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

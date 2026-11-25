@@ -190,9 +190,9 @@ void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
 void Stg_run_queued_obj_handlers(void);
-void func_8010602C(s32, s32);
-void func_80106074(s32);
-void func_80106098(void);
+void Stg_scene_slot_start(s32, s32);
+void Stg_scene_slot_stop(s32);
+void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
@@ -200,8 +200,6 @@ s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
 extern u32 D_80130638[];
-void func_8010602C(s32 arg0, s32 arg1);
-void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
@@ -718,7 +716,7 @@ void St05_step_chase_approach(StgRec *actor) {
     case 2:
 face:
         /* the bearing is narrowed to s16 as the asm does (sll/sra 16): without the cast 5 lines differ and the function shrinks from 464 to 460 bytes */
-        if ((((actor->f56 - (s16)func_80031198((SVECTOR *)&actor->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
+        if ((((actor->f56 - (s16)Bearing_between_svec((SVECTOR *)&actor->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
             actor->state = 3;
         }
         /* fallthrough */
@@ -1458,7 +1456,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
     s32 exit_id;
 
     if (obj->f03 == 1) {
-        u32 player_direction = (u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
+        u32 player_direction = (u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
         exit_id = (PS1_P(s8, obj->f340) + player_direction)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
         if (exit_id != -1 && *(s8 *)((u8 *)obj + 0x351) != exit_id && !(*(u16 *)((u8 *)obj + 0x358) & (0x8000 >> player_direction))) { /* PS1-layout */
             eligible_exits.b[player_direction] = 1;
@@ -1481,7 +1479,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
         direction++;
     } while (direction < 4);
     if (obj->f03 == 0) {
-        u8 *player_exit = &eligible_exits.b[(u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
+        u8 *player_exit = &eligible_exits.b[(u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
         if (*player_exit != 0 && eligible_count >= 2) {
             *player_exit = 0;
             eligible_count--;
@@ -1830,7 +1828,7 @@ PS1_LAYOUT(St05SupportArea, 0x14);
 
 /* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
- * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step St05_update_support_choice_actor. */
+ * (Position_add_rotated_offset, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step St05_update_support_choice_actor. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the fixed-point position is copied to D_80137F58 through a snapshot, since the two overlap partly when the record sits just
  * below D_80137F58 (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
@@ -1853,7 +1851,7 @@ void Stg_init_support_choice_actor(StgRec *rec) {
     fix = ((StgMove *)rec)->fix; /* all four words read before any store, as the asm does */
     D_80137F58[0] = fix;
     support->pos = rec->pos; /* read after those stores (in the overlapping placements they reach it) */
-    func_8002FFC4((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
     support->fA = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;

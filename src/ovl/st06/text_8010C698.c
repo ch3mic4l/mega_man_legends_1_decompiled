@@ -319,7 +319,7 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
         D_8012BA10[0] = r->f180[0].vx;
         D_8012BA10[1] = r->f180[0].vy - 0x20;
         D_8012BA10[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA10, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8012BA10, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

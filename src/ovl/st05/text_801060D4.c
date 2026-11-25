@@ -185,9 +185,9 @@ void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
 void Stg_run_queued_obj_handlers(void);
-void func_8010602C(s32, s32);
-void func_80106074(s32);
-void func_80106098(void);
+void Stg_scene_slot_start(s32, s32);
+void Stg_scene_slot_stop(s32);
+void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
@@ -195,8 +195,6 @@ s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
 extern u32 D_80130638[];
-void func_8010602C(s32 arg0, s32 arg1);
-void func_80106074(s32 arg0);
 extern u8 D_800C356E;
 extern u8 D_800C356F;
 extern s16 D_80098A72;
@@ -2621,7 +2619,7 @@ s32 Stg_roamer_check_hit(StgRec *obj) {
                     || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[9]
                     || obj->pos.y != func_80048E6C((u8 *)obj)) {
                     if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
-                        bearing = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 7 differing lines, size 524 -> 520
                          * B. */
@@ -2633,7 +2631,7 @@ s32 Stg_roamer_check_hit(StgRec *obj) {
                             obj->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = func_80031198(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing = Bearing_between_svec(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 524 -> 520
                          * B. */

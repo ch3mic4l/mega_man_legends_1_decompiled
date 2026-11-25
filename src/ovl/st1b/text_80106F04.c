@@ -109,7 +109,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         D_80113E74[0] = obj->f180[0].vx;
         D_80113E74[1] = obj->f180[0].vy - 0x20;
         D_80113E74[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80113E74, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80113E74, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
