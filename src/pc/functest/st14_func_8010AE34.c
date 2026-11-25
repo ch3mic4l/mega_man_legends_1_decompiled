@@ -71,7 +71,7 @@ static int model(u8 *im, unsigned flaw, s32 *margs, s16 *tbase) {
         calls += 2;
         put16(im + 0x56, (u16)((f56 + (u32)turn_ret) & (flaw == 4 ? 0x7FF : flaw == 5 ? 0xFFFF : 0xFFF)));
     }
-    if (flaw != 6 || two) im[0xCA] &= 0xBF;
+    if (flaw != 6 || two) im[0xCA] &= 0xBF; /* PS1-layout */
     return calls;
 }
 
