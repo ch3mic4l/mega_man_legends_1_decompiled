@@ -2631,17 +2631,18 @@ PS1_LAYOUT(St06RouteRec, 0xF0);
  * and steps f4C/f44 toward target_speed (clamped by accel_limit 8 or 0x20 when fDB has mask 0x04). */
 void Stg_route_update_speed(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
-    St06RouteCC *route = &((St06RouteRec *)obj)->route; /* early addiu t1, a2, 0xcc; no call in function (D7 R1) */
-    u8 flags = obj->fDB;
+    St06RouteCC *route;
+    u32 flags = obj->fDB;
     s16 target_speed = obj->fDC;
     s32 accel_limit = 8;
-    s16 distance_sum;
+    s16 distance_sum; /* NEEDED: s16 -> s32 changes 85 lines, 720 -> 700 B */
     s32 braking_distance;
-    u8 row_mode;
+    u32 row_mode;
 
     distance_sum = abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8] - 0x40) * 512) - obj->pos.x);
     distance_sum += abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8 + 1] - 0x40) * 512) - obj->pos.z);
     row_mode = PS1_P(u8, obj->fCC)[obj->fDA * 8 + 2];
+    route = &((St06RouteRec *)obj)->route; /* early addiu t1, a2, 0xcc; leaf function, no call (D7 R1) */
     obj->fE0 = distance_sum + 0x1FF;
     if (flags & 4) {
         accel_limit = 0x20;
