@@ -1244,7 +1244,7 @@ void func_80107DB0(StgRec *h) {
     *(s16 *)(record_bytes + 0x58) = 0; /* PS1-layout */
     /* PS1-layout: record views use the explicit byte offsets below. */
     record_bytes[0] |= 4;
-    *(s16 *)(record_bytes + 0x56) = (s16)((record_bytes[0xC] << 9) & 0xE00); /* PS1-layout */
+    *(s16 *)(record_bytes + 0x56) = (record_bytes[0xC] << 9) & 0xE00; /* PS1-layout */
     func_8002F9C4(record_bytes, NULL);
     /* PS1-layout: record views use the explicit byte offsets below. */
     matrix_bytes = record_bytes + 0x8C;
