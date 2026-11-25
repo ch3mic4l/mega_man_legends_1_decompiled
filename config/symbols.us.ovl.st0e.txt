@@ -200,3 +200,4 @@ Stg_vram_strip_scroll_init = 0x8010E408; // type:func
 Stg_interactive_object_facing_test = 0x80101D6C; // type:func
 Stg_interactive_object_available = 0x80101D20; // type:func
 Stg_actor_hop_airborne = 0x80104518; // type:func
+St0e_setup_cutscene = 0x801005A0; // type:func

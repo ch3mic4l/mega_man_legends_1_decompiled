@@ -1165,7 +1165,7 @@ static const struct {
     {"st02_St02_scene_move_y_count_frame_1B", functest_st02_St02_scene_move_y_count_frame_1B},
     {"st06_St06_init_city_hall_linked_slots", functest_st06_St06_init_city_hall_linked_slots},
     {"st06_St06_place_city_hall_linked_slots", functest_st06_St06_place_city_hall_linked_slots},
-    {"st0e_func_801005A0", functest_st0e_func_801005A0},
+    {"st0e_St0e_setup_cutscene", functest_st0e_St0e_setup_cutscene},
     {"st0c_Stg_run_state_clear_f48", functest_st0c_Stg_run_state_clear_f48},
     {"st11_Stg_run_state_clear_f35C", functest_st11_Stg_run_state_clear_f35C},
     {"st14_Stg_actor_hop_airborne", functest_st14_Stg_actor_hop_airborne},
