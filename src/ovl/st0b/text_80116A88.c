@@ -1374,8 +1374,8 @@ void func_80118504(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
 void func_8011850C(StgRec *rec) {
-    rec->f38.x = (s16)((u16)rec->f38.x + 2);
-    rec->f38.y = (s16)((u16)rec->f38.y - 1);
+    rec->f38.x = (u16)rec->f38.x + 2;
+    rec->f38.y = (u16)rec->f38.y - 1;
     if (rec->f38.x == 0) {
         rec->f09 = 0;
     }
@@ -1474,7 +1474,7 @@ void Stg_request_entry_in_current_stage(s32 entry) {
 void func_80118730(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
-        rec->f0D = (s8)((u8)rec->f0D + 1);
+        rec->f0D = (u8)rec->f0D + 1;
     }
 }
 
@@ -1522,7 +1522,7 @@ void func_80118824(StgRec *rec) {
         *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0x80;
         *(u8 *)((u8 *)rec + 0x168) /* PS1-layout */ = 0;
         *(u8 *)((u8 *)rec + 0x169) /* PS1-layout */ = 0;
-        rec->f0D = (s8)((u8)rec->f0D + 1);
+        rec->f0D = (u8)rec->f0D + 1;
     }
 }
 
