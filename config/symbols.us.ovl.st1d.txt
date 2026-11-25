@@ -212,6 +212,5 @@ Stg_actor_close_ramp_up = 0x80109E7C; // type:func
 Stg_actor_close_ramp_up_b = 0x8010EA8C; // type:func
 Stg_actor_close_ramp_down = 0x80109EA4; // type:func
 Stg_actor_close_ramp_down_b = 0x8010EAB4; // type:func
-Stg_sprite_drop_run = 0x8010F918; // type:func
 Stg_actor_patrol_wait_timer = 0x80109590; // type:func
 Stg_actor_patrol_wait_timer_b = 0x8010E1AC; // type:func
