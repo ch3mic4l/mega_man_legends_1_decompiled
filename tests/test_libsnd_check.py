@@ -16,6 +16,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import libsnd_check as lc  # noqa: E402
 from ninja_state import out_of_date  # noqa: E402
 
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); its tests write the same build/pc/libsnd-pytest/libsnd.json and an autouse fixture removes that directory, so the tests of this file share
+# one xdist_group and run on one worker, one after another, as they did serially.
+pytestmark = pytest.mark.xdist_group("libsnd_pytest_work")
+
 PROGRAM = ROOT / "build/pc/pc_sndtest"
 
 

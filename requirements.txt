@@ -19,5 +19,7 @@ toml==0.10.2
 
 # Tests and equivalence checks
 pytest==9.1.1
+pytest-xdist==3.8.0      # tools/orch/mergetests.py runs the merge's pytest with -n (m7-parpytest1)
+execnet==2.1.2           # pytest-xdist's transport
 numpy==2.4.4
 unicorn==2.1.4

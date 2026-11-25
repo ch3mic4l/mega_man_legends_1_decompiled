@@ -2,9 +2,12 @@
 `make pc`; a failing one aborts the merge (nothing committed, the tree back to master's HEAD) with its ids on the last line. Gate 155's two
 shapes on the real tests, the cap and its order, tmp repos with fake build tools (configure.py, ninja and make are no-ops), a fake pytest
 for the failure and a real pytest on a tmp test file for the rest."""
+import contextlib
 import json
 import os
+import re
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +17,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
 import mergetests as mt  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def serial_by_default(monkeypatch):
+    """The tests below written before m7-parpytest1 test the serial path (MERGETESTS_WORKERS=0, as before); the -n ones set it."""
+    monkeypatch.setenv("MERGETESTS_WORKERS", "0")
+    monkeypatch.delenv("MERGETESTS_MEMMAX", raising=False)
 
 
 def real_tests():
@@ -92,7 +102,7 @@ def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
     monkeypatch.setattr(mt, "changed_paths", lambda base: names)
     monkeypatch.setattr(mt, "git", lambda *a: "\0".join(names))
     calls = []
-    monkeypatch.setattr(mt, "run_call", lambda cmd, t: calls.append((cmd, t)) or (0, "", "", False, ""))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t, *_: calls.append((cmd, t)) or (0, "", "", False, ""))
     assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
     assert len(calls) == 2
     t, t2 = calls[0][1], calls[1][1]
@@ -126,7 +136,7 @@ def test_no_call_starts_once_the_shared_deadline_is_used_up(monkeypatch, tmp_pat
     monkeypatch.setattr(mt.time, "monotonic", lambda: clock[0])
     calls = []
 
-    def run(cmd, t):
+    def run(cmd, t, *_):
         calls.append((cmd, t))
         clock[0] += 599.75 if len(calls) == 1 else 0.5        # the first call leaves 0.25 s, the second uses it up
         return 0, "", "", False, ""
@@ -253,7 +263,7 @@ def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatc
     monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
     monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
     out = {"stdout": ""}
-    monkeypatch.setattr(mt, "run_call", lambda cmd, t: (124, out["stdout"], "", False, ""))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t, *_: (124, out["stdout"], "", False, ""))
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 0
     assert (tmp_path / "f").read_text() == ""
     out["stdout"] = "FAILED tests/test_a.py::test_x - assert 0\n"
@@ -692,7 +702,7 @@ def test_harden3_row1_3_the_wait_after_sigkill_is_bounded_and_fails(monkeypatch,
     monkeypatch.setattr(mt, "KILL_WAIT", 0.5)
     rc, _, err, capped, _ = mt.run_call([sys.executable, "-c", IGNORE_SIGINT], 0.3)
     assert capped and rc == mt.UNSETTLED and "did not empty" in err, (rc, err)
-    monkeypatch.setattr(mt, "run_call", lambda cmd, t: (mt.UNSETTLED, "", "", True, ""))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t, *_: (mt.UNSETTLED, "", "", True, ""))
     monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "tests").mkdir()
@@ -815,3 +825,277 @@ def test_progress_reads_a_skip_reason():
     assert mt.progress(out) == ([], "tests/test_b.py::test_z")
     bad = "tests/test_a.py::test_x PASSED (odd) [ 78%]\ntests/test_b.py::test_z\n"
     assert mt.progress(bad)[0] == ["unreadable progress line: tests/test_a.py::test_x PASSED (odd) [ 78%]"]
+
+
+# --- m7-parpytest1: the calls run with pytest-xdist workers (-n N --dist loadgroup) under a memory cap -------------------------
+def calls_of(monkeypatch, tmp_path, env):
+    """The run_call commands and extra env main() makes for one changed test file with ENV set."""
+    one_file(monkeypatch, tmp_path)
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    calls = []
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t, xenv=None: calls.append((cmd, xenv)) or (0, "", "", False, ""))
+    return calls
+
+
+def test_workers_default_to_eight_with_loadgroup_and_a_memory_cap(monkeypatch, tmp_path, capsys):
+    monkeypatch.delenv("MERGETESTS_WORKERS")
+    calls = calls_of(monkeypatch, tmp_path, {})
+    monkeypatch.setattr(mt, "mem_prefix", lambda limit: (["CAP", str(limit), "--"], {"MERGETESTS_MEMCAP": str(limit)}, "capped"))
+    assert mt.main(["--base", "B", "--cap", "60"]) == 0
+    (cmd, xenv), = calls
+    assert cmd[:3] == ["CAP", str(16 * 2**30), "--"] and xenv == {"MERGETESTS_MEMCAP": str(16 * 2**30)}
+    i = cmd.index("-v")
+    assert cmd[i - 4:i] == ["-n", "8", "--dist", "loadgroup"] and cmd[-1] == "tests/test_a.py"
+    assert "mergetests: 8 xdist workers (-n 8 --dist loadgroup), capped" in capsys.readouterr().out
+
+
+def test_workers_zero_is_todays_serial_call(monkeypatch, tmp_path, capsys):
+    calls = calls_of(monkeypatch, tmp_path, {"MERGETESTS_WORKERS": "0", "MERGETESTS_MEMMAX": "4G"})
+    monkeypatch.setattr(mt, "mem_prefix", lambda limit: pytest.fail("no cap when serial"))
+    assert mt.main(["--base", "B", "--cap", "60"]) == 0
+    (cmd, xenv), = calls
+    assert cmd == [*mt.pytest_cmd(60)[:-1], cmd[len(mt.pytest_cmd(60)) - 1], "-v", "-p", "no:cacheprovider", "-p", "mergetests_hook",
+                   "-rfE", "tests/test_a.py"] and "-n" not in cmd and not xenv
+    assert cmd[0] == sys.executable and "systemd-run" not in cmd and "prlimit" not in cmd
+    assert "mergetests: serial (no -n)" in capsys.readouterr().out
+
+
+def test_workers_and_memmax_overrides(monkeypatch, tmp_path, capsys):
+    calls = calls_of(monkeypatch, tmp_path, {"MERGETESTS_WORKERS": "3", "MERGETESTS_MEMMAX": "none"})
+    assert mt.main(["--base", "B", "--cap", "60"]) == 0
+    (cmd, xenv), = calls
+    assert cmd[0] == sys.executable and cmd[cmd.index("-n") + 1] == "3" and not xenv
+    assert "3 xdist workers (-n 3 --dist loadgroup), no memory cap" in capsys.readouterr().out
+    for k, v in (("MERGETESTS_WORKERS", "-1"), ("MERGETESTS_WORKERS", "eight"), ("MERGETESTS_MEMMAX", "lots")):
+        monkeypatch.setenv("MERGETESTS_WORKERS", "2")
+        monkeypatch.setenv("MERGETESTS_MEMMAX", "1G")
+        monkeypatch.setenv(k, v)
+        assert mt.main(["--base", "B", "--cap", "60"]) == 2, (k, v)
+    assert [mt.mem_bytes(x) for x in ("16G", "8192m", "1024", "0", "none", "1.5G")] == [16 * 2**30, 8 * 2**30, 1024, 0, 0, None]
+
+
+def fake_cap_tools(monkeypatch, present, probe):
+    """mem_prefix's world: PRESENT the tools shutil.which finds; PROBE {tool: exit code, or an exception to raise} for `tool ... true`."""
+    monkeypatch.setattr(mt.shutil, "which", lambda name: f"/usr/bin/{name}" if name in present else None)
+    tried = []
+
+    def run(cmd, **kw):
+        tried.append(cmd[0])
+        assert cmd[-1] == "true" and kw.get("timeout") == 30, cmd
+        r = probe[cmd[0]]
+        if isinstance(r, BaseException):
+            raise r
+        return subprocess.CompletedProcess(cmd, r, b"", b"")
+    monkeypatch.setattr(mt.subprocess, "run", run)
+    return tried
+
+
+@pytest.mark.parametrize("present, probe, why", [
+    ((), {}, "systemd-run --user --scope: systemd-run not found; prlimit --as: prlimit not found"),
+    (("systemd-run",), {"systemd-run": 1}, "systemd-run --user --scope: probe exit 1; prlimit --as: prlimit not found"),
+    (("prlimit",), {"prlimit": 1}, "systemd-run --user --scope: systemd-run not found; prlimit --as: probe exit 1"),
+    (("systemd-run", "prlimit"), {"systemd-run": OSError("no bus"), "prlimit": subprocess.TimeoutExpired("prlimit", 30)},
+     "systemd-run --user --scope: OSError; prlimit --as: TimeoutExpired"),
+    (("systemd-run", "prlimit"), {"systemd-run": 1, "prlimit": 126}, "systemd-run --user --scope: probe exit 1; prlimit --as: probe exit 126"),
+])
+def test_review_p2_2_no_working_cap_mechanism_gives_no_prefix(monkeypatch, present, probe, why):
+    """m7-parpytest1 review P2 #2: a nonzero cap that neither systemd-run nor prlimit can set gives prefix None (main stops)."""
+    tried = fake_cap_tools(monkeypatch, present, probe)
+    assert mt.mem_prefix(2**30) == (None, {}, why)
+    assert tried == [t for t in ("systemd-run", "prlimit") if t in present]
+
+
+def test_review_p2_2_each_working_mechanism_and_the_explicit_zero(monkeypatch):
+    fake_cap_tools(monkeypatch, ("systemd-run", "prlimit"), {"systemd-run": 0, "prlimit": 0})
+    prefix, xenv, note = mt.mem_prefix(2**30)
+    assert prefix[:3] == ["systemd-run", "--user", "--scope"] and prefix[-1] == "--" and xenv == {"MERGETESTS_MEMCAP": str(2**30)}
+    assert "systemd user scope" in note
+    fake_cap_tools(monkeypatch, ("systemd-run", "prlimit"), {"systemd-run": 1, "prlimit": 0})     # the fallback
+    assert mt.mem_prefix(2**30) == (["prlimit", f"--as={2**30}", "--"], {}, "memory cap 1024 MiB per process (prlimit --as; no systemd user scope)")
+    tried = fake_cap_tools(monkeypatch, (), {})
+    assert mt.mem_prefix(0) == ([], {}, "no memory cap (MERGETESTS_MEMMAX=0)") and tried == []     # explicit 0: no probe at all
+
+
+def test_review_p2_2_main_stops_before_pytest_when_no_cap_can_be_set(monkeypatch, tmp_path, capsys):
+    calls = calls_of(monkeypatch, tmp_path, {"MERGETESTS_WORKERS": "8", "MERGETESTS_MEMMAX": "16G"})
+    fake_cap_tools(monkeypatch, (), {})
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 2
+    assert calls == []                                              # pytest never started
+    out = capsys.readouterr().out
+    assert ("mergetests: SETUP FAILED: no memory cap of 16384 MiB could be set (systemd-run --user --scope: systemd-run not found; "
+            "prlimit --as: prlimit not found); pytest not started") in out, out
+    assert (tmp_path / "f").read_text() == "setup: no memory cap could be set\n"
+    for off in ("0", "none"):                                       # only an explicit 0 or none runs uncapped
+        monkeypatch.setenv("MERGETESTS_MEMMAX", off)
+        assert mt.main(["--base", "B", "--cap", "60"]) == 0
+        cmd, xenv = calls.pop()
+        assert cmd[0] == sys.executable and not xenv and "-n" in cmd
+        assert "8 xdist workers (-n 8 --dist loadgroup), no memory cap (MERGETESTS_MEMMAX=0)" in capsys.readouterr().out
+
+
+def test_the_plan_budgets_wall_time_with_workers():
+    sel = {"tests/test_a.py": "changed", "tests/test_b.py": "names x", "tests/test_c.py": "names y"}
+    times = {"tests/test_a.py": 400.0, "tests/test_b.py": 300.0, "tests/test_c.py": 500.0}
+    assert mt.plan(sel, times, 600) == (["tests/test_a.py"], ["tests/test_b.py", "tests/test_c.py"])    # serial: 400, +300 over
+    assert mt.plan(sel, times, 600, 8) == (["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"], [])   # 1200 / 5 = 240 s
+    assert mt.speedup(0) == 1.0 and mt.speedup(8) == mt.PAR_SPEEDUP and mt.speedup(1) == 1.0
+    assert mt.plan(sel, times, 100, 8) == (["tests/test_a.py"], ["tests/test_b.py", "tests/test_c.py"])     # 80 s fits, +60 not
+
+
+def test_xdist_progress_names_every_running_test_and_reads_completions():
+    out = ("8 workers [5 items]\nscheduling tests via LoadGroupScheduling\n\n"
+           "tests/test_s.py::test_a \ntests/test_s.py::test_b[MML Coder] \ntests/test_s.py::test_c[1]@grp \n"
+           "[gw0] [ 20%] PASSED tests/test_s.py::test_a \n[gw2] [ 40%] SKIPPED tests/test_s.py::test_c[1]@grp \n"
+           "tests/test_s.py::test_d \n")
+    assert mt.xdist_progress(out) == ([], "tests/test_s.py::test_b[MML Coder], tests/test_s.py::test_d")
+    bad, running = mt.xdist_progress(out + "[gw1] [ 60%] FAILED tests/test_s.py::test_d \n")
+    assert bad == ["tests/test_s.py::test_d"] and running == "tests/test_s.py::test_b[MML Coder]"
+    bad, _ = mt.xdist_progress(out + "[gw1] [ 60%] UNKNOWN tests/test_s.py::test_d\n[gw1] [ 70%]\n")
+    assert bad == ["unreadable progress line: [gw1] [ 60%] UNKNOWN tests/test_s.py::test_d",
+                   "unreadable progress line: [gw1] [ 70%]"]
+    # run 1 of the acceptance: start lines whose parameter ids do not balance are starts, not unreadable lines
+    odd = ('tests/test_f.py::test_n[["VSync"-["VSync_old"-x.py:6: `VSync`] \ntests/test_n.py::test_y[rules: [\\n-invalid YAML] \n'
+           '[gw3] [ 50%] PASSED tests/test_f.py::test_n[["VSync"-["VSync_old"-x.py:6: `VSync`] \n')
+    assert mt.xdist_progress(odd) == ([], "tests/test_n.py::test_y[rules: [\\n-invalid YAML]")
+    # the serial reader would take the open starts as unreadable lines: the xdist reader is used with workers only
+    assert mt.progress("tests/test_s.py::test_a \ntests/test_s.py::test_b \n")[0] != []
+
+
+def test_hook_events_keep_every_open_start():
+    ev = "".join(json.dumps(e) + "\n" for e in (["start", "t::a"], ["start", "t::b"], ["finish", "t::a"], ["start", "t::c"],
+                                                 ["failed", "t::c"], ["peak", [100, 200]]))
+    assert mt.hook_events(ev) == (["t::c"], "t::b, t::c")
+    assert mt.hook_peak(ev + '["peak", [1,') == [100, 200] and mt.hook_peak(ev.replace('[100, 200]', '"x"')) is None
+
+
+def test_the_hook_reads_its_scopes_peak_only_for_the_cap_it_was_given(tmp_path):
+    sys.path.insert(0, str(ROOT / "tools/orch/pytest_hook"))
+    import mergetests_hook as hook
+    cg = tmp_path / "cg/user.slice/run-1.scope"
+    cg.mkdir(parents=True)
+    (cg / "memory.max").write_text("1024\n")
+    (cg / "memory.peak").write_text("512\n")
+    (tmp_path / "self").write_text("0::/user.slice/run-1.scope\n")
+    assert hook.cgroup_peak("1024", tmp_path / "self", str(tmp_path / "cg")) == [512, 1024]
+    assert hook.cgroup_peak("2048", tmp_path / "self", str(tmp_path / "cg")) is None
+    assert hook.cgroup_peak("1024", tmp_path / "missing", str(tmp_path / "cg")) is None
+
+
+HANG_FIXTURE = """import os, time
+from pathlib import Path
+import pytest
+
+LEFT = Path(os.environ["PARPY_LEFT"])
+
+
+@pytest.fixture
+def scratch(request):
+    d = LEFT / request.node.name
+    d.mkdir(parents=True)
+    (LEFT.parent / f"pid-{os.getpid()}").write_text(request.node.name)      # the worker running this test
+    yield d
+    import shutil
+    shutil.rmtree(d)
+
+
+@pytest.mark.parametrize("i", range(2))
+def test_quick(i):
+    pass
+
+
+@pytest.mark.parametrize("who", ["MML Coder", "two"], ids=["MML Coder", "two"])
+def test_hang(scratch, who):
+    time.sleep(120)
+"""
+
+
+def test_real_xdist_cap_names_the_hanging_tests_kills_the_workers_and_tears_down(monkeypatch, tmp_path, capsys):
+    """Supervision control (m7-parpytest1): two workers each stuck in a fixture test at the cap: INCONCLUSIVE names both, the
+    SIGINT runs the fixture teardown (no scratch dir left), every worker is gone when main returns."""
+    real_pytest_dir(monkeypatch, tmp_path, HANG_FIXTURE)
+    monkeypatch.setenv("MERGETESTS_WORKERS", "2")
+    monkeypatch.setenv("PARPY_LEFT", str(tmp_path / "left"))
+    monkeypatch.setattr(mt, "GRACE", 10.0)
+    rc = mt.main(["--base", "B", "--cap", "40", "--failed", str(tmp_path / "f")])     # room for both starts on a busy host
+    out = capsys.readouterr().out
+    assert rc == 0, out[-8000:]
+    line = next(l for l in out.splitlines() if l.startswith("mergetests: INCONCLUSIVE"))
+    assert "tests/test_a.py::test_hang[MML Coder]" in line and "tests/test_a.py::test_hang[two]" in line, out[-3000:]
+    assert "mergetests: 2 xdist workers (-n 2 --dist loadgroup)" in out
+    left = tmp_path / "left"
+    assert not left.exists() or list(left.iterdir()) == [], list(left.iterdir())
+    pids = [int(p.name[4:]) for p in tmp_path.glob("pid-*")]
+    assert len(pids) == 2 and all(dead(p) for p in pids), pids        # both workers, gone when main returned
+    assert (tmp_path / "f").read_text() == ""
+
+
+def test_real_xdist_failure_is_named_and_the_worker_writes_no_event(monkeypatch, tmp_path, capsys):
+    real_pytest_dir(monkeypatch, tmp_path, "import pytest\n\n\n@pytest.mark.parametrize('i', range(4))\ndef test_x(i):\n"
+                    "    assert i != 2\n")
+    monkeypatch.setenv("MERGETESTS_WORKERS", "2")
+    seen = {}
+    real = mt.run_call
+
+    def keep(cmd, t, xenv=None):
+        r = real(cmd, t, xenv)
+        seen["events"] = r[4]
+        return r
+    monkeypatch.setattr(mt, "run_call", keep)
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
+    assert (tmp_path / "f").read_text() == "tests/test_a.py::test_x[2]\n"
+    starts = [json.loads(l)[1] for l in seen["events"].splitlines() if json.loads(l)[0] == "start"]
+    assert sorted(starts) == [f"tests/test_a.py::test_x[{i}]" for i in range(4)]       # once each: the controller's alone
+    out = capsys.readouterr().out
+    if "systemd user scope" in out:
+        assert re.search(r"mergetests: peak memory \d+ MiB of the 16384 MiB cap", out), out[-2000:]
+
+
+# --- m7-parpytest1fix: the shared-path scan (tools/orch/xdist_pathscan.py) ---------------------------------------------------------
+PATHSCAN_FIXTURE = '''import pytest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / "build/pc/scan-work"
+
+
+@pytest.mark.parametrize("i", range(3))
+def test_shared_case(i):
+    (ROOT / "build" / "pc" / "scan-case.txt").write_text(str(i))
+
+
+@pytest.mark.parametrize("i", range(3))
+def test_per_case(i, tmp_path):
+    (tmp_path / "build" / "x.txt").write_text(str(i))
+
+
+def test_a():
+    WORK.mkdir(parents=True, exist_ok=True)
+
+
+def test_b():
+    (WORK / "b").write_text("b")
+
+
+@pytest.mark.xdist_group("g")
+@pytest.mark.parametrize("i", range(3))
+def test_grouped(i):
+    (ROOT / "build/pc/grouped.txt").write_text(str(i))
+
+
+def test_reads_only():
+    assert (ROOT / "build/pc/read-only.txt").exists() or True
+'''
+
+
+def test_the_shared_path_scan_lists_cases_and_shared_names_and_skips_grouped_and_tmp_path(tmp_path):
+    sys.path.insert(0, str(ROOT / "tools/orch"))
+    import xdist_pathscan as scan
+    f = tmp_path / "test_fake.py"
+    f.write_text(PATHSCAN_FIXTURE)
+    out, texts, grouped = scan.scan(f)
+    got = {(text, tuple(users)) for _, text, users, _ in out}
+    assert got == {("build/pc/scan-case.txt", ("test_shared_case",)), ("build/pc/scan-work", ("test_a", "test_b"))}, out
+    assert grouped == ["test_grouped"]
+    r = subprocess.run([sys.executable, str(ROOT / "tools/orch/xdist_pathscan.py"), str(f)], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.splitlines()[-1] == \
+        "xdist_pathscan: 2 candidate(s) in 1 file(s), 0 path(s) across files (1 test files scanned)", r.stdout
