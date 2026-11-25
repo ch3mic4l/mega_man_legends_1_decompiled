@@ -1,17 +1,17 @@
 /* DATA-OK: synthetic PS1-layout record, no game data.
- * st05 func_8011948C (176 B asm, MATCHING; m7-stgapply70 r1): the phase object's timer and turn test. s = the sub-block (a1), rec = a0.
+ * st05 St05_tick_timer_and_test_walk_bounds (176 B asm, MATCHING; m7-stgapply70 r1): the phase object's timer and turn test. s = the sub-block (a1), rec = a0.
  * a1 = lhu s. a1 & 0x10: lh s +6; above 0: sh it - 1, return; else sh a1 & 0xFFEF to s. Then lhu s (reloaded) & 8: lh +0x56, lh +0x14,
  * lh +0x18; v = (+0x56 + 0x200) & 0xFFF; jal func_8011953C(x +0x14, z +0x18, v / 0x400); nonzero: lhu s (reloaded), & 0xFFF7, sh.
  * The callee is a same-file double (FUNCTEST_OVL_DOUBLES, ft_hook_st05_phase_obj): the hook checks its arguments and the window at the
  * call, rewrites the flags (so the reload after the call shows) and answers 0, 1 or another nonzero value. The test calls the real
- * function (`__real_st05__func_8011948C`): its own double, for func_80119188's test, would report to the hook instead. */
+ * function (`__real_st05__St05_tick_timer_and_test_walk_bounds`): its own double, for func_80119188's test, would report to the hook instead. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
 
-void __real_st05__func_8011948C(u8 *rec, u16 *sub);
+void __real_st05__St05_tick_timer_and_test_walk_bounds(u8 *rec, u16 *sub);
 #define REC 0x140000u
 #define SUB 0x200u          /* the sub-block's offset in the window */
 #define WIN 0x300
@@ -52,7 +52,7 @@ static void model(u8 *e) {
     p16(sb, g16(sb) ^ flip);
     if (answers[answer_i]) p16(sb, g16(sb) & 0xFFF7);
 }
-void functest_st05_func_8011948C(void) {
+void functest_st05_St05_tick_timer_and_test_walk_bounds(void) {
     static const u16 flags[] = {0x0000, 0x0008, 0x0010, 0x0018, 0xFFFF, 0xFFE7, 0x8018, 0x0118};
     static const u16 counters[] = {0xFFFF, 0, 1, 2, 0x7FFF, 0x8000};
     static const u16 angles[] = {0, 0x1FF, 0x200, 0x5FF, 0x600, 0xA00, 0xDFF, 0xE00, 0xFFFF, 0xFE00, 0x8000, 0x7FFF};
@@ -75,7 +75,7 @@ void functest_st05_func_8011948C(void) {
         memcpy(active, expected, WIN);
         calls = 0;
         model(expected);
-        __real_st05__func_8011948C(active, (u16 *)(active + SUB));
+        __real_st05__St05_tick_timer_and_test_walk_bounds(active, (u16 *)(active + SUB));
         FT_CHECK(calls == want_calls && memcmp(active, expected, WIN) == 0);
     }
     ft_hook_st05_phase_obj = oldhook;

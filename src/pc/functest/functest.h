@@ -1181,7 +1181,7 @@ void functest_st05_St05_hold_player_when_free(void);
 void functest_st05_func_8011A194(void);
 void functest_st05_func_80119188(void);
 void functest_st05_St05_swap_route_descriptors(void);
-void functest_st05_func_8011948C(void);
+void functest_st05_St05_tick_timer_and_test_walk_bounds(void);
 void functest_st09_func_80106904(void);
 void functest_st09_Stg_kind_actor_wander(void);
 void functest_st09_Stg_kind_actor_chase(void);

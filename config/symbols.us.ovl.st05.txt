@@ -567,3 +567,4 @@ St05_select_cursor_cue_scripts = 0x80103768; // type:func
 St05_test_flag_200_and_arm_object = 0x80107D68; // type:func
 St05_set_stage_5_entry_request = 0x801028D0; // type:func
 St05_swap_route_descriptors = 0x80116528; // type:func
+St05_tick_timer_and_test_walk_bounds = 0x8011948C; // type:func

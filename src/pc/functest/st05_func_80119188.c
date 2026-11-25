@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic PS1-layout record, no game data.
  * st05 func_80119188 (576 B asm, MATCHING; m7-stgapply70 r1): the phase object's per-frame handler. s = the sub-block (a1), rec = a0.
- * lhu s & 2: St05_apply_hit_damage(rec, s). func_8011948C(rec, s). lhu s (reloaded) & 0x200 clear: func_80119718, St05_turn_tilt_or_sway,
+ * lhu s & 2: St05_apply_hit_damage(rec, s). St05_tick_timer_and_test_walk_bounds(rec, s). lhu s (reloaded) & 0x200 clear: func_80119718, St05_turn_tilt_or_sway,
  * St05_ease_height_to_selected_level (rec, s). lbu +0xAC (after the calls): 0: lhu s & 4 -> sb 1 +0xAC; lhu s & 0x400 -> sb 2 +0xAC. 1: lb +0xA7 == -1:
  * (lhu s & 4 ? sb 1 +0xAC, sb 0xFF +0xAD : sb 0 +0xAC); then lhu s & 0x400 -> sb 2 +0xAC. 2: lb +0xA7 == -1 -> sb 3 +0xAC.
  * Then jalr D_80131900[lbu +9](rec, s). a0 = lhu s, ONE load: a0 & 1: lbu +9 (reloaded): 0 and 2: sb (a0 & 0x200 ? 3 : 1) +9;

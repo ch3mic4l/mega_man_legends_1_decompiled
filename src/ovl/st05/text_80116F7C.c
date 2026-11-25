@@ -1653,7 +1653,7 @@ typedef struct {
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
 void St05_apply_hit_damage(St05Hit *, St05HitSub *);
-void func_8011948C(u8 *, u16 *);
+void St05_tick_timer_and_test_walk_bounds(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
 void St05_turn_tilt_or_sway(u8 *, u16 *);
@@ -1671,7 +1671,7 @@ void func_80119188(u8 *rec, u8 *sub) {
     if (*s & 2) {
         St05_apply_hit_damage((St05Hit *)rec, (St05HitSub *)s);
     }
-    func_8011948C(rec, s);
+    St05_tick_timer_and_test_walk_bounds(rec, s);
     if (!(*s & 0x200)) {
         func_80119718(rec, s);
         St05_turn_tilt_or_sway(rec, s);
@@ -1772,7 +1772,7 @@ void St05_apply_hit_damage(St05Hit *o, St05HitSub *s) {
 /* A stage object's timer and turn test (PS1-layout: s the flag halfword of the sub-block, +6 a signed counter; bit 0x10 = counting down, 8 = waiting for the turn): while bit 0x10 is
  * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, func_8011953C is asked about the position (x +0x14, z +0x18) and the
  * facing ((angle +0x56 + 0x200) & 0xFFF in quarters), and a non-zero answer clears the bit. */
-void func_8011948C(u8 *rec, u16 *s) {
+void St05_tick_timer_and_test_walk_bounds(u8 *rec, u16 *s) {
     u32 f = s[0];
     s32 a;
     s16 c; /* the counter's own s16 type: an s32 local changes 14 lines (176 -> 172 B) */
@@ -1793,7 +1793,7 @@ void func_8011948C(u8 *rec, u16 *s) {
     }
 }
 
-/* Is the point (x, z) outside the box the object may walk in when it faces the quarter d (0..3, from func_8011948C)? Returns 1 outside, 0 inside (and for any other d). The
+/* Is the point (x, z) outside the box the object may walk in when it faces the quarter d (0..3, from St05_tick_timer_and_test_walk_bounds)? Returns 1 outside, 0 inside (and for any other d). The
  * plane is cut at x = 0x200 and z = 0x1000 into three regions with their own limits (x -0x848 / 0x200..0x1A00, z 0x1000..0x20B4 / below -0x200); the quarters pick which limits
  * count. Matching: a switch per region, `if (a || b) return 1; break;` per case and one `return 0` at the end. */
 s32 func_8011953C(s16 x, s16 z, u32 d) {
