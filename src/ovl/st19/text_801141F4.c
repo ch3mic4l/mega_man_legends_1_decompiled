@@ -339,7 +339,6 @@ void St19_start_cd_scene(StgRec *arg0);
 void func_80110AB8(StgHdlRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
-void func_80111C6C();
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void func_80111C6C(u8 *);
 void St19_phase_00_cue_06_select_player_script_0A(StgHdlRec *h);
