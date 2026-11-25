@@ -52,7 +52,7 @@ typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
 /* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
 typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
-typedef void FtStore54(u32 *tab);                /* Backdrop_load_layers */
+typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
 typedef s32 FtSwap(s32 slot, s32 key);           /* Stage_idx_swap_node */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
@@ -70,7 +70,7 @@ extern FtFlagQuery *ft_hook_Sce_flag_test;
 /* SUPPORT weapon-list setup: NULL outside its requesting fixture. */
 typedef void FtSupportLookup(void *rec, void *key);
 extern FtSupportLookup *ft_hook_Table_lookup_entry_support;
-extern FtStore54 *ft_hook_Backdrop_load_layers;
+extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_Stage_idx_swap_node;
 extern FtSpawn *ft_hook_func_8002EA50;

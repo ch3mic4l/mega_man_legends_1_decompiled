@@ -1125,7 +1125,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_split_quad);
 #endif
 
 /* Fills the eleven 0x38-byte records at D_800BBA90 from the halfword tables that `tables` lists (a zero entry skips its
-   record); a record whose byte at +1 is set also gets its two copies of the x / y pair. Native test: src/pc/functest/Backdrop_load_layers.c. */
+   record); a record whose byte at +1 is set also gets its two copies of the x / y pair. Native test: src/pc/functest/func_80022FD4.c. */
 extern s8 D_800C356C[]; /* beyond the gp window: these are incomplete arrays so each is reached through lui, not $gp */
 extern u8 D_800C4C48[], D_800BBA90[];
 extern s32 D_80098970[], D_80098A78[];
@@ -1148,7 +1148,7 @@ typedef struct {
 /* Load up to eleven title-background layer records. Zero table entries
  * leave the corresponding records alone. The stage fields can suppress
  * the load or require the two background state words to be cleared. */
-void Backdrop_load_layers(u32 *tables) {
+void func_80022FD4(u32 *tables) {
     TitleRec *layer;
     s32 layer_index;
 

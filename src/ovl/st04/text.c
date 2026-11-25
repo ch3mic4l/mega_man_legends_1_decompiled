@@ -56,7 +56,7 @@ extern s8 D_800C356D;
 extern s8 D_800C1B62[];
 void func_8010044C(void);
 
-/* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from D_8010A8C8, the entry's rectangle
+/* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010A8C8, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, the player's byte f44E cleared; entry 0 also
  * sets D_8010AABB (1 when flag 6 is set and flag 0x2C is clear, else 0) and D_8010AAA2 (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (func_8002EA50), the block and
  * record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_8010044C. */
@@ -66,7 +66,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010A8C8[D_800C1B61[0]]));
+    func_80022FD4(PS1_P(u32, D_8010A8C8[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);

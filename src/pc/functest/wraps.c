@@ -192,7 +192,7 @@ void st0c__Stg_entry_finish_tracking_and_flags(void) {
         __real_st0c__Stg_entry_finish_tracking_and_flags();
     }
 }
-FtStore54 *ft_hook_Backdrop_load_layers;
+FtStore54 *ft_hook_func_80022FD4;
 FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_Stage_idx_swap_node;
 FtSpawn *ft_hook_func_8002EA50;
@@ -202,7 +202,7 @@ FtRow *ft_hook_Scene_apply_area_lock_rows;
 FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 s32 __real_Sce_flag_test(u32 n);
-void __real_Backdrop_load_layers(u32 *tab);
+void __real_func_80022FD4(u32 *tab);
 s32 __real_Map_cell_tile(s16 *p);
 s32 __real_Stage_idx_swap_node(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
@@ -215,11 +215,11 @@ s32 __wrap_Sce_flag_test(u32 n) {
     return ft_hook_Sce_flag_test != NULL ? ft_hook_Sce_flag_test(n) : __real_Sce_flag_test(n);
 }
 
-void __wrap_Backdrop_load_layers(u32 *tab) {
-    if (ft_hook_Backdrop_load_layers != NULL) {
-        ft_hook_Backdrop_load_layers(tab);
+void __wrap_func_80022FD4(u32 *tab) {
+    if (ft_hook_func_80022FD4 != NULL) {
+        ft_hook_func_80022FD4(tab);
     } else {
-        __real_Backdrop_load_layers(tab);
+        __real_func_80022FD4(tab);
     }
 }
 
@@ -1288,8 +1288,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80047228, func_80047228), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80047228, func_80047228), "__wrap_func_80047228 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Sce_flag_test, Sce_flag_test), "__real_Sce_flag_test vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Sce_flag_test, Sce_flag_test), "__wrap_Sce_flag_test vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Backdrop_load_layers, Backdrop_load_layers), "__real_Backdrop_load_layers vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Backdrop_load_layers, Backdrop_load_layers), "__wrap_Backdrop_load_layers vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80022FD4, func_80022FD4), "__real_func_80022FD4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80022FD4, func_80022FD4), "__wrap_func_80022FD4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Map_cell_tile, Map_cell_tile), "__real_Map_cell_tile vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Map_cell_tile, Map_cell_tile), "__wrap_Map_cell_tile vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Stage_idx_swap_node, Stage_idx_swap_node), "__real_Stage_idx_swap_node vs its declaration");

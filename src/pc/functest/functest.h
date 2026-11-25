@@ -105,7 +105,7 @@ void functest_Load_screen_quads_init(void);
 void functest_Map_clip_box(void);
 void functest_Camera_yaw_limit(void);
 void functest_Game_format_play_time(void);
-void functest_Backdrop_load_layers(void);
+void functest_func_80022FD4(void);
 void functest_Actor_texture_apply_uv_offset(void);
 void functest_Actor_texture_select_cells(void);
 void functest_Fade_draw_overlay(void);

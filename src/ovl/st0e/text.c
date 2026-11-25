@@ -35,7 +35,7 @@ void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
-/* Draw set-up of the title entry D_800C1B61 selects (st0e's copy of the family in the st0f..st1e overlays, without the Backdrop_load_layers list): the entry's rectangle (include/ovl/stgrect.h) goes to
+/* Draw set-up of the title entry D_800C1B61 selects (st0e's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list): the entry's rectangle (include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; D_800B55FE is set to 1, and if D_800C1B88 is set and flag 0x1E is clear
  * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step func_8010030C follow. */
 void Stg_entry_setup(void) {

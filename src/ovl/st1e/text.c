@@ -57,7 +57,7 @@ extern u32 D_80104190[], D_80104238[], D_8010426C[], D_801043B8[];
 extern u8 D_80104288[], D_801043A0[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D;
-void Backdrop_load_layers(u32 *tab);
+void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
@@ -65,7 +65,7 @@ void Map_overlay_select_stage_row(s32);
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
  * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_8010028C follows. */
-/* FAKEMATCH(F354, addr-across-call): the table word's address is taken early, before the 0x48 store (the F354 early pointer, refused 2026-11-03), and the rect entry's x-byte address is formed before Backdrop_load_layers and read after it (an address across a call, refused 2026-11-02) */
+/* FAKEMATCH(F354, addr-across-call): the table word's address is taken early, before the 0x48 store (the F354 early pointer, refused 2026-11-03), and the rect entry's x-byte address is formed before func_80022FD4 and read after it (an address across a call, refused 2026-11-02) */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -74,7 +74,7 @@ void Stg_entry_setup(void) {
     u8 *rect;
     off = D_800C1B61[0] * 8;
     rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + off; /* the entry's x byte is addressed through a pointer made before the call (the form that matches) */
-    Backdrop_load_layers(PS1_P(u32, D_80104190[D_800C1B61[0]]));
+    func_80022FD4(PS1_P(u32, D_80104190[D_800C1B61[0]]));
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
     h = STAGE_RECT_H(off);

@@ -71,13 +71,13 @@ extern u8 D_8011960C[], D_8011974C[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88;
 extern s8 D_800C356D;
-void Backdrop_load_layers(u32 *tab);
+void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0b's copy of the family in the st0f..st1e overlays): the entry's rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and
- * its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list; D_800B55FE is set to 1, and if D_800C1B88 is set D_800C1B89
+ * its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list; D_800B55FE is set to 1, and if D_800C1B88 is set D_800C1B89
  * becomes 8 and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St0b_reset_spawn_tracking_and_entry_word follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
@@ -85,7 +85,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, D_80119354[D_800C1B61[0]]));
+    func_80022FD4(PS1_P(u32, D_80119354[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);

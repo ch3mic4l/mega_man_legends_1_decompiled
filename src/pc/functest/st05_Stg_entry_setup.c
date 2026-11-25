@@ -3,7 +3,7 @@
  * Equivalence test of `Stg_entry_setup` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_entry_setup): the set-up of the
  * Downtown stage's draw parameters and objects for the entry i = D_800C1B61. The expectation comes from the original asm (Stg_entry_setup.s of the matching build's split):
  *
- *   - Backdrop_load_layers(D_8012DCFC[i]) first; then, with o = i * 8 (the byte re-read after the call): the scratchpad halfwords 0x44 = D_80164006[o], 0x46 = D_80164007[o] (unsigned
+ *   - func_80022FD4(D_8012DCFC[i]) first; then, with o = i * 8 (the byte re-read after the call): the scratchpad halfwords 0x44 = D_80164006[o], 0x46 = D_80164007[o] (unsigned
  *     bytes), the bytes 0x40 = D_80164004[o], 0x42 = D_80164006[o] + D_80164004[o], 0x41 = D_80164005[o], 0x43 = D_80164007[o] + D_80164005[o], the word 0x4C = 0x8015C000 and
  *     the word 0x48 = the word at D_80164008 + o;
  *   - i == 0: Sce_flag_test(0x208) != 0: D_800B5320 = 4, D_800B5321 = 0, D_800B55FE = -1; else Sce_flag_test(0x235) != 0: D_800B5321 = 1, D_800B5320 = 0, D_800B55FE = -1; else
@@ -14,7 +14,7 @@
  *   - then the word 0x50 = D_8012E1F4[i], func_8002EA50(D_8012DFB8[i], D_800C356D), Scene_apply_environment(D_8012E2D0 + D_8012E438[i] * 8, D_8012E208 + i * 40), Map_overlay_select_stage_row(0) and
  *     func_80106B28() (its st05 callee, C; it reaches the asm Stg_bind_window_node_to_tile only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
  *
- * Two independent expectations per case: (1) by construction: the scratchpad rectangle, 0x48, 0x4C, 0x50, the argument word the callee Backdrop_load_layers leaves at scratchpad 0x54 and
+ * Two independent expectations per case: (1) by construction: the scratchpad rectangle, 0x48, 0x4C, 0x50, the argument word the callee func_80022FD4 leaves at scratchpad 0x54 and
  * the three state bytes, derived from the tables and the flag bits by arithmetic (the flag bit n is 0x80 >> (n & 7) of byte n >> 3 of Sce_flag), checked on the C result; (2) `model()`,
  * the asm's steps in its order with its registers, calling the same real callees with the arguments the asm passes, run on a copy of the same start image: the whole 2 MiB
  * `ps1ram` and the scratchpad of the C result must equal the model's, so a wrong argument, a missing, extra or reordered call or a stray store shows through the callees' effects
@@ -36,7 +36,7 @@
 
 void st05__Stg_entry_setup(void);
 void st05__func_80106B28(void);
-void Backdrop_load_layers(u32 *arg0);
+void func_80022FD4(u32 *arg0);
 void func_8002EA50(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 arg0);
@@ -44,13 +44,13 @@ void Map_overlay_select_stage_row(s32 arg0);
 #define O_IDX 0x000C1B61u    /* D_800C1B61 (s8) */
 #define O_B62 0x000C1B62u    /* D_800C1B62 (s8) */
 #define O_PLACE 0x000C356Du  /* D_800C356D (s8) */
-#define O_C356C 0x000C356Cu  /* D_800C356C (s8), Backdrop_load_layers's gate */
+#define O_C356C 0x000C356Cu  /* D_800C356C (s8), func_80022FD4's gate */
 #define O_5320 0x000B5320u   /* D_800B5320 */
 #define O_5321 0x000B5321u   /* D_800B5321 */
 #define O_55FE 0x000B55FEu   /* D_800B55FE */
 #define O_FLAGS 0x000BE378u  /* Sce_flag: the flag bits */
 #define O_89FC 0x000989FCu   /* D_800989FC */
-#define O_DCFC 0x0012DCFCu   /* D_8012DCFC: five words, the tables Backdrop_load_layers reads */
+#define O_DCFC 0x0012DCFCu   /* D_8012DCFC: five words, the tables func_80022FD4 reads */
 #define O_DFB8 0x0012DFB8u   /* D_8012DFB8: five words, the spawn lists */
 #define O_E1F4 0x0012E1F4u   /* D_8012E1F4: five words */
 #define O_E208 0x0012E208u   /* D_8012E208: five 40-byte records */
@@ -94,7 +94,7 @@ static void put_flag(u32 n, int on) {
 static void model(void) {
     s32 t0, a0, v0, v1, a1, a2;
 
-    Backdrop_load_layers((u32 *)(ps1ram + (rd32(O_DCFC + 4u * (u32)(s8)ps1ram[O_IDX]) & 0x1FFFFFu)));
+    func_80022FD4((u32 *)(ps1ram + (rd32(O_DCFC + 4u * (u32)(s8)ps1ram[O_IDX]) & 0x1FFFFFu)));
     t0 = (s8)ps1ram[O_IDX];
     a0 = t0 * 8;
     v0 = ps1ram[O_T4 + 2 + (u32)a0];
@@ -181,7 +181,7 @@ static void run_case(u32 idx, u32 b62, u32 f208, u32 f235, u32 f214, u32 f24a, u
     ps1ram[O_IDX] = (u8)idx;
     ps1ram[O_B62] = (u8)b62;
     ps1ram[O_PLACE] = (u8)place;
-    ps1ram[O_C356C] = (u8)(rng() % 0xFEu); /* not -1: Backdrop_load_layers goes on */
+    ps1ram[O_C356C] = (u8)(rng() % 0xFEu); /* not -1: func_80022FD4 goes on */
     ps1ram[O_5320] = (u8)rng();
     ps1ram[O_5321] = (u8)rng();
     ps1ram[O_55FE] = (u8)rng();
@@ -194,7 +194,7 @@ static void run_case(u32 idx, u32 b62, u32 f208, u32 f235, u32 f214, u32 f24a, u
     for (e = 0; e < 5; e++) {
         u32 tab = 0x001A0000u + e * 0x100u, lst = 0x001A1000u + e * 0x100u;
 
-        wr32(O_DCFC + 4 * e, PS1_KSEG0_BASE | tab); /* a table of eleven zero words: Backdrop_load_layers only stores its argument */
+        wr32(O_DCFC + 4 * e, PS1_KSEG0_BASE | tab); /* a table of eleven zero words: func_80022FD4 only stores its argument */
         wr32(O_DFB8 + 4 * e, PS1_KSEG0_BASE | lst);
         wr32(O_E1F4 + 4 * e, rng());
         wr32(O_E438 + 4 * e, rng() % 21u);
