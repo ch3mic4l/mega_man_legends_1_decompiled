@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 930 (184 B, MATCHING, two copies: st1a func_8010FFD8, st1d func_8010B8D0; the st1d
+/* DATA-OK: synthetic fixtures. Family 930 (184 B, MATCHING, two copies: st1a Stg_gunner_run, st1d Stg_gunner_run; the st1d
  * body changed in m7-stgunblock5 r1's formlint repair: the (s16) cast on rand() dropped). The model is written from the
  * st1d asm with the record's asm offsets (PS1-layout), never from the C:
  *   the 8 bytes +0x14..+0x1B to +0x2C..+0x33 (unaligned); the words +0x1C..+0x28 to +0x34..+0x40; the 8 bytes
@@ -18,8 +18,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__func_8010FFD8(ObjHdr *);
-void st1d__func_8010B8D0(ObjHdr *);
+void st1a__Stg_gunner_run(ObjHdr *);
+void st1d__Stg_gunner_run(ObjHdr *);
 
 #define GR_REC 0x150000u
 #define GR_LEN 0x400u
@@ -97,12 +97,12 @@ static void run(void (*fn)(ObjHdr *), u32 tab) {
     free(want);
 }
 
-void functest_st1a_func_8010FFD8(void) {
+void functest_st1a_Stg_gunner_run(void) {
     FtGenHook *old_gen = ft_gen_hook;
     ft_gen_hook = gr_gen;
     pc_r4_install(&gr_r4_t);
-    run(st1a__func_8010FFD8, GR_TAB_1A);
-    run(st1d__func_8010B8D0, GR_TAB_1D);
+    run(st1a__Stg_gunner_run, GR_TAB_1A);
+    run(st1d__Stg_gunner_run, GR_TAB_1D);
     pc_r4_install(NULL);
     ft_gen_hook = old_gen;
 }

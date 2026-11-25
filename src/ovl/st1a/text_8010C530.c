@@ -2074,7 +2074,7 @@ void St1a_step_table_object(ObjHdr *hdr) {
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E = 0x4210 and f3B2 = rand(), calls
  * D_80131F14[f08] with the record as a byte pointer, then clears the word at +0x350. */
-void func_8010FFD8(ObjHdr *hdr) {
+void Stg_gunner_run(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;

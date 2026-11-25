@@ -588,3 +588,4 @@ Stg_actor_start_spark_attack = 0x80117820; // type:func
 Stg_actor_return_to_chase = 0x801177AC; // type:func
 Stg_actor_spark_attack_backstep = 0x801172D8; // type:func
 Stg_spark_emitter_init = 0x8011FABC; // type:func
+Stg_gunner_run = 0x8010FFD8; // type:func

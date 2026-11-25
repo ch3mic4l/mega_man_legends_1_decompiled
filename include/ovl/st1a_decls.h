@@ -841,7 +841,7 @@ void Stg_ground_obj_mode3_run(StgRec *arg0);
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
-void func_8010FFD8(ObjHdr *arg0);
+void Stg_gunner_run(ObjHdr *arg0);
 void func_8011057C(u8 *arg0);
 void func_80111BF0(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80111C18(void *arg0, StgInitB *arg1, s32 arg2);
