@@ -1849,7 +1849,6 @@ void Stg_award_a_update(StgRec *rec) {
     }
 }
 
-void func_80031A4C(u8 *);
 /* Takes a record from func_80031618; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with func_80031A4C. */
 void Stg_award_a_end(StgRec *r) {
     StgRec *p = (StgRec *)func_80031618();

@@ -1522,7 +1522,6 @@ void Stg_award_a_update(StgRec *r) {
     }
 }
 
-void func_80031A4C(u8 *);
 /* p = func_80031618(); if non-null: p f00 = 5, f02 = 0x80, f03 = 0x41, p f38 = rec f38 with y - 0x28;
  * then func_80031A4C(rec). */
 void Stg_award_a_end(StgRec *r) {

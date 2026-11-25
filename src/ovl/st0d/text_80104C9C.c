@@ -3282,7 +3282,6 @@ void Stg_award_a_part_pose(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_80031A4C(u8 *rec);
 void Stg_award_a_burst_spawn(StgRec *);
 
 /* obj = the record at the address in the word f44. Switch on f09. Case 0 sets the word f4C =
