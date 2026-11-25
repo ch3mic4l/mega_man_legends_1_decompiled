@@ -1172,6 +1172,7 @@ void functest_st02_func_80104AB8(void);
 void functest_st05_func_80118D1C(void);
 void functest_st05_func_8010BAD0(void);
 void functest_st05_func_80115DD8(void);
+void functest_st05_func_80125E58(void);
 void functest_st02_St02_scene_step_actor_turn(void);
 void functest_st02_St02_scene_arm_spin_countdown(void);
 void functest_st02_St02_scene_move_y_until_frame_11(void);

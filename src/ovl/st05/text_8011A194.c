@@ -6738,15 +6738,14 @@ void func_80125E58(StgRec *obj) {
     SVECTOR sp;
     u8 *route_entry;
     s32 turn_step;
-    /* NEEDED (formlint): local `next_state`: u8 -> s32: 1 differing line. */
-    u8 next_state;
+    u32 next_state;
 
     route_entry = D_801322E4 + obj->state * 4;
     sp.vx = D_801322CC[route_entry[3] * 2] << 8;
     sp.vz = D_801322CD[route_entry[3] * 2] << 8;
     sp.vy = *(u16 *)&obj->pos.y; /* PS1-layout */
     turn_step = func_80031BEC((SVECTOR *)&obj->pos, &sp, obj->f56, obj->f64);
-    *(u16 *)&obj->f56 = (u16)((*(u16 *)&obj->f56 + turn_step) & 0xFFF); /* PS1-layout */
+    *(u16 *)&obj->f56 = (*(u16 *)&obj->f56 + turn_step) & 0xFFF; /* PS1-layout */
     if (turn_step == 0) {
         next_state = obj->state + 1;
         obj->state = next_state;
