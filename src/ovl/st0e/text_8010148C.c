@@ -700,7 +700,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f1DD = 0x1E;
     ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
-    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     hit = &((StgVariantRec *)actor)->hit;
     actor->f6E = type_life;
@@ -1624,8 +1624,11 @@ void Stg_actor_hop_start(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0); f46 += f4E. When f46 is then at least 0: if f1DC is 2, f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x10)) & 0xFFF; then, whatever f1DC is, fCA &= 0xBF. */
-void func_80104518(StgRec *rec) {
+/* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
+ * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
+ * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
+void Stg_actor_hop_airborne(StgRec *rec) {
     s16 vertical_speed;
 
     /* matching form: `rec->f46` read twice (cached in a local: 27 differing lines, 156 -> 164 B) */
@@ -1911,7 +1914,7 @@ void func_80104DBC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110398[obj->f08])(obj);
 }
 
-/* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); func_80036478(the block at 0x348, 9, -0x60);
+/* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); Chase_init(the block at 0x348, 9, -0x60);
  * f78 = the address of D_801103A4; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
  * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; St0e_reset_move_state(rec). */
 void St0e_init_spawned_child_actor(StgRec *rec) {
@@ -1932,7 +1935,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     rec->f4E = 0;
     rec->f4C = 0;
     func_8002F9C4((u8 *)rec, 0);
-    func_80036478((u8 *)rec + 0x348 /* PS1-layout */, 9, -0x60);
+    Chase_init((u8 *)rec + 0x348 /* PS1-layout */, 9, -0x60);
     rec->f78 = PS1_A(D_801103A4);
     m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: model record byte */
     *(s16 *)((u8 *)rec + 0x16) = -0x200; /* PS1-layout */
@@ -2420,8 +2423,8 @@ done:
     }
 }
 
-/* f00 &= 0xFD (clears mask 2). */
-void func_80105D6C(StgRec *rec) {
+/* Floater mode 1 (D_801103D8 slot 1): clears mask 0x02 of f00 only; slot 5, Stg_floater_set_flag_02, sets it. */
+void Stg_floater_clear_flag_02(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
@@ -2518,7 +2521,7 @@ void func_80105FF4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801103FC[obj->f08])(obj);
 }
 
-/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); func_80036478(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
+/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); Chase_init(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
  * the byte at 0xCC, fE8, fEC, fF8, the word at 0xFC and the halfword at 0x108 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0; then Stg_leaper_pick_action(rec). */
 void Stg_leaper_init(StgRec *rec) {
     rec->f54 = 0;
@@ -2531,7 +2534,7 @@ void Stg_leaper_init(StgRec *rec) {
     rec->f4C = 0;
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    func_80036478((u8 *)rec + 0xD8, 9, -0x60); /* PS1-layout: the address of the bytes at +0xD8 passed to func_80036478 as a byte pointer */
+    Chase_init((u8 *)rec + 0xD8, 9, -0x60); /* PS1-layout: the address of the bytes at +0xD8 passed to Chase_init as a byte pointer */
     rec->f78 = (s32)PS1_A(&D_80110408);
     rec->f74 = 0;
     *(u8 *)((u8 *)rec + 0xCC) = 0; /* PS1-layout */
@@ -3019,7 +3022,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
 }
 
 /* Init of a stage object: sets mask 0x06 of f00, f78 = D_80110480, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
- * func_80036478 on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
+ * Chase_init on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
  * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 Stg_hoverer_init,
  * st05 Stg_hoverer_init, st0e Stg_hoverer_init, st14 Stg_hoverer_init, st1a Stg_hoverer_init. */
 void Stg_hoverer_init(StgRec *r, s32 unused) {
@@ -3034,10 +3037,10 @@ void Stg_hoverer_init(StgRec *r, s32 unused) {
     r->f44 = 0;
     r->f56 = rand() & 0xFFF;
     sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; small Q5 (user 2026-11-11): one pass plus the f16 store, held in s1 across func_80048E6C as
-                                         * in the asm. func_80036478 takes u8 * for every record offset its callers pass, hence the cast at the pass */
+                                         * in the asm. Chase_init takes u8 * for every record offset its callers pass, hence the cast at the pass */
     r->fB4 = 0x808080;
     r->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     r->fEC = 0;
     r->fE8 = 0;
     r->fDC = rand() & 0xFFF;

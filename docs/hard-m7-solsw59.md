@@ -142,8 +142,8 @@ No family has a second member inside this pool. No copy was edited.
   st0f Stg_wander_pick, st10 Stg_wander_pick, st11 Stg_wander_pick,
   st12 Stg_wander_pick, st13 Stg_wander_pick, st19 Stg_wander_pick,
   st1a Stg_wander_pick, st1b Stg_wander_pick, st1c Stg_wander_pick.
-- st17 func_8010787C, 116 B: st06 func_80115F34, st0b func_801028E8,
-  st0b func_80102F24, st0b func_8010355C, st17 func_80109CA4.
+- st17 St17_timed_paired_script_actor_update, 116 B: st06 St06_table_cue_actor_update, st0b St0b_variant_script_actor_update,
+  st0b St0b_script_actor_A570_update, st0b St0b_lake_cued_actor_update, st17 St17_group_0B_actor_update.
 
 No uncertain form is proposed as MATCHING and no new ruling question remains.
 No function finished in a new tier, so there is no fixture retirement or naming

@@ -24,8 +24,8 @@ s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -89,7 +89,7 @@ extern u32 D_801166B4[];
 void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
-void func_80104A74(StgRec *rec);
+void Stg_cue_player_run(StgRec *rec);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -101,7 +101,7 @@ void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
-void func_80104EBC(StgRec *rec);
+void Stg_cue_player_run_b(StgRec *rec);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
@@ -115,7 +115,7 @@ void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 void Stg_roamer_frame(StgRec *rec);
-void func_801071E0(StgRec *rec);
+void Stg_roamer_clear_flag_02(StgRec *rec);
 extern u32 D_80116E28[];
 void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *rec);
@@ -436,9 +436,9 @@ void Stg_route_point_event(StgRec *obj) {
     }
 }
 
-void func_80111A50(StgMove *mv);
+void Stg_route_actor_hit_on_contact(StgMove *mv);
 extern u8 D_80117390[];
-/* When f44 differs from 0x140 it grows by f4C; f56 shrinks by 10 down to 0x800. func_8002FFC4(pos, the fixed-point words at +0x1C, f56 + 0x800, f44, 0, 0), func_80111A50(rec).
+/* When f44 differs from 0x140 it grows by f4C; f56 shrinks by 10 down to 0x800. func_8002FFC4(pos, the fixed-point words at +0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(rec).
  * The word at +0xDC = func_800302E4(pos, D_80117390 + byte(+0xEC) * 8); when it is below 0x25D: the distance from pos to the previous 8-byte entry is stored at +0xDC and +0xE0,
  * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -457,7 +457,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    func_80111A50((StgMove *)r);
+    Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_80117390 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -473,7 +473,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 /* When Contact_probe_actor(rec) returns non-zero: Stage_idx_hit_mask_hp(rec), Stage_idx_damage_hit_mask(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
-void func_80111A50(StgMove *mv) {
+void Stg_route_actor_hit_on_contact(StgMove *mv) {
     s32 ret;
 
     s32 func_8001A050(s32 id, StgPos *pos);
@@ -783,7 +783,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *rec) {
 }
 
 extern u8 D_8011743C[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08. */
 void Stg_hoverer_init(StgRec *rec) {
@@ -800,7 +800,7 @@ void Stg_hoverer_init(StgRec *rec) {
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;

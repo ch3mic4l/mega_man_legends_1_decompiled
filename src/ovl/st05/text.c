@@ -35,8 +35,8 @@ void Stg_spawn_list_by_index(s32 arg0);
 
 s32 func_8003648C(void *, u8 *);
 
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 
 void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
@@ -435,8 +435,8 @@ void func_80101420(StgRec *rec) {
                 break;
             }
             Stg_run_row_handler((StgHdlRec *)rec);
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
             return;
         }
         rec->f04++;
@@ -572,8 +572,8 @@ void Title_step_disc_loader(StgRec *loader) {
             STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
         }
         Stg_run_row_handler_b((StgHdlRec *)loader);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         return;
     case 2:
         if (Cd_is_busy() != 0) {
@@ -600,7 +600,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
             }
             Stg_run_row_handler_b((StgHdlRec *)loader);
-            func_8001EC0C();
+            Camera_step_scene_script();
             if (*(u8 *)&D_80137DBC != 0) {
                 func_80102944();
             }
@@ -612,7 +612,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 D_800BC7D4 = (u32)D_8012EF00[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10;
                 break;
             }
-            func_8001F070();
+            Scene_step_script_record();
             return;
         }
         break;
@@ -748,8 +748,8 @@ void func_80101C24(StgRec *record) {
     case 1:
         func_8002EE90(0x156, 0x80);
         D_800BC7F0 = PS1_A(D_8012EDE0);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         pl->savedPos.x = 0x400;
         pl->savedPos.y = -1;
         pl->savedPos.z = 0x1BE0;
@@ -1383,8 +1383,8 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
             ctl->f05 = 0;
             ctl->f07 = 0;
             ctl->f04 += 1;
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
         }
         return;
     }
@@ -1477,11 +1477,11 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         }
         break;
     default:
-        func_8001F070();
+        Scene_step_script_record();
         return;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern u8 D_800B51B9;
@@ -1945,7 +1945,7 @@ void Sound_key_off_voices_15_to_23(void);
 /* Runs the object calls that were queued: D_8012F454 is a bit mask (bit 31 is slot 0) of slots of the record table D_80138038 whose object has a pending call. For each set bit the object's kind
  * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
  * record, and the bit is cleared. The loop ends when the mask is empty. */
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -1993,7 +1993,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
             func_80106074(3);
             func_8010602C(0, 8);
             func_8001DCD0(0x60F);
-            func_80105D08();
+            Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(4);
             controller->f06++;
             func_8001F158();
@@ -2019,7 +2019,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
             Stg_run_queued_obj_slot_b(3);
             Stg_run_queued_obj_slot_b(4);
             Stg_run_queued_obj_slot_b(5);
-            func_80105D08();
+            Stg_run_queued_obj_handlers();
             player->savedFix.x = 0x03F80000;
             player->savedFix.y = 0xFFFF0000;
             player->savedFix.z = 0x1DA30000;
@@ -2989,7 +2989,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
                 func_80042314((u8 *)player);
                 controller->f00 = 0;
                 D_800A395C = 1;
-                func_80105D08();
+                Stg_run_queued_obj_handlers();
                 Stg_spawn_list_by_index(1);
                 func_8001DA8C(5);
                 func_8001D854(0x20);
@@ -3222,10 +3222,10 @@ void St05_step_flag_609(StgHdlRec *h) {
     }
 }
 
-/* Calls func_8001EC0C and func_8001F070; the argument is unused. */
+/* Calls Camera_step_scene_script and Scene_step_script_record; the argument is unused. */
 void func_80105BF0(TitleCtl *ctl) {
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern StgEnt8 D_80130668[];
@@ -3259,7 +3259,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
 /* Runs while D_8012F454 has bits set. For each set mask (0x80000000 >> slot) it takes the object D_80138038[slot] and kind =
    func_8002FE74(obj f01). Kind 0x20: obj f08 = 2, then calls the function found as table(scratchpad +0x58)[f02][f04](obj).
    Kind 0x60: obj f08 = 2, then calls table(scratchpad +0x60)[f02](obj). The mask is cleared afterwards, whatever the kind. */
-void func_80105D08(void) {
+void Stg_run_queued_obj_handlers(void) {
     s32 slot;
     StgRec *obj;
     s32 kind;
@@ -3312,7 +3312,7 @@ void Stg_run_queued_obj_slot_a(s8 slot) {
     }
 }
 
-/* Runs the queued call of one slot (slot, 0..31): the same step as one pass of func_80105D08's loop, only if the slot's bit is set in D_8012F454. */
+/* Runs the queued call of one slot (slot, 0..31): the same step as one pass of Stg_run_queued_obj_handlers's loop, only if the slot's bit is set in D_8012F454. */
 void Stg_run_queued_obj_slot_b(s8 slot) {
     StgRec *obj;
     s32 kind;

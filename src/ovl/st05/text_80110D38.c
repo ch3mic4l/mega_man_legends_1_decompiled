@@ -24,8 +24,8 @@ extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -191,7 +191,7 @@ s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -262,7 +262,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
-void func_80109E70(StgRec *arg0);
+void Stg_roamer_clear_flag_02(StgRec *arg0);
 extern u32 D_80130AAC[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
@@ -285,7 +285,7 @@ void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
@@ -956,7 +956,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     near_entry = func_80036294(obj->f0D);
     sub->f34 = PS1_A(near_entry);
     /* PS1-layout: chase record at sub+0x24 occupies 0x10 bytes through +0x33. */
-    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[near_entry[2]])[0xF], -0x60);
+    Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[near_entry[2]])[0xF], -0x60);
     sub->f3C = PS1_A(&sub->f40[0]);
     sub->f40[0] = 0;
     sub->f40[1] = 0;

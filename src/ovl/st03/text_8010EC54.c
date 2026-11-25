@@ -25,8 +25,8 @@ s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -90,7 +90,7 @@ extern u32 D_801166B4[];
 void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
-void func_80104A74(StgRec *rec);
+void Stg_cue_player_run(StgRec *rec);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -102,7 +102,7 @@ void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
-void func_80104EBC(StgRec *rec);
+void Stg_cue_player_run_b(StgRec *rec);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
@@ -116,7 +116,7 @@ void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 void Stg_roamer_frame(StgRec *rec);
-void func_801071E0(StgRec *rec);
+void Stg_roamer_clear_flag_02(StgRec *rec);
 extern u32 D_80116E28[];
 void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *rec);
@@ -1500,27 +1500,30 @@ void Stg_route_aim_point(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = d;
 }
 
-void func_80111A50(StgMove *mv);
-/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and func_80111A50(rec), moves the word at +0xDC to +0xE0 and stores
+void Stg_route_actor_hit_on_contact(StgMove *mv);
+/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), moves the word at +0xDC to +0xE0 and stores
  * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
  * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
  * and the halfword at +0xE8 = half of the one at +0xE6.
  * Slot 1 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
+    /* NEEDED (formlint): local `f44v`: s16 -> s32: 12 differing lines. */
     s16 f44v;
-    s16 adiff;
+    s32 adiff;
     s32 d;
     s32 diff;
     u8 *pos;
+    /* NEEDED (formlint): local `i`: u8 -> u32: 6 differing lines, size 352 -> 348 B. */
+    /* NEEDED (formlint): local `i`: u8 -> s32: 6 differing lines, size 352 -> 348 B. */
     u8 i;
 
     f44v = rec->f44;
     if (f44v != *(s16 *)((u8 *)rec + 0xEA) /* PS1-layout */) {
-        rec->f44 = (s16) (f44v + (u16) rec->f4C);
+        rec->f44 = f44v + (u16) rec->f4C;
     }
     func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
-    func_80111A50((StgMove *) rec);
+    Stg_route_actor_hit_on_contact((StgMove *) rec);
     pos = (u8 *)rec + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */;
     d = func_800302E4(pos, D_80117388 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
@@ -1538,12 +1541,12 @@ void Stg_route_walk_to_point(StgRec *rec) {
         ang = func_80031198((SVECTOR *) pos, (SVECTOR *) (D_80117388 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)rec + 0xE4) /* PS1-layout */ = ang;
         diff = rec->f56 - ang;
-        adiff = (s16) ((diff < 0 ? -diff : diff) & 0xFFF);
+        adiff = (diff < 0 ? -diff : diff) & 0xFFF;
         *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = adiff;
         if (adiff >= 0x800) {
-            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = (s16) (0x1000 - adiff);
+            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = 0x1000 - adiff;
         }
-        *(s16 *)((u8 *)rec + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)rec + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
@@ -1604,7 +1607,7 @@ move:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    func_80111A50((StgMove *)rec);
+    Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + route->point * 8)) & 0xFFF;
 }
 #else

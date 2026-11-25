@@ -56,7 +56,7 @@ extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
 void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
-void func_80100708(StgRec *arg0);
+void Stg_area_step_mark_done(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -101,8 +101,8 @@ void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
@@ -438,9 +438,9 @@ void Stg_route_point_event(StgRec *obj) {
     }
 }
 
-void func_8010B774(StgMove *arg0);
+void Stg_route_actor_hit_on_contact(StgMove *arg0);
 extern u8 D_8011403C[];
-/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_8010B774(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
+/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
  * Slot 4 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
@@ -457,7 +457,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    func_8010B774((StgMove *)r);
+    Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_8011403C + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -474,7 +474,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void func_8001DA8C(u32 n);
 /* When Contact_probe_actor(rec) returns non-zero: Stage_idx_hit_mask_hp(rec), Stage_idx_damage_hit_mask(result, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C) and func_8001A050(0x17F, &pos). */
-void func_8010B774(StgMove *mv) {
+void Stg_route_actor_hit_on_contact(StgMove *mv) {
     s32 hit;
 
     hit = Contact_probe_actor((u8 *)mv);

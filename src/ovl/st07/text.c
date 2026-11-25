@@ -155,8 +155,8 @@ extern u16 D_800C0C2A;
 extern s32 D_80108C0C;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_8001F1DC(void);
 s32 Cd_is_reading(void);
 void Cd_enqueue_4_id(u32);
@@ -219,8 +219,8 @@ void Title_step_intro_load(TitleCtl *c) {
     if (D_800C0C2A & 8) {
         c->f0A |= 1;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern s16 D_80098A72;
@@ -246,8 +246,11 @@ void func_80100598(TitleCtl *c) {
             c->sub = 0;
             c->f0A |= 0x80;
         } else {
+            u8 flags; /* the flags byte +0x0A, read once after the handler (formlint: as s32 or u32, 19 differing lines) */
+
             PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
-            if ((c->f0A & 1) && !(c->f0A & 0x80)) {
+            flags = c->f0A;
+            if ((flags & 1) && !(flags & 0x80)) {
                 func_80017C30(0xA);
                 c->state = 2;
                 c->sub = 0;
@@ -258,8 +261,8 @@ void func_80100598(TitleCtl *c) {
     if (D_800C0C2A & 8) {
         c->f0A |= 1;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern u8 D_800A395C, D_80098AA8[], D_80098AA9;
@@ -286,7 +289,7 @@ void Title_handoff_game_task(TitleCtl *title) {
         }
         title_flags = title->f0A;
         if ((title_flags & 1) && !(title_flags & 0x80)) {
-            func_8001EC0C();
+            Camera_step_scene_script();
         }
         break;
     case 1:
@@ -369,11 +372,11 @@ void Title_spawn_four_effects(StgHdlRec *h) {
 
 /* PS1-layout: three 0x14-byte entries, walked by byte stride in Title_load_record_group_1. */
 extern u8 D_80105BA0[];
-void func_80100CD4(s32);
+void Stg_request_stage_7_entry(s32);
 
 /* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (func_80031824), clear
  * title record 1's first byte, call func_8001EAE8 on the three 0x14-byte entries from D_80105BA0 (PS1-layout stride) and then
- * func_80100CD4(1). */
+ * Stg_request_stage_7_entry(1). */
 /* At counter zero releases the linked object, loads three D_80105BA0 records and resets entry control to
  * 1. */
 void Title_load_record_group_1(StgHdlRec *h) {
@@ -391,7 +394,7 @@ void Title_load_record_group_1(StgHdlRec *h) {
             i++;
             p += 0x14;
         } while (i < 4);
-        func_80100CD4(1);
+        Stg_request_stage_7_entry(1);
     }
 }
 
@@ -400,7 +403,7 @@ extern u8 D_80105BDC[];
 
 /* A title controller handler: while the word at +0x10 is 0 return the three objects' slots at +0x24, +0x28, +0x2C to their pool
  * (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, call func_8001EAE8 on three 0x14-byte
- * entries from D_80105BDC and then func_80100CD4(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
+ * entries from D_80105BDC and then Stg_request_stage_7_entry(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
  * of f06 set, f1E -0x4F, f20 0xC8; f1C -0x12 and f09 8, then f1C 0x1C and f09 4). */
 /* At counter zero releases linked objects and effect slots, loads D_80105BDC; frame 0x82 spawns two
  * effects. */
@@ -424,7 +427,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
             i++;
             p += 0x14; /* PS1-layout stride */
         } while (i < 7);
-        func_80100CD4(2);
+        Stg_request_stage_7_entry(2);
     }
     if (c->f10 == 0x82) {
         fx = (StgFx *)func_80031618();
@@ -455,7 +458,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
 extern u8 D_80105C18[];
 
 /* A title controller handler (the sibling of Title_load_record_group_2): while the word at +0x10 is 0 return the three objects' slots at +0x24,
- * +0x28, +0x2C to their pool (func_80031824), call func_8001EAE8 on five 0x14-byte entries from D_80105C18 and then func_80100CD4(3). */
+ * +0x28, +0x2C to their pool (func_80031824), call func_8001EAE8 on five 0x14-byte entries from D_80105C18 and then Stg_request_stage_7_entry(3). */
 /* At counter zero releases three linked objects, loads five D_80105C18 records and resets entry control to
  * 3. */
 void Title_load_record_group_3(StgHdlRec *h) {
@@ -474,7 +477,7 @@ void Title_load_record_group_3(StgHdlRec *h) {
             i++;
             p += 0x14; /* PS1-layout stride */
         } while (i < 12);
-        func_80100CD4(3);
+        Stg_request_stage_7_entry(3);
     }
 }
 
@@ -482,7 +485,7 @@ extern u8 D_80105C7C[];
 
 /* A title controller handler (the sibling of Title_load_record_group_2): while the word at +0x10 is 0 return the five objects' slots at +0x24..+0x34
  * to their pool (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
- * call func_8001EAE8 on three 0x14-byte entries from D_80105C7C and then func_80100CD4(4). */
+ * call func_8001EAE8 on three 0x14-byte entries from D_80105C7C and then Stg_request_stage_7_entry(4). */
 /* At counter zero releases five linked objects and effect slots, loads D_80105C7C and resets entry control
  * to 4. */
 void Title_load_record_group_4(StgHdlRec *h) {
@@ -505,7 +508,7 @@ void Title_load_record_group_4(StgHdlRec *h) {
             i++;
             p += 0x14; /* PS1-layout stride */
         } while (i < 15);
-        func_80100CD4(4);
+        Stg_request_stage_7_entry(4);
     }
 }
 
@@ -544,11 +547,11 @@ extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570, D_800C3571;
 
-/* Reset the 0x800C3560 record: D_800C356C -1, D_800C356E 7, D_800C356F the argument, the halfwords at 0, 2, 4 and 0xA and the byte at
- * 0xD cleared, the bytes at 0x10 and 0x11 0xFF. */
-/* Proposed Title_reset_entry_control. Sets D_800C356F from the argument and resets the D_800C3560 control
- * block, with mode 7 and sentinel bytes. */
-void func_80100CD4(s32 value) {
+/* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,
+ * the stage index D_800C356E = 7, the entry index D_800C356F = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
+ * (as St02_request_stage_2_entry does for stage 2). The plain copy of a family of four (three in st07, by the suffix rule, and
+ * st19's); the title's record steps call it with entries 1 to 4. */
+void Stg_request_stage_7_entry(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
     D_800C356F = value;
@@ -561,10 +564,11 @@ void func_80100CD4(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Resets the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 7, D_800C356F = value, D_800C3564/3562/3560/356A/356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF. (Same body as func_80101678.) */
-/* Proposed Title_reset_entry_control. Resets the same D_800C3560 control block as func_80100CD4;
- * func_80101678 has the identical body. */
-void func_80100D38(s32 value) {
+/* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,
+ * the stage index D_800C356E = 7, the entry index D_800C356F = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
+ * (as St02_request_stage_2_entry does for stage 2). The _b copy (suffix rule), the same body; called by the scene handlers
+ * with entries 5 to 7. */
+void Stg_request_stage_7_entry_b(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
     D_800C356F = value;
@@ -582,7 +586,7 @@ extern s16 D_800BBB90;
 extern s16 D_800BBBC8;
 extern s16 D_800BBC00;
 
-/* When f10 == 0: func_80100D38(7); f00 |= 0x02 on the record at f24; f09 = 1 on f34, 2 on +0x38, 3 on +0x3C, 4 on f40, 8 on +0x44 (state = 0 on each);
+/* When f10 == 0: Stg_request_stage_7_entry_b(7); f00 |= 0x02 on the record at f24; f09 = 1 on f34, 2 on +0x38, 3 on +0x3C, 4 on f40, 8 on +0x44 (state = 0 on each);
    the halfword at +0x20 of title record 0 = -0x80; D_800BBB20, D_800BBB90, D_800BBBC8, D_800BBC00 = -0x168; byte 0 of title records 0, 2, 4, 5 and 6 (0x38-byte stride) |= 3. */
 /* At counter zero resets entry control to 7, enables linked actors
  * with distinct modes and sets title record positions. */
@@ -591,7 +595,7 @@ void Title_enable_scene_7_actors(StgHdlRec *h) {
     u8 *rec0;
 
     if (((StgRec *)h)->f10 == 0) {
-        func_80100D38(7);
+        Stg_request_stage_7_entry_b(7);
         a = PS1_P(StgRec, ((StgRec *)h)->f24);
         a->f00 |= 2;
         a = PS1_P(StgRec, ((StgRec *)h)->f34);
@@ -623,12 +627,12 @@ void Title_enable_scene_7_actors(StgHdlRec *h) {
     }
 }
 
-/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
+/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with Stg_request_stage_7_entry_b(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
  * Entry 1 of the scene script D_80106354, after Title_enable_scene_7_actors, whose f00 |= 2 and |= 3 it undoes;
  * its twin Title_disable_scene_actors_b shares the body. Named in m7-stgapply53 r1 (the m7-solsw89 r1 proposal). */
 void Title_disable_scene_actors(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_80100D38(5);
+        Stg_request_stage_7_entry_b(5);
         *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
         /* byte 0 of title records 0, 2, 4, 5 and 6 (0x38-byte stride, PS1-layout), read as signed: the mask -4 is kept in a register */
         ((s8 *)D_800BBA90)[0] &= ~3;
@@ -639,10 +643,10 @@ void Title_disable_scene_actors(StgHdlRec *h) {
     }
 }
 
-void func_80100D38(s32 value);
+void Stg_request_stage_7_entry_b(s32 value);
 StgFx *Stg_spawn_effect_0D(s16 *);
 
-/* f10 == 0: func_80100D38(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f09/state/f0C set on some (f28: f09 = 1, state = 0, f0C = 1;
+/* f10 == 0: Stg_request_stage_7_entry_b(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f09/state/f0C set on some (f28: f09 = 1, state = 0, f0C = 1;
    f2C and f30: f09 = 0, state = 0; +0x38: f09 = 2, state = 0). Stg_spawn_effect_0D is called with five (x, y, z) halfword triples:
    (0xB8,-0x6E,0x12C), (0x46,-0x6E,0x10E), (0x3F,-0x6E,0xB4), (0x3F,-0x6E,0x28), (0xC8,-0x6E,0x8C). The fx record at +0x48: f38 = (0xF0, -0x46, 0x7C), f09 = 2.
    f10 == 0x1E: f0C = 0 on the f28 record. f10 == 0x5A: f09 = 4, state = 0 on the f40 record. */
@@ -655,7 +659,7 @@ void Title_step_scene_6_effects(StgHdlRec *h) {
     StgFx *fx;
 
     if (((StgRec *)h)->f10 == 0) {
-        func_80100D38(6);
+        Stg_request_stage_7_entry_b(6);
         a = PS1_P(StgRec, ((StgRec *)h)->f28);
         a->f09 = 1;
         a->state = 0;
@@ -866,7 +870,7 @@ void func_80042314(u8 *);
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when Cd_is_reading() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
    4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
-   5: Stg_run_row_handler(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
+   5: Stg_run_row_handler(c), Camera_step_scene_script(), Scene_step_script_record(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
 /* Advances the title scene after requesting disc cue 0x20000008.
@@ -912,8 +916,8 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         /* fallthrough */
     case 5:
         Stg_run_row_handler((StgHdlRec *)scene);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (scene->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2;
             D_800C356E = 6;
@@ -940,9 +944,11 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
     }
 }
 
-/* Same body as func_80100D38: resets the D_800C3560..D_800C3571 block (D_800C356C = -1, D_800C356E = 7, D_800C356F = value, D_800C3570/3571 = 0xFF, the rest 0). */
-/* Proposed Title_reset_entry_control. Resets the D_800C3560 control block exactly as func_80100D38. */
-void func_80101678(s32 value) {
+/* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,
+ * the stage index D_800C356E = 7, the entry index D_800C356F = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
+ * (as St02_request_stage_2_entry does for stage 2). The _c copy (suffix rule), the same body; called by the second set of
+ * scene handlers with entries 5 to 7. */
+void Stg_request_stage_7_entry_c(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
     D_800C356F = value;
@@ -955,7 +961,7 @@ void func_80101678(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Same shape as Title_enable_scene_7_actors: when f10 == 0, func_80101678(7); f00 |= 0x02 on the f24 record; f09 = 1, state = 0 on the records at f34, +0x38, +0x3C, f40 and +0x44;
+/* Same shape as Title_enable_scene_7_actors: when f10 == 0, Stg_request_stage_7_entry_c(7); f00 |= 0x02 on the f24 record; f09 = 1, state = 0 on the records at f34, +0x38, +0x3C, f40 and +0x44;
    the same title-record writes (+0x20 of record 0 = -0x80, four halfwords (D_800BBB20, D_800BBB90, D_800BBBC8, D_800BBC00) = -0x168, byte 0 of records 0, 2, 4, 5, 6 |= 3). */
 /* At counter zero enables linked actors in mode 1 and sets
  * the same title record positions as Title_enable_scene_7_actors. */
@@ -964,7 +970,7 @@ void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
     u8 *rec0;
 
     if (((StgRec *)h)->f10 == 0) {
-        func_80101678(7);
+        Stg_request_stage_7_entry_c(7);
         a = PS1_P(StgRec, ((StgRec *)h)->f24);
         a->f00 |= 2;
         a = PS1_P(StgRec, ((StgRec *)h)->f34);
@@ -996,12 +1002,12 @@ void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
     }
 }
 
-/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
+/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with Stg_request_stage_7_entry_c(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
  * Entry 1 of the scene script D_801065E4 (after Title_enable_scene_7_uniform_actors) and entry 0 of D_80106CF4; the _b copy
  * of Title_disable_scene_actors through its local reset helper. Named in m7-stgapply53 r1 (m7-solsw89 r1 proposed _alt). */
 void Title_disable_scene_actors_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_80101678(5);
+        Stg_request_stage_7_entry_c(5);
         *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
         /* byte 0 of title records 0, 2, 4, 5 and 6 (0x38-byte stride, PS1-layout), read as signed: the mask -4 is kept in a register */
         ((s8 *)D_800BBA90)[0] &= ~3;
@@ -1012,7 +1018,7 @@ void Title_disable_scene_actors_b(StgHdlRec *h) {
     }
 }
 
-/* When f10 == 0: func_80101678(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f28: f09 = 6, state = 0, f0C = 1;
+/* When f10 == 0: Stg_request_stage_7_entry_c(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f28: f09 = 6, state = 0, f0C = 1;
    f2C: f09 = 2, state = 0, f0C = 1. Then the same five Stg_spawn_effect_0D triples as Title_step_scene_6_effects. */
 /* At counter zero enables eight linked records, starts actor modes 6 and 2 and spawns five effects. */
 void Title_start_scene_6_actors(StgHdlRec *h) {
@@ -1021,7 +1027,7 @@ void Title_start_scene_6_actors(StgHdlRec *h) {
     StgRec *b;
 
     if (((StgRec *)h)->f10 == 0) {
-        func_80101678(6);
+        Stg_request_stage_7_entry_c(6);
         a = PS1_P(StgRec, ((StgRec *)h)->f28);
         a->f09 = 6;
         a->state = 0;
@@ -1293,8 +1299,8 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         /* fallthrough */
     case 5:
         Stg_run_row_handler_b((StgHdlRec *)c);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (c->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2; /* stored first: a fixed store order for the match (the constant 2 is also stored to D_800C3570 below; later in the list it loads after 0x800) */
             D_800C356E = 0xD;

@@ -650,7 +650,7 @@ PS1_LAYOUT(StgTmr, 8);
  * +0xF). The byte +0x3B4 gets 0x28 when the high nibble of byte +3 is clear, else 8; the group at +0x348 gets its halfword +0x66 cleared, the word +0x60
  * the ground result of func_8004B414 and the halfword +0x64 the actor's heading (+0x56) turned by half a circle (+0x800, 12 bits). Byte +0x73 comes from byte +0xA of the
  * per-kind record D_80098844[byte +2], the hit points +0x6E / +0xB0 / +0xB2 from its byte +8 shifted left 5; the animation number +0xAC and the state bytes
- * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; func_80036478 sets up the group's
+ * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; Chase_init sets up the group's
  * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
 #ifdef NON_MATCHING
@@ -678,7 +678,7 @@ void Stg_init_actor_record(StgRec *actor) {
     *(s16 *)(group + 0x66) = 0; /* PS1-layout */
     tmr->f0 = 0;
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    func_80036478(group + 0x18, 7, -0x60); /* PS1-layout */
+    Chase_init(group + 0x18, 7, -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
     actor->fAC = 0;
     actor->f08 = 1;
@@ -1490,7 +1490,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     rec->f1DD = 0x1E;
     ((StgVariantRec *)rec)->sound_latch = 0;
     rec->fCA = 0;
-    func_80036478((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
+    Chase_init((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
     type_life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
     hit = &((StgVariantRec *)rec)->hit;
     rec->f6E = type_life;
@@ -2473,10 +2473,12 @@ void St1d_actor_hop_launch_on_fa6(StgRec *rec) {
     }
 }
 
-/* Calls func_8002FEA4(rec, f44, f46, 0), then f46 += f4E. When f46 is >= 0 (signed), turns f56
- * toward D_800B51C4 with func_80031BEC (limit 0x10, masked 0xFFF) if f1DC == 2, and clears mask
- * 0x40 of fCA. */
-void func_8010F074(StgRec *rec) {
+/* State 1 of the hop mode, the airborne step (table slot 1, between St1d_actor_hop_launch_on_fa6 and St1d_actor_hop_end_then_patrol in the second foe's table; the _b copy by the
+ * suffix rule, its body the same as the others): moves by f44 and the
+ * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
+ * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
+void Stg_actor_hop_airborne_b(StgRec *rec) {
     s16 vertical_velocity;
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0); /* NEEDED (formlint): reread rec->f46 x2 cached in a new local of the field's own type: 27 differing lines, size 156 -> 164 B. */

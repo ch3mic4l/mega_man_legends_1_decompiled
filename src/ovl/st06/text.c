@@ -297,8 +297,9 @@ void St06_spawn_area_list_03_and_start_slot_actors(TitleCtl *ctl) {
     }
 }
 
-/* When f04 is 0, f04 = 0xFF. */
-void func_80100D78(TitleCtl *h) {
+/* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step tables: D_80122538 and its seven siblings to D_801225E0, slots 1 and 4. */
+void Stg_area_step_mark_done(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
         stg->f04 = 0xFF;
@@ -516,7 +517,7 @@ extern u32 D_80122894;
 
 /* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
  * for St06_release_record_pair and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
- * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is func_8001EC0C and func_8001F070.
+ * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is Camera_step_scene_script and Scene_step_script_record.
  * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
  * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */
 /* Prepare the dialogue and its two sprite references, then stage the player.
@@ -558,8 +559,8 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
         }
         break;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern u8 D_80122754[];
@@ -746,10 +747,10 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     }
 }
 
-/* func_8001EC0C(), func_8001F070(). h is unused. */
+/* Camera_step_scene_script(), Scene_step_script_record(). h is unused. */
 void func_80101A38(StgHdlRec *h) {
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern u32 D_801228A8[];

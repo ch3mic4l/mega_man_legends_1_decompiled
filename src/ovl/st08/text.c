@@ -181,8 +181,9 @@ void St08_unlock_museum_door_on_flag_225_or_37(StgRec *r) {
     r->f04 = next;
 }
 
-/* When f04 is 0 it sets f04 = 0xFF. */
-void func_80100708(StgRec *r) {
+/* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: D_80112FC8 slot 1. */
+void Stg_area_step_mark_done(StgRec *r) {
     if (r->f04 == 0) {
         r->f04 = 0xFF;
     }
@@ -1057,11 +1058,11 @@ void St08_step_scene_actor_setup(StgRec *r) {
 }
 
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_80017C30(u32);
 
-/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: func_80017C30(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with func_8001EC0C() and func_8001F070(). */
+/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: func_80017C30(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St08_step_scene_script_skippable(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
@@ -1074,20 +1075,20 @@ void St08_step_scene_script_skippable(StgRec *r) {
         r->f05 = 0;
         r->f04 += 2;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
-/* When f08 is not 0xFF it calls the handler fA4[1] with the record. When D_80098A72 is 0 the byte at +4 is incremented. Ends with func_8001EC0C() and func_8001F070(). */
+/* When f08 is not 0xFF it calls the handler fA4[1] with the record. When D_80098A72 is 0 the byte at +4 is incremented. Ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void func_80102158(StgRec *h) {
     if (((StgHdlRec *)h)->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])(h);
     }
     if (D_80098A72 == 0) {
-        ((StgHdlRec *)h)->pad0[4] = (u8) (((StgHdlRec *)h)->pad0[4] + 1);
+        ((StgHdlRec *)h)->pad0[4] = ((StgHdlRec *)h)->pad0[4] + 1;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 void Fog_first_setup(void);
@@ -1134,7 +1135,6 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
 /* Empty: the body does nothing. */
 void func_80102320(StgRec *r) {}
 
-void func_80017C30(u32);
 
 /* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
 void St08_fade_and_advance_scene_script(StgRec *r) {

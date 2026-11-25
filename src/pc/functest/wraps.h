@@ -181,7 +181,7 @@ typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 
-extern FtGenHook *ft_hook_st0c_camera; /* st0c_func_801019A8.c: st0c func_80101968 and func_801014BC; forwards when NULL */
+extern FtGenHook *ft_hook_st0c_camera; /* st0c_func_801019A8.c: st0c func_80101968 and Stg_cue_player_run; forwards when NULL */
 extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_St1a_bob_one_cycle_then_set_flag_58 opts into the shared tone double */
@@ -236,7 +236,7 @@ enum {
     FTG_6478, FTG_F9C4,
     /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its same-unit callee Stg_setup_area_locks */
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
-    /* st03_St03_step_area_2_scene_select.c (the title-style controller's state handler): the overlay's Stg_spawn_list_by_index (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
+    /* st03_St03_step_area_2_scene_select.c (the title-style controller's state handler): the overlay's Stg_spawn_list_by_index (queue and spawn) and Stg_run_queued_obj_handlers (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
     /* Game_over_state.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
     FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
@@ -341,7 +341,7 @@ enum {
     /* st1d_Stg_interactive_object_talk.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
     FTG_ST1D_3B18,
-    /* st03_Stg_route_turn_advance.c (a walker's heading step): the overlay's func_80111524 (the arrival handler) and func_80111A50 (the move probe), C in their own translation unit */
+    /* st03_Stg_route_turn_advance.c (a walker's heading step): the overlay's func_80111524 (the arrival handler) and Stg_route_actor_hit_on_contact (the move probe), C in their own translation unit */
     FTG_ST03_1524, FTG_ST03_1A50,
     /* the 424 B family copies of st03_Stg_route_turn_advance: the snap and step callees of the walker's heading step in st12, st1b, st05, st08, st19 (walker424.h) */
     FTG_ST12_70D0, FTG_ST12_75FC,

@@ -12,8 +12,8 @@
 #include "playerpos.h"
 #include "plwork.h"
 void Stg_spawn_list_by_index(s32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -48,7 +48,7 @@ void St04_spawn_actor_list_0C_ADB4_4(StgRec *arg0);
 void St04_spawn_area_list_2F(StgRec *arg0);
 void St04_spawn_area_list_08(StgRec *arg0);
 void St04_spawn_area_list_0D(StgRec *arg0);
-void func_80100AE0(StgRec *arg0);
+void Stg_area_step_mark_done(StgRec *arg0);
 void Stg_area_spawn_list_20_once(StgRec *arg0);
 void St04_spawn_actor_list_0C_ADCC_4(StgRec *arg0);
 void St04_spawn_area_list_09(StgRec *arg0);

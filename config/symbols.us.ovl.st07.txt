@@ -106,3 +106,6 @@ Title_disable_scene_actors = 0x80100ED0; // type:func
 Title_disable_scene_actors_b = 0x80101810; // type:func
 Stg_step_actor_animation = 0x80102CCC; // type:func
 Stg_step_actor_animation_b = 0x80103080; // type:func
+Stg_request_stage_7_entry = 0x80100CD4; // type:func
+Stg_request_stage_7_entry_b = 0x80100D38; // type:func
+Stg_request_stage_7_entry_c = 0x80101678; // type:func

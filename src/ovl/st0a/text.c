@@ -241,8 +241,8 @@ void func_80100824(StgRec *obj) {
     PS1_FN(StgFn, D_80114F50[obj->f04])(obj);
 }
 
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_8002EE90(s32 a, s32 b);
 u8 *func_8001EAE8(u8 *arg0);
 void Cd_enqueue_4_id(u32);
@@ -261,7 +261,7 @@ extern u8 D_80115034[];
  * to (-0xD00, -0x601, 0x2600), the saved rotation to 0, f448 to 0, mask 0x10 into fBD, the saved fixed-point position to the
  * position << 16, and f05 += 1. State 2: func_8001EAE8(D_80114F5C + i * 0x14) for i = 2..6, player f09 += 1, f05 += 1. State 3:
  * D_800C0F96[0] = 0, mask 0x20 into the player's fBD, state = 0x80, f0B = 0, f06 = 0, Cd_enqueue_4_id(0x2000000A), f05 = 0,
- * f04 += 1. Afterwards (all states) func_8001EC0C() and func_8001F070(). */
+ * f04 += 1. Afterwards (all states) Camera_step_scene_script() and Scene_step_script_record(). */
 void func_80100860(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 i; /* narrow loop index: the original sign-extends it (sll/sra 24); an s32 index changes 59 lines and shrinks the function from 540 to 508 bytes */
@@ -313,8 +313,8 @@ void func_80100860(StgRec *r) {
         r->f04++;
         break;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 s32 Cd_is_reading(void);
@@ -323,11 +323,11 @@ void func_8001F1DC(void);
 extern u8 D_80115044[];
 extern u8 D_80115470[];
 
-/* First sets mask 0x01 of state when func_8001DE84() is nonzero. Then, on f05: state 0 calls func_8001EC0C() and, when
+/* First sets mask 0x01 of state when func_8001DE84() is nonzero. Then, on f05: state 0 calls Camera_step_scene_script() and, when
  * Cd_is_reading() is nonzero, func_8001F1DC(), D_800BC7F0 = the address of D_80115044, fA4 = the address of D_80115470, clears
  * mask 0x80 of state and f05 += 1. State 1: when f08 is 0xFF, f05 = 0 and f04 += 1; otherwise it calls the function at index 1
- * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then func_8001EC0C().
- * func_8001F070() runs after the switch. */
+ * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then Camera_step_scene_script().
+ * Scene_step_script_record() runs after the switch. */
 void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
     u8 flags;
 
@@ -336,7 +336,7 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
     }
     switch (r->f05) {
     case 0:
-        func_8001EC0C();
+        Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80115044);
@@ -357,10 +357,10 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
                 r->f04++;
             }
         }
-        func_8001EC0C();
+        Camera_step_scene_script();
         break;
     }
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 void Cd_enqueue_2(s32, s32, s32);
@@ -597,7 +597,7 @@ extern s16 D_8011B600;
  * D_801155A4, clears the word at +0xC, sets D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8, state = 0x80 and f0B = 0, and falls into case 1.
  * Case 1 waits for func_80042238(player), then sets the player's kind 3, f09 1, saved position (-0x1280, -1, 0x1E80) with its fixed-point copy,
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads D_801154CC
- * (func_8001EAE8), calls func_80017C30(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with func_8001EC0C and func_8001F070. */
+ * (func_8001EAE8), calls func_80017C30(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with Camera_step_scene_script and Scene_step_script_record. */
 void func_801011B4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -647,22 +647,22 @@ void func_801011B4(StgRec *r) {
         }
         break;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 
-/* Steps on f05. Case 0 calls func_8001EC0C and, once Cd_is_reading() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
+/* Steps on f05. Case 0 calls Camera_step_scene_script and, once Cd_is_reading() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
  * addresses of D_801155B4 and D_801158BC and advances f05. Case 1 with f08 not 0xFF calls the function at word 1 of the table at fA4 with the record,
  * and when func_8001DE84() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
- * adds 1 to f04 at once; it then calls func_8001EC0C. Every call ends with func_8001F070. */
+ * adds 1 to f04 at once; it then calls Camera_step_scene_script. Every call ends with Scene_step_script_record. */
 void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     switch (r->f05) {
     case 0:
-        func_8001EC0C();
+        Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
             Hud_rows_clear();
             func_8001F1DC();
@@ -685,10 +685,10 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
             r->f05 = 0;
             r->f04++;
         }
-        func_8001EC0C();
+        Camera_step_scene_script();
         break;
     }
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 void Screen_fx_stop(s32 arg0);
@@ -1085,7 +1085,7 @@ void Stg_run_state_clear_f35C(ObjHdr *obj) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115914[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
@@ -1116,7 +1116,7 @@ void Stg_hopper_init(u8 *h) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];

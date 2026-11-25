@@ -21,7 +21,7 @@
  * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
  * 0xFF, f04++; otherwise, if func_8001DE84() is nonzero and state is 1 and D_80098A72 is 0, calls
  * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls Stg_run_row_handler_d(r),
- * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
+ * Camera_step_scene_script() only when f07 is nonzero, and Scene_step_script_record(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
  * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
@@ -67,9 +67,9 @@ void St06_step_scene_selection_script(StgRec *r) {
             }
             Stg_run_row_handler_d((StgHdlRec *)r);
             if (r->f07 != 0) {
-                func_8001EC0C();
+                Camera_step_scene_script();
             }
-            func_8001F070();
+            Scene_step_script_record();
             return;
         }
         goto advance_state;
@@ -194,12 +194,12 @@ void St06_step_player_message_13_cue(StgRec *player) {
 
 extern u32 D_80124954[];
 
-/* Calls the handler D_80124954[f0C] with h, then func_80030150 on (h + 0x428, h + 0x438), then
+/* Calls the handler D_80124954[f0C] with player, then func_80030150 on (player + 0x428, player + 0x438), then
  * func_80030150 on (&fix, &pos). */
-void func_80108074(u8 *h) {
-    PS1_FN(StgFn, D_80124954[((StgRec *)h)->f0C])((StgRec *)h);
-    func_80030150(((PlSavedMotionArr *)h)->savedFix.values, ((PlSavedMotionArr *)h)->savedPos.values);
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
+void Stg_cue_player_run_b(u8 *player) {
+    PS1_FN(StgFn, D_80124954[((StgRec *)player)->f0C])((StgRec *)player);
+    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+    func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
 
 /* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
@@ -227,9 +227,9 @@ void func_80108170(StgHdlRec *h) {
 }
 
 /* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
- * func_8001EC0C(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
+ * Camera_step_scene_script(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
  * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
- * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
+ * Stg_cue_player_run_b(D_800B51B0), Camera_step_scene_script(), Scene_step_script_record(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
  * func_80042314(D_800B51B0), D_800A395C = 1, func_80039820(), f00 = 0, the byte D_800989FC = 0. */
@@ -238,7 +238,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St06_setup_scene_actors(h);
-            func_8001EC0C();
+            Camera_step_scene_script();
             ((StgRec *)h)->f04 += 1;
             return;
         }
@@ -253,9 +253,9 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
         /* fallthrough */
     case 2:
         func_80108170(h);
-        func_80108074(D_800B51B0);
-        func_8001EC0C();
-        func_8001F070();
+        Stg_cue_player_run_b(D_800B51B0);
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (((StgRec *)h)->f04 == 2) {
             ((StgRec *)h)->f04 = 0xB;
             return;
@@ -289,7 +289,7 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
 }
 
 /* Mode 0 of D_80124958 (Stg_run_state_clear_f35C runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
- * motion and +0x348 group pairs cleared, group flags 0x10E, func_80036478 on +0x36C, f37E = 0x12C, f6E/fB0/fB2 from byte 0x18 of the
+ * motion and +0x348 group pairs cleared, group flags 0x10E, Chase_init on +0x36C, f37E = 0x12C, f6E/fB0/fB2 from byte 0x18 of the
  * type's D_80098844 entry, f78 = D_80124978. f03 (0..2) picks f09 and starts animation 0; then Stg_actor_shadow_step. Same asm as st05
  * func_8010A860.
  * Slot 0 of the hopping actor's three-entry state table D_80124958 (slot 1 its shadow step, which runs the five-entry mode table). */
@@ -313,7 +313,7 @@ void Stg_hopper_init(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];

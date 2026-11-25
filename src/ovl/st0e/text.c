@@ -179,10 +179,10 @@ extern u8 D_8010FFC8[];
 extern u32 D_80110118[];
 extern u32 D_80110128[];
 
-/* State machine on f05; cases 2, 3 and 4 always end by calling func_8001EC0C and func_8001F070 (case 1 calls them only inside its when, case 0 never).
+/* State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
  * case 0: when func_80042238(player) is non-zero: func_8001D854(0x10), f05++.
  * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
- * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); func_8001EC0C(); func_8001F070(); f05++.
+ * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
  * case 2: f05++ when D_80098A72 is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); func_80017C30(1); f05++.
  * case 4: when Cd_is_reading() is non-zero and D_80098A72 is 0: func_8001F1DC(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
@@ -209,8 +209,8 @@ void func_801005A0(StgRec *rec) {
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_80110118);
             func_8001EAE8(D_8010FF50);
             func_8001EAE8(D_8010FF50 + 0x14);
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
             rec->f05 += 1;
         }
         break;
@@ -218,14 +218,14 @@ void func_801005A0(StgRec *rec) {
         if (D_80098A72 == 0) {
             rec->f05 += 1;
         }
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         break;
     case 3:
         Cd_enqueue_4_id(0x20000016);
         func_80017C30(1);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         rec->f05 += 1;
         break;
     case 4:
@@ -238,8 +238,8 @@ void func_801005A0(StgRec *rec) {
             rec->state = rec->state & 3;
             rec->f04 = next;
         }
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         break;
     }
     if (func_8001DE84() != 0) {
@@ -251,7 +251,7 @@ void func_801005A0(StgRec *rec) {
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
  * func_80017C30 with 0x14 and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
  * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
- * plays func_80017C30 with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
+ * plays func_80017C30 with 8 and moves to the next phase. Ends with Camera_step_scene_script and Scene_step_script_record. */
 void St0e_step_skippable_cutscene(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         func_80017C30(0x14);
@@ -273,8 +273,8 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
             ctl->f04 = ctl->f04 + 1;
         }
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* The last step (D_8010FF44[2], after St0e_step_skippable_cutscene) of the Cardon Sub-Gate cutscene: it frees the
@@ -284,7 +284,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * case 0: Pool_defer_class40_free(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; func_80039820(); func_80042314(player); the player's f00 |= 3; f05++.
  * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
- * Then, whether or not D_80098A72 was 0, when state is non-zero: func_8001EC0C(); func_8001F070(). */
+ * Then, whether or not D_80098A72 was 0, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
 
@@ -316,8 +316,8 @@ advance_state:
         }
     }
     if (rec->state != 0) {
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
     }
 }
 
@@ -641,7 +641,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 }
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
- * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
 void Stg_interactive_object_setup(StgRec *rec) {
@@ -676,7 +676,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
-    func_80036478((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
+    Chase_init((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to Chase_init as a byte pointer */
     Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;

@@ -1285,8 +1285,8 @@ void Cd_enqueue_4_id(u32);
 void func_80017C30(u32);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 extern s16 D_80098A72;
@@ -1358,8 +1358,8 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         /* fallthrough */
     case 10:
         Stg_run_row_handler((StgHdlRec *)gate);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (gate->step == 0xA && D_80098A72 == 0) {
             D_800C356C = 2;
             D_800C356E = 0x12;

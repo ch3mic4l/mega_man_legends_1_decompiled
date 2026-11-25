@@ -65,10 +65,10 @@ extern u32 D_801245AC[];
 
 /* Calls the function D_801245AC[f0C] (f0C at +0x0C) with the record, then func_80030150 with the address of the record's
  * s32 at +0x428 and of its s16 at +0x438, and again with the addresses of its fix and pos fields. */
-void func_80106720(u8 *h) {
-    PS1_FN(StgFn, D_801245AC[((StgRec *)h)->f0C])((StgRec *)h);
-    func_80030150(((PlSavedMotionArr *)h)->savedFix.values, ((PlSavedMotionArr *)h)->savedPos.values);
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
+void Stg_cue_player_run(u8 *player) {
+    PS1_FN(StgFn, D_801245AC[((StgRec *)player)->f0C])((StgRec *)player);
+    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+    func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
 
 /* Set the player's saved position and heading on the first frame of the license scene. */
@@ -134,7 +134,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St06_setup_scene_spawn_two_actors(scene);
-            func_8001EC0C();
+            Camera_step_scene_script();
             scene->pad0[4] += 1;
         }
         break;
@@ -152,9 +152,9 @@ void St06_step_license_scene(StgHdlRec *scene) {
         /* fallthrough */
     case 4:
         Stg_run_row_handler_c(scene);
-        func_80106720(D_800B51B0);
-        func_8001EC0C();
-        func_8001F070();
+        Stg_cue_player_run(D_800B51B0);
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (scene->pad0[4] == 4) {
             scene->pad0[4] = 0xB;
         }

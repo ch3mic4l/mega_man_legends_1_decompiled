@@ -598,7 +598,7 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f1DD = 0x1E;
     ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
-    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     hit = &((StgVariantRec *)actor)->hit;
     actor->f6E = type_life;
@@ -1583,18 +1583,19 @@ void Stg_actor_hop_start(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0); f46 += f4E; when the new f46 >= 0 (signed): when f1DC ==
- * 2, f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x10)) & 0xFFF; then fCA &= 0xBF
- * (clears mask 0x40) whether or not f1DC == 2. */
-void func_8010AE34(StgRec *rec) {
-    s16 next;
+/* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
+ * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
+ * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
+void Stg_actor_hop_airborne(StgRec *rec) {
+    s16 vel_y; /* s16 kept: s32 gives 7 differing lines, 156 -> 148 B */
 
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
-    next = rec->f46 + rec->f4E;
-    rec->f46 = next;
-    if (next >= 0) {
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0); /* rec->f46 read twice: one cached local gives 27 differing lines, 156 -> 164 B */
+    vel_y = rec->f46 + rec->f4E;
+    rec->f46 = vel_y;
+    if (vel_y >= 0) {
         if (rec->f1DC == 2) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF);
+            rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
         }
         rec->fCA &= 0xBF;
     }
@@ -1912,7 +1913,7 @@ void Stg_actor_init(StgRec *actor) {
     actor->f4C = 0;
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
-    func_80036478((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
+    Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(D_80115BE0);
     actor->f74 = 0;
     actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
@@ -2513,7 +2514,7 @@ void Stg_snapshot_anim_step(ObjHdr *hdr) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u8 D_80115C4C[];
 
 /* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen): StgRec f350, f352, a word at +4 (StgRec f354.x/.y, which
@@ -2545,7 +2546,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
     STG_SET_HALF_PAIR(actor->f330, actor->f332, 0, 0);
     STG_SET_HALF_PAIR(actor->f334, actor->f336, 0, 0);
     /* NEEDED: the descriptor bytes read rec->f02 again at each use (a cached local: 22 differing lines) */
-    func_80036478((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
+    Chase_init((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
     actor->f340 = 0;
     actor->f344 = 0;
     group->f04 = 0;

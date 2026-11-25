@@ -53,7 +53,7 @@ extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
 void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
-void func_80100708(StgRec *arg0);
+void Stg_area_step_mark_done(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -98,8 +98,8 @@ void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
@@ -616,7 +616,7 @@ void func_80110D44(ObjHdr *h) {
     u32 fn;
 
     if (rec->f0D == 0) {
-        fn = D_80118054[rec->f03];
+        fn = D_80118054[rec->f03]; /* NEEDED (formlint): `rec->f03` is read in each arm; caching it in one local gives 10 differing lines, size 108 -> 84 B */
     } else {
         fn = D_80118064[rec->f03];
     }
