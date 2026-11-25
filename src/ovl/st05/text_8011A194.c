@@ -5263,7 +5263,7 @@ void Stg_move_hit_step(StgRec *obj) {
  * then sends the record back to mode 0). */
 void func_80122FE4(StgRec *obj) {
     s32 state;
-    u16 y;
+    u16 y; /* matching: y stays an unsigned halfword (an s32 y turns the position/velocity loads from lhu into lh) */
 
     state = obj->state;
     if (state != 1) { /* the two-case switch written as the compare chain the original dispatch produces (see Stg_move_hit_step) */
