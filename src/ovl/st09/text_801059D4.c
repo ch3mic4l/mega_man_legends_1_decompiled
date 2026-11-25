@@ -61,7 +61,7 @@ extern u8 D_8011E948[];
 extern u8 D_8011E949[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_first(void *, void *);
-s32 func_80106C44(StgRec *arg0);
+s32 St09_mode_pick_weighted(StgRec *arg0);
 s32 St09_damage_take_with_stun(StgRec *arg0);
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -148,7 +148,7 @@ void St09_mode_actor_run(StgRec *r) {
             if (D_8011E949[r->f0D * 2] != 0 || (s->flags & 0x10)) {
                 r->f09 = 7;
             } else {
-                func_80106C44(r);
+                St09_mode_pick_weighted(r);
             }
             break;
         }
@@ -620,8 +620,9 @@ void Stg_turn_toward_player(StgRec *rec) {
 
 extern u8 D_8011DF08[];
 
-/* Picks a count n (0 to 4) by adding D_8011DF08[0..3] until the sum exceeds the low nibble of the halfword at sub f2. f09 = 2, except n = 0 (f09 = 0). f66 = 0x10 for n = 1 and 2, -0x10 for n = 3. Returns 1. */
-s32 func_80106C44(StgRec *r) {
+/* A weighted random pick of the next mode for func_801059D4's actor: sub-state f09 0, or 2 with f66 = +-0x10.
+ * Picks a count n (0 to 4) by adding D_8011DF08[0..3] until the sum exceeds the low nibble of the halfword at sub f2. f09 = 2, except n = 0 (f09 = 0). f66 = 0x10 for n = 1 and 2, -0x10 for n = 3. Returns 1. */
+s32 St09_mode_pick_weighted(StgRec *r) {
     s32 limit = *(u16 *)&r->sub.f2 & 0xF;
     s16 acc = 0;
     s16 n = 0; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */

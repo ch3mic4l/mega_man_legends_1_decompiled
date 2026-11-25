@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic bytes only. PS1-layout record and IDX images.
- * m7-d16sweep4 r1: st09 func_80117248 (MATCHING), the three-entry setup whose last record store is the
+ * m7-d16sweep4 r1: st09 St09_init_three_tile_offsets (MATCHING), the three-entry setup whose last record store is the
  * STG_SET_BYTE_QUAD clear of f08, f09, state and f0B. ASM: for i = 0..2: halfword +0xC + 2i := Map_cell_tile(&D_8011E3C8[i])
  * (an 8-byte StgPos each), halfword +0x14 + 2i := 0x80, byte +5 + i := i << 6, and the IDX record of that tile (12 bytes
  * at 0x8015C000) gets halfword +2 := 0xFE80; then the word +8 := 0 and byte +4 += 1.
@@ -15,7 +15,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st09__func_80117248(StgRec *);
+void st09__St09_init_three_tile_offsets(StgRec *);
 
 #define REC 0x140000u
 #define RWIN 0x40u
@@ -28,7 +28,7 @@ static s16 *g_first;
 
 static s32 cell_hook(s16 *p) {
     if (g_calls >= 3) { /* a call past the three fixtures: fail and return an in-range tile, never read past g_tiles */
-        functest_check(0, "st09 func_80117248: more than 3 Map_cell_tile calls", __FILE__, __LINE__);
+        functest_check(0, "st09 St09_init_three_tile_offsets: more than 3 Map_cell_tile calls", __FILE__, __LINE__);
         g_calls++;
         return g_tiles[0];
     }
@@ -66,7 +66,7 @@ static void model(u8 *rec, u8 *idx, int flaw) {
     rec[4]++; /* PS1-layout */
 }
 
-void functest_st09_func_80117248(void) {
+void functest_st09_St09_init_three_tile_offsets(void) {
     static u8 save_r[RWIN], save_i[IWIN], er[RWIN], ei[IWIN], fr[RWIN], fi[IWIN];
     FtCell *old = ft_hook_Map_cell_tile;
     unsigned seed, i;
@@ -89,7 +89,7 @@ void functest_st09_func_80117248(void) {
         memcpy(ei, ps1ram + IDX, IWIN);
         model(er, ei, 0);
         g_calls = 0;
-        st09__func_80117248((StgRec *)(ps1ram + REC));
+        st09__St09_init_three_tile_offsets((StgRec *)(ps1ram + REC));
         FT_CHECK(g_calls == 3);
         FT_CHECK(memcmp(ps1ram + REC, er, RWIN) == 0);
         FT_CHECK(memcmp(ps1ram + IDX, ei, IWIN) == 0);
