@@ -11747,3 +11747,30 @@ Main naming pass under ruling 23 (live claims only), BASE `c104da9569` (the Step
     which nothing reads), the 8-byte empty stubs.
 - Comments and locals: every remaining plain-C main `func_` already has its comment and readable locals from earlier passes; none changed here.
 - The lane4 names (m7-promo2) and swfix's fnname5-9 rows (`func_80031EF0`) were not touched.
+
+## m7-stgapply65 r1
+
+Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-25: 20 functions, 2,324 B, the m7-stgnamesw1 r1 pool rows that
+m7-stgapply61 r1 left blocked only by a lint finding, plus m7-stgapply61fix r1's reverted rename (the pass is in each `docs/naming.md`
+row and in the m7-stgapply65 r1 section there). Each finding was repaired first, one commit per function, by a byte-identical plain-C
+form only (formlint's PLAIN form; one declaration per file for extentlint's "declared 2 times"), with an asm-derived functest and a
+failing mutant for every changed body. Names applied (old -> new):
+- st02 (13, 940 B): `St02_scene_step_actor_turn` (was `func_801022F0`), `St02_scene_arm_spin_countdown` (`func_801023C0`),
+  `St02_scene_move_y_count_frame_1B` (`func_80102E1C`), `St02_scene_move_y_until_frame_11` (`func_80102ED4`),
+  `St02_scene_wait_animation_frame_10` (`func_801031F8`), `St02_scene_move_z_until_frame_18` (`func_80103230`),
+  `St02_scene_start_animation_07_set_timer_5A` (`func_801037D4`), `St02_scene_wait_animation_frame_1C` (`func_80103818`),
+  `St02_advance_linked_phase_on_timer` (`func_80103850`), `St02_scene_start_animation_04_at_frame_22` (`func_80103934`),
+  `St02_scene_start_animation_03_at_frame_00` (`func_801039CC`), `St02_scene_start_animation_01_at_frame_00` (`func_80103A20`),
+  `St02_scene_move_z_until_frame_17` (`func_80103C58`).
+- st05 (6, 1,216 B): `St05_step_attack_mode_reset` (`func_8011214C`, the m7-stgsingle14 r1 proposal, applied again now that
+  `include/ovl/st05obj.h` merges clean with every lane branch), `St05_step_actor_cue_scene_3_then_free` (`func_8010BAD0`),
+  `St05_step_actor_turn_to_next_waypoint` (`func_80125E58`), `St05_step_actor_halt_then_wait_companion` (`func_80115DD8`),
+  `St05_play_paprika_animation_11` (`func_80118D1C`), `St05_turn_by_direction_test` (`func_8011D0E8`).
+- st0b (1, 168 B): `St0b_step_lake_sway_phase_0` (`func_8010E5F0`).
+
+Left proposals (claimed, not renamed): st05 `func_8011953C` (swfix m7-stgfamsw1 r1's live claim, its fix round m7-stgfamsw1fix2 r1
+running); st05 `func_801193C8` (`St05_apply_hit_damage`), `func_80119A90` (`St05_turn_tilt_or_sway`) and `func_80119BE0`
+(`St05_ease_height_to_selected_level`): renamed, then renamed back, because the rename rewrites the calls in their only caller
+`func_80119188`, whose own formlint PLAIN finding (local `a` u16 -> u32) needs a repair and a functest first (the byte-identical repairs
+of `func_801193C8` and `func_80119A90`, each with its functest, stay); st05 `func_8010C8A0` (504 B), `func_8012BBF8` / `func_8012BB3C` (the caller's PLAIN casts), st06 `func_80114798` and
+`func_80113B34`: their repairs need functests with more callee doubles than the time box left (no edit made; the next pass can take them).
