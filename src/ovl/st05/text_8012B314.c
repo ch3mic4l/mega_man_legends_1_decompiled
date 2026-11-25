@@ -218,7 +218,7 @@ void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void func_801068A4(StgRec *arg0);
-void func_801068F4(StgHdlRec *arg0);
+void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;

@@ -527,3 +527,4 @@ St05_scene_cue_actor_run = 0x8010B814; // type:func
 Stg_run_state_clear_f35C = 0x8010A814; // type:func
 Stg_run_state_clear_f35C_b = 0x8010C1A8; // type:func
 Stg_hopper_hop_back = 0x8010AECC; // type:func
+Stg_run_row_handler_d = 0x801068F4; // type:func

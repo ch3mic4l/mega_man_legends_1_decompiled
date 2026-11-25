@@ -467,7 +467,7 @@ void func_801068A4(StgRec *obj) {
 }
 
 /* As Stg_run_row_handler_c: when f08 != 0xFF, calls the code address in word 1 of the table at fA4. */
-void func_801068F4(StgHdlRec *handler) {
+void Stg_run_row_handler_d(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);
     }
@@ -478,7 +478,7 @@ extern u8 D_800B51B9;
 void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, func_80017C30(1). 2: waits for D_80098A72 == 0.
- * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
+ * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
  * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
@@ -514,7 +514,7 @@ void func_80106934(StgRec *h) {
             h->f04++;
             break;
         }
-        func_801068F4((StgHdlRec *)h);
+        Stg_run_row_handler_d((StgHdlRec *)h);
         if (h->f07 != 0) {
             Camera_step_scene_script();
         }
