@@ -1,8 +1,8 @@
-/* DATA-OK: synthetic fixtures. st02 func_80102E1C (136 B asm, MATCHING; m7-stgapply65 r1): lw +0x20 and lw +0x98 first, sw +0x20 += 0x23333; then lbu of the byte at +0x98's address (after the store); when it is 0x1B: lbu +0xB, +1, sb +0xB; then lbu +0xB again: when it is 4, func_800322A8(rec, 0x11, 0), then lbu +0xA (after the call), +1, sb +0xA.
+/* DATA-OK: synthetic fixtures. st02 St02_scene_move_y_count_frame_1B (136 B asm, MATCHING; m7-stgapply65 r1): lw +0x20 and lw +0x98 first, sw +0x20 += 0x23333; then lbu of the byte at +0x98's address (after the store); when it is 0x1B: lbu +0xB, +1, sb +0xB; then lbu +0xB again: when it is 4, func_800322A8(rec, 0x11, 0), then lbu +0xA (after the call), +1, sb +0xA.
  * Cases: the frame pointer +0x98 aims at a table byte or at the record's own bytes (+0xA, +0xC, the low byte of +0x20), equal to 0x1B before or only after the add; +0xB is 3 on half the cases (so the increment reaches 4, and a reload is needed), 4 on others; the callee writes +0xA and +0xB, so the state reload after the call shows.
  * Every RAM and scratch byte compared, and the call (arguments, record at the call). */
 #include "ftcov1d_fixture.h"
-void st02__func_80102E1C(StgRec *);
+void st02__St02_scene_move_y_count_frame_1B(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static unsigned char frame_byte(unsigned char *im) {
     return im[(fc_r32(im + FC_REC + 0x98) & 0x1FFFFFu)];
@@ -27,8 +27,8 @@ static void model(unsigned char *im) {
         r[0xa] = (unsigned char)(r[0xa] + 1);
     }
 }
-static void step(void) { st02__func_80102E1C((StgRec *)(ps1ram + FC_REC)); }
-void functest_st02_func_80102E1C(void) {
+static void step(void) { st02__St02_scene_move_y_count_frame_1B((StgRec *)(ps1ram + FC_REC)); }
+void functest_st02_St02_scene_move_y_count_frame_1B(void) {
     fc_setup = setup;
     fc_callee_write = callee_write;
     fc_run(model, step);
