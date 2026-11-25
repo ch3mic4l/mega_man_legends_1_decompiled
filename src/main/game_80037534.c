@@ -247,21 +247,22 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     }
 }
 
-/* The tile of a hit word: the low 16 bits of `hit` are an IDX record number (0x7FFF at most; a positive word only); the result is the low 12 bits of the halfword at +6 of that
- * record (0 when there are none: no tile), but only when bits 16..19 of the hit word are set (a hit that counts); else -1. The overlays use it as a "tile row" (st06 St06_step_talk_npc_message_14). */
-s32 func_80037BB4(s32 hit) {
+/* The hit points of the IDX record a hit word names, tested as Stage_idx_damage_hit_mask tests it: the low 16 bits of a positive `hit` are the
+ * record number (0x7FFF at most). Returns 0 when the record has no hit points left (the low 12 bits of its halfword at +6, as Stage_idx_damage
+ * counts them), the hit points when bits 16..19 of `hit` are set (a hit that counts), else -1. Contact-probe users pass it the probe result. */
+s32 Stage_idx_hit_mask_hp(s32 hit) {
     u16 rec;
-    s32 tile;
+    s32 hp;
 
     if (hit > 0) {
         rec = hit;
         if (rec <= 0x7FFF) {
-            tile = *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec * 12) & 0xFFF; /* PS1-layout */
-            if (tile == 0) {
+            hp = *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec * 12) & 0xFFF; /* PS1-layout */
+            if (hp == 0) {
                 return 0;
             }
             if (hit & 0xF0000) {
-                return tile;
+                return hp;
             }
         }
     }
@@ -270,7 +271,7 @@ s32 func_80037BB4(s32 hit) {
 
 /* The hit points (the low 12 bits of the halfword at +6) of IDX record `rec`, or -1 when `rec` is past the 0x8000 records the table has room for.
  * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with. */
-s32 func_80037C14(s32 rec) {
+s32 Stage_idx_record_hp(s32 rec) {
     u32 idx = rec & 0xFFFF; /* codegen: the mask is needed (without it 56 B against 60, 1 line differs: the parameter is not narrowed) */
 
     if (idx <= 0x7FFF) {

@@ -3,7 +3,7 @@
  * only in case 0's message (0x37, 0x35) and in St05_step_message_35's case 1 test of D_80138018 (3 or more: sb 3 at +0xB, no calls). Modelled
  * from the asm, switch on lbu +0xB: case 0: jal func_80042238(&D_800B51B0); if nonzero, jal St05_set_message_value_by_count(rec), Scene_add_fade_step(7),
  * func_80053A08(0, msg); then lb +0xF, lw D_800C1BA0[f0F].count (rows of 0x30), sw count + 1 when below 3 (unsigned), and the common
- * tail lbu +0xB / +1 / sb (all read after the last call). Case 1: when bit 0x08000000 of D_80098A58 is clear, jal func_8005C24C(
+ * tail lbu +0xB / +1 / sb (all read after the last call). Case 1: when bit 0x08000000 of D_80098A58 is clear, jal Moji_set_text_param(
  * (s8)f0F * 3 + D_80138018), func_80053A08(0, 2), then the tail. Case 2: same test, jal func_80053A08(0, (s8)f0F + 3), the tail. Case 3:
  * same test, jal Sound_seq_slot_is_playing(0); when it returns 0, jal func_8012B8FC(rec). Other states do nothing. All callees are recording doubles
  * (order, arguments, the record and the count rows at each call); each rewrites +0xB and +0xF, and case 0's first three write a decoy

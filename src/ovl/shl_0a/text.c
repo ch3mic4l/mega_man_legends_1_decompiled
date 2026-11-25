@@ -6,13 +6,13 @@
 #include "plwork.h"
 #include "nearobj.h"
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 Shl0a_state_handlers[];
 
-/* Calls Shl0a_state_handlers[f08](rec), then func_80051BAC(rec). */
+/* Calls Shl0a_state_handlers[f08](rec), then Hit_queue_target(rec). */
 void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
     PS1_FN(StgHdlFn, Shl0a_state_handlers[rec->f08])(rec);
-    func_80051BAC((u8 *)rec);
+    Hit_queue_target((u8 *)rec);
 }
 
 s32 func_8001A050(s32 id, StgPos *pos);

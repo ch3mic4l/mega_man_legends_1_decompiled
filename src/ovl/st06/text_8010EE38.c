@@ -396,7 +396,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
         }
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         hit_word = Contact_probe_actor((u8 *)actor);
-        if (hit_word != 0 && (tile_row = func_80037BB4(hit_word)) > 0) {
+        if (hit_word != 0 && (tile_row = Stage_idx_hit_mask_hp(hit_word)) > 0) {
             finished = 1;
             move_state->f04 |= 0x200;
         } else if (hit_word != 0 && tile_row == -1) {
@@ -520,7 +520,7 @@ void Stg_step_city_hall_terrain_probe(StgRec *obj) {
                     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
                     hit_word = Contact_probe_actor((u8 *)obj);
                     if (hit_word != 0) {
-                        tile_row = func_80037BB4(hit_word);
+                        tile_row = Stage_idx_hit_mask_hp(hit_word);
                         if (D_800C4C48[0] == 0) {
                             Stage_idx_damage_hit_mask(hit_word, 5);
                             if (tile_row != 0) {

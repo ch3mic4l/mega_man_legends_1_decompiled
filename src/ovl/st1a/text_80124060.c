@@ -1858,7 +1858,7 @@ void MainGate_shade_tile_companion(StgRec *record) {
     record->f40 = 0x808080;
 }
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
  * Calls D_8013366C[f08](rec), then MainGate_set_effect_variant_matrix(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     StgRec *record = (StgRec *)h;

@@ -46,7 +46,7 @@ s32 func_80042238(void *);
 void func_80042314(void *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -211,7 +211,7 @@ void func_8010049C(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             ctl->f0C = 5;
             ctl->state++;
         }

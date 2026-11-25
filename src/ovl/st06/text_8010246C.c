@@ -16,14 +16,14 @@
 #include "ovl/st06_decls.h"
 
 /* Entry 0 of D_801231D4, the set-up of the City Hall intro (entries 1 and 2 are St06_step_intro_cues_until_skip and
- * Stg_finish_city_hall_intro): places the player, queues CD id 0xB000A, waits for func_8001D878, then f04 += 1.
+ * Stg_finish_city_hall_intro): places the player, queues CD id 0xB000A, waits for Cd_is_reading, then f04 += 1.
  * Switch on f05, then always func_8001EC0C() and func_8001F070(). Case 0: func_8001E6C0(0, 0,
  * 0), sets D_800BC7F0 and fA4 to addresses of D_801231F4 and D_80123240, clears the word at +0xC
  * and state, f05 += 1 and falls into 1. Case 1: when func_80042238(player) is nonzero, sets
  * player kind = 3, f09 = 1, saved position (0, -1, -0x2580), saved rot.y = 0x800, f448 = 0x30,
  * D_800C0F96[0] = 0, fBD |= 0x10, the saved fix from the saved position << 16, calls
  * func_8001EAE8(&D_801231E0), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
- * 0x6E, player fBD |= 0x20, Cd_enqueue_4_id(0xB000A), f05 += 1. Case 4: when func_8001D878() is
+ * 0x6E, player fBD |= 0x20, Cd_enqueue_4_id(0xB000A), f05 += 1. Case 4: when Cd_is_reading() is
  * nonzero: func_8001F1DC(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
 void St06_setup_city_hall_intro(StgRec *r) {
     PL_WORK *pl;
@@ -69,7 +69,7 @@ void St06_setup_city_hall_intro(StgRec *r) {
         r->f05 += 1;
         break;
     case 4:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_80123250);
             ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123468);
@@ -256,7 +256,7 @@ void St06_step_load_variant_scene_script(StgRec *r) {
         r->f05 += 1;
         break;
     case 1:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = D_801238CC[r->f0B];
             ((StgHdlRec *)r)->fA4 = D_801238E0[r->f0B];
@@ -410,7 +410,7 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
         }
         break;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             scene->f06 = 0;
             func_8001F158();
         }
