@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic record and table bytes. The shared body of the tests of the two "run the state handler, then clear a halfword
  * pair" copies whose word clear became STG_SET_HALF_PAIR in 4f60c57e4c (m7-stgapply55fix r1): st0c Stg_run_state_clear_f48 (pair
- * +0x48/+0x4A, table D_8010D848) and st11 func_801005F4 (pair +0x35C/+0x35E, table D_80109C1C). ASM of both (76 B): s0 = a0 (the
+ * +0x48/+0x4A, table D_8010D848) and st11 Stg_run_state_clear_f35C (pair +0x35C/+0x35E, table D_80109C1C). ASM of both (76 B): s0 = a0 (the
  * record); lbu f08 (+0x8); lw the table word at table + f08 * 4; jalr it with a0 still the record; then one sw zero at the pair's
  * offset through s0; return. So: the handler the table holds at index f08 (any byte: no bound) runs first, on the record as it
  * came in, and only after it returns are both halves zero, whatever the handler left there; nothing else in the record changes.

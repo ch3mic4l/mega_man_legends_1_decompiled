@@ -443,13 +443,13 @@ extern u32 D_8011DDD4[];
 extern s16 D_8011DE2C[];
 extern StgPos D_8011E930;
 extern StgPos32 D_8011E938;
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void func_80032538(void *rec);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 
 /* The linked-object actor's per-frame entry (the one-word kind table st09 D_8011CC8C): saves the motion block, runs its mode
  * handler (D_8011DDD4[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
- * (func_80032538 / func_80032304) and draws it (func_8003346C). Then moves each of its two linked records to the point
+ * (func_80032538 / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * D_8011DE2C[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -464,12 +464,12 @@ void Stg_obj_links_update(ObjHdr *h) {
     PS1_FN(StgFn, D_8011DDD4[obj->f08])(obj);
     grp = (Stg09GrpFx *)((u8 *)obj + 0x328); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
-        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
         func_80032538(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = grp->turn;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
@@ -477,7 +477,7 @@ void Stg_obj_links_update(ObjHdr *h) {
     do {
         D_8011E930 = ((StgMove *)obj)->pos;
         D_8011E938 = ((StgMove *)obj)->fix;
-        obj->f64 = (u16)obj->f56;
+        obj->f64 = obj->f56;
         ((StgMove *)obj)->pos = *(StgPos *)&obj->f180[2]; /* PS1-layout */
         ((StgMove *)obj)->fix.x = (s32)((u32)((StgMove *)obj)->pos.x << 16);
         ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
@@ -489,12 +489,12 @@ void Stg_obj_links_update(ObjHdr *h) {
         PS1_P(Stg09Mark, grp->mark[grp->idx])->z = ((StgMove *)obj)->pos.z;
         ((StgMove *)obj)->pos = D_8011E930;
         ((StgMove *)obj)->fix = D_8011E938;
-        obj->f56 = (u16)obj->f64;
+        obj->f56 = obj->f64;
         grp->idx++;
     } while (grp->idx < 2);
     if ((obj->f00 & 2) && (grp->flags & 4)) {
         grp->fC = *(StgPos *)&obj->f180[0]; /* PS1-layout */
-        grp->fC.y = (s16)(grp->fC.y + 0x1E);
+        grp->fC.y = grp->fC.y + 0x1E;
         func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x4880000, 0x800000, 0);
     }
     grp->f14 = 0;

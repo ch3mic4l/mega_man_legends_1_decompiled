@@ -15,7 +15,7 @@
 #include "plwork.h"
 #include "stgreq_ids.h"
 extern u16 Game_stage;
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
@@ -44,7 +44,7 @@ extern u8 D_801166D4[];
 extern u8 D_8011671C[];
 extern u8 D_8011679C[];
 extern u8 D_801167A0[];
-void func_8010055C(void);
+void Stg_install_object_tables(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
@@ -201,7 +201,7 @@ s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
 void St19_walk_and_snap_to_waypoint(StgRec *arg0);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);

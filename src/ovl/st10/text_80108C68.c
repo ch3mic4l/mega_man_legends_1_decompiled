@@ -166,7 +166,7 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80108C48(StgRec *arg0);
-s32 func_80109748(StgRec *arg0);
+s32 Stg_walker_wait_select(StgRec *arg0);
 void func_801096CC(StgRec *arg0, u32 arg1);
 void func_80109800(StgRec *arg0, u32 arg1);
 void func_8010988C(StgRec *arg0, s32 arg1);
@@ -199,7 +199,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    if (func_80109748(obj) != 0) {
+    if (Stg_walker_wait_select(obj) != 0) {
         obj->f08 = 4;
         obj->f09 = 0;
         return;
@@ -556,7 +556,7 @@ void func_801096CC(StgRec *obj, u32 hit_flags) {
 
 extern s32 D_80114AA4[4];
 /* pl is Player_work. When pl->f184 equals obj: pl->f00 &= 0xFD, pl->fBD |= 0x40, pl->f184 = 0; D_80114AA4 = (obj's halfwords at 0x180, 0x182 - 0x20, 0x184); Camera_move_start_scene_hold(D_80114AA4, 0x100, func_80031198(&pl->pos, &obj->pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
-s32 func_80109748(StgRec *obj) {
+s32 Stg_walker_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
 

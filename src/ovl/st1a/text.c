@@ -24,7 +24,7 @@
 /* Stores the addresses of D_8012D648, D_8012D7C0, D_8012D81C, D_8012D8FC, D_8012D984 and
  * D_8012DA0C into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C, then
  * sets D_800B5320 = 0. */
-void func_801006F8(void) {
+void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8012D648);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8012D7C0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8012D81C);

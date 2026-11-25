@@ -1490,7 +1490,7 @@ void MainGate_step_kind_16_sub_1_actor(ObjHdr *header) {
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_80133078[f08] with
  * the record. */
-void func_8011F4DC(ObjHdr *h) {
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
     ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;

@@ -127,8 +127,8 @@ static const struct {
     {"Memory_range_is_clear", functest_Memory_range_is_clear},
     {"Stack_test_below_limit", functest_Stack_test_below_limit},
     {"Cpu_break_1_6", functest_Cpu_break_1_6},
-    {"func_80045FE4", functest_func_80045FE4},
-    {"func_80046008", functest_func_80046008},
+    {"Actor_get_id_class", functest_Actor_get_id_class},
+    {"Actor_get_id_class_b", functest_Actor_get_id_class_b},
     {"Moji_cmd_call_selected", functest_Moji_cmd_call_selected},
     {"func_8005D6E8", functest_func_8005D6E8},
     {"Start_pair_digits_draw", functest_Start_pair_digits_draw},
@@ -1134,7 +1134,7 @@ static const struct {
     {"st06_St06_place_city_hall_linked_slots", functest_st06_St06_place_city_hall_linked_slots},
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
     {"st0c_Stg_run_state_clear_f48", functest_st0c_Stg_run_state_clear_f48},
-    {"st11_func_801005F4", functest_st11_func_801005F4},
+    {"st11_Stg_run_state_clear_f35C", functest_st11_Stg_run_state_clear_f35C},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

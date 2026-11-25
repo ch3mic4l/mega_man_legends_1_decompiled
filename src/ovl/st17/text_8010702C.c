@@ -275,7 +275,7 @@ void St17_group_06_step_text_cursors(u8 *obj_bytes, StgTxtCur *cursor) {
 }
 
 void func_80033A28(u8 *rec);
-void func_8003346C(u8 *rec);
+void Actor_pose_build_yaw(u8 *rec);
 void St17_group_06_step_text_cursors(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
 
@@ -321,7 +321,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
     case 1:
     case 4:
         func_80033A28((u8 *)actor);
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
         break;
     }
     if (scene->f09 == 6) {

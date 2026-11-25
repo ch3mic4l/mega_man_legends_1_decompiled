@@ -263,10 +263,10 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
-void func_8010A814(ObjHdr *h);
+void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 extern u32 D_80130AF0[];
-void func_8010B814(ObjHdr *arg0);
+void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -280,7 +280,7 @@ void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
-void func_8010C1A8(ObjHdr *h);
+void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
@@ -377,8 +377,8 @@ extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
-void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
+void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
@@ -1873,8 +1873,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_init_support_choic
 
 extern u32 D_80131808[];
 
-void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* St05_update_support_choice_actor, the per-frame step of the support-choice actor (D_801317FC[1], after its init
@@ -1882,7 +1880,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * mode when the handler asks, then runs the animation and the calls func_8003346C,
  * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls D_80131808[f09](rec). When mask 0x01 of the
- * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. func_80032304(rec, fAC, 0) when fAC != fAD, else func_80032538(rec). Scratchpad 0x132 halfword = f352, func_8003346C(rec), func_8002C8CC(rec, 0x30,
+ * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else func_80032538(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
  * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
 void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
@@ -1904,12 +1902,12 @@ void St05_update_support_choice_actor(StgRec *rec) {
     }
     animation = rec->fAC;
     if (rec->fAD != animation) {
-        func_80032304((u8 *)rec, (s32)animation, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)rec, (s32)animation, 0);
     } else {
         func_80032538((u8 *)rec);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = rec->f352;
-    func_8003346C((u8 *)rec);
+    Actor_pose_build_yaw((u8 *)rec);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
