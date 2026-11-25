@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Stg_actor_init` of the st09 overlay (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__Stg_actor_init; the same asm is st1a's Stg_actor_init and
  * st14's Stg_actor_init, which differ only in the address stored at +0x78): the set-up of an actor record. The asm (Stg_actor_init.s of the matching build's split, 300 bytes), in order, s0 = the record:
  *   - v1 = lbu 0(s0); halfwords 0x158, 0x15A, 0x15C = 0x200, 0x15E = 0x4210; halfwords 0x54, 0x58, 0x48, 0x46, 0x44, 0x50, 0x4E, 0x4C = 0; byte 0 = v1 | 2 (stored in the delay slot of the jal);
- *   - func_8002F9C4(rec, 0); Chase_init(rec + 0x348, 4, -0x60); word 0x78 = 0x8011E0A8 (D_8011E0A8);
+ *   - func_8002F9C4(rec, 0); func_80036478(rec + 0x348, 4, -0x60); word 0x78 = 0x8011E0A8 (D_8011E0A8);
  *   - v0 = type[8] where type = the word at (D_80098844 + 4 * lbu 2(s0)) taken as an address, D_80098844 being the address of the pointer table; byte 0x74 = 0; D_80098844 is read again;
  *     halfwords 0xB0 and 0x6E = v0 << 4; lbu 2(s0) is read again; halfword 0xB2 = 0; words 0x358, 0x35C, 0x368, 0x36C = 0; the type record is looked up again (with the pointer loaded before the
  *     stores to 0xB0) and its byte +0xB is read (after the clears); halfwords 0x37C = 0x100, 0x37E = 0x40; word 0x378 = byte | 0x01000000 (stored in the delay slot of the next jal);

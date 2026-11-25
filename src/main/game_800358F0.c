@@ -306,7 +306,7 @@ void Chase_reset(u8 *chase) {
 
 /* Sets the chase kind and stores the height offset in units of 16.
  * Clearing the state lets the first update initialize the chase position. */
-void Chase_init(u8 *chase, u8 kind, u32 height_offset) {
+void func_80036478(u8 *chase, u8 kind, u32 height_offset) {
     chase[6] = kind; /* PS1-layout */
     chase[0xF] = height_offset >> 4; /* PS1-layout */
     chase[7] = 0; /* PS1-layout */

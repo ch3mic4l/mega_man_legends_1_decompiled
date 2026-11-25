@@ -1866,7 +1866,7 @@ void St0b_step_multipart_clear_damage(ObjHdr *h) {
     *(u32 *)((u8 *)obj + 0x404) = 0; /* PS1-layout */
 }
 
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
 u8 *func_80031418(void);
@@ -1974,7 +1974,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
     sub->fD8 = 0;
     sub->f04 = 0;
     sub->f08 = 0;
-    Chase_init((u8 *)sub + 0x38, 0, -0x60); /* PS1-layout */
+    func_80036478((u8 *)sub + 0x38, 0, -0x60); /* PS1-layout */
     sub->f0C = 0;
     found = func_80036294(actor->f0C);
     sub->f0E = 0;

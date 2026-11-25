@@ -1,6 +1,6 @@
 /* DATA-OK: patterned synthetic record and descriptor table; offsets read from the asm.
  * Asm 801039B8: halves +0x54/+0x58 = 0, byte +0 |= 0x42 (jal delay slot); func_8002F9C4(rec, 0);
- * 0x02000200 at +0x158, word 0x200 at +0x15C, words +0x64/+0x70/+0x74 = 0; Chase_init(rec + 0x300,
+ * 0x02000200 at +0x158, word 0x200 at +0x15C, words +0x64/+0x70/+0x74 = 0; func_80036478(rec + 0x300,
  * 0, -0x60); then (the word at D_80098844, read after the call) + 0x104 gives a descriptor: halves +0x330/
  * +0x332 = 0, word +0x78 = D_801179CC, +0x73 = descriptor +0xA, half +0x32C = descriptor +0xC << 4 (read
  * after the +0x73 store), +0x34B = +0x34C = 0, words +0x2C8/+0x2CC = 0, +8 = 1, half +0x15E = 0, half

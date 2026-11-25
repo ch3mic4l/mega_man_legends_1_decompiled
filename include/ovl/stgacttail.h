@@ -12,7 +12,7 @@ typedef struct {
     u8 pad06[0x2];
     u32 f08;
     u8 pad0C[0xC];
-    u8 chase[0x10]; /* 0x18 (record +0x360): the chase record Chase_init sets up (kind +6, state +7, height +0xF) */
+    u8 chase[0x10]; /* 0x18 (record +0x360): the chase record func_80036478 sets up (kind +6, state +7, height +0xF) */
     u8 pad28[0x38];
     s32 f60;
     s16 f64;

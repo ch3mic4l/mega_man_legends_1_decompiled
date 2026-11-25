@@ -265,7 +265,7 @@ anim_done:
     work->near_owner[0] = 0;
 }
 
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_8011B054[];
 
@@ -294,7 +294,7 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     work->f20 = 0;
     work->near_owner[0] = 0;
     work->near_owner[1] = 0;
-    Chase_init(work->chase, 0, 0);
+    func_80036478(work->chase, 0, 0);
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     actor->f158 = 0x02000200;
