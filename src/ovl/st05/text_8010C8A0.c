@@ -318,10 +318,10 @@ void func_8010C8A0(StgRec *h) {
         h->f44 = -0xB;
         h->f46 = -0x18;
         h->f110 = 7;
-        h->state = (u8)(h->state + 1);
+        h->state = h->state + 1;
         sub->f4 = 4;
         ((StgSubTail *)sub)->f8 = 0;
-        sub->flags = (u16)(sub->flags & 0xFFF7);
+        sub->flags = sub->flags & 0xFFF7;
         /* fallthrough */
     case 1:
         initial_countdown = sub->f4 - 1;
@@ -337,13 +337,13 @@ void func_8010C8A0(StgRec *h) {
         } else {
             sub->f4 = 0xB;
             h->fAC = 0x26;
-            h->state = (u8)(h->state + 1);
+            h->state = h->state + 1;
         case 2:
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
             move_countdown = (u16)sub->f4 - 1;
             vertical_step = 8 - move_countdown;
             sub->f4 = move_countdown;
-            h->f46 = (s16)(vertical_step * 8);
+            h->f46 = vertical_step * 8;
             func_8002FEA4((u8 *)h, h->f44 * 0x10, (s32)((u32)vertical_step << 0x13) >> 0xC, 0);
             hit_flags = func_8004B414((u8 *)h);
             if (hit_flags != 0) {
@@ -353,7 +353,7 @@ void func_8010C8A0(StgRec *h) {
                 if ((hit_flags & 0x1000) && ((s16)sub->f4 <= 0)) {
                     sub->f4 = 0x26;
                     h->fAC = 0x27;
-                    h->state = (u8)(h->state + 1);
+                    h->state = h->state + 1;
                     return;
                 }
             } else {
@@ -369,13 +369,13 @@ void func_8010C8A0(StgRec *h) {
         if ((s16)landing_countdown < 0) {
             sub->f4 = 0x11;
             h->fAC = 0x28;
-            h->state = (u8)(h->state + 1);
+            h->state = h->state + 1;
         case 4:
             final_countdown = sub->f4 - 1;
             sub->f4 = final_countdown;
             /* NEEDED (formlint): cast `(s16)` removed (expression): 11 differing lines, size 504 -> 468 B. */
             if ((s16)final_countdown < 0) {
-                sub->flags = (u16)(sub->flags | 9);
+                sub->flags = sub->flags | 9;
                 h->f110 = 6;
             }
         }
