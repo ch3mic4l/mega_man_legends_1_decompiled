@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records and expected values derived by hand from the asm. m7-stgfamsw2 r1: st14 func_8010AE34, state 1 of
+/* DATA-OK: synthetic records and expected values derived by hand from the asm. m7-stgfamsw2 r1: st14 Stg_actor_hop_airborne, state 1 of
  * the hop mode (the airborne step), tested for its formlint repair (the `(s16)` cast on the f56 store dropped, a NEEDED comment
  * on the f46 reread). The asm (text_80108290.s, 0x9C bytes), s0 = the record:
  *   - func_8002FEA4(rec, lh +0x44, lh +0x46, 0);
@@ -18,8 +18,8 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st14__func_8010AE34(StgRec *rec);
-_Static_assert(FT_SAME_TYPE(st14__func_8010AE34, StgFn), "stage handler signature");
+void st14__Stg_actor_hop_airborne(StgRec *rec);
+_Static_assert(FT_SAME_TYPE(st14__Stg_actor_hop_airborne, StgFn), "stage handler signature");
 
 #define T_REC 0x150000u
 #define T_WIN 0x200u
@@ -82,7 +82,7 @@ static int model(u8 *im, unsigned flaw, s32 *margs, s16 *tbase) {
     return calls;
 }
 
-void functest_st14_func_8010AE34(void) {
+void functest_st14_Stg_actor_hop_airborne(void) {
     static const u16 f46s[] = {0x0000, 0xFFF0, 0x7FF8, 0x8000, 0x0010, 0xFFFF};
     static const u16 f4Es[] = {0x0000, 0x0010, 0x0008, 0xFFFF, 0x0001};
     static const u8 kinds[] = {2, 0, 1, 3, 0x82};
@@ -112,7 +112,7 @@ void functest_st14_func_8010AE34(void) {
         memcpy(expected, record, T_WIN);
         want = model(expected, 0, margs, &tbase);
         moves = turns = 0;
-        st14__func_8010AE34((StgRec *)record);
+        st14__Stg_actor_hop_airborne((StgRec *)record);
         FT_CHECK(memcmp(record, expected, T_WIN) == 0);
         FT_CHECK(moves == 1 && turns == (want == 3));
         FT_CHECK(move_args[0] == margs[0] && move_args[1] == margs[1] && move_args[2] == 0);

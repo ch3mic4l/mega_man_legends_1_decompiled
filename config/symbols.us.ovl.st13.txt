@@ -302,3 +302,4 @@ Stg_hit_switch_press = 0x80107340; // type:func
 Stg_obj_squash_init = 0x80108824; // type:func
 Stg_actor_patrol_wait_timer = 0x8010D85C; // type:func
 Stg_walker_wait_select = 0x801114F0; // type:func
+Stg_actor_hop_airborne = 0x8010E730; // type:func
