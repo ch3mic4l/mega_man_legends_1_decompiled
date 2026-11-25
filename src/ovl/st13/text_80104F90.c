@@ -3433,11 +3433,11 @@ void Stg_near_mode7_run(StgRec *obj) {
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Copies f56 to sub.f4 and fAC to sub.f2, sets D_800B51B9 = 0x10, D_800B51BA = 0, clears mask 0x02
- * of the player byte f00, then calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&pos
+ * of the player byte f00, then calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&pos
  * copy, player pos), D_800A396C + 0x6C) with v = {pos.x, pos.y - 0x30, pos.z, host zero}. Then fAC
  * = func_8010B7DC(f02), sub.f6 = func_80031BEC(&pos, player pos, f56, 0x800) as s16 (negated and
  * >> 3 when negative, else >> 3) and sub.cnt++. */
@@ -3457,7 +3457,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_8010B7DC(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

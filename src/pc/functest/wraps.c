@@ -150,12 +150,12 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
     __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
-/* func_80031198 lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like Math_steer_direction): this strong definition is what every caller reaches */
-FtBearing *ft_hook_func_80031198;
-s32 __real_func_80031198(SVECTOR *a, SVECTOR *b);
+/* Bearing_between_svec lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like Math_steer_direction): this strong definition is what every caller reaches */
+FtBearing *ft_hook_Bearing_between_svec;
+s32 __real_Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b) {
-    return ft_hook_func_80031198 != NULL ? ft_hook_func_80031198(a, b) : __real_func_80031198(a, b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b) {
+    return ft_hook_Bearing_between_svec != NULL ? ft_hook_Bearing_between_svec(a, b) : __real_Bearing_between_svec(a, b);
 }
 
 /* Bearing_between_vec is in the same unit (FUNCTEST_DOUBLES): the same arrangement for func_80031DCC's test */

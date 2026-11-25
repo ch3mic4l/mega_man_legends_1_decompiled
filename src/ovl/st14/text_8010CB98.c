@@ -388,11 +388,11 @@ void St14_step_forward_leap(StgRec *actor) {
     }
 }
 
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 
 /* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
  * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
- * func_80031198(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
+ * Bearing_between_svec(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
  * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
  * f360 += 0x1000, else if f360 - f362 >= 0x800, f362 += 0x1000. Then f330 = f332 = 0x1E, fAC =
  * 0x10, f0B = 1. Case 1: when fA7 == -1: fAC = 0x11, f46 = -0x400, f0B = 2, func_8001A050(0x194,
@@ -403,7 +403,7 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
 /* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
  * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
- * func_80031198(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
+ * Bearing_between_svec(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
  * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
  * f360 += 0x1000, else if f360 - f362 >= 0x800, f362 += 0x1000. Then f330 = f332 = 0x1E, fAC =
  * 0x10, f0B = 1. Case 1: when fA7 == -1: fAC = 0x11, f46 = -0x400, f0B = 2, func_8001A050(0x194,
@@ -422,7 +422,7 @@ void St14_step_interpolated_leap_and_turn(StgRec *rec) {
         *(StgPos *)((u8 *)rec + 0x368) = *(StgPos *)((u8 *)rec + 0x370); /* PS1-layout */
         rec->f360 = *(u16 *)&rec->f56; /* the angle copied unsigned (lhu) */
         if ((rec->f32C & 0x80) && rec->f366 < 3) {
-            rec->f362 = func_80031198((SVECTOR *)((u8 *)rec + 0x370) /* PS1-layout */, (SVECTOR *)&pl->pos);
+            rec->f362 = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x370) /* PS1-layout */, (SVECTOR *)&pl->pos);
         } else {
             s32 v = 0xC00;
 

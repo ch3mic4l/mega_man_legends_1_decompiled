@@ -1367,10 +1367,10 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         foe->f00 |= 2;
         foe->state = next_state;
         func_80030150(((StgRecFadeMotionArr *)fade)->fix.values, ((StgRecFadeMotionArr *)fade)->pos.values);
-        func_8002FFC4((s16 *)&fade->f478, (s32 *)&fade->f480, func_80031198((SVECTOR *)&fade->f478, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
+        func_8002FFC4((s16 *)&fade->f478, (s32 *)&fade->f480, Bearing_between_svec((SVECTOR *)&fade->f478, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
         ((StgMove *)foe)->pos = fade->f478;
         ((StgMove *)foe)->fix = fade->f480;
-        foe->f56 = func_80031198((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
+        foe->f56 = Bearing_between_svec((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
         func_8001A050(0x20B, &foe->pos);
         /* fall through */
     case 3:
@@ -1643,7 +1643,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             record->state = next_state;
             work->f04 = 0x10;
             work->f50 = -0x100;
-            record->f56 = func_80031198((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
+            record->f56 = Bearing_between_svec((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
             record->f0F |= 4;
             record->f66 = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x800);
             step_value = 0x80;
@@ -1756,7 +1756,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             tail->f40.x = 0;
             tail->f40.z = 0x04000000;
             func_80030150(((StgTail440CMotionArr *)tail)->fix.values, ((StgTail440CMotionArr *)tail)->pos.values);
-            func_8002FFC4((s16 *)&tail->f38, (s32 *)&tail->f40, func_80031198((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
+            func_8002FFC4((s16 *)&tail->f38, (s32 *)&tail->f40, Bearing_between_svec((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;

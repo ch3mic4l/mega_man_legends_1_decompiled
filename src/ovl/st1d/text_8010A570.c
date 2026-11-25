@@ -280,7 +280,7 @@ void func_8010AC80(StgRec *rec) {
 }
 
 /* Copies pos to pos2 and fix to fix2, sets f15E = 0x4210 and sub.f6 = rand(), and f56 =
- * (func_80031198(position at +0x14 of func_80036294(f0C), pos) + 0x800) & 0xFFF. Calls
+ * (Bearing_between_svec(position at +0x14 of func_80036294(f0C), pos) + 0x800) & 0xFFF. Calls
  * D_80114D50[f08](h), then zeroes the words f320, +0x328, +0x330 and f338. */
 void Stg_linked_part_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -289,7 +289,7 @@ void Stg_linked_part_run(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     rec->f15E = 0x4210;
     rec->sub.f6 = rand();
-    rec->f56 = (func_80031198((SVECTOR *)(func_80036294(rec->f0C) + 0x14), (SVECTOR *)&rec->pos) + 0x800) & 0xFFF;  /* PS1-layout: the target object's position at +0x14 */
+    rec->f56 = (Bearing_between_svec((SVECTOR *)(func_80036294(rec->f0C) + 0x14), (SVECTOR *)&rec->pos) + 0x800) & 0xFFF;  /* PS1-layout: the target object's position at +0x14 */
     PS1_FN(StgFnU8, D_80114D50[rec->f08])((u8 *)rec);
     *(u32 *)&rec->f320 = 0;
     STG_SET_HALF_PAIR(rec->f328, rec->f32A, 0, 0);

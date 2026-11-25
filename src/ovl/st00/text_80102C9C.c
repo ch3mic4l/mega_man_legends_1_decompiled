@@ -681,10 +681,10 @@ void Stg_actor_hops_forward(StgRec *rec) {
 }
 
 extern s16 D_800B5206[];
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 
 /* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st00 D_8011BEA8): walks at the player and picks the attack. Every frame
- * f36E = the player-to-actor bearing less the player's yaw (func_80031198, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
+ * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
  * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
  * mode 0xA when the countdown +0x35E is 0 and f80 <= 0x11FFF, or mode 4 (Stg_actor_back_off_and_fire) when the countdown +0x35C
@@ -697,7 +697,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
     s32 y;
     u32 flags;
 
-    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, Bearing_between_svec((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -880,7 +880,7 @@ extern StgPos D_8011BF08;
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
  * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
  * With group flag 8 the step counter +0xA runs up by the tick: below the length (and bit 0x20000000 clear) the sound is 0xA0 (the first descriptor sets the
- * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: func_80031198 gives the angle to the target (the position, or D_8011BF08 when group
+ * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: Bearing_between_svec gives the angle to the target (the position, or D_8011BF08 when group
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec) {
@@ -917,7 +917,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                 func_8001A050(0xA2, &rec->pos);
                 if (*(u16 *)(s + 0x22) & 1) {
                     /* PS1-layout: s16 at s + 0x44, SVECTOR at s + 0x1C */
-                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C));
+                    *(s16 *)(s + 0x44) = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C));
                     if ((((rec->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                         rec->f09 = 7;
                         rec->f56 = *(u16 *)(s + 0x44); /* PS1-layout */
@@ -927,7 +927,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     }
                 } else {
                     /* PS1-layout: s16 at s + 0x44, SVECTOR at s + 0x1C */
-                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&D_8011BF08, (SVECTOR *)(s + 0x1C));
+                    *(s16 *)(s + 0x44) = Bearing_between_svec((SVECTOR *)&D_8011BF08, (SVECTOR *)(s + 0x1C));
                     if ((((*(s16 *)(s + 0x44) - rec->f56) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                         rec->f09 = 8;
                         rec->f56 = *(u16 *)(s + 0x44); /* PS1-layout */

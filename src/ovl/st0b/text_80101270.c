@@ -3167,7 +3167,7 @@ void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
 /* Copies the player's pos and fix into the work area at +0x3C8/+0x3D0, then moves it with
  * func_8002FFC4 by a random distance (0x100 plus a multiple of 0x80, times 0x10) along the bearing
- * func_80031198 (player pos, pos) plus a small random offset. Fills two effects from func_80031618
+ * Bearing_between_svec (player pos, pos) plus a small random offset. Fills two effects from func_80031618
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
  * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
@@ -3181,7 +3181,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
     *pos = pl->pos;
     *(StgPos32 *)((u8 *)rec + 0x3D0) = pl->fix; /* PS1-layout */
     dist = ((rand() & 3) << 7) + 0x100;
-    bearing = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos);
+    bearing = Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos);
     func_8002FFC4((s16 *)pos, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -4512,12 +4512,12 @@ void Stg_near_mode7_run(StgRec *obj) {
 
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Saves f56 in sub.f4 and fAC in sub.f2, sets D_800B51B9 to 0x10 and D_800B51BA to 0, clears mask
  * 0x02 of the player's f00, and calls Camera_move_start_scene_hold with a vector of (pos.x, pos.y
- * - 0x30, pos.z), 0x100, func_80031198(pos, player pos) and D_800A396C + 0x6C. Then sets fAC from
+ * - 0x30, pos.z), 0x100, Bearing_between_svec(pos, player pos) and D_800A396C + 0x6C. Then sets fAC from
  * func_80109B68(f02), sub.f6 to the absolute value of func_80031BEC(pos, player pos, f56, 0x800)
  * >> 3 and increments sub.cnt. */
 void Stg_near_mode7_camera_begin(StgRec *rec) {
@@ -4536,7 +4536,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_80109B68(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

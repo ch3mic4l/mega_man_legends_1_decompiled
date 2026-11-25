@@ -138,10 +138,10 @@ typedef s32 FtLookup(s32 key);
 extern FtLookup *ft_hook_func_8003AC24;
 s32 ft_real_func_8003AC24(s32 key);
 
-/* func_80031198 (the bearing of two positions) is defined in the object of its caller func_80031EF0 (game_8001F23C.c): pc_functest links its -fno-inline, weakened copy (FUNCTEST_DOUBLES, with the
- * production body kept as __real_func_80031198) and wraps.c defines the strong func_80031198, which calls the hook when a test sets one and else the production body. Not in pc_game. */
+/* Bearing_between_svec (the bearing of two positions) is defined in the object of its caller func_80031EF0 (game_8001F23C.c): pc_functest links its -fno-inline, weakened copy (FUNCTEST_DOUBLES, with the
+ * production body kept as __real_Bearing_between_svec) and wraps.c defines the strong Bearing_between_svec, which calls the hook when a test sets one and else the production body. Not in pc_game. */
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
-extern FtBearing *ft_hook_func_80031198;
+extern FtBearing *ft_hook_Bearing_between_svec;
 
 /* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of func_80031DCC). */
 typedef s32 FtBearingW(VECTOR *a, VECTOR *b);

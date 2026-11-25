@@ -210,7 +210,7 @@ s32 func_8004B414(u8 *);
  * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player. */
 void Stg_actor_hops_forward(StgRec *rec);
 extern s16 D_800B5206[];
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
  * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
  * is set; else it turns +0x56 by func_80031BEC's angle (limit 0x20, kept in the group's +0x44), moves the record (func_8002FEA4), takes func_8004B414's result into +0x48
@@ -233,7 +233,7 @@ extern StgPos D_8011BF08;
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
  * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
  * With group flag 8 the step counter +0xA runs up by the tick: below the length (and bit 0x20000000 clear) the sound is 0xA0 (the first descriptor sets the
- * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: func_80031198 gives the angle to the target (the position, or D_8011BF08 when group
+ * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: Bearing_between_svec gives the angle to the target (the position, or D_8011BF08 when group
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec);
@@ -3128,13 +3128,13 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         rot = pl->rot.y;
         rec->f54 = 0;
         rec->f58 = 0xC00;
-        D_800B5206[0] = func_80031198(plpos, (SVECTOR *)mypos);
+        D_800B5206[0] = Bearing_between_svec(plpos, (SVECTOR *)mypos);
         if (rec->f0E & 0x40) {
             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
         } else {
             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
         }
-        rec->f56 = func_80031198((SVECTOR *)mypos, plpos);
+        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
         rec->f44 = (pl->pos.x - rec->pos.x) / 32;
         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
         pl->pos = D_801224C4;

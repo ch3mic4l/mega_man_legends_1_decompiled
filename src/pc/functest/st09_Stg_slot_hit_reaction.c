@@ -88,7 +88,7 @@ void functest_st09_Stg_slot_hit_reaction(void){
     static const s32 bearings[]={0,0x8000,0xffff,0x10000,0x12345678};static const u8 limits[]={0,1,255};
     u8 saved[sizeof(StgRec)],ts[1024],ds[16];u32 root=D_80098844;unsigned d,m,h,c,f,p,y,l,e,path,b;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(ts,ps1ram+TABLE,sizeof(ts));memcpy(ds,ps1ram+DESC,sizeof(ds));D_80098844=PS1_A(ps1ram+TABLE);
-    ft_hook_func_8001A050_word=sound;ft_hook_func_80031198=bearing;
+    ft_hook_func_8001A050_word=sound;ft_hook_Bearing_between_svec=bearing;
     for(d=0;d<13;d++)for(m=0;m<12;m++)for(h=0;h<7;h++)for(c=0;c<6;c++)for(f=0;f<4;f++)for(p=0;p<2;p++)for(y=0;y<7;y++)for(l=0;l<3;l++){
         if(m>=7 && (d || h!=1 || c!=2 || f!=2 || p || y || l!=1))continue;
         if(d>=6 && (m!=2 || h!=1 || c!=2 || f!=2 || p || y || l!=1))continue;
@@ -104,6 +104,6 @@ void functest_st09_Stg_slot_hit_reaction(void){
         u32 grp=path==4?0:path==5?2:8,health=path==5?1:2,count=path==1?0xffff:path==2?limits[l]:0;
         exercise(1,mask,health,count,grp,(u8)p,((u32)bearings[b]+relative[y])&0xffff,bearings[b],limits[l],p?255:0,e,e+path+p+y+b+l);
     }
-    ft_hook_func_8001A050_word=NULL;ft_hook_func_80031198=NULL;D_80098844=root;
+    ft_hook_func_8001A050_word=NULL;ft_hook_Bearing_between_svec=NULL;D_80098844=root;
     memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+TABLE,ts,sizeof(ts));memcpy(ps1ram+DESC,ds,sizeof(ds));
 }

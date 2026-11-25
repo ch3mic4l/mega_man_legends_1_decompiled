@@ -91,7 +91,7 @@ extern s32 D_8012BA40[4];
 /* Returns 1 when D_800B5334 equals the record's address, else 0. On 1: f64 (+0x64) = |func_80031BEC(pos, Player_work pos,
  * f56, 0x800)| / 8, the player's f184 = 0, mask 0x02 of its f00 cleared and 0x80 ORed into its byte +0xBD,
  * D_8012BA40 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz) and
- * Camera_move_start_scene_hold(D_8012BA40, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C). */
+ * Camera_move_start_scene_hold(D_8012BA40, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_14_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -113,7 +113,7 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
         D_8012BA40[0] = r->f180[0].vx;
         D_8012BA40[1] = r->f180[0].vy - 0x20;
         D_8012BA40[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA40, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8012BA40, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

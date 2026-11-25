@@ -1262,3 +1262,4 @@ StgFx_cached_spray_phase = 0x800986D0;
 StgFx_animated_sprite_uvs = 0x8008A234;
 StgFx_scaled_sprite_uvs = 0x8008A26C;
 Scene_spawned_actor_addresses = 0x800ACD40;
+Bearing_between_svec = 0x80031198; // type:func

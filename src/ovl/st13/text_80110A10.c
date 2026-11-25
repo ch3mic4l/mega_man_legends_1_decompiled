@@ -600,7 +600,7 @@ void func_80111474(StgRec *rec, u32 flags) {
 extern s32 D_80118D1C[4];
 /* When the player's f184 equals this record's address: clears mask 0x02 of pl->f00, sets mask 0x40
  * of pl->fBD, clears pl->f184, loads D_80118D1C with (f180 vx, f180 vy - 0x20, f180 vz) of that
- * record, calls Camera_move_start_scene_hold(D_80118D1C, 0x100, func_80031198(player pos, record
+ * record, calls Camera_move_start_scene_hold(D_80118D1C, 0x100, Bearing_between_svec(player pos, record
  * pos) + 0x800, D_800A396C) and returns 1. Otherwise returns 0. */
 s32 Stg_walker_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -615,7 +615,7 @@ s32 Stg_walker_wait_select(StgRec *rec) {
         D_80118D1C[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_80118D1C[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_80118D1C[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_80118D1C, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80118D1C, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

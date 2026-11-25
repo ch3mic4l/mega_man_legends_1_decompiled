@@ -2043,7 +2043,7 @@ void Effect_set_velocity_toward_point(u8 *effect, StgPos *target, s32 speed) {
     *(s16 *)(effect + 0x50) = 0; /* PS1-layout */
 }
 
-/* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: func_80031198's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
+/* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: Bearing_between_svec's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
  * is 0xC00 for dx >= 0, else 0x400). */
 s32 Bearing_between_vec(VECTOR *a, VECTOR *b) {
     s32 dz = (b->vz - a->vz) >> 12;
@@ -2063,7 +2063,7 @@ s32 Bearing_between_vec(VECTOR *a, VECTOR *b) {
 /* From the differences of a and b (dz = (vz difference) << 4, dx = (vx difference) << 16): dz > 0
  * returns catan(dx / dz) + 0x800; dz < 0 returns (0x1000 - catan(-dx / dz)) & 0xFFF; dz == 0
  * returns 0xC00 if dx >= 0, else 0x400. */
-s32 func_80031198(SVECTOR *a, SVECTOR *b) {
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b) {
     s32 dz = (s32)((u32)(b->vz - a->vz) << 4);
     s32 dx = (s32)((u32)(b->vx - a->vx) << 16);
     s32 result;

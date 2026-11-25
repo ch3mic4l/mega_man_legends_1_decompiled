@@ -1929,7 +1929,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Sets sub f4 = f56 and sub f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0, clears the mask 0x02 of
  * the player's f00, and calls Camera_move_start_scene_hold with the vector (pos.x, pos.y - 0x30,
- * pos.z), 0x100, func_80031198(copy of pos, player pos) and D_800A396C + 0x6C. Then fAC =
+ * pos.z), 0x100, Bearing_between_svec(copy of pos, player pos) and D_800A396C + 0x6C. Then fAC =
  * func_8010BC10(f02), sub f6 = an eighth of the absolute value of (s16)func_80031BEC(&pos, player
  * pos, f56, 0x800), and sub cnt++. */
 void Stg_near_mode7_camera_begin(StgRec *r) {
@@ -1948,7 +1948,7 @@ void Stg_near_mode7_camera_begin(StgRec *r) {
     v[1] = r->pos.y - 0x30;
     v[2] = r->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     r->fAC = func_8010BC10(r->f02);
     sub = &r->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -2247,8 +2247,8 @@ void St06_init_interaction_actor_pose(StgRec *actor) {
 
 /* When D_800B5334 equals this record: clears D_800B5334, clears the mask 0x02 of the player's f00,
  * ORs the player's fBD with 0x80, calls Camera_move_start_scene_hold with the vector (f180[0] vx,
- * vy - 0x20, vz), 0x100, func_80031198(player pos, &pos) + 0x800 and D_800A396C, then
- * func_800322A8(rec, 1, 0), sets D_8012BA08 = func_80031198(&pos, player pos), f08 = 2 and returns.
+ * vy - 0x20, vz), 0x100, Bearing_between_svec(player pos, &pos) + 0x800 and D_800A396C, then
+ * func_800322A8(rec, 1, 0), sets D_8012BA08 = Bearing_between_svec(&pos, player pos), f08 = 2 and returns.
  * In the other case, when f0D is 0 it calls func_80032488(r) and returns, else it calls
  * func_800322A8(r, f0E, 0) and clears f0D. */
 void Stg_talker_wait_select_5130(StgRec *r) {
@@ -2266,9 +2266,9 @@ void Stg_talker_wait_select_5130(StgRec *r) {
         v[0] = *(s16 *)&r->f180[0].vx;
         v[1] = *(s16 *)&r->f180[0].vy - 0x20;
         v[2] = *(s16 *)&r->f180[0].vz;
-        Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA08 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
+        D_8012BA08 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }

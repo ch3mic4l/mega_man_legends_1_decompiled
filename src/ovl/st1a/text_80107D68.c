@@ -490,7 +490,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
 }
 
 /* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st1a D_801315CC): walks at the player and picks the attack. Every frame
- * f36E = the player-to-actor bearing less the player's yaw (func_80031198, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
+ * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
  * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
  * mode 0xA when the countdown +0x35E is 0 and f80 <= 0x11FFF, or mode 4 (Stg_actor_back_off_and_fire) when the countdown +0x35C
@@ -503,7 +503,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
     s32 y;
     u32 flags;
 
-    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, Bearing_between_svec((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -712,7 +712,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                 }
                 func_8001A050(0xA2, &rec->pos);
                 if (grp->f22 & 1) {
-                    grp->f44 = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to func_80031198 as amount byte pointer */);
+                    grp->f44 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to Bearing_between_svec as amount byte pointer */);
                     if ((((rec->f56 - grp->f44) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 7;
                         rec->f56 = grp->f44;
@@ -721,7 +721,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                         rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
                     }
                 } else {
-                    grp->f44 = func_80031198((SVECTOR *)&D_8013162C, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to func_80031198 as amount byte pointer */);
+                    grp->f44 = Bearing_between_svec((SVECTOR *)&D_8013162C, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to Bearing_between_svec as amount byte pointer */);
                     if ((((grp->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
                         rec->f56 = grp->f44;
@@ -1855,7 +1855,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Saves sub.f4 = f56 and sub.f2 = fAC, sets D_800B51B9 = 0x10 and D_800B51BA = 0 and clears mask
  * 0x02 of the player's f00. Then builds a point at pos with y lowered by 0x30 and calls
- * Camera_move_start_scene_hold(point, 0x100, heading to the player from func_80031198, D_800A396C
+ * Camera_move_start_scene_hold(point, 0x100, heading to the player from Bearing_between_svec, D_800A396C
  * + 0x6C). Sets fAC = func_8010BE08(f02), sub.f6 = |turn| >> 3 and sub.cnt++. */
 void Stg_near_mode7_camera_begin(StgRec *record) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
@@ -1873,7 +1873,7 @@ void Stg_near_mode7_camera_begin(StgRec *record) {
     v[1] = record->pos.y - 0x30;
     v[2] = record->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     record->fAC = func_8010BE08(record->f02);
     sub = &record->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

@@ -435,7 +435,7 @@ void Stg_set_slot01_flags(u8 *obj_bytes, u8 enabled) {
 }
 
 extern s32 D_80114A94[4];
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* Reacts when the player has selected this record (D_800B5334): turns it toward the player, updates the
@@ -461,7 +461,7 @@ s32 Stg_talk_npc_wait_select(u8 *h) {
         D_80114A94[0] = obj->f180[0].vx;
         D_80114A94[1] = obj->f180[0].vy - 0x20;
         D_80114A94[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80114A94, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80114A94, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

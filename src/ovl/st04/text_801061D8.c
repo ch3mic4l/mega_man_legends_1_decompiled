@@ -897,7 +897,7 @@ void St04_step_face_player_message(StgRec *obj) {
         D_800A39D4 = obj->f180[0].vy;
         D_800A3988 = 0x100;
         D_800A39D8 = obj->f180[0].vz;
-        D_800A398C = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
+        D_800A398C = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
         D_800A3990 = D_800A396C;
         break;
     case 1:

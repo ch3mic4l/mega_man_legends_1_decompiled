@@ -1537,12 +1537,12 @@ void Stg_near_mode7_run(StgRec *obj) {
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * sub.f4 = f56; sub.f2 = fAC; D_800B51B9 = 0x10; D_800B51BA = 0; clears mask 0x02 of the PL_WORK
  * byte f00. Builds a 4-word vector from pos.x, pos.y - 0x30, pos.z and calls
- * Camera_move_start_scene_hold(v, 0x100, func_80031198(&pos copy, player pos), D_800A396C + 0x6C).
+ * Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&pos copy, player pos), D_800A396C + 0x6C).
  * Then fAC = func_8010373C(f02); sub.f6 = the magnitude of the bearing func_80031BEC(&pos, player
  * pos, f56, 0x800) >> 3; sub.cnt += 1. */
 void Stg_near_mode7_camera_begin(StgRec *r) {
@@ -1561,7 +1561,7 @@ void Stg_near_mode7_camera_begin(StgRec *r) {
     v[1] = r->pos.y - 0x30;
     v[2] = r->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     r->fAC = func_8010373C(r->f02);
     sub = &r->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -2105,7 +2105,7 @@ void St19_step_aim_release_child(u8 *raw) {
         }
         joint = &rec->f180[side];
         child = PS1_P(StgRec, work->child);
-        turn = func_80031198(joint, (SVECTOR *)&child->pos);
+        turn = Bearing_between_svec(joint, (SVECTOR *)&child->pos);
         /* The real callee takes s16 here, even though the original caller passes a word. */
         turn = func_80031BEC(joint, (SVECTOR *)&pl->pos, turn, 0x20);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
@@ -2118,7 +2118,7 @@ void St19_step_aim_release_child(u8 *raw) {
             work->delay--;
             return;
         }
-        turn = func_80031198(joint, (SVECTOR *)&child->pos);
+        turn = Bearing_between_svec(joint, (SVECTOR *)&child->pos);
         child = PS1_P(StgRec, work->child);
         child->f64 = turn;
         child = PS1_P(StgRec, work->child);
@@ -3144,7 +3144,7 @@ STATIC_ASSERT(STG_OFF(St19DirKindRec, dir) == 0x2E8, st19dirkindrec_off_dir);
 extern u8 D_80117B04[];
 
 /* FUNCTIONAL: when mask 0x04 of work->flags is set, picks the next direction (work->direction) of this st19 kind: a
- * quadrant from the bearing to the player (func_80031198) indexes the 4-byte row D_80117B04[direction]; an 0xFF entry
+ * quadrant from the bearing to the player (Bearing_between_svec) indexes the 4-byte row D_80117B04[direction]; an 0xFF entry
  * (closed) runs the probe Actor_probe_player_direction, whose result may pick entry 2 or 3, and a choice still 0xFF takes the row's first
  * open entry (it stays 0xFF when all four entries of the row are closed). Then f44 = 0x7C, timer 0xC, mode 8, f09 = 5 and
  * mask 0x01 of work->flags cleared. Called from this overlay's state code (caller not traced). */
@@ -3159,7 +3159,7 @@ void St19_choose_direction(StgRec *rec) {
 
     if (!(work->flags & 4))
         return;
-    angle = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos);
+    angle = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos);
     yaw = (s16)angle;
     if (((yaw - 0x600) & 0xFFF) < 0x400)
         direction = ((yaw + 0x800) & 0xFFF) | 0x20000;

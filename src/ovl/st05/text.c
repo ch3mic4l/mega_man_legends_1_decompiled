@@ -294,7 +294,7 @@ void Title_step_display_actor_turn(TitleCtl *ctl) {
         PS1_P(StgRec, ctl->obj)->f0D = 0;
         PS1_P(StgRec, ctl->obj)->f0F = 0;
     }
-    PS1_P(PL_WORK, D_80137DA0)->savedRot.y = func_80031198((SVECTOR *)&PS1_P(PL_WORK, D_80137DA0)->pos, (SVECTOR *)&((StgMove *)PS1_P(StgRec, ctl->obj))->pos);
+    PS1_P(PL_WORK, D_80137DA0)->savedRot.y = Bearing_between_svec((SVECTOR *)&PS1_P(PL_WORK, D_80137DA0)->pos, (SVECTOR *)&((StgMove *)PS1_P(StgRec, ctl->obj))->pos);
 }
 
 
@@ -2184,7 +2184,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
             actor_motion->fix = source_motion->fix;
             actor_motion->pos.y -= 0x18C;
             actor_motion->fix.y = (u32)(s32)actor_motion->pos.y << 0x10;
-            actor->f56 = func_80031198((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
+            actor->f56 = Bearing_between_svec((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
             step_record->timer = 0x10;
             step_record->step++;
         }
@@ -2224,7 +2224,7 @@ PS1_LAYOUT(StgWords4, 0x10);
    the D_8013803C record as target. 0: timer 0xF and falls into 1. 1: at 0 D_80138044 f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
    func_8010602C(3, 0xB). 3: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), D_80138044 f0F |= 0x10, timer 0x10.
    4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y - 0x18C, raised (negative Y is up)
-   (f20 follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
+   (f20 follows), f56 = Bearing_between_svec(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
    0x08000000 of D_80098A58 is clear, func_8001F158 and func_8001DA8C(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
    8: at 0 D_8013803C state = 4, D_80138044 f0F |= 0x10, func_80106074(2). */
 void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
@@ -2279,7 +2279,7 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
             t = dst->pos.y - 0x18C;
             dst->pos.y = t;
             dst->f20 = (u32)t << 16;
-            dst->f56 = func_80031198((SVECTOR *)&dst->pos, (SVECTOR *)&pl->pos);
+            dst->f56 = Bearing_between_svec((SVECTOR *)&dst->pos, (SVECTOR *)&pl->pos);
             step_record->timer = 0x10;
             step_record->step = step_record->step + 1;
         }
@@ -2354,7 +2354,7 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
             actor_motion->fix = source_motion->fix;
             actor_motion->pos.y -= 0x18C;
             actor_motion->fix.y = (u32)(s32)actor_motion->pos.y << 0x10;
-            actor->f56 = func_80031198((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
+            actor->f56 = Bearing_between_svec((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
             step_record->timer = 0x10;
             step_record->step++;
         }

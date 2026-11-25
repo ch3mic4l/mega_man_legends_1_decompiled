@@ -548,12 +548,12 @@ void Stg_actor_hops_forward(StgRec *rec) {
     }
 }
 
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 extern s16 D_800B5206[];
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);
 /* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st14 D_80115A8C): walks at the player and picks the attack. Every frame
- * f36E = the player-to-actor bearing less the player's yaw (func_80031198, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
+ * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
  * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
  * mode 0xA when the countdown +0x35E is 0 and f80 <= 0x11FFF, or mode 4 (Stg_actor_back_off_and_fire) when the countdown +0x35C
@@ -566,7 +566,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
     u32 flags;
     s32 y;
 
-    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, Bearing_between_svec((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -789,7 +789,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                 func_8001A050(0xA2, &rec->pos);
                 if (*(u16 *)(grp + 0x22) & 1) { /* PS1-layout */
                     /* PS1-layout: grp + 0x1C, + 0x44 */
-                    *(s16 *)(grp + 0x44) = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
+                    *(s16 *)(grp + 0x44) = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
                     if ((((rec->f56 - *(s16 *)(grp + 0x44)) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                         rec->f09 = 7;
                         rec->f56 = *(u16 *)(grp + 0x44); /* PS1-layout */
@@ -799,7 +799,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     }
                 } else {
                     /* PS1-layout: grp + 0x1C, + 0x44 */
-                    *(s16 *)(grp + 0x44) = func_80031198((SVECTOR *)&D_80115AEC, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
+                    *(s16 *)(grp + 0x44) = Bearing_between_svec((SVECTOR *)&D_80115AEC, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
                     if ((((*(s16 *)(grp + 0x44) - rec->f56) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                         rec->f09 = 8;
                         rec->f56 = *(u16 *)(grp + 0x44); /* PS1-layout */

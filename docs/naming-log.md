@@ -11758,3 +11758,8 @@ Main naming pass under ruling 23 (live claims only), BASE `3157ac3fff` (the Step
   slots' actor address words that `Scene_spawn_list`, the release and the clear use; prep `88617aa25a` declares it `u32 [32]` (the unit
   is -G0, so the sized extern stays absolute) and the clear starts at `[0x1F]` in place of the second extern of slot 31's own label
   `Scene_spawned_actor_last_address`.
+- **Named after a byte-identical caller repair:** `func_80031198` -> `Bearing_between_svec` (`game_8002D004.c`, 208 B): the
+  m7-mainname18 r1 proposal. After the second master merge (`f1973c40e1`, lane6's m7-stgapply64 with its route-walk caller repairs)
+  branchclash is OK and devicelint 0; formlint left only the `Stg_actor_take_hit` copies (st1a `67b07e2ca0`, st1d `eca6b786bc`: the five
+  PLAIN MATCHES each and the NEEDED comment on the `grp->f00` reread). One hunk is a call line inside `func_80031EF0` (swfix's fnname5-9
+  rows are done in Servbot, historical under ruling 23; its own name is left to swfix).

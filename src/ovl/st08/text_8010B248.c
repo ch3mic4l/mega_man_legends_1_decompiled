@@ -736,7 +736,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
             }
         }
         D_800C4C53 = 0;
-        bearing = func_80031198((SVECTOR *)&((StgMove *)rec)->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+        bearing = Bearing_between_svec((SVECTOR *)&((StgMove *)rec)->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
         rec->f44 = (u32)(rsin(bearing) * 0x19) >> 0xB;
         rec->f46 = -0x10;
         rec->f48 = (u32)(rcos(bearing) * 0xF) >> 9;
@@ -942,12 +942,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     flags = *(u32 *)((u8 *)thrown + 0xBC); /* PS1-layout */
     if (flags & 0x20000000) {
         thrown->fCC = (rand() & 3) * 10 + 300;
-        bearing = func_80031198((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
         thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
     } else if (flags & 0x02000000) {
-        bearing = func_80031198((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
         thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
@@ -970,12 +970,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         thrown->f0D++;
         thrown->f0E = 1;
         thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
-        bearing = func_80031198((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
         thrown->f44 = (u32)(rsin(bearing + 0x400) * thrown->fCC) >> 12;
         thrown->f48 = (u32)(rcos(bearing + 0x400) * thrown->fCC) >> 12;
         Stg_spawn_trial_split_object(thrown, bearing);
     } else if (flags & 0x04000000) {
-        bearing = func_80031198((SVECTOR *)&thrown->pos, (SVECTOR *)((u8 *)thrown + 0xC4)); /* PS1-layout */
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)((u8 *)thrown + 0xC4)); /* PS1-layout */
         thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;

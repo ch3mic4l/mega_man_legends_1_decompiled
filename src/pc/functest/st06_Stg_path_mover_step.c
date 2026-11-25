@@ -101,17 +101,17 @@ static void exercise(unsigned state,unsigned group,unsigned dir,s16 x,s16 y,u8 a
 void functest_st06_Stg_path_mover_step(void) {
     static const u8 dirs[]={0,1,0x80,0xFF},anims[]={0,2,3,4,5,0xFF},a7s[]={0,0xFF,0xFE,0x80};
     static const s16 xs[]={-32768,-101,-100,-99,99,100,101,32767},ys[]={-32768,-1601,-1600,-1599,-51,-50,-49,49,50,51,32767};
-    u8 saved[SIZE],path[80]; FtBearing *oldbear=ft_hook_func_80031198;FtSound *oldsound=ft_hook_func_8001A050;FtMove *oldmove=ft_hook_func_8002FEA4;
+    u8 saved[SIZE],path[80]; FtBearing *oldbear=ft_hook_Bearing_between_svec;FtSound *oldsound=ft_hook_func_8001A050;FtMove *oldmove=ft_hook_func_8002FEA4;
     unsigned s,g,d,x,y,a,f,sc,i;u16 v;
     memcpy(saved,ps1ram+BASE,SIZE);memcpy(path,ps1ram+PATH,80);
     for(i=0;i<80;i++) ps1ram[PATH+i]=(u8)(i*73+31);
     v=100;memcpy(ps1ram+PATH,&v,2);v=50;memcpy(ps1ram+PATH+2,&v,2);
     v=(u16)-100;memcpy(ps1ram+PATH+8,&v,2);v=(u16)-50;memcpy(ps1ram+PATH+10,&v,2);
     for(i=0;i<8;i++) {v=(u16)xs[i];memcpy(ps1ram+PATH+16+i*8,&v,2);}
-    ft_hook_func_80031198=bearing;ft_hook_func_8001A050=sound;ft_hook_func_8002FEA4=move;
+    ft_hook_Bearing_between_svec=bearing;ft_hook_func_8001A050=sound;ft_hook_func_8002FEA4=move;
     for(s=0;s<256;s++) exercise(s,s&1,dirs[s&3],xs[s&7],ys[s%11],anims[s%6],a7s[s&3],s&1,s);
     for(s=0;s<10;s++) for(g=0;g<3;g++) for(d=0;d<4;d++) for(x=0;x<8;x++) for(y=0;y<11;y++) for(a=0;a<6;a++) for(f=0;f<4;f++) for(sc=0;sc<2;sc++)
         exercise(s,g==2?(1u<<31):g,dirs[d],xs[x],ys[y],anims[a],a7s[f],sc,s+g+d+x+y+a+f+sc);
-    ft_hook_func_80031198=oldbear;ft_hook_func_8001A050=oldsound;ft_hook_func_8002FEA4=oldmove;
+    ft_hook_Bearing_between_svec=oldbear;ft_hook_func_8001A050=oldsound;ft_hook_func_8002FEA4=oldmove;
     memcpy(ps1ram+BASE,saved,SIZE);memcpy(ps1ram+PATH,path,80);
 }

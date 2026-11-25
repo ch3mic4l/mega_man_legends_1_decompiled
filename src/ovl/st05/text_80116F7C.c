@@ -553,7 +553,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         D_80137F68[0] = obj->f180[0].vx;
         D_80137F68[1] = obj->f180[0].vy - 0x20;
         D_80137F68[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80137F68, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80137F68, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -1064,8 +1064,8 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
     look_at[0] = (obj->f180[0].vx + D_800B51C4[0]) >> 1;
     look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
     look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
-    bearing = func_80031198((SVECTOR *)&pl->pos, pos);
-    away_ang = func_80031198(pos, (SVECTOR *)&pl->pos);
+    bearing = Bearing_between_svec((SVECTOR *)&pl->pos, pos);
+    away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
     *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
@@ -1091,29 +1091,29 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         D_800B55F8 = 0x82;
         obj->f0F = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
-        D_800B55F2 = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        D_800B55F2 = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
         obj->f56 = D_800B55F2 - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
-        if (obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
-            if (((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
+        if (obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
+            if (((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
                 goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
             }
-        } else if (((obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
+        } else if (((obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
             goto track;
         }
         obj->f56 = *(u16 *)&obj->f56 + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
     } else {
 track:
-        obj->f56 = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
+        obj->f56 = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
     }
     if (Stg_distance_3s16(&player->pos, &obj->pos) < 0x80) {
         player->savedFix.x += (s32)((u32)D_80138098 << 8);
         player->savedFix.z += (s32)((u32)D_801380AC << 8);
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->f448 = 0xD;
-        player->savedRot.y = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
     }
 }
 

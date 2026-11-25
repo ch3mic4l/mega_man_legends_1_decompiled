@@ -2603,7 +2603,7 @@ PS1_LAYOUT(StgRecC440, 0xF4);
 extern StgPos D_80116248[1];
 extern StgPos32 D_80116250[1];
 
-/* State handler. Every frame: the group at 0x440 gets the vector D_80116248[0] and D_80116250[0]; the angle is f64 + func_80031198(D_80116248, pos); the vector
+/* State handler. Every frame: the group at 0x440 gets the vector D_80116248[0] and D_80116250[0]; the angle is f64 + Bearing_between_svec(D_80116248, pos); the vector
  * is moved by func_8002FFC4(.., angle & 0xFFF, 0x5000, 0, 0) and copied to pos and fix; f42 = (angle + f66 - f56) & 0xFFF; mask 1 of fF2 is set. State 0: fAC = 5, f4 = 7,
  * mask 0x20 of f0 set and mask 0x40 cleared, sound 0xFC. States 1 to 4 count f4 down (7 -> 0xE in state 1; 0xE -> 0x10 in state 2 with mask 0x40 set, mask 0x20 cleared
  * and sound 0xFC again; 0x10 -> 0xA in state 3; state 4 only moves on). States 2, 3 and 4 also add 0x1E, -0x35 and 0x2B to f56 each frame (f42 gets the opposite),
@@ -2615,7 +2615,7 @@ void Stg_woods_boss_step_orbit(StgRec *rec) {
 
     r->pos68 = D_80116248[0]; /* both read again below; a cached local changes 34 lines and grows the function from 780 to 812 bytes */
     r->fix70 = D_80116250[0];
-    ang = (u16)rec->f64 + func_80031198((SVECTOR *)D_80116248, (SVECTOR *)&rec->pos);
+    ang = (u16)rec->f64 + Bearing_between_svec((SVECTOR *)D_80116248, (SVECTOR *)&rec->pos);
     func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
     rec->pos = r->pos68;
     ((StgMove *)rec)->fix = r->fix70; /* a struct copy: the four-local form (w0..w3) lets the later halfword loads move up between the stores */
@@ -3031,7 +3031,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
         r->f42 = (u16)((r->f42 - turn) & 0xFFF);
         r->pos68 = D_80116248[0];
         r->fix70 = D_80116250[0];
-        ang = (u16)rec->f64 + func_80031198((SVECTOR *)D_80116248, (SVECTOR *)&rec->pos);
+        ang = (u16)rec->f64 + Bearing_between_svec((SVECTOR *)D_80116248, (SVECTOR *)&rec->pos);
         func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
         r->fF2 |= 1;
         ang += (u16)rec->f66; /* matching form: the sum is built in place in ang, as the original does */

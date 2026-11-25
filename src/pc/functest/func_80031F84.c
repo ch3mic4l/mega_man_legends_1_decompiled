@@ -2,14 +2,14 @@
 /* Equivalence test of the FUNCTIONAL `func_80031F84` (src/main/game_80031618.c, a stop of the stage 9 contact code seen by the seeded walks of m7-stops9): the quadrant of the bearing
  * between two positions against an angle. Arguments a, b (two SVECTOR pointers), angle (a halfword), flag (a word, only its low 16 bits count). The asm (func_80031F84.s of the matching
  * build's split), in its order:
- *   - the result s0 = 0; the halfword at b + 6 is read: when its bit 0 is CLEAR the call is func_80031198(b, &Bearing_default_target), else func_80031198(a, b); t = the callee's result (the full word);
+ *   - the result s0 = 0; the halfword at b + 6 is read: when its bit 0 is CLEAR the call is Bearing_between_svec(b, &Bearing_default_target), else Bearing_between_svec(a, b); t = the callee's result (the full word);
  *   - flag & 0xFFFF == 0: bearing = (s16)t, d = bearing - (s16)angle; ((d + 0x400) & 0xFFF) < 0x800: result = (bearing + 0x800) & 0xFFF, else result = (t & 0xFFF) | 0x10000;
  *   - otherwise bearing and d the same, the windows in order: ((d + 0x200) & 0xFFF) < 0x400: (bearing + 0x800) & 0xFFF; ((d + 0x600) & 0xFFF) < 0x400: ((bearing - 0x400) & 0xFFF) | 0x30000;
  *     ((d + 0xA00) & 0xFFF) < 0x400: (t & 0xFFF) | 0x10000; ((d + 0xE00) & 0xFFF) < 0x400: ((bearing + 0x400) & 0xFFF) | 0x20000; none: 0 (the four windows cover all of d modulo 0x1000, so
  *     none cannot happen).
  * Independent of the model: (1) the literal rows (a bearing, an angle, a flag, a pad halfword and the result word as numbers, derived by hand from the windows above); (2) `construct()`, the
  * result by sector of (bearing - angle) modulo 0x1000 (A [0xE00, 0x1FF], D [0x200, 0x5FF], C [0x600, 0x9FF], B [0xA00, 0xDFF]); (3) `model()`, the asm's code with its registers. The callee
- * func_80031198 is a recording double (wraps.c: ft_hook_func_80031198) that returns the case's scripted word and logs its two pointers, which must be (a, b) or (b, Bearing_default_target) by the pad bit.
+ * Bearing_between_svec is a recording double (wraps.c: ft_hook_Bearing_between_svec) that returns the case's scripted word and logs its two pointers, which must be (a, b) or (b, Bearing_default_target) by the pad bit.
  * Nothing may be written: all of PS1 RAM is compared before and after. The sweep: every bearing 0..0xFFF against a list of angles and the flags, the boundaries of every window, scripted words with
  * bits above 0xFFF, random cases. Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
@@ -219,7 +219,7 @@ void functest_func_80031F84(void) {
     u32 i, n;
     int f, a;
 
-    ft_hook_func_80031198 = bearing_double;
+    ft_hook_Bearing_between_svec = bearing_double;
     for (i = 0; i < 0x200; i += 4) {
         u32 w = rng();
 
@@ -255,6 +255,6 @@ void functest_func_80031F84(void) {
     ps1ram[0x1F0000] ^= 0x5A;
     FT_CHECK(memcmp(ram_snap, ps1ram, PS1_RAM_SIZE) != 0);
     ps1ram[0x1F0000] ^= 0x5A;
-    ft_hook_func_80031198 = NULL;
+    ft_hook_Bearing_between_svec = NULL;
     printf("func_80031F84: %d calls, %d failures\n", calls, fails);
 }

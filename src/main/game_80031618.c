@@ -272,7 +272,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_flush_pending_frees);
  * At exactly half a turn, use the reverse residual test and a positive sign. */
 s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) {
     s16 step = step_size;
-    u32 delta = (func_80031198(from, to) - current_angle) & 0xFFF;
+    u32 delta = (Bearing_between_svec(from, to) - current_angle) & 0xFFF;
 
     if (delta < 0x800 && delta < ((u32)(s16)step_size << 1)) {
         step = delta;
@@ -371,7 +371,7 @@ s32 Bearing_in_windows_vec(VECTOR *from, s32 first_center, s32 first_half_width,
 /* The SVECTOR form of func_80031DCC. The first window uses the supplied center, and the second center rotates back by half a turn.
  * Each unsigned difference wraps modulo 0x1000. */
 s32 func_80031EF0(SVECTOR *from, s32 first_center, s32 first_half_width, SVECTOR *to, s32 second_center, s32 second_half_width) {
-    u32 bearing = func_80031198(from, to);
+    u32 bearing = Bearing_between_svec(from, to);
     u32 opposed_center = (u32)second_center - 0x800;
     u32 second_delta = ((u32)second_half_width + (bearing - opposed_center)) & 0xFFF;
     u32 first_delta = ((u32)first_half_width + (bearing - (u32)first_center)) & 0xFFF;
@@ -398,9 +398,9 @@ s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     s32 target_bearing;
 
     if (to->pad & 1) {
-        target_bearing = func_80031198(from, to);
+        target_bearing = Bearing_between_svec(from, to);
     } else {
-        target_bearing = func_80031198(to, (SVECTOR *)Bearing_default_target);
+        target_bearing = Bearing_between_svec(to, (SVECTOR *)Bearing_default_target);
     }
     if ((quadrants & 0xFFFF) == 0) {
         s32 bearing = (s16)target_bearing;

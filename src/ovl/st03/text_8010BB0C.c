@@ -503,7 +503,7 @@ void Stg_set_slot01_flags(u8 *rec, u8 on) {
     }
 }
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 D_8011CAA8[4];
@@ -534,7 +534,7 @@ s32 Stg_talk_npc_wait_select(u8 *rec) {
         D_8011CAA8[0] = obj->f180[0].vx;
         D_8011CAA8[1] = obj->f180[0].vy - 0x20;
         D_8011CAA8[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_8011CAA8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8011CAA8, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

@@ -715,7 +715,7 @@ void St05_step_chase_approach(StgRec *actor) {
     case 2:
 face:
         /* the bearing is narrowed to s16 as the asm does (sll/sra 16): without the cast 5 lines differ and the function shrinks from 464 to 460 bytes */
-        if ((((actor->f56 - (s16)func_80031198((SVECTOR *)&actor->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
+        if ((((actor->f56 - (s16)Bearing_between_svec((SVECTOR *)&actor->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
             actor->state = 3;
         }
         /* fallthrough */
@@ -1456,7 +1456,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
     s32 exit_id;
 
     if (obj->f03 == 1) {
-        u32 player_direction = (u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
+        u32 player_direction = (u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
         exit_id = (PS1_P(s8, obj->f340) + player_direction)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
         if (exit_id != -1 && *(s8 *)((u8 *)obj + 0x351) != exit_id && !(*(u16 *)((u8 *)obj + 0x358) & (0x8000 >> player_direction))) { /* PS1-layout */
             eligible_exits.b[player_direction] = 1;
@@ -1479,7 +1479,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
         direction++;
     } while (direction < 4);
     if (obj->f03 == 0) {
-        u8 *player_exit = &eligible_exits.b[(u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
+        u8 *player_exit = &eligible_exits.b[(u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
         if (*player_exit != 0 && eligible_count >= 2) {
             *player_exit = 0;
             eligible_count--;

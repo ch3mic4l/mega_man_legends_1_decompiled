@@ -153,7 +153,7 @@ void Stg_step_painter_scene(StgRec *scene) {
         camera_target[1] = lead_actor->pos.y - 0x92;
         camera_target[2] = lead_actor->pos.z;
         PS1_RESIDUE(camera_target[3]);
-        Camera_move_start(camera_target, 0xD4, func_80031198((SVECTOR *)&actor_pos, (SVECTOR *)&player->pos), 0);
+        Camera_move_start(camera_target, 0xD4, Bearing_between_svec((SVECTOR *)&actor_pos, (SVECTOR *)&player->pos), 0);
         player->f00 &= 0xFD;
         scene->f05++;
         break;
@@ -199,7 +199,7 @@ void Stg_step_painter_scene(StgRec *scene) {
             player->fBD |= 0x10;
             player->savedFix.x = (u32)(s32)player->savedPos.x << 0x10;
             player->savedFix.z = (u32)(s32)player->savedPos.z << 0x10;
-            player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
+            player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
             func_8001E6C0(0, 0, 0);
             *(s32 *)(scene_object + 0x10) = 0xFC9B0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x14) = 0xFD2F0000; /* PS1-layout */
@@ -270,12 +270,12 @@ void Stg_step_painter_scene(StgRec *scene) {
             actor_pos.x = -0xF9E;
             actor_pos.y = -0x2F0;
             actor_pos.z = -0x1E0;
-            lead_actor->f56 = func_80031198((SVECTOR *)&lead_actor->pos, (SVECTOR *)&actor_pos);
+            lead_actor->f56 = Bearing_between_svec((SVECTOR *)&lead_actor->pos, (SVECTOR *)&actor_pos);
             lead_actor->f44 = 0x320;
             lead_actor->f0D = 2;
             lead_actor->f0E = 1;
             player->fBD |= 0x10;
-            player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
+            player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
             scene->f05++;
         }
         break;
@@ -285,7 +285,7 @@ void Stg_step_painter_scene(StgRec *scene) {
             scene->f05++;
         } else {
             player->fBD |= 0x10;
-            player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
+            player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
         }
         break;
     case 12:
@@ -1521,7 +1521,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 }
 
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Sets sub.f4 = f56 and sub.f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0 and clears mask 0x02 of
@@ -1544,7 +1544,7 @@ void Stg_near_mode7_camera_begin(StgRec *r) {
     v[1] = r->pos.y - 0x30;
     v[2] = r->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     r->fAC = func_8010545C(r->f02);
     sub = &r->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -2048,7 +2048,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
             child[0] = 1; /* PS1-layout */
             child[2] = 0x21; /* PS1-layout */
         }
-        heading = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+        heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
         D_800C4C53 = 1;
         rec->f44 = (u32)(rsin(heading) * 0x19) >> 0xB;
         rec->f46 = -0x10;
@@ -2690,7 +2690,7 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
         D_80118518[0] = r->f180[0].vx;
         D_80118518[1] = r->f180[0].vy - 0x20;
         D_80118518[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_80118518, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80118518, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

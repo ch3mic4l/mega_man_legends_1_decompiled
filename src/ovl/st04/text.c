@@ -2281,11 +2281,11 @@ void Stg_near_mode7_run(StgRec *obj) {
 
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Sets sub.f4 = f56, sub.f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0 and clears mask 0x02 of the player's f00.
- * Calls Camera_move_start_scene_hold with a vector (pos.x, pos.y - 0x30, pos.z), 0x100, func_80031198(copy of pos,
+ * Calls Camera_move_start_scene_hold with a vector (pos.x, pos.y - 0x30, pos.z), 0x100, Bearing_between_svec(copy of pos,
  * player pos) and D_800A396C + 0x6C. Then sets fAC = func_80104A24(f02), sub.f6 = |(s16)func_80031BEC(&pos, player
  * pos, f56, 0x800)| >> 3 and increments sub.cnt. */
 void Stg_near_mode7_camera_begin(StgRec *obj) {
@@ -2304,7 +2304,7 @@ void Stg_near_mode7_camera_begin(StgRec *obj) {
     v[1] = obj->pos.y - 0x30;
     v[2] = obj->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     obj->fAC = func_80104A24(obj->f02);
     sub = &obj->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -2801,7 +2801,7 @@ extern s32 D_80111D50[4];
 /* Returns 1 when D_800B5334 is the address of obj, else 0. In the 1 case it sets f64 = |(s16)func_80031BEC(&pos,
  * player pos, f56, 0x800)| >> 3, the player's f184 = 0, clears mask 0x02 of the player's f00 and sets mask 0x40 of
  * its fBD, fills D_80111D50 from f180[0] (vy - 0x20) and calls Camera_move_start_scene_hold(D_80111D50, 0x100,
- * func_80031198(player pos, &pos) + 0x800, D_800A396C).
+ * Bearing_between_svec(player pos, &pos) + 0x800, D_800A396C).
  * The same function as st03's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2824,7 +2824,7 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         D_80111D50[0] = obj->f180[0].vx;
         D_80111D50[1] = obj->f180[0].vy - 0x20;
         D_80111D50[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80111D50, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80111D50, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -3147,7 +3147,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
             target.vy = -1;
             target.vz = 0xE10;
             PS1_RESIDUE(camera_target[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
-            Camera_move_start_scene_hold(camera_target, 0x100, func_80031198(&target, (SVECTOR *)&actor->pos) + 0x800, D_800A396C);
+            Camera_move_start_scene_hold(camera_target, 0x100, Bearing_between_svec(&target, (SVECTOR *)&actor->pos) + 0x800, D_800A396C);
             player->f00 &= 0xFD;
             actor->f08 = 0xA;
         } else if (Sce_flag_test(0x60FU) != 0) {
