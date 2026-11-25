@@ -93,7 +93,7 @@ void St02_flight_scene_13_1_two_actors_mode_9(StgHdlRec *h);
 void Stg_scene_start_actor_with_fill(StgHdlRec *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */
+typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as St02_init_flight_motion_object calls it, with a third argument */
 void St02_init_scaled_object_anim_0(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void Actor_pose_build_yxz(u8 *record); /* include/poseangles.h */
@@ -254,8 +254,9 @@ void Stg_sync_linked_roll_to_anim(StgRec *source) {
     }
 }
 
-/* Registers the record (func_8002F9C4), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200 and advances f08. */
-void func_80103F08(StgRec *rec) {
+/* The first step of the flight-motion object (while f08 is 0, before the phases of D_80107AAC run): sets it up for drawing.
+ * Registers the record (func_8002F9C4), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200 and advances f08. */
+void St02_init_flight_motion_object(StgRec *rec) {
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a three-parameter type);
      * the PC build makes the compatible two-argument call through the hook. */
 #ifdef VERSION_PC
@@ -326,13 +327,13 @@ void func_801040D8(StgRec *obj) {
     PS1_FN(StgFn, D_80107AAC[obj->f09])(obj);
 }
 
-void func_80103F08(StgRec *arg0);
+void St02_init_flight_motion_object(StgRec *arg0);
 /* The flight-motion object's update (called by St02_step_flight_motion_object_subtype_0): the first frame (f08 0)
- * runs the init func_80103F08, later frames the f09 phase through func_801040D8. Same family as
+ * runs the init St02_init_flight_motion_object, later frames the f09 phase through func_801040D8. Same family as
  * St02_scene_update_actor_a and _b. */
 void St02_scene_update_actor_c(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80103F08((StgRec *)h);
+        St02_init_flight_motion_object((StgRec *)h);
         return;
     }
     func_801040D8((StgRec *)h);

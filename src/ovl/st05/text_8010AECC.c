@@ -93,7 +93,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -843,8 +843,10 @@ void St05_step_offset_actor_animation_13(StgRec *actor) {
     }
 }
 
-/* State 0: state = 1, fAC = 0x21, func_8001A050(0xDA, pos), f110 = 7. */
-void func_8010BFA4(StgRec *obj) {
+/* Mode 3 of D_80130B08 (beside St05_step_offset_actor_animation_13): on its first frame starts animation 0x21 and
+ * sound 0xDA at the actor's position and sets the group f110 = 7.
+ * State 0: state = 1, fAC = 0x21, func_8001A050(0xDA, pos), f110 = 7. */
+void St05_step_offset_actor_animation_21(StgRec *obj) {
     /* NEEDED (formlint): local `state`: u8 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `state`: u8 -> s32: 1 differing line. */
     u8 state;

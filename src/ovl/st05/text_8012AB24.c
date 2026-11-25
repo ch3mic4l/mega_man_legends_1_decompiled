@@ -94,7 +94,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -279,7 +279,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
@@ -384,7 +384,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -397,7 +397,7 @@ typedef struct {
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
@@ -436,7 +436,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
@@ -452,7 +452,7 @@ extern s32 D_80131894[];
 void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
-void func_801187DC(StgRec *arg0);
+void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
@@ -608,7 +608,7 @@ extern s16 D_800BBCF8[];
 /* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
-void func_80119E3C(u8 *rec, u16 *s);
+void Stg_obj_phase0_step(u8 *rec, u16 *s);
 void func_8011A7C8(u8 *arg0, u8 *sub);
 void func_8011B094(StgRec *arg0);
 void func_8011B52C(StgRec *arg0);
@@ -619,7 +619,7 @@ void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
 void St05_step_ground_wave_states(StgRec *arg0);
 extern u32 D_80131A5C[];
-void func_8011DDF8(ObjHdr *h);
+void St05_update_kind9_scene_actor(ObjHdr *h);
 void St05_start_animation_2_once(StgRec *arg0);
 void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
@@ -628,18 +628,18 @@ void func_8011EBFC(StgRec *arg0);
 void func_80120120(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
 extern u32 D_80131B9C[];
-void func_80120434(StgRec *);
-void func_80120348(StgRec *);
+void St05_spawn_effect_at_fixed_y(StgRec *);
+void St05_spawn_eight_effects_above(StgRec *);
 extern u8 D_80131BBC[];
 void St05_tab_obj_run_tables_0_and_1(StgRec *arg0, void *arg1);
 void func_8011FEC8(StgRec *arg0, void *arg1);
-void func_80120050(StgRec *arg0, void *arg1);
+void St05_step_scene_actor_exit_animation(StgRec *arg0, void *arg1);
 extern u32 D_80131C64[];
 extern u32 D_80131C80[];
 void func_801200DC(u8 *arg0, s32 arg1);
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
-void func_80120268(StgRec *arg0);
+void St05_spawn_eight_effects(StgRec *arg0);
 extern u8 D_80131CAC[];
 extern u8 D_80131CB4[];
 extern u8 D_80131CBC[];
@@ -1125,10 +1125,11 @@ void func_8012B15C(StgRec *obj) {
 }
 
 
-/* When D_800B5334 equals the record's own address: sets f09 = 0 and adds 1 to f08. In either
+/* Mode 2 of D_801378A0: waits until the player's interaction target D_800B5334 is this record, then goes on to the next mode.
+ * When D_800B5334 equals the record's own address: sets f09 = 0 and adds 1 to f08. In either
  * case, then calls func_800341BC on the position at +0x38 and the word at +0x48 with fixed
  * arguments, and sets the word at +0x48 to 0. */
-void func_8012B298(StgRec *obj) {
+void St05_wait_object_interaction_target(StgRec *obj) {
     if (D_800B5334 == PS1_A(obj)) {
         obj->f09 = 0;
         obj->f08 = obj->f08 + 1;
