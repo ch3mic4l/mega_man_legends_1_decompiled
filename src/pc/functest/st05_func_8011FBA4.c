@@ -71,7 +71,8 @@ static void model(void) {
         emit(FTG_22A8, hp(0), expected.tbl[e[8]], 0); /* PS1-layout */
     } else {
         if ((s8)e[0xA7] == -1) { /* PS1-layout */
-            unsigned f08 = e[8], f56 = g16(e + 0x56); /* PS1-layout */
+            /* PS1-layout: obj +8 and +0x56 */
+            unsigned f08 = e[8], f56 = g16(e + 0x56);
             e[9] = 0; /* PS1-layout */
             p16(e + 0x56, f56 + 0x80); /* PS1-layout */
             e[8] = (u8)(f08 + 1); /* PS1-layout */
