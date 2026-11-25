@@ -1159,11 +1159,11 @@ void func_8012BBF8(StgRec *obj) {
         func_8001D854(0x10);
         func_8001DA8C(0x7E0);
         func_8012BB3C();
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         return;
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
-            obj->f09 = (u8) (obj->f09 + 1);
+            obj->f09 = obj->f09 + 1;
         }
         return;
     case 2:
@@ -1171,14 +1171,14 @@ void func_8012BBF8(StgRec *obj) {
             D_800AD146 = 0x50;
             func_8001A008(0x1D, 1, 0);
             func_80053A08(0, 0x2F);
-            obj->f09 = (u8) (obj->f09 + 1);
+            obj->f09 = obj->f09 + 1;
         }
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             obj->f0E = 0;
             obj->f09 = 0;
-            obj->f08 = (u8) (obj->f08 + 1);
+            obj->f08 = obj->f08 + 1;
         }
         return;
     }
