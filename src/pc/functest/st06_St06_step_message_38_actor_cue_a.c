@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 936 (176 B, MATCHING, two copies in one unit: st06 func_801046DC and func_801055D0;
+/* DATA-OK: synthetic fixtures. Family 936 (176 B, MATCHING, two copies in one unit: st06 St06_step_message_38_actor_cue_a and St06_step_message_38_actor_cue_b;
  * both bodies changed in m7-stgunblock5 r1's formlint repair: the (u8) cast on the `f00 | 2` store dropped). The model is
  * written from the st06 asm with the record's asm offsets (PS1-layout), never from the C:
  *   lw +0x10 == 1: sb lbu [lw +0x24] | 2 at [lw +0x24]. lw +0x10 (reloaded) == 0x10: sb 8 at [lw +0x24] + 0x0E, sb 1 at
@@ -14,8 +14,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__func_801046DC(StgHdlRec *);
-void st06__func_801055D0(StgHdlRec *);
+void st06__St06_step_message_38_actor_cue_a(StgHdlRec *);
+void st06__St06_step_message_38_actor_cue_b(StgHdlRec *);
 
 #define MC_REC 0x150000u
 #define MC_TGT 0x151000u
@@ -103,10 +103,10 @@ static void run(void (*fn)(StgHdlRec *)) {
     free(want);
 }
 
-void functest_st06_func_801046DC(void) {
+void functest_st06_St06_step_message_38_actor_cue_a(void) {
     FtGenHook *old_gen = ft_gen_hook;
     ft_gen_hook = mc_gen;
-    run(st06__func_801046DC);
-    run(st06__func_801055D0);
+    run(st06__St06_step_message_38_actor_cue_a);
+    run(st06__St06_step_message_38_actor_cue_b);
     ft_gen_hook = old_gen;
 }

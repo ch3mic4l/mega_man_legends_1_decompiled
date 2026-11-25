@@ -693,7 +693,7 @@ void St06_step_message_37_actor_cue_a(StgHdlRec *h) {
 /* Timed script on f10 (+0x10): at 1 ORs 2 into byte 0 of the record at f24 (+0x24); at 0x10 sets f0E = 8 and f0D = 1
  * on that record and calls func_80053A08(0, 0x38); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
  * func_8001F158(). */
-void func_801046DC(StgHdlRec *h) {
+void St06_step_message_38_actor_cue_a(StgHdlRec *h) {
     StgRec *obj;
 
     if (((StgRec *)h)->f10 == 1) {
@@ -1109,7 +1109,7 @@ void St06_step_message_37_actor_cue_b(StgHdlRec *h) {
 /* Timed script on f10 (+0x10): at 1 ORs 2 into byte 0 of the record at f24 (+0x24); at 0x10 sets f0E = 8 and f0D = 1 on
  * that record and calls func_80053A08(0, 0x38); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
  * func_8001F158(). */
-void func_801055D0(StgHdlRec *h) {
+void St06_step_message_38_actor_cue_b(StgHdlRec *h) {
     StgRec *obj;
 
     if (((StgRec *)h)->f10 == 1) {
