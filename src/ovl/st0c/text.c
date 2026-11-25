@@ -599,7 +599,7 @@ void Stg_request_entry_in_current_stage(s32 entry) {
 }
 
 /* When f0D is 0: the byte at +0x448 = 0, f0D += 1. */
-void func_80101398(StgRec *rec) {
+void Stg_cue_player_idle(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
         rec->f0D = rec->f0D + 1;

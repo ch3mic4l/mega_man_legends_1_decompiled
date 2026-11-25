@@ -244,7 +244,7 @@ void St0c_scene_spawn_list_once_e(StgRec *arg0);
 void St0c_scene_spawn_list_once_f(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *h);
 void Stg_request_entry_in_current_stage(s32 arg0);
-void func_80101398(StgRec *arg0);
+void Stg_cue_player_idle(StgRec *arg0);
 void func_801013C0(StgRec *arg0);
 void func_8010143C(StgRec *arg0);
 void func_8010148C(StgRec *arg0);
