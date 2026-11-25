@@ -102,11 +102,11 @@ static s32 blk_test(u8 *blk, u8 *obj, s32 arg2) {
 
 /* the handler doubles */
 static void handler(int n, u8 *o) {
-    log_ev(100 + n, (u32)(o - ps1ram), o[9], rd16(o + SUB));
+    log_ev(100 + n, (u32)(o - ps1ram), o[9], rd16(o + SUB)); /* PS1-layout */
     g_hcalls[n]++;
-    o[9] = cur->post_f09;
-    o[0xE] = cur->post_f0E;
-    o[0xF] = cur->post_f0F;
+    o[9] = cur->post_f09; /* PS1-layout */
+    o[0xE] = cur->post_f0E; /* PS1-layout */
+    o[0xF] = cur->post_f0F; /* PS1-layout */
     wr16(o + SUB, (u16)((rd16(o + SUB) & ~1u) | cur->done));
 }
 static void h0(StgRec *o) { handler(0, (u8 *)o); }
@@ -146,9 +146,9 @@ static void fill(const Case *c) {
     cur = c;
     for (k = 0; k < OBJLEN; k++)
         o[k] = sentinel(c->tag * 7u + k);
-    o[9] = c->f09;
-    wr16(o + 0xA, c->w0A);
-    wr16(o + 0x56, (u16)c->f56);
+    o[9] = c->f09; /* PS1-layout */
+    wr16(o + 0xA, c->w0A); /* PS1-layout */
+    wr16(o + 0x56, (u16)c->f56); /* PS1-layout */
     wr16(o + SUB, c->flags);
     wr16(o + SUB + 0xA, (u16)c->fA);
     wr16(o + SUB + 0x38, (u16)c->f38);
@@ -172,20 +172,20 @@ static void model(const Case *c, int mode) {
 
     cur = c;
     fill(c);
-    (void)blk_test(o + 0x34C, o, g_wrong == 9 ? (s32)(u16)rd16(o + 0x56) : (s32)(s16)rd16(o + 0x56));
+    (void)blk_test(o + 0x34C, o, g_wrong == 9 ? (s32)(u16)rd16(o + 0x56) : (s32)(s16)rd16(o + 0x56)); /* PS1-layout */
     fl = rd16(o + SUB);
     if (g_wrong == 8 ? !c->r : c->r)
         fl |= 0x100;
     else
         fl &= 0xFEFF;
     wr16(o + SUB, fl);
-    entry = o[9];
+    entry = o[9]; /* PS1-layout */
     hfn[g_wrong == 1 ? (entry + 1) % NH : entry]((StgRec *)o);
     fl = rd16(o + SUB);
     if (fl & 1) {
-        e = g_wrong == 2 ? entry : o[9];
+        e = g_wrong == 2 ? entry : o[9]; /* PS1-layout */
         if (g_wrong == 3 ? mode == 0 : (g_wrong == 4 ? 0 : mode == 1)) {
-            o[9] = 1;
+            o[9] = 1; /* PS1-layout */
         } else if (e > 8 || e == 2 || e == 4 || e == 5) {
             ;
         } else {
@@ -193,19 +193,19 @@ static void model(const Case *c, int mode) {
                 wr32(ps1ram + O_D78, 0);
                 wr32(ps1ram + O_D80, 0xF0);
             }
-            cond = (o[0xE] & 1) || (g_wrong == 10 ? 0 : (rd16(o + SUB) & 0x100) != 0) || (g_wrong == 6 ? 0 : (o[0xF] & 1));
+            cond = (o[0xE] & 1) || (g_wrong == 10 ? 0 : (rd16(o + SUB) & 0x100) != 0) || (g_wrong == 6 ? 0 : (o[0xF] & 1)); /* PS1-layout */
             if (e == 1 || e == 3) {
-                o[9] = (u8)(cond ? 3 : 1);
+                o[9] = (u8)(cond ? 3 : 1); /* PS1-layout */
                 if (g_wrong != 7)
-                    o[0xF] &= 0xFE;
+                    o[0xF] &= 0xFE; /* PS1-layout */
             } else if (cond) {
-                o[9] = 6;
-                o[0xF] &= 0xFE;
+                o[9] = 6; /* PS1-layout */
+                o[0xF] &= 0xFE; /* PS1-layout */
             } else {
-                o[9] = 0;
+                o[9] = 0; /* PS1-layout */
             }
         }
-        wr16(o + 0xA, 0);
+        wr16(o + 0xA, 0); /* PS1-layout */
         wr16(o + SUB, (u16)(rd16(o + SUB) & 0xFFFE));
     }
     v = (s16)rd16(o + SUB + 0xA);
@@ -302,10 +302,10 @@ static void run_lit(const Lit *l, int wrong_entry) {
         unsigned want = n == (wrong_entry ? (l->f09 + 1u) % NH : l->f09) ? 1u : 0u;
         LCHK(g_hcalls[n] == want);
     }
-    LCHK(o[9] == l->want_f09);
-    LCHK((o[0xF] & 1) == (l->want_f0F & 1));
+    LCHK(o[9] == l->want_f09); /* PS1-layout */
+    LCHK((o[0xF] & 1) == (l->want_f0F & 1)); /* PS1-layout */
     LCHK(rd16(o + SUB) == (u16)((0x2 | (l->r ? 0x100 : 0)) & 0xFFFE));
-    LCHK(rd16(o + 0xA) == (l->done ? 0 : 0x1234));
+    LCHK(rd16(o + 0xA) == (l->done ? 0 : 0x1234)); /* PS1-layout */
     LCHK(rd16(o + SUB + 0x38) == 0);
     LCHK(rd32(ps1ram + O_D78) == (l->want_d78 ? 0u : 0xCAFEu));
     LCHK(rd32(ps1ram + O_D80) == (l->want_d78 ? 0xF0u : 0xBEEFu));
