@@ -174,7 +174,7 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
     }
 }
 
-/* the callees of st05's Stg_entry_setup (and, through func_80106B28, Scene_apply_area_lock_rows and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
+/* the callees of st05's Stg_entry_setup (and, through St05_apply_chapter_lock_rows, Scene_apply_area_lock_rows and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
 FtSupportLookup *ft_hook_Table_lookup_entry_support;
 void __real_Table_lookup_entry_support(void *rec, void *key);
@@ -263,7 +263,7 @@ void __wrap_Scene_apply_area_lock_rows(u8 *a, u8 *b) {
     }
 }
 
-/* C since the swarm's wave 6c, called by func_80106B28 in its own overlay: no --wrap reaches it (FUNCTEST_OVL_DOUBLES); the strong definition replaces the weakened original */
+/* C since the swarm's wave 6c, called by St05_apply_chapter_lock_rows in its own overlay: no --wrap reaches it (FUNCTEST_OVL_DOUBLES); the strong definition replaces the weakened original */
 void st05__Stg_bind_window_node_to_tile(void) {
     if (ft_hook_st05__Stg_bind_window_node_to_tile != NULL) {
         ft_hook_st05__Stg_bind_window_node_to_tile();

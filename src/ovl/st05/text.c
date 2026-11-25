@@ -75,11 +75,11 @@ extern s16 D_8012E44C[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
-void func_80106B28(void);
+void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 
 /* Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000
- * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and func_80106B28. Matching: the
+ * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and St05_apply_chapter_lock_rows. Matching: the
  * rectangle table is addressed as the constant it is (include/ovl/stgrect.h, as st07's func_801000B0 and st1e's func_8010011C); with a
  * symbol per table field, the FUNCTIONAL form, the five `addu at,a0,at` come out as `at,at,a0` (5 differing lines). Equivalence tests
  * (kept): src/pc/functest/st05_Stg_entry_setup_dbl.c (recording doubles for the nine callees) and st05_Stg_entry_setup.c (the real callees). */
@@ -130,7 +130,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(void, D_8012DFB8[D_800C1B61[0]]), D_800C356D[0]);
     Scene_apply_environment((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
     Map_overlay_select_stage_row(0);
-    func_80106B28();
+    St05_apply_chapter_lock_rows();
 }
 
 /* Cue the actor at f28 through modes 5, 9 and 6.
@@ -1487,7 +1487,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
 extern u8 D_800B51B9;
 extern u8 D_800B526D;
 void Fog_first_setup(void);
-void func_80103768(s32);
+void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
 
 /* Finish the intro on its selected exit path. Retire the linked slot on the short
@@ -1529,7 +1529,7 @@ void St05_finish_intro_scene(StgRec *obj) {
             Fog_first_setup();
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
-            func_80103768(0);
+            St05_select_cursor_cue_scripts(0);
             func_801037CC(D_800B51B0);
             obj->f05 = obj->f05 + 1;
             return;
@@ -1710,12 +1710,12 @@ void St05_step_intro_cursor_cues(TitleCtl *header) {
     if (scene->f10 == 0) {
         D_800B55F8 = 0x88;
         player->f00 |= 2;
-        func_80103768(1);
+        St05_select_cursor_cue_scripts(1);
     }
     if (scene->f10 == 0x14 || scene->f10 == 0x32 || scene->f10 == 0x50) {
-        func_80103768(2);
+        St05_select_cursor_cue_scripts(2);
     } else if (scene->f10 == 0x28 || scene->f10 == 0x46 || scene->f10 == 0x64) {
-        func_80103768(1);
+        St05_select_cursor_cue_scripts(1);
     }
     func_801037CC((u8 *)player);
 }
@@ -1812,7 +1812,7 @@ extern u32 D_80137E10;
 
 /* Resets the cursor block at D_80137E00 (halfwords at E00, E02, E04, E06, E08, E0A = 0) and points its two tables at entry table_index
    of the pointer tables D_8012F43C (-> D_80137E0C) and D_8012F448 (-> D_80137E10). */
-void func_80103768(s32 table_index) {
+void St05_select_cursor_cue_scripts(s32 table_index) {
     s32 off = table_index * 4; /* byte offset computed first and used for both table reads: D_...[table_index] hoists the loads above the stores */
 
     D_80137E04 = 0;

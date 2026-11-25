@@ -12,7 +12,7 @@
  *     0x24A clear and i == 0 is excluded);
  *   - i == 1: Sce_flag_test(9) == 0: D_800B55FE = 1; any other i: nothing more of this kind;
  *   - then the word 0x50 = D_8012E1F4[i], func_8002EA50(D_8012DFB8[i], D_800C356D), Scene_apply_environment(D_8012E2D0 + D_8012E438[i] * 8, D_8012E208 + i * 40), Map_overlay_select_stage_row(0) and
- *     func_80106B28() (its st05 callee, C; it reaches the asm Stg_bind_window_node_to_tile only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
+ *     St05_apply_chapter_lock_rows() (its st05 callee, C; it reaches the asm Stg_bind_window_node_to_tile only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
  *
  * Two independent expectations per case: (1) by construction: the scratchpad rectangle, 0x48, 0x4C, 0x50, the argument word the callee func_80022FD4 leaves at scratchpad 0x54 and
  * the three state bytes, derived from the tables and the flag bits by arithmetic (the flag bit n is 0x80 >> (n & 7) of byte n >> 3 of Sce_flag), checked on the C result; (2) `model()`,
@@ -35,7 +35,7 @@
 #include "scene.h"
 
 void st05__Stg_entry_setup(void);
-void st05__func_80106B28(void);
+void st05__St05_apply_chapter_lock_rows(void);
 void func_80022FD4(u32 *arg0);
 void func_8002EA50(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
@@ -57,7 +57,7 @@ void Map_overlay_select_stage_row(s32 arg0);
 #define O_E2D0 0x0012E2D0u   /* D_8012E2D0: the blocks (copied 0x100 bytes from an offset) */
 #define O_E438 0x0012E438u   /* D_8012E438: five words, the block index */
 #define O_T4 0x00164004u     /* D_80164004: the 8-byte entries x, y, w, h, word */
-#define O_9B4 0x001309B4u    /* D_801309B4: eight id bytes (func_80106B28) */
+#define O_9B4 0x001309B4u    /* D_801309B4: eight id bytes (St05_apply_chapter_lock_rows) */
 #define O_9BC 0x001309BCu    /* D_801309BC: 8-byte entries of the state bytes */
 
 #define SCR(off) ((u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
@@ -141,7 +141,7 @@ static void model(void) {
     a0 = (s32)rd32(O_E438 + (u32)v1);
     Scene_apply_environment(ps1ram + O_E2D0 + (u32)a0 * 8u, ps1ram + O_E208 + (u32)a1);
     Map_overlay_select_stage_row(0);
-    st05__func_80106B28();
+    st05__St05_apply_chapter_lock_rows();
 }
 
 static int ncases, npaths[4];
@@ -246,7 +246,7 @@ static void run_case(u32 idx, u32 b62, u32 f208, u32 f235, u32 f214, u32 f24a, u
         ok = c_scr[0x40] == x && c_scr[0x41] == y && c_scr[0x42] == (u8)(w + x) && c_scr[0x43] == (u8)(h + y) && c_scr[0x44] == w && c_scr[0x45] == 0 && c_scr[0x46] == h &&
              c_scr[0x47] == 0 && memcmp(c_scr + 0x48, &want48, 4) == 0 && *(u32 *)(c_scr + 0x4C) == STAGE_CLEAR_FIRST && memcmp(c_scr + 0x50, &want50, 4) == 0 &&
              *(u32 *)(c_scr + 0x54) == tabw && c_ram[O_5320] == want5320 && c_ram[O_5321] == want5321 && c_ram[O_55FE] == want55fe;
-        /* D_800989FC is cleared by func_80106B28 */
+        /* D_800989FC is cleared by St05_apply_chapter_lock_rows */
         ok = ok && memcmp(c_ram + O_89FC, "\0\0\0\0", 4) == 0;
         if (!ok)
             fprintf(stderr, "st05 Stg_entry_setup: idx %u b62 %u: direct effects differ from the construction\n", idx, b62);
