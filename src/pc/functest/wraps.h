@@ -338,6 +338,8 @@ enum {
     FTG_51BAC,
     /* st13_Stg_actor_chaser_frame_update.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
     FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
+    /* st13_Stg_actor_anim_then_return_to_chase.c (family 426, st13's two copies): the overlay's func_80101BD8 (C, FTG_D) */
+    FTG_ST13_1BD8,
     /* st1d_Stg_interactive_object_talk.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
     FTG_ST1D_3B18,
@@ -611,7 +613,7 @@ extern FtSt06SubStep *ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40
 typedef void FtSt19SubStep(void *rec, void *sub, s32 mode);
 extern FtSt19SubStep *ft_hook_st19_func_801139E4;
 typedef void FtSt0eAngleTarget(StgRec *rec);
-extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
+extern FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the

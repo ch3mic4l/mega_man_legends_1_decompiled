@@ -911,10 +911,9 @@ void Stg_start_animation_1(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 2, 0) and adds 1 to state. */
-/* Proposed Stg_start_animation_2: selects animation 0x2 through func_800322A8 once at state zero, then
- * advances state. Other overlay copies defer the family rename.
- */
-void func_80101704(StgRec *r) {
+/* Slot 1 of D_801027C8. Selects animation 0x2 through func_800322A8 once at state zero, then
+ * advances state. */
+void Stg_start_animation_2(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
         r->state++;

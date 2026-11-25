@@ -1937,41 +1937,37 @@ extern u32 D_80098844;
  * damage (low 24 bits of the word +0x368) and a hit mode (mask 0x38000000) it takes the damage off f6E, adds it to the counter f354 and
  * stores func_80031F84's result for +0x370 in the f354 word; it returns -1 (sound 0xA2) when the counter passes the limit byte +9 of the
  * kind descriptor or f6E reaches 0, else 1 (sound 0xA0), 0 without a hit. The callers test the signed byte. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the historical equivalence proof; the functest st1a_Stg_enemy_hit_step (src/pc/functest/st1a_Stg_enemy_hit_step.c) now models the asm. */
+/* FAKEMATCH(ps1-split, D7, edited body): the hit word over f368/f36A/f36B read through PS1_GET_HALF_BYTE_BYTE_WORD and the f354 x/y word through PS1_GET_HALF_PAIR_WORD (R1, user 2026-11-19); the StgSubTail view of +0x348 formed before the calls and used after them (D7). */
 s32 Stg_enemy_hit_step(StgRec *rec) {
-    u8 *ext;
-    u32 flags;
-    u32 step;
+    StgSubTail *tail;
+    u32 hit_word;
+    u32 damage;
     s32 hit;
-    s32 lim; /* int, not u8: the compare below is signed (slt) */
-    /* kept s8: widening replaces the return-path byte sign extension and shrinks the function by 4 bytes */
-    s8 ret;
+    s32 limit; /* int, not u8: the compare below is signed (slt) */
+    s8 ret; /* the callers test the signed byte */
 
     ret = 0;
-    ext = (u8 *)rec + 0x348 /* PS1-layout */; /* kept in a register from the start, the tail reads +0x354 through it */
-    flags = *(u32 *)((u8 *)rec + 0x368) /* PS1-layout */;
-    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    lim = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
-    if (step != 0 && (flags & 0x38000000)) {
-        u32 left;
-        /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
-        rec->f354.w = (u16)rec->f354.w + step;
-        rec->fB2 = (u16)rec->f6E;
-        left = (u16)rec->f6E - step;
-        rec->f6E = left;
-        if ((s16)left < 0) {
+    tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    hit_word = PS1_GET_HALF_BYTE_BYTE_WORD(rec->f368, rec->f36A, rec->f36B);
+    damage = hit_word & 0x00FFFFFF; /* the low 24 bits of the hit word */
+    limit = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
+    if (damage != 0 && (hit_word & 0x38000000)) {
+        u32 life_left;
+        rec->f354.w = (u16)rec->f354.w + damage;
+        rec->fB2 = rec->f6E;
+        life_left = (u16)rec->f6E - damage;
+        rec->f6E = life_left;
+        if ((s16)life_left < 0) {
             rec->f6E = 0;
         }
-        hit = func_80031F84(&rec->pos, (u8 *)rec + 0x370 /* PS1-layout */, rec->f56, 0);
-        *(u32 *)&rec->f354 = hit;
+        hit = func_80031F84(&rec->pos, (u8 *)&rec->f370, rec->f56, 0);
+        STG_SET_HALF_PAIR_WORD(rec->f354.x, rec->f354.y, hit);
         rec->f15E = 0x7FFF;
-        /* assignment inside the short-circuit condition kept: a plain ret = 1 before the if changes the scheduling */
-        if (lim < (s32)(u16)rec->f354.w || (ret = 1, rec->f6E == 0)) {
+        if (limit < (s32)(u16)rec->f354.w || (ret = 1, rec->f6E == 0)) {
             ret = -1;
             rec->f354.w = 0;
             func_8001A050(0xA2, &rec->pos);
-            if (*(u32 *)&rec->f354 & 0xFFFF0000) {
+            if (PS1_GET_HALF_PAIR_WORD(rec->f354.x, rec->f354.y) & 0xFFFF0000) {
                 rec->sub.flags |= 0x10;
             } else {
                 rec->sub.flags |= 8;
@@ -1979,18 +1975,14 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
         } else {
             func_8001A050(0xA0, &rec->pos);
         }
-        hit = *(u32 *)(ext + 0xC) /* PS1-layout */;
+        hit = tail->fC;
         if (hit & 0xFFFF0000) {
-            *(u32 *)(ext + 0xC) = hit + 0x800; /* PS1-layout */
+            tail->fC = hit + 0x800;
         }
-        /* word-wide high-half clear kept: a halfword store sh replaces the lhu/nop/sw and shrinks the function by 8 bytes */
-        *(u32 *)(ext + 0xC) = *(u16 *)(ext + 0xC); /* PS1-layout */
+        tail->fC = (u16)tail->fC; /* the word keeps its low half: the high half is cleared */
     }
     return ret;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_enemy_hit_step);
-#endif
 
 /* Push-hit test of the ground object (modes 3 and 6): a hit in the word at +0x378 with mask 0x38000000 adds its low 24 bits to f35E,
  * takes the push heading f354 from the hit (func_80031F84) and plays sound 0xA3. Past the kind's descriptor byte 0xA (or with mask
@@ -2030,57 +2022,51 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
     return result;
 }
 
-/* Switches on f08. Case 0 sets mask 0x02 of f00, takes f03 and f02 from D_80131EFD / D_80131EFC
- * at f0C * 3, calls func_8002F9C4(rec, rec + 3), sets f02 = 0x49, zeroes rot.x, ang.x, ang.y,
- * f70 and the words at +0x64 and +0x74, sets f158 and the word at +0x15C, makes fix and fix2
- * from pos << 16, calls func_800322A8(rec, 0, 0), then sets f08 = 2 with f0D = 0x40 when f0C is
- * 4, else increments f08. Case 1 refreshes fix and fix2 from pos, then calls func_80032488 and
- * func_8002C8CC(rec, D_80131EFE[f0C * 3], 0x200, 0). Case 2 decrements f0D, calls
- * func_8002FEA4(rec, 0x20, 0, 0), sets f08 = 1 when f0D reaches 0, then makes the same
- * func_80032488 and func_8002C8CC calls. */
-#ifdef NON_MATCHING
-void St1a_step_table_object(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    StgMove *m = (StgMove *)obj;
+/* The step of a stage object placed from a three-byte row of D_80131EFC (row f0C), by state f08: state 0 takes its kind (f02, f03)
+ * from the row, sets the scale, the angles and the fixed-point position, and goes to state 1 (row 4: state 2 with the countdown
+ * f0D = 0x40); state 1 refreshes the fixed-point position from pos; state 2 counts f0D down (func_8002FEA4 each frame) back to
+ * state 1. States 1 and 2 end with func_80032488 and func_8002C8CC(rec, the row's third byte, 0x200, 0). */
+void St1a_step_table_object(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    StgMove *move = (StgMove *)obj;
 
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         obj->f03 = D_80131EFD[obj->f0C * 3];
         obj->f02 = D_80131EFC[obj->f0C * 3];
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3 /* PS1-layout */);
+        func_8002F9C4((u8 *)obj, &obj->f03);
         obj->f02 = 0x49;
-        m->rot.x = 0;
-        *(s32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
-        m->ang.x = 0;
-        m->ang.y = 0;
-        *(s32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: stored a second time, as the original does */
+        move->rot.x = 0;
+        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+        move->ang.x = 0;
+        move->ang.y = 0;
+        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* stored a second time, as the original does */
         STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
-        *(s32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-        m->fix.x = m->fix2.x = (s32)((u32)m->pos.x << 16);
-        m->fix.z = m->fix2.z = (s32)((u32)m->pos.z << 16);
-        m->fix.y = m->fix2.y = (s32)((u32)m->pos.y << 16);
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
+        move->fix.x = move->fix2.x = (s32)((u32)move->pos.x << 16);
+        move->fix.z = move->fix2.z = (s32)((u32)move->pos.z << 16);
+        move->fix.y = move->fix2.y = (s32)((u32)move->pos.y << 16);
         func_800322A8((u8 *)obj, 0, 0);
         if (obj->f0C == 4) {
             obj->f0D = 0x40;
             obj->f08 = 2;
             return;
         }
-        obj->f08 = (u8)(obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
         return;
     case 1:
-        m->fix.x = m->fix2.x = (s32)((u32)m->pos.x << 16);
+        move->fix.x = move->fix2.x = (s32)((u32)move->pos.x << 16);
         /* z before y: the order the original loads and stores them in */
-        m->fix.z = m->fix2.z = (s32)((u32)m->pos.z << 16);
-        m->fix.y = m->fix2.y = (s32)((u32)m->pos.y << 16);
+        move->fix.z = move->fix2.z = (s32)((u32)move->pos.z << 16);
+        move->fix.y = move->fix2.y = (s32)((u32)move->pos.y << 16);
         func_80032488(obj);
         func_8002C8CC((u8 *)obj, D_80131EFE[obj->f0C * 3], 0x200, 0);
         return;
     case 2:
-        obj->f0D = (s8)(obj->f0D - 1);
+        obj->f0D = obj->f0D - 1;
         func_8002FEA4((u8 *)obj, 0x20, 0, 0);
         if (obj->f0D == 0) {
             obj->f08 = 1;
@@ -2091,9 +2077,6 @@ void St1a_step_table_object(ObjHdr *h) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", St1a_step_table_object);
-#endif
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E = 0x4210 and f3B2 = rand(), calls
  * D_80131F14[f08] with the record as a byte pointer, then clears the word at +0x350. */

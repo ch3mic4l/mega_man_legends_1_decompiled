@@ -255,7 +255,7 @@ extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80118264[];
-void func_8010CB64(StgRec *arg0);
+void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80118290[];
 void Stg_award_a_run(ObjHdr *arg0);
@@ -281,7 +281,7 @@ void Stg_colour_pulse_step(StgRec *arg0);
 void func_8010ED08(StgRec *h);
 extern u32 D_80118328[];
 extern u32 D_80118338[];
-void func_8010ED28(ObjHdr *h);
+void Stg_puff_fx_step(ObjHdr *h);
 extern u32 D_80118348[];
 void func_8010F5EC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
@@ -615,9 +615,10 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     sc->f10 = sc->fF;
 }
 
-/* When state is 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
- * and Actor_pose_build_yaw. */
-void func_80114800(StgRec *r) {
+/* Slot 0 of the step table D_80119D50, the copy of St19_turn_start_animation_1_then_unpack_pose (D_80119D20). On
+ * state 0 turns the actor to yaw f56 = -0x600, starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every
+ * call then unpacks the pose (func_80033A28) and builds it (Actor_pose_build_yaw). */
+void St19_turn_start_animation_1_then_unpack_pose_b(StgRec *r) {
     if (r->state == 0) {
         r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
@@ -920,13 +921,15 @@ void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
     Actor_pose_build_yaw((u8 *)actor);
 }
 
-/* When state is 0: func_800322A8(rec, 1, 0), state++. In every case func_80032488. */
-void func_801151B8(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+/* Slot 1 of the group-0B step table D_8011A3A8 (before St19_group_0B_step_clip_02). On its first call
+ * (state 0) starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every call then ticks the
+ * animation (func_80032488). The group-09 copy is Stg_step_animation_1. */
+void Stg_step_animation_1_b(StgRec *rec) {
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->state = rec->state + 1;
     }
-    func_80032488(r);
+    func_80032488(rec);
 }
 void func_80032488(void *);
 
@@ -1109,7 +1112,7 @@ void St19_place_actor_and_step_left(StgRec *actor) {
 }
 
 /* Calls func_80033A28 and Actor_pose_build_yaw on the record. */
-void func_80115734(StgRec *h) {
+void St19_rebuild_actor_pose_yaw(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80033A28(p);
     Actor_pose_build_yaw(p);

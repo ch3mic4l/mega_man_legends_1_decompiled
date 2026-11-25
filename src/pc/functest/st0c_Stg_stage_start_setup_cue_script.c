@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic record and player bytes only. m7-d16sweep5 r1: st0c func_8010189C, a scene set-up step.
+/* DATA-OK: synthetic record and player bytes only. m7-d16sweep5 r1: st0c Stg_stage_start_setup_cue_script, a scene set-up step.
  * ASM: func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when the stage
  * byte is STAGE_LAKE_JYUN, else of D_8010CC3C; the record's word +0xA4 = the address of D_8010CE4C; func_8001EAE8 on
  * each of the ten 0x14-byte entries from D_8010CC00; then Player_work +8 = 3, +9 = 1 and the word +0xC = 0 (f0C..f0F:
@@ -19,7 +19,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0c__func_8010189C(StgHdlRec *);
+void st0c__Stg_stage_start_setup_cue_script(StgHdlRec *);
 extern u32 D_800BC7F0[]; /* declared as an array like the other functests: [0] is the word */
 extern u8 Game_stage[];
 extern u8 D_8010CC00[10 * 0x14];
@@ -48,7 +48,7 @@ static long long sc_hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-void functest_st0c_func_8010189C(void) {
+void functest_st0c_Stg_stage_start_setup_cue_script(void) {
     u8 saved[SC_WIN], savepl[sizeof(PL_WORK)], want[SC_WIN], plwant[sizeof(PL_WORK)], alt[sizeof(PL_WORK)];
     u32 save7F0 = D_800BC7F0[0], want7F0, tab;
     u8 savestage = Game_stage[0];
@@ -72,7 +72,7 @@ void functest_st0c_func_8010189C(void) {
         memcpy(plwant, D_800B51B0, sizeof plwant);
         plwant[8] = 3; plwant[9] = 1; memset(plwant + 0xC, 0, 4); /* PS1-layout: kind, f09, f0C..f0F */
         sc_calls = 0;
-        st0c__func_8010189C((StgHdlRec *)(ps1ram + SC_REC));
+        st0c__Stg_stage_start_setup_cue_script((StgHdlRec *)(ps1ram + SC_REC));
         FT_CHECK(sc_calls == 12);
         FT_CHECK(memcmp(ps1ram + SC_REC, want, SC_WIN) == 0);
         FT_CHECK(D_800BC7F0[0] == want7F0);

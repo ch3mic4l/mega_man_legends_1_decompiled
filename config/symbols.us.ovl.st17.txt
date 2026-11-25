@@ -329,3 +329,6 @@ St17_text_pair_select_second_b = 0x801084E4; // type:func
 St17_text_pair_select_second_c = 0x801098D4; // type:func
 St17_timed_paired_script_actor_update = 0x8010787C; // type:func
 St17_group_0B_actor_update = 0x80109CA4; // type:func
+St17_step_cursor_effect_group_and_anim = 0x8010BEF0; // type:func
+St17_descender_tick_anim_pose_yxz = 0x8010F5D0; // type:func
+Stg_spark_groups_step = 0x80102038; // type:func
