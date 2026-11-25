@@ -2128,7 +2128,6 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
     }
 }
 
-void func_80039820(void);
 
 /* Finish the D_801166A8 scene. Restore the saved pose on a skip,
  * clear the actor mode and turn input, then reset the player. */
