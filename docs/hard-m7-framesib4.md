@@ -379,7 +379,17 @@ The pool (the census's FUNCTIONAL rows of 29-60 lines) and the figures are in [t
 | `main:func_8005D6E8` | 216 | FUNCTIONAL | 48 lines; word view of the row through `D_800BBD78` |
 | `main:Sound_mixer_step` | 1,024 | FUNCTIONAL | 13 lines (was 19); mode/seq pointer strength reduction |
 | `main:Map_probe_trigger_part` | 696 | FUNCTIONAL | 49 lines; the permuter's match is the refused `do { } while (0)` |
+| `st1d:Stg_interactive_object_state` | 1,080 | FAKEMATCH | carry-temp, edited body (`4ec62933c4`): the split `n * 10 / 10` of the family's MATCHING copies; was 41 lines |
+| `st1a:Stg_intro_effect_step` | 876 | MATCHING | `s16 effectPos`, the pose stored position first (`5ca72ec722`); was 46 lines |
+| `main:Mesh_draw_gouraud_quads` | 484 | FUNCTIONAL | 19 lines (was 31); three 0x54-stride cursors need stride arithmetic (refused) |
+| `main:Start_pair_digits_draw` | 236 | FUNCTIONAL | 53 lines; `catPrimLen` 66 (constants hoisted, the target keeps them in the loop) |
+| `main:Actor_test_pool_room` | 244 | FUNCTIONAL | 43 lines; R3 (refused 2026-11-19) |
+| `main:func_8002C8CC` | 324 | FUNCTIONAL | 47 lines; register allocation, four earlier attempts; not retried |
+| `main:Nearobj_collide_pairs` | 416 | FUNCTIONAL | 51 lines; reads the caller's frame residue (UB) |
+| `main:Stage_idx_apply_choices` | 1,068 | FUNCTIONAL | 60 lines; R3 halfword read over two byte globals (refused) |
 
 Excluded, `branch-changed` (23 rows, 13,804 B; the branches in brackets: `st06:Stg_route_turn_advance` (lane4), `st19:St19_step_point_fx_then_flag` (lane3), `main:Stage_pickup_spray` (decomp), `st0e:St0e_step_hit_swing_decay` (lane3,lane4), `st11:Stg_track_player_pitch` (lane4), `st00:Stg_step_sprite_sequences` (lane3), `st00:Stg_step_sprite_sequences_alt` (lane3), `st03:St03_step_area_2_scene_select` (lane4,lane6), `st00:Stg_step_sequences_ab` (lane3), `st08:Stg_route_turn_advance` (lane3,lane4), `st00:Stg_interactive_object_state` (lane3), `st09:Stg_interactive_object_state` (lane4,lane6), `st1a:Stg_interactive_object_state` (lane4), `main:Pool_flush_pending_frees` (lane4), `main:StgFx_step_effect` (decomp), `st05:Stg_route_turn_advance` (lane3,lane4,lane6), `st1a:Stg_init_scaled_motion` (lane4), `st1d:St1d_step_burst_then_fade` (lane4), `st05:St05_test_gate_crossed` (lane3,lane4,lane6), `st1a:Stg_step_scaled_motion` (lane4), `st05:Stg_route_update_speed` (lane3,lane4,lane6), `st06:Stg_route_update_speed` (lane4), `st08:Stg_route_update_speed` (lane3,lane4)).
 
-Not reached in the time box (18 rows, 11,940 B; census lines in brackets: `main:Mesh_draw_gouraud_quads` (31), `st1d:Stg_interactive_object_state` (41), `main:Actor_test_pool_room` (43), `main:Map_trigger_lookup` (45), `st1a:Stg_intro_effect_step` (46), `main:func_8002C8CC` (47), `st06:St06_step_intro` (47), `main:Moji_cmd_CE_name_entry` (48), `main:Mesh_draw_gouraud_tris` (49), `main:Nearobj_collide_pairs` (51), `main:Moji_build_window_prims` (52), `main:Start_pair_digits_draw` (53), `main:Map_edge_move` (57), `main:Actor_pools_update_distances` (58), `main:Map_ground_height` (58), `main:Start_strip_digits_draw` (60), `st1a:Stg_place_owner_orbit_sprite` (60), `main:Stage_idx_apply_choices` (60)).
+Resumed (2026-11-25 05:04), `branch-changed` at that test: `main:Map_trigger_lookup`, `main:Moji_cmd_CE_name_entry`, `main:Moji_build_window_prims`, `main:Map_edge_move`, `main:Map_ground_height` (decomp, `src/main/game_800485E4.c`), `st06:St06_step_intro` (lane3).
+
+Not reached in the time box (4 rows, 1,764 B; census lines in brackets): `main:Mesh_draw_gouraud_tris` (49), `main:Actor_pools_update_distances` (58), `main:Start_strip_digits_draw` (60), `st1a:Stg_place_owner_orbit_sprite` (60).
