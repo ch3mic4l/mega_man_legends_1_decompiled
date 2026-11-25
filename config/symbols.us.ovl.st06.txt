@@ -487,3 +487,6 @@ Stg_city_hall_step_sprite_dialogue = 0x80101470; // type:func
 St06_init_city_hall_linked_slots = 0x80119514; // type:func
 Stg_fx_spawn_kind5_at_point = 0x80110734; // type:func
 Stg_fx_spawn_kind5_at_point_b = 0x80111BE0; // type:func
+Stg_talker_turn_to_player_request_513C = 0x8010C20C; // type:func
+Stg_talker_turn_to_player_request_51A4 = 0x8010DE88; // type:func
+Stg_talker_turn_to_player_request_53DC = 0x8011304C; // type:func

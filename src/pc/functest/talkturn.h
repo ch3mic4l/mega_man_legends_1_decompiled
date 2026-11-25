@@ -1,5 +1,6 @@
-/* DATA-OK: synthetic fixtures. Shared test of the family-535 talker turn step (m7-stgunblock1 r1; st06 func_8010C20C,
- * func_8010DE88, func_8011304C: 168 B, the same asm with its own angle global each). The asm, by record byte offsets:
+/* DATA-OK: synthetic fixtures. Shared test of the family-535 talker turn step (m7-stgunblock1 r1; st06
+ * Stg_talker_turn_to_player_request_513C, _51A4 and _53DC: 168 B, the same asm with its own angle global each).
+ * The asm, by record byte offsets:
  * v0 = func_80031D5C(lh GLOBAL, lh +0x56, lh +0x64); then lhu +0x56 (reloaded after the call) + v0, andi 0xFFF, sh +0x56;
  * when v0 << 16 is nonzero (the low halfword of the turn), func_80032488(rec) and return; else when func_8003A13C() is
  * nonzero, the same; else func_80063BC8(rec + 0x14, 3, 0, lb +0xC (loaded after that query)), func_800322A8(rec, 8, 0),

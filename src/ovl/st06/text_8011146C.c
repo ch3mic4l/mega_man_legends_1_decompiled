@@ -965,22 +965,23 @@ void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* f56 = (f56 + func_80031D5C(D_8012BA70, f56, f64)) & 0xFFF. When that return value is 0 and
- * func_8003A13C() is 0: func_80063BC8(record pos, 3, 0, f0C), func_800322A8(record, 8, 0), f09 =
- * 1, f08 += 1. Otherwise func_80032488(record). */
-void func_8011304C(StgRec *r) {
+/* Slot 2 of the talker step table D_801253DC (after Stg_talker_wait_select_53D0, which stored the bearing to the player
+ * in D_8012BA70). Turns f56 toward it by func_80031D5C(D_8012BA70, f56, f64), masked 0xFFF; once the turn's
+ * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
+ * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_53DC); otherwise ticks the animation. Copies: _513C, _51A4. */
+void Stg_talker_turn_to_player_request_53DC(StgRec *rec) {
     s32 delta;
 
-    delta = func_80031D5C((s32)D_8012BA70, (s32)r->f56, (s32)r->f64);
-    r->f56 = (r->f56 + delta) & 0xFFF;
+    delta = func_80031D5C((s32)D_8012BA70, (s32)rec->f56, (s32)rec->f64);
+    rec->f56 = (rec->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
-        func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
-        func_800322A8((u8 *)r, 8, 0);
-        r->f09 = 1;
-        r->f08 = r->f08 + 1;
+        func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
+        func_800322A8((u8 *)rec, 8, 0);
+        rec->f09 = 1;
+        rec->f08 = rec->f08 + 1;
         return;
     }
-    func_80032488(r);
+    func_80032488(rec);
 }
 
 /* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0), f08 += 1. Else func_80032488(record). */

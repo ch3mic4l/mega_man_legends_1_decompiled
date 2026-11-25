@@ -1143,9 +1143,9 @@ static const struct {
     {"st06_Stg_fx_spawn_kind5_at_point", functest_st06_Stg_fx_spawn_kind5_at_point},
     {"st06_Stg_fx_spawn_kind5_at_point_b", functest_st06_Stg_fx_spawn_kind5_at_point_b},
     {"st14_Stg_fx_spawn_kind5_at_point", functest_st14_Stg_fx_spawn_kind5_at_point},
-    {"st06_func_8010C20C", functest_st06_func_8010C20C},
-    {"st06_func_8010DE88", functest_st06_func_8010DE88},
-    {"st06_func_8011304C", functest_st06_func_8011304C},
+    {"st06_Stg_talker_turn_to_player_request_513C", functest_st06_Stg_talker_turn_to_player_request_513C},
+    {"st06_Stg_talker_turn_to_player_request_51A4", functest_st06_Stg_talker_turn_to_player_request_51A4},
+    {"st06_Stg_talker_turn_to_player_request_53DC", functest_st06_Stg_talker_turn_to_player_request_53DC},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 
