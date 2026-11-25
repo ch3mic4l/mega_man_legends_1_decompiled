@@ -1121,7 +1121,6 @@ void Stg_kind_actor_step(ObjHdr *h) {
 extern u8 D_8011BF50[];
 s32 func_80048E6C(u8 *);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
-void func_80036478(u8 *, u8, u32);
 typedef struct { u32 w0, w4; } Stg00Fx; /* the 8 bytes func_800341BC reads and ORs at the object address it is handed (st09 Stg09Obj) */
 PS1_LAYOUT(Stg00Fx, 8);
 

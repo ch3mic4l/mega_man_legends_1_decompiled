@@ -737,7 +737,6 @@ void St00_matrix_actor_frame_update(ObjHdr *h) {
 
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011C014[];
-void func_80036478(u8 *, u8, u32);
 
 /* Sets an actor slot up: clears the motion and group words, sets flag 2, the size words 0x200, group flags 0x2C and
  * func_80036478 on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state

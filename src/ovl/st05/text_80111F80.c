@@ -1227,7 +1227,7 @@ void Stg_init_actor_companion(StgRec *obj) {
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 6;
-    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200);
+    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200); /* PS1-layout */
     if (!(sub->flags & 0x200)) {
         sub->f38 = D_80131790[obj->f03] + D_801317B4[obj->f03] * 0x14;
         sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;

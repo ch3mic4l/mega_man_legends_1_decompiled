@@ -1507,7 +1507,6 @@ void func_80118DE0(ObjHdr *obj) {
 }
 
 extern u8 D_80131920[];
-void func_80036478(u8 *, u8, u32);
 void func_8002F9C4(u8 *, u8 *);
 
 /* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
@@ -1602,7 +1601,7 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     s->f12 = 8;
     e = PS1_P(St05Start, cur);
     s->f10 = ty;
-    func_80036478((u8 *)s + 0x28, 0xB, 0);
+    func_80036478((u8 *)s + 0x28, 0xB, 0); /* PS1-layout */
     o->f00 |= 2;
     func_8002F9C4((u8 *)o, 0);
     o->f158 = 0x02000200;
