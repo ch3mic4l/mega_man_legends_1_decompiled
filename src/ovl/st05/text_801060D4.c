@@ -866,8 +866,10 @@ void St05_spawn_area_lists_0C_19(TitleCtl *area) {
         area->state = 0xFF;
     }
 }
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0). Then f04 = 0xFF. */
-void func_8010742C(TitleCtl *h) {
+/* Slot 0 of the Downtown area step table D_801308A4: once (while f04 is 0), unless func_80107D68() & 0xFF,
+ * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * runs the queued object slot 0 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0D_once_b. */
+void St05_spawn_area_list_0D_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
@@ -891,8 +893,10 @@ void St05_spawn_area_lists_0E_19(TitleCtl *area) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0). Then f04 = 0xFF. */
-void func_801074F4(TitleCtl *h) {
+/* Slot 0 of the Downtown area step table D_801308B8: once (while f04 is 0), unless func_80107D68() & 0xFF,
+ * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * runs the queued object slot 0 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0D_once. */
+void St05_spawn_area_list_0D_once_b(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */

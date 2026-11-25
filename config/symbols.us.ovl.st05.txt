@@ -501,3 +501,5 @@ St05_spawn_area_list_09_once = 0x8010711C; // type:func
 St05_spawn_area_list_09_once_b = 0x801071DC; // type:func
 St05_spawn_area_list_0A_once = 0x801072A4; // type:func
 St05_spawn_area_list_0A_once_b = 0x80107364; // type:func
+St05_spawn_area_list_0D_once = 0x8010742C; // type:func
+St05_spawn_area_list_0D_once_b = 0x801074F4; // type:func
