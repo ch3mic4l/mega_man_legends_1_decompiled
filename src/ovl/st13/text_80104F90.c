@@ -6088,8 +6088,8 @@ void Stg_ground_obj_mode5_hop_back(StgRec *rec) {
 
 /* Forward drift: pos.x / pos.z move by 5 along the heading word at +0x354 (rsin / rcos). When the animation ends (fA7 < 0):
  * with f6E zero it spawns a kind-5 effect at pos (func_80031618) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
- * with sub flags mask 0x08, sub.f4 = 0 and f09 advances. Twins: st09 func_8010F1B8, st1a func_8010F3E0. */
-void func_8010FD0C(StgRec *r) {
+ * with sub flags mask 0x08, sub.f4 = 0 and f09 advances. Twins: st09 Stg_ground_obj_mode5_slide, st1a Stg_ground_obj_mode5_slide. */
+void Stg_ground_obj_mode5_slide(StgRec *r) {
     StgSub *sub = &r->sub; /* typed sub-record, two fields (flags, f4) used through it (10-26 rule) */
     StgFx *fx;
 
@@ -6317,7 +6317,7 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the ground object (after func_8010FD0C's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
+/* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *rec) {
     Stage_pickup_drop_first(rec, &rec->f180[0]);

@@ -1075,7 +1075,7 @@ static const struct {
     {"st04_Stg_waypoint_actor_init", functest_st04_Stg_waypoint_actor_init},
     {"st1a_Stg_spark_release_from_emitter", functest_st1a_Stg_spark_release_from_emitter},
     {"st1a_Stg_actor_set_anim_keep_frame", functest_st1a_Stg_actor_set_anim_keep_frame},
-    {"st09_func_8010F1B8", functest_st09_func_8010F1B8},
+    {"st09_Stg_ground_obj_mode5_slide", functest_st09_Stg_ground_obj_mode5_slide},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},

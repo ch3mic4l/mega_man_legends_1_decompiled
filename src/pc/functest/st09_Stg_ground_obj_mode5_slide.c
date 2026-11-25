@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic fixtures. Family 488 (284 B, MATCHING, three copies: st09 func_8010F1B8, st13 func_8010FD0C,
- * st1a func_8010F3E0; the st09 and st1a bodies changed in m7-stgunblock5 r1's formlint repair: the D12 identical
+/* DATA-OK: synthetic fixtures. Family 488 (284 B, MATCHING, three copies: st09 Stg_ground_obj_mode5_slide, st13 Stg_ground_obj_mode5_slide,
+ * st1a Stg_ground_obj_mode5_slide; the st09 and st1a bodies changed in m7-stgunblock5 r1's formlint repair: the D12 identical
  * if/else arms replaced by the st13 copy's plain form). The model is written from the st09 asm with the record's
  * asm offsets (PS1-layout), never from the C:
  *   v = rsin(lw +0x354 + 0x800); sh lhu +0x14 + (v * 5 >> 12) at +0x14; v = rcos(lw +0x354 + 0x800);
@@ -14,9 +14,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__func_8010F1B8(StgRec *);
-void st13__func_8010FD0C(StgRec *);
-void st1a__func_8010F3E0(StgRec *);
+void st09__Stg_ground_obj_mode5_slide(StgRec *);
+void st13__Stg_ground_obj_mode5_slide(StgRec *);
+void st1a__Stg_ground_obj_mode5_slide(StgRec *);
 
 #define MS_REC 0x150000u
 #define MS_FX 0x152000u
@@ -122,11 +122,11 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st09_func_8010F1B8(void) {
+void functest_st09_Stg_ground_obj_mode5_slide(void) {
     FtGenHook *old = ft_hook_debris;
     ft_hook_debris = ms_hook;
-    run(st09__func_8010F1B8);
-    run(st13__func_8010FD0C);
-    run(st1a__func_8010F3E0);
+    run(st09__Stg_ground_obj_mode5_slide);
+    run(st13__Stg_ground_obj_mode5_slide);
+    run(st1a__Stg_ground_obj_mode5_slide);
     ft_hook_debris = old;
 }
