@@ -669,7 +669,7 @@ void St19_select_actor_script_by_stage_id(StgRec *r) {
 /* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
  * (argument 0xF) on the block at +0x4E0. */
 /* FAKEMATCH(D7, edited body): the existing f4E0 view is formed at entry and used once after the optional animation call (ruling 2026-11-02; R2 2026-11-11 requires a real typed member). */
-void func_80113460(StgRec *actor) {
+void St19_step_actor_clip_06_script_cues(StgRec *actor) {
     St19Rec14 *sub = (St19Rec14 *)actor->f4E0;
 
     if (actor->state == 0) {

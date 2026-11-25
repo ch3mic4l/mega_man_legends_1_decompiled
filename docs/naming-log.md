@@ -11945,3 +11945,30 @@ not yet in master).
 Skipped in m7-stgapply51 r1 (reasons; figures in the task report): a piece family in `tools/dupes.py --list` (st0e `func_801005A0`),
 lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint scalar externs, "declared 2 times"), 16 B pool rows with
 multi-copy names (the family lane's), and functions whose object or global is not identified (st02 `func_801009D4`).
+
+## m7-stgapply52 r1
+
+Single-copy st10-st1f naming under ruling 23 (live claims only, section level), lane swfix. Four renames, 1,324 B:
+
+| unit | old | new | source |
+|---|---|---|---|
+| st16 | `func_80101804` | `Stg_step_flight_actor_spawn_and_countdown` | m7-stgsingle3 r1 proposal; m7-stgapply45 r1's D16 blocker has cleared |
+| st14 | `func_8010EFF8` | `St14_boss_update_contact_flags` | new (item 3) |
+| st19 | `func_80110630` | `St19_run_scene_script` | new (item 3) |
+| st19 | `func_80113460` | `St19_step_actor_clip_06_script_cues` | new (item 3) |
+
+Left as they were (each single copy by the full-extent hash; reasons as of this pass's BASE):
+- Inherited lint at BASE: st10 0x80100C10 (two D16 `cast-wide-store` at +0xC), st17 0x80114DD0 and st19 0x80113548
+  (extentlint: scalar extern used by address; 0x80113548 also a formlint PLAIN MATCH), st17 0x80107AEC (formlint PLAIN
+  MATCH, the `(s16)` cast at `text_8010702C.c:469`), st18 0x80101CE8 (D5: the frame slot cites no same-file sibling).
+- Conflicting proposals: st17 0x80103E6C, st17 0x80104498, st19 0x80107DD4, st1a 0x80122A24.
+- Renamed and reverted: st1d 0x80101DFC `St1d_path_start_link_wait` (proposed): fakematch's range check refuses it at
+  BASE (the FAKEMATCH(D7) body promoted in b537cec18e differs from the FUNCTIONAL body, no `edited body` marker).
+- Not honest: st16 0x801003D8 `Stg_cue_clear_two_flight_links` (it clears mask 0x02 at f28 twice; there is no second link).
+- Cross-unit consumer: st18 0x80101D94 is called by name from main (`Scene_make_takeoff_pool_slot` in
+  `src/main/game_envelope.c`, the PC hook in `include/pc_hooks.h` / `src/pc/runtime/hooks.c`); proposed
+  `St18_make_takeoff_pool_slot`, after its main caller (takes a 0x24-byte pool slot of type 0x0B). Not applied here.
+- The family lane's: the m7-stgsingle19fix r1 loose-twin rows (st14 0x80100784 / 0x8010098C / 0x80100A54, st15 0x80100264 /
+  0x80100534 / 0x801007B8, st17 0x801062CC / 0x801063D8 / 0x80106058 / 0x80106120 / 0x8010BF20 / 0x80109F28 / 0x80109FD4, st19
+  0x80114BDC, st1d 0x8010F738); st17 0x80102038, st13 0x80101BF8, st1b 0x80101C00, st19 0x80108018 (hash members of cross-overlay
+  families); st1a 0x8012369C (an 8 B empty handler identical to st00 0x8010089C and others, m7-stgsingle17 r1 review P2); the st1a pair 0x80119114 / 0x80111C40 (lane3's).
