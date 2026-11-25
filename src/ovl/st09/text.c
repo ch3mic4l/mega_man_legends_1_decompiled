@@ -560,7 +560,7 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-s32 func_801031E8(StgRec *);
+s32 Stg_obj_links_check_hit(StgRec *);
 extern u32 D_8011DDE8[];
 
 /* The group at 0x328 of the record as the wrapper Stg_obj_links_step_spin sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +0xA,
@@ -599,7 +599,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
         r->f328 &= 0xFEFF;
     }
     if (g->flags & 2) {
-        func_801031E8(r);
+        Stg_obj_links_check_hit(r);
     }
     base = (r->f56 + g->f3C) & 0xFFF; /* a local: passed straight, cc1 narrows the load of f56 to lhu */
     turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, base, 0x40);
@@ -678,7 +678,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
     StgPos *pos;
 
     if (g->flags & 2) {
-        func_801031E8(r);
+        Stg_obj_links_check_hit(r);
     }
     r->f364 = ((u16)r->f364 - 0x80 - *(u8 *)&r->f32A) & 0xFFF;
     PS1_FN(StgFn, D_8011DDE8[r->f09])(r);
@@ -1681,8 +1681,9 @@ s32 Stg_branch_pick_weighted(StgRec *r) {
 
 extern u8 D_8011DE34[];
 
-/* Damage/hit handling. Takes the count in f33C & PSX_TAG_ADDR_MASK (stored at +0x374); if nonzero and mask 0x38000000 of f33C is set: saves f6E in fB2, subtracts the count from f6E (when f6E <= 0 sets mask 0x820 and clears mask 2 of the group flags, count = byte +9 of the descriptor D_80098844[f02]), and if mask 0x20 is set adds the count to f332 and, when mask 0x20000000 is set or f332 has reached byte +9 of the descriptor, plays func_8001A050(0xA2), turns the record toward the source (func_80031198, f09 = 6 or 7, f56 set from the bearing) and clears the halfwords at +0xA and +0x332; otherwise plays 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF whether or not mask 0x20 was set. If the count is nonzero but mask 0x38000000 is clear it plays 0xA3; with a zero count nothing happens. Returns 1. */
-s32 func_801031E8(StgRec *r) {
+/* The hit check of the linked-object actor, run by Stg_obj_links_step_head_track and Stg_obj_links_step_spin on group flag 2
+ * (same asm as the st1d copy). Takes the count in f33C & PSX_TAG_ADDR_MASK (stored at +0x374); if nonzero and mask 0x38000000 of f33C is set: saves f6E in fB2, subtracts the count from f6E (when f6E <= 0 sets mask 0x820 and clears mask 2 of the group flags, count = byte +9 of the descriptor D_80098844[f02]), and if mask 0x20 is set adds the count to f332 and, when mask 0x20000000 is set or f332 has reached byte +9 of the descriptor, plays func_8001A050(0xA2), turns the record toward the source (func_80031198, f09 = 6 or 7, f56 set from the bearing) and clears the halfwords at +0xA and +0x332; otherwise plays 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF whether or not mask 0x20 was set. If the count is nonzero but mask 0x38000000 is clear it plays 0xA3; with a zero count nothing happens. Returns 1. */
+s32 Stg_obj_links_check_hit(StgRec *r) {
     u8 *group = (u8 *)r + 0x328; /* PS1-layout */
     s32 id;
     s32 tick;
