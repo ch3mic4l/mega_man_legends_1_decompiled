@@ -433,6 +433,42 @@ def test_resolve_refuses_a_theirs_only_prose_line(tmp_path):
     assert "first: A note only the lane wrote." in res.stdout
 
 
+def escaped_pipe_sides(ours_cell, theirs_cell):
+    """The review's probe (m7-uniondup3 r1, P2), synthetic: OURS has sections A, X, B and THEIRS A, C, X; both X copies share
+    their prose; OURS' X row and THEIRS' X row have first cells holding an escaped pipe. The merged file holds A, X, B, C, X
+    (each side's X at its own place), as the review built it."""
+    base = "# Names\n\n"
+    a, b, c = (f"## {n}\n\nText {n}.\n\n" for n in "ABC")
+    x = "## X\n\nShared explanation.\n\n| Address | Name |\n|---|---|\n"
+    xo, xt = x + f"| {ours_cell} | Ours |\n\n", x + f"| {theirs_cell} | Theirs only |\n\n"
+    return base, base + a + xo + b, base + a + c + xt, base + a + xo + b + c + xt
+
+
+def test_resolve_refuses_distinct_first_cells_after_an_escaped_pipe(tmp_path):
+    """`a` \\| `b` and `a` \\| `c` are different first cells (the pipe is escaped, no delimiter): THEIRS' row is no superseded
+    row, so the moved section is refused and nothing is written (it was dropped as superseded before the fix)."""
+    base, ours, theirs, union = escaped_pipe_sides(r"`addr_a` \| `addr_b`", r"`addr_a` \| `addr_c`")
+    assert ("versions", "## X", 2, 1) in docunion.excess(base, ours, theirs, union)
+    assert docunion.resolve(ours, theirs, union)[0] is None
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 1 and text is None
+    assert "docunion: cannot resolve the moved section ## X: 1 THEIRS line(s) not in OURS' copy, first: " \
+        r"| `addr_a` \| `addr_c` | Theirs only |" in res.stdout.splitlines()
+    assert "superseded" not in res.stdout
+
+
+def test_resolve_drops_a_superseded_row_with_the_same_escaped_first_cell(tmp_path):
+    """The same first cell with an escaped pipe on both sides: THEIRS' row is superseded by OURS' and dropped, as before."""
+    cell = r"`addr_a` \| `addr_b`"
+    base, ours, theirs, union = escaped_pipe_sides(cell, cell)
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert text.count("## X") == 1 and "| Ours |" in text and "Theirs only" not in text and "## C" in text
+    assert text.index("## X") < text.index("## B")
+    assert f"docunion: dropped superseded row (OURS has a row for {cell}): | {cell} | Theirs only |" in res.stdout.splitlines()
+    assert docunion.excess(base, ours, theirs, text) == []
+
+
 def test_resolve_the_stray_heading(tmp_path):
     """t353's shape (42fe69e015): the section once in full at OURS' place and once as its heading alone: the heading goes."""
     x = section("m7-x r1", "x1", "x2")

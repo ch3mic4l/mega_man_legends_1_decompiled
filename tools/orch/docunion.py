@@ -222,11 +222,16 @@ def excess(base, ours, theirs, union, *more_bases):
     return out
 
 
+CELL_DELIMITER = re.compile(r"(?<!\\)\|")
+
+
 def first_cell(line):
-    """The first cell of a table row (stripped), or None when LINE is no table row."""
+    """The first cell of a table row (stripped), or None when LINE is no table row. Cells split at unescaped pipes only, as GFM
+    does (a `|` right after a backslash is never a delimiter): `` `a` \\| `b` `` is one cell, so two rows whose first cells differ
+    after an escaped pipe keep different keys and neither supersedes the other (m7-uniondup3fix r1)."""
     if not line.startswith("|"):
         return None
-    cells = line.split("|")
+    cells = CELL_DELIMITER.split(line)
     return cells[1].strip() if len(cells) > 2 and cells[1].strip() else None
 
 
