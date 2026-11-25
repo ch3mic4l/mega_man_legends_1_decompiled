@@ -5,6 +5,7 @@
 #include "leaper09.h"
 void st1a__func_8010E624(StgRec *);
 static void setup(u8 *ram, u8 *r) {
+    /* PS1-layout: the asm offsets of the record (+0x09, +0x0A, +0x56, +0xAC, +0x384) */
     static const u16 yaw[] = {0, 1, 0x7FF, 0x800, 0xFFF, 0x1000, 0x8000, 0xF800, 0xFFFF, 0x7800};
     static const u8 mode[] = {0, 1, 2, 0xFF};
     (void)ram;
@@ -12,6 +13,7 @@ static void setup(u8 *ram, u8 *r) {
     lp_w16(r + 0x56, yaw[lp_case % 10] ^ (lp_case & 0x10 ? 0x3000 : 0));
 }
 static void model(u8 *ram, u8 *r) {
+    /* PS1-layout: the asm offsets of the record (+0x09, +0x0A, +0x56, +0xAC, +0x384) */
     u32 yaw = lp_r16(r + 0x56);
     (void)ram;
     if (r[0xAC] != 1) r[0xAC] = 1;
