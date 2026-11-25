@@ -3,7 +3,9 @@ may hold no section more often than OURS and THEIRS allow (by section since m7-u
 42fe69e015) put `### m7-stgapply38 r1` into docs/naming.md a second time through `git merge-file --union`; clean three-way merges
 copied naming-log.md sections. Unit cases on texts (the m7-uniondup1 r1 review's two probes among them), today's real copies and
 the two historical false refusals from their real blobs (read from this repo's objects), and tmp repos with fake build tools
-(configure.py, ninja and make are no-ops) for mergetip. Nothing here needs game data."""
+(configure.py, ninja and make are no-ops) for mergetip. m7-uniondup3: `--resolve` keeps OURS' copy of a moved section (t393, t400,
+t402, finished by hand: their real stages resolve to the committed file, or to master's layout), and mergetip resolves every other
+conflicted file before it stops, listing the refused ones in one line. Nothing here needs game data."""
 import os
 import shutil
 import subprocess
@@ -254,7 +256,7 @@ def test_the_merge_bases_are_not_used():
 
 def test_usage_and_unreadable_input(tmp_path):
     res = subprocess.run([sys.executable, str(TOOL), "a", "b"], text=True, capture_output=True)
-    assert res.returncode == 2 and "usage: docunion.py BASE OURS THEIRS UNION" in res.stderr
+    assert res.returncode == 2 and "usage: docunion.py [--resolve OUT] BASE OURS THEIRS UNION" in res.stderr
     res = subprocess.run([sys.executable, str(TOOL), *(str(tmp_path / n) for n in "abcd")], text=True, capture_output=True)
     assert res.returncode == 2 and "docunion: cannot read" in res.stderr
 
@@ -310,6 +312,18 @@ def test_todays_other_union_copies_are_refused(tmp_path):
     assert docunion.excess(*stages, union) == [("versions", "### m7-stgapply43 r1: new 2-copy family names", 2, 1)]
 
 
+def test_the_earlier_union_copies_under_resolve(tmp_path):
+    """m7-uniondup3 on the m7-uniondup1 cases: t353 (42fe69e015, the stray heading) and t360 (e0af70ba6b, the lane's 12-line
+    version inside master's 18 lines) resolve to one copy; 8aaec1e227 (OURS already held the section twice) is not resolved."""
+    for rev, head in (("42fe69e015", "### m7-stgapply38 r1"), ("e0af70ba6b", "### m7-stgapply43 r1")):
+        stages = [blob(s) for s in UNION_MERGES[rev]]
+        text, notes, refusals = docunion.resolve(*stages[1:], union_of(tmp_path, *stages))
+        assert refusals == [] and text is not None and docunion.excess(*stages, text) == []
+        assert text.count(head) == 1 and notes[0].startswith(f"docunion: moved section {head}")
+    stages = [blob(s) for s in UNION_MERGES["8aaec1e227"]]
+    assert docunion.resolve(*stages[1:], union_of(tmp_path, *stages)) == (None, [], [])
+
+
 def test_the_two_historical_false_refusals_now_pass(tmp_path):
     """m7-uniondup1 r1 named two merges the line rule refused with no section copied: 2d55c726b0 (`### Fix round 1` new on both
     sides) and 15cbdee8b8 (one `arg0` -> `rec` row in two tasks' tables), both clean naming-log.md merges with one merge base: the
@@ -344,6 +358,203 @@ def test_344f697a76_reconstructed_is_refused(tmp_path):
                                 "1ec9d97621579156d822f291eae24b0f4e17985c")]
     assert stages[3] == committed("344f697a76", "docs/naming-log.md")
     assert docunion.excess(*stages) == [("moved", "## m7-fnname10 r1", "## m7-mainname14 r1")]
+
+
+# --- --resolve: a moved section (m7-uniondup3) ----------------------------------------------------------------------------------
+
+def run_resolve(tmp_path, base, ours, theirs, union):
+    out = tmp_path / "resolved"
+    if out.exists():
+        out.unlink()
+    paths = []
+    for i, text in enumerate((base, ours, theirs, union)):
+        p = tmp_path / f"r{i}"
+        p.write_text(text)
+        paths.append(str(p))
+    res = subprocess.run([sys.executable, str(TOOL), "--resolve", str(out), *paths], text=True, capture_output=True)
+    return res, (out.read_text() if out.exists() else None)
+
+
+def test_resolve_an_identical_moved_section(tmp_path):
+    """The section identical on both sides at different places (t393's and t400's shape): OURS' copy stays at OURS' place,
+    THEIRS' copy goes, THEIRS' new section stays."""
+    base = HEAD + section("m7-a r1", "a1")
+    x, b, c = section("m7-x r1", "x1", "x2"), section("m7-b r1", "b1"), section("m7-c r1", "c1")
+    ours, theirs = base + x + b, base + c + x
+    union = union_of(tmp_path, base, ours, theirs)
+    assert union.count("### m7-x r1") == 2
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert text == base + x + b[:-1] + c  # the union's own text, less THEIRS' copy (the union drops the blank line before c)
+    assert res.stdout.splitlines() == [
+        "docunion: moved section ### m7-x r1: kept OURS' copy at OURS' place, dropped 1 other copy(ies) (every THEIRS line in "
+        "OURS' copy)", f"docunion: ok after resolving the moved section(s) (written to {tmp_path / 'resolved'})"]
+    assert docunion.excess(base, ours, theirs, text) == []
+
+
+def test_resolve_drops_a_superseded_row(tmp_path):
+    """THEIRS' copy still has the old proposal row for addresses OURS' copy has an applied row for (t400/t402: family 426): the
+    row is dropped and printed; OURS' row stays."""
+    base = HEAD + section("m7-a r1", "a1")
+    old = "| `st13 0x801011FC` | `Stg_old` (proposal, not renamed) | func | m7-x r1, proposed |\n"
+    new = "| `st13 0x801011FC` | `Stg_new` | func | m7-x r1, applied |\n"
+    x_ours, x_theirs = section("m7-x r1", "x1") + new, section("m7-x r1", "x1") + old
+    ours, theirs = base + x_ours + section("m7-b r1", "b1"), base + section("m7-c r1", "c1") + x_theirs
+    union = union_of(tmp_path, base, ours, theirs)
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "Stg_new" in text and "Stg_old" not in text and text.count("### m7-x r1") == 1 and "| `c1` |" in text
+    assert text.index("### m7-x r1") < text.index("### m7-b r1")
+    assert f"docunion: dropped superseded row (OURS has a row for `st13 0x801011FC`): {old.strip()}" in res.stdout.splitlines()
+
+
+def test_resolve_refuses_a_theirs_only_row(tmp_path):
+    """THEIRS' copy holds a row for addresses OURS' copy lacks: refused as before, nothing written, the line named."""
+    base = HEAD + section("m7-a r1", "a1")
+    ours = base + section("m7-x r1", "x1") + section("m7-b r1", "b1")
+    theirs = base + section("m7-c r1", "c1") + section("m7-x r1", "x1", "x9")
+    union = union_of(tmp_path, base, ours, theirs)
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 1 and text is None
+    assert res.stdout.splitlines() == [
+        "docunion: versions of one section (members of its cluster) 2 times in the union, at most 1 allowed: ### m7-x r1",
+        "docunion: cannot resolve the moved section ### m7-x r1: 1 THEIRS line(s) not in OURS' copy, first: "
+        "| `x9` | `Name_x9` | func | m7-x r1 |",
+        "docunion: REFUSED: 1 section(s) copied by the union"]
+
+
+def test_resolve_refuses_a_theirs_only_prose_line(tmp_path):
+    """A THEIRS-only line that is no table row (prose) refuses too; so does a row whose first cell OURS lacks in that section."""
+    base = HEAD + section("m7-a r1", "a1")
+    x = section("m7-x r1", "x1")
+    ours, theirs = base + x + section("m7-b r1", "b1"), base + section("m7-c r1", "c1") + x + "A note only the lane wrote.\n\n"
+    res, text = run_resolve(tmp_path, base, ours, theirs, union_of(tmp_path, base, ours, theirs))
+    assert res.returncode == 1 and text is None
+    assert "first: A note only the lane wrote." in res.stdout
+
+
+def escaped_pipe_sides(ours_cell, theirs_cell):
+    """The review's probe (m7-uniondup3 r1, P2), synthetic: OURS has sections A, X, B and THEIRS A, C, X; both X copies share
+    their prose; OURS' X row and THEIRS' X row have first cells holding an escaped pipe. The merged file holds A, X, B, C, X
+    (each side's X at its own place), as the review built it."""
+    base = "# Names\n\n"
+    a, b, c = (f"## {n}\n\nText {n}.\n\n" for n in "ABC")
+    x = "## X\n\nShared explanation.\n\n| Address | Name |\n|---|---|\n"
+    xo, xt = x + f"| {ours_cell} | Ours |\n\n", x + f"| {theirs_cell} | Theirs only |\n\n"
+    return base, base + a + xo + b, base + a + c + xt, base + a + xo + b + c + xt
+
+
+def test_resolve_refuses_distinct_first_cells_after_an_escaped_pipe(tmp_path):
+    """`a` \\| `b` and `a` \\| `c` are different first cells (the pipe is escaped, no delimiter): THEIRS' row is no superseded
+    row, so the moved section is refused and nothing is written (it was dropped as superseded before the fix)."""
+    base, ours, theirs, union = escaped_pipe_sides(r"`addr_a` \| `addr_b`", r"`addr_a` \| `addr_c`")
+    assert ("versions", "## X", 2, 1) in docunion.excess(base, ours, theirs, union)
+    assert docunion.resolve(ours, theirs, union)[0] is None
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 1 and text is None
+    assert "docunion: cannot resolve the moved section ## X: 1 THEIRS line(s) not in OURS' copy, first: " \
+        r"| `addr_a` \| `addr_c` | Theirs only |" in res.stdout.splitlines()
+    assert "superseded" not in res.stdout
+
+
+def test_resolve_drops_a_superseded_row_with_the_same_escaped_first_cell(tmp_path):
+    """The same first cell with an escaped pipe on both sides: THEIRS' row is superseded by OURS' and dropped, as before."""
+    cell = r"`addr_a` \| `addr_b`"
+    base, ours, theirs, union = escaped_pipe_sides(cell, cell)
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert text.count("## X") == 1 and "| Ours |" in text and "Theirs only" not in text and "## C" in text
+    assert text.index("## X") < text.index("## B")
+    assert f"docunion: dropped superseded row (OURS has a row for {cell}): | {cell} | Theirs only |" in res.stdout.splitlines()
+    assert docunion.excess(base, ours, theirs, text) == []
+
+
+def test_resolve_the_stray_heading(tmp_path):
+    """t353's shape (42fe69e015): the section once in full at OURS' place and once as its heading alone: the heading goes."""
+    x = section("m7-x r1", "x1", "x2")
+    y = section("m7-y r1", "y1")
+    base, ours, theirs = HEAD, HEAD + x, HEAD + x + y
+    union = HEAD + x + y + "### m7-x r1\n\n"
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert text == HEAD + x + y
+
+
+def test_resolve_the_stray_heading_at_ours_place(tmp_path):
+    """t393's shape (71c6d7b878, a clean merge): the section in full at THEIRS' place and as its heading alone at OURS' place:
+    OURS' text goes in at OURS' place (the heading's), the full copy at THEIRS' place goes."""
+    a, b, x, y = (section(f"m7-{n} r1", f"{n}1") for n in "abxy")
+    base = HEAD + a + b
+    ours, theirs = HEAD + a + b + x, HEAD + a + x + b + y
+    union = HEAD + a + x + b + "### m7-x r1\n\n" + y
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert text == HEAD + a + b + x + y
+
+
+def test_resolve_writes_an_ok_union_unchanged_and_leaves_other_copies(tmp_path):
+    """An ok union is written as it is; a copy that is not one per side (OURS already holds the section twice: 8aaec1e227's shape)
+    is not resolved."""
+    base = HEAD + section("m7-a r1", "a1")
+    ours, theirs = base + section("m7-b r1", "b1"), base + section("m7-c r1", "c1")
+    union = union_of(tmp_path, base, ours, theirs)
+    res, text = run_resolve(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 0 and text == union and res.stdout.strip() == "docunion: ok (no section copied by the union)"
+    x = section("m7-x r1", "x1")
+    ours, theirs = base + x + x + section("m7-b r1", "b1"), base + section("m7-c r1", "c1") + x + x
+    res, text = run_resolve(tmp_path, base, ours, theirs, union_of(tmp_path, base, ours, theirs))
+    assert res.returncode == 1 and text is None
+    assert "docunion: nothing to resolve (no heading held once by each side and more often by the merge)" in res.stdout
+
+
+# The three merges the orchestrator finished by hand (m7-uniondup3), from their blobs: (stage 1 or the merge bases, ours, theirs,
+# what Git made of the file, the committed file). 05c7247f86 and 267a75d445 conflicted (Git's stage 1; the file is the union);
+# 71c6d7b878 merged clean (two merge bases; the file is `git merge-tree --write-tree`'s).
+HAND_MERGES = {
+    "05c7247f86": (("95d44ff31cbbfe3b933449b16d9e5305047d55a2",), "d885fab6ae2e4b1d2b3c5f7d106b394a2691de87",
+                   "36e0fe9443fd10bf5ddcf2cfd6aa12f06330c4c3", None, "b6025bf3630b6ca6240c07accd47cd1348b96a7b"),
+    "267a75d445": (("2c8e365b346d971800aecaa0d41a7e6016373bf1",), "b6025bf3630b6ca6240c07accd47cd1348b96a7b",
+                   "48159212ab204174369da1a08b28eb8daea296d2", None, "4ff1064e256dad6528c16e3634f80cf93196878f"),
+    "71c6d7b878": (("fffbbca2e094877a5518ce94134e175cbedf948d", "82a8db4e8fd686a1c65786034142476a23c0437e"),
+                   "fc10df3b0bc4d3c28a8957a0aef72bc0317af75e", "215b81df590c6315ecb3d096be4eb358415fe1c0",
+                   "03bc7166577cf26bb981b33c02c88ca294fa2a22", "941dafba552ce390a831d6453236459498f83b63"),
+}
+
+
+def hand_merge(tmp_path, rev):
+    bases, o, t, merged, done = HAND_MERGES[rev]
+    bases, ours, theirs, done = [blob(b) for b in bases], blob(o), blob(t), blob(done)
+    merged = blob(merged) if merged else union_of(tmp_path, bases[0], ours, theirs)
+    return bases, ours, theirs, merged, done
+
+
+@pytest.mark.parametrize("rev", ["05c7247f86", "267a75d445"])
+def test_the_hand_finished_unions_resolve_to_the_committed_file(tmp_path, rev):
+    """t400 (05c7247f86, `### m7-promo2 r1`) and t402 (267a75d445, `### m7-stgfamsw2 r1` with family 426's superseded proposal
+    row): the resolution is the committed file byte for byte."""
+    bases, ours, theirs, union, done = hand_merge(tmp_path, rev)
+    assert docunion.excess(*bases, ours, theirs, union)
+    text, notes, refusals = docunion.resolve(ours, theirs, union)
+    assert refusals == [] and text == done
+    assert docunion.excess(bases[0], ours, theirs, text, *bases[1:]) == []
+    rows = [n for n in notes if n.startswith("docunion: dropped superseded row")]
+    if rev == "267a75d445":
+        assert len(rows) == 1 and "`Stg_actor_anim_then_return_to_chase`; `Stg_actor_anim_then_return_to_chase_b` (the suffix rule) " \
+            "(proposal, not renamed)" in rows[0]
+    else:
+        assert rows == []
+
+
+def test_the_hand_finished_clean_merge_resolves_to_masters_layout(tmp_path):
+    """t393 (71c6d7b878): the clean merge kept `## m7-mainname27 r1` in full at the lane's place and its heading alone at master's.
+    The resolution keeps master's place, so it is master's file plus the lane's new `## m7-mainname28 r1` and nothing else; the
+    orchestrator had kept the lane's place instead (the one difference: the same 28 lines sit 155 lines apart)."""
+    bases, ours, theirs, merged, done = hand_merge(tmp_path, "71c6d7b878")
+    text, notes, refusals = docunion.resolve(ours, theirs, merged)
+    assert refusals == [] and text is not None and docunion.excess(bases[0], ours, theirs, text, bases[1]) == []
+    assert text.startswith(ours) and text[len(ours):].lstrip("\n").startswith("## m7-mainname28 r1\n")
+    assert text[len(ours):].count("\n## ") + text[len(ours):].startswith("## ") <= 1
+    assert sorted(x for x in text.split("\n") if x) == sorted(x for x in done.split("\n") if x)
 
 
 # --- mergetip.sh ----------------------------------------------------------------------------------------------------------------
@@ -408,31 +619,101 @@ def test_mergetip_merges_a_clean_union(repo, path):
 
 
 @pytest.mark.parametrize("path", ["docs/naming.md", "docs/naming-log.md"])
-def test_mergetip_refuses_a_union_that_copies_a_section(repo, path):
+def test_mergetip_resolves_a_union_that_copies_a_moved_section(repo, path):
+    """m7-uniondup3: the identical section at different places on the two sides; the union keeps it twice, mergetip keeps OURS'
+    copy at OURS' place and commits (before, the orchestrator finished t400 and t402 this way by hand)."""
     r, fake = repo
     base = HEAD + section("m7-a r1", "a1")
     x = section("m7-x r1", "x1")
-    res = merge(r, fake, path, base, base + x + section("m7-b r1", "b1"), base + section("m7-c r1", "c1") + x)
+    ours, theirs = base + x + section("m7-b r1", "b1"), base + section("m7-c r1", "c1") + x
+    res = merge(r, fake, path, base, ours, theirs)
+    assert res.returncode == 0, res.stdout + res.stderr
+    text = (r / path).read_text()
+    assert text == ours[:-1] + section("m7-c r1", "c1")  # the union itself drops the blank line between b and c
+    body = git(r, "log", "-1", "--format=%b")
+    assert "both sides' rows kept (union). Moved section(s) resolved to master's copy at master's place" in body
+    assert "  moved section ### m7-x r1: kept OURS' copy at OURS' place" in body
+
+
+@pytest.mark.parametrize("path", ["docs/naming.md", "docs/naming-log.md"])
+def test_mergetip_refuses_a_union_that_copies_a_section(repo, path):
+    """THEIRS' moved copy holds a row OURS' copy lacks (another address): still refused, Git's conflict left open."""
+    r, fake = repo
+    base = HEAD + section("m7-a r1", "a1")
+    res = merge(r, fake, path, base, base + section("m7-x r1", "x1") + section("m7-b r1", "b1"),
+                base + section("m7-c r1", "c1") + section("m7-x r1", "x1", "x9"))
     assert res.returncode == 1, res.stdout + res.stderr
     assert (f"MERGE CONFLICT in lane: {path} (the union merge copies a section or a row: tools/orch/docunion.py; see "
             in res.stdout and "merge left open for the orchestrator)" in res.stdout)
+    assert res.stdout.splitlines()[-1].startswith(f"MERGE CONFLICT in lane: 1 file(s) left for the orchestrator: {path} (")
     assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", path)
     assert "<<<<<<<" in (r / path).read_text()
     assert git(r, "log", "-1", "--format=%s") == "master"
-    assert "docunion: section 2 times in the union, at most 1 allowed: ### m7-x r1" in (r / ".team/orch/mergetip.log").read_text()
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert "docunion: versions of one section (members of its cluster) 2 times in the union, at most 1 allowed: ### m7-x r1" in log
+    assert "docunion: cannot resolve the moved section ### m7-x r1: 1 THEIRS line(s) not in OURS' copy, first: | `x9` |" in log
 
 
-def test_mergetip_refuses_a_clean_merge_that_copies_a_section(repo):
-    """No conflict: both sides add the same section, ours after the first section, theirs after the second; Git keeps both."""
+def test_mergetip_resolves_a_clean_merge_that_copies_a_moved_section(repo):
+    """No conflict: both sides add the same section, ours after the first section, theirs after the second; Git keeps both.
+    Resolved to OURS' copy at OURS' place and committed."""
     r, fake = repo
     path = "docs/naming-log.md"
     a, b, x = section("m7-a r1", "a1"), section("m7-b r1", "b1", "b2", "b3"), section("m7-x r1", "x1")
     res = merge(r, fake, path, HEAD + a + b, HEAD + a + x + b, HEAD + a + b + x)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert (r / path).read_text() == HEAD + a + x + b
+    assert f"{path}: moved section(s) resolved to master's copy at master's place" in git(r, "log", "-1", "--format=%b")
+
+
+def test_mergetip_refuses_a_clean_merge_that_copies_a_section(repo):
+    """The clean-merge shape with a THEIRS-only line in its copy: refused, the merge left staged."""
+    r, fake = repo
+    path = "docs/naming-log.md"
+    a, b = section("m7-a r1", "a1"), section("m7-b r1", "b1", "b2", "b3")
+    res = merge(r, fake, path, HEAD + a + b, HEAD + a + section("m7-x r1", "x1") + b, HEAD + a + b + section("m7-x r1", "x1", "x9"))
     assert res.returncode == 1, res.stdout + res.stderr
     assert (f"MERGE CONFLICT in lane: {path} (the merge copies a section or a row: tools/orch/docunion.py; see " in res.stdout
             and "merge left staged for the orchestrator)" in res.stdout)
     assert (r / ".git/MERGE_HEAD").exists() and not git(r, "ls-files", "-u", path)
     assert (r / path).read_text().count("### m7-x r1") == 2
+    assert git(r, "log", "-1", "--format=%s") == "master"
+
+
+def test_mergetip_keeps_going_and_lists_every_refused_file(repo):
+    """m7-uniondup3 (t402 left functest.h unmerged behind a refused naming.md): three conflicted files, one refused by docunion,
+    one with no resolver here, one docs/claims.md union that passes. The claims union is staged; one last line names both refused
+    files."""
+    r, fake = repo
+    claims = "| lane | scope | state |\n|---|---|---|\n| decomp | a | done |\n"
+    for name, text in (("docs/claims.md", claims), ("docs/other.md", "one\n")):
+        (r / name).write_text(text)
+    base = HEAD + section("m7-a r1", "a1")
+    (r / "docs/naming.md").write_text(base)
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "base")
+    git(r, "checkout", "-q", "-b", "lane")
+    (r / "docs/claims.md").write_text(claims + "| lane | c | open |\n")
+    (r / "docs/other.md").write_text("theirs\n")
+    (r / "docs/naming.md").write_text(base + section("m7-c r1", "c1") + section("m7-x r1", "x1", "x9"))
+    git(r, "commit", "-qam", "lane")
+    tip = git(r, "rev-parse", "HEAD")
+    git(r, "checkout", "-q", "master")
+    (r / "docs/claims.md").write_text(claims + "| decomp | b | open |\n")
+    (r / "docs/other.md").write_text("ours\n")
+    (r / "docs/naming.md").write_text(base + section("m7-x r1", "x1") + section("m7-b r1", "b1"))
+    git(r, "commit", "-qam", "master")
+    env = dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}")
+    res = subprocess.run(["bash", "tools/orch/mergetip.sh", "lane", tip, "test"], cwd=r, env=env, text=True, capture_output=True,
+                         stdin=subprocess.DEVNULL)
+    assert res.returncode == 1, res.stdout + res.stderr
+    lines = res.stdout.splitlines()
+    assert lines[-1].startswith("MERGE CONFLICT in lane: 2 file(s) left for the orchestrator: ")
+    assert sorted(lines[-1].split(": ", 2)[2].split(" (")[0].split()) == ["docs/naming.md", "docs/other.md"]
+    assert sum(x.startswith("MERGE CONFLICT in lane: docs/") for x in lines) == 2
+    assert sorted(git(r, "diff", "--name-only", "--diff-filter=U").split()) == ["docs/naming.md", "docs/other.md"]
+    assert (r / "docs/claims.md").read_text() == claims + "| decomp | b | open |\n| lane | c | open |\n"
+    assert git(r, "diff", "--cached", "--name-only", "--", "docs/claims.md") == "docs/claims.md"
     assert git(r, "log", "-1", "--format=%s") == "master"
 
 
