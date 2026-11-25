@@ -1005,7 +1005,7 @@ void St05_step_near_object_face_player(StgRec *obj) {
  * down and then sets fAC = 0 and the state back to 0. What the linked record is was not seen. */
 void func_8011366C(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    u8 b;
+    u32 b;
 
     switch (obj->state) {
     case 0:
