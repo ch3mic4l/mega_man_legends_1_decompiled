@@ -226,7 +226,7 @@ enum { FTG_ST1A_NEAR_STEP = 61111 };
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158, FTG_D854, FTG_D464,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
-    /* st05_func_80118DE0.c (the stage object's step driver) */
+    /* st05_St05_step_phase_object_frame.c (the stage object's step driver) */
     FTG_ST0B_7938, FTG_ST0B_7A74,
     FTG_SHL02_8F08, FTG_SHL02_REGISTER, FTG_SHL03_8C6C, FTG_SHL03_8CF4, FTG_SHL03_8D5C, FTG_37634,
     FTG_SHL05_94C0, FTG_SHL05_90B0, FTG_SHL06_8C2C, FTG_SHL06_8D28, FTG_SHL06_8DD8, FTG_SHL06_8E44, FTG_NEARCLEAR, FTG_39B80,
@@ -254,7 +254,7 @@ enum {
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
     /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper Support_weapon_list_frame_2 (C, FTG_D) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
-    /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D) */
+    /* st05_St05_init_mode_object.c (a stage object's init): the object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D) */
     FTG_ST05_FF58,
     /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
@@ -272,7 +272,7 @@ enum {
     FTG_5C224, FTG_4327C,
     /* st05_Stg_turn_shoot_substate.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine Chase_reset */
     FTG_CA4, FTG_36470,
-    /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test Chase_step_toward_player_with_yaw (main, FUNCTIONAL, called across objects from the overlay) */
+    /* st05_St05_step_chase_mode.c (the mode-table steps of a stage object that dispatch the sub-states): the block test Chase_step_toward_player_with_yaw (main, FUNCTIONAL, called across objects from the overlay) */
     /* st05_func_8010A9EC.c (the throw's object step): main's effect starter (cross-object, --wrap) and the overlay's asm sub-record routine Stg_actor_shadow_take_hit (a strong stand-in) */
     FTG_C8CC, FTG_ST05_B5BC,
     FTG_364B0,
@@ -604,7 +604,7 @@ typedef void FtSplitObs(void);
 extern FtSplitObs *ft_obs_pre_Model_split_quad;
 extern FtSplitObs *ft_obs_post_Model_split_quad;
 
-/* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_func_80118DE0.c; NULL = the production function) */
+/* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_St05_step_phase_object_frame.c; NULL = the production function) */
 typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 extern FtEffect41BC *ft_hook_func_800341BC;
 /* st06's final sub-record step; NULL forwards to the real overlay helper. */

@@ -6,7 +6,7 @@
  * - st06 St06_setup_scene_with_cd_loads, f05 0: func_8001E6C0(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &D_80123A30, +0xA4 =
  *   &D_80123E70; func_8001EAE8(D_801239F4); D_800BBA90[0] = D_80123EF0[0], the halfwords D_800BBAB0/D_800BBAB2 =
  *   D_80123EF0 +2/+4; f05++; func_8001DE84() (0 here), Camera_step_scene_script(), Scene_step_script_record().
- * - st0e func_801005A0, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5),
+ * - st0e St0e_setup_cutscene, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5),
  *   func_8002EE90(0x28, 0x80), func_8001E6C0(0, 0, 0); state = 2; the clear; D_800BC7F0[0] = &D_8010FF78, +0xA4 =
  *   &D_80110118; func_8001EAE8(D_8010FF50), func_8001EAE8(D_8010FF50 + 0x14); Camera_step_scene_script(), Scene_step_script_record(); f05++;
  *   func_8001DE84() (0 here).
@@ -25,7 +25,7 @@
 
 void st06__St06_setup_city_hall_intro(StgRec *);
 void st06__St06_setup_scene_with_cd_loads(StgRec *);
-void st0e__func_801005A0(StgRec *);
+void st0e__St0e_setup_cutscene(StgRec *);
 extern u32 D_800BC7F0[];
 extern u8 D_80098788;
 extern u8 D_800BBA90[];
@@ -151,7 +151,7 @@ void functest_st06_St06_setup_scene_with_cd_loads(void) {
     w_end(&sv);
 }
 
-void functest_st0e_func_801005A0(void) {
+void functest_st0e_St0e_setup_cutscene(void) {
     static const int kinds[] = {FTG_EE90, FTG_EE90, FTG_E6C0, FTG_EAE8, FTG_EAE8, FTG_EC0C, FTG_F070, FTG_DE84};
     WSave sv;
     u8 before[W_WIN], plb[W_PLWIN];
@@ -163,7 +163,7 @@ void functest_st0e_func_801005A0(void) {
         w_wr32(0xA4, PS1_A(D_80110118));
         w_want[0xA] = 2; /* PS1-layout: state */
         w_at = 3; /* the first func_8001EAE8 */
-        st0e__func_801005A0((StgRec *)(ps1ram + W_REC));
+        st0e__St0e_setup_cutscene((StgRec *)(ps1ram + W_REC));
         FT_CHECK(w_n == 8 && w_seen == 1);
         for (i = 0; i < 8 && i < w_n; i++) FT_CHECK(w_kind[i] == kinds[i]);
         FT_CHECK(w_arg[0][0] == 0x56 && w_arg[0][1] == 5 && w_arg[1][0] == 0x28 && w_arg[1][1] == 0x80);

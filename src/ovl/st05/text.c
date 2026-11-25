@@ -539,7 +539,7 @@ s32 Cd_is_reading(void);
 void func_801019DC(StgRec *);
 void Title_setup_after_disc_load(StgRec *);
 void Stg_run_row_handler_b(StgHdlRec *);
-void func_80101C24(StgRec *);
+void Title_step_place_player_after_load(StgRec *);
 void func_80102944(void);
 extern s8 D_80137DBC;
 extern s8 D_80137DF8;
@@ -617,7 +617,7 @@ void Title_step_disc_loader(StgRec *loader) {
         }
         break;
     case 6:
-        func_80101C24(loader);
+        Title_step_place_player_after_load(loader);
         break;
     }
 }
@@ -716,7 +716,7 @@ extern u8 D_8012EDE0[];
  * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls func_8001A008(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
  * (a null object would write to low RAM); the pool does not run out here. */
-void func_80101C24(StgRec *record) {
+void Title_step_place_player_after_load(StgRec *record) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
 
