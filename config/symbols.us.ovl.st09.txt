@@ -276,3 +276,4 @@ Stg_run_state_clear_f35C = 0x80107CDC; // type:func
 Stg_interactive_object_facing_test = 0x8010AA1C; // type:func
 Stg_interactive_object_available = 0x8010A9D0; // type:func
 Stg_leaper_turn_back_start = 0x8011650C; // type:func
+Stg_leaper_leap_start = 0x8011656C; // type:func

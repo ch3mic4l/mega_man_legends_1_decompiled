@@ -200,3 +200,4 @@ Stg_floater_hop_to_floor = 0x80105EF0; // type:func
 Stg_interactive_object_facing_test = 0x80101D6C; // type:func
 Stg_interactive_object_available = 0x80101D20; // type:func
 Stg_leaper_turn_back_start = 0x80106788; // type:func
+Stg_leaper_leap_start = 0x801067E8; // type:func

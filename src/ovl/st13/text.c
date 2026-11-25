@@ -2070,7 +2070,7 @@ void Stg_leaper_tilt_forward(StgRec *rec) {
 
 s32 Stg_leaper_check_blocked(StgRec *arg0);
 void Stg_leaper_turn_back_start(StgRec *arg0);
-void func_80103FAC(StgRec *arg0);
+void Stg_leaper_leap_start(StgRec *arg0);
 
 /* When Stg_leaper_check_blocked(rec) is 0, decrements the +0xCE halfword; when it reaches 0 calls func_80103A4C(rec) and
  * returns. Otherwise, when (rand() & 0xF) >= 0xA, adds 0x40 to f56 if the s8 at +0xCD is nonzero (else subtracts
@@ -2099,7 +2099,7 @@ void Stg_leaper_walk_step(StgRec *rec) {
     }
 }
 
-/* Returns 1 after Stg_leaper_turn_back_start(rec) when mask 0x1 of fEC is set; else returns -1 after func_80103FAC(rec) when
+/* Returns 1 after Stg_leaper_turn_back_start(rec) when mask 0x1 of fEC is set; else returns -1 after Stg_leaper_leap_start(rec) when
  * mask 0x4 is set; else 0. */
 s32 Stg_leaper_check_blocked(StgRec *rec) {
     u32 flags = rec->fEC;
@@ -2109,7 +2109,7 @@ s32 Stg_leaper_check_blocked(StgRec *rec) {
         return 1;
     }
     if (flags & 4) {
-        func_80103FAC(rec);
+        Stg_leaper_leap_start(rec);
         return -1;
     }
     return 0;
@@ -2133,10 +2133,11 @@ void Stg_leaper_turn_back_start(StgRec *rec) {
 
 extern u32 D_80098928;
 
-/* Sets f44 = 0x180, f46 = -0x200, f4E = 0x50, f54 = 0xE80; calls func_8001A050(0x15C, rec+0x14), sets f74 = 1,
- * calls func_8002FEA4 and adds (u16)f4E to f46. Then reads the state byte of the record at PS1_P(u32,
- * D_80098928)[f02], sets f09 = 5, state = 0 and the +0x108 halfword to that byte. */
-void func_80103FAC(StgRec *rec) {
+/* Leap off an edge (Stg_leaper_check_blocked, fEC bit 2) or at the end of an approach: forward speed f44 = 0x180,
+ * upward speed f46 = -0x200 (negative Y is up), gravity f4E = 0x50, nose up f54 = 0xE80, sound 0x15C at the position,
+ * airborne f74 = 1, one move (func_8002FEA4) and f46 += f4E. +0x108 keeps the state byte of the record at entry f02 of
+ * the table D_80098928 holds; then mode 5 (the leap), state 0. Copies: st09, st0e, st13 (family 532). */
+void Stg_leaper_leap_start(StgRec *rec) {
     u32 st;
 
     rec->f44 = 0x180;
@@ -2235,7 +2236,7 @@ void Stg_leaper_turn_to_player(StgRec *rec) {
 /* Does nothing unless Stg_leaper_check_blocked(rec) is 0. Then f54 = (u16)f54 + the +0x10A halfword; at f54 == 0x40 sets
  * +0x10A = 0x20, at f54 == 0x180 sets +0x10A = -0x20. When the +0xD2 halfword is nonzero: decrements it, calls
  * func_8002FEA4, and tests func_80031DCC(rec+0x1C, f56, 0x400, &pl->fix, D_800B5206[0], 0x800): a nonzero result
- * calls func_80103FAC(rec) only when (u32)f80 <= 0x9C40; a zero result with (u32)f80 > 0x3D08F falls to the same
+ * calls Stg_leaper_leap_start(rec) only when (u32)f80 <= 0x9C40; a zero result with (u32)f80 > 0x3D08F falls to the same
  * code as a zero +0xD2 halfword, which sets the +0xD0 halfword = 0x1E, f09 = 3, state = 0. */
 void Stg_leaper_approach_step(StgRec *rec) {
     s16 ang;
@@ -2258,7 +2259,7 @@ void Stg_leaper_approach_step(StgRec *rec) {
             func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
             if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) rec->f80 <= 0x9C40U) {
-                    func_80103FAC(rec);
+                    Stg_leaper_leap_start(rec);
                 }
             } else if ((u32) rec->f80 > 0x3D08FU) {
                 goto block_10;
