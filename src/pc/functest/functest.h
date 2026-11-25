@@ -433,6 +433,7 @@ void functest_st05_Stg_landing_sequence_step(void);
 void functest_st17_St17_apply_first_hit(void);
 void functest_st17_St17_orbit_actor_append_near_points(void);
 void functest_st17_St17_emit_sparks_below(void);
+void functest_st17_func_80107AEC(void);
 void functest_st17_St17_draw_sphere_quads(void);
 void functest_st17_St17_init_random_drift_motion(void);
 void functest_st17_Stg_spawn_linked_records(void);
