@@ -626,7 +626,7 @@ void St05_spawn_effect_at_fixed_y(StgRec *);
 void St05_spawn_eight_effects_above(StgRec *);
 extern u8 D_80131BBC[];
 void St05_tab_obj_run_tables_0_and_1(StgRec *arg0, void *arg1);
-void func_8011FEC8(StgRec *arg0, void *arg1);
+void St05_step_timed_cue_animation(StgRec *arg0, void *arg1);
 void St05_step_scene_actor_exit_animation(StgRec *arg0, void *arg1);
 extern u32 D_80131C64[];
 extern u32 D_80131C80[];

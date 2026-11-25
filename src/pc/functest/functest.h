@@ -1185,7 +1185,7 @@ void functest_st05_St05_tick_timer_and_test_walk_bounds(void);
 void functest_st05_St05_step_halfword_table_pair(void);
 void functest_st05_func_8011FA7C(void);
 void functest_st05_func_8011FBA4(void);
-void functest_st05_func_8011FEC8(void);
+void functest_st05_St05_step_timed_cue_animation(void);
 void functest_st09_func_80106904(void);
 void functest_st09_Stg_kind_actor_wander(void);
 void functest_st09_Stg_kind_actor_chase(void);

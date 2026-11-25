@@ -3672,7 +3672,7 @@ void func_8011FD90(StgRec *obj, void *sub_record) {
  * 1 to f08; it switches on the byte +0x16 (0x41, 0xAA and 0 call St05_init_halfword_table_pair(sub, 4); 0xFF, 0xA5 and 0x3C call St05_init_halfword_table_pair(sub, 6))
  * and adds 1 to it. When the byte +0x15 is below 0xAA and fA4 is 0xE it restarts the animation D_80131BBC[f08] from frame 0xE, adds 1
  * to the byte +0x15 and returns; else it calls func_80032488. */
-void func_8011FEC8(StgRec *obj, void *sub_record) {
+void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     s32 table_index;
     s32 timer;
 

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout records, no game data.
- * st05 func_8011FEC8 (392 B asm, MATCHING; m7-stgapply70 r1): a handler of D_80131B9C (obj a0, block a1). lbu +9 == 0: sh lhu +0x56
+ * st05 St05_step_timed_cue_animation (392 B asm, MATCHING; m7-stgapply70 r1): a handler of D_80131B9C (obj a0, block a1). lbu +9 == 0: sh lhu +0x56
  * + 0x200 (before the call); St05_init_halfword_table_pair(block, 6); lbu +8 (after it) indexes D_80131BBC for func_800322A8(obj, it,
  * 0); sb 0 block +0x15 and +0x16; lbu +9 + 1, sb; return. Else lb +0xA7 == -1: lbu +8, sb 0 +9, sb +8 + 1. lbu block +0x16: 0x41,
  * 0xAA, 0 -> St05_init_halfword_table_pair(block, 4); 0xFF, 0xA5, 0x3C -> (block, 6). Then lbu block +0x16 and +0x15 (after the call);
@@ -60,7 +60,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     put(&now);
     return 0;
 }
-void st05__func_8011FEC8(u8 *obj, u8 *block);
+void st05__St05_step_timed_cue_animation(u8 *obj, u8 *block);
 /* the asm, in its order (PS1-layout offsets as above) */
 static void model(void) {
     u8 *e = expected.win;
@@ -93,7 +93,7 @@ static void model(void) {
     }
     emit(FTG_2488, hp(0), 0, 0);
 }
-void functest_st05_func_8011FEC8(void) {
+void functest_st05_St05_step_timed_cue_animation(void) {
     static const u8 f09s[] = {0, 1, 0xFF};
     static const u8 keys[] = {0x41, 0xAA, 0, 0xFF, 0xA5, 0x3C, 0x40, 0x42, 0xA9, 0xAB, 0xA4, 0xA6, 0x3B, 0x3D, 0xFE, 1};
     static const u8 b15s[] = {0, 0xA9, 0xAA, 0xFF, 0x55};
@@ -115,7 +115,7 @@ void functest_st05_func_8011FEC8(void) {
             put(&expected);
             count = cursor = 0;
             model();
-            st05__func_8011FEC8(active, active + SUB);
+            st05__St05_step_timed_cue_animation(active, active + SUB);
             { Img now; grab(&now); FT_CHECK(cursor == count && memcmp(&now, &expected, sizeof now) == 0); }
         }
     ft_gen_hook = oldhook;
