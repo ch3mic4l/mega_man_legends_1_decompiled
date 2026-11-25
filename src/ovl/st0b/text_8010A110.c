@@ -734,15 +734,15 @@ extern s16 D_800BBCF8[];
  * (h->f08 + 1) % h->f04. */
 void func_8010AF98(StgRec *r, StgTabRec *h) {
     s16 v;
-    s16 next;
+    s16 next; /* NEEDED: s32 gives 8 differing lines (formlint) */
 
     func_8002FEA4((u8 *)r, h->f00, 0, 0);
-    r->f56 = (u16)((r->f56 + h->f06) & 0xFFF);
-    if (h->f04 > 0) {
-        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)h->f08 * 64) / h->f04]) >> 0xC);
+    r->f56 = (r->f56 + h->f06) & 0xFFF;
+    if (h->f04 > 0) { /* NEEDED: the h->f04 rereads (one cached local: 12 differing lines) */
+        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)h->f08 * 64) / h->f04]) >> 0xC); /* NEEDED: the h->f08 rereads (one cached local: 21 differing lines, 288 -> 284 B) */
         r->pos.y = v;
         r->f20 = (u32)v << 0x10;
-        next = (s16)((u16)h->f08 + 1);
+        next = (u16)h->f08 + 1;
         h->f08 = next;
         h->f08 = next % h->f04;
     }

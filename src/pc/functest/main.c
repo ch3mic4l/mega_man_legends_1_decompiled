@@ -1068,6 +1068,7 @@ static const struct {
     {"stg_ground_obj_mode_starts", functest_stg_ground_obj_mode_starts},
     {"st09_Stg_ground_obj_mode6_set_walk_frames", functest_st09_Stg_ground_obj_mode6_set_walk_frames},
     {"st1a_Stg_step_model_row_script_pair_3F", functest_st1a_Stg_step_model_row_script_pair_3F},
+    {"st0b_func_8010AF98", functest_st0b_func_8010AF98},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},
