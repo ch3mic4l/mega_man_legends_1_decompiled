@@ -205,7 +205,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void func_80031824(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 s32 func_80031D5C(s32, s32, s32);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);

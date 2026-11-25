@@ -3699,9 +3699,9 @@ void St0e_step_tilt_z_to_C00(StgRec *rec) {
 /* Empty handler; the argument is unused. */
 void func_80108574(StgRec *unused) {}
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010857C(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* Empty handler; the argument is unused. */

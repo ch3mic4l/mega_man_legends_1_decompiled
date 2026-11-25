@@ -1559,7 +1559,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, calls func_80031824(the object at f28), func_80031A4C(the object at f2C),
+/* When f10 == 0, calls func_80031824(the object at f28), Pool_defer_classE0_free(the object at f2C),
  * func_80031988(the object at fA0) and MainGate_spawn_arena_effect(rec, 3), calls func_8001EAE8(D_8012F7E0)
  * and sets its f09 = 1 and the word at +0x48 = 0, sets D_800BBAC8 = 3 and zeroes D_800BBAD4,
  * D_800BBAD6, D_800BBACC and D_800BBAD0, and returns. Otherwise adds 0x30 to the word at +0x48
@@ -1570,7 +1570,7 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
 
     if (rec->f10 == 0) {
         func_80031824(PS1_P(u8, rec->f28));
-        func_80031A4C(PS1_P(u8, rec->f2C));
+        Pool_defer_classE0_free(PS1_P(u8, rec->f2C));
         func_80031988(PS1_P(u8, rec->fA0));
         MainGate_spawn_arena_effect(rec, 3);
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7E0);
@@ -1587,7 +1587,7 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
     *(u32 *)((u8 *)linked_record + 0x48) = *(u32 *)((u8 *)linked_record + 0x48) + 0x30; /* PS1-layout: a word over f48 and f4A */
 }
 
-/* When f10 == 0, calls func_80031A4C(the object at f28) and func_80031988(the object at fA0),
+/* When f10 == 0, calls Pool_defer_classE0_free(the object at f28) and func_80031988(the object at fA0),
  * calls func_8001EAE8(D_8012F7F4) and sets its f09 = 2 and the word at +0x48 = 0, sets
  * D_800BBAC8 = 0, D_800BBB00 = 3 and zeroes D_800BBB0C, D_800BBB0E, D_800BBB04 and D_800BBB08,
  * and returns. Otherwise adds 8 to the word at +0x48 of the object at f28. */
@@ -1596,7 +1596,7 @@ void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
     StgRec *linked_record;
 
     if (rec->f10 == 0) {
-        func_80031A4C(PS1_P(u8, rec->f28));
+        Pool_defer_classE0_free(PS1_P(u8, rec->f28));
         func_80031988(PS1_P(u8, rec->fA0));
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7F4);
         spawned_record->f09 = 2;
@@ -1617,7 +1617,7 @@ void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
  * and requests Main Gate entry 0x0A. */
 void MainGate_arena_cue_0B_request_entry(StgRec *rec) {
     if (rec->f10 == 0) {
-        func_80031A4C(PS1_P(u8, rec->f28));
+        Pool_defer_classE0_free(PS1_P(u8, rec->f28));
         D_800BBB00 = 0;
         MainGate_set_stage1A_entry_request(0xA);
     }
@@ -1642,7 +1642,7 @@ void MainGate_arena_cue_0C_spawn_seven_actors(StgRec *scene) {
 /* Marks the actor at f40 for deferred release on entry. Requests fade 8 at age 0x78. */
 void MainGate_arena_cue_0D_release_actor_and_fade(StgRec *rec) {
     if (rec->f10 == 0) {
-        func_80031A4C(PS1_P(u8, rec->f40));
+        Pool_defer_classE0_free(PS1_P(u8, rec->f40));
     } else if (rec->f10 == 0x78) {
         func_80017C30(8);
     }

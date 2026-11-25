@@ -910,7 +910,7 @@ void __wrap_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     else __real_Fog_set_far_color_and_near(r, g, b, near);
 }
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
-FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
+FTP_V(FTP_1A4C, Pool_defer_classE0_free, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
  * fallthrough value would be undefined; no caller uses the result) */
 s32 __real_Game_zenny_add(s32 amount, s32 mode, s32 which);

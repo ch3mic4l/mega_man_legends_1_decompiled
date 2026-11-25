@@ -828,7 +828,7 @@ void Stg_step_woods_fade_scene_cue(StgRec *scene) {
     PS1_P(StgRec, scene->f34)->f38.y = D_8011B5FC;
 }
 
-void func_80031A4C(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 extern u8 D_80115508[];
 
 /* The byte at +6 of the record (PS1-layout; StgRec has no field there). */
@@ -853,7 +853,7 @@ typedef struct {
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
 
-/* When f10 is 0 calls Pool_defer_class40_free on the record at f24, func_80031824 on those at f28 and f2C, func_80031A4C on the one at f34 and
+/* When f10 is 0 calls Pool_defer_class40_free on the record at f24, func_80031824 on those at f28 and f2C, Pool_defer_classE0_free on the one at f34 and
  * func_8001EAE8 on D_80115508 and its offsets 0x28 and 0x3C, and clears the byte at +6. Every call subtracts 5 from the halfword at +0x3A of the
  * objects whose addresses are at +0x38 and +0x3C. */
 void St0a_cue_free_scene_actors_spawn_three(StgRec *r) {
@@ -861,7 +861,7 @@ void St0a_cue_free_scene_actors_spawn_three(StgRec *r) {
         Pool_defer_class40_free(PS1_P(u8, r->f24));
         func_80031824(PS1_P(u8, r->f28));
         func_80031824(PS1_P(u8, r->f2C));
-        func_80031A4C(PS1_P(u8, r->f34));
+        Pool_defer_classE0_free(PS1_P(u8, r->f34));
         func_8001EAE8(D_80115508);
         func_8001EAE8(D_80115508 + 0x28);
         func_8001EAE8(D_80115508 + 0x3C);
@@ -874,7 +874,7 @@ void St0a_cue_free_scene_actors_spawn_three(StgRec *r) {
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 
-/* When f10 is 0 calls func_80031A4C on the objects at +0x38 and +0x3C, clears the byte at +6, sets the player's f448 to 0x80, D_800B5318 to 0 and
+/* When f10 is 0 calls Pool_defer_classE0_free on the objects at +0x38 and +0x3C, clears the byte at +6, sets the player's f448 to 0x80, D_800B5318 to 0 and
  * D_800B5319 to 6 and sets mask 2 in the player's f00. Then on the byte at +6 (0 clears D_8011B604, adds 1 and falls into 1; 1 calls Stg_draw_woods_scene_fade(2)
  * and adds 1 once it returns non-zero; 2 and up do nothing). */
 void St0a_cue_set_player_mode_80_and_fade(StgRec *r) {
@@ -883,8 +883,8 @@ void St0a_cue_set_player_mode_80_and_fade(StgRec *r) {
     if (r->f10 == 0) {
         PL_WORK *pl;
 
-        func_80031A4C(PS1_P(u8, ((StgRecF38 *)r)->f38));
-        func_80031A4C(PS1_P(u8, ((StgRecF38 *)r)->f3C));
+        Pool_defer_classE0_free(PS1_P(u8, ((StgRecF38 *)r)->f38));
+        Pool_defer_classE0_free(PS1_P(u8, ((StgRecF38 *)r)->f3C));
         ((StgRecF06 *)r)->f06 = 0;
         ((PL_WORK *)D_800B51B0)->f448 = 0x80;
         D_800B5318 = 0;

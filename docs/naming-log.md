@@ -11946,3 +11946,13 @@ copy re-read (body, callers, callees, table slot from the unit's data).
     above). Renaming every copy in one commit would bring that finding into the range.
 - **Families 257 and 264** (the st00/st02/st16 StgFx source and child families, the brief's 257/263): not touched. swfix's
   m7-stgfamsw4 r1 is running, and its claim row takes them.
+## m7-mainname30 r1
+Main naming pass under ruling 23 (live claims only), BASE `841666be20` (the Step 0 master merge, which brought in every lane tip up to
+04:45). Each of the m7-mainname29 r1 devicelint/branchclash rows (and `Fade_start_task`) was probed alone in a scratch worktree at BASE
+(the rename as a temporary commit; `tools/branchclash.py`, then devicelint on that commit from this worktree, where `asm/` is present).
+- `func_80031A4C` -> `Pool_defer_classE0_free` (`game_80031618.c`): the m7-mainname2 r1 proposal (row `main 0x80031A4C`). Branchclash OK
+  at BASE; its four devicelint D5 findings were the frame-slot comments of the `Stg_event_object_init` copies (st05, st08, st10, st19),
+  which named only siblings without the slot device. Prep `ec8eb50d85` (comment only, byte-identical) cites `Stg_tile_cube_flatten`, the
+  same-file sibling whose asm frame (0x30, saves at sp+40/44) leaves sp+16..39 untouched and so covers their unused sp+16..31.
+  Prep `de2ab252f2` (byte-identical) keeps one declaration in st08 `text_8010B248.c`, st0d `text_80104C9C.c` and st19
+  `text_8010B7F4.c` (extentlint "declared 2 times" once the rename brings them into range).

@@ -516,7 +516,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
 
     if (rec->f10 == 0) {
         func_80031824(PS1_P(u8, rec->f24));
-        func_80031A4C(PS1_P(u8, rec->f28));
+        Pool_defer_classE0_free(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
         i = 4;
@@ -587,7 +587,7 @@ void MainGate_cue_15_reset_player_sequence(StgRec *scene) {
     switch (scene->f10) {
     case 1:
         scene->state &= 0x7F;
-        func_80031A4C(PS1_P(u8, scene->f24));
+        Pool_defer_classE0_free(PS1_P(u8, scene->f24));
         pl->kind = 3;
         pl->f09 = 1;
         pl->savedPos.x = 0x80;

@@ -33,7 +33,7 @@ void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -791,7 +791,7 @@ extern u8 D_80137674[];
 /* The two set-ups view their StgRec parameter as the orb record through a macro, not a local (a pointer local is the other spelling). */
 #define ORB ((St05Orb *)arg0)
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
- * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
+ * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls Pool_defer_classE0_free, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
 void Stg_event_object_init(StgRec *arg0);
 u8 Stg_player_in_reach(StgRec *, StgRec *);
@@ -837,7 +837,7 @@ void St05_wait_object_interaction_target(StgRec *arg0);
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
  * func_80063BC8(rec + 0x38, 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
- * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and func_80031A4C(rec). */
+ * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and Pool_defer_classE0_free(rec). */
 void St05_step_player_request_45_then_free(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -879,7 +879,7 @@ void St05_step_player_request_45_then_free(StgRec *obj) {
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_80042314((u8 *)pl);
-            func_80031A4C((u8 *)obj);
+            Pool_defer_classE0_free((u8 *)obj);
         }
         break;
     }
@@ -1137,7 +1137,7 @@ void func_8012BB3C(void) {
                 continue;
             }
             func_80052528(PS1_A(rec));
-            func_80031A4C(rec);
+            Pool_defer_classE0_free(rec);
         }
     }
 }

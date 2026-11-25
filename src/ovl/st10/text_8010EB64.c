@@ -181,7 +181,7 @@ void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8011494C[];
 void Stg_award_a_run(ObjHdr *arg0);
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80114964[];
 void Stg_award_a_state_run(StgRec *arg0);

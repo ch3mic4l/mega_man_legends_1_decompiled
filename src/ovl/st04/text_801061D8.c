@@ -1916,8 +1916,8 @@ void Stg_award_a_update(StgRec *obj) {
     }
 }
 
-void func_80031A4C(u8 *);
-/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with func_80031A4C (also only when non-null). */
+void Pool_defer_classE0_free(u8 *);
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with Pool_defer_classE0_free (also only when non-null). */
 void Stg_award_a_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -1927,7 +1927,7 @@ void Stg_award_a_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
     }
 }
 

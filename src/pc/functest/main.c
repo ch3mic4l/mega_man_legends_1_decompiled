@@ -274,7 +274,7 @@ static const struct {
     {"Player_step_request", functest_Player_step_request},
     {"Actor_action_step", functest_Actor_action_step},
     {"func_800319F4", functest_func_800319F4},
-    {"func_80031A4C", functest_func_80031A4C},
+    {"Pool_defer_classE0_free", functest_Pool_defer_classE0_free},
     {"Model_draw_jointed_block", functest_Model_draw_jointed_block},
     {"Model_draw_block_bounded", functest_Model_draw_block_bounded},
     {"Model_draw_entry_mode0", functest_Model_draw_entry_mode0},

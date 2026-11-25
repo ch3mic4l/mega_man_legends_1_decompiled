@@ -1002,7 +1002,7 @@ extern u8 D_8010D8E0[][4];
 extern u8 D_8010D854[];
 
 /* Mask 2 of f00 is set. When f03 is 0: mask 6 set, func_8002F9C4(rec, &f03), the identity words (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) at 0x18 to 0x34, ScaleMatrix(0x300 on each axis),
- * RotMatrixX(0x400, the matrix at 0x18), f40 = 0x808080. Otherwise it searches D_8010D8C0 for the entry whose stage equals *Game_stage (a negative stage reached first: func_80031A4C(rec) and return),
+ * RotMatrixX(0x400, the matrix at 0x18), f40 = 0x808080. Otherwise it searches D_8010D8C0 for the entry whose stage equals *Game_stage (a negative stage reached first: Pool_defer_classE0_free(rec) and return),
  * sets mask 0x28 of f00, the bytes at 0x22 and 0x23 and the halfwords at 0x24 and 0x26 from D_8010D8E0[f03][0..3], the word at 0x18 = 0x808080, the halfwords at 0x1C, 0x1E and 0x20 = f38.x, y and z.
  * The word at 0x14: for f03 other than 3, ((f6 << 6 | f4 / 16) << 16) | (f1 << 7 | f2 << 5 | f3) of the found entry; for f03 3, (f1 << 7 | f2 << 5 | f3) | 0x3EC00000, and the halfword at 0x1E -= the halfword at 0x24.
  * Then f10 = D_8010D854, the words at 0x48 and 0x4C = 0, f08++. */
@@ -1034,7 +1034,7 @@ void Stg_hold_marker_init(StgRec *rec) {
         idx = 0;
         while (D_8010D8C0[idx].stage != Game_stage[0]) {
             if (D_8010D8C0[idx].stage < 0) {
-                func_80031A4C((u8 *)rec);
+                Pool_defer_classE0_free((u8 *)rec);
                 return;
             }
             idx++;

@@ -24,7 +24,7 @@ void func_80031824(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 
 extern u8 D_801144F4[];
 extern u8 D_80114634[];

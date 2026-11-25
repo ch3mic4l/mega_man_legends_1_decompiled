@@ -37,7 +37,7 @@ void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -7741,9 +7741,9 @@ void func_80127AD0(StgRec *obj) {
     ScaleMatrix(matrix, (VECTOR *)D_80137FA0);
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80127C28(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
@@ -7808,7 +7808,7 @@ extern u8 D_80137674[];
 #define ORB ((St05Orb *)obj)
 
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
- * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
+ * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls Pool_defer_classE0_free, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
 void Stg_event_object_init(StgRec *obj) {
     /* unused frame slot shared with the sibling function Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+40/44, unused local area sp+16..39, which covers this function's unused sp+16..31 at the same offsets; this function saves registers at sp+32/36/40/44) */
@@ -7838,7 +7838,7 @@ void Stg_event_object_init(StgRec *obj) {
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
-            func_80031A4C((u8 *)ORB);
+            Pool_defer_classE0_free((u8 *)ORB);
             return;
         }
         if (Sce_flag_test(t + 0x682) != 0) {
@@ -8252,7 +8252,7 @@ void Stg_chance_event_step(StgRec *obj) {
         obj->f09 = 0;
         obj->state = 0;
         if (obj->f0C & 4) {
-            func_80031A4C((u8 *)obj);
+            Pool_defer_classE0_free((u8 *)obj);
         }
         break;
     }
@@ -8264,7 +8264,7 @@ void Stg_chance_event_step(StgRec *obj) {
         obj->f09 = 0;
         obj->state = 0;
         if (obj->f0C & 4) {
-            func_80031A4C((u8 *)obj);
+            Pool_defer_classE0_free((u8 *)obj);
         }
     }
 }
@@ -8393,7 +8393,7 @@ void Stg_award_a_update(StgRec *obj) {
 }
 
 /* Allocates a record (func_80031618); when that works, sets its f00 to 5, f02 to 0x80 and f03 to 0x41, copies the position at +0x38 from this record with y lowered
- * by 0x28, and releases this record (func_80031A4C). */
+ * by 0x28, and releases this record (Pool_defer_classE0_free). */
 void Stg_award_a_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -8403,7 +8403,7 @@ void Stg_award_a_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
     }
 }
 
@@ -8626,7 +8626,7 @@ void Stg_award_a_burst_spawn(StgRec *arg0);
  * the word +0x48 to f38.y << 16. 1: when the child's word +0xC masked with 0xFFFF00 is 0x100100 calls Stg_award_a_burst_spawn(child); adds 1 to f09. 2: takes
  * the word +0x4C off the word +0x48, stores its high half in f38.y and adds -0x40000 to +0x4C. If child f38.y - 0x50 is (signed) below the new f38.y the child gets
  * f03 0, f08 1, f09 0, words +0x48 and +0x4C 0, func_8002F9C4(child, child + 3) and an identity matrix at +0x18 rotated about X by 0, Y by f0B << 6 and Z by 0,
- * and this record is released (func_80031A4C). Otherwise this record gets an identity matrix at +0x18 turned about Z by the entry (child f0B & 7) of D_801376C0
+ * and this record is released (Pool_defer_classE0_free). Otherwise this record gets an identity matrix at +0x18 turned about Z by the entry (child f0B & 7) of D_801376C0
  * (as s16) and about Y by the signed f0F times 64, and the child's f0B goes up by 1. */
 void Stg_award_a_part_move(StgRec *obj) {
     StgRec *child = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout: +0x44 holds the address of the companion record */
@@ -8677,7 +8677,7 @@ void Stg_award_a_part_move(StgRec *obj) {
             RotMatrixX(0, cm);
             RotMatrixY((s32)((u32)child->f0B << 6), cm);
             RotMatrixZ(0, cm);
-            func_80031A4C((u8 *)obj);
+            Pool_defer_classE0_free((u8 *)obj);
             return;
         }
         /* matching: word-wise matrix initialisation as above (typed entries change 26 listing lines and the size) */
@@ -8862,7 +8862,7 @@ void Stg_award_b_give(StgRec *obj) {
 }
 
 /* Same body as Stg_award_a_end: allocates a record (func_80031618), sets its f00 to 5, f02 to 0x80, f03 to 0x41, copies the position at +0x38 with y lowered by 0x28
- * and releases this record (func_80031A4C). */
+ * and releases this record (Pool_defer_classE0_free). */
 void Stg_award_b_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -8872,7 +8872,7 @@ void Stg_award_b_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
     }
 }
 
@@ -8956,7 +8956,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         rec->f03 = 0xFF;
     }
     if (rec->f03 == 0xFF) {
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
         return;
     }
     for (index = 0; index < D_801376EC[rec->f03].count; index++) {
@@ -8987,7 +8987,7 @@ void Stg_route_group_step(StgRec *obj) {
 
 
 /* For each index below the count of the table entry D_801376EC[f03] calls func_800318D8 on the record whose address D_80137FC8[index] holds, then releases this record
- * (func_80031A4C). */
+ * (Pool_defer_classE0_free). */
 void Stg_group_release_members(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 32 differing lines, size 176 -> 156 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
@@ -8995,7 +8995,7 @@ void Stg_group_release_members(StgRec *obj) {
     for (i = 0; i < D_801376EC[((u8 *)obj)[3] /* PS1-layout: record header byte 3 */].count; i++) {
         func_800318D8(PS1_P(u8, D_80137FC8[i]));
     }
-    func_80031A4C((u8 *)obj);
+    Pool_defer_classE0_free((u8 *)obj);
 }
 
 /* Empty stage handler; returns without reading or changing state. */

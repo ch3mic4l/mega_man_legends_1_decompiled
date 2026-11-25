@@ -211,7 +211,7 @@ void func_80031988(u8 *rec) {
 
 
 /* Frees a slot of the 0x24-byte pool at D_800A2D08: sets its bit in the free mask D_80098818 (from the top), masks it with D_800987EC, clears the slot's first byte.
- * Native tests: src/pc/functest/func_800319F4.c and func_80031A4C.c. */
+ * Native tests: src/pc/functest/func_800319F4.c and Pool_defer_classE0_free.c. */
 void func_800319F4(u8 *rec) {
     extern u32 D_80098818, D_800987EC;
     u32 pending_bits;
@@ -224,7 +224,7 @@ void func_800319F4(u8 *rec) {
 
 /* Marks a 0x50-byte slot from D_800BF118 to be freed at the next pool sweep.
  * The pending word D_80098A4C is masked by the in-use word D_800989CC, and the slot's first byte is cleared. */
-void func_80031A4C(u8 *rec) {
+void Pool_defer_classE0_free(u8 *rec) {
     extern u32 D_80098A4C, D_800989CC;
     u32 pending_bits;
 

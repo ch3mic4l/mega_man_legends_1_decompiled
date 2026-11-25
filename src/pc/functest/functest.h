@@ -179,7 +179,7 @@ void functest_Stage_pickup_spray(void);
 void functest_Player_step_request(void);
 void functest_Actor_action_step(void);
 void functest_func_800319F4(void);
-void functest_func_80031A4C(void);
+void functest_Pool_defer_classE0_free(void);
 void functest_Model_draw_jointed_block(void);
 void functest_Model_draw_block_bounded(void);
 void functest_Model_draw_entry_mode0(void);
