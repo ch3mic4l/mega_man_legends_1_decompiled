@@ -2704,14 +2704,19 @@ void func_80104C9C(StgRec *h) {
     StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)fx + 0x28 /* PS1-layout */);
     StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 ang;
+    s32 scale_input;
+    s32 shade;
+    s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
     if (func_80049C54((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, D_80117654, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
-        if (fx->f2E >= 6) {
+        scale_input = fx->f2E;
+        if (scale_input >= 6) {
             fx->f40 = 0x80;
         } else {
-            fx->f40 = fx->f2E * 0x10;
+            fx->f40 = scale_input * 0x10;
         }
-        fx->f18 = 0x2E000000 | ((u32)t->f18 << 16) | ((u32)t->f18 << 8) | t->f18;
+        shade = t->f18;
+        fx->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
         t->f19 = t->f19 + 1;
         if (t->f19 >= 7) {
             t->f19 = 0;
@@ -2730,11 +2735,13 @@ void func_80104C9C(StgRec *h) {
         sp.z = fx->f20;
         PS1_RESIDUE(sp.w);
         sp.y = func_80048EA4((u8 *)&sp, D_80117654, 0, fx->f01);
-        if (sp.y < (s16)fx->f1E) {
-            fx->f1E = sp.y;
+        ground_height = sp.y;
+        if (ground_height < (s16)fx->f1E) {
+            fx->f1E = ground_height;
         }
         func_800341BC((u8 *)fx + 0x1C /* PS1-layout */, fx->f24, 0, 0xA000, fx->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
         t->f8 = 0;
+        /* NEEDED: caching `t->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
         t->f6 = t->f6 - 1;
         if (t->f6 == 0) {
             fx->f08 = fx->f08 + 1;
