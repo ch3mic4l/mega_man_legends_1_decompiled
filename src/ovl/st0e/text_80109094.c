@@ -1064,7 +1064,7 @@ void Stg_player_contact_frame_update(StgFx *h) {
 }
 
 /* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls func_8002F9C4 with &f03, sets f08 = 1,
- * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, pos), key) with a fixed map coordinate and
+ * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls Stage_idx_swap_node(Map_tile_in_stage_rect(2, pos), key) with a fixed map coordinate and
  * HED key chosen by f0C (0: key 0x61302, otherwise 0x61402). */
 void Stg_init_and_set_tile_node(StgRec *rec) {
     s16 tile_pos[3];
@@ -1083,12 +1083,12 @@ void Stg_init_and_set_tile_node(StgRec *rec) {
         tile_pos[0] = -0x900;
         tile_pos[1] = -0x12B;
         tile_pos[2] = -0x2300;
-        func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), 0x61302);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(2, tile_pos), 0x61302);
     } else {
         tile_pos[0] = -0x1700;
         tile_pos[1] = -0x2AB;
         tile_pos[2] = -0x2300;
-        func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), 0x61402);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(2, tile_pos), 0x61402);
     }
 }
 
@@ -1100,7 +1100,7 @@ void Stg_player_contact_state_run(StgRec *obj) {
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
  * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
- * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
+ * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with Stage_idx_swap_node(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
     s32 obj_pos16[3];
@@ -1117,12 +1117,12 @@ void Stg_player_contact(StgRec *obj) {
                 fx_offset[0] = -0x900;
                 fx_offset[1] = -0x12B;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60302);
+                Stage_idx_swap_node(Map_tile_in_stage_rect(2, fx_offset), 0x60302);
             } else {
                 fx_offset[0] = -0x1700;
                 fx_offset[1] = -0x2AB;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60402);
+                Stage_idx_swap_node(Map_tile_in_stage_rect(2, fx_offset), 0x60402);
             }
             func_8001A050(0x175, &obj->f38);
         }
@@ -1227,9 +1227,11 @@ void func_8010B6C8(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
-/* Equivalence test (kept): src/pc/functest/st0e_func_8010B6D0.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
+/* The hit switch's press state: f09 slot 1 of D_80110680; f09 = 2 hands over to Stg_hit_switch_hold_release at once,
+ * which counts f0B down on the later dispatches (m7-stgapply53 r1; same code as the st13 and st14 copies). */
+/* Equivalence test (kept): src/pc/functest/st0e_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
-void func_8010B6D0(StgRec *rec) {
+void Stg_hit_switch_press(StgRec *rec) {
     u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s1, s0, 0x2C at 0x8010B6F0 precedes Sce_flag_test. */
     u32 variant = rec->f05;
 
@@ -1608,7 +1610,7 @@ extern StgPos D_80110EF4[16];
  * 0x18 func_8001A050(0x11D, 0x11B or 0x11A, &f38) and f0B = 0; when done f0B = 0. Not done: f40 = 0x02808080,
  * state += 2 wrapping to 0 at 0x40, rewrites the model's 0x10 colour entries and 0x19 vertex halfwords (with
  * rand()). Done: f40 = 0x02000000, and for f03 == 2 with all three flags set and f34 == 0 sets f34 = 1 and calls
- * func_8003AC9C. At the end RotMatrixYXZ with y = 0x800 when the player's pos.x >= -0x211F, else 0. */
+ * Stage_idx_swap_node. At the end RotMatrixYXZ with y = 0x800 when the player's pos.x >= -0x211F, else 0. */
 /* Play the kind's sound and animate its model colours and vertices until its scene flag is set.
  * Update the shared tile after all three flags are set and turn the effect toward the player's side. */
 void Stg_step_flagged_model_effect(StgRec *record) {
@@ -1642,7 +1644,7 @@ void Stg_step_flagged_model_effect(StgRec *record) {
             rotation.vx = -0x2100;
             rotation.vy = -0xC81;
             rotation.vz = 0x1500;
-            func_8003AC9C(Map_tile_in_stage_rect(0, (s16 *)&rotation), 0x71202);
+            Stage_idx_swap_node(Map_tile_in_stage_rect(0, (s16 *)&rotation), 0x71202);
             record->f34 = 0;
         }
         if (Sce_flag_test(0x606) != 0) {
@@ -1704,7 +1706,7 @@ void Stg_step_flagged_model_effect(StgRec *record) {
             rotation.vx = -0x2100;
             rotation.vy = -0xC81;
             rotation.vz = 0x1500;
-            func_8003AC9C(Map_tile_in_stage_rect(0, (s16 *)&rotation), 0x70202);
+            Stage_idx_swap_node(Map_tile_in_stage_rect(0, (s16 *)&rotation), 0x70202);
         }
     }
     if (player->pos.x >= -0x211F) {
@@ -2083,8 +2085,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
 }
 
 
-/* f00 |= 2 and f08++. */
-void func_8010D0FC(StgRec *rec) {
+/* Slot 0 of the squash object's state table D_80110B24: f00 |= 2 and f08++. */
+void Stg_obj_squash_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
 }
@@ -2685,8 +2687,8 @@ void func_8010E3CC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110C58[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f09 = 0, state = 0, f0B = 0, f08++. */
-void func_8010E408(StgRec *rec) {
+/* Slot 0 of the VRAM strip scroller's state table D_80110C58 (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
+void Stg_vram_strip_scroll_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;

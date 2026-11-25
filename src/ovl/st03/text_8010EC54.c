@@ -99,7 +99,7 @@ extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
 extern u8 D_80116768[];
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
-void func_80104B40(StgHdlRec *scene);
+void Stg_run_row_handler(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
 void func_80104EBC(StgRec *rec);
@@ -108,7 +108,7 @@ extern u8 D_80116794[];
 extern u8 D_801167E8[];
 extern u8 D_80116810[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
-void func_80104FB4(StgHdlRec *scene);
+void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -233,8 +233,8 @@ typedef struct {
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
 void Stg_actor_slot_run(ObjHdr *h);
-void func_8010C204(u8 *rec, u8 on);
-void func_8010C224(u8 *rec, u8 on);
+void Stg_set_slot2_flag(u8 *rec, u8 on);
+void Stg_set_slot01_flags(u8 *rec, u8 on);
 extern u32 D_801170CC[];
 void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];
@@ -261,7 +261,7 @@ void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
 void func_8010EC34(StgRec *rec);
-s32 func_8010F734(StgRec *rec);
+s32 Stg_walker_wait_select(StgRec *rec);
 void func_8010F6B8(StgRec *rec, u32 bits);
 void func_8010F7EC(StgRec *rec, u32 bits);
 void func_8010F878(StgRec *rec, s32 go);
@@ -293,7 +293,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    if (func_8010F734(obj) != 0) {
+    if (Stg_walker_wait_select(obj) != 0) {
         obj->f08 = 4;
         obj->f09 = 0;
         return;
@@ -638,7 +638,7 @@ extern s32 D_8011CAF8[4];
 /* When D_800B5334 equals this record's PS1 address (sel): clears mask 0x02 of the player's f00, sets mask 0x40 of its fBD, D_800B5334 = 0, fills D_8011CAF8 with the
  * halfwords at +0x180, +0x182 (minus 0x20) and +0x184 of the record, calls Camera_move_start_scene_hold(D_8011CAF8, 0x100, func_80031198(player pos, sel pos) + 0x800, D_800A396C)
  * and returns 1; otherwise returns 0. */
-s32 func_8010F734(StgRec *rec) {
+s32 Stg_walker_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
 

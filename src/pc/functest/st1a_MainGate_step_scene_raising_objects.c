@@ -108,9 +108,9 @@ void functest_st1a_MainGate_step_scene_raising_objects(void) {
         image=expected; tiles=table_expected; model(0);
         memcpy(ps1ram+LO,initial,SIZE); memcpy(ps1ram+TLO,table_initial,TSIZE);
         D_801396F4=slot; D_801396F8=restore; calls=0; slot_seen=key_seen=0;
-        ft_hook_func_8003AC9C=swap;
+        ft_hook_Stage_idx_swap_node=swap;
         st1a__MainGate_step_scene_raising_objects((StgRec *)(ps1ram+REC));
-        ft_hook_func_8003AC9C=NULL;
+        ft_hook_Stage_idx_swap_node=NULL;
         FT_CHECK(memcmp(expected,ps1ram+LO,SIZE)==0);
         FT_CHECK(memcmp(table_expected,ps1ram+TLO,TSIZE)==0);
         FT_CHECK(calls==wanted_calls);

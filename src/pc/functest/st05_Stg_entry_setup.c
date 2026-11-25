@@ -7,7 +7,7 @@
  *     bytes), the bytes 0x40 = D_80164004[o], 0x42 = D_80164006[o] + D_80164004[o], 0x41 = D_80164005[o], 0x43 = D_80164007[o] + D_80164005[o], the word 0x4C = 0x8015C000 and
  *     the word 0x48 = the word at D_80164008 + o;
  *   - i == 0: Sce_flag_test(0x208) != 0: D_800B5320 = 4, D_800B5321 = 0, D_800B55FE = -1; else Sce_flag_test(0x235) != 0: D_800B5321 = 1, D_800B5320 = 0, D_800B55FE = -1; else
- *     D_800B55FE = 0 (D_800B5320 and D_800B5321 stay); then, when Sce_flag_test(0x214) != 0 and Sce_flag_test(0x24A) == 0, func_8003AC9C(Map_cell_tile(D_8012E44C), 0xF0000) and
+ *     D_800B55FE = 0 (D_800B5320 and D_800B5321 stay); then, when Sce_flag_test(0x214) != 0 and Sce_flag_test(0x24A) == 0, Stage_idx_swap_node(Map_cell_tile(D_8012E44C), 0xF0000) and
  *     (D_8012E44C + 8 bytes, 0xF0100) -- those two calls are asm functions (stubs in this build, which stop the program), so the test never reaches them (flag 0x214 set with
  *     0x24A clear and i == 0 is excluded);
  *   - i == 1: Sce_flag_test(9) == 0: D_800B55FE = 1; any other i: nothing more of this kind;
@@ -124,7 +124,7 @@ static void model(void) {
         } else {
             ps1ram[O_55FE] = 0;
         }
-        /* flag 0x214 set and 0x24A clear: Map_cell_tile / func_8003AC9C, excluded */
+        /* flag 0x214 set and 0x24A clear: Map_cell_tile / Stage_idx_swap_node, excluded */
     } else if (t0 == 1) {
         if (!flag_bit(9))
             ps1ram[O_55FE] = 1;
@@ -290,7 +290,7 @@ void functest_st05_Stg_entry_setup(void) {
                 u32 f208 = m & 1, f235 = (m >> 1) & 1, f214 = (m >> 2) & 1, f24a = (m >> 3) & 1, f9 = (m >> 4) & 1;
 
                 if (idx == 0 && f214 && !f24a)
-                    continue; /* func_8003AC9C: an asm function */
+                    continue; /* Stage_idx_swap_node: an asm function */
                 run_case(idx, B62[b62], f208, f235, f214, f24a, f9, (m & 7) ? (m & 7) : 0);
             }
         }

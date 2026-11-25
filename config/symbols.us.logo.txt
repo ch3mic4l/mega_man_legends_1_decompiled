@@ -76,3 +76,5 @@ Logo_decode_busy = 0x80059C2C;
 Logo_fade_level = 0x80059C54;
 Logo_exec_path = 0x80059B24;
 Logo_cd_status = 0x80059BC8;
+Logo_SsVmKeyOffNow = 0x8001D2E4; // type:func
+Logo_SpuGetVoiceEnvelope = 0x8001D2C8; // type:func

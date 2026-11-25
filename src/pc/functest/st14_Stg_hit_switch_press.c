@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st13 func_80107340.s, 208 B; a copy of st0e func_8010B6D0's test, the
+/* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st14 Stg_hit_switch_press.s, 208 B; a copy of st0e Stg_hit_switch_press's test, the
  * same asm, with the unit renamed).
  * The byte +5 picks a scene flag (0: 0x605, 1: 0x606, 2: 0x604); for those three, Sce_flag_test(flag) == 0 plays
  * func_8001A050(0x11E, rec + 0x38), then func_8001DA8C(flag) sets it. Any other value calls nothing. Then, always, the word +0x2C
@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st13__func_80107340(StgRec *rec);
+void st14__Stg_hit_switch_press(StgRec *rec);
 
 #define REC 0x1E0000u
 #define WIN 0x100u
@@ -50,7 +50,7 @@ static void model(unsigned flaw) {
     memcpy(win_model + 0x2C, &w, 4);
     win_model[0x9] = 2; win_model[0xB] = 0x80;
 }
-void functest_st13_func_80107340(void) {
+void functest_st14_Stg_hit_switch_press(void) {
     static const u8 vs[] = {0, 1, 2, 3, 0x80, 0xFF};
     unsigned v, fl, flaw, kills[3] = {0}, cases = 0;
     FtGenHook *old_gen = ft_gen_hook;
@@ -64,7 +64,7 @@ void functest_st13_func_80107340(void) {
         memcpy(ps1ram + REC, win_init, WIN);
         memset(&actual, 0, sizeof actual); memset(&expected, 0, sizeof expected);
         memcpy(win_model, win_init, WIN); model(0);
-        st13__func_80107340((StgRec *)(ps1ram + REC));
+        st14__Stg_hit_switch_press((StgRec *)(ps1ram + REC));
         FT_CHECK(memcmp(&actual, &expected, sizeof actual) == 0);
         FT_CHECK(memcmp(ps1ram + REC, win_model, WIN) == 0);
         for (flaw = 1; flaw <= 2; ++flaw) {

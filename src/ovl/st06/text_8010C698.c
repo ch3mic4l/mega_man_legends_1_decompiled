@@ -37,8 +37,8 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
     case 0:
         Stg_talk_npc_setup(actor);
         func_800322A8((u8 *)actor, 1, 0);
-        func_8010CDB0(actor, 0U);
-        func_8010CD90(actor, 1U);
+        Stg_set_slot01_flags(actor, 0U);
+        Stg_set_slot2_flag(actor, 1U);
         actor->f08 = 1;
         break;
     case 1:
@@ -94,8 +94,8 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
         if (anim_frame == 0 || anim_frame == 8) {
             func_8001A050(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
-            func_8010CDB0(actor, 1U);
-            func_8010CD90(actor, 1U);
+            Stg_set_slot01_flags(actor, 1U);
+            Stg_set_slot2_flag(actor, 1U);
             actor->f46 = -0x100;
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
@@ -116,8 +116,8 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
     case 5:
         if (actor->fA7 < 0) {
             func_800322A8((u8 *)actor, 3, 0);
-            func_8010CDB0(actor, 1U);
-            func_8010CD90(actor, 0U);
+            Stg_set_slot01_flags(actor, 1U);
+            Stg_set_slot2_flag(actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
             func_80032488(actor);
@@ -251,7 +251,7 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 turn_flags) {
 
 s32 func_80030254(u8 *, StgRec *);
 /* Picks the mode f08 (+0x08) from the distance func_80030254(Player_work, record). Under 0x190: mode 4. From 0x190 to
- * under 0x258: mode 3, entered once with func_800322A8(record, 2, 0), func_8010CDB0(record, 0) and func_8010CD90(record, 1).
+ * under 0x258: mode 3, entered once with func_800322A8(record, 2, 0), Stg_set_slot01_flags(record, 0) and Stg_set_slot2_flag(record, 1).
  * 0x258 or more: mode 1 unless already 1 or 2, entered once with func_800322A8(record, 1, 0) and the same two calls.
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *r) {
@@ -267,19 +267,19 @@ void Stg_npc_pick_mode_by_distance(StgRec *r) {
             r->f08 = 3;
             /* the three calls are repeated in both arms: a shared tail changes the branch layout */
             func_800322A8((u8 *)r, 2, 0);
-            func_8010CDB0(r, 0);
-            func_8010CD90(r, 1);
+            Stg_set_slot01_flags(r, 0);
+            Stg_set_slot2_flag(r, 1);
         }
     } else if ((u32)(r->f08 - 1) >= 2) {
         r->f08 = 1;
         func_800322A8((u8 *)r, 1, 0);
-        func_8010CDB0(r, 0);
-        func_8010CD90(r, 1);
+        Stg_set_slot01_flags(r, 0);
+        Stg_set_slot2_flag(r, 1);
     }
 }
 
 /* Writes the byte at +0x107 of the record: 0 when clear_flag is non-zero, else -1. */
-void func_8010CD90(StgRec *r, u8 clear_flag) {
+void Stg_set_slot2_flag(StgRec *r, u8 clear_flag) {
     if (clear_flag) {
         *((s8 *)r + 0x107) = 0; /* PS1-layout: a flag byte in pad101, 0 or -1 */
     } else {
@@ -288,7 +288,7 @@ void func_8010CD90(StgRec *r, u8 clear_flag) {
 }
 
 /* Writes the bytes at +0xFF and +0x103 of the record: both 0 when clear_flags is non-zero, else both -1. */
-void func_8010CDB0(StgRec *r, u8 clear_flags) {
+void Stg_set_slot01_flags(StgRec *r, u8 clear_flags) {
     if (clear_flags) {
         *((s8 *)r + 0xFF) = 0; /* PS1-layout: flag bytes in padFD and pad101, 0 or -1 */
         *((s8 *)r + 0x103) = 0; /* PS1-layout */
@@ -380,7 +380,7 @@ void Stg_npc_rise_away_run(StgRec *rec) {
     PS1_FN(StgFn, D_80125170[rec->f08])(rec);
 }
 
-/* Stg_talk_npc_setup(record); func_800322A8(record, 3, rand() & 3); func_8010CDB0(record, 1); func_8010CD90(record, 0);
+/* Stg_talk_npc_setup(record); func_800322A8(record, 3, rand() & 3); Stg_set_slot01_flags(record, 1); Stg_set_slot2_flag(record, 0);
  * f46 (+0x46) = -0x10, f74 (+0x74) = 1, pos.y -= 0x50 with f20 (+0x20) = pos.y << 16, next mode f08, then
  * func_8001A050(0x109, &pos).
  * Slot 0 of the rise-away actor's two-entry state table D_80125170 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
@@ -390,8 +390,8 @@ void Stg_npc_rise_away_init(StgRec *r) {
 
     Stg_talk_npc_setup(r);
     func_800322A8((u8 *)r, 3, rand() & 3);
-    func_8010CDB0(r, 1U);
-    func_8010CD90(r, 0U);
+    Stg_set_slot01_flags(r, 1U);
+    Stg_set_slot2_flag(r, 0U);
     next_mode = r->f08 + 1;
     r->f46 = -0x10;
     r->f74 = 1;

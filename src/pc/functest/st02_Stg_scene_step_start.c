@@ -17,7 +17,7 @@
 #include <stdio.h>
 void st02__Stg_scene_step_start(StgHdlRec *);
 void __real_st02__Stg_scene_init_script(StgHdlRec *);
-void __real_st02__func_80101C80(StgHdlRec *);
+void __real_st02__Stg_run_row_handler(StgHdlRec *);
 void __real_st02__Stg_draw_color_overlay(u8,u8,u8,u16);
 #define REC 0x1D0000u
 #define MARK 0x1E0000u
@@ -68,8 +68,8 @@ void st02__Stg_scene_init_script(StgHdlRec *r) {
     if(!active) { __real_st02__Stg_scene_init_script(r);return; }
     call(&actual,ps1ram,SETUP,(u32)((u8 *)r-ps1ram),0,0,0);
 }
-void st02__func_80101C80(StgHdlRec *r) {
-    if(!active) { __real_st02__func_80101C80(r);return; }
+void st02__Stg_run_row_handler(StgHdlRec *r) {
+    if(!active) { __real_st02__Stg_run_row_handler(r);return; }
     call(&actual,ps1ram,DISPATCH,(u32)((u8 *)r-ps1ram),0,0,0);
 }
 void st02__Stg_draw_color_overlay(u8 r,u8 g,u8 b,u16 t) {

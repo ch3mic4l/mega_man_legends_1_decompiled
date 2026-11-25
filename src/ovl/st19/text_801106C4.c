@@ -44,7 +44,7 @@ extern u8 D_801166D4[];
 extern u8 D_8011671C[];
 extern u8 D_8011679C[];
 extern u8 D_801167A0[];
-void func_8010055C(void);
+void Stg_install_object_tables(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
@@ -1878,7 +1878,7 @@ void St19_setup_actor_cue_table(StgHdlRec *h) {
 }
 
 /* When f08 is not 0xFF: calls the handler PS1_FN(StgHdlFn, word 1 of the table at fA4)(h). */
-void func_80112CC0(StgHdlRec *h) {
+void Stg_run_row_handler(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }

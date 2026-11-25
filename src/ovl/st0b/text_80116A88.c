@@ -168,7 +168,7 @@ void St0b_step_animation_5_script_cues(StgRec *arg0);
 void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
 void St0b_step_animation_7_script_rows_9_B(StgRec *arg0);
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
-void func_80104364(StgRec *arg0);
+void St0b_start_animation_0_script_row_0(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
 void func_80104404(void *arg0, StgTabRec *arg1, s32 arg2);
@@ -617,11 +617,14 @@ void func_8001D854(u8);
 void func_8001DA8C(u32);
 extern u8 D_80098788;
 
+/* Stg_lake_finish_spawn_waves, row 1 of the lake encounter table D_8011C178 (after Stg_lake_step_spawn_waves): once the
+ * health bar locks it starts message 2, waits for the message window, plays sound 0x101, waits for D_80098A72 and D_80098788
+ * to clear, clears HUD row 5, releases the player with its motion fields cleared and sets flag 0x1B; else f09 = 5. */
 /* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
  * 1: when mask 0x08000000 of D_80098A58 is clear: func_8001A008(0x101, 0, 0), state++. 2: func_8001D854(0x10), func_80017C30(0xA), state++.
  * 3: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
  * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state = 0. */
-void func_801170A8(StgRec *rec) {
+void Stg_lake_finish_spawn_waves(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     switch (rec->state) {
     case 0:
@@ -1389,18 +1392,19 @@ void func_8011853C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_80118578(void) {}
 
-/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24). */
-void func_80118580(StgRec *rec) {
+/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
+ * the kind runner func_801185D4 passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
+void Stg_turn_z_step(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
 
-void func_80118580(StgRec *arg0);
-/* When f09 is 0 it calls func_80118578(); otherwise func_80118580(r). */
+void Stg_turn_z_step(StgRec *arg0);
+/* When f09 is 0 it calls func_80118578(); otherwise Stg_turn_z_step(r). */
 void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
         func_80118578();
     } else {
-        func_80118580(r);
+        Stg_turn_z_step(r);
     }
 }
 
@@ -1687,7 +1691,7 @@ void func_80118C34(StgHdlRec *handler) {
 }
 
 /* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with handler. */
-void func_80118D00(StgHdlRec *handler) {
+void Stg_run_row_handler(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, handler->fA4)[1])(handler);
     }

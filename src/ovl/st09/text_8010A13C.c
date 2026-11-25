@@ -75,7 +75,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
-void func_80107CDC(ObjHdr *h);
+void Stg_run_state_clear_f35C(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
@@ -1010,8 +1010,9 @@ void Stg_actor_patrol_look_start(StgRec *r) {
     func_800322A8((u8 *)r, (u8)r->fAC, 0);
 }
 
-/* f385 == 0: state = 1; otherwise f385 counts down. */
-void func_8010BE0C(StgRec *r) {
+/* Slot 4 of the patrol actor's state table D_8011E030 (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+ * f385 == 0: state = 1; otherwise f385 counts down. */
+void Stg_actor_patrol_wait_timer(StgRec *r) {
     if (r->f385 == 0) {
         r->state = 1;
         return;

@@ -1105,7 +1105,7 @@ The report lists every other family copy and all dispositions.
 | `func_80102244` | `Stg_advance_actor_state` (proposed) | D_801074CC initialization only increments the actor state byte. |
 | `func_80102258` | `Stg_scene_move_actor_back` (proposed) | D_801074CC movement state subtracts 0xC977A from fixed Z on each tick. |
 | `func_80102270` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
-| `func_80102278` | `Stg_scene_step_back_motion` (proposed) | D_80107504 mode dispatches D_801074CC[state] and converts fixed position to pos. |
+| `func_80102278` | `Stg_scene_step_back_motion` (proposed; superseded: named `Stg_scene_actor_run_states_round_pos` by m7-stgapply53 r1, `docs/naming.md`) | D_80107504 mode dispatches D_801074CC[state] and converts fixed position to pos. |
 | `func_801022CC` | `Stg_scene_init_actor_turn` (proposed) | D_801074D8 state arms a 75-tick countdown, clears rotation and advances state. |
 | `func_801022F0` | `Stg_scene_step_actor_turn` (proposed) | D_801074D8 state adds 5 to yaw each tick and advances state when the byte countdown expires.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80102330` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
@@ -1412,7 +1412,7 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x80100CD4` | `Title_reset_entry_control` | func | The function sets D_800C356F from the argument and resets the D_800C3560 control block, with mode 7 and sentinel bytes. The name is proposed in m7-solsw89 r1 (formerly func_80100CD4). Family copies lie outside the pool. |
 | `st07 0x80100D38` | `Title_reset_entry_control` | func | The function resets the same D_800C3560 control block as func_80100CD4; func_80101678 has the identical body. The name is proposed in m7-solsw89 r1 (formerly func_80100D38). Family copies lie outside the pool. |
 | `st07 0x80100D9C` | `Title_enable_scene_7_actors` | func | When the counter is zero, the function resets entry control to 7, enables linked actors with distinct modes and sets title record positions. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80100D9C). |
-| `st07 0x80100ED0` | `Title_disable_scene_actors` | func | When the counter is zero, the function resets entry control to 5 and clears mask 0x02 on the linked object and mask 0x03 on five title records. The name is proposed in m7-solsw89 r1 (formerly func_80100ED0). The rename reaches out-of-scope files: docs/hard-m7-families10.md, docs/hard-m7-stagefam6.md. |
+| `st07 0x80100ED0` | `Title_disable_scene_actors` (applied by m7-stgapply53 r1, `docs/naming.md`) | func | When the counter is zero, the function resets entry control to 5 and clears mask 0x02 on the linked object and mask 0x03 on five title records. The name is proposed in m7-solsw89 r1 (formerly func_80100ED0). The rename reaches out-of-scope files: docs/hard-m7-families10.md, docs/hard-m7-stagefam6.md. |
 | `st07 0x80100F8C` | `Title_step_scene_6_effects` | func | The function initializes scene-6 linked actor modes and five effects, then changes linked actor controls at frames 0x1E and 0x5A. The name is proposed in m7-solsw89 r1 (formerly func_80100F8C). Extentlint finds word views over the f44/f48 halfwords; repairing them requires body edits outside this naming-only task. |
 | `st07 0x8010117C` | `Title_step_fx_modes_2_3` | func | The function sets the linked f28 effect mode to 2 at frame zero and 3 at frame 0x96, clearing its substate. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_8010117C). |
 | `st07 0x801011C4` | `Title_step_linked_actor_cues` | func | The function changes linked actor modes or states at frames zero, 0xA, 0x3C and 0x41. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_801011C4). |
@@ -1423,7 +1423,7 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x80101430` | `Title_step_scene_19_exit` | func | The function loads CD request 0x20000008, runs the scene callbacks, restores player control and sets scene flag 0x19. The name is proposed in m7-solsw89 r1 (formerly func_80101430). The rename reaches out-of-scope files: docs/hard-m7-devsweep2.md. |
 | `st07 0x80101678` | `Title_reset_entry_control` | func | The function resets the D_800C3560 control block exactly as func_80100D38. The name is proposed in m7-solsw89 r1 (formerly func_80101678). Family copies lie outside the pool. |
 | `st07 0x801016DC` | `Title_enable_scene_7_uniform_actors` | func | When the counter is zero, the function enables linked actors in mode 1 and sets the same title record positions as func_80100D9C. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_801016DC). |
-| `st07 0x80101810` | `Title_disable_scene_actors_alt` | func | The function clears the linked active flag and five title record mode masks, as func_80100ED0, through its local reset helper. The name is proposed in m7-solsw89 r1 (formerly func_80101810). The rename reaches out-of-scope files: docs/hard-m7-stagefam6.md. |
+| `st07 0x80101810` | `Title_disable_scene_actors_alt` (applied by m7-stgapply53 r1 as `Title_disable_scene_actors_b`, the suffix rule; `docs/naming.md`) | func | The function clears the linked active flag and five title record mode masks, as func_80100ED0, through its local reset helper. The name is proposed in m7-solsw89 r1 (formerly func_80101810). The rename reaches out-of-scope files: docs/hard-m7-stagefam6.md. |
 | `st07 0x801018CC` | `Title_start_scene_6_actors` | func | When the counter is zero, the function enables eight linked records, starts actor modes 6 and 2 and spawns five effects. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_801018CC). |
 | `st07 0x80101A54` | `Title_step_fx_mode_7` | func | The function clears the linked f28 effect control at counter zero and selects mode 7 at frame 0x50. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80101A54). |
 | `st07 0x80101A98` | `Title_step_actor_modes_3_4` | func | The function clears the f2C object control at counter zero and selects modes 3 and 4 at frames 0x1E and 0x140. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80101A98). |
@@ -1462,14 +1462,14 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x80102B28` | `Stg_step_actor_motion_snapshot` | func | The function initializes the model and animation once, then copies position, fixed position and rotation before advancing animation. The name is proposed in m7-solsw89 r1 (formerly func_80102B28). The function is FUNCTIONAL, so its symbol remains unchanged. |
 | `st07 0x80102C18` | `Stg_init_animated_actor` | func | The function initializes model, animation zero, scale and colour, advances f08 and calls func_80102CCC. The name is proposed in m7-solsw89 r1 (formerly func_80102C18). The function is FUNCTIONAL, so its symbol remains unchanged. |
 | `st07 0x80102C80` | `Stg_start_anim_0` | func | When the state is zero, the function starts animation 0 through func_800322A8 and advances state. Later calls do nothing. The name is proposed in m7-solsw89 r1 (formerly func_80102C80). Family copies lie outside the pool. |
-| `st07 0x80102CCC` | `Stg_step_actor_animation` | func | The function dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally. The name is proposed in m7-solsw89 r1 (formerly func_80102CCC). Family copies lie outside the pool. |
+| `st07 0x80102CCC` | `Stg_step_actor_animation` (applied by m7-stgapply57 r1 with the st00 copy, `docs/naming.md`) | func | The function dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally. The name is proposed in m7-solsw89 r1 (formerly func_80102CCC). Family copies lie outside the pool. |
 | `st07 0x80102D28` | `Stg_release_large_actor_slot` | func | The function releases a 0x5A4 actor slot through func_8003187C. The name is proposed in m7-solsw89 r1 (formerly func_80102D28). Family copies lie outside the pool. |
 | `st07 0x80102D48` | `Stg_dispatch_actor_state` | func | The function dispatches D_801066D8 by f08 on a main object-loop callback. The name is proposed in m7-solsw89 r1 (formerly func_80102D48). Family copies lie outside the pool. |
 | `st07 0x80102D84` | `Stg_step_grounded_actor_anim_13` | func | The function initializes the grounded actor with animation 0x13, then preserves motion and advances animation; applies radius 0x30. The name is proposed in m7-solsw89 r1 (formerly func_80102D84). The function is FUNCTIONAL, so its symbol remains unchanged. |
 | `st07 0x80102EA8` | `Stg_step_grounded_actor_anim_0` | func | The function initializes the grounded actor with animation zero, then preserves motion and advances animation; applies radius 0x30. The name is proposed in m7-solsw89 r1 (formerly func_80102EA8). The function is FUNCTIONAL, so its symbol remains unchanged. |
 | `st07 0x80102FCC` | `Stg_init_animated_actor` | func | The function initializes model, animation zero, scale and colour, advances f08 and calls func_80103080. The name is proposed in m7-solsw89 r1 (formerly func_80102FCC). The function is FUNCTIONAL, so its symbol remains unchanged. |
 | `st07 0x80103034` | `Stg_start_anim_0` | func | When the state is zero, the function starts animation 0 through func_800322A8 and advances state. Later calls do nothing. The name is proposed in m7-solsw89 r1 (formerly func_80103034). Family copies lie outside the pool. |
-| `st07 0x80103080` | `Stg_step_actor_animation` | func | The function dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally. The name is proposed in m7-solsw89 r1 (formerly func_80103080). Family copies lie outside the pool. |
+| `st07 0x80103080` | `Stg_step_actor_animation` (applied by m7-stgapply57 r1 as `Stg_step_actor_animation_b`, the suffix rule; `docs/naming.md`) | func | The function dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally. The name is proposed in m7-solsw89 r1 (formerly func_80103080). Family copies lie outside the pool. |
 | `st07 0x801030DC` | `Stg_release_large_actor_slot` | func | The function releases a 0x5A4 actor slot through func_8003187C. The name is proposed in m7-solsw89 r1 (formerly func_801030DC). Family copies lie outside the pool. |
 | `st07 0x801030FC` | `Stg_dispatch_actor_state` | func | The function dispatches D_801066E8 by f08 on a main object-loop callback. The name is proposed in m7-solsw89 r1 (formerly func_801030FC). Family copies lie outside the pool. |
 | `st07 0x80103138` | `Stg_restart_track_0F_10` | func | The function clears D_80108C14 and applies the current D_80108C10 command to model entries 0x0F/0x10 through func_8002D320. The name is proposed in m7-solsw89 r1 (formerly func_80103138). Family copies lie outside the pool. |
@@ -11372,24 +11372,6 @@ not yet in master).
 Skipped in m7-stgapply51 r1 (reasons; figures in the task report): a piece family in `tools/dupes.py --list` (st0e `func_801005A0`),
 lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint scalar externs, "declared 2 times"), 16 B pool rows with
 multi-copy names (the family lane's), and functions whose object or global is not identified (st02 `func_801009D4`).
-## m7-stgapply56 r1
-Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **No renames: the pool is still exhausted.**
-- **BASE:** `1f468589fa` (the Step 0 `git merge --no-edit master` was a no-op: master `1ebfa2751c` was already in).
-- **Method:** each ELF symbol extent masked with `dupes.mask_function` and hashed, for the 10,020 function symbols above 16 B in
-  `build/us/ovl/*.elf` and `build/us/main.elf`, then the same for the symbols of 16 B or less. 30 MATCHING / FAKEMATCH C functions in
-  st10-st1f still called `func_` have a hash of their own (with the two FUNCTIONAL st13 / st14 `func_8010D9F8` tails, out of
-  scope), the list m7-stgapply52 r1 left. Proposal rows were read in both row forms (`st1x 0xADDR` and `st1x:func_ADDR`).
-- **Blockers re-checked at BASE, all still standing:** devicelint D16 `cast-wide-store` at st10 `text.c:379` / `:391`
-  (0x80100C10); D5 at st18 `text.c:1133` (0x80101CE8); extentlint scalar-extern-by-address for st17 0x80114DD0 (`D_800989FC`)
-  and st19 0x80113548 (`D_800C4C58`); formlint PLAIN MATCHES at st17 `text_8010702C.c:471` (0x80107AEC) and st19
-  `text_80112D00.c:707` (0x80113548). st19 0x80113930 and st1d 0x80101DFC keep their fakematch range-check refusal (bodies
-  unchanged since m7-stgapply52 r1). The conflicting, family-lane, cross-unit and faulted rows of m7-stgapply52 r1 are unchanged.
-- **Added to the record:** st16 0x801003D8 also has the m7-stgsingle15 r1 row `st16:func_801003D8` ->
-  `Stg_cue_start_linked_flight_phase`, so besides the dishonest `Stg_cue_clear_two_flight_links` it has conflicting proposals
-  (left). st17 `func_80105CF8` (12 B, the one single copy of 16 B or less) stays unnamed: no caller, and the record behind the
-  +0x94 halfword is unknown (as m7-stgprop1 r1 found).
-- **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
-  (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.
 
 ## m7-stgapply52 r1
 
@@ -11417,3 +11399,124 @@ Left as they were (each single copy by the full-extent hash; reasons as of this 
   0x80100534 / 0x801007B8, st17 0x801062CC / 0x801063D8 / 0x80106058 / 0x80106120 / 0x8010BF20 / 0x80109F28 / 0x80109FD4, st19
   0x80114BDC, st1d 0x8010F738); st17 0x80102038, st13 0x80101BF8, st1b 0x80101C00, st19 0x80108018 (hash members of cross-overlay
   families); st1a 0x8012369C (an 8 B empty handler identical to st00 0x8010089C and others, m7-stgsingle17 r1 review P2); the st1a pair 0x80119114 / 0x80111C40 (lane3's).
+
+## m7-maincopy3 r1
+Three master merges (9f107297c8, 06f23184b0, d9064199d7); decomp's m7-mainname24 reached master (4969630b9b) only after the second, so
+item 1 ran after a third merge. Ruling 23 (live claims only), section level as m7-maincopy1 r1 applied it: a copy is skipped when one
+of its hunks lies inside a function a live row of another lane claims, or on or next to a line that names one.
+- Item 1, the `Scene_run_takeoff_handler` copies: 23 of 27 renamed (`docs/naming.md`, "m7-maincopy3 r1"; 6bb743382a, 22b79a76a9 for
+  the five declarations in `include/ovl/st06_decls.h` and `include/ovl/st1b_decls.h` that `tools/rename.py` did not rewrite). Skipped:
+  - st00 `func_8010190C` (would be `Stg_run_row_handler`): its caller's comment line (`src/ovl/st00/text_801010C4.c`:571) is next to a
+    line naming main `func_8001DCD0`, a candidate of decomp's live m7-mainname25 r1 row.
+  - st05 `func_801068F4` (`_d`): its caller's comment line (`src/ovl/st05/text_801060D4.c`:482) is next to a line naming main
+    `func_80031824`, which lane1's live m7-stgapply58 r1 renames.
+  - st06 `func_80108170` (`_e`) and st0c `func_80101968` (plain): renamed in 6bb743382a, renamed back in 4174694d80. Their
+    declarations (`include/ovl/st06_decls.h`:565, `include/ovl/st0c_decls.h`:255) sit next to st06 `func_80108348` / st0c
+    `func_80101CB8`, which lane6's live m7-stgapply55 r1 row (reviewed CHANGES, not yet in master) names with their declarations.
+- main `func_800318D8` (`Pool_defer_class60_free`): skipped. A probe of the rename (unattached commit 7a934098ac) merges with every
+  open branch, but its call and comment lines sit on or next to lines naming main `func_80031824` (st0b `text_80101270.c`:514-521 and
+  others), which lane1's live m7-stgapply58 r1 renames.
+- Item 2, main `func_80032488` -> `Actor_anim_step_primary_b`: skipped again. A probe of `tools/rename.py func func_80032488
+  Actor_anim_step_primary_b --unit main` at BASE 9f107297c8 (164 files, the unattached commit e52fb58b6c, working tree restored)
+  test-merges with conflicts in game code with lane3 (`src/ovl/st00/text_80102C9C.c`, `src/ovl/st07/text.c`) and lane6
+  (`src/ovl/st02/text.c`, `src/ovl/st02/text_80103D8C.c`, `src/ovl/st05/text_80110D38.c`, `src/ovl/st0c/text_80105868.c`); master,
+  decomp, farmhits, swfix, farmnode1 and lane1 merge it with no game-code conflict.
+## m7-stgapply54 r1
+
+Single-copy st00-st0f functions (ruling 23), rows in `docs/naming.md`, "m7-stgapply54 r1" (and the applied rows of st05 `80107950`
+and st06 `80119514` where their proposals stand). Item 1 (D16 rows): nothing left. Item 2: st05 `func_80107950` applied (lane6
+m7-stgapply42 r1 is in master). The m7-stgnamesw1 r1 pool rows are still blocked as in m7-stgapply51 r1 (re-checked at BASE).
+- st05 `St05_spawn_actor_list_15_0908_0` (was `func_80107950`, 128 B; the m7-stgapply44 r1 proposal).
+- st00 `St00_scaling_object_take_queued_substate` (was `func_80112AB4`, 12 B).
+- st06 `St06_init_city_hall_linked_slots` (was `func_80119514`, 468 B, FAKEMATCH; the m7-stgsingle9 r1 proposal; its functest moves).
+- st0b `St0b_start_animation_0_script_row_0` (was `func_80104364`, 160 B, FAKEMATCH; its functest moves).
+- Comment and row only: st05 `St05_spawn_kind3_fx_at_four_points` now tells its odd-frame callers from its two landing calls (the
+  m7-stgapply51 review's P3).
+- Proposed, not applied (formlint `PLAIN MATCHES` at BASE): st06 `func_80102EB8` `St06_step_city_hall_scene_script`, st05
+  `func_8011466C` `St05_step_paired_actor_wait_60_frames`.
+## m7-maincopy2 r1
+
+The rest of m7-maincopy1 r1's copies (rows in `docs/naming.md`, "m7-maincopy2 r1"):
+- Renamed: LOGO `func_8001D2C8` -> `Logo_SpuGetVoiceEnvelope` (28 B), `func_8001D2E4` -> `Logo_SsVmKeyOffNow` (208 B), by the user's
+  2026-11-24 13:45 ruling (`Logo_` + the SDK name without its leading underscores), now a line of the copy rule in `docs/naming.md`.
+- maincopy1's review #2: st06 `include/ovl/st06_decls.h` declared `func_8010687C`; now `Stg_run_row_handler_c`. No code or config
+  reference to `func_80106524`, `func_8010687C` or `func_8010022C` is left.
+- Skipped, the 27 `Scene_run_takeoff_handler` copies and main `func_800318D8` (`Pool_defer_class60_free`): decomp's m7-mainname24 r1
+  is still live under ruling 23 (its review said CHANGES; fix2 approved but not yet in master), and maincopy1's hunks for them sit on
+  or next to lines it claims.
+- Skipped, main `func_80032488` (`Actor_anim_step_primary_b`): a probe of the rename (`tools/rename.py`, 164 files, not committed)
+  test-merges with conflicts in game code: lane3 (`src/ovl/st14/text_8010CB98.c`, `src/ovl/st19/text.c`) and lane6
+  (`src/ovl/st02/text.c`, `src/ovl/st02/text_80103D8C.c`, `src/ovl/st05/text_80110D38.c`, `src/ovl/st0c/text_80105868.c`).
+## m7-stgapply58 r1
+
+Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-24: 27 functions, 9,876 B. Names applied (old -> new; the
+proposal pass is in each `docs/naming.md` row):
+- st02 `St02_flight_scene_3_9_set_backdrop_x_step` (was `func_801009D4`, 32 B; a new name, item 3).
+- st06 `Stg_city_hall_step_sprite_dialogue` (was `func_80101470`, 1,480 B) and `Stg_city_hall_start_selected_scene` (was
+  `func_80107908`, 480 B; the step (3, 1) entry of the scene script `D_801247F4`).
+- st05 `St05_step_scene_670` (was `func_8012AB24`, 1,148 B; its functest moves with it), `Stg_step_raid_deploy_actor_2` (was
+  `func_80104250`), `Stg_step_raid_dialogue_actor_3` (was `func_80104FFC`), `St05_step_high_hop` (was `func_8010CFC4`),
+  `St05_step_low_hop` (was `func_8010C6D0`), `St05_step_message_38_exit_to_stage8` (was `func_8012CA40`),
+  `St05_spawn_timed_offset_effect` (was `func_801267B0`), `St05_update_mode_object` (was `func_8010FF58`),
+  `St05_update_support_choice_actor` (was `func_80116B70`), `St05_init_placed_model_actor` (was `func_80125724`),
+  `St05_step_damage_limit_reaction` (was `func_8011C5D8`), `St05_update_timed_trial_object` (was `func_8012CBA8`),
+  `St05_update_timed_trial` (was `func_8012C9EC`), `St05_build_scaled_rotation_matrix` (was `func_80124E28`),
+  `St05_update_animation_block_actor` (was `func_8011EBAC`), `St05_start_animation_2_once` (was `func_8011E704`),
+  `St05_free_actor_and_companion` (was `func_80112230`), `Title_cue_actor_state_3` (was `func_80102150`).
+- st0a `Stg_woods_boss_step_single_attack` (was `func_8010D2F4`, 972 B), `St0a_woods_boss_damage_take` (was `func_8010EBE8`,
+  424 B), `St0a_woods_boss_set_anim_A` (was `func_8010E584`, 12 B).
+- st07 `St07_step_spinning_transform` (was `func_80104520`, 28 B).
+- st0b `Stg_lake_finish_spawn_waves` (was `func_801170A8`, 376 B; its functest moves with it) and `St0b_set_bob_height_from_counter`
+  (was `func_8010BE88`, 80 B).
+
+Applied, then reverted in this task (they stay proposals; their `docs/naming.md` rows say why): st09 `func_80100788` (a branchclash
+CONFLICT with decomp on the comment lines above it), st05 `func_8011953C` (4 inherited "declared 2 times" findings brought into the
+range), st05 `func_80111F80` (its functest's 21 inherited PS1-layout findings), st05 `func_801100FC` and `func_8010BFA4` (declaration
+lines next to declarations master renamed after the base: a branchclash CONFLICT with master).
+
+Skipped (reasons; the lists are in the task report): names that are not honest (directions, rising objects, missing evidence), two
+proposals naming one address differently, a review fault, a tool allowlist key, the st00 holds, prospective branch conflicts (hunks
+next to another lane's), and lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint, scalar externs,
+"declared 2 times", D16).
+## m7-mainname25 r1
+A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix, and lane4's m7-maincopy2 r1 scope (`func_800318D8`, `func_80032488`, the takeoff copies) to lane4.
+- **BASE:** `c6220bf5a6` (the Step 0 master merge).
+- **Method:** as in m7-mainname24 r1: each candidate's rename applied alone in a scratch worktree on a temporary commit; `tools/branchclash.py` against master and every open lane branch; each hunk mapped to its enclosing function and checked against the live claim rows (and for FAKEMATCH bodies); devicelint, extentlint and xdeclcheck on that commit. Formlint ran on the lane tree after `make expected`, `make check` was green before every commit, and fakematch ran after each rename commit against the BASE baseline (40 lines).
+- **Comment only:** `func_8003A13C` (24 B, `game_80037534.c`): returns 1 while the camera blend counter `ticks` (CameraWork +0xA, `D_800A3962`) is 0 or more. Proposed `Camera_is_blending`, not applied: its callers include lane6's live m7-stgapply55 r1 functions (st0a `func_80108794`, st0b `func_8010A110`) and carry devicelint findings (D5 in st04 `Stg_step_north_gate_camera`, D7 in st0f `Stg_step_player_turn_sequence`).
+- **Named:**
+  - `func_80048E18` -> `Map_cell_tile_attr` (84 B, `game_800485E4.c`): the low 12 bits of the halfword at +6 of the point's tile record (the table at scratchpad 0x4C), 0 for a tile at or below 0; st05 / st06 area handlers compare it with 0x100 or 0x4B. Its lane6 conflicts (m7-mainname19-24 r1) are gone.
+  - `func_8003AC9C` -> `Stage_idx_swap_node` (88 B, `game_80037534.c`): swaps the node word of an IDX record for the node `func_8003AC24` finds for a key and returns the old word. Its earlier blockers (formlint in the callers, a farmhits m7-stgapply46 r1 hunk) are gone.
+  - `func_80031CA4` -> `Bearing_step_pitch` (184 B, `game_80031618.c`): the signed pitch step toward a second point's elevation, the pitch twin of `func_80031BEC`; one `[sym]` commit from a clean parent, as the m7-mainname15fix r1 entry asks.
+- **Byte-identical fixes in the range:** the twelve st05 declarations of `Map_cell_tile_attr` get the definition's prototype (`97e70e0eca`); the `Stage_idx_swap_node` functest's stray-write line gets its `PS1-layout` tag (extentlint after the file move).
+- **Applied and reverted (`git revert --no-commit` + a `[sym]` commit):**
+  - `Contact_clear_carry_links` (`func_80052528`, 284 B; `afc469aa38`, reverted in `e24dfd004e`): fakematch matched the baseline and the other lints were clean, but extentlint check 10 flags st0e `func_801021D4`'s empty-paren declaration once the rename touches its body, which is the fewer-arguments form the user allowed on 2026-11-01. The lint does not know the ruling; teaching it the ruled form (a declaration whose comment names the unread parameters) is a tooling question for the orchestrator.
+  - `Backdrop_load_layers` (`func_80022FD4`, 368 B; `6f164a099b`, reverted in `ed3ec8036d`): fakematch changes its st0a FAKEMATCH `Stg_entry_setup` line, because the shared-header rename-only proof takes struct or union member renames only and `include/actorhelpers.h` declares an ordinary function. This is the m7-mainname23 r1 blocker, unchanged.
+- **Dropped before commit (formlint in callers):** `Actor_anim_select_no_yaw_pose` (`func_80032304`; PLAIN MATCHES in st09 / st1d `Stg_obj_links_update` and st0a / st10 / st11 `Stg_turning_actor_recoil`), `Sound_request_mix_fade` (`func_8001D854`; st05 `func_8012BBF8`).
+- **Not retried (blocker unchanged):** `Math_distance_3d` (`func_800302E4`; accepted fakematch history entries keyed on caller bodies, an orchestrator ruling); `Sce_flag_clear` (`func_8001DCD0`; 116 files, meant for one commit with its unnamed siblings `func_8001DA58` / `func_8001DA8C`); `Player_build_view_matrix` (`func_800355F0`; a ruling); the D16 countdowns (`func_8001EC0C`, `func_8001F070`, `func_80042238`, `func_80042314`, `func_8001F1DC`, `func_8001E6C0`; `docs/hard-m7-d16macros1.md` question 2 open).
+- **Measured and left (probe):** branchclash CONFLICT against an open lane: `func_80031198` (lane3 st09 / st1d, also lane6 live st06), `func_8003346C`, `func_80048E6C`, `func_80030254`, `func_80033A28`, `func_80031BEC`, `func_8002D404`, `func_8002D320` (a new conflict at the re-probe). Hunks in a live function of another lane: `func_8002FFC4` (st14 `Stg_hoverer_idle`), `func_8002FE74`, `func_80063BC8`. Devicelint findings the rename brings into range: `func_8003D6DC` and `func_80042044` (D12), `func_800665FC` (D15), `func_8002DE04` (D5 st18), `func_80037634` (D5 shl_03), `func_8005C150` (D5 st13), `func_8003AC24` and `func_8005D298` (D16), `func_80047228`, `func_8002CA10`, `func_80031DCC`, `func_80036294`. No honest name yet: `func_80039CA0`, `func_80020A40` (`D_80097C3C` is only written).
+## m7-stgapply56 r1
+Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **No renames: the pool is still exhausted.**
+- **BASE:** `1f468589fa` (the Step 0 `git merge --no-edit master` was a no-op: master `1ebfa2751c` was already in).
+- **Method:** each ELF symbol extent masked with `dupes.mask_function` and hashed, for the 10,020 function symbols above 16 B in
+  `build/us/ovl/*.elf` and `build/us/main.elf`, then the same for the symbols of 16 B or less. 30 MATCHING / FAKEMATCH C functions in
+  st10-st1f still called `func_` have a hash of their own (with the two FUNCTIONAL st13 / st14 `func_8010D9F8` tails, out of
+  scope), the list m7-stgapply52 r1 left. Proposal rows were read in both row forms (`st1x 0xADDR` and `st1x:func_ADDR`).
+- **Blockers re-checked at BASE, all still standing:** devicelint D16 `cast-wide-store` at st10 `text.c:379` / `:391`
+  (0x80100C10); D5 at st18 `text.c:1133` (0x80101CE8); extentlint scalar-extern-by-address for st17 0x80114DD0 (`D_800989FC`)
+  and st19 0x80113548 (`D_800C4C58`); formlint PLAIN MATCHES at st17 `text_8010702C.c:471` (0x80107AEC) and st19
+  `text_80112D00.c:707` (0x80113548). st19 0x80113930 and st1d 0x80101DFC keep their fakematch range-check refusal (bodies
+  unchanged since m7-stgapply52 r1). The conflicting, family-lane, cross-unit and faulted rows of m7-stgapply52 r1 are unchanged.
+- **Added to the record:** st16 0x801003D8 also has the m7-stgsingle15 r1 row `st16:func_801003D8` ->
+  `Stg_cue_start_linked_flight_phase`, so besides the dishonest `Stg_cue_clear_two_flight_links` it has conflicting proposals
+  (left). st17 `func_80105CF8` (12 B, the one single copy of 16 B or less) stays unnamed: no caller, and the record behind the
+  +0x94 halfword is unknown (as m7-stgprop1 r1 found).
+- **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
+  (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.
+## m7-maincopy3fix r1
+Fix round of m7-maincopy3 r1 (its review, 2 findings). BASE of this round: `71ca2bad65` (the Step 0 master merge).
+- Finding 1 (BASE formlint): `tools/namepreflight.py 9f107297c8..904860cbff --manifest --formlint` (after `make expected`) ran
+  `tools/formlint.py` on each of the 23 renamed copies in BASE 9f107297c8's file, include tree, config and compiler settings, each
+  selected by its unit and address from the range's symbol lines (BASE name `func_<addr>`): 23 functions at BASE, 23 clean, all
+  eligible. No rename reverts.
+- Finding 2 (the third master merge): accepted by the orchestrator (2026-11-24 19:42): item 3's skip condition only kept item 1 from
+  running before m7-mainname24 was in master, and it was (4969630b9b) before the rename commits, so d9064199d7 and item 1 stand.

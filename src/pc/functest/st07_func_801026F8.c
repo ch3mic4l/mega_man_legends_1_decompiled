@@ -2,7 +2,7 @@
  * The 104 B st07 init trio (func_801026F8, func_80102FCC, func_80102C18; same asm but the tail
  * call): F9C4(r, 0), 22A8(r, 0, 0), then word stores 0x02000200 at +0x158 and
  * 0x42100200 at +0x15C, f08 reloaded after 22A8 and incremented as a byte, and
- * the tail handler (Stg_step_optional_actor_animation, func_80103080 or func_80102CCC) last.
+ * the tail handler (Stg_step_optional_actor_animation, Stg_step_actor_animation_b or Stg_step_actor_animation) last.
  * Complete record images are compared at every call and at the return. */
 #include "functest.h"
 #include "wraps.h"

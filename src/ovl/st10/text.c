@@ -84,7 +84,7 @@ void Stg_reset_tracking_and_set_yass_entry_flags(void);
  * the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
  * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes D_8010F604 (else D_8010F5EC) are copied to D_8010F5D4
- * and func_8003AC9C gets Map_cell_tile(D_8010F90C) with 0x180300 (else 0x180200). */
+ * and Stage_idx_swap_node gets Map_cell_tile(D_8010F90C) with 0x180300 (else 0x180200). */
 void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
@@ -117,10 +117,10 @@ void Stg_entry_setup(void) {
     if (D_800C1B61[0] == 0) {
         if (Sce_flag_test(0x21B) != 0) {
             D_8010F5D4 = D_8010F604;
-            func_8003AC9C(Map_cell_tile(D_8010F90C), 0x180300);
+            Stage_idx_swap_node(Map_cell_tile(D_8010F90C), 0x180300);
         } else if (Sce_flag_test(0x218) != 0) {
             D_8010F5D4 = D_8010F5EC;
-            func_8003AC9C(Map_cell_tile(D_8010F90C), 0x180200);
+            Stage_idx_swap_node(Map_cell_tile(D_8010F90C), 0x180200);
         }
         pl->f44E = 1;
     } else {
@@ -535,7 +535,7 @@ void Stg_init_yass_scene_controller(void *obj) {
 }
 
 /* When f08 != 0xFF, calls the handler held at word +4 of the table at fA4 with the record. */
-void func_80101178(StgHdlRec *obj) {
+void Stg_run_row_handler(StgHdlRec *obj) {
     if (obj->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
     }
@@ -549,7 +549,7 @@ void func_80053AA4(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, func_8001EC0C, f04 += 1.
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
- * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), func_8001EC0C,
+ * nonzero; falls through to 2. 2: Stg_run_row_handler, func_80101068(player), func_8001EC0C,
  * func_8001F070; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
@@ -572,7 +572,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         }
         /* fallthrough */
     case 2:
-        func_80101178((StgHdlRec *)r);
+        Stg_run_row_handler((StgHdlRec *)r);
         func_80101068((StgRec *)D_800B51B0);
         func_8001EC0C();
         func_8001F070();
@@ -602,7 +602,7 @@ extern u32 D_80113E84[];
 typedef void StgBytesFn(u8 *);
 
 /* Calls the handler D_80113E84[f08] with the record, then clears the word at +0x35C. */
-void func_80101338(ObjHdr *h) {
+void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgBytesFn, D_80113E84[obj->f08])((u8 *)obj);

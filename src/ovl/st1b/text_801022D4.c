@@ -43,7 +43,7 @@ extern u8 D_800C3571;
  * +0xC. 3: counts that word down and at 0 calls func_80017C30(2). 4: Flutter_begin_ending_departure(record). 5:
  * when D_80098A72 is 0 and the byte at the address held in fA4 is 0xFF, calls func_80017C30(0xB).
  * Steps 0 to 5 each add 1 to f04 when they act; 0 and 4 always do, and 4 and 5 fall into the next
- * step. 6: func_80102294(record), func_8001EC0C(), func_8001F070(); then, when f04 is 6 and
+ * step. 6: Stg_run_row_handler_c(record), func_8001EC0C(), func_8001F070(); then, when f04 is 6 and
  * D_80098A72 is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of pl->f00 and calls func_80042314(player).
  * Scene_step_transition passes D_800C4C48 through mode 0x49. The countdown
@@ -88,7 +88,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
         }
         /* fall through */
     case 6:
-        func_80102294((StgHdlRec *)obj);
+        Stg_run_row_handler_c((StgHdlRec *)obj);
         func_8001EC0C();
         func_8001F070();
         if ((obj->f04 == 6) && (D_80098A72 == 0)) {

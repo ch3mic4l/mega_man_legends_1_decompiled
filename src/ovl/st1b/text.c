@@ -243,7 +243,7 @@ void func_8010076C(StgRec *obj) {
 }
 
 /* Stores the addresses of D_8010C608, D_8010C79C, D_8010C7B8, D_8010C80C, D_8010C810 and D_8010C884 to the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C; D_800B5320 = 0. */
-void func_801007A8(void) {
+void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C608);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010C79C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010C7B8);
@@ -1016,7 +1016,7 @@ void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
 }
 
 /* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
-void func_80101C70(StgHdlRec *obj) {
+void Stg_run_row_handler_b(StgHdlRec *obj) {
     if (obj->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
     }
@@ -1079,7 +1079,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         }
         /* fall through */
     case 5:
-        func_80101C70((StgHdlRec *)obj);
+        Stg_run_row_handler_b((StgHdlRec *)obj);
         func_8001EC0C();
         func_8001F070();
         if ((obj->f04 == 5) && (D_80098A72 == 0)) {
@@ -1280,7 +1280,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
 }
 
 /* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
-void func_80102294(StgHdlRec *obj) {
+void Stg_run_row_handler_c(StgHdlRec *obj) {
     if (obj->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
     }

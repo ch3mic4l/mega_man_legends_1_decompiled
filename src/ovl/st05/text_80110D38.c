@@ -27,7 +27,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
-void func_801267B0(StgRec *, s32);
+void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
@@ -60,7 +60,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
-void func_801013E0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
@@ -76,7 +76,7 @@ extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
-void func_80101BE4(StgHdlRec *arg0);
+void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
@@ -98,7 +98,7 @@ void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
-void func_80102150(TitleCtl *h);
+void Title_cue_actor_state_3(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
@@ -236,7 +236,7 @@ void St05_spawn_uptown_kind_32_pair(void);
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
 void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
-s32 func_80048E18();
+s32 Map_cell_tile_attr(s16 *point);
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
@@ -257,17 +257,17 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
-void func_80107950(TitleCtl *h);
+void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void Stg_roamer_clear_flag_02(StgRec *arg0);
 extern u32 D_80130AAC[];
-void func_8010A814(ObjHdr *h);
+void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 extern u32 D_80130AF0[];
-void func_8010B814(ObjHdr *arg0);
+void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -281,7 +281,7 @@ void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
-void func_8010C1A8(ObjHdr *h);
+void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
@@ -380,7 +380,7 @@ void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8010FF58(StgRec *arg0);
+void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
@@ -407,16 +407,16 @@ void Stg_actor_slot_run(ObjHdr *h);
 void Stg_npc_pick_mode_by_distance(u8 *);
 
 void Stg_talk_npc_setup(StgRec *);
-void func_80111430(u8 *, u8);
-void func_80111450(u8 *, u8);
+void Stg_set_slot2_flag(u8 *, u8);
+void Stg_set_slot01_flags(u8 *, u8);
 void Stg_npc_set_turn_rate(StgRec *, s32);
 void Stg_npc_turn_back_after_hits(StgRec *, s32);
 s32 Stg_npc_move_or_free(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: Stg_npc_move_or_free(rec, &hit) returns nonzero (low byte) -> return;
- * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) Stg_npc_set_turn_rate(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
- * func_80111430(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
- * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
- * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else func_80032488.
+ * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) Stg_npc_set_turn_rate(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0),
+ * Stg_set_slot2_flag(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
+ * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), Stg_set_slot01_flags(rec, 1),
+ * Stg_set_slot2_flag(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, func_80032488.
  * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
 void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
@@ -433,8 +433,8 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     case 0:
         Stg_talk_npc_setup(obj);
         func_800322A8((u8 *)obj, 1, 0);
-        func_80111450((u8 *)obj, 0);
-        func_80111430((u8 *)obj, 1);
+        Stg_set_slot01_flags((u8 *)obj, 0);
+        Stg_set_slot2_flag((u8 *)obj, 1);
         obj->f08 = 1;
         break;
     case 1:
@@ -491,8 +491,8 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
         if (fa4 == 0 || fa4 == 8) {
             func_8001A050(0x109, &obj->pos);
             func_800322A8((u8 *)obj, 4, 0);
-            func_80111450((u8 *)obj, 1);
-            func_80111430((u8 *)obj, 1);
+            Stg_set_slot01_flags((u8 *)obj, 1);
+            Stg_set_slot2_flag((u8 *)obj, 1);
             obj->f46 = -0x100;
             obj->f74 = 1;
             obj->f08++;
@@ -513,8 +513,8 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     case 5:
         if (obj->fA7 < 0) {
             func_800322A8((u8 *)obj, 3, 0);
-            func_80111450((u8 *)obj, 1);
-            func_80111430((u8 *)obj, 0);
+            Stg_set_slot01_flags((u8 *)obj, 1);
+            Stg_set_slot2_flag((u8 *)obj, 0);
             obj->f08++;
         } else {
             func_80032488(obj);
@@ -664,19 +664,19 @@ void Stg_npc_pick_mode_by_distance(u8 *record_bytes) {
             r->f08 = 3;
             /* the three calls are repeated in both arms: a shared tail changes the branch layout */
             func_800322A8(record_bytes, 2, 0);
-            func_80111450(record_bytes, 0);
-            func_80111430(record_bytes, 1);
+            Stg_set_slot01_flags(record_bytes, 0);
+            Stg_set_slot2_flag(record_bytes, 1);
         }
     } else if ((u32)(r->f08 - 1) >= 2) {
         r->f08 = 1;
         func_800322A8(record_bytes, 1, 0);
-        func_80111450(record_bytes, 0);
-        func_80111430(record_bytes, 1);
+        Stg_set_slot01_flags(record_bytes, 0);
+        Stg_set_slot2_flag(record_bytes, 1);
     }
 }
 
 /* Writes the byte at +0x107 of record_bytes: 0 when enabled is nonzero, else -1. */
-void func_80111430(u8 *record_bytes, u8 enabled) {
+void Stg_set_slot2_flag(u8 *record_bytes, u8 enabled) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (enabled) {
         /* PS1-layout: record views use the explicit byte offsets below. */
@@ -688,7 +688,7 @@ void func_80111430(u8 *record_bytes, u8 enabled) {
 }
 
 /* Writes the bytes at +0xFF and +0x103 of record_bytes: 0 when enabled is nonzero, else -1. */
-void func_80111450(u8 *record_bytes, u8 enabled) {
+void Stg_set_slot01_flags(u8 *record_bytes, u8 enabled) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (enabled) {
         /* PS1-layout: record views use the explicit byte offsets below. */
@@ -800,7 +800,7 @@ void Stg_npc_rise_away_run(StgRec *obj) {
     PS1_FN(StgFn, D_8013136C[obj->f08])(obj);
 }
 
-/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos).
+/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos).
  * Slot 0 of the rise-away actor's two-entry state table D_8013136C (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 y;
@@ -808,8 +808,8 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 
     Stg_talk_npc_setup(obj);
     func_800322A8((u8 *) obj, 3, rand() & 3);
-    func_80111450((u8 *) obj, 1U);
-    func_80111430((u8 *) obj, 0U);
+    Stg_set_slot01_flags((u8 *) obj, 1U);
+    Stg_set_slot2_flag((u8 *) obj, 0U);
     next_step = obj->f08 + 1;
     obj->f46 = -0x10;
     obj->f74 = 1;

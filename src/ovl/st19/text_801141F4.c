@@ -45,7 +45,7 @@ extern u8 D_801166D4[];
 extern u8 D_8011671C[];
 extern u8 D_8011679C[];
 extern u8 D_801167A0[];
-void func_8010055C(void);
+void Stg_install_object_tables(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
@@ -391,7 +391,7 @@ extern u8 D_801190D8[];
 extern u8 D_801197C0[];
 extern u8 D_8011909C[];
 void St19_setup_actor_cue_table(StgHdlRec *arg0);
-void func_80112CC0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_8002F9C4(u8 *a, u8 *b);
 typedef struct {
     s16 f00;
