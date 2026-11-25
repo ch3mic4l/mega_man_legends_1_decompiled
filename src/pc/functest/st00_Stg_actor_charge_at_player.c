@@ -39,7 +39,7 @@
 #include "wraps.h"
 #include "ovl/stgrec.h"
 
-/* The handler under test: st00's by default; st1a's copy (the same asm, st1a_func_80107D68.c) defines CP_TARGET, CP_TEST and
+/* The handler under test: st00's by default; st1a's copy (the same asm, st1a_Stg_actor_charge_at_player.c) defines CP_TARGET, CP_TEST and
  * CP_LABEL, declares its function and includes this file, so one asm model checks both. */
 #ifndef CP_TARGET
 #define CP_TARGET st00__Stg_actor_charge_at_player
