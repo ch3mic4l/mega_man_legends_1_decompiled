@@ -12037,3 +12037,4 @@ The three repairs m7-stgapply67 r1 asked for (its held families; numbers as ther
 ## m7-mainpromo2 r1
 
 - `main:Map_wall_resolve_corner` (`src/main/game_800485E4.c`, 536 B): promoted FUNCTIONAL -> MATCHING (plain C: per-case edge differences, flipped sign branches, X/Z push before Y push); locals `edge_delta`, `dx`, `dz`, `abs_dx`, `abs_dz`.
+- `main:Contact_run_queue` (`src/main/game_800485E4.c`, 804 B): promoted FUNCTIONAL -> MATCHING (plain C: separate case 4/6 and 5/7 arms, `work` hoisted before the outer loop, `continue` on self-hit, in-place `<<= 16`); locals `retry_count`, `target_ptr`, `hit_rec`, `work`, `hit`, `pos_x`, `pos_y`, `pos_z`, `kind`, `arg`, `val`.

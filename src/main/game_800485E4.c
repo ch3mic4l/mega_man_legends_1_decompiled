@@ -3986,123 +3986,123 @@ typedef struct {
 } ContactQueueWork;
 PS1_LAYOUT(ContactQueueWork, 0x78);
 void Contact_run_queue(void) {
-    s32 n = 0;
-    u32 *tgt = (u32 *)D_800BC360; /* PS1-layout */
-    HitRec *rec;
-    ContactQueueWork *w;
+    s32 retry_count = 0;
+    u32 *target_ptr = (u32 *)D_800BC360; /* PS1-layout */
+    HitRec *hit_rec;
+    ContactQueueWork *work;
     s32 hit;
-    u32 a, b, c;
+    u32 pos_x, pos_y, pos_z;
 
-    if (tgt != PS1_P(u32, D_80098898[0])) {
-        w = (ContactQueueWork *)D_8009A784;
+    if (target_ptr != PS1_P(u32, D_80098898[0])) {
+        work = (ContactQueueWork *)D_8009A784;
         do {
             hit = 0;
-            rec = (HitRec *)D_800BC058;
-            if (rec != PS1_P(HitRec, D_80098894[0])) {
+            hit_rec = (HitRec *)D_800BC058;
+            if (hit_rec != PS1_P(HitRec, D_80098894[0])) {
                 do {
                     hit = 0;
-                    if (rec->obj == *tgt) {
-                        rec++;
+                    if (hit_rec->obj == *target_ptr) {
+                        hit_rec++;
                         continue;
                     }
                     {
-                        s32 kind = rec->kind;
-                        s32 arg = rec->arg;
-                        u32 val = rec->val;
+                        s32 kind = hit_rec->kind;
+                        s32 arg = hit_rec->arg;
+                        u32 val = hit_rec->val;
 
                         switch ((u32)kind) {
                         case 0:
-                            hit = Contact_move_target(rec->obj, *tgt, arg, 0);
+                            hit = Contact_move_target(hit_rec->obj, *target_ptr, arg, 0);
                             break;
                         case 1:
-                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, arg, val, 0);
+                            hit = Contact_test_object(hit_rec->obj, *target_ptr, hit_rec->obj, arg, val, 0);
                             break;
                         case 2:
-                            hit = Contact_move_target(rec->obj, *tgt, arg, 1);
+                            hit = Contact_move_target(hit_rec->obj, *target_ptr, arg, 1);
                             break;
                         case 3:
-                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, arg, val, 1);
+                            hit = Contact_test_object(hit_rec->obj, *target_ptr, hit_rec->obj, arg, val, 1);
                             break;
                         case 4:
                         case 6:
-                            a = *(u16 *)(PS1_P(u8, rec->obj) + 0x38); /* PS1-layout */
-                            w->position2[0] = a;
-                            w->position[0] = a;
-                            b = *(u16 *)(PS1_P(u8, rec->obj) + 0x3A); /* PS1-layout */
-                            w->position2[1] = b;
-                            w->position[1] = b;
-                            c = *(u16 *)(PS1_P(u8, rec->obj) + 0x3C); /* PS1-layout */
-                            a <<= 16;
-                            b <<= 16;
-                            w->fixed2[0] = a;
-                            w->fixed[0] = a;
-                            w->fixed2[1] = b;
-                            w->fixed[1] = b;
-                            w->zero40[0] = 0;
-                            w->zero40[1] = 0;
-                            w->zero40[2] = 0;
-                            w->zero30[0] = 0;
-                            w->zero30[1] = 0;
-                            w->zero30[2] = 0;
-                            w->position2[2] = c;
-                            w->position[2] = c;
-                            c <<= 16;
-                            w->fixed2[2] = c;
-                            w->fixed[2] = c;
+                            pos_x = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x38); /* PS1-layout */
+                            work->position2[0] = pos_x;
+                            work->position[0] = pos_x;
+                            pos_y = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x3A); /* PS1-layout */
+                            work->position2[1] = pos_y;
+                            work->position[1] = pos_y;
+                            pos_z = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x3C); /* PS1-layout */
+                            pos_x <<= 16;
+                            pos_y <<= 16;
+                            work->fixed2[0] = pos_x;
+                            work->fixed[0] = pos_x;
+                            work->fixed2[1] = pos_y;
+                            work->fixed[1] = pos_y;
+                            work->zero40[0] = 0;
+                            work->zero40[1] = 0;
+                            work->zero40[2] = 0;
+                            work->zero30[0] = 0;
+                            work->zero30[1] = 0;
+                            work->zero30[2] = 0;
+                            work->position2[2] = pos_z;
+                            work->position[2] = pos_z;
+                            pos_z <<= 16;
+                            work->fixed2[2] = pos_z;
+                            work->fixed[2] = pos_z;
                             /* PS1-layout: source words +0x14 and +0x44, after all coordinate stores. */
-                            w->word74 = *(u32 *)(PS1_P(u8, rec->obj) + 0x14);
-                            w->word64 = *(u32 *)(PS1_P(u8, rec->obj) + 0x44);
-                            hit = Contact_move_target(PS1_A(w) - 0x14, *tgt, -1, 1);
+                            work->word74 = *(u32 *)(PS1_P(u8, hit_rec->obj) + 0x14);
+                            work->word64 = *(u32 *)(PS1_P(u8, hit_rec->obj) + 0x44);
+                            hit = Contact_move_target(PS1_A(work) - 0x14, *target_ptr, -1, 1);
                             break;
                         case 5:
                         case 7:
-                            a = *(u16 *)(PS1_P(u8, rec->obj) + 0x38); /* PS1-layout */
-                            w->position2[0] = a;
-                            w->position[0] = a;
-                            b = *(u16 *)(PS1_P(u8, rec->obj) + 0x3A); /* PS1-layout */
-                            w->position2[1] = b;
-                            w->position[1] = b;
-                            c = *(u16 *)(PS1_P(u8, rec->obj) + 0x3C); /* PS1-layout */
-                            a <<= 16;
-                            b <<= 16;
-                            w->fixed2[0] = a;
-                            w->fixed[0] = a;
-                            w->fixed2[1] = b;
-                            w->fixed[1] = b;
-                            w->zero40[0] = 0;
-                            w->zero40[1] = 0;
-                            w->zero40[2] = 0;
-                            w->zero30[0] = 0;
-                            w->zero30[1] = 0;
-                            w->zero30[2] = 0;
-                            w->position2[2] = c;
-                            w->position[2] = c;
-                            c <<= 16;
-                            w->fixed2[2] = c;
-                            w->fixed[2] = c;
+                            pos_x = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x38); /* PS1-layout */
+                            work->position2[0] = pos_x;
+                            work->position[0] = pos_x;
+                            pos_y = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x3A); /* PS1-layout */
+                            work->position2[1] = pos_y;
+                            work->position[1] = pos_y;
+                            pos_z = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x3C); /* PS1-layout */
+                            pos_x <<= 16;
+                            pos_y <<= 16;
+                            work->fixed2[0] = pos_x;
+                            work->fixed[0] = pos_x;
+                            work->fixed2[1] = pos_y;
+                            work->fixed[1] = pos_y;
+                            work->zero40[0] = 0;
+                            work->zero40[1] = 0;
+                            work->zero40[2] = 0;
+                            work->zero30[0] = 0;
+                            work->zero30[1] = 0;
+                            work->zero30[2] = 0;
+                            work->position2[2] = pos_z;
+                            work->position[2] = pos_z;
+                            pos_z <<= 16;
+                            work->fixed2[2] = pos_z;
+                            work->fixed[2] = pos_z;
                             /* PS1-layout: source words +0x14 and +0x44, after all coordinate stores. */
-                            w->word74 = *(u32 *)(PS1_P(u8, rec->obj) + 0x14);
-                            w->word64 = *(u32 *)(PS1_P(u8, rec->obj) + 0x44);
-                            hit = Contact_test_object(PS1_A(w) - 0x14, *tgt, rec->obj, -1, val, 1);
+                            work->word74 = *(u32 *)(PS1_P(u8, hit_rec->obj) + 0x14);
+                            work->word64 = *(u32 *)(PS1_P(u8, hit_rec->obj) + 0x44);
+                            hit = Contact_test_object(PS1_A(work) - 0x14, *target_ptr, hit_rec->obj, -1, val, 1);
                             break;
                         }
                     }
                     if (hit != 0) {
                         break;
                     }
-                    rec++;
-                } while (rec != PS1_P(HitRec, D_80098894[0]));
+                    hit_rec++;
+                } while (hit_rec != PS1_P(HitRec, D_80098894[0]));
             }
             if (hit != 0) {
-                *(s16 *)(PS1_P(u8, *tgt) + 0x7C) = hit;
-                n++;
-                if (n < 9) {
+                *(s16 *)(PS1_P(u8, *target_ptr) + 0x7C) = hit;
+                retry_count++;
+                if (retry_count < 9) {
                     continue;
                 }
             }
-            n = 0;
-            tgt++;
-        } while (tgt != PS1_P(u32, D_80098898[0]));
+            retry_count = 0;
+            target_ptr++;
+        } while (target_ptr != PS1_P(u32, D_80098898[0]));
     }
     D_80098894[0] = PS1_A(D_800BC058);
     D_80098898[0] = PS1_A(D_800BC360);
