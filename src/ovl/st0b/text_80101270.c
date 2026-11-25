@@ -782,8 +782,6 @@ void St0b_scene_step_until_choice(StgRec *r) {
     func_8001F070();
 }
 
-void func_8001EC0C(void);
-void func_8001F070(void);
 
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds. When
  * D_80098A72 is 0, increments the byte at +4. Always ends with func_8001EC0C and func_8001F070. */
@@ -792,7 +790,7 @@ void func_801024DC(StgRec *h) {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])((StgHdlRec *)h);
     }
     if (D_80098A72 == 0) {
-        ((StgHdlRec *)h)->pad0[4] = (u8) (((StgHdlRec *)h)->pad0[4] + 1);
+        ((StgHdlRec *)h)->pad0[4] = ((StgHdlRec *)h)->pad0[4] + 1;
     }
     func_8001EC0C();
     func_8001F070();

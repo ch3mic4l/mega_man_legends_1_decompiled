@@ -756,8 +756,6 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
 }
 
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_801227D4[];

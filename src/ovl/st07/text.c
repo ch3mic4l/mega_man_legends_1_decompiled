@@ -246,8 +246,11 @@ void func_80100598(TitleCtl *c) {
             c->sub = 0;
             c->f0A |= 0x80;
         } else {
+            u8 flags; /* the flags byte +0x0A, read once after the handler (formlint: as s32 or u32, 19 differing lines) */
+
             PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
-            if ((c->f0A & 1) && !(c->f0A & 0x80)) {
+            flags = c->f0A;
+            if ((flags & 1) && !(flags & 0x80)) {
                 func_80017C30(0xA);
                 c->state = 2;
                 c->sub = 0;

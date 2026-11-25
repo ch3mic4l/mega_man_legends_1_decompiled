@@ -350,8 +350,11 @@ void func_80102EB8(StgRec *r) {
         r->f05 = 0;
         r->f04 += 1;
     } else {
+        u8 state; /* the state byte, read once after the handler (formlint: as s32 or u32, 6 differing lines, size 164 -> 156 B) */
+
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if ((r->state & 1) != 0 && (r->state & 0x80) == 0) {
+        state = r->state;
+        if ((state & 1) != 0 && (state & 0x80) == 0) {
             r->f05 = 0;
             r->f04 += 1;
         }

@@ -430,7 +430,6 @@ void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h) {
 }
 
 
-void func_80017C30(u32);
 void func_8001F158(void);
 extern u32 D_80098A58;
 

@@ -33,11 +33,12 @@ static void run_case(const char *what, u32 script_off, const u32 *script, u32 nw
     int ok;
 
     memset(obj, 0, OBJ_LEN);
+    /* PS1-layout: the camera record bytes +0x03/+0x08 (preset by the test) */
     obj[8] = 0x77;
     obj[3] = 0x66;
     for (k = 0; k < nwords; k++)
         put32(ps1ram + script_off + 4 * k, script[k]);
-    put32(obj + 0xC0, PS1_KSEG0_BASE + script_off);
+    put32(obj + 0xC0, PS1_KSEG0_BASE + script_off); /* PS1-layout: the script cursor word +0xC0 */
     func_8001EC0C();
     ok = memcmp(obj, want, OBJ_LEN) == 0;
     if (!ok)
@@ -77,6 +78,7 @@ void functest_func_8001EC0C(void) {
         u32 k;
 
         memset(obj, 0, OBJ_LEN);
+        /* PS1-layout: the camera record bytes +0x03/+0x08 and the words +0xB4..+0xC4 (the stop command and cursor) */
         obj[8] = 0x77;
         obj[3] = 0x66;
         put32(obj + 0xB4, 0x16000000u);
@@ -104,7 +106,7 @@ void functest_func_8001EC0C(void) {
             u32 i;
             for (i = 0; i < OBJ_LEN; i++)
                 if (obj[i] != want[i]) {
-                    fprintf(stderr, "func_8001EC0C(script at obj+0xB4): obj byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)i, obj[i], want[i]);
+                    fprintf(stderr, "func_8001EC0C(script at obj+0xB4): obj byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)i, obj[i], want[i]); /* PS1-layout */
                     break;
                 }
         }

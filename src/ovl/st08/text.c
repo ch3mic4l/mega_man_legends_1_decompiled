@@ -1081,7 +1081,7 @@ void func_80102158(StgRec *h) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])(h);
     }
     if (D_80098A72 == 0) {
-        ((StgHdlRec *)h)->pad0[4] = (u8) (((StgHdlRec *)h)->pad0[4] + 1);
+        ((StgHdlRec *)h)->pad0[4] = ((StgHdlRec *)h)->pad0[4] + 1;
     }
     func_8001EC0C();
     func_8001F070();
@@ -1131,7 +1131,6 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
 /* Empty: the body does nothing. */
 void func_80102320(StgRec *r) {}
 
-void func_80017C30(u32);
 
 /* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
 void St08_fade_and_advance_scene_script(StgRec *r) {
