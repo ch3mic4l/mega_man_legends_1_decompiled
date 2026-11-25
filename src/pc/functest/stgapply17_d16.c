@@ -14,7 +14,7 @@
  *   - st09 St09_mode_actor_run: flag masks 0x40 (f09 >= 2, not 6, f80 <= 0xAFC8), 0x80 and 0x01 (state + f0B); the handler row D_8011DEBC
  *     is the stand-in.
  *   - st0b St0b_step_lake_scene_intro step 0, St0b_step_entry_scene_table_switch step 2 (f0C..f0F) and St0b_step_timed_matrix_spin (f20 = 0x1000, f22 = f23 = 0; f20 is checked
- *     where no later store replaces it, f3 4 and 5); st0d St0d_step_boat_repair_scene_start step 0 and func_80101644 step 3 (f0C..f0F).
+ *     where no later store replaces it, f3 4 and 5); st0d St0d_step_boat_repair_scene_start step 0 and Stg_step_boat_shop_opening step 3 (f0C..f0F).
  * The generic callees are the logged doubles (ft_gen_hook with ft_st1a_wrap); func_80042238 and Cd_is_reading answer as each case
  * needs. ps1ram, the player record and the script globals are saved first and restored at the end. */
 #include "functest.h"

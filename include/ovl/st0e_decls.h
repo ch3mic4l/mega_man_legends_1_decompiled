@@ -252,7 +252,7 @@ void func_80104DBC(ObjHdr *arg0);
 void St0e_apply_child_hit_damage(StgRec *);
 void St0e_update_move_contact_flags(StgRec *);
 void St0e_add_actor_near_entry(StgRec *);
-void func_80105228(StgRec *arg0);
+void St0e_start_child_move_substate_3(StgRec *arg0);
 void St0e_step_child_rise_to_ceiling(StgRec *arg0);
 void St0e_step_child_turn_countdown(StgRec *arg0);
 void St0e_step_velocity_actor(StgRec *arg0);

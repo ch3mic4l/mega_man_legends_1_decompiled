@@ -44,7 +44,7 @@ void St05_spawn_kind3_fx_at_four_points(StgRec *obj);
 /* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state D_80131398[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
 void func_80111F80(StgRec *obj);
 /* Entry 5 of the same mode table (text_80111F80.c): the same step, which always goes back to sub-state 1; StgFn. */
-void func_8011214C(StgRec *obj);
+void St05_step_attack_mode_reset(StgRec *obj);
 /* The per-frame step of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_8010AECC.c): an entry of the state table D_80130B3C (func_8010C1A8 dispatches by f08),
  * so StgFn, and the call that ends the init func_8010C1F4. */
 void func_8010C37C(StgRec *obj);
