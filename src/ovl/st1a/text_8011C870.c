@@ -2958,7 +2958,7 @@ PS1_LAYOUT(St1aHomingRec, 0xD4);
  * The steering arm moves the shot itself, so it skips the tick-60 test (cc1 merges the two moves). */
 /* FAKEMATCH(ps1-split, edited body): the pad halfwords of normal and turned are never set (the original keeps their stack residue),
  * PS1_RESIDUE on both (R2, user 2026-11-19). */
-void Stg_homing_trail_step(StgRec *obj) {
+void Stg_homing_trail_step(StgRec *shot) {
     SVECTOR turned;
     SVECTOR normal;
     VECTOR delta;
@@ -2967,30 +2967,30 @@ void Stg_homing_trail_step(StgRec *obj) {
     s32 hit;
     s32 speed;
 
-    hit = Contact_probe_and_damage((u8 *)obj, 0);
-    if (hit != 0 && (hit != 0x7FFF || (obj->fC4 & 0xFF000000) != 0)) {
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
-        obj->f08++;
+    hit = Contact_probe_and_damage((u8 *)shot, 0);
+    if (hit != 0 && (hit != 0x7FFF || (shot->fC4 & 0xFF000000) != 0)) {
+        shot->f09 = 0;
+        shot->state = 0;
+        shot->f0B = 0;
+        shot->f08++;
     }
-    ((St1aHomingRec *)obj)->fix2 = ((St1aHomingRec *)obj)->fix;
-    ((St1aHomingRec *)obj)->pos2 = obj->pos;
-    if ((obj->state & 7) == 0) {
+    ((St1aHomingRec *)shot)->fix2 = ((St1aHomingRec *)shot)->fix;
+    ((St1aHomingRec *)shot)->pos2 = shot->pos;
+    if ((shot->state & 7) == 0) {
         trail = (StgRec *)func_80031518();
         if (trail != NULL) {
             trail->f00 = 1;
             trail->f02 = 0x33;
             trail->f03 = 0xFE;
-            ((St1aHomingRec *)trail)->origin = obj->pos;
+            ((St1aHomingRec *)trail)->origin = shot->pos;
         }
     }
-    obj->state++;
-    age = obj->state;
+    shot->state++;
+    age = shot->state;
     if (age < 10) {
-        delta.vx = PS1_P(StgPos, obj->fB8)->x - obj->pos.x;
-        delta.vy = PS1_P(StgPos, obj->fB8)->y - obj->pos.y;
-        delta.vz = PS1_P(StgPos, obj->fB8)->z - obj->pos.z;
+        delta.vx = PS1_P(StgPos, shot->fB8)->x - shot->pos.x;
+        delta.vy = PS1_P(StgPos, shot->fB8)->y - shot->pos.y;
+        delta.vz = PS1_P(StgPos, shot->fB8)->z - shot->pos.z;
         if ((u32)(delta.vx + 0x687E) > 0xD0FC || (u32)(delta.vy + 0x687E) > 0xD0FC || (u32)(delta.vz + 0x687E) > 0xD0FC) {
             delta.vx >>= 2;
             delta.vy >>= 2;
@@ -2999,46 +2999,46 @@ void Stg_homing_trail_step(StgRec *obj) {
         PS1_RESIDUE(normal.pad); /* VectorNormalS sets three halfwords; Math_steer_direction copies all four */
         PS1_RESIDUE(turned.pad);
         VectorNormalS(&delta, &normal);
-        Math_steer_direction(&turned, &normal, &((St1aHomingRec *)obj)->dir, 0x165, 0x0FF069DA);
-        ((St1aHomingRec *)obj)->dir = turned;
-        speed = obj->f6E;
-        obj->f44 = (turned.vx * speed) >> 4;
-        obj->f46 = (turned.vy * speed) >> 4;
-        obj->f48 = (turned.vz * speed) >> 4;
-        speed = obj->f6E + D_8013312C[0];
+        Math_steer_direction(&turned, &normal, &((St1aHomingRec *)shot)->dir, 0x165, 0x0FF069DA);
+        ((St1aHomingRec *)shot)->dir = turned;
+        speed = shot->f6E;
+        shot->f44 = (turned.vx * speed) >> 4;
+        shot->f46 = (turned.vy * speed) >> 4;
+        shot->f48 = (turned.vz * speed) >> 4;
+        speed = shot->f6E + D_8013312C[0];
         if (speed >= D_80133130) {
-            obj->f6E = D_80133130;
+            shot->f6E = D_80133130;
         } else {
-            obj->f6E = speed;
+            shot->f6E = speed;
         }
-        obj->f1C = (u32)obj->f1C + (u32)(s32)obj->f44 * 256u;
-        obj->f20 = (u32)obj->f20 + (u32)(s32)obj->f46 * 256u;
-        obj->f24 = (u32)obj->f24 + (u32)(s32)obj->f48 * 256u;
-        obj->pos.x = (u32)obj->f1C >> 16;
-        ((St1aHomingRec *)obj)->origin.x = obj->pos.x;
-        obj->pos.y = (u32)obj->f20 >> 16;
-        ((St1aHomingRec *)obj)->origin.y = obj->pos.y;
-        obj->pos.z = (u32)obj->f24 >> 16;
-        ((St1aHomingRec *)obj)->origin.z = obj->pos.z;
+        shot->f1C = (u32)shot->f1C + (u32)(s32)shot->f44 * 256u;
+        shot->f20 = (u32)shot->f20 + (u32)(s32)shot->f46 * 256u;
+        shot->f24 = (u32)shot->f24 + (u32)(s32)shot->f48 * 256u;
+        shot->pos.x = (u32)shot->f1C >> 16;
+        ((St1aHomingRec *)shot)->origin.x = shot->pos.x;
+        shot->pos.y = (u32)shot->f20 >> 16;
+        ((St1aHomingRec *)shot)->origin.y = shot->pos.y;
+        shot->pos.z = (u32)shot->f24 >> 16;
+        ((St1aHomingRec *)shot)->origin.z = shot->pos.z;
     } else if (age < 60) {
-        obj->f1C = (u32)obj->f1C + (u32)(s32)obj->f44 * 256u;
-        obj->f20 = (u32)obj->f20 + (u32)(s32)obj->f46 * 256u;
-        obj->f24 = (u32)obj->f24 + (u32)(s32)obj->f48 * 256u;
-        obj->pos.x = (u32)obj->f1C >> 16;
-        ((St1aHomingRec *)obj)->origin.x = obj->pos.x;
-        obj->pos.y = (u32)obj->f20 >> 16;
-        ((St1aHomingRec *)obj)->origin.y = obj->pos.y;
-        obj->pos.z = (u32)obj->f24 >> 16;
-        ((St1aHomingRec *)obj)->origin.z = obj->pos.z;
+        shot->f1C = (u32)shot->f1C + (u32)(s32)shot->f44 * 256u;
+        shot->f20 = (u32)shot->f20 + (u32)(s32)shot->f46 * 256u;
+        shot->f24 = (u32)shot->f24 + (u32)(s32)shot->f48 * 256u;
+        shot->pos.x = (u32)shot->f1C >> 16;
+        ((St1aHomingRec *)shot)->origin.x = shot->pos.x;
+        shot->pos.y = (u32)shot->f20 >> 16;
+        ((St1aHomingRec *)shot)->origin.y = shot->pos.y;
+        shot->pos.z = (u32)shot->f24 >> 16;
+        ((St1aHomingRec *)shot)->origin.z = shot->pos.z;
     } else {
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
-        obj->f08++;
+        shot->f09 = 0;
+        shot->state = 0;
+        shot->f0B = 0;
+        shot->f08++;
     }
-    obj->f0B++;
-    MainGate_set_matrix_from_velocity(obj);
-    MainGate_queue_homing_trail_near_object(obj);
+    shot->f0B++;
+    MainGate_set_matrix_from_velocity(shot);
+    MainGate_queue_homing_trail_near_object(shot);
 }
 
 extern s16 D_80133160[5];
