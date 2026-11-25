@@ -517,6 +517,7 @@ St05_step_chase_timed_wait = 0x80114AE0; // type:func
 St05_wait_object_interaction_target = 0x8012B298; // type:func
 St05_end_message_step = 0x8012B8FC; // type:func
 Title_cue_three_actors_state_2 = 0x80102008; // type:func
+St05_step_attack_mode_reset = 0x8011214C; // type:func
 Stg_obj_phase0_step = 0x80119E3C; // type:func
 St05_step_scene_actor_exit_animation = 0x80120050; // type:func
 Stg_run_row_handler = 0x801013E0; // type:func
