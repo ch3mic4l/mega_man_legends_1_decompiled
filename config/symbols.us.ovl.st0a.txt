@@ -269,3 +269,4 @@ Stg_woods_boss_step_single_attack = 0x8010D2F4; // type:func
 Stg_npc_rise_away_run = 0x8010818C; // type:func
 Stg_sprite_drop_run = 0x8010FCB8; // type:func
 Stg_run_state_clear_f35C = 0x80101DA8; // type:func
+Stg_hopper_hop_back = 0x80102460; // type:func

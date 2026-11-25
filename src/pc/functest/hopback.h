@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, state values and expected values derived by hand from the asm.
- * Shared equivalence test of the 504 B stage handler family 202 (tools/families.py --extent: st05 func_8010AECC, st06 func_80108A00,
- * st0a func_80102460, st0c func_80102370, st10 func_801019F0, st11 func_80100CAC; disassembly equal but for the relocations, whose
+ * Shared equivalence test of the 504 B stage handler family 202, Stg_hopper_hop_back (tools/families.py --extent: st05 0x8010AECC, st06 0x80108A00,
+ * st0a 0x80102460, st0c 0x80102370, st10 0x801019F0, st11 0x80100CAC; slot 2 of each unit's five-entry hopper mode table; disassembly equal but for the relocations, whose
  * targets are the jump table of the unit and the main routines func_8002FEA4 and func_8004B414). A file defines HH_TARGET (the PC
  * symbol), HH_TEST (the test) and HH_LABEL, then includes this header (the d16pairadd.h pattern). m7-stgapply63 r1 gave four copies
  * st10's body (formlint repairs), so each of them has an entry file.

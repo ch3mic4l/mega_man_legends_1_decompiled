@@ -277,15 +277,15 @@ void func_80047228(void *rec, void *pos, s32 arg);
  * countdown +4 = 4, clears the sub-record's +8 and its flags bit 3. State 1 counts down; at 1 and 0 the record is moved by the pair (func_8002FEA4, then the collision func_8004B414); below 0 the countdown becomes 0xB and the
  * animation 0x26. State 2 moves it by f44 * 0x10 and a rise growing by 8 per step (+0x46 = (8 - countdown) * 8), stopping the forward step (+0x44 = 0) on a wall hit (bits 8..11 of the result); on a floor hit
  * (bit 12) with the countdown spent the countdown is 0x26 and the animation 0x27. State 3 counts 0x26 down to the animation 0x28 and the countdown 0x11, state 4 counts it down and sets the flags 0x109 and +0x110 = 6. */
-void func_8010AECC(StgRec *obj) {
+void Stg_hopper_hop_back(StgRec *obj) {
     StgTail348 *sub;
     s32 hit;
-    s32 t;
-    s32 w;
-    /* NEEDED (formlint plain variants): local v: u16 -> u32: 3 differing lines. local v: u16 ->
+    s32 rise;
+    s32 next_countdown;
+    /* NEEDED (formlint plain variants): local countdown: u16 -> u32: 3 differing lines; u16 ->
      * s32: 3 differing lines.
      */
-    u16 v;
+    u16 countdown;
 
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     switch (obj->state) {
@@ -300,10 +300,10 @@ void func_8010AECC(StgRec *obj) {
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v >= 0) {
-            if ((s16)v < 2) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
             }
@@ -314,11 +314,11 @@ void func_8010AECC(StgRec *obj) {
         obj->state++;
         /* fall through */
     case 2:
-        w = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
-        t = 8 - w;
-        sub->f4 = w;
-        obj->f46 = t * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)t << 0x13) >> 0xC, 0);
+        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        rise = 8 - next_countdown;
+        sub->f4 = next_countdown;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
@@ -332,9 +332,9 @@ void func_8010AECC(StgRec *obj) {
         }
         return;
     case 3:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v >= 0) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
             return;
         }
         sub->f4 = 0x11;
@@ -342,9 +342,9 @@ void func_8010AECC(StgRec *obj) {
         obj->state++;
         /* fall through */
     case 4:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v < 0) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
             sub->flags |= 0x109;
             obj->f110 = 6;
         }

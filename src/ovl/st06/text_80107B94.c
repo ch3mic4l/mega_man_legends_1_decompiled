@@ -505,15 +505,15 @@ void Stg_hopper_hop_short(StgRec *obj) {
  * returns. Case 3: decrements sub f4; when it is below 0 (s16) sets sub f4 = 0x11, fAC = 0x28,
  * state++ and runs the case 4 code. Case 4: decrements sub f4; when it is below 0 (s16) ORs the
  * flags with 0x109 and sets f110 = 6. Other states return. */
-void func_80108A00(StgRec *obj) {
+void Stg_hopper_hop_back(StgRec *obj) {
     StgTail348 *sub;
     s32 hit;
-    s32 t;
-    s32 w;
-    /* NEEDED (formlint plain variants): local v: u16 -> u32: 3 differing lines. local v: u16 ->
+    s32 rise;
+    s32 next_countdown;
+    /* NEEDED (formlint plain variants): local countdown: u16 -> u32: 3 differing lines; u16 ->
      * s32: 3 differing lines.
      */
-    u16 v;
+    u16 countdown;
 
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     switch (obj->state) {
@@ -528,10 +528,10 @@ void func_80108A00(StgRec *obj) {
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v >= 0) {
-            if ((s16)v < 2) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
             }
@@ -542,11 +542,11 @@ void func_80108A00(StgRec *obj) {
         obj->state++;
         /* fall through */
     case 2:
-        w = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
-        t = 8 - w;
-        sub->f4 = w;
-        obj->f46 = t * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)t << 0x13) >> 0xC, 0);
+        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        rise = 8 - next_countdown;
+        sub->f4 = next_countdown;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
@@ -560,9 +560,9 @@ void func_80108A00(StgRec *obj) {
         }
         return;
     case 3:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v >= 0) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
             return;
         }
         sub->f4 = 0x11;
@@ -570,9 +570,9 @@ void func_80108A00(StgRec *obj) {
         obj->state++;
         /* fall through */
     case 4:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v < 0) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
             sub->flags |= 0x109;
             obj->f110 = 6;
         }
