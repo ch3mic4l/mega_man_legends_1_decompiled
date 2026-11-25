@@ -1274,3 +1274,4 @@ void functest_st03_Stg_follow_waypoint_route(void);
 void functest_st1a_Stg_actor_take_hit(void);
 void functest_st1d_Stg_actor_take_hit(void);
 void functest_st0b_Stg_effect_rise_to_apex(void);
+void functest_st05_func_80123094(void);

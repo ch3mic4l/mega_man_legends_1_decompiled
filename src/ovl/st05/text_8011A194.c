@@ -5313,7 +5313,7 @@ void func_80123094(StgRec *obj) {
     if (obj->state == 0) {
         func_800318D8((u8 *)obj);
         func_8001DA8C(0x611U);
-        obj->state = (u8) (obj->state + 1);
+        obj->state++;
     }
 }
 
