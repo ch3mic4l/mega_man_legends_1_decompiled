@@ -1195,7 +1195,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * Slot 5 of the turning actor's f09 table D_801161A0: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
 void Stg_turning_actor_recoil(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    s16 yy;
+    s32 yy;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
 
     *(u8 *)&rec->f330 = 0;

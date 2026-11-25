@@ -477,7 +477,7 @@ void Stg_obj_links_update(ObjHdr *h) {
     do {
         D_8011E930 = ((StgMove *)obj)->pos;
         D_8011E938 = ((StgMove *)obj)->fix;
-        obj->f64 = (u16)obj->f56;
+        obj->f64 = obj->f56;
         ((StgMove *)obj)->pos = *(StgPos *)&obj->f180[2]; /* PS1-layout */
         ((StgMove *)obj)->fix.x = (s32)((u32)((StgMove *)obj)->pos.x << 16);
         ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
@@ -489,12 +489,12 @@ void Stg_obj_links_update(ObjHdr *h) {
         PS1_P(Stg09Mark, grp->mark[grp->idx])->z = ((StgMove *)obj)->pos.z;
         ((StgMove *)obj)->pos = D_8011E930;
         ((StgMove *)obj)->fix = D_8011E938;
-        obj->f56 = (u16)obj->f64;
+        obj->f56 = obj->f64;
         grp->idx++;
     } while (grp->idx < 2);
     if ((obj->f00 & 2) && (grp->flags & 4)) {
         grp->fC = *(StgPos *)&obj->f180[0]; /* PS1-layout */
-        grp->fC.y = (s16)(grp->fC.y + 0x1E);
+        grp->fC.y = grp->fC.y + 0x1E;
         func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x4880000, 0x800000, 0);
     }
     grp->f14 = 0;

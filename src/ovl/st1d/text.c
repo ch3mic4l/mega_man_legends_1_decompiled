@@ -1515,7 +1515,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         *(u16 *)(child + 0x20) = ((StgMove *)obj)->pos.z; /* PS1-layout */
         ((StgMove *)obj)->pos = D_8011A698;
         ((StgMove *)obj)->fix = D_8011A6A0;
-        obj->f56 = (u16)obj->f64;
+        obj->f56 = obj->f64;
     }
     if ((obj->f00 & 2) && (sub->flags & 4)) {
         sub->pos = *(StgPos *)&obj->f180[0];
