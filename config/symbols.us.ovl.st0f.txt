@@ -115,4 +115,3 @@ St0f_spawn_list_set_FF_4D94_2 = 0x80100A38; // type:func
 St0f_spawn_list_set_FF_4DA4_2 = 0x80100B34; // type:func
 St0f_spawn_list_set_FF_4DB4_2 = 0x80100C30; // type:func
 St0f_spawn_list_set_FF_4DC4_2 = 0x80100D2C; // type:func
-St0f_install_scratchpad_tables = 0x8010005C; // type:func

@@ -27,7 +27,7 @@ extern s32 D_801049DC;
 extern s32 D_80104A24;
 extern s32 D_80104A28;
 extern s32 D_80104A2C;
-void St0f_install_scratchpad_tables(void);
+void func_8010005C(void);
 void Stg_entry_finish_tracking_and_flags(void);
 s32 Sce_flag_test(u32 flag);
 typedef void StgArgFn(s32 *);

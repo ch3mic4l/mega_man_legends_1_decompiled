@@ -621,7 +621,7 @@ void Hud_life_gauge_blink_clear(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Hud_rows_clear(void);
 void func_80063BC8(s32, s32, s32, s32);
-void Stg_install_object_tables(void);
+void func_801006F8(void);
 void func_8010097C(void);
 void Stg_area_row_handler_run(void);
 void MainGate_step_area_02_intro(StgRec *arg0);

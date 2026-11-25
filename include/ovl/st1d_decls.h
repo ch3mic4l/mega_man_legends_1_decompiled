@@ -281,7 +281,7 @@ s32 Contact_probe_actor(u8 *);
 s32 func_8004B414(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80053A08(s32, s32);
-void Stg_install_object_tables(void);
+void func_80100288(void);
 void func_80100460(void);
 void Stg_area_row_handler_run(void);
 void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h);

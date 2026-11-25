@@ -270,7 +270,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
 void func_80063BC8(s32, s32, s32, s32);
-void Stg_install_object_tables(void);
+void func_801007A8(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void Stg_run_area_scene_handler(void);
 void St1b_spawn_list_D938_once(StgRec *arg0);
