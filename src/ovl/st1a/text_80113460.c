@@ -2056,9 +2056,9 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
  * The owning object is unidentified. */
 void func_801171E0(StgRec *unused) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
 
-void func_801172D8(StgRec *arg0);
+void Stg_actor_spark_attack_backstep(StgRec *arg0);
 void Stg_actor_anim_then_return_to_chase_b(StgRec *arg0);
-/* Switch on state. Case 0 calls func_801172D8. Case 1 takes func_80031518()'s record; when it is
+/* Switch on state. Case 0 calls Stg_actor_spark_attack_backstep. Case 1 takes func_80031518()'s record; when it is
  * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
  * with fix = pos << 16 per axis. Regardless of that, func_8001A050(0x1BA, pos) and state++. Case 2
  * and any other value call Stg_actor_anim_then_return_to_chase_b. */
@@ -2068,7 +2068,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
 
     switch (record->state) {
     case 0:
-        func_801172D8(record);
+        Stg_actor_spark_attack_backstep(record);
         return;
     case 1:
         spawned = func_80031518();
@@ -2097,7 +2097,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
  * func_800322A8(rec, 5, 0), state++ and return. Otherwise three independent tests set f44 = -0x600
  * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then func_80032488 and func_8002FEA4(rec, f44,
  * f46, f48). */
-void func_801172D8(StgRec *rec) {
+void Stg_actor_spark_attack_backstep(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 5, 0);

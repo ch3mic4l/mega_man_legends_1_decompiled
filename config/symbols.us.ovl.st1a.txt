@@ -586,3 +586,4 @@ Stg_ground_obj_mode5_slide = 0x8010F3E0; // type:func
 Stg_actor_walk_toward_player = 0x801170E0; // type:func
 Stg_actor_start_spark_attack = 0x80117820; // type:func
 Stg_actor_return_to_chase = 0x801177AC; // type:func
+Stg_actor_spark_attack_backstep = 0x801172D8; // type:func

@@ -761,10 +761,10 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
 void func_8010160C(StgRec *unused) {}
 
 u8 *func_80031518(void);
-void func_80101704(StgRec *);
+void Stg_actor_spark_attack_backstep(StgRec *);
 void Stg_actor_anim_then_return_to_chase_b(StgRec *);
 
-/* Switch on state. Case 0: func_80101704. Case 1: o = func_80031518(); when non-NULL, its bytes 0, 2, 3 and 0xF =
+/* Switch on state. Case 0: Stg_actor_spark_attack_backstep. Case 1: o = func_80031518(); when non-NULL, its bytes 0, 2, 3 and 0xF =
  * 1, 5, 0 and f01, its pos = the StgPos at rec + 0x188 and its fix x, y, z = pos x, y, z << 16; then (regardless
  * of o) func_8001A050(0x1BA, &pos) and state += 1. Case 2 and default: Stg_actor_anim_then_return_to_chase_b. */
 void Stg_actor_spark_attack_run(StgRec *rec) {
@@ -773,7 +773,7 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        func_80101704(rec);
+        Stg_actor_spark_attack_backstep(rec);
         return;
     case 1:
         p = func_80031518();
@@ -801,7 +801,7 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 is nonzero: func_800322A8(rec, 5,
  * 0), state += 1 and return. Otherwise f44 = -0x600 when fA4 == 3, -0x400 when fA4 == 9, 0 when fA4 == 0xB; then
  * func_80032488 and func_8002FEA4(rec, f44, f46, f48). */
-void func_80101704(StgRec *rec) {
+void Stg_actor_spark_attack_backstep(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 5, 0);

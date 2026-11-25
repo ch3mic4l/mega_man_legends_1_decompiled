@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 897 (216 B, MATCHING, two copies: st13 func_80101704, st1a func_801172D8; the st1a
+/* DATA-OK: synthetic fixtures. Family 897 (216 B, MATCHING, two copies: st13 Stg_actor_spark_attack_backstep, st1a Stg_actor_spark_attack_backstep; the st1a
  * body changed in m7-stgunblock5 r1's formlint repair: the (s16)/(u16) casts on the f56 store and the (u8) cast on the
  * state increment dropped). The model is written from the st13 asm with the record's asm offsets (PS1-layout), never
  * from the C:
@@ -17,8 +17,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80101704(StgRec *);
-void st1a__func_801172D8(StgRec *);
+void st13__Stg_actor_spark_attack_backstep(StgRec *);
+void st1a__Stg_actor_spark_attack_backstep(StgRec *);
 
 #define WK_REC 0x150000u
 #define WK_LEN 0x520u
@@ -119,15 +119,15 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st13_func_80101704(void) {
+void functest_st13_Stg_actor_spark_attack_backstep(void) {
     FtTurn *old_turn = ft_hook_func_80031BEC;
     FtMove *old_move = ft_hook_func_8002FEA4;
     FtGenHook *old_gen = ft_gen_hook;
     ft_hook_func_80031BEC = wk_turn;
     ft_hook_func_8002FEA4 = wk_move;
     ft_gen_hook = wk_gen;
-    run(st13__func_80101704);
-    run(st1a__func_801172D8);
+    run(st13__Stg_actor_spark_attack_backstep);
+    run(st1a__Stg_actor_spark_attack_backstep);
     ft_hook_func_80031BEC = old_turn;
     ft_hook_func_8002FEA4 = old_move;
     ft_gen_hook = old_gen;
