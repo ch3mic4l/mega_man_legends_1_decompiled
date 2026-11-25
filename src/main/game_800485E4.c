@@ -3071,12 +3071,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_diagonal)
 #endif
 
 /* Resolves a diagonal/corner wall push for `mode` (0..3; another mode returns 0): computes dx/dz from the scratchpad edges (0xF8/0xF0, 0xF4/0xFC)
- * minus pos[0]/pos[2], clamps the larger axis to the smaller magnitude keeping signs, computes e[1] from 0xF2/0xFA minus 0xC2 based on 0xD2,
- * and either applies the X/Z push (calling Map_record_move_x/z, returning 0) when 0xD2 == 0 or |e[0]| < |e[1]|, or applies the Y push (0xFF = 0x20,
- * 0x102 = -e[1], returning 1). Equivalence test: src/pc/functest/Map_wall_resolve_corner.c. */
+ * minus pos[0]/pos[2], clamps the larger axis to the smaller magnitude keeping signs, computes edge_delta[1] from 0xF2/0xFA minus 0xC2 based on 0xD2,
+ * and either applies the X/Z push (calling Map_record_move_x/z, returning 0) when 0xD2 == 0 or |edge_delta[0]| < |edge_delta[1]|, or applies the Y push
+ * (0xFF = 0x20, 0x102 = -edge_delta[1], returning 1). Equivalence test: src/pc/functest/Map_wall_resolve_corner.c. */
 s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
-    s16 e[3];
-    s32 dx, dz, ax, az;
+    s16 edge_delta[3];
+    s32 dx, dz, abs_dx, abs_dz;
 
     switch (mode) {
     case 0:
@@ -3098,44 +3098,44 @@ s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
     default:
         return 0;
     }
-    ax = dx;
-    if (ax < 0) {
-        ax = -ax;
+    abs_dx = dx;
+    if (abs_dx < 0) {
+        abs_dx = -abs_dx;
     }
-    az = dz;
-    if (az < 0) {
-        az = -az;
+    abs_dz = dz;
+    if (abs_dz < 0) {
+        abs_dz = -abs_dz;
     }
-    if (az < ax) {
+    if (abs_dz < abs_dx) {
         if (dx <= 0) {
-            e[0] = -az;
+            edge_delta[0] = -abs_dz;
         } else {
-            e[0] = az;
+            edge_delta[0] = abs_dz;
         }
-        e[2] = dz;
+        edge_delta[2] = dz;
     } else {
-        e[0] = dx;
+        edge_delta[0] = dx;
         if (dz <= 0) {
-            e[2] = -ax;
+            edge_delta[2] = -abs_dx;
         } else {
-            e[2] = ax;
+            edge_delta[2] = abs_dx;
         }
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
-        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        edge_delta[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
-        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        edge_delta[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) == 0 || (e[0] < 0 ? -e[0] : e[0]) < (e[1] < 0 ? -e[1] : e[1])) {
-        pos[0] += e[0];
-        pos[2] += e[2];
-        Map_record_move_x(e);
-        Map_record_move_z(e);
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) == 0 || (edge_delta[0] < 0 ? -edge_delta[0] : edge_delta[0]) < (edge_delta[1] < 0 ? -edge_delta[1] : edge_delta[1])) {
+        pos[0] += edge_delta[0];
+        pos[2] += edge_delta[2];
+        Map_record_move_x(edge_delta);
+        Map_record_move_z(edge_delta);
         return 0;
     }
-    pos[1] += e[1];
+    pos[1] += edge_delta[1];
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -edge_delta[1];
     return 1;
 }
 
