@@ -3442,8 +3442,8 @@ extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 extern u8 D_80131BBC[];
 void func_801200DC(u8 *, s32);
-void func_80120268(StgRec *);
-void func_80120348(StgRec *);
+void St05_spawn_eight_effects(StgRec *);
+void St05_spawn_eight_effects_above(StgRec *);
 
 /* Initializes the actor and its scene cursor, plays the opening animations and emits their
  * effects. Advances to the next mode when the scene flags allow it. */
@@ -3468,11 +3468,11 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             sub[0x15] = 0; /* PS1-layout */
             func_801200DC(sub, 0);
             func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
-            func_80120268(obj);
+            St05_spawn_eight_effects(obj);
             obj->state = obj->state + 1;
         } else {
             if (!(obj->fA4 & 1)) {
-                func_80120268(obj);
+                St05_spawn_eight_effects(obj);
             }
             func_80032488(obj);
         }
@@ -3480,18 +3480,18 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
     case 1:
         if (obj->state == 0) {
             func_800322A8((u8 *)obj, 0x19, 0);
-            func_80120268(obj);
+            St05_spawn_eight_effects(obj);
             obj->state = obj->state + 1;
         } else { /* same body as case 0's else arm, kept apart: cc1 merges the tails */
             if (!(obj->fA4 & 1)) {
-                func_80120268(obj);
+                St05_spawn_eight_effects(obj);
             }
             func_80032488(obj);
         }
         break;
     case 2:
         if (sub[0x15] & 1) { /* PS1-layout */
-            func_80120268(obj);
+            St05_spawn_eight_effects(obj);
         }
         sub[0x15] = sub[0x15] + 1; /* PS1-layout */
         func_800322A8((u8 *)obj, 0x1A, 0);
@@ -3502,7 +3502,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             obj->state = obj->state + 1;
         } else {
             if (obj->fA4 == 9) {
-                func_80120348(obj);
+                St05_spawn_eight_effects_above(obj);
             }
             func_80032488(obj);
             if ((D_800C4C4D == 4) && (D_800C4C51 == 0)) {
@@ -3518,12 +3518,12 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
-void func_80120434(StgRec *);
+void St05_spawn_effect_at_fixed_y(StgRec *);
 
 /* A handler of the table D_80131B9C with the block at +0x4E0 as the second argument. When f09 is 0 it clears the block's bytes +0x15 and
- * +0x14, calls func_801200DC(sub, 0) and func_80120348(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
+ * +0x14, calls func_801200DC(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
  * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls func_801200DC(sub, 1) and
- * func_80120434(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * St05_spawn_effect_at_fixed_y(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     u8 *scene = D_800C4C48;
 
@@ -3533,7 +3533,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
         /* PS1-layout: record views use the explicit byte offsets below. */
         *((u8 *)sub_record + 0x14) = 0;
         func_801200DC(sub_record, 0);
-        func_80120348(obj);
+        St05_spawn_eight_effects_above(obj);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
     } else {
@@ -3541,7 +3541,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     }
     if ((scene[9] == 0) && ((*(s32 *)&scene[0x10] == 0xE) || (*(s32 *)&scene[0x10] == 0x18) || (*(s32 *)&scene[0x10] == 0x28))) {
         func_801200DC(sub_record, 1);
-        func_80120434(obj);
+        St05_spawn_effect_at_fixed_y(obj);
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
@@ -3804,10 +3804,11 @@ void func_80120120(StgRec *obj, StgTabRec *table_record) {
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
 
-/* Eight times, takes an effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 1, clears f0C and f0D,
+/* A burst of eight effects around the scene actor, from St05_step_scene_actor_intro (cases 0 and 1); a failed allocation
+ * skips that one. Eight times, takes an effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 1, clears f0C and f0D,
  * puts the halfwords +0x1C, +0x1E and +0x20 at the caller's pos.x + (s8)D_80131C9C[i], pos.y + (rand() & 0x3F) - 0x20 and
  * pos.z + (s8)D_80131CA4[i], and sets f09 to rand() & 0xF. */
-void func_80120268(StgRec *obj) {
+void St05_spawn_eight_effects(StgRec *obj) {
     s32 i;
     StgRec *fx;
 
@@ -3835,9 +3836,10 @@ extern u8 D_80131CAC[];
 extern u8 D_80131CB4[];
 extern u8 D_80131CBC[];
 
-/* Like func_80120268: eight effect records, each placed at the caller's pos.x + (s8)D_80131CAC[i], pos.y + (s8)D_80131CB4[i] - 0x78 and
+/* St05_spawn_eight_effects higher up (y - 0x78; negative Y is up), from St05_tab_obj_run_tables_0_and_1's first frame and the intro's case 3.
+ * Like St05_spawn_eight_effects: eight effect records, each placed at the caller's pos.x + (s8)D_80131CAC[i], pos.y + (s8)D_80131CB4[i] - 0x78 and
  * pos.z + (s8)D_80131CBC[i], with f09 set to rand() & 0xF. */
-void func_80120348(StgRec *obj) {
+void St05_spawn_eight_effects_above(StgRec *obj) {
     s32 i;
     StgRec *fx;
 
@@ -3862,9 +3864,10 @@ void func_80120348(StgRec *obj) {
     } while (i < 8);
 }
 
-/* Takes one effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 0, clears f0C and f0D, puts the
+/* One effect at a fixed height (y = -0x84) beside the actor, from St05_tab_obj_run_tables_0_and_1 for scene words 0xE, 0x18 and 0x28.
+ * Takes one effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 0, clears f0C and f0D, puts the
  * halfwords +0x1C, +0x1E and +0x20 at pos.x + (rand() & 1) - 8, -0x84 and pos.z + (rand() & 1) - 0xF, and clears f09. */
-void func_80120434(StgRec *obj) {
+void St05_spawn_effect_at_fixed_y(StgRec *obj) {
     StgRec *fx;
     s32 dx;
     s32 dz;
@@ -6335,9 +6338,11 @@ void func_80124F9C(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
 }
 
-/* State step: sets the object's offset (f44, f46, f48) from the player's heading (rot.y): 0x600 times its sine and cosine as 4.12 values, negated, and f46 = -0x640; f4E = 0x80.
+/* Mode 0 of D_801322A0 (before St05_step_slot_actor_tumble): launches the actor: 0x600 against the player's heading (sine and cosine negated) and
+ * upwards (f46 = -0x640; negative Y is up), twice as far horizontally in the cases below.
+ * State step: sets the object's offset (f44, f46, f48) from the player's heading (rot.y): 0x600 times its sine and cosine as 4.12 values, negated, and f46 = -0x640; f4E = 0x80.
  * The two horizontal offsets are doubled when flag 0x20000000 of the word at +0xBC is set or the halfword at the player's +0x44 is 0x259 or more. Advances f09. */
-void func_80125124(StgRec *obj) {
+void St05_step_slot_actor_launch(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     obj->f48 = -(rcos(pl->rot.y) * 0x600) >> 12;
@@ -6438,9 +6443,10 @@ void St05_init_actor_at_player_position(StgRec *actor) {
     actor->f08 += 1;
 }
 
-/* Copies the player's rotation and position to the record, calls St05_build_scaled_rotation_matrix(rec, 0x100), sets both fixed-point positions from pos shifted
+/* Mode 2 of D_801322B8 (after St05_init_actor_at_player_position): the actor follows the player's pose every frame.
+ * Copies the player's rotation and position to the record, calls St05_build_scaled_rotation_matrix(rec, 0x100), sets both fixed-point positions from pos shifted
  * left by 16, copies pos to +0xAC and calls func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8012551C(StgRec *rec) {
+void St05_step_actor_follow_player_pose(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
     StgMove *m = (StgMove *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

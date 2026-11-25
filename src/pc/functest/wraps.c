@@ -2929,9 +2929,9 @@ FTG_D(FTG_ST13_1C94, st13__Stg_actor_start_charge, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_200DC, st05__func_801200DC, (u8 *a, s32 b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST05_20268, st05__func_80120268, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST05_20268, st05__St05_spawn_eight_effects, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST05_20348, st05__func_80120348, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST05_20348, st05__St05_spawn_eight_effects_above, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST17_A364, st17__Stg_select_halfword_script_pair, (u8 *a, St19Ent *b, s32 c), (a, b, c), a, b, c)
 
