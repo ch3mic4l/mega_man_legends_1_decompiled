@@ -41,7 +41,7 @@ extern s32 D_80104A2C;
 /* Stores the addresses of D_80104840, D_801049C0, D_801049DC, D_80104A24, D_80104A28 and
  * D_80104A2C as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
  * the byte D_800B5320. */
-void func_8010005C(void) {
+void St0f_install_scratchpad_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80104840);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_801049C0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801049DC);

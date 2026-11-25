@@ -148,7 +148,7 @@ void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
 void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
-void func_80101DA8(ObjHdr *arg0);
+void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -267,7 +267,7 @@ void Stg_step_woods_rising_actor(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
-void func_8010818C(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
 void Stg_spark_class_run(ObjHdr *arg0);
@@ -635,7 +635,7 @@ void St0a_init_scripted_actor_timer_rows(StgRec *actor, StgTimerRec *timer) {
 
 extern u32 D_801163EC[];
 /* Per-frame update. pos2, fix2 and rot2 = pos, fix and rot, then runs the handler D_801163EC[f08]. */
-void func_8010FCB8(ObjHdr *h) {
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;

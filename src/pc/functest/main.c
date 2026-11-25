@@ -1134,7 +1134,7 @@ static const struct {
     {"st06_St06_place_city_hall_linked_slots", functest_st06_St06_place_city_hall_linked_slots},
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
     {"st0c_Stg_run_state_clear_f48", functest_st0c_Stg_run_state_clear_f48},
-    {"st11_func_801005F4", functest_st11_func_801005F4},
+    {"st11_Stg_run_state_clear_f35C", functest_st11_Stg_run_state_clear_f35C},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

@@ -263,7 +263,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
-void func_8010A814(ObjHdr *h);
+void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u8 D_80130AD8[4]; /* the f4 value that triggers the spawn, by f0B */
@@ -568,8 +568,11 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
 }
 
 extern u32 D_80130AF0[];
-/* Saves pos2, fix2 and rot2; calls D_80130AF0[f08]. */
-void func_8010B814(ObjHdr *h) {
+/* Per-frame entry of st05's scene-cue actor (slot 3 of the kind table D_8012D8C4): copies pos, fix and rot to pos2,
+ * fix2 and rot2, then runs mode f08 of its table D_80130AF0 (St05_play_anim_C_on_ground_once,
+ * St05_step_actor_animation_pair, then 0x8010BAD0: sets Scene_work byte 7 to 3 and frees the record). The st05 copy
+ * of family 13 (Stg_npc_rise_away_run, Stg_sprite_drop_run). */
+void St05_scene_cue_actor_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -907,8 +910,9 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
 
 extern u32 D_80130B3C[];
 
-/* Calls D_80130B3C[f08]; clears the word at +0x35C. */
-void func_8010C1A8(ObjHdr *h) {
+/* Calls D_80130B3C[f08]; clears the word at +0x35C. The second st05 copy of family 158 (suffix rule; the first,
+ * Stg_run_state_clear_f35C at 0x8010A814, runs D_80130AAC). */
+void Stg_run_state_clear_f35C_b(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80130B3C[obj->f08])(obj);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
