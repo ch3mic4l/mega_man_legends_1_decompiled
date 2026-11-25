@@ -172,7 +172,10 @@ sheet's longer "Before the report" list instead (it contains these four).
   that run), then paste `tools/checksummary.py summary --task <id> --brief BRIEF` into the report's checks, one line per check, as
   printed. A `MISSING` line stays until the check is run (or says why it was not). Lane refs, counts and exit statuses come from
   those lines, never from memory or another run; `tools/reportlint.py` [K1]-[K3] compares what a line states with the output it
-  names ([Commands](commands.md)).
+  names ([Commands](commands.md)). A failed required run (non-zero exit, or `failed closed`: a memory cap that could not be set)
+  is stated as failed, never as a pass, and a PASS in the report or in a doc line you commit needs the tip's passing run
+  ([K4], [U1]); a commit order you state is checked against `git log` ([U2]); a required farm check needs a farm run of the
+  final tip or its tree ([F1]). Lines it prints as `unchecked` are not passes: check them yourself (m7-retrotool4 r1).
 - **Every report, last:** `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF`. It checks what reviews kept sending back: the
   `Tested:` sha is your HEAD, each cited release-check `results.json` records that revision and no uncommitted files (so commit first,
   then run the release check), every check the brief names has a line, and `STATUS: DONE` does not stand over a summary that hides
