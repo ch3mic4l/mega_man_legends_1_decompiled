@@ -844,10 +844,10 @@ void Stg_route_aim_point(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
 }
 
-void func_801075FC(StgMove *arg0);
+void Stg_route_actor_hit_on_contact(StgMove *arg0);
 s32 func_8001A050(s32 id, StgPos *pos);
 /* If f44 differs from the halfword at +0xEA, adds f4C to it. Calls func_8002FEA4(obj, f44, 0, 0)
- * and func_801075FC(obj), copies the word +0xDC to +0xE0, and sets +0xDC to func_800302E4(pos at
+ * and Stg_route_actor_hit_on_contact(obj), copies the word +0xDC to +0xE0, and sets +0xDC to func_800302E4(pos at
  * +0x14, D_80109430 + 8 * k) (k = the byte at +0xEC). When the old +0xE0 is less than the new
  * +0xDC (signed): k is incremented; if it reaches 0xD, sets f09 to 3 and f4C to 0x200, calls
  * func_8001A050(0x180, pos) and returns. Otherwise sets f09 to 2, stores a = func_80031198(pos,
@@ -860,7 +860,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     /* NEEDED (formlint plain variants): local speed: s16 -> s32: 12 differing lines.
      */
     s16 speed;
-    s16 wrapped_turn;
+    s32 wrapped_turn;
     s32 distance;
     s32 turn;
     u8 *pos_bytes;
@@ -871,10 +871,10 @@ void Stg_route_walk_to_point(StgRec *obj) {
 
     speed = obj->f44;
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
-        obj->f44 = (s16) (speed + (u16) obj->f4C);
+        obj->f44 = speed + (u16) obj->f4C;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
-    func_801075FC((StgMove *) obj);
+    Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
     distance = func_800302E4(pos_bytes, D_80109430 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
@@ -892,12 +892,12 @@ void Stg_route_walk_to_point(StgRec *obj) {
         heading = func_80031198((SVECTOR *) pos_bytes, (SVECTOR *) (D_80109430 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = heading;
         turn = obj->f56 - heading;
-        wrapped_turn = (s16) ((turn < 0 ? -turn : turn) & 0xFFF);
+        wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = wrapped_turn;
         if (wrapped_turn >= 0x800) {
-            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = (s16) (0x1000 - wrapped_turn);
+            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - wrapped_turn;
         }
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
@@ -917,7 +917,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, func_801075FC and the new heading from func_80031198 against route point D_80109430[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_80109430[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St12Route *route = (St12Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
@@ -958,7 +958,7 @@ move:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    func_801075FC((StgMove *)rec);
+    Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80109430 + route->point * 8)) & 0xFFF;
 }
 #else

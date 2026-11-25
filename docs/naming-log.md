@@ -11704,8 +11704,6 @@ decomp, lane6 and swfix. The complete rename set of st05 `func_8011214C` was rev
 `src/pc/functest/st05_func_80111F80.c`, the `docs/pc-card-t9.md` T9za row and the `docs/naming.md` rows). `St05_step_attack_mode_reset`
 is a proposal again (its row in `docs/naming.md`); the function keeps the m7-stgapply61 r1 role comment. m7-stgapply61 r1 therefore
 applied 33 names (6,780 B), st05 24 (3,976 B).
-## m7-mainname27 r1
-
 ## m7-mainname28 r1
 Main naming pass under ruling 23 (live claims only), BASE `c104da9569` (the Step 0 master merge).
 - **Method:** a `devicelint --tree src/main src/ovl src/logo` census (125 findings) mapped onto the callers of the 75 plain-C main `func_`

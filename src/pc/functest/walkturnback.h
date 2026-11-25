@@ -125,7 +125,7 @@ static u32 wt_rng(void) {
 static int wt_agree(SfImg *pre, const WtCase *c, int flaw) {
     static SfImg want;
     static u8 at[WT_LEN];
-    unsigned junk[WP_N], calls;
+    unsigned junk[WP_N] = {0}, calls;
     u32 d;
 
     want = *pre;
@@ -149,7 +149,7 @@ void WT_TEST(void) {
     static const u16 cnts[] = {0, 1, 0x3B, 0x3C, 0x3D, 0x3E, 0x7FFF, 0x8000, 0xFFFE, 0xFFFF};
     FtGenHook *old_gen = ft_gen_hook;
     WtCase c;
-    unsigned i, f, k, paths[WP_N], junk[WP_N], rejected[9];
+    unsigned i, f, k, paths[WP_N], junk[WP_N] = {0}, rejected[9];
     unsigned nrows = (unsigned)(sizeof(wt_rows) / sizeof(wt_rows[0]));
 
     memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
