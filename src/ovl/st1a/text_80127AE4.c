@@ -33,7 +33,7 @@ u32 *Effect_take_sprite_primitive(void);
  * Case 6: with ang = (u16)pl->rot.y: when (ang & 0xFFF) >= 0x801: D_800C0F96[0] = 0, pl->fBD |=
  * 0x10, pl->savedPos = pl->pos, pl->savedFix = pl->fix, pl->savedRot = (0, 0x800, 0) for x, y, z,
  * f09 = 8; otherwise D_800C0F96[0] = pl->f12A. Case 7: the same as case 6 but the test is (ang &
- * 0xFFF) < 0x800, and the otherwise arm uses pl->f128. Case 8: func_8001D854(0x10), f09++, then
+ * 0xFFF) < 0x800, and the otherwise arm uses pl->f128. Case 8: Sound_request_mix_fade(0x10), f09++, then
  * falls into case 9: D_800C0F96[0] = pl->f124; when the s16 pl->pos.z >= 0x301: D_800C0F96[0] = 0,
  * f09++. Case 10: D_800C0F96[0] = 0; f0F++; when (s8)f0F == 0xF: f0E = 0x20,
  * Stage_idx_swap_node(Map_cell_tile(D_801336A8), 0x60400), the same with D_801336A8 + 8 and 0x60500,
@@ -136,7 +136,7 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
         D_800C0F96[0] = player->f128;
         return;
     case 8:
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         scene->f09 = scene->f09 + 1;
         /* fallthrough */
     case 9:

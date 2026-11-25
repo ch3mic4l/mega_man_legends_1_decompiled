@@ -568,7 +568,7 @@ void Start_choice_open_support(u32 *state_word) {
             game[0x50] = game[0x79]; /* PS1-layout: Game_work bytes */
             game[0x51] = game[0x7A];
             func_80017C30(0x17);
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             ST(2)++;
         }
         break;

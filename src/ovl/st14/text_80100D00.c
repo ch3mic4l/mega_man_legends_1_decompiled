@@ -34,7 +34,7 @@ void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
@@ -63,7 +63,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             controller->state = 0x80;
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             controller->f05 = controller->f05 + 1;
         }
         break;

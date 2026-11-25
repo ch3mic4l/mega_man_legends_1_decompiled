@@ -124,7 +124,7 @@ void Subcity_step_key_count(StgFx *fx) {
 void Subcity_step_street_sequence_fade(StgFx *ctl) {
     if (((StgRec *)ctl)->f09 == 0) {
         if (Sce_flag_test(D_801155B8[*(s8 *)&D_800C1B61]) != 0) {
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
         }
     } else if (D_80098788 == 0) {

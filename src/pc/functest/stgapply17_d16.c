@@ -392,7 +392,7 @@ static void case_st0d_shop(unsigned s) {
     ret_42238 = 0;
     ps1ram[REC + 5] = 0;
     memcpy(seedrec, ps1ram + REC, RSIZE);
-    ft_st1a_tone_wrap = 1; /* func_8001D854 goes to the logger only with this switch */
+    ft_st1a_tone_wrap = 1; /* Sound_request_mix_fade goes to the logger only with this switch */
     st0d__St0d_step_boat_repair_scene_start((StgRec *)(ps1ram + REC));
     ft_st1a_tone_wrap = 0;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);

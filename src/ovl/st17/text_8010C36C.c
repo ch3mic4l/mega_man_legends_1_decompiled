@@ -4636,7 +4636,7 @@ extern s8 D_800C1B10;
 extern s8 D_800C1B11;
 
 /* Switch on f09. Case 0: calls Actor_action_flags_reset on the player, sets the player's f449 = 1 and its byte
- * +0x175 = 0, calls func_8001D854(0x10); when D_80098A58 has the mask 0x08000000 also calls
+ * +0x175 = 0, calls Sound_request_mix_fade(0x10); when D_80098A58 has the mask 0x08000000 also calls
  * func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
  * D_80098A58 lacks the mask 0x08000000: calls func_8001A008(0x182, 0, 0) and Sound_key_off_voice(0x10),
  * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
@@ -4648,7 +4648,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
         Actor_action_flags_reset((u8 *)pl);
         pl->f449 = 1;
         *((u8 *)pl + 0x175) = 0; /* PS1-layout */
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);
             Cd_enqueue_2(0, 1, 0);

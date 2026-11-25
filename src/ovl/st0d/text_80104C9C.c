@@ -69,7 +69,7 @@ extern u8 D_800C3571;
 extern u32 D_8010C840[];
 void func_80100DB4(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 void func_8001E6C0(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
