@@ -1443,6 +1443,8 @@ def chronology(lines, tree, in_fence):
         if not (any(p.search(x) for p, _s in U2_WORDS) or U2_FIRST_RE.search(x)):
             continue
         for clause in u_segments(x):
+            # a backtick span holding a space is a quotation (a command, another report's words), not this report's claim
+            clause = re.sub(r"`[^`]*`", lambda m: " " * len(m.group(0)) if re.search(r"\s", m.group(0)) else m.group(0), clause)
             shas = [(m.start(), m.group(1), commit(m.group(1)), m.end()) for m in SHA_TOKEN_RE.finditer(clause)]
             shas = [x for x in shas if x[2]]
             kws = sorted([(m.start(), m.end(), side) for pat, side in U2_WORDS for m in pat.finditer(clause)]
@@ -1472,7 +1474,7 @@ def chronology(lines, tree, in_fence):
                     continue
                 pairs = [(l, r) for l in left for r in right]
                 claims += pairs if side == "left" else [(r, l) for l, r in pairs]
-            for early, late in claims:
+            for early, late in {(e[2], l[2]): (e, l) for e, l in reversed(claims)}.values():   # a pair once per clause
                 rel, how = order(early[2], late[2])
                 if rel == ">":
                     why = f"{late[1]} is an ancestor of {early[1]}" if how == "ancestry" else \

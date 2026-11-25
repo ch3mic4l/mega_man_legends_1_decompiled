@@ -1611,12 +1611,13 @@ def chron_tree(tree):
     ("`{b}` came first, `{t}` later", False), ("`{t}` came first, `{b}` later", True),
     ("`{t}` and `{t}` were committed **before** `{b}`, which first listed their files", True),
     ("`{b}` was committed before `{t}`, which first listed it", False),
-    ("`{s}` precedes `{t}` (another line, by date)", False), ("`{t}` precedes `{s}` (another line, by date)", True)])
+    ("`{s}` precedes `{t}` (another line, by date)", False), ("`{t}` precedes `{s}` (another line, by date)", True),
+    ("a copy saying `{t} precedes {b}` gives the finding", False), ("`{t}` precedes `{b}`, then `{t}` precedes `{b}`", True)])
 def test_retrotool4_u2_chronology_against_history(tree, claim, bad):
     """Item 3b (the m7-mainname29 r1 case): a stated order of two commits is checked against ancestry, else commit date."""
     b, t, s = chron_tree(tree)
     found, _ = new_rules(tree, "- " + claim.format(b=b, t=t, s=s) + ".\n")
-    assert [r for r, _ in found] == (["U2"] * (2 if "and `" in claim else 1) if bad else []), found
+    assert [r for r, _ in found] == (["U2"] if bad else []), found          # one finding per pair of commits
 
 
 def test_retrotool4_u2_what_cannot_be_checked_is_unchecked(tree):
