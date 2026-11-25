@@ -1909,8 +1909,7 @@ void St02_scene_wait_animation_frame_10(StgRec *rec) {
 }
 
 /* f24 += 0x268000. When the byte at the address in f98 is 0x18: state++. */
-/* Proposed: Stg_scene_advance_until_frame_18. */
-void func_80103230(StgRec *rec) {
+void St02_scene_move_z_until_frame_18(StgRec *rec) {
     u8 *b;
 
     rec->f24 += 0x268000;
@@ -2109,16 +2108,14 @@ void Stg_start_animation_1(StgRec *rec) {
 }
 
 /* func_800322A8(rec, 7, 0), f0C = 0x5A, state++. */
-/* Proposed: Stg_scene_arm_animation_07. */
-void func_801037D4(StgRec *rec) {
+void St02_scene_start_animation_07_set_timer_5A(StgRec *rec) {
     func_800322A8((u8 *)rec, 7, 0);
     rec->f0C = 0x5A;
     rec->state = rec->state + 1;
 }
 
 /* f0C-- (a signed byte). When the byte at the address in f98 is 0x1C: state++. */
-/* Proposed: Stg_scene_wait_animation_frame_1C. */
-void func_80103818(StgRec *rec) {
+void St02_scene_wait_animation_frame_1C(StgRec *rec) {
     rec->f0C = rec->f0C - 1;
     if (*PS1_P(u8, rec->f98) == 0x1C) {
         rec->state = rec->state + 1;
@@ -2126,8 +2123,7 @@ void func_80103818(StgRec *rec) {
 }
 
 /* f0C-- (a byte). When it reaches 0: f08++ in the record whose address the word at f44 holds. */
-/* Proposed: Stg_scene_advance_link_after_countdown. */
-void func_80103850(StgRec *rec) {
+void St02_advance_linked_phase_on_timer(StgRec *rec) {
     u32 timer;
     StgRec *linked;
 
@@ -2162,8 +2158,7 @@ void func_801038E0(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0x22: func_800322A8(rec, 4, 0) and state++. */
-/* Proposed: Stg_scene_start_animation_04_at_frame_22. */
-void func_80103934(StgRec *rec) {
+void St02_scene_start_animation_04_at_frame_22(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x22) {
         func_800322A8((u8 *)rec, 4, 0);
         rec->state = rec->state + 1;
