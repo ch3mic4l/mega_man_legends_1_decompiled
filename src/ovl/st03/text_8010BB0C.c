@@ -83,7 +83,7 @@ extern u32 D_801166B4[];
 void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
-void func_80104A74(StgRec *rec);
+void Stg_cue_player_run(StgRec *rec);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -95,7 +95,7 @@ void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
-void func_80104EBC(StgRec *rec);
+void Stg_cue_player_run_b(StgRec *rec);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
@@ -453,15 +453,14 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 turn_flags) {
     *(s16 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
-s32 func_80030254(u8 *, StgRec *);
-/* Picks f08 by the distance dist = func_80030254(player, rec). Below 0x190: f08 = 4. 0x190 to 0x257: f08 = 3, and on entering it func_800322A8(rec, 2, 0),
+/* Picks f08 by the distance dist = Actor_position_distance(player, rec). Below 0x190: f08 = 4. 0x190 to 0x257: f08 = 3, and on entering it func_800322A8(rec, 2, 0),
  * Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1). From 0x258 on, unless f08 is already 1 or 2: f08 = 1 with func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0),
  * Stg_set_slot2_flag(rec, 1).
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *rec) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, rec);
+    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (rec->f08 != 4) {

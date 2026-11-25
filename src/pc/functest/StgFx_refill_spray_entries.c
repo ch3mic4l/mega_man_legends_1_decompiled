@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `StgFx_refill_spray_entries` (src/main/game_80043F34.c, 528 bytes, st00-SQUARE and UP-TRIANGLE path, m7-userpath40). The asm is StgFx_refill_spray_entries.s of the matching
  * build's split. With phase = the scratchpad halfword at +2 (zero-extended; the neighbours are not read):
  *
- *   - the word D_800986D0 = phase;
+ *   - the word StgFx_cached_spray_phase = phase;
  *   - for type k = 0..3 and j = 0..4: the word j of the 0x14-byte entry k of D_8009A6C0 = word k * 0x20 + ((phase + 10 * j) & 0x1F) of StgFx_spray_phase_words;
  *   - for i = 0..5: the four words 4 * i .. 4 * i + 3 of D_8009A710 = the word i of D_8008A578 (the asm loads it again for every store).
  *
@@ -20,14 +20,14 @@ void StgFx_refill_spray_entries(void);
 #define SRC 0x0008A578u  /* D_8008A578: six words */
 #define ENT 0x0009A6C0u  /* D_8009A6C0: four entries of five words */
 #define ENT2 0x0009A710u /* D_8009A710: six entries of four words */
-#define REM 0x000986D0u  /* D_800986D0 */
+#define REM 0x000986D0u  /* StgFx_cached_spray_phase */
 
 enum {
     F_NONE,
     F_STEP_9,        /* phase + 9 * j */
     F_MASK_0F,       /* & 0x0F */
     F_TABLE_STRIDE,  /* type tables 0x40 words apart */
-    F_NOT_REMEMBERED,/* D_800986D0 not written */
+    F_NOT_REMEMBERED,/* StgFx_cached_spray_phase not written */
     F_SIGNED,        /* the halfword is sign-extended */
     F_ENTRY_4,       /* entries 4 words apart */
     F_THREE_COPIES,  /* the fourth copy of each source word is missing */
@@ -37,7 +37,7 @@ enum {
     F_SRC_SHIFTED,   /* the source starts one word later */
     F_NFLAW
 };
-static const char *const flawname[F_NFLAW] = {NULL, "phase + 9 * j", "mask 0x0F", "table stride 0x40", "no D_800986D0", "signed halfword", "entries 4 words", "three copies", "five source words", "halfword at +0", "phase not stepped", "source shifted"};
+static const char *const flawname[F_NFLAW] = {NULL, "phase + 9 * j", "mask 0x0F", "table stride 0x40", "no StgFx_cached_spray_phase", "signed halfword", "entries 4 words", "three copies", "five source words", "halfword at +0", "phase not stepped", "source shifted"};
 
 static FmImg im_base, im_entry, im_c, im_m, im_want, saved;
 static unsigned fail, rej[F_NFLAW], runs[F_NFLAW], n_far, n_far_ok, n_cases, n_bad, cls[3];

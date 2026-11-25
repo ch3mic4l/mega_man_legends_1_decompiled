@@ -1155,7 +1155,8 @@ typedef StgInit StgInitB;
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
 typedef struct {
-    u8 pad0[0x14];
+    u8 f00;         /* 0x00, the record's flags byte (StgRec f00; mask 0x02 set by st1a's Main Gate handlers) */
+    u8 pad01[0x13];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
     StgPos pos2;    /* 0x2C */

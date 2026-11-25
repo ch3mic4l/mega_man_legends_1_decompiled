@@ -724,11 +724,11 @@ void MainGate_cue_1B_spawn_two_actors(StgRec *scene) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Updates player and child placement on the cutscene age milestones.
  * Initializes their saved positions and rotation at age zero.
  * Calls the two track helpers and changes the player pose at later ages.
  * The child address is reloaded after the initial track calls. */
+/* FAKEMATCH(F1, edited body): the one-statement boundary around the age-zero Stg_sequence_pair_select_second(7) call keeps the f448 = 0x80 constant ahead of the request argument (without it: 2 lines, score 20); functest st1a_Stg_cutscene_player_track_step */
 void Stg_cutscene_player_track_step(StgRec *record) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgMove *child;
@@ -752,7 +752,7 @@ void Stg_cutscene_player_track_step(StgRec *record) {
         player->f00 |= 2;
         player->fBD |= 0x10;
         Stg_sequence_pair_select_first(6);
-        Stg_sequence_pair_select_second(7);
+        do { Stg_sequence_pair_select_second(7); } while (0);
         player->f448 = 0x80;
         child = PS1_P(StgMove, record->f24);
         child->pos.z = 0x5C0;
@@ -764,7 +764,7 @@ void Stg_cutscene_player_track_step(StgRec *record) {
         child->rot.z = 0;
         child->rot.x = 0;
         child->rot.y = 0x800;
-        child->pad0[0] |= 2;
+        child->f00 |= 2;
         MainGate_set_stage17_entry_request(2);
         break;
     }
@@ -802,9 +802,6 @@ void Stg_cutscene_player_track_step(StgRec *record) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", Stg_cutscene_player_track_step);
-#endif
 
 /* At entry, clears mask 0x02 in the player and first linked actor,
  * sets it in the next two actors and starts event 0x10. */
@@ -888,7 +885,7 @@ void MainGate_cue_20_place_linked_actor(StgRec *scene) {
         actor->rot.z = 0;
         actor->rot.x = 0;
         actor->rot.y = 0x800;
-        actor->pad0[0] |= 2;
+        actor->f00 |= 2;
     }
 }
 

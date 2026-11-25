@@ -18,7 +18,7 @@
 #include "actorhelpers.h"
 
 void Stg_spawn_list_by_index(s32);
-void func_80103BA0(void);
+void Stg_run_queued_obj_handlers(void);
 u8 *func_8001EAE8(u8 *arg0);
 
 s32 func_8003648C(void *, u8 *);
@@ -283,7 +283,7 @@ extern u32 D_800C4C6C[];
  * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to
  * 3 instead; the flag 0xC branch also calls Stg_run_queued_obj_slot(0) and func_8001EAE8 when flag 0x22 is set and flag 0x45 is clear), then sets the
  * state to 2 or 0xFF (the last three branches call func_8001DA8C(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
- * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, func_80103BA0, Stg_spawn_list_by_index(0xA), state
+ * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, Stg_run_queued_obj_handlers, Stg_spawn_list_by_index(0xA), state
  * 0xFF). State 4 keeps D_800C4C6C[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
  * record that slot points to when its first byte is nonzero, calls Scene_start_transition(0x61), func_8001DA8C(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
@@ -358,7 +358,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
     case 3:
         if (Sce_flag_test(0x1A) != 0) {
             func_80053A08(0, 0x67);
-            func_80103BA0();
+            Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(0xA);
             ctl->state = 0xFF;
         }
@@ -1071,7 +1071,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         controller->f00 = 0;
         D_800A395C = 1;
         func_8001DA8C(3);
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(0);
         break;
     }
@@ -1185,14 +1185,14 @@ void Stg_step_police_car_scene(StgRec *record) {
         player->savedRot.y = 0;
         D_800A395C = 1;
         func_8001DA8C(4);
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(1);
         break;
     case 6:
         controller->f06++;
         player->savedRot.y = 0;
         func_8001DA8C(4);
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(1);
         break;
     case 7:
@@ -1290,7 +1290,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->savedRot.x = 0;
         player->savedRot.z = 0;
         player->f448 = 0x30;
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(1);
         func_8001DCD0(0x606);
         func_8001DCD0(0x607);
@@ -1534,7 +1534,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         player->savedRot.x = 0;
         player->savedRot.z = 0;
         player->f448 = 0x30;
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(0xD);
         controller->f06++;
         break;
@@ -1585,7 +1585,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         func_8001F158();
         func_8001A008(0x150, 0, 0);
         func_8001A008(0x150, 0, 0);
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(0xE);
         controller->f06++;
         break;
@@ -1645,7 +1645,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
             break;
         }
         func_8001F158();
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(0xF);
         controller->f0C = 0x1E;
         controller->f06++;
@@ -1690,7 +1690,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         controller->f00 = 0;
         D_800A395C = 1;
         func_80039820();
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         func_8001DA8C(6);
         func_8001DA8C(0xB);
         Stg_spawn_list_by_index(0x10);
@@ -1703,7 +1703,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Camera_start_player();
         func_80042314((u8 *)player);
         controller->f00 = 0;
-        func_80103BA0();
+        Stg_run_queued_obj_handlers();
         func_8001DA8C(6);
         func_8001DA8C(0xB);
         Stg_spawn_list_by_index(0x10);
@@ -1817,7 +1817,7 @@ void Stg_step_officer_scene(StgRec *record) {
     case 4:
         if (PS1_P(u8, controller->cb)[0] == 0xFF) {
             func_80053A08(0, 0x47);
-            func_80103BA0();
+            Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(0xC);
             actor = PS1_P(StgRec, D_8011CB30[0]);
             if (Sce_flag_test(0x16) != 0) {
@@ -1893,7 +1893,7 @@ void Stg_step_officer_scene(StgRec *record) {
             }
             player->savedRot.x = 0;
             player->savedRot.z = 0;
-            func_80103BA0();
+            Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(0xC);
             actor = PS1_P(StgRec, D_8011CB30[0]);
             if (Sce_flag_test(0x16) != 0) {
@@ -1947,7 +1947,7 @@ s32 func_8002FE74(u32 arg0);
 /* Runs the handlers of the objects queued in the bit set D_8011536C (bit 31 - n for the record D_8011CB30[n]) and clears each bit: the class of the record
  * (func_8002FE74 of the byte +1) 0x20 picks the handler from the scratchpad table at +0x58 by the bytes +2 and +4, 0x60 from the one at +0x60 by the byte +2;
  * either sets the byte +8 to 2 and calls the handler with the record. Any other class only clears the bit. */
-void func_80103BA0(void) {
+void Stg_run_queued_obj_handlers(void) {
     s32 i = 0;
 
     if (D_8011536C != 0) {
@@ -1973,7 +1973,7 @@ void func_80103BA0(void) {
     }
 }
 
-/* Runs the handler of the one object record D_8011CB30[n] if its bit (31 - n) is set in D_8011536C, the way func_80103BA0 does for every set bit,
+/* Runs the handler of the one object record D_8011CB30[n] if its bit (31 - n) is set in D_8011536C, the way Stg_run_queued_obj_handlers does for every set bit,
  * and clears the bit. */
 /* Required for matching: the narrow s8 parameter (changing n to s32 changes 13 listing lines and shrinks the function from 256 to 248 bytes). */
 void Stg_run_queued_obj_slot(s8 n) {

@@ -251,13 +251,12 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 code) {
     *(s16 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
-s32 func_80030254(u8 *, StgRec *);
-/* d = func_80030254(D_800B51B0, rec). d >= 0x258: when f08 is not 1 or 2, f08 = 1 and func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1). d < 0x190: f08 = 4. Otherwise: when f08 is not 3, f08 = 3 and func_800322A8(rec, 2, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1).
+/* d = Actor_position_distance(D_800B51B0, rec). d >= 0x258: when f08 is not 1 or 2, f08 = 1 and func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1). d < 0x190: f08 = 4. Otherwise: when f08 is not 3, f08 = 3 and func_800322A8(rec, 2, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1).
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *rec) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, rec);
+    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (rec->f08 != 4) {
@@ -2081,7 +2080,7 @@ void Stg_route_aim_point(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = d;
 }
 
-/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); func_8010A048(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, D_8010D738 + idx * 8).
+/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, D_8010D738 + idx * 8).
  * When the new word at 0xDC is larger than the word at 0xE0: idx++; at idx == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, the position at 0x14), return.
  * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
  * Slot 1 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -2099,7 +2098,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
         rec->f44 = f44v + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
-    func_8010A048(rec);
+    Stg_route_actor_hit_on_contact(rec);
     p = (u8 *)rec + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */;
     d = func_800302E4(p, D_8010D738 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
@@ -2183,7 +2182,7 @@ move:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    func_8010A048(rec);
+    Stg_route_actor_hit_on_contact(rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + route->point * 8)) & 0xFFF;
 }
 #else

@@ -197,6 +197,6 @@ Stg_floater_clear_flag_02 = 0x80105D6C; // type:func
 Stg_obj_squash_init = 0x8010D0FC; // type:func
 Stg_actor_patrol_wait_timer = 0x80103644; // type:func
 Stg_vram_strip_scroll_init = 0x8010E408; // type:func
-Stg_actor_hop_airborne = 0x80104518; // type:func
 Stg_interactive_object_facing_test = 0x80101D6C; // type:func
 Stg_interactive_object_available = 0x80101D20; // type:func
+Stg_actor_hop_airborne = 0x80104518; // type:func

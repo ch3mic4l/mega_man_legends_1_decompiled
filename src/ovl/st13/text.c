@@ -1565,14 +1565,13 @@ void func_80102E04(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80117590[obj->f08])(obj);
 }
 
-s32 func_80030254(u8 *, StgRec *);
 s32 Contact_probe_actor(u8 *);
 
 /* Sets f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; copies the halfwords at +0x1E, +0x22,
  * +0x26 into pos and the halfwords at +0x90/+0x92/+0x94; fix2 = fix, pos2 = pos; the bytes at +0x96/+0x97 =
  * 0xE0/0x20, the +0x98 halfword = 0x20, f0D = 0x14, the +0x9A halfword = 0. Switch on f03: case 3 sets +0x98 =
  * 0x30, f8C = 0x2C8080FF, f0D = 0x28 and falls into case 0, which sets f08 = 1, f09 = 0, state = 0, f0B = 0x78,
- * f0E = 0, f44/f48 from -rsin/-rcos(f64) * 9 >> 10, f46 = (pl->f3EA - pos.y) / ((func_80030254(rec, pl) + 0x24) /
+ * f0E = 0, f44/f48 from -rsin/-rcos(f64) * 9 >> 10, f46 = (pl->f3EA - pos.y) / ((Actor_position_distance(rec, pl) + 0x24) /
  * 36), f4C/f4E/f50 = 0. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f46/f48/f4C/f4E/f50/f54/f58 = 0, f56 = (u16)f64.
  * Case 2: f08 = 3, f0B = 0x3C, f44 = (s32)((u32)(u8)f0C << 24) >> 20 (the signed low byte of f0C times 16), the others
  * zeroed as in case 1, f56 = (u16)f64. After
@@ -1620,7 +1619,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f0B = 0x78;
         rec->f0E = 0;
         rec->f44 = (u32)(-rsin(rec->f64) * 9) >> 10;
-        rec->f46 = (pl->f3EA - rec->pos.y) / ((func_80030254((u8 *)rec, (StgRec *)pl) + 0x24) / 36);
+        rec->f46 = (pl->f3EA - rec->pos.y) / ((Actor_position_distance((Pos14 *)rec, (Pos14 *)pl) + 0x24) / 36);
         rec->f48 = (u32)(-rcos(rec->f64) * 9) >> 10;
         rec->f4C = 0;
         rec->f4E = 0;

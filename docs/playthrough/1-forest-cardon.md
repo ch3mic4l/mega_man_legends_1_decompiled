@@ -76,7 +76,7 @@ not establish equal trajectories.
 **P-S29.2 — exterior battle open.** The chapter-3 exterior presents scene
 `0x1e`. The observed choice 1 returned to Forest; choice 0 continued the
 battle. In st0c,
-`func_80101000` waits for flag `0x30`; `func_8010A048` sets `0x30` and `0x31c`
+`func_80101000` waits for flag `0x30`; `Stg_route_actor_hit_on_contact` sets `0x30` and `0x31c`
 after its collision probe returns nonzero. Private input surveys reached the
 battle with HP 80 and four selector-`0x33` guards. During jumping and firing,
 one tracked guard disappeared: at pass 20422 the tracked count fell from four
@@ -116,7 +116,7 @@ the release assertion itself checks the exposed endpoint fields only.
 **P-S30.2 — exact gate and open continuation.** In st0c,
 `func_8010A0B4` clears each of the four route-mask bits when the corresponding
 pointed record's selector byte ceases to be `0x33`. The route actor waits on
-those bits while advancing its scripted states. Separately, `func_8010A048`
+those bits while advancing its scripted states. Separately, `Stg_route_actor_hit_on_contact`
 sets `0x30` and `0x31c` when `Contact_probe_actor` returns nonzero; that function is
 a collision probe, not evidence that guard removal alone completes the battle.
 `func_80101000` waits for `0x30`. Navigation/fire probes after the first removal
@@ -171,7 +171,7 @@ death state 6. Its handler `Stg_launch_from_second_point` (st0c 0x80107530) chan
 to 0 and starts debris. `func_8010A0B4` clears each tracked mask bit when
 that record ceases to be selector `0x33`, advancing its wait states through
 the four removals. The final battle gate is still distinct:
-`func_8010A048` sets `0x30` and `0x31c` only after `Contact_probe_actor` returns
+`Stg_route_actor_hit_on_contact` sets `0x30` and `0x31c` only after `Contact_probe_actor` returns
 nonzero, and `func_80101000` waits for `0x30`. The settled flags and subsequent
 underground entry establish that the PC route crossed this gate.
 
