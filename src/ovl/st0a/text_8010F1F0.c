@@ -1099,7 +1099,10 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
 }
 
 
-/* Emit and fade the active rows of the packet ring. */
+/* Draws the fading ring: for each of the 24 rows of D_80116420 (start count, radius, angle, height) with fCC < start + 16, one
+ * sprite packet (Effect_take_sprite_primitive) at pos plus the row's radius turned by its angle (rsin/rcos): growing at full colour
+ * before the start, then dimming and growing at half speed; f0B counts down as each row ends (fCC == start + 16). Called by the ring's
+ * state step (obj is the ring's StgRec). */
 void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     u8 i; /* u8: the asm masks the counter with `andi 0xFF` at each row index and at the `sltiu 0x18` loop test (s32: 85 differing lines, 748 B) */
