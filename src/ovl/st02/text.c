@@ -2170,7 +2170,7 @@ void func_801038E0(StgRec *rec) {
 void func_80103934(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x22) {
         func_800322A8((u8 *)rec, 4, 0);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 

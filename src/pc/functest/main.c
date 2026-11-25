@@ -1138,6 +1138,7 @@ static const struct {
     {"st02_func_801037D4", functest_st02_func_801037D4},
     {"st02_func_80103818", functest_st02_func_80103818},
     {"st02_func_80103850", functest_st02_func_80103850},
+    {"st02_func_80103934", functest_st02_func_80103934},
     {"st06_St06_init_city_hall_linked_slots", functest_st06_St06_init_city_hall_linked_slots},
     {"st06_St06_place_city_hall_linked_slots", functest_st06_St06_place_city_hall_linked_slots},
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
