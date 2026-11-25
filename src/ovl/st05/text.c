@@ -702,7 +702,7 @@ void Stg_run_row_handler_b(StgHdlRec *handler) {
     }
 }
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void St05_set_stage_5_entry_request(s32);
 void func_8002EE90(s32, s32);
 void Camera_reset_to_player(void);
@@ -725,7 +725,7 @@ void Title_step_place_player_after_load(StgRec *record) {
         if (record->f05 == 0) {
             if (record->f07 == 0) {
                 record->f07 = 1;
-                func_80017C30(0xA);
+                Fade_start_task(0xA);
                 Sound_request_mix_fade(0x40);
             }
             if (D_80098A72 != 0) {
@@ -738,7 +738,7 @@ void Title_step_place_player_after_load(StgRec *record) {
                 return;
             }
             St05_set_stage_5_entry_request(1);
-            func_80017C30(2);
+            Fade_start_task(2);
         } else {
             St05_set_stage_5_entry_request(1);
             Cd_enqueue_2(0, 1, 0);

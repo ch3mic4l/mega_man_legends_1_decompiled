@@ -2587,7 +2587,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             if (D_8011CCE0 >= 0x3D) {
                 if (St00_test_record_in_entry_box(rec, cue) != 0) {
                     cue[8] = 2; /* PS1-layout */
-                    func_80017C30(0xA);
+                    Fade_start_task(0xA);
                 }
             } else {
                 D_8011CCE0 += 1;
@@ -2608,7 +2608,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
                 Cd_wait_idle();
                 player->f170 = track;
                 func_8002EE90(0x2FF, 0xA);
-                func_80017C30(2);
+                Fade_start_task(2);
             }
             break;
         case 4:

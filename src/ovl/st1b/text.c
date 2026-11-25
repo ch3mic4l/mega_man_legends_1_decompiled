@@ -54,7 +54,7 @@ extern u8 D_800C3571;
 void Flutter_finish_uptown_departure(StgRec *scene) {
     switch (scene->f04) {
     case 0:
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         scene->f04 = scene->f04 + 1;
         return;
     case 1:
@@ -362,7 +362,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
         Scene_spawn_list(D_8010D940);
         if (Sce_flag_test(0x70U) == 0) {
             func_8001DA8C(0x70U);
-            func_80017C30(2);
+            Fade_start_task(2);
         }
         entry->f04 = 1;
         return;
@@ -1062,7 +1062,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         countdown = ((StgStepHdl *)obj)->f0C - 1;
         ((StgStepHdl *)obj)->f0C = countdown;
         if (countdown == 0) {
-            func_80017C30(2);
+            Fade_start_task(2);
             obj->f04++;
         }
         break;
@@ -1073,7 +1073,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
     case 4:
         if (D_80098A72 == 0) {
             if (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF || func_8001DE84() != 0) {
-                func_80017C30(0xA);
+                Fade_start_task(0xA);
                 obj->f04++;
             }
         }
@@ -1185,7 +1185,7 @@ void Flutter_cue_02_step_scene_49_actor_group(StgRec *scene) {
         actor->state = 0;
     }
     if (scene->f10 == 0xAF) {
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
     }
 }
 
@@ -1197,7 +1197,7 @@ void Flutter_cue_03_switch_scene_49_actor_group(StgRec *scene) {
     StgRec *actor_to_advance;
 
     if (scene->f10 == 0) {
-        func_80017C30(2);
+        Fade_start_task(2);
         Pool_defer_class40_free(PS1_P(u8, scene->f28));
         Pool_defer_class40_free(PS1_P(u8, scene->f2C));
         func_80031824(PS1_P(u8, scene->f34));

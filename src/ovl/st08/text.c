@@ -981,12 +981,12 @@ void Stg_update_score_scene(void *record) {
         break;
     case 9:
         if (!(D_80098A58 & 0x08000000) && Sound_seq_slot_is_playing(0) == 0) {
-            if ((u8)D_80098A58 == 0) { func_80017C30(9); controller->f04 = 10; }
+            if ((u8)D_80098A58 == 0) { Fade_start_task(9); controller->f04 = 10; }
             else { func_80053A08(0, 8); controller->f04 = 13; }
         }
         break;
     case 10: if (D_80098A72 == 0) controller->f04 = 11; break;
-    case 11: Stg_spawn_score_scene_objects(); func_80017C30(1); controller->f04 = 12; break;
+    case 11: Stg_spawn_score_scene_objects(); Fade_start_task(1); controller->f04 = 12; break;
     case 12: if (D_80098A72 == 0) controller->f04 = 3; break;
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
@@ -1060,14 +1060,14 @@ void St08_step_scene_actor_setup(StgRec *r) {
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 
-/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: func_80017C30(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_step_scene_script() and Scene_step_script_record(). */
+/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: Fade_start_task(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St08_step_scene_script_skippable(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
         if (func_8001DE84() != 0) {
-            func_80017C30(10);
+            Fade_start_task(10);
             r->f05 = 0;
             r->f04 += 1;
         }
@@ -1136,14 +1136,14 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
 void func_80102320(StgRec *r) {}
 
 
-/* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
+/* State byte f06. 0: Fade_start_task(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
 void St08_fade_and_advance_scene_script(StgRec *r) {
     u32 state;
 
     state = r->f06;
     switch (state) {
     case 0:
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         r->f06 = r->f06 + 1;
         break;
     case 1:

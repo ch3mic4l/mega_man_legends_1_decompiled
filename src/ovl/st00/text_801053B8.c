@@ -128,7 +128,7 @@ void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_8001DE84(void);

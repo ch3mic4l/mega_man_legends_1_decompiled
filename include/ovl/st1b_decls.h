@@ -221,7 +221,7 @@ extern u32 D_80113EB4;
 extern s16 D_80113EB8;
 extern u32 D_80113EBC, D_80113EC0;
 extern s8 Game_stage[];
-void func_80017C30(u32);
+void Fade_start_task(u32);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
