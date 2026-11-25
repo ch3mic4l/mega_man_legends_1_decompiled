@@ -1909,7 +1909,7 @@ void Stg_actor_update(StgRec *obj) {
     }
 }
 
-void func_8010DA68(void *arg);
+void Stg_actor_hit_hop_start(void *arg);
 
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: the kind reads f386/f387 as one halfword). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
@@ -1969,7 +1969,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         ((StgRec386 *)r)->f386 = t; /* PS1-layout */
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->fAC = 5;
-            func_8010DA68(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 8;
             r->state = 0;
             return;
@@ -1982,7 +1982,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
             r->fB2 = 0;
             ((StgRec386 *)r)->f386 = 0; /* PS1-layout */
             *(u32 *)((u8 *)r + 0x378) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000; /* PS1-layout: the word over f378 and f37A */
-            func_8010DA68(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 6;
             r->state = 0;
             return;
@@ -1993,7 +1993,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
 
 void func_8010E360(StgRec *arg0);
 /* Sound 0x197 at pos; temp = func_80031F84 (pos, +0x370, f56, 0); f56 = temp, or (temp + 0x800) & 0xFFF when temp has bits in its upper halfword; f44 = 0x80, f46 = -0x280, f4E = 0x40, func_8010E360. */
-void func_8010DA68(void *arg) {
+void Stg_actor_hit_hop_start(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *posp;
     s32 angle;

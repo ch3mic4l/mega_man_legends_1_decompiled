@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic fixtures. Family 542 (148 B, MATCHING, three copies: st09 func_8010DA68, st14 func_8010BBBC, st1a
- * func_8010DC90; the st14 body changed in m7-stgunblock5 r1's formlint repair: the two (s16) casts on the f56 stores
+/* DATA-OK: synthetic fixtures. Family 542 (148 B, MATCHING, three copies: st09 Stg_actor_hit_hop_start, st14 Stg_actor_hit_hop_start, st1a
+ * Stg_actor_hit_hop_start; the st14 body changed in m7-stgunblock5 r1's formlint repair: the two (s16) casts on the f56 stores
  * dropped). Each copy calls its own overlay's family-589 copy (st09 func_8010E360, st14 func_8010C4B4, st1a
  * func_8010E588), which runs for real here. The model is written from the st14 asm with the record's asm offsets
  * (PS1-layout), never from the C:
@@ -16,9 +16,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__func_8010DA68(void *);
-void st14__func_8010BBBC(void *);
-void st1a__func_8010DC90(void *);
+void st09__Stg_actor_hit_hop_start(void *);
+void st14__Stg_actor_hit_hop_start(void *);
+void st1a__Stg_actor_hit_hop_start(void *);
 
 #define HH_REC 0x150000u
 #define HH_LEN 0x400u
@@ -111,16 +111,16 @@ static void run(void (*fn)(void *)) {
     free(want);
 }
 
-void functest_st14_func_8010BBBC(void) {
+void functest_st14_Stg_actor_hit_hop_start(void) {
     FtSound *old_sound = ft_hook_func_8001A050;
     FtBearingTurn *old_bear = ft_hook_func_80031F84;
     FtMove *old_move = ft_hook_func_8002FEA4;
     ft_hook_func_8001A050 = hh_sound;
     ft_hook_func_80031F84 = hh_bear;
     ft_hook_func_8002FEA4 = hh_move;
-    run(st09__func_8010DA68);
-    run(st14__func_8010BBBC);
-    run(st1a__func_8010DC90);
+    run(st09__Stg_actor_hit_hop_start);
+    run(st14__Stg_actor_hit_hop_start);
+    run(st1a__Stg_actor_hit_hop_start);
     ft_hook_func_8001A050 = old_sound;
     ft_hook_func_80031F84 = old_bear;
     ft_hook_func_8002FEA4 = old_move;

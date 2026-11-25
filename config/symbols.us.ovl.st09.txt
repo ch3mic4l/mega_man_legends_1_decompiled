@@ -291,3 +291,4 @@ Stg_spawn_queue_run_slot = 0x80100D14; // type:func
 Stg_actor_start_turn_around = 0x8010E3FC; // type:func
 Stg_ground_obj_mode6_set_walk_frames = 0x8010F51C; // type:func
 Stg_ground_obj_mode5_slide = 0x8010F1B8; // type:func
+Stg_actor_hit_hop_start = 0x8010DA68; // type:func

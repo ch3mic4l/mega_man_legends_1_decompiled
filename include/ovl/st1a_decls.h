@@ -822,7 +822,7 @@ void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
 void Stg_actor_run(ObjHdr *arg0);
 void Stg_take_hit_stun_threshold(StgRec *);
-void func_8010DC90(void *);
+void Stg_actor_hit_hop_start(void *);
 void func_8010DD24(StgRec *);
 void Stg_ground_check_flags(StgRec *);
 void func_8010E100(StgRec *arg0);

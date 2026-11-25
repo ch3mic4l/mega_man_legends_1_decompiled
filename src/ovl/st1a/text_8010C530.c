@@ -810,7 +810,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         ((StgRec386 *)r)->f386 = t;
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->fAC = 5;
-            func_8010DC90(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 8;
             r->state = 0;
             return;
@@ -823,7 +823,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
             r->fB2 = 0;
             ((StgRec386 *)r)->f386 = 0;
             *(u32 *)((u8 *)r + 0x378) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000; /* PS1-layout: the word over f378 and f37A */
-            func_8010DC90(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 6;
             r->state = 0;
             return;
@@ -835,7 +835,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
 /* Calls func_8001A050(0x197, &pos), then func_80031F84(&pos, rec + 0x370, f56, 0); when its
  * result has any of mask 0xFFFF0000, f56 = (result + 0x800) & 0xFFF, else f56 = the result. Sets
  * f44 = 0x80, f46 = -0x280, f4E = 0x40 and calls func_8010E588(rec). */
-void func_8010DC90(void *arg) {
+void Stg_actor_hit_hop_start(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *actor_pos;
     s32 heading_result;
