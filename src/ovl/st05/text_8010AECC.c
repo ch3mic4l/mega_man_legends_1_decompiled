@@ -263,7 +263,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
-void Stg_run_state_clear_f35C(ObjHdr *h);
+void func_8010A814(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u8 D_80130AD8[4]; /* the f4 value that triggers the spawn, by f0B */
@@ -908,7 +908,7 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
 extern u32 D_80130B3C[];
 
 /* Calls D_80130B3C[f08]; clears the word at +0x35C. */
-void Stg_run_state_clear_f35C_b(ObjHdr *h) {
+void func_8010C1A8(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80130B3C[obj->f08])(obj);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);

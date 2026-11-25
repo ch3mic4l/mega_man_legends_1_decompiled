@@ -264,7 +264,6 @@ Stg_tile_trigger_restore_node_3 = 0x8011A070; // type:func
 Stg_actor_close_wait_event = 0x8010C6DC; // type:func
 Stg_actor_close_ramp_up = 0x8010C6F8; // type:func
 Stg_actor_close_ramp_down = 0x8010C720; // type:func
-Stg_run_state_clear_f35C = 0x80107CDC; // type:func
 Stg_obj_squash_init_E5CC = 0x80119374; // type:func
 Stg_obj_squash_init_E914 = 0x80119D50; // type:func
 Stg_actor_patrol_wait_timer = 0x8010BE0C; // type:func

@@ -253,7 +253,7 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h);
 void Stg_cue_request_entry_clear_link(StgHdlRec *h);
 void func_8010189C(StgHdlRec *);
 void func_80101968(StgHdlRec *arg0);
-void Stg_run_state_clear_f35C(ObjHdr *arg0);
+void func_80101CB8(ObjHdr *arg0);
 void func_80102114(u8 *arg0);
 void Stg_hopper_chase_player(StgRec *arg0);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);

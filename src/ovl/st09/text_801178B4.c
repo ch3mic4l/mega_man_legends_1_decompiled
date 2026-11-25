@@ -68,7 +68,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
-void Stg_run_state_clear_f35C(ObjHdr *h);
+void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;

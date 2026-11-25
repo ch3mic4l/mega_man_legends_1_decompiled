@@ -473,7 +473,5 @@ St05_scene_cue_message_79_and_actor_anim_8 = 0x801067D0; // type:func
 Stg_set_slot2_flag = 0x80111430; // type:func
 Stg_set_slot01_flags = 0x80111450; // type:func
 Stg_run_state_clear_f48 = 0x8012A920; // type:func
-Stg_run_state_clear_f35C = 0x8010A814; // type:func
-Stg_run_state_clear_f35C_b = 0x8010C1A8; // type:func
 St05_turn_to_point_ahead_of_linked_object = 0x80112284; // type:func
 St05_spawn_kind3_fx_at_four_points = 0x8011CF8C; // type:func

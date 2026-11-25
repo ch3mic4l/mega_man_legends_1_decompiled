@@ -563,7 +563,7 @@ void func_80107F1C(StgHdlRec *arg0);
 void func_80108074(u8 *);
 void St06_setup_scene_actors(StgHdlRec *arg0);
 void func_80108170(StgHdlRec *arg0);
-void Stg_run_state_clear_f35C(ObjHdr *h);
+void func_80108348(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_step(StgRec *);

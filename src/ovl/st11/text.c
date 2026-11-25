@@ -204,7 +204,7 @@ extern u32 D_80109C1C[];
 typedef void U8Fn(u8 *);
 
 /* Calls the handler D_80109C1C[f08] with the record, then clears the word at +0x35C. */
-void Stg_run_state_clear_f35C(ObjHdr *h) {
+void func_801005F4(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(U8Fn, D_80109C1C[obj->f08])((u8 *)obj);
