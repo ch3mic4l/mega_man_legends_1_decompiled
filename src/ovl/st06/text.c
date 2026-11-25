@@ -502,13 +502,13 @@ void St06_release_record_pair(void) {
     func_80031824(PS1_P(u8, D_8012BECC));
 }
 
-/* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise func_80101470(r). */
+/* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise Stg_city_hall_step_sprite_dialogue(r). */
 void St06_setup_or_step_sprite_dialogue(StgRec *r) {
     if (r->f04 == 0) {
         Stg_city_hall_setup_sprite_dialogue(r);
         return;
     }
-    func_80101470((TitleCtl *)r);
+    Stg_city_hall_step_sprite_dialogue((TitleCtl *)r);
 }
 
 extern u8 D_80122744[];
@@ -575,7 +575,7 @@ extern u32 D_801228A0;
  * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for D_80098A72 to reach 0, calls func_80017C30(1) and goes on; step 21 waits for it again;
  * step 22 shuts the scene down (frees both sprite objects, runs func_801010E4, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
  * (func_8001DE84) with f0B bit 7 clear jumps to step 20 and sets f0B |= 0x81. */
-void func_80101470(TitleCtl *h) {
+void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     switch (h->sub) {
     case 0:
         PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
