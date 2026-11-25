@@ -274,8 +274,10 @@ void St06_step_actor_height_in_band(StgRec *r) {
     r->f20 = (u32)r->pos.y << 0x10;
 }
 
-/* Takes an (x, y, z) vector. When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the vector. */
-void func_80111BE0(StgPos *vec) {
+/* Takes a free effect record (func_80031618); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
+ * f38 = the x, y, z of the point it is given. Caller: St06_step_actor_effect_burst (the f180 points).
+ * The same code as Stg_fx_spawn_kind5_at_point (text_8010FF90.c) and st14's copy. */
+void Stg_fx_spawn_kind5_at_point_b(StgPos *point) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -283,9 +285,9 @@ void func_80111BE0(StgPos *vec) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = vec->x;
-        fx->f38.y = vec->y;
-        fx->f38.z = vec->z;
+        fx->f38.x = point->x;
+        fx->f38.y = point->y;
+        fx->f38.z = point->z;
     }
 }
 

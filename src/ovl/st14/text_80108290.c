@@ -2617,7 +2617,7 @@ void St14_step_lake_group_motion(StgRec *actor) {
     group->transient = 0;
 }
 
-void func_8010D890(StgPos *);
+void Stg_fx_spawn_kind5_at_point(StgPos *);
 
 /* Snapshot state 2 starts animation 4 and accelerates the actor downward
  * (positive Y through Offset_rotate_y). At y >= -1 it spawns effects at
@@ -2635,10 +2635,10 @@ void Stg_step_lake_group_actor_fall(StgRec *actor) {
         actor->f46 = actor->f46 + 0x40;
         func_8002FEA4((u8 *)actor, 0, actor->f46, 0);
         if (actor->pos.y >= -1) {
-            func_8010D890((StgPos *)actor->f180); /* SVECTOR and StgPos are both four halfwords */
-            func_8010D890((StgPos *)&actor->f180[1]);
-            func_8010D890((StgPos *)&actor->f180[7]);
-            func_8010D890((StgPos *)&actor->f180[8]);
+            Stg_fx_spawn_kind5_at_point((StgPos *)actor->f180); /* SVECTOR and StgPos are both four halfwords */
+            Stg_fx_spawn_kind5_at_point((StgPos *)&actor->f180[1]);
+            Stg_fx_spawn_kind5_at_point((StgPos *)&actor->f180[7]);
+            Stg_fx_spawn_kind5_at_point((StgPos *)&actor->f180[8]);
             Stage_pickup_drop_first(actor, actor->f180);
             func_80031824((u8 *)actor);
         }

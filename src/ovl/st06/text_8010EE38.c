@@ -246,7 +246,7 @@ void Stage_pickup_drop_first(void *, void *);
 void func_80052528(s32 arg0);
 
 /* Switch on the state byte (+0x0A). 0: f330 = 0xF, fAC = 0xB when f09 is non-zero, next state. 1: decrements f330; every
- * fourth value calls func_80110734(&f180[f330 >> 2]); at 0: func_80052528(record), Stage_pickup_drop_first(record, &f180), ORs 1 into
+ * fourth value calls Stg_fx_spawn_kind5_at_point(&f180[f330 >> 2]); at 0: func_80052528(record), Stage_pickup_drop_first(record, &f180), ORs 1 into
  * f0C and goes to the next state. */
 void St06_step_timed_actor_pickup_drop(StgRec *r) {
     s32 st = r->state; /* signed: slti, not sltiu, in the original */
@@ -267,7 +267,7 @@ void St06_step_timed_actor_pickup_drop(StgRec *r) {
     }
     r->f330--;
     if (!(r->f330 & 3)) {
-        func_80110734((StgPos *)&r->f180[r->f330 >> 2]);
+        Stg_fx_spawn_kind5_at_point((StgPos *)&r->f180[r->f330 >> 2]);
     }
     if (r->f330 == 0) {
         func_80052528(PS1_A(r));
@@ -528,7 +528,7 @@ void Stg_step_city_hall_terrain_probe(StgRec *obj) {
                                 if (!(hit_state->f0A & 1)) {
                                     spark_pos = (StgPos *)&obj->f180[4];
                                 }
-                                func_80110734(spark_pos);
+                                Stg_fx_spawn_kind5_at_point(spark_pos);
                                 if (tile_row >= 6) {
                                     if ((s16)hit_state->f0A == 9) {
                                         hit_state->f04 |= 0x400;
