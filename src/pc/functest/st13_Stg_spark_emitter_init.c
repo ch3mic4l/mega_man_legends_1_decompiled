@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 898 (156 B, MATCHING, two copies: st13 func_80101D78, st1a func_8011FABC; the st1a
+/* DATA-OK: synthetic fixtures. Family 898 (156 B, MATCHING, two copies: st13 Stg_spark_emitter_init, st1a Stg_spark_emitter_init; the st1a
  * body changed in m7-stgunblock5 r1's formlint repair: the locals y, z and x u16 -> u32, the st13 copy's form). The model
  * is written from the st13 asm with the record's asm offsets (PS1-layout), never from the C:
  *   x, y, z = lhu +0x1E, +0x22, +0x26; sb 1 at +0x08, 0 at +0x09..+0x0D, 0x18 at +0x0E; sh x at +0x14 and +0x90, y at
@@ -13,8 +13,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80101D78(StgRec *);
-void st1a__func_8011FABC(StgRec *);
+void st13__Stg_spark_emitter_init(StgRec *);
+void st1a__Stg_spark_emitter_init(StgRec *);
 s32 ratan2(s32 y, s32 x);
 
 #define SE_REC 0x150000u
@@ -74,7 +74,7 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st13_func_80101D78(void) {
-    run(st13__func_80101D78);
-    run(st1a__func_8011FABC);
+void functest_st13_Stg_spark_emitter_init(void) {
+    run(st13__Stg_spark_emitter_init);
+    run(st1a__Stg_spark_emitter_init);
 }

@@ -1026,7 +1026,7 @@ void func_80101D3C(ObjHdr *hdr) {
 /* Sets f08 to 1 and f09, state, f0B, f0C, f0D to 0, f0E to 0x18; copies the halfwords at +0x1E, +0x22, +0x26 into
  * pos.x, pos.y, pos.z and into the halfwords at +0x90, +0x92, +0x94. Sets fix2 = fix and pos2 = pos, then fCC =
  * ratan2(*D_800B51C4 - pos.x, *D_800B51C8 - pos.z). */
-void func_80101D78(StgRec *rec) {
+void Stg_spark_emitter_init(StgRec *rec) {
     StgMove *m;
     u32 y;
     u32 z;

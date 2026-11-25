@@ -1123,7 +1123,7 @@ void functest_st09_Stg_ground_obj_mode5_slide(void);
 void functest_st13_Stg_actor_walk_toward_player(void);
 void functest_st05_Stg_route_member_check_stop(void);
 void functest_st13_Stg_actor_spark_attack_backstep(void);
-void functest_st13_func_80101D78(void);
+void functest_st13_Stg_spark_emitter_init(void);
 void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_Stg_ground_obj_mode6_walk(void);
 void functest_st13_Stg_ground_obj_mode6_walk(void);
