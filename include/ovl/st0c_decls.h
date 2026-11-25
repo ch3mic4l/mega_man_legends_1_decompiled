@@ -251,7 +251,7 @@ void func_8010148C(StgRec *arg0);
 void Stg_cue_player_run(u8 *);
 void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h);
 void Stg_cue_request_entry_clear_link(StgHdlRec *h);
-void func_8010189C(StgHdlRec *);
+void Stg_stage_start_setup_cue_script(StgHdlRec *);
 void func_80101968(StgHdlRec *arg0);
 void func_80101CB8(ObjHdr *arg0);
 void func_80102114(u8 *arg0);

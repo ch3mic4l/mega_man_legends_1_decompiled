@@ -357,3 +357,4 @@ St0b_start_animation_0_script_row_0 = 0x80104364; // type:func
 Stg_spark_groups_step_six = 0x8010A110; // type:func
 Stg_turn_z_step = 0x80118580; // type:func
 Stg_cue_player_run = 0x80118854; // type:func
+Stg_stage_start_setup_cue_script = 0x80118C34; // type:func

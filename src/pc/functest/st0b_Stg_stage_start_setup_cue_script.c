@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records only. m7-d16sweep6 r1: st0b func_80118C34, a scene handler's set-up.
+/* DATA-OK: synthetic records only. m7-d16sweep6 r1: st0b Stg_stage_start_setup_cue_script, a scene handler's set-up.
  * ASM: func_8001E6C0(0, 0, 0); func_8002EE90(0x56, 0x80); D_800BC7F0[0] = &D_80120214 when Game_stage[0] is 0xB (Lake
  * Jyun), else &D_80120114; the handler's word +0xA4 = &D_80120324; func_8001EAE8 on each of the ten 0x14-byte records
  * at D_801200D8, in order; then the player's +8 = 3, +9 = 1 and one zero word at +0xC (f0C..f0F: the D16 site,
@@ -15,7 +15,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0b__func_80118C34(StgHdlRec *);
+void st0b__Stg_stage_start_setup_cue_script(StgHdlRec *);
 extern u32 D_800BC7F0[];
 extern u8 Game_stage[];
 extern u8 D_80120214[];
@@ -39,7 +39,7 @@ static long long h_hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-void functest_st0b_func_80118C34(void) {
+void functest_st0b_Stg_stage_start_setup_cue_script(void) {
     u8 save_rec[H_WIN], save_pl[H_PLWIN], want_rec[H_WIN], want_pl[H_PLWIN], before_pl[H_PLWIN], alt[H_PLWIN];
     u32 save_g = D_800BC7F0[0];
     u8 save_stage = Game_stage[0];
@@ -64,7 +64,7 @@ void functest_st0b_func_80118C34(void) {
         want_pl[8] = 3; want_pl[9] = 1;
         want_pl[0xC] = want_pl[0xD] = want_pl[0xE] = want_pl[0xF] = 0;
         h_n = 0;
-        st0b__func_80118C34((StgHdlRec *)(ps1ram + H_REC));
+        st0b__Stg_stage_start_setup_cue_script((StgHdlRec *)(ps1ram + H_REC));
         FT_CHECK(h_n == 12);
         FT_CHECK(h_kind[0] == FTG_E6C0 && h_arg[0][0] == 0 && h_arg[0][1] == 0);
         FT_CHECK(h_kind[1] == FTG_EE90 && h_arg[1][0] == 0x56 && h_arg[1][1] == 0x80);
