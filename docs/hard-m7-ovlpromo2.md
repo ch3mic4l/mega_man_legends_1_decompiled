@@ -1,0 +1,80 @@
+# m7-ovlpromo2 r1
+
+The `Stg_fx_sparks_update` family (the orchestrator's trade of 2026-11-25 08:50), then the overlay FUNCTIONAL rows over 60
+lines in place in `st00`-`st0f` (lane6, 2026-11-25). BASE `de8550adb8` (the Step 0 master merge).
+
+## Census
+
+`tools/functriage.py --measure --inplace -j 8` at BASE (after `make expected`): 322 FUNCTIONAL; measured 30 MATCH as written
+(13 with no devicelint finding); in place 44 MATCH, 278 not (6 by name only). Overlay rows: 178, 97 of them in `st00`-`st0f`
+(in place there: 18 MATCH, 51 of 60 lines or fewer, 25 over 60, 3 `error (build failed)`, all three 60 lines or fewer or MATCH by
+`--measure`). Some in-place figures carry the suffix ` (build failed)` (the unit did not build with the wrapper removed); the
+table below gives them as printed.
+
+Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file the brief's branch-change test marks
+`branch-changed` (a non-empty `git diff master <b>` and a `git log --no-merges master..<b>` commit), so none was taken:
+
+| Function | Lines in place | File | Branches |
+|---|---:|---|---|
+| st06 `Stg_track_place_record` | 66 | `src/ovl/st06/text_80117290.c` | decomp, lane3 |
+| st05 `Stg_hit_spin_step` | 67 | `src/ovl/st05/text_8011A194.c` | decomp, farmhits |
+| st04 `St04_step_face_player_message` | 71 | `src/ovl/st04/text_801061D8.c` | decomp, lane3 |
+| st0b `Stg_fx_spawn_radial_burst` | 72 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
+| st05 `Stg_route_choose_move_state` | 73 | `src/ovl/st05/text_8011A194.c` | decomp, farmhits |
+| st0e `Stg_watch_update` | 82 | `src/ovl/st0e/text_80109094.c` | decomp |
+| st0d `Stg_draw_slot_pair_spread` | 90 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
+| st0b `Stg_scroll_vram_strips` | 100 | `src/ovl/st0b/text_80116A88.c` | decomp |
+| st0a `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0a/text_8010F1F0.c` | decomp |
+| st0b `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
+| st0e `Stg_fx_sparks_update` | 103 | `src/ovl/st0e/text_80109094.c` | decomp (item 0, below) |
+| st00 `Stg_watch_update` | 105 | `src/ovl/st00/text_80111718.c` | decomp, swfix |
+| st09 `Stg_watch_update` | 105 | `src/ovl/st09/text_801178B4.c` | decomp |
+| st05 `Stg_update_paired_actor` | 114 | `src/ovl/st05/text_80113E6C.c` | decomp, farmhits |
+| st0b `Stg_draw_slot_pair_spread` | 118 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
+| st0d `Stg_draw_slot_pair_spiral` | 128 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
+| st0e `Stg_fx_spawn_radial_burst` | 133 | `src/ovl/st0e/text_80109094.c` | decomp |
+| st08 `Stg_update_score_scene` | 140 | `src/ovl/st08/text.c` | decomp |
+| st09 `Stg_spawn_pass` | 145 | `src/ovl/st09/text_801178B4.c` | decomp |
+| st0b `Stg_draw_slot_pair_spiral` | 145 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
+| st0e `Stg_spawn_pass` | 145 | `src/ovl/st0e/text_80109094.c` | decomp |
+| st0a `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0a/text_8010F1F0.c` | decomp |
+| st0b `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
+| st09 `Stg_spawn_pass_class21` | 179 | `src/ovl/st09/text_801178B4.c` | decomp |
+| st0d `Stg_camera_scene_step` | 200 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
+
+The decomp commits on these files at BASE were `de2ab252f2`, `c8fa152d90` and `c92d25f23d` (main renames reaching their
+callers). Master took them at about 09:59; the branch-change test rerun at 10:10 (master `9c8f1e6740`) marks these files still
+changed: st06 `text_80117290.c`, st04 `text_801061D8.c`, st0b `text_8010A110.c`, st0d `text_80104C9C.c` (lane3), st00
+`text_80111718.c` (swfix), st08 `text.c` (farmhits). Free then: st05 `text_8011A194.c`, st05 `text_80113E6C.c`, st0e
+`text_80109094.c`, st0b `text_80116A88.c`, st0a `text_8010F1F0.c`, st09 `text_801178B4.c`. No live claim covers their pool rows
+(lane3's m7-stgunblock4 names other functions in st05 `text_8011A194.c`, st0b `text_80116A88.c` and st0e `text_80109094.c`).
+
+## The freed rows
+
+Started from the newest hard-log rows (`docs/hard-m7-ovlretry2.md`: farm permuter, no hit, for both st05 rows below).
+
+| Function | Figure before -> after | Note |
+|---|---|---|
+| st05 `Stg_hit_spin_step` (980 B) | 75 lines (960 B, score 1281) -> 58 (976 B, score 745) | The rsin/rcos results as `effectPos.x += (rsin(h) * 0) >> 12` (the target writes x and z back through the stack copy; 75 -> 60), the three `scale` stores one per statement (60 -> 58). The rest: the frame is 8 bytes larger in the target (0x60 against 0x58, an empty slot at sp+0x40); a lone unused `s32 [2]` local gives 46 lines but is the refused frame device (D5; no sibling shares the slot: `St05_step_actor_append_near_object` has a 0x40 frame with no gap); the other 46 are register choice (`coord` s0, `sound` s2 in the target) and the `f0B` load scheduled after the `D_800B51B0` address. Also needs a view for `+0x88` and the `+0xBC` word before MATCHING. Stays FUNCTIONAL; source not changed. |
+| st05 `Stg_route_choose_move_state` (928 B) | 73 lines (920 B) -> 67 (904 B, score 1860) | Case 3 placed after case 5 (the target's code order; this fixed the case blocks), the angle as two copies (`gap` kept, `angle` stepped) with the two absolute-gap arms written apart. gcc still merges the arms' `+= 0x1000` tails and folds `gap - (heading - 0x1000)` into `(gap + 0x1000) - heading`. MATCHING also needs a typed view of the +0x440 sub-record (24 `PS1-layout` byte-offset reads). Stays FUNCTIONAL; source not changed. |
+| st0e `Stg_watch_update`, st09 `Stg_watch_update` (1,216 B each), st0b `Stg_scroll_vram_strips`, st0a `Stg_ring_rows_emit_fade`, st05 `Stg_update_paired_actor`, st0e `Stg_fx_spawn_radial_burst`, st09/st0e `Stg_spawn_pass`, st0a `Stg_ring_rows_emit_expand`, st09 `Stg_spawn_pass_class21` | the census figures above (82 to 179 lines) | Not attempted: the task's time ran out after the two st05 rows. Each has a farm permuter run with no hit in `docs/hard-m7-ovlretry2.md`. Stay FUNCTIONAL. |
+
+## Item 0: the Stg_fx_sparks_update family
+
+`c8fa152d90` was not in master at Step 0. The family was finished on a scratch branch meanwhile and moved to `lane6` once it
+was (the second master merge `37fd32a146`). By then st1a `src/ovl/st1a/text_80127AE4.c` had lane3 commits (`7ecf10cf71`,
+`ad57c4fd4e`, family 1118 in m7-stgunblock4 r1, running), so the brief's test marks the st1a copy `branch-changed` again: only
+st0e and st14 landed.
+
+| Function | Bytes | Before -> after | Commit | Form |
+|---|---:|---|---|---|
+| st0e, st14 `Stg_fx_sparks_update` | 2 x 864 | FUNCTIONAL (census `--measure` at BASE: st0e 103, st14 96 lines; in place `103 lines (build failed)`) -> MATCHING, diff.py MATCH x2 | `4d01bd3cdd` | The m7-ovlpromo1 form (farm permuter `w9zdgj84` plus the `s16 bright` local), with the four spark entries through the per-kind view `StgSparksRec` (form 2; region `STG_REC_010_TO_027`, `a16c438777`) instead of `(u8 *)effect + 0x28`, `yaw` a `u32` (extentlint: no signed shift) loaded before the rsin/rcos calls and shifted after the first pair (measured: the shift in the initializer gives 3 differing lines, a separate statement after the calls 8), the SVECTOR pads unwritten (the callee never reads them; unwritten pad, 2026-11-16) |
+| st0e, st14 `Stg_fx_spark_line` | 2 x 248 | MATCHING -> FAKEMATCH(ps1-split, edited body), diff.py MATCH x2 | `4d01bd3cdd` | `(SVECTOR end, SVECTOR start, u8 bright)`, each vx/vy pair through `PS1_GET_HALF_PAIR_WORD`; the slot as u32 words (typed `StgSparkLine` member stores: 7 differing lines in every copy) |
+
+Not landed: st1a `Stg_fx_sparks_update` (864 B, stays FUNCTIONAL) and st1a `Stg_fx_spark_line` (248 B, stays MATCHING with
+`StgSparkPt`). Measured on the scratch branch, the st1a copies take the same form (diff.py MATCH for both, `make check` green)
+after one more change: its table reads `*PS1_P(u8/u16, PS1_A(D_80138D08/0A/0C) + f03 * 8)` become rows of one typed extern
+`Stg5A64Row D_80138D08[]` (as st0e `D_80110C00`, st14 `D_80115A64`), which also repairs `func_80128E1C`'s `*(u16 *)(D_80138D0A + ...)`
+reads (diff.py MATCH; a new functest `st1a_func_80128E1C`, six model-only controls, a hand mutant h2 -> h4 failed it and
+`st14_Stg_fx_sparks_update`). The diff is kept as `.team/m7-ovlpromo2-r1-st1a-sparks.patch` in the lane6 worktree (gitignored;
+source only) for a follow-up once lane3's st1a commits are in master.
