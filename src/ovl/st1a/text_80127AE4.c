@@ -27,7 +27,7 @@ u32 *Effect_take_sprite_primitive(void);
  * Case 2: when func_80042238(pl) != 0: pl->kind = 3, pl->f09 = 0, f09++. Case 3: pl->f09++, f09++.
  * Case 4: D_800C0F96[0] = 0, pl->fBD |= 0x20, f09++. Case 5: when (s8)f0E == 0x20:
  * func_8001A008(0x105, 0, 0); then f0E -= 1 (stored as s8) and, when it is 0: func_8001A008(0x185,
- * 0, 0), func_8003AC9C(Map_cell_tile(D_801336A8), 0x10060400), the same with D_801336A8 + 8 and
+ * 0, 0), Stage_idx_swap_node(Map_cell_tile(D_801336A8), 0x10060400), the same with D_801336A8 + 8 and
  * 0x10060500, f0F = 0, and f09 = 6 when the s16 pl->rot.y < 0x800, 8 when it is 0x800, else 7.
  * Case 6: with ang = (u16)pl->rot.y: when (ang & 0xFFF) >= 0x801: D_800C0F96[0] = 0, pl->fBD |=
  * 0x10, pl->savedPos = pl->pos, pl->savedFix = pl->fix, pl->savedRot = (0, 0x800, 0) for x, y, z,
@@ -35,7 +35,7 @@ u32 *Effect_take_sprite_primitive(void);
  * 0xFFF) < 0x800, and the otherwise arm uses pl->f128. Case 8: func_8001D854(0x10), f09++, then
  * falls into case 9: D_800C0F96[0] = pl->f124; when the s16 pl->pos.z >= 0x301: D_800C0F96[0] = 0,
  * f09++. Case 10: D_800C0F96[0] = 0; f0F++; when (s8)f0F == 0xF: f0E = 0x20,
- * func_8003AC9C(Map_cell_tile(D_801336A8), 0x60400), the same with D_801336A8 + 8 and 0x60500,
+ * Stage_idx_swap_node(Map_cell_tile(D_801336A8), 0x60400), the same with D_801336A8 + 8 and 0x60500,
  * f09++. Case 11: when D_80098788 == 0: func_8001DA8C(0x57), f09 = 0xFF. */
 /* Wait for the first Main Gate entry and take control of the player.
  * Open the gate, turn the player and walk them through before closing it.
@@ -86,8 +86,8 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
         scene->f0E = countdown;
         if (countdown == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x10060400);
-            func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x10060500);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)D_801336A8), 0x10060400);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x10060500);
             scene->f0F = 0;
             /* `player->rot.y` is read 4 times: cached in a local it gives 97 differing lines (960 -> 952 B) (formlint) */
             if (player->rot.y < 0x800) {
@@ -151,8 +151,8 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
         scene->f0F = scene->f0F + 1;
         if ((s8)scene->f0F == 0xF) {
             scene->f0E = 0x20;
-            func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x60400);
-            func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x60500);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)D_801336A8), 0x60400);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x60500);
             scene->f09 = scene->f09 + 1;
             return;
         }

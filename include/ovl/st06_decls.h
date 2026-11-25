@@ -438,7 +438,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 s32 Map_cell_tile(s16 *);
 s32 Map_test_point_outside(StgPos *);
-s32 func_80048E18(void *);
+s32 Map_cell_tile_attr(void *);
 s32 func_80048E6C(u8 *arg0);
 s32 Map_ground_height(s16 *);
 s32 func_8004B414(u8 *);

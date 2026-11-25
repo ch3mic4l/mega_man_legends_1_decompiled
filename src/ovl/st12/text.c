@@ -174,7 +174,7 @@ void Stg_apply_entry_tiles_A(StgRec *controller) {
 
     if (controller->f04 == 0) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
+            Stage_idx_swap_node(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         Scene_spawn_list(D_801087A8);
         controller->f04++;
@@ -189,7 +189,7 @@ void Stg_apply_entry_tiles_B(StgRec *controller) {
 
     if (controller->f04 == 0) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
+            Stage_idx_swap_node(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         Scene_spawn_list(D_801087B0);
         controller->f04++;
@@ -204,7 +204,7 @@ void Stg_apply_entry_tiles_C(StgRec *controller) {
 
     if (controller->f04 == 0) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
+            Stage_idx_swap_node(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         Scene_spawn_list(D_801087B8);
         controller->f04++;
@@ -368,7 +368,7 @@ void Stg_reset_linked_pair_and_request_0(StgRec *controller) {
         *PS1_P(u8, controller->f24) = 0;
         *PS1_P(u8, controller->f28) = 0;
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            func_8003AC9C(Map_tile_in_stage_rect(0, D_80108AC0 + tile_index * 4), D_80108AE0[tile_index]);
+            Stage_idx_swap_node(Map_tile_in_stage_rect(0, D_80108AC0 + tile_index * 4), D_80108AE0[tile_index]);
         }
         St12_set_stage0C_entry_request(0);
     }
