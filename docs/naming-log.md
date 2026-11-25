@@ -11417,20 +11417,6 @@ No rename was applied; all candidates were probed without a commit (`tools/renam
     signatures do not name), main `func_800705A8` / `func_80070694` (140 B), main `func_80031DCC` / `func_80031EF0` (148 B; a
     mainname26 candidate); main `func_80045FE4` / `func_80046008` (36 B) are named on decomp's branch (mainname26).
 
-## m7-stgapply54 r1
-
-Single-copy st00-st0f functions (ruling 23), rows in `docs/naming.md`, "m7-stgapply54 r1" (and the applied rows of st05 `80107950`
-and st06 `80119514` where their proposals stand). Item 1 (D16 rows): nothing left. Item 2: st05 `func_80107950` applied (lane6
-m7-stgapply42 r1 is in master). The m7-stgnamesw1 r1 pool rows are still blocked as in m7-stgapply51 r1 (re-checked at BASE).
-- st05 `St05_spawn_actor_list_15_0908_0` (was `func_80107950`, 128 B; the m7-stgapply44 r1 proposal).
-- st00 `St00_scaling_object_take_queued_substate` (was `func_80112AB4`, 12 B).
-- st06 `St06_init_city_hall_linked_slots` (was `func_80119514`, 468 B, FAKEMATCH; the m7-stgsingle9 r1 proposal; its functest moves).
-- st0b `St0b_start_animation_0_script_row_0` (was `func_80104364`, 160 B, FAKEMATCH; its functest moves).
-- Comment and row only: st05 `St05_spawn_kind3_fx_at_four_points` now tells its odd-frame callers from its two landing calls (the
-  m7-stgapply51 review's P3).
-- Proposed, not applied (formlint `PLAIN MATCHES` at BASE): st06 `func_80102EB8` `St06_step_city_hall_scene_script`, st05
-  `func_8011466C` `St05_step_paired_actor_wait_60_frames`.
-
 ## m7-stgapply61 r1
 
 Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-24: 34 functions, 7,008 B, all proposals of earlier passes
