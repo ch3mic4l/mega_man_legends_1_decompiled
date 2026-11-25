@@ -5258,10 +5258,11 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-/* A mode handler of the overlay's table (the hop of a falling record): in state 0 it sets state 1, the speed f46 = -0x32, the acceleration f4E = 4 and bit 1 of the flags byte f00. Each frame the speed f46 is added to
- * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (Stg_floater_mode_step
- * then sends the record back to mode 0). */
-void func_80122FE4(StgRec *obj) {
+/* Slot 3 of the floater's f09 table D_80132190 (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
+ * that ends on the floor. State 0: state 1, speed f46 = -0x32, acceleration f4E = 4, bit 1 of f00; each frame
+ * pos.y += f46 (negative Y is up: it rises first), the word +0x20 = pos.y << 16, f46 += f4E; when func_8004B414
+ * reports the floor (bit 12), state 2 and bit 0 of fBC (the mode step then returns the record to mode 0). Copy: st0e's. */
+void Stg_floater_hop_to_floor(StgRec *obj) {
     s32 state;
     u16 y; /* matching: y stays an unsigned halfword (an s32 y turns the position/velocity loads from lhu into lh) */
 

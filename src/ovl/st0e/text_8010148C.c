@@ -2471,9 +2471,11 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-/* State 0: state = 1; f46 = -0x32; f00 |= 2; f4E = 4; then runs the state 1 step. State 1: pos.y += f46 (f20 = pos.y << 16); f46 += f4E;
- * when func_8004B414(arg0) has mask 0x1000: state = 2 and fBC |= 1. State 2 and above: nothing. */
-void func_80105EF0(StgRec *obj) {
+/* Slot 3 of the floater's f09 table D_801103D8 (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
+ * that ends on the floor. State 0: state 1, f46 = -0x32, f00 |= 2, f4E = 4, then the state 1 step. State 1:
+ * pos.y += f46 (negative Y is up: it rises first; f20 = pos.y << 16), f46 += f4E; when func_8004B414 reports
+ * the floor (mask 0x1000), state 2 and fBC |= 1. State 2 and above: nothing. Copy: st05's. */
+void Stg_floater_hop_to_floor(StgRec *obj) {
     s32 state;
     u16 y; /* matching: y stays an unsigned halfword (an s32 y turns the position/velocity loads from lhu into lh) */
 
