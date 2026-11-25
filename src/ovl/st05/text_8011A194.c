@@ -1531,7 +1531,6 @@ void Stg_step_downtown_burst_fire(StgRec *obj) {
 }
 
 void St05_step_ground_wave(StgRec *);
-s32 func_8011D0E8(StgRec *, s32, s32);
 
 /* A state handler of a stage object (PS1-layout: flags in the halfword at +0x440, a halfword counter at +0x444). The first call of a state sets the animation fAC to 8 for state 0, 0xA for
  * state 0xFF, else 9 (state 1 also plays sound 0xCF at the position). In state 0, once fA7 is -1, it moves on, clears the counter and sets the flag 0x40. In state 0xFF it sets the flag 1 when fA7
