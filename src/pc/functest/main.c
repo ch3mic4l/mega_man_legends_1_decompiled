@@ -1146,7 +1146,7 @@ static const struct {
     {"st06_Stg_talker_turn_to_player_request_513C", functest_st06_Stg_talker_turn_to_player_request_513C},
     {"st06_Stg_talker_turn_to_player_request_51A4", functest_st06_Stg_talker_turn_to_player_request_51A4},
     {"st06_Stg_talker_turn_to_player_request_53DC", functest_st06_Stg_talker_turn_to_player_request_53DC},
-    {"st05_func_801146EC", functest_st05_func_801146EC},
+    {"st05_St05_set_state_and_dispatch_f03", functest_st05_St05_set_state_and_dispatch_f03},
     {"st19_func_80113B78", functest_st19_func_80113B78},
     {"st19_func_80114800", functest_st19_func_80114800},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */

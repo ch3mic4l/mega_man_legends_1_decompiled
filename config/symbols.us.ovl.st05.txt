@@ -495,3 +495,5 @@ St05_spawn_kind3_fx_at_four_points = 0x8011CF8C; // type:func
 St05_spawn_actor_list_15_0908_0 = 0x80107950; // type:func
 Stg_floater_mode_step = 0x80122BA4; // type:func
 St05_step_scene_670 = 0x8012AB24; // type:func
+St05_set_state_and_dispatch_f03 = 0x801146EC; // type:func
+St05_set_state_and_dispatch_f03_b = 0x8011472C; // type:func

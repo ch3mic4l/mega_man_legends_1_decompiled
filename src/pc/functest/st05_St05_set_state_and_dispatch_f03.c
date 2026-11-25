@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table offsets and fill values derived by hand from the asm. */
-/* Test of family 1131 (m7-stgunblock1 r1): st05 func_801146EC and func_8011472C (src/ovl/st05/text_80113E6C.c; the C symbols of the PC build are
- * st05__func_801146EC and st05__func_8011472C), 64 B each, the same asm with its own code table. The asm (func_801146EC.s of the split):
- *   lbu v0, 3(a0); sb v0, 0xA(a0); then the word at TABLE + v0 * 4 (TABLE = D_80131424, or D_80131430 in func_8011472C) is called with a0.
+/* Test of family 1131 (m7-stgunblock1 r1): st05 St05_set_state_and_dispatch_f03 and St05_set_state_and_dispatch_f03_b (src/ovl/st05/text_80113E6C.c; the C symbols of the PC build are
+ * st05__St05_set_state_and_dispatch_f03 and st05__St05_set_state_and_dispatch_f03_b), 64 B each, the same asm with its own code table. The asm (St05_set_state_and_dispatch_f03.s of the split):
+ *   lbu v0, 3(a0); sb v0, 0xA(a0); then the word at TABLE + v0 * 4 (TABLE = D_80131424, or D_80131430 in St05_set_state_and_dispatch_f03_b) is called with a0.
  * So: state (+0xA) = the byte +3, unsigned (lbu: an index of 0x80..0xFF reaches past the table, not before it), stored before the call; nothing
  * after the call. Doubles: four recording handlers in a private R4 table; entry k of the code table (256 entries filled for the test, the
  * real tables hold 3) is the handler (k + case) & 3. A handler logs its id, the record it got and the state byte it saw, then flips the byte
@@ -20,8 +20,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st05__func_801146EC(StgRec *obj);
-void st05__func_8011472C(StgRec *obj);
+void st05__St05_set_state_and_dispatch_f03(StgRec *obj);
+void st05__St05_set_state_and_dispatch_f03_b(StgRec *obj);
 
 #define SD_OBJ 0x001D0000u   /* the record, in ps1ram */
 #define SD_OBJLEN 0x60u
@@ -126,16 +126,16 @@ static void sd_run(const char *what, void (*fn)(StgRec *), u32 tab) {
     free(bad);
 }
 
-void functest_st05_func_801146EC(void) {
+void functest_st05_St05_set_state_and_dispatch_f03(void) {
     u8 *keep_tab = malloc(SD_SAVELEN), *keep_obj = malloc(SD_OBJLEN);
     FT_CHECK(keep_tab != NULL && keep_obj != NULL);
     if (keep_tab == NULL || keep_obj == NULL) { free(keep_tab); free(keep_obj); return; }
     memcpy(keep_tab, ps1ram + SD_SAVE, SD_SAVELEN);
     memcpy(keep_obj, ps1ram + SD_OBJ, SD_OBJLEN);
     pc_r4_install(&sd_t);
-    sd_run("func_801146EC", st05__func_801146EC, SD_TAB_A);
+    sd_run("St05_set_state_and_dispatch_f03", st05__St05_set_state_and_dispatch_f03, SD_TAB_A);
     memcpy(ps1ram + SD_SAVE, keep_tab, SD_SAVELEN);
-    sd_run("func_8011472C", st05__func_8011472C, SD_TAB_B);
+    sd_run("St05_set_state_and_dispatch_f03_b", st05__St05_set_state_and_dispatch_f03_b, SD_TAB_B);
     pc_r4_install(NULL);
     memcpy(ps1ram + SD_SAVE, keep_tab, SD_SAVELEN);
     memcpy(ps1ram + SD_OBJ, keep_obj, SD_OBJLEN);
