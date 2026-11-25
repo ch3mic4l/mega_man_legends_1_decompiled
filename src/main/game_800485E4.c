@@ -8220,10 +8220,10 @@ void Moji_sub_03_frame_place(MojiSlot *slot) {
          * gives 35 (wcells) to 53 (hB4) differing lines, 304 -> 288 B (formlint). */
         slot->quad[0] = -slot->hB4;
         slot->quad[1] = -slot->hB6;
-        slot->quad[2] = slot->hB4 + slot->wcells * 12;
+        slot->quad[2] = slot->hB4 + slot->wcells * 12; /* NEEDED: wcells reread (cached: 35 lines, 304 -> 288 B) */
         slot->quad[3] = -slot->hB6;
         slot->quad[4] = -slot->hB4;
-        slot->quad[5] = slot->hB6 + slot->hcells * 12;
+        slot->quad[5] = slot->hB6 + slot->hcells * 12; /* NEEDED: hcells reread (cached: 45 lines, 304 -> 288 B) */
         slot->quad[6] = slot->hB4 + slot->wcells * 12;
         slot->quad[7] = slot->hB6 + slot->hcells * 12;
         break;
