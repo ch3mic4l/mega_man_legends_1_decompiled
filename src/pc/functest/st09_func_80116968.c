@@ -29,6 +29,7 @@ static void model(u8 *ram, u8 *r) {
     }
     /* PS1-layout: asm record offsets, as above */
     if (lp_r32(r + 0xF8) & 0x02000000u) {
+        /* PS1-layout: asm record offsets, as above */
         u8 st = r[0x0A];
         u32 yaw = lp_r16(r + 0x56);
         lp_w16(r + 0x108, 0);
