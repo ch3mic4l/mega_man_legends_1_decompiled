@@ -20,12 +20,14 @@ static void model(u8 *ram, u8 *r) {
     (void)ram;
     if (lp_r32(r + 0xEC) & 1) lp_w16(r + 0x44, 0);
     if (r[0x74] == 0) {
+        /* PS1-layout: asm record offsets, as above */
         lp_w16(r + 0xD0, 0x1E);
         lp_w16(r + 0x108, 0);
         r[0x09] = 3;
         r[0x0A] = 0;
         return;
     }
+    /* PS1-layout: asm record offsets, as above */
     if (lp_r32(r + 0xF8) & 0x02000000u) {
         u8 st = r[0x0A];
         u32 yaw = lp_r16(r + 0x56);
@@ -34,6 +36,7 @@ static void model(u8 *ram, u8 *r) {
         r[0x0A] = (u8)(st + 1);
         return;
     }
+    /* PS1-layout: asm record offsets, as above */
     lp_call(LP_MOVE, LP_REC, lp_s16(r + 0x44), lp_s16(r + 0x46), lp_s16(r + 0x48));
     lp_w16(r + 0x46, lp_r16(r + 0x46) + lp_r16(r + 0x4E));
 }

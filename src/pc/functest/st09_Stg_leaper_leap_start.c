@@ -16,6 +16,7 @@ static void setup(u8 *ram, u8 *r) {
         lp_w32(ram + TBL + i * 4, PS1_KSEG0_BASE | (RECS + i * 0x20));
         ram[RECS + i * 0x20 + 0x0A] = (u8)(i * 13 + lp_case * 7 + 0x81);
     }
+    /* PS1-layout: asm record offsets, as above */
     r[0x02] = (u8)(lp_case * 37 + 5);
 }
 static void model(u8 *ram, u8 *r) {
