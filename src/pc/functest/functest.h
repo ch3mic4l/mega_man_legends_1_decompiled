@@ -926,7 +926,7 @@ void functest_st07_St07_step_spinning_transform(void);
 void functest_st03_St03_init_forest_dialog_partner(void);
 void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);
-void functest_st03_St03_init_forest_dialog_lead(void);
+void functest_st03_func_8010D020(void);
 void functest_st0a_St0a_set_woods_actor_anim_19_wait_scene_5(void);
 void functest_st0a_St0a_set_woods_actor_anim_10_wait_scene_4(void);
 void functest_st0a_Stg_step_woods_actor_turn_entry(void);
