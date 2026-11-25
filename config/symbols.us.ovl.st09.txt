@@ -277,3 +277,4 @@ Stg_interactive_object_facing_test = 0x8010AA1C; // type:func
 Stg_interactive_object_available = 0x8010A9D0; // type:func
 Stg_run_queued_obj_handlers = 0x80100BF0; // type:func
 Stg_actor_hop_airborne = 0x8010CCE0; // type:func
+Stg_step_camera_and_scene_scripts = 0x80100AF8; // type:func

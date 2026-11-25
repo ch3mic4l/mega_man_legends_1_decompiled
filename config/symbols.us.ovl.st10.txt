@@ -237,3 +237,4 @@ Stg_walker_fall_to_ground = 0x80109800; // type:func
 Stg_walker_turn_back_after_hits = 0x8010988C; // type:func
 Stg_cue_player_run = 0x80101068; // type:func
 Stg_event_object_run = 0x8010C05C; // type:func
+Stg_step_camera_and_scene_scripts = 0x80100E38; // type:func

@@ -76,7 +76,7 @@ extern u32 D_8011CA70[];
 void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
 void func_80101D18(StgRec *obj);
-void func_80103A88(StgHdlRec *scene);
+void Stg_step_camera_and_scene_scripts(StgHdlRec *scene);
 extern u32 D_801166A8[];
 void func_80104328(StgRec *obj);
 extern u32 D_801166B4[];
