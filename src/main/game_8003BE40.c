@@ -2862,33 +2862,33 @@ s32 Actor_try_ledge_step(u8 *rec) {
     }
     y = *(s16 *)(rec + 0x16);
     lim = func_80048E6C(rec) - 0x30;
-    if (lim - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) {
+    if (lim - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) { /* PS1-layout */
         return 0;
     }
     dist = Map_wall_probe_actor(rec);
     dir = (*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116) + 0x200) >> 10;
     turn = dir & 3;
     if (dir & 1) {
-        b1.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4);
+        b1.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4); /* PS1-layout */
         dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-        b2.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6);
+        b2.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6); /* PS1-layout */
         d.vx = dist;
         d.vz = 0;
         if (dir & 2) {
-            b1.vx = b2.vx = b2.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist + 1);
+            b1.vx = b2.vx = b2.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist + 1); /* PS1-layout */
         } else {
-            b1.vx = b2.vx = b2.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist - 1);
+            b1.vx = b2.vx = b2.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist - 1); /* PS1-layout */
         }
     } else {
-        b1.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0);
+        b1.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0); /* PS1-layout */
         dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        b2.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2);
+        b2.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2); /* PS1-layout */
         d.vx = 0;
         d.vz = dist;
         if (dir & 2) {
-            b1.vz = b2.vz = b2.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist + 1);
+            b1.vz = b2.vz = b2.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist + 1); /* PS1-layout */
         } else {
-            b1.vz = b2.vz = b2.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist - 1);
+            b1.vz = b2.vz = b2.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist - 1); /* PS1-layout */
         }
     }
     if ((dist < 0 ? -dist : dist) >= 0x41) {
@@ -2901,14 +2901,14 @@ s32 Actor_try_ledge_step(u8 *rec) {
     if (floor != chk) {
         return 0;
     }
-    if (!(floor < *(s16 *)(rec + 0x16) - 0x68)) {
+    if (!(floor < *(s16 *)(rec + 0x16) - 0x68)) { /* PS1-layout */
         return 0;
     }
-    if (!(*(s16 *)(rec + 0x16) - 0x98 < floor)) {
+    if (!(*(s16 *)(rec + 0x16) - 0x98 < floor)) { /* PS1-layout */
         return 0;
     }
     *(s16 *)(rec + 0x14) += d.vx;
-    *(s16 *)(rec + 0x18) += d.vz;
+    *(s16 *)(rec + 0x18) += d.vz; /* PS1-layout */
     *(s16 *)(rec + 0x16) = floor + 0x98;
     *(s32 *)(rec + 0x20) = (s32)((u32)(floor + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
     *(s16 *)(rec + 0x56) = (u32)turn << 10; /* PS1-layout: actor heading */
