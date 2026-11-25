@@ -570,7 +570,7 @@ typedef struct {
 PS1_LAYOUT(St05HitSub, 0x24);
 void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
-s32 St05_is_outside_walk_bounds(s16, s16, u32);
+s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
 void func_80119A90(u8 *, u16 *);
 void func_80119BE0(u8 *, u16 *);
@@ -586,13 +586,13 @@ s32 func_8001A050(s32, StgPos *);
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
 void func_801193C8(St05Hit *o, St05HitSub *s);
 /* A stage object's timer and turn test (PS1-layout: s the flag halfword of the sub-block, +6 a signed counter; bit 0x10 = counting down, 8 = waiting for the turn): while bit 0x10 is
- * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, St05_is_outside_walk_bounds is asked about the position (x +0x14, z +0x18) and the
+ * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, func_8011953C is asked about the position (x +0x14, z +0x18) and the
  * facing ((angle +0x56 + 0x200) & 0xFFF in quarters), and a non-zero answer clears the bit. */
 void func_8011948C(u8 *rec, u16 *s);
 /* Is the point (x, z) outside the box the object may walk in when it faces the quarter d (0..3, from func_8011948C)? Returns 1 outside, 0 inside (and for any other d). The
  * plane is cut at x = 0x200 and z = 0x1000 into three regions with their own limits (x -0x848 / 0x200..0x1A00, z 0x1000..0x20B4 / below -0x200); the quarters pick which limits
  * count. Matching: a switch per region, `if (a || b) return 1; break;` per case and one `return 0` at the end. */
-s32 St05_is_outside_walk_bounds(s16 x, s16 z, u32 d);
+s32 func_8011953C(s16 x, s16 z, u32 d);
 void Stg_spawn_effect_pair_below(StgRec *, u16 *);
 /* A stage object's turn (PS1-layout: s the flag halfword of the sub-block, +8 a halfword counter; bit 0x80 = turning, 0x100 = turned, 0x800 = effect started; rec +0xAC the
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
@@ -622,7 +622,7 @@ u8 *func_80031618(void);
 void Stage_pickup_drop_first(void *rec, void *pos);
 /* A stage object's phase handler with its own state byte (rec +0xA; PS1-layout: s the flag halfword of the sub-block, +4 a halfword countdown, +0xA a frame counter, +0x16 the
  * height step, the words +0x18 / +0x1C two hit fields). State 0 starts the effect 0xA1 (a kind-5 record 0x41 at the position), arms the countdown (0x78), sets flag bit 2 and picks
- * state 1 or 2 by St05_is_outside_walk_bounds at the point 0x3C00 ahead (the facing in quarters). State 1 turns by 0x20 and moves 0xC0; with the point inside, the countdown is re-armed, flag
+ * state 1 or 2 by func_8011953C at the point 0x3C00 ahead (the facing in quarters). State 1 turns by 0x20 and moves 0xC0; with the point inside, the countdown is re-armed, flag
  * bit 3 set and the state moves on. State 2 moves 0x100; with the point inside and the floor probe func_80048EA4 at or above -0x27F, flag 0x400 and the next state; with the point
  * outside it turns and moves 0xC0. In states 1 and 2 the countdown runs down and at zero the state is 4. State 3 adds the step to the height (8, 0xC at frame 30, 0x10 at 50),
  * moving while the frame counter is below 0x3C, until the height reaches -0xBF or a hit field fires. State 4 keeps adding it, spawns a companion record (func_80031418) and calls
@@ -653,7 +653,7 @@ void func_8011A194(u8 *rec, u16 *s) {
         off[0] += SW->f1C;
         off[2] += SW->f24;
         func_80030150(off, pos);
-        SW->state = St05_is_outside_walk_bounds(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) ? 1 : 2;
+        SW->state = func_8011953C(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) ? 1 : 2;
         break;
     case 1:
         SW->f56 = (SW->f56 + 0x20) & 0xFFF;
@@ -662,7 +662,7 @@ void func_8011A194(u8 *rec, u16 *s) {
         off[0] += SW->f1C;
         off[2] += SW->f24;
         func_80030150(off, pos);
-        if (St05_is_outside_walk_bounds(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) == 0) {
+        if (func_8011953C(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) == 0) {
             s[2] = 0x78;
             s[0] |= 8;
             SW->state++;
@@ -679,7 +679,7 @@ void func_8011A194(u8 *rec, u16 *s) {
         off[0] += SW->f1C;
         off[2] += SW->f24;
         func_80030150(off, pos);
-        if (St05_is_outside_walk_bounds(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) == 0) {
+        if (func_8011953C(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) == 0) {
             if (func_80048EA4((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF) >= -0x27F) {
                 s[5] = 0;
                 s[0] |= 0x400;
