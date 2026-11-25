@@ -1015,7 +1015,7 @@ void func_80101C1C(StgRec *rec) {
 }
 
 /* Calls Camera_step_scene_script(), then Scene_step_script_record(). */
-void func_80101E40(void) {
+void Stg_step_camera_and_scene_scripts(void) {
     Camera_step_scene_script();
     Scene_step_script_record();
 }
@@ -2565,7 +2565,7 @@ void func_80104B6C(ObjHdr *hdr) {
 
 void St04_step_scene_mark_walker(StgRec *arg0);
 
-/* The sub-record at +0x368 of the object St04_init_scene_mark_walker starts (PS1-layout; the layout of st05 func_8010FE4C's St05Sub368, with
+/* The sub-record at +0x368 of the object St04_init_scene_mark_walker starts (PS1-layout; the layout of st05 St05_init_mode_object's St05Sub368, with
  * StgRec's byte fields at +0x36E/+0x36F): a flag halfword, a halfword and two bytes cleared together, and a position at +0xC. */
 typedef struct {
     u16 flags;      /* 0x0 (StgRec 0x368) */

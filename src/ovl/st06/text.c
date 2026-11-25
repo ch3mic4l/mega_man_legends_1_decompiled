@@ -748,7 +748,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
 }
 
 /* Camera_step_scene_script(), Scene_step_script_record(). h is unused. */
-void func_80101A38(StgHdlRec *h) {
+void Stg_step_camera_and_scene_scripts(StgHdlRec *h) {
     Camera_step_scene_script();
     Scene_step_script_record();
 }

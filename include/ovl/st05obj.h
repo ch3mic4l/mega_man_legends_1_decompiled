@@ -6,8 +6,8 @@
 
 /* The st05 overlay's stage-object init and per-frame step (src/ovl/st05/text_8010C8A0.c): handlers of the state tables D_80131320 (func_8010FE10) and D_8013132C (St05_update_mode_object), so StgFn.
  * One declaration for the production file and the tests (the PC build's overlay symbols carry the `st05__` prefix; src/pc/functest/wraps.c asserts the double of the step and
- * st05_func_8010FE4C.c the init against these). */
-void func_8010FE4C(StgRec *obj);
+ * st05_St05_init_mode_object.c the init against these). */
+void St05_init_mode_object(StgRec *obj);
 void St05_update_mode_object(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
 void Stg_update_paired_actor(StgRec *obj);
@@ -42,12 +42,12 @@ void Stg_route_choose_move_state(StgRec *obj); /* the object's next move by its 
 /* The state routine that Stg_landing_sequence_step calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
 void St05_spawn_kind3_fx_at_four_points(StgRec *obj);
 /* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state D_80131398[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
-void func_80111F80(StgRec *obj);
+void St05_step_chase_mode(StgRec *obj);
 /* Entry 5 of the same mode table (text_80111F80.c): the same step, which always goes back to sub-state 1; StgFn. */
-void func_8011214C(StgRec *obj);
+void St05_step_attack_mode_reset(StgRec *obj);
 /* The per-frame step of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_8010AECC.c): an entry of the state table D_80130B3C (Stg_run_state_clear_f35C_b dispatches by f08),
  * so StgFn, and the call that ends the init func_8010C1F4. */
-void func_8010C37C(StgRec *obj);
+void St05_hopper_b_shadow_step(StgRec *obj);
 /* Entry 1 of the mode table D_80130AAC (src/ovl/st05/text_801060D4.c): the per-frame step of the object that func_8010A860 sets up (the throw's object), run by Stg_run_state_clear_f35C; StgFn. */
 void St05_actor_shadow_step(StgRec *obj);
 /* The sub-record routine St05_actor_shadow_step runs when the flags +0x348 have bits 2 and 8 set (src/ovl/st05/text_8010AECC.c, C); it takes the object, and always returns 1. */
@@ -61,7 +61,7 @@ void Stg_run_queued_obj_slot_a(s8 slot);
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */
 void Stg_roamer_frame(ObjHdr *h);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80111F80.c): an entry of the dispatch table D_8012D960, so ObjCall (same assert). */
-void func_801137AC(ObjHdr *h);
+void St05_step_paired_actor_frame(ObjHdr *h);
 
 /* The sub-record at +0x328 of the stage objects that Stg_update_actor_and_companion steps (src/ovl/st05/text_80110D38.c, text_80111F80.c; PS1-layout, 0x60 bytes seen). */
 typedef struct { s16 a, b, c, d; } St05P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */

@@ -197,7 +197,7 @@ void Stg_scene_slot_stop(s32);
 void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
-void func_80105BF0(TitleCtl *arg0);
+void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
@@ -214,7 +214,7 @@ void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void func_801068A4(StgRec *arg0);
-void func_801068F4(StgHdlRec *arg0);
+void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
@@ -269,7 +269,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -419,7 +419,7 @@ void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
 void func_80114B8C(StgRec *arg0);
 void func_80114CA0(StgRec *arg0);
-void func_80115DD8(StgRec *r);
+void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -1415,10 +1415,10 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
 void func_80032488(void *rec);
 
 /* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
-void func_80118D1C(StgRec *obj) {
+void St05_play_paprika_animation_11(StgRec *obj) {
     if (obj->f09 == 0) {
         func_800322A8((u8 *)obj, 0x11, 0);
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         return;
     }
     func_80032488(obj);
@@ -1454,8 +1454,8 @@ typedef void St05ObjFn(u8 *, u8 *);
  * starts the effect func_800341BC on +0x180. Matching: the restart branch reads +0xAD and +0xAC again (it is also reached through the 0x200 test,
  * where +0xAC was not read; +0xAC kept in a local there: 2 differing lines), and of the last call's arguments only the ninth is computed into a
  * local first (the ninth written in the call too: 14 lines; the seventh in a local too: 14 lines). Equivalence test (kept):
- * src/pc/functest/st05_func_80118DE0.c. */
-void func_80118DE0(ObjHdr *obj) {
+ * src/pc/functest/st05_St05_step_phase_object_frame.c. */
+void St05_step_phase_object_frame(ObjHdr *obj) {
     u8 *rec = (u8 *)obj;
     u8 *sub = rec + 0x328; /* PS1-layout */
     s32 hit;
@@ -1510,7 +1510,7 @@ void func_80118DE0(ObjHdr *obj) {
 extern u8 D_80131920[];
 void func_8002F9C4(u8 *, u8 *);
 
-/* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 typedef struct {
@@ -1574,7 +1574,7 @@ STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
 
-/* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
+/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * Matching: the sub-block's four zero words are stored before its two 8s (after them: 6 differing lines, the registers of the call's first two arguments
@@ -1746,7 +1746,7 @@ s32 func_8001A050(s32, StgPos *);
 void func_801193C8(St05Hit *o, St05HitSub *s) {
     u32 w = s->f20;
     u32 amount = w & ((1U << 24) - 1); /* the low 24 bits */
-    u16 f;
+    u32 f;
 
     if (amount != 0) {
         if (w & 0x18000000) {
@@ -1983,7 +1983,7 @@ extern s16 D_8013192C[36];
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
  * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
 void func_80119A90(u8 *rec, u16 *s) {
-    u16 f = s[0];
+    u32 f = s[0];
 
     if (f & 0x40) {
         ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + 0x20) & 0xFFF;

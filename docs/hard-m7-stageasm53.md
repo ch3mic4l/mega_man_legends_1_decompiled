@@ -140,7 +140,7 @@ All foreign members had to be MATCHING to open a family. Six previously excluded
 | `func_80128FC8` | st05 | 11 → 0 | 420 / 420 | MATCHING. Port st04:Stg_award_a_turn. A real MATRIX pointer crosses the two rotation calls; cast the existing u16 table entry to s16, matching lh. |
 | `func_80102600` | st13 | 17 → 0 | 660 / 660 | MATCHING. Port st00:func_8010F9F4. Direct global yaw reads, real motion copies and clean flag flow. Shared unused frame slot is allowed by the named-sibling ruling; narrow mask has actual sll/sra evidence. |
 
-The hit-handler frame was checked against st03:func_80105694, st05:func_80108324 and st05:func_80111F80: all use 48 B, saves at sp+32/36/40 and unused sp+16..31. The local st13 assembly has the same frame. No one-function padding exception is inferred.
+The hit-handler frame was checked against st03:func_80105694, st05:func_80108324 and st05:St05_step_chase_mode: all use 48 B, saves at sp+32/36/40 and unused sp+16..31. The local st13 assembly has the same frame. No one-function padding exception is inferred.
 
 The turn port is a normal-build MATCH (304/304 B) and the full image is byte-identical. NON_MATCHING scratch comparison can report a local-jump relocation difference when earlier FUNCTIONAL bodies move addresses; that is not a remaining plain-C mismatch or a permuter target.
 

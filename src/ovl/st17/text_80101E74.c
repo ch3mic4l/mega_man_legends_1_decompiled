@@ -93,7 +93,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) { /* the table's type; the
 /* Update the sub-record groups selected by masks of object byte +0x0C.
  * Advance active groups through Stg_spark_entry_step_and_draw; clear eight entries when a group turns off.
  * The group count is sub-record byte +3; the group purpose is unknown. */
-void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n, like Stg_spark_groups_step_six_always; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;

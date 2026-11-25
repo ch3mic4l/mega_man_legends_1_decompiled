@@ -297,7 +297,7 @@ void func_8010D198(StgRec *arg0);
 extern u32 D_80114128[];
 void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80114134[];
-void func_8010D474(StgRec *arg0);
+void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80114160[];
 void Stg_award_a_run(ObjHdr *arg0);
@@ -610,8 +610,9 @@ void St08_step_contact_object_drop_selection(StgRec *r) {
 extern u32 D_80118054[];
 extern u32 D_80118064[];
 
-/* Dispatches on f0D and f03: D_80118054[f03] when f0D == 0, else D_80118064[f03]; the handler gets the record. */
-void func_80110D44(ObjHdr *h) {
+/* Dispatches on f0D and f03: D_80118054[f03] when f0D == 0, else D_80118064[f03]; the handler gets the record.
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 

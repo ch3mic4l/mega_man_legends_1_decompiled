@@ -199,7 +199,7 @@ void Stg_scene_slot_stop(s32);
 void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
-void func_80105BF0(TitleCtl *arg0);
+void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
@@ -216,7 +216,7 @@ void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void func_801068A4(StgRec *arg0);
-void func_801068F4(StgHdlRec *arg0);
+void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
@@ -271,7 +271,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -421,7 +421,7 @@ void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
 void func_80114B8C(StgRec *arg0);
 void func_80114CA0(StgRec *arg0);
-void func_80115DD8(StgRec *r);
+void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -455,7 +455,7 @@ void St05_run_paprika_scene(StgRec *arg0);
 void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80118D1C(StgRec *arg0);
+void St05_play_paprika_animation_11(StgRec *arg0);
 extern u32 D_801318F4[];
 s32 func_8004B414(u8 *);
 typedef void St05ObjFn(u8 *, u8 *);
@@ -467,10 +467,10 @@ typedef void St05ObjFn(u8 *, u8 *);
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
  * starts the effect func_800341BC on +0x180. FUNCTIONAL: 14 lines differ from the target (the argument set-up of the last call is scheduled
  * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:
- * src/pc/functest/st05_func_80118DE0.c. */
-void func_80118DE0(ObjHdr *h);
+ * src/pc/functest/st05_St05_step_phase_object_frame.c. */
+void St05_step_phase_object_frame(ObjHdr *h);
 extern u8 D_80131920[];
-/* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 typedef struct {
@@ -533,7 +533,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
-/* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
+/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
@@ -559,12 +559,9 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
-void func_80119A90(u8 *, u16 *);
-void func_80119BE0(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
@@ -614,7 +611,7 @@ void func_8011B094(StgRec *arg0);
 void func_8011B52C(StgRec *arg0);
 void func_8011B8F0(StgRec *arg0);
 void Stg_spawn_downtown_actor_shot(StgRec *);
-s32 func_8011D0E8(StgRec *, s32, s32);
+s32 St05_turn_by_direction_test(StgRec *, s32, s32);
 void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
 void St05_step_ground_wave_states(StgRec *arg0);
@@ -684,13 +681,13 @@ extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 void St05_init_placed_model_actor(StgRec *arg0);
-void func_80125C54(StgRec *);
+void St05_clear_carry_links_and_free(StgRec *);
 void func_80125C84(StgRec *);
 void St05_set_mode_waypoint_approach(StgRec *arg0);
 extern u8 D_801322CC[];
 extern u8 D_801322CD[];
 extern u8 D_801322E4[];
-void func_80125E58(StgRec *arg0);
+void St05_step_actor_turn_to_next_waypoint(StgRec *arg0);
 extern u32 D_801323CC[];
 void Stg_dispatch_f0B_handler(StgRec *arg0);
 extern u32 D_801323E4[];
@@ -802,7 +799,7 @@ s32 Stg_selected_react(StgRec *);
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void Stg_event_object_wait_trigger(StgRec *arg0);
 extern u32 D_80137664[];
-void func_80127F1C(StgRec *arg0);
+void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80137690[];
 void Stg_award_a_run(ObjHdr *arg0);
@@ -1121,7 +1118,7 @@ extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr a
 
 /* Frees every live record of the 0x50-byte pool D_800BF118 (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
  * address is handed to func_80052528, then the pool's release function runs on it. */
-void func_8012BB3C(void) {
+void St05_free_pool_kinds_0E_18_19_21(void) {
     u8 *rec = D_800BF118;
     u32 bits = D_800989CC;
     s32 i;
@@ -1144,27 +1141,27 @@ void func_8012BB3C(void) {
 }
 
 void func_8001D854(u8);
-void func_8012BB3C(void);
+void St05_free_pool_kinds_0E_18_19_21(void);
 extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
 
-/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and func_8012BB3C(),
+/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
  * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
  * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls func_8001A008(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
  * f0E = 0 and f09 = 0 and does f08++. */
-void func_8012BBF8(StgRec *obj) {
+void St05_step_timed_trial_opening(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         func_8001D854(0x10);
         func_8001DA8C(0x7E0);
-        func_8012BB3C();
-        obj->f09 = (u8) (obj->f09 + 1);
+        St05_free_pool_kinds_0E_18_19_21();
+        obj->f09 = obj->f09 + 1;
         return;
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
-            obj->f09 = (u8) (obj->f09 + 1);
+            obj->f09 = obj->f09 + 1;
         }
         return;
     case 2:
@@ -1172,14 +1169,14 @@ void func_8012BBF8(StgRec *obj) {
             D_800AD146 = 0x50;
             func_8001A008(0x1D, 1, 0);
             func_80053A08(0, 0x2F);
-            obj->f09 = (u8) (obj->f09 + 1);
+            obj->f09 = obj->f09 + 1;
         }
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             obj->f0E = 0;
             obj->f09 = 0;
-            obj->f08 = (u8) (obj->f08 + 1);
+            obj->f08 = obj->f08 + 1;
         }
         return;
     }

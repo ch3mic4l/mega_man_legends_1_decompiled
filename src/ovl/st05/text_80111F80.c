@@ -201,7 +201,7 @@ void Stg_scene_slot_stop(s32);
 void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
-void func_80105BF0(TitleCtl *arg0);
+void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
@@ -218,7 +218,7 @@ void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void func_801068A4(StgRec *arg0);
-void func_801068F4(StgHdlRec *arg0);
+void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
@@ -273,7 +273,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -414,12 +414,12 @@ void Stg_npc_rise_away_run(StgRec *arg0);
 extern u32 D_80131398[];
 extern u32 D_80138078;
 extern u32 D_80138080;
-/* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_with_yaw
+/* Entry 1 of the mode table D_80131380 (the same step as St05_step_attack_mode_reset, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_with_yaw
  * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine D_80131398[f09] runs. When it left bit 0 of the flags set, the next sub-state is
  * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets D_80138078 = 0 and D_80138080 = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
  * set (that bit 0 of +0xF is then cleared), else back to 0; 1 and 3 go to 3 under the same condition (bit 0 of +0xF cleared), else to 1; any other sub-state keeps its number. The halfword
  * +0xA is cleared and bit 0 of the flags too. The two counters at sub-record +0xA and +0x38 count down to 0. */
-void func_80111F80(StgRec *obj) {
+void St05_step_chase_mode(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u32 state;
 
@@ -473,7 +473,7 @@ void func_80111F80(StgRec *obj) {
  * when one is done. Entry 5 of the mode table D_80131380 (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
  * sub-record's flags when Chase_step_toward_player_with_yaw (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
  * routine left bit 0 of the flags set it goes back to sub-state 1 (halfword +0xA cleared, bit 0 cleared). The two counters at sub-record +0xA and +0x38 count down to 0. */
-void func_8011214C(StgRec *obj) {
+void St05_step_attack_mode_reset(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 
     if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
@@ -1093,7 +1093,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * and publishes that angle (and its double) in the scratchpad words 0x138 / 0x148 for the draw. Bit 1 of f00 starts an effect (func_8002C8CC); bit 0 with bit 3 of
  * the flags queues the shadow record func_800341BC at the position +0x180 lowered by 0x40. The word at +0x14 of the sub-record is cleared at the end. Which
  * objects use it was not seen on screen. */
-void func_801137AC(ObjHdr *h) {
+void St05_step_paired_actor_frame(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     St05Rec308 *sub;
 

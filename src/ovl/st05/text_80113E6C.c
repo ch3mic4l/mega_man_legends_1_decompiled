@@ -196,7 +196,7 @@ void Stg_scene_slot_stop(s32);
 void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
-void func_80105BF0(TitleCtl *arg0);
+void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
@@ -213,7 +213,7 @@ void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void func_801068A4(StgRec *arg0);
-void func_801068F4(StgHdlRec *arg0);
+void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
@@ -268,7 +268,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -1408,10 +1408,9 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
 
 /* State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: state = 2, and (state 2 as well) when the word at +0xC of the record at f33C,
  * masked with 0x420000, is not 0x20000: f308 |= 1. */
-void func_80115DD8(StgRec *r) {
-    u16 countdown;
-    /* NEEDED (formlint): local `state`: u8 -> u32: 10 differing lines, size 192 -> 172 B. */
-    u8 state;
+void St05_step_actor_halt_then_wait_companion(StgRec *r) {
+    u32 countdown;
+    s32 state;
     u8 *sub_bytes;
 
     state = r->state;
@@ -1423,7 +1422,7 @@ void func_80115DD8(StgRec *r) {
         r->f44 = 0;
         r->f30C = 0xA;
         r->f310 = 0;
-        r->f308 = (u16) (r->f308 & 0xFEFF);
+        r->f308 = r->f308 & 0xFEFF;
         /* fallthrough */
     case 1:
         /* PS1-layout: record views use the explicit byte offsets below. */
@@ -1435,7 +1434,7 @@ void func_80115DD8(StgRec *r) {
         case 2:
             /* PS1-layout: record views use the explicit byte offsets below. */
             if ((*(u32 *)(PS1_P(u8, *(u32 *)(sub_bytes + 0x34)) + 0xC) & 0x420000) != 0x20000) {
-                *(u16 *)sub_bytes = (u16) (*(u16 *)sub_bytes | 1);
+                *(u16 *)sub_bytes = *(u16 *)sub_bytes | 1;
             }
         }
         return;

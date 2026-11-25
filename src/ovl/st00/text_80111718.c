@@ -296,12 +296,11 @@ extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void St00_start_anim_16_once_a(StgRec *rec);
-void func_8010CF0C(StgRec *rec);
+void St00_start_anim_17_and_set_f108_f114(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void St00_step_pose_linked_actor_transition(StgRec *rec);
-void func_8010CF0C(StgRec *);
 void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);
@@ -4036,7 +4035,7 @@ void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 void func_80118518(StgRec *rec) {}
 
 /* D_8011CE50 handler: dispatches to func_80118518 when f0D is zero, otherwise func_80118264. */
-void func_80118520(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+void StgFx_idle_source_or_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         func_80118518((StgRec *)fx);
         return;
@@ -4227,7 +4226,7 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011A604[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80118AA0(ObjHdr *h) {
+void St00_step_piece_emitter_or_piece(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         St00_step_effect_piece_emitter((StgRec *)h);
         return;

@@ -341,7 +341,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *state_data) {
  * byte [4 + i] >> 3, calls Stg_spark_entry_step_and_draw(state_data, i, j) for j < n, then increments that byte while
  * it is below 0x40. Flag clear: when that byte is >= 8, sets it to 7 and clears byte +4, byte +5
  * and the halfword at +6 of the eight 0x10-byte entries at state_data + i * 0x80 + 0x14. */
-void func_8010A2D4(StgRec *rec, s32 *state_data) {
+void Stg_spark_groups_step(StgRec *rec, s32 *state_data) {
     s32 flag;
     /* i, j and n stay u8 like the original's byte counters: widening them changes 43, 33 and 7 listing lines */
     u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
@@ -803,8 +803,8 @@ void St0b_init_scene_variant_actor(StgRec *rec) {
     rec->f0D++;
 }
 
-/* When state is 0: func_800322A8(rec, 2, 0), state++. */
-void func_8010B288(StgRec *rec) {
+/* When state is 0: func_800322A8(rec, 2, 0), state++ (slot 1 of D_8011B3EC: animation 2 once). */
+void Stg_start_animation_2(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
         rec->state++;
@@ -1707,7 +1707,7 @@ void func_8010CC58(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B42C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-void func_8010CD90(StgRec *);
+void St0b_step_lake_multipart_companion(StgRec *);
 extern StgPos32Arr D_80120350[];
 
 /* The record's second position at +0x354 (StgRec f354) as an array, for func_8002FFC4 (main), which indexes its pos argument [0..2]
@@ -1725,7 +1725,7 @@ STATIC_ASSERT(STG_OFF(St0bPos354Arr, pos354) == 0x354, st0bpos354arr_pos354);
  * Stg_init_lake_multipart_actor takes and places at its own pos/fix/rot. Scale 0x200 and colour 0x4210,
  * clears sub; copies fix to D_80120350 and pos to f354, then calls func_8002FFC4(&f354, D_80120350, f56,
  * 0x100, 0, 0). Clears the angles and the motion fields, sets f08 = 1, f09 = 0, then calls func_800322A8
- * and func_8010CD90 (its next step). */
+ * and St0b_step_lake_multipart_companion (its next step). */
 void St0b_init_lake_multipart_companion(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
@@ -1749,7 +1749,7 @@ void St0b_init_lake_multipart_companion(StgRec *rec) {
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
-    func_8010CD90(rec);
+    St0b_step_lake_multipart_companion(rec);
 }
 
 extern u32 D_8011B438[];
@@ -1758,7 +1758,7 @@ extern u32 D_8011B438[];
  * D_8011B438[f09](rec). When sub.flags mask 0x01 is set: f09 = 0, the halfword at state = 0,
  * mask 0x01 cleared. Then func_800322A8(rec, fAC, 0) and return when fAC changed from fAD, else
  * func_80032488(rec). */
-void func_8010CD90(StgRec *rec) {
+void St0b_step_lake_multipart_companion(StgRec *rec) {
     u8 cur;
 
     rec->fAD = *(u8 *)&rec->fAC;
@@ -2510,17 +2510,17 @@ void Stg_init_lake_scene_sway(StgRec *actor) {
 
 /* When state is 0: func_800322A8(rec, 0, 0), f0D++ if D_800C4C50 == 2 else f0D = 0, state++.
  * Every call: f0D = 0 when the byte at +8 of D_800C4C48 is 2 and the word at +0x10 is 0xDE. */
-void func_8010E5F0(StgRec *rec) {
+void St0b_step_lake_sway_phase_0(StgRec *rec) {
     u8 *scene = D_800C4C48;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         if (D_800C4C50 == 2) {
-            rec->f0D = (u8) (rec->f0D + 1);
+            rec->f0D = rec->f0D + 1;
         } else {
             rec->f0D = 0;
         }
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
     if (scene[8] == 2 && *(s32 *)&scene[0x10] == 0xDE) {
         rec->f0D = 0;
@@ -4951,8 +4951,9 @@ void func_80113A40(StgRec *rec) {
 extern u32 D_8011BC9C[];
 extern u32 D_8011BCAC[];
 
-/* Calls D_8011BC9C[f03](rec) when f0D == 0, else D_8011BCAC[f03](rec). */
-void func_80113A60(ObjHdr *h) {
+/* Calls D_8011BC9C[f03](rec) when f0D == 0, else D_8011BCAC[f03](rec).
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 

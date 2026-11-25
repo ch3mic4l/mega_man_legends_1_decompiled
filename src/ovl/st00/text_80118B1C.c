@@ -292,12 +292,11 @@ extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void St00_start_anim_16_once_a(StgRec *rec);
-void func_8010CF0C(StgRec *rec);
+void St00_start_anim_17_and_set_f108_f114(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void St00_step_pose_linked_actor_transition(StgRec *rec);
-void func_8010CF0C(StgRec *);
 void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);
@@ -623,10 +622,9 @@ void St00_step_effect_motion_rows(StgFx *a);
 void func_80117720(StgFx *h);
 void func_80117B68(u8 *rec);
 void func_80117CCC(StgRec *rec);
-void func_80118264(StgRec *rec);
 void Stg_advance_record_state_d(u8 *record_bytes);
-void func_80118520(StgFx *arg0);
-void func_80118AA0(ObjHdr *h);
+void StgFx_idle_source_or_child_update(StgFx *arg0);
+void St00_step_piece_emitter_or_piece(ObjHdr *h);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),

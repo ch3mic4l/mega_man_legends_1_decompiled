@@ -402,3 +402,7 @@ Stg_interactive_object_facing_test = 0x801073F0; // type:func
 Stg_interactive_object_available = 0x801073A4; // type:func
 Stg_actor4e0_pick_wander = 0x8010C294; // type:func
 Stg_shootable_object_take_hit = 0x80114370; // type:func
+Stg_run_row_handler = 0x8010190C; // type:func
+St00_start_anim_17_and_set_f108_f114 = 0x8010CF0C; // type:func
+StgFx_idle_source_or_child_update = 0x80118520; // type:func
+St00_step_piece_emitter_or_piece = 0x80118AA0; // type:func
