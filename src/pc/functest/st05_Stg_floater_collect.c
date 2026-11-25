@@ -1,7 +1,7 @@
-/* DATA-OK: synthetic fixtures, expected calls derived from the asm. Family 1083 (84 B, MATCHING, two copies: st05
- * func_80123094, st0e func_80105FA0; the st05 body changed in m7-stgunblock6 r1's formlint repair: the (u8) cast on
- * the state increment dropped, the st0e copy's form). The model is written from the st05 asm with the record's asm
- * offsets (PS1-layout), never from the C:
+/* DATA-OK: synthetic fixtures, expected calls derived from the asm. Family 1083 Stg_floater_collect (84 B, MATCHING,
+ * two copies: st05 (was func_80123094), st0e (was func_80105FA0); the st05 body changed in m7-stgunblock6 r1's
+ * formlint repair: the (u8) cast on the state increment dropped, the st0e copy's form). The model is written from
+ * the st05 asm with the record's asm offsets (PS1-layout), never from the C:
  *   lbu +0x0A; nonzero -> return. Else jal func_800318D8 (a0 = the record); jal func_8001DA8C with a0 = 0x611 in its
  *   delay slot; then lbu +0x0A again, + 1, sb at +0x0A.
  * So the state byte is read again after the two calls: the pool double writes a marker into it in half the cases
@@ -15,8 +15,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st05__func_80123094(StgRec *);
-void st0e__func_80105FA0(StgRec *);
+void st05__Stg_floater_collect(StgRec *);
+void st0e__Stg_floater_collect(StgRec *);
 
 #define FC_REC 0x150000u
 #define FC_LEN 0x110u
@@ -74,7 +74,7 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st05_func_80123094(void) {
-    run(st05__func_80123094);
-    run(st0e__func_80105FA0);
+void functest_st05_Stg_floater_collect(void) {
+    run(st05__Stg_floater_collect);
+    run(st0e__Stg_floater_collect);
 }

@@ -211,3 +211,4 @@ St0e_setup_cutscene = 0x801005A0; // type:func
 Stg_step_model_row_sequence_pair = 0x801010D8; // type:func
 Stg_cue_linked_actor_phases_1_to_3 = 0x801009AC; // type:func
 Stg_effect_rise_to_apex = 0x8010D8E4; // type:func
+Stg_floater_collect = 0x80105FA0; // type:func

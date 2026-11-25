@@ -2506,8 +2506,10 @@ void Stg_floater_hop_to_floor(StgRec *obj) {
     }
 }
 
-/* State 0: func_800318D8(rec); func_8001DA8C(0x611); state += 1. */
-void func_80105FA0(StgRec *rec) {
+/* f09 mode 4 of the floater's mode table D_801103D8 (the st05 copy's twin), selected when the player touches it:
+ * in state 0 only, returns its own pool slot (func_800318D8), sets scene flag 0x611 (func_8001DA8C) and does
+ * state++; after that it does nothing. */
+void Stg_floater_collect(StgRec *rec) {
     if (rec->state == 0) {
         func_800318D8((u8 *)rec);
         func_8001DA8C(0x611U);

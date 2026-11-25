@@ -1006,7 +1006,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zk/` (not committed
 |---|---|
 | 0 | `func_80122C54` ~974 times, clean |
 | 1, 2, 3 | `func_80122E60` / `Stg_move_hit_step` (1-964 times) / `func_80122FE4` (30-993 times), all `f0A` = 0..3, clean |
-| 4, `f0A` = 1, 2, 3 | `func_80123094` 964 times, clean |
+| 4, `f0A` = 1, 2, 3 | `Stg_floater_collect` (was `func_80123094`) 964 times, clean |
 | 4, `f0A` = 0 | stops, in turn, at `Hud_rows_clear` (via `func_801038C4`, state 1), `func_8011A9EC` (index 828; object loop `Actor_step_pool_40` <- `func_80015DB4` <- `Game_play_state`), `func_8011ADB4` (its mode handler, entry 0 of `D_80131988`), `func_8002F9EC` (its bank wrapper); with all four converted the run stops at `func_8002CA10` (main, 264 B, `game_8001F23C.c`; the shadow draw `func_8002CA10(&v, 0x12C, 0x200, 0)` of `func_8011A9EC`) |
 | 5 | `func_80122E74` 964 times, clean |
 
