@@ -173,7 +173,7 @@ void St06_step_timed_animation_row(StgRec *r) {
  * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = D_801254A4 + f08 * 4 and sets f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at +0x1C to +0x34 and the 8 bytes at +0x54 to +0x5C, then calls func_80032488(r).
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
-void func_80114798(StgRec *r) {
+void St06_play_scene_actor_last_anim(StgRec *r) {
     u8 *row;
 
     if (r->f09 == 0) {

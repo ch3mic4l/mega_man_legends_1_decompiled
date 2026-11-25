@@ -946,7 +946,7 @@ static const struct {
     {"st06_St06_step_scene_effect_model", functest_st06_St06_step_scene_effect_model},
     {"st06_St06_init_scene_actor_flight", functest_st06_St06_init_scene_actor_flight},
     {"st06_St06_init_scene_actor_wait_selector_1", functest_st06_St06_init_scene_actor_wait_selector_1},
-    {"st06_func_80114798", functest_st06_func_80114798},
+    {"st06_St06_play_scene_actor_last_anim", functest_st06_St06_play_scene_actor_last_anim},
     {"st0f_St0f_init_talk_npc", functest_st0f_St0f_init_talk_npc},
     {"support_Support_model_b_init", functest_support_Support_model_b_init},
     {"st12_Stg_near_actor_init", functest_st12_Stg_near_actor_init},

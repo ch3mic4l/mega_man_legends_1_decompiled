@@ -681,7 +681,7 @@ void func_80114450(ObjHdr *arg0);
 void Stg_dispatch_and_queue_contact(StgFx *h);
 void St06_init_scene_actor_wait_selector_1(StgRec *r);
 void St06_step_timed_animation_row(StgRec *r);
-void func_80114798(StgRec *r);
+void St06_play_scene_actor_last_anim(StgRec *r);
 void St06_step_actor_scene_trigger(StgRec *);
 void func_8011494C(ObjHdr *arg0);
 void Stg_advance_record_state(StgRec *arg0);

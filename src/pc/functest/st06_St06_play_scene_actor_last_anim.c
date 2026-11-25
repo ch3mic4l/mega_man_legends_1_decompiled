@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record and four-byte animation rows.
- * st06 func_80114798 (232 B asm, MATCHING; m7-stgapply68 r1): lbu +9 (f09); zero: lbu +8 (f08), row = D_801254A4 + f08 * 4,
+ * st06 St06_play_scene_actor_last_anim (232 B asm, MATCHING; m7-stgapply68 r1): lbu +9 (f09); zero: lbu +8 (f08), row = D_801254A4 + f08 * 4,
  * 22A8(rec, row[0], row[1]), then lbu +9 again (after the call), +1, sb +9. Nonzero: 8 bytes +0x14 -> +0x2C, 16 bytes
  * +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C, then 2488(rec). Both paths end with C8CC(rec, 0x30, 0x200, 0).
  * The callees rewrite the record (f09 too), so the reload after 22A8 shows; complete images at each call check order. */
@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_80114798(StgRec *);
+void st06__St06_play_scene_actor_last_anim(StgRec *);
 extern u8 D_801254A4[];
 #define WIN 0x200
 static u8 *active, expected[WIN], table[1024];
@@ -37,7 +37,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     effects(active); cursor++;
     return 0;
 }
-void functest_st06_func_80114798(void) {
+void functest_st06_St06_play_scene_actor_last_anim(void) {
     u8 saved[WIN], saved_table[sizeof table];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned state, row, i;
@@ -58,7 +58,7 @@ void functest_st06_func_80114798(void) {
                 memcpy(expected + 0x5C, expected + 0x54, 8); emit(FTG_2488, 0, 0);
             }
             emit(FTG_C8CC, 0x30, 0x200);
-            st06__func_80114798((StgRec *)active);
+            st06__St06_play_scene_actor_last_anim((StgRec *)active);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
     ft_gen_hook = oldhook;
