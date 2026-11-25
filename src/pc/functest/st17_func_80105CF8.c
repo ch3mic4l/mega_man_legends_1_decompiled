@@ -17,7 +17,7 @@ static u8 rec_bytes[LEN] __attribute__((aligned(8)));
 static u8 want[LEN];
 
 void functest_st17_func_80105CF8(void) {
-    static const s32 fixed[] = {0, 1, 0x3FF, 0x400, 0x7FF, -1, -0x400, 0x7FFFFFFF, (s32)0x80000000, 0x12345, 0xFFFF, 0x8000};
+    static const s32 fixed[] = {0, 1, 0x3FF, 0x400, 0x7FF, -1, -0x400, 0x7FFFFFFF, -0x7FFFFFFF - 1, 0x12345, 0xFFFF, 0x8000};
     unsigned c;
 
     for (c = 0; c < 400; c++) {
