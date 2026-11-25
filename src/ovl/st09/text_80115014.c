@@ -21,8 +21,8 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -59,7 +59,7 @@ s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 D_8011DF08[];
-s32 func_80106C44(StgRec *arg0);
+s32 St09_mode_pick_weighted(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
@@ -518,10 +518,10 @@ void func_80115D78(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E314[obj->f08])(obj);
 }
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u8 D_8011E320[];
 void func_8011600C(StgRec *);
-/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; func_80036478(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with func_8011600C. */
+/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; Chase_init(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with func_8011600C. */
 void Stg_leaper_init(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
@@ -534,7 +534,7 @@ void Stg_leaper_init(StgRec *r) {
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, NULL);
     /* PS1-layout: +0xD8 */
-    func_80036478((u8 *)r + 0xD8, 9, -0x60);
+    Chase_init((u8 *)r + 0xD8, 9, -0x60);
     r->f78 = (s32)PS1_A(&D_8011E320);
     r->f74 = 0;
     *(u8 *)((u8 *)r + 0xCC) = 0; /* PS1-layout */

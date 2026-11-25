@@ -18,7 +18,7 @@ import argparse
 import subprocess
 import sys
 
-OPEN_BRANCHES = ["master", "decomp", "farmhits", "lane3", "lane4", "lane6", "swfix", "farmnode1"]
+OPEN_BRANCHES = ["master", "decomp", "farmhits", "lane3", "lane4", "lane6", "swfix", "farmnode1", "neon"]
 # Only game code counts: a conflict there means two lanes rewrote the same function. Shared lists (docs, the functest registry,
 # config/compilers.yaml) conflict on nearly every merge and the orchestrator resolves them at merge time, keeping both sides.
 COUNTED_PREFIXES = ("src/", "include/")

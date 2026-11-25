@@ -19,7 +19,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010CB1C(StgRec *arg0);
+void St0a_woods_boss_release(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -64,8 +64,8 @@ extern u32 D_80114F50[];
 void func_80100824(StgRec *arg0);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_80115044[];
@@ -718,7 +718,7 @@ void St0a_servbot_obj_call(ObjHdr *header) {
     r->f33C = 0;
 }
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 u8 *func_80036294(s32 id);
 void func_800322A8(u8 *, s32, s32);
 void St0a_servbot_run(u8 *);
@@ -735,7 +735,7 @@ typedef struct {
 } St0aTail35C;
 PS1_LAYOUT(St0aTail35C, 0x10);
 
-/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, func_80036478 on
+/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, Chase_init on
  * +0x34C, pos copied to +0x35C, the record func_80036294(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = D_80115988,
  * mode 1 with f09 = 2, the work fields cleared; then animation 0 and St0a_servbot_run. */
 void St0a_servbot_init(u8 *hdr) {
@@ -758,7 +758,7 @@ void St0a_servbot_init(u8 *hdr) {
     STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
     rec->f33C = 0;
     rec->f340 = 0;
-    func_80036478((u8 *)&rec->sub.f4, 0, -0x60U);
+    Chase_init((u8 *)&rec->sub.f4, 0, -0x60U);
     tail->pos = rec->pos;
     STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
     tail->link = PS1_A(func_80036294(rec->f0C));

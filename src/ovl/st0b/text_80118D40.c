@@ -71,8 +71,8 @@ extern u8 D_800A395C;
 extern u8 D_800B5226;
 extern s16 D_80098A72;
 void St0b_load_lake_stage_request_placed(s32, s32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
@@ -121,7 +121,7 @@ void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
-void func_801028E8(ObjHdr *h);
+void St0b_variant_script_actor_update(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void St0b_step_animation_8_script_rows_3_0(StgRec *arg0);
@@ -134,7 +134,7 @@ extern u32 D_8011A548[];
 void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80103410(void *, void *);
 extern u32 D_8011A570[];
-void func_80102F24(ObjHdr *h);
+void St0b_script_actor_A570_update(ObjHdr *h);
 void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
 void St0b_start_mode_3_anim_2_script_row_B(StgRec *arg0);
 void func_80103238(StgRec *arg0);
@@ -144,7 +144,7 @@ extern u32 D_8011A720[];
 void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 D_8011A75C[];
-void func_8010355C(ObjHdr *h);
+void St0b_lake_cued_actor_update(ObjHdr *h);
 void St0b_step_animation_8_script_rows_1_0(StgRec *arg0);
 void St0b_start_animation_A_script_row_3(StgRec *arg0);
 void St0b_step_animation_B_script_rows_4_5(StgRec *arg0);
@@ -433,7 +433,7 @@ extern s8 Game_stage[];
 /* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: func_8001D854(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
  * 0x2000000E. 1: when Cd_is_reading() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: func_80118C34(rec), f04++, then 4 runs in the same pass. 4: when D_80098A72 is 0 and byte
  * *fA4 is 0xFF or func_8001DE84() is not 0: func_80017C30(0xA), f04++; then 5 runs in the same pass in any case. 5: Stg_run_row_handler(rec), func_80118854(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
- * of the player's savedFix and D_800C356A its savedRot.y; func_8001EC0C(), func_8001F070(). When still in step 5 with D_80098A72 and D_80098788 both 0, D_800C356C = 2
+ * of the player's savedFix and D_800C356A its savedRot.y; Camera_step_scene_script(), Scene_step_script_record(). When still in step 5 with D_80098A72 and D_80098788 both 0, D_800C356C = 2
  * and D_800C356E, D_800C3560/62/64, D_800C356A are set (Game_stage 0xB: 0x14, (0x100, -1, -0x7300), 0; else 0xE, (-0xC6B, -0x181, 0xB00), 0x400), D_800C356F = 0,
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; then f00 = 0, Cd_enqueue_2(0, 1, 0), mask 1 of the player's f00 set and func_80042314(player). */
 void func_80118D40(StgHdlRec *rec) {
@@ -484,8 +484,8 @@ void func_80118D40(StgHdlRec *rec) {
             D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
             D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
         }
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (((StgRec *)rec)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 *mode = 2;

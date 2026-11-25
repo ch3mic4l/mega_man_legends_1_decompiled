@@ -23,8 +23,8 @@ extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -93,7 +93,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -261,7 +261,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
-void func_80109E70(StgRec *arg0);
+void Stg_roamer_clear_flag_02(StgRec *arg0);
 extern u32 D_80130AAC[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
@@ -278,13 +278,13 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
@@ -383,7 +383,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -396,7 +396,7 @@ typedef struct {
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
@@ -782,9 +782,10 @@ chase:
     }
 }
 
-/* State step: on entry (state 0) it arms the timer and the half angle from the per-kind table; then counts the timer down
+/* Mode 5 of D_801313F8 (the modes of St05_step_chase_approach / St05_step_chase_retreat): a timed wait between moves.
+ * State step: on entry (state 0) it arms the timer and the half angle from the per-kind table; then counts the timer down
  * and, when it runs out, sets flag bit 0 and moves to mode 4. */
-void func_80114AE0(StgRec *obj) {
+void St05_step_chase_timed_wait(StgRec *obj) {
     /* NEEDED (formlint): local `timer`: s16 -> s32: 5 differing lines, size 172 -> 164 B. */
     s16 timer; /* s16: the timer is a halfword; s32 changes 5 lines and shrinks the function from 172 to 164 bytes */
     /* NEEDED (formlint): local `ang`: s16 -> s32: 3 differing lines, size 172 -> 168 B. */

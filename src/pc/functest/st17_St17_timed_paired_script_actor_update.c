@@ -9,7 +9,7 @@
 #include "objhdr.h"
 #include <stdint.h>
 #include <string.h>
-void st17__func_8010787C(ObjHdr *);
+void st17__St17_timed_paired_script_actor_update(ObjHdr *);
 #define REC 0x140000u
 #define TAB 0x11b648u
 #define WIN 0x600u
@@ -40,7 +40,7 @@ static long long call(int kind,long long a,long long b,long long c) {
     }
     return 0;
 }
-void functest_st17_func_8010787C(void) {
+void functest_st17_St17_timed_paired_script_actor_update(void) {
     static const Ps1FnEntry entries[]={{0x10000,(void (*)(void))h0},{0x10004,(void (*)(void))h1},{0x10008,(void (*)(void))h2}};
     static const char *const names[]={"h0","h1","h2"};
     static const Ps1FnTable table={entries,names,3,NULL,0};
@@ -63,7 +63,7 @@ void functest_st17_func_8010787C(void) {
             expected[9]=(u8)index;expected[0xD]=d[j];
             memcpy(ps1ram+REC,expected,WIN);
             wanted=(index/divisor)%3;next_d=d[k];phase=0;
-            st17__func_8010787C((ObjHdr *)(ps1ram+REC));
+            st17__St17_timed_paired_script_actor_update((ObjHdr *)(ps1ram+REC));
             FT_CHECK(phase==3 && memcmp(ps1ram+REC,expected,WIN)==0);
             FT_CHECK(memcmp(ps1ram+TAB,expectedtab,sizeof expectedtab)==0);cases++;
         }
@@ -77,7 +77,7 @@ void functest_st17_func_8010787C(void) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+k);
         expected[9]=(u8)k;expected[0xd]=(u8)(k^0xa5);memcpy(ps1ram+REC,expected,WIN);
         wanted=k%3;next_d=k;phase=0;
-        st17__func_8010787C((ObjHdr *)(ps1ram+REC));
+        st17__St17_timed_paired_script_actor_update((ObjHdr *)(ps1ram+REC));
         FT_CHECK(phase==3 && memcmp(ps1ram+REC,expected,WIN)==0);
         FT_CHECK(memcmp(ps1ram+TAB,expectedtab,sizeof expectedtab)==0);cases++;
     }

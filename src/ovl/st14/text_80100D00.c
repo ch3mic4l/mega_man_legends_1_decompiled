@@ -50,8 +50,8 @@ extern u8 D_801153E4[];
 extern u8 D_801153F4[];
 
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_8002EE90(s32 a, s32 b);
 
 /* Phase 0 (D_80115244) waits for the player and selects the first scene
@@ -78,8 +78,8 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             D_800BC7F0 = PS1_A(D_80115264);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153E4);
             func_8001EAE8(D_80115250);
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
             controller->f05 = controller->f05 + 1;
         }
         break;
@@ -88,15 +88,15 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             Cd_enqueue_4_id(0x2000001B);
             controller->f05 = controller->f05 + 1;
         }
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         break;
     case 3:
         if (Cd_is_reading() != 0) {
             controller->f05 = controller->f05 + 1;
         }
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         break;
     case 4:
         if (D_80098A72[0] == 0) {
@@ -107,8 +107,8 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             controller->state = controller->state & 1;
             controller->f04++;
         }
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         break;
     }
     if (func_8001DE84() != 0) {
@@ -118,7 +118,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
 
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it moves to the
  * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when func_8001DE84 reports an input
- * or state is 1. Ends with func_8001EC0C and func_8001F070. */
+ * or state is 1. Ends with Camera_step_scene_script and Scene_step_script_record. */
 void St14_step_scene_callback_until_input(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         ctl->f05 = 0;
@@ -130,8 +130,8 @@ void St14_step_scene_callback_until_input(StgRec *ctl) {
             ctl->f04 += 1;
         }
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 void Cd_enqueue_2(s32, s32, s32);

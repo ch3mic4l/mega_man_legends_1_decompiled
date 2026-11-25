@@ -26,7 +26,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010CB1C(StgRec *arg0);
+void St0a_woods_boss_release(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -71,8 +71,8 @@ extern u32 D_80114F50[];
 void func_80100824(StgRec *arg0);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_80115044[];
@@ -681,7 +681,7 @@ typedef struct {
 } StgTalkSub;
 PS1_LAYOUT(StgTalkSub, 0x58);
 extern s8 Game_stage[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80116188[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
@@ -725,7 +725,7 @@ void Stg_turning_actor_init(u8 *h) {
         }
     }
     sub->f42 = 0;
-    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    Chase_init((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
     rec->fAC = 0;
     rec->f08 = 1;
@@ -1462,7 +1462,7 @@ void Stg_shooter_init(StgRec *r) {
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
-    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    Chase_init((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
     r->f09 = 0;
@@ -2078,7 +2078,7 @@ void St0a_woods_boss_init(StgRec *rec) {
         *(u32 *)(slot + 0x90) = 0; /* PS1-layout */
         *(u32 *)(slot + 0x94) = 0; /* PS1-layout */
     }
-    func_80036478(blk + 0x24, 0, -0x320); /* PS1-layout */
+    Chase_init(blk + 0x24, 0, -0x320); /* PS1-layout */
     *(u16 *)(blk + 0x42) = 0xC00; /* PS1-layout */
     *(u16 *)(blk + 0x44) = (rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
     /* matching form: the descriptor D_8009884C[f02] is read again for each byte (a cached f02: 12 differing lines, 468 -> 452 B) */
@@ -2410,9 +2410,10 @@ typedef struct {
 } StgLinks440;
 PS1_LAYOUT(StgLinks440, 0xF0);
 
-/* Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
+/* Mode 2 of D_80116208, the Woods boss's modes (St0a_woods_boss_init is mode 0): releases the boss and what it owns.
+ * Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
  * func_800318D8 pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
-void func_8010CB1C(StgRec *rec) {
+void St0a_woods_boss_release(StgRec *rec) {
     StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
 
@@ -3612,9 +3613,9 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
     return 1;
 }
 
-/* Calls func_8010CB1C(record_bytes). */
+/* Calls St0a_woods_boss_release(record_bytes). */
 void func_8010F0D4(void *record_bytes) {
-    func_8010CB1C(record_bytes);
+    St0a_woods_boss_release(record_bytes);
 }
 
 extern u32 D_801162B0[];

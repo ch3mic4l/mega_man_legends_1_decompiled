@@ -18,8 +18,8 @@
 #include "actorhelpers.h"
 #include "gamehelpers.h"
 extern s8 Game_stage[];
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
@@ -50,7 +50,7 @@ extern u8 D_8011008C[];
 void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
 extern u8 D_8011006C[];
 void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
-void func_80100A28(TitleCtl *h);
+void Stg_area_step_mark_done(TitleCtl *h);
 extern u8 D_80110074[];
 void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
 extern u8 D_8011007C[];

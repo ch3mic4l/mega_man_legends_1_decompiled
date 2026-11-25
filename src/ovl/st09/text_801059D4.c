@@ -24,8 +24,8 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_8002F9C4(u8 *, u8 *);
@@ -61,7 +61,7 @@ extern u8 D_8011E948[];
 extern u8 D_8011E949[];
 s32 func_8003648C(void *, u8 *);
 void Stage_pickup_drop_first(void *, void *);
-s32 func_80106C44(StgRec *arg0);
+s32 St09_mode_pick_weighted(StgRec *arg0);
 s32 St09_damage_take_with_stun(StgRec *arg0);
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -148,7 +148,7 @@ void St09_mode_actor_run(StgRec *r) {
             if (D_8011E949[r->f0D * 2] != 0 || (s->flags & 0x10)) {
                 r->f09 = 7;
             } else {
-                func_80106C44(r);
+                St09_mode_pick_weighted(r);
             }
             break;
         }
@@ -620,8 +620,9 @@ void Stg_turn_toward_player(StgRec *rec) {
 
 extern u8 D_8011DF08[];
 
-/* Picks a count n (0 to 4) by adding D_8011DF08[0..3] until the sum exceeds the low nibble of the halfword at sub f2. f09 = 2, except n = 0 (f09 = 0). f66 = 0x10 for n = 1 and 2, -0x10 for n = 3. Returns 1. */
-s32 func_80106C44(StgRec *r) {
+/* A weighted random pick of the next mode for func_801059D4's actor: sub-state f09 0, or 2 with f66 = +-0x10.
+ * Picks a count n (0 to 4) by adding D_8011DF08[0..3] until the sum exceeds the low nibble of the halfword at sub f2. f09 = 2, except n = 0 (f09 = 0). f66 = 0x10 for n = 1 and 2, -0x10 for n = 3. Returns 1. */
+s32 St09_mode_pick_weighted(StgRec *r) {
     s32 limit = *(u16 *)&r->sub.f2 & 0xF;
     s16 acc = 0;
     s16 n = 0; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
@@ -1433,14 +1434,14 @@ void Stg_kind_actor_step(ObjHdr *h) {
     s->f14.w0 = 0;
 }
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 s32 Sce_flag_test(u32);
 extern u8 D_8011DFAC[];
 
 /* Init state of a stage actor, run from the state table D_8011DF88. Reads its kind descriptor
  * (D_80098844[f02]: byte 0xF effect, byte 8 hit points) and moves pos.w to +0x37C as a scene flag.
  * Writes motion, effect (+0x35C, +0x36C), hit points f6E/fB0/fB2, f78, f15E; calls func_8002F9C4,
- * func_80036478, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
+ * Chase_init, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
 void Stg_kind_actor_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* the state table D_8011DF88 calls it with a byte pointer */
     s32 hit_points;
@@ -1459,7 +1460,7 @@ void Stg_kind_actor_init(u8 *obj) {
     effect = (Stg09Obj *)((u8 *)actor + 0x35C); /* PS1-layout: the effect object at +0x35C (both words cleared), handed to func_800341BC elsewhere */
     effect->w0 = 0;
     effect->w4 = 0;
-    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     actor->f37E = 4;
     actor->f37C = actor->pos.w;
     actor->pos.w = 0;
@@ -2115,10 +2116,9 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 extern u8 D_8011DFE4[];
 extern u8 D_8011DFD8[];
-void func_80036478(u8 *, u8, u32);
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
- * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
 void Stg_interactive_object_setup(StgRec *rec) {
@@ -2153,7 +2153,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
-    func_80036478((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
     Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;

@@ -30,11 +30,11 @@ STATIC_ASSERT(STG_OFF(St0eMarkerBlock, enabled) == 0x2F, marker_enabled_offset);
 
 typedef struct {
     u8 pad00[0x10];
-    s32 active; /* func_80105228 gates initialization on this word. */
+    s32 active; /* St0e_start_child_move_substate_3 gates initialization on this word. */
     u8 pad14[0x14];
-    s32 kind; /* func_80105228 copies the selected descriptor byte here. */
+    s32 kind; /* St0e_start_child_move_substate_3 copies the selected descriptor byte here. */
     u8 pad2C[4];
-    s16 timer; /* func_80105228 starts the 0x3C countdown. */
+    s16 timer; /* St0e_start_child_move_substate_3 starts the 0x3C countdown. */
 } St0eMotionBlock;
 PS1_LAYOUT(St0eMotionBlock, 0x34);
 STATIC_ASSERT(STG_OFF(St0eMotionBlock, active) == 0x10, motion_active_offset);
@@ -44,13 +44,13 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
 /* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-/* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st14, st1a, st1d and st13
- * func_8010BB8C (still address-named). st0e's copy, with its own callees and the state table D_80110294.
+/* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st13, st14, st1a and st1d.
+ * st0e's copy, with its own callees and the state table D_80110294.
  * The state handler of an interactive stage object.
- * State byte +8: 0 runs the set-up Stg_interactive_object_setup and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
- * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
+ * State byte +8: 0 runs the set-up Stg_interactive_object_setup and goes on; 1 starts animation 0 when Stg_interactive_object_available answers nonzero, else animation 2 (speed 0x10) and sets group
+ * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets Stg_interactive_object_facing_test end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
- * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero func_80101D20) acts by the signed bytes +0xD, +0xE and
+ * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero Stg_interactive_object_available) acts by the signed bytes +0xD, +0xE and
  * +0xC: kind 0 / 1 func_80063BC8, bit 0x80 func_8005C150 and scene flag 0x400 + byte +0xC, else func_8005C150 / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag
  * 0x400 + byte +0xC and the player's animation 0x35, zero: func_8005C150(2, 2, 0, 0); 8 (unless D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until
  * group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10 releases the player (func_8002EE90(0x3FE, 2), func_80042314,
@@ -67,7 +67,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_80101D20(obj) & 0xFF) {
+        if (Stg_interactive_object_available(obj) & 0xFF) {
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
@@ -79,7 +79,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_
         if (player->f184 != PS1_A(obj)) {
             break;
         }
-        if (func_80101D6C(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
+        if (Stg_interactive_object_facing_test(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
             obj->f08 = obj->f08 + 1;
         } else {
             player->f184 = 0;
@@ -111,7 +111,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_
         obj->f08 = obj->f08 + 1;
         break;
     case 7:
-        if (func_80101D20(obj) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
+        if (Stg_interactive_object_available(obj) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
             s8 kind = obj->f0D; /* s8: as an s32, 36 differing lines, 1072 B (tools/formlint.py) */
 
             if (kind == 0) {
@@ -208,7 +208,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
 }
 
 /* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
- * record and func_80101D6C answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
  * Slot 0 of the interactive object's f08 table D_8011029C: waits to be the player's selection, then shows text slot 4. */
@@ -224,7 +224,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_80101D6C(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+            if (Stg_interactive_object_facing_test(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
@@ -348,7 +348,7 @@ void func_80101D00(StgRec *rec) {
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
  * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
  * early return: a single `return a && b` form turns into gcc's store-flag tail. */
-s32 func_80101D20(StgRec *obj) {
+s32 Stg_interactive_object_available(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
@@ -357,7 +357,7 @@ s32 func_80101D20(StgRec *obj) {
 
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position at rec + 0x180 to rec + 0xC4 and the player's pos to the player's fC4, then calls Actor_probe_target_direction(rec, player, {2, 9, 4}, out). Returns 0 when the result has mask 0x10, else 1. */
-s32 func_80101D6C(StgRec *rec) {
+s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s32 out[4];
     s16 req[3];
 
@@ -700,7 +700,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f1DD = 0x1E;
     ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
-    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     hit = &((StgVariantRec *)actor)->hit;
     actor->f6E = type_life;
@@ -1911,7 +1911,7 @@ void func_80104DBC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110398[obj->f08])(obj);
 }
 
-/* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); func_80036478(the block at 0x348, 9, -0x60);
+/* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); Chase_init(the block at 0x348, 9, -0x60);
  * f78 = the address of D_801103A4; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
  * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; St0e_reset_move_state(rec). */
 void St0e_init_spawned_child_actor(StgRec *rec) {
@@ -1932,7 +1932,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     rec->f4E = 0;
     rec->f4C = 0;
     func_8002F9C4((u8 *)rec, 0);
-    func_80036478((u8 *)rec + 0x348 /* PS1-layout */, 9, -0x60);
+    Chase_init((u8 *)rec + 0x348 /* PS1-layout */, 9, -0x60);
     rec->f78 = PS1_A(D_801103A4);
     m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: model record byte */
     *(s16 *)((u8 *)rec + 0x16) = -0x200; /* PS1-layout */
@@ -2040,11 +2040,12 @@ void St0e_add_actor_near_entry(StgRec *rec) {
                   rec->f370 | 0x04000000, 0, 0);
 }
 
-/* When the motion block at +0x348 is active: with f09 == 1, sets fAC = 1, f44/f46 = 0x180/-0xF0,
+/* From St0e_step_child_turn_countdown and St0e_step_timed_substate: starts the spawned child's move (sub-state 3).
+ * When the motion block at +0x348 is active: with f09 == 1, sets fAC = 1, f44/f46 = 0x180/-0xF0,
  * plays sound 0x158 at pos and enters state 0; otherwise f44 = 0x180, f46 = 0, the motion kind
  * comes from byte 0xA of the D_80098844 descriptor for f02, and state 1. Both paths then start
  * the 0x3C motion timer and set f09 = 3. */
-void func_80105228(StgRec *object) {
+void St0e_start_child_move_substate_3(StgRec *object) {
     u32 *descriptors;
     u8 *descriptor;
     St0eMotionBlock *motion;
@@ -2083,7 +2084,7 @@ void St0e_step_child_rise_to_ceiling(StgRec *rec) {
     }
 }
 
-/* f376 decrements; at 0: St0e_enter_rising_mode(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: func_80105228(rec). */
+/* f376 decrements; at 0: St0e_enter_rising_mode(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: St0e_start_child_move_substate_3(rec). */
 void St0e_step_child_turn_countdown(StgRec *rec) {
     u32 remaining;
 
@@ -2095,7 +2096,7 @@ void St0e_step_child_turn_countdown(StgRec *rec) {
     }
     rec->f56 = (rec->f56 + 0x20) & 0xFFF;
     if (rec->f376 < 0x41U) {
-        func_80105228(rec);
+        St0e_start_child_move_substate_3(rec);
     }
 }
 
@@ -2128,7 +2129,7 @@ void St0e_step_child_until_contact(u8 *record_bytes) { /* declared u8 * in st0e_
     }
 }
 
-/* When the word at 0x35C has mask 1: St0e_reset_move_state(rec). Otherwise f378 decrements; at 0: St0e_reset_move_state(rec), else func_80105228(rec). */
+/* When the word at 0x35C has mask 1: St0e_reset_move_state(rec). Otherwise f378 decrements; at 0: St0e_reset_move_state(rec), else St0e_start_child_move_substate_3(rec). */
 void St0e_step_timed_substate(StgRec *rec) {
     u16 n;
 
@@ -2142,7 +2143,7 @@ void St0e_step_timed_substate(StgRec *rec) {
         St0e_reset_move_state(rec);
         return;
     }
-    func_80105228(rec);
+    St0e_start_child_move_substate_3(rec);
 }
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); St0e_clamp_actor_to_floor(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_test_child_move_end(rec). */
@@ -2419,8 +2420,8 @@ done:
     }
 }
 
-/* f00 &= 0xFD (clears mask 2). */
-void func_80105D6C(StgRec *rec) {
+/* Floater mode 1 (D_801103D8 slot 1): clears mask 0x02 of f00 only; slot 5, Stg_floater_set_flag_02, sets it. */
+void Stg_floater_clear_flag_02(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
@@ -2515,7 +2516,7 @@ void func_80105FF4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801103FC[obj->f08])(obj);
 }
 
-/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); func_80036478(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
+/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); Chase_init(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
  * the byte at 0xCC, fE8, fEC, fF8, the word at 0xFC and the halfword at 0x108 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0; then func_80106288(rec). */
 void Stg_leaper_init(StgRec *rec) {
     rec->f54 = 0;
@@ -2528,7 +2529,7 @@ void Stg_leaper_init(StgRec *rec) {
     rec->f4C = 0;
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    func_80036478((u8 *)rec + 0xD8, 9, -0x60); /* PS1-layout: the address of the bytes at +0xD8 passed to func_80036478 as a byte pointer */
+    Chase_init((u8 *)rec + 0xD8, 9, -0x60); /* PS1-layout: the address of the bytes at +0xD8 passed to Chase_init as a byte pointer */
     rec->f78 = (s32)PS1_A(&D_80110408);
     rec->f74 = 0;
     *(u8 *)((u8 *)rec + 0xCC) = 0; /* PS1-layout */
@@ -3006,7 +3007,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
 }
 
 /* Init of a stage object: sets mask 0x06 of f00, f78 = D_80110480, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
- * func_80036478 on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
+ * Chase_init on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
  * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 Stg_hoverer_init,
  * st05 Stg_hoverer_init, st0e Stg_hoverer_init, st14 Stg_hoverer_init, st1a Stg_hoverer_init. */
 void Stg_hoverer_init(StgRec *r, s32 unused) {
@@ -3021,10 +3022,10 @@ void Stg_hoverer_init(StgRec *r, s32 unused) {
     r->f44 = 0;
     r->f56 = rand() & 0xFFF;
     sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; small Q5 (user 2026-11-11): one pass plus the f16 store, held in s1 across func_80048E6C as
-                                         * in the asm. func_80036478 takes u8 * for every record offset its callers pass, hence the cast at the pass */
+                                         * in the asm. Chase_init takes u8 * for every record offset its callers pass, hence the cast at the pass */
     r->fB4 = 0x808080;
     r->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     r->fEC = 0;
     r->fE8 = 0;
     r->fDC = rand() & 0xFFF;
