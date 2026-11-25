@@ -1968,7 +1968,7 @@ void Stg_shootable_object_die(StgRec *obj) {
 s32 func_80114370(StgRec *obj) {
     u32 hit;
     s32 amount;
-    s16 hp;
+    s16 hp; /* hp stays s16 (the asm's width): s32 changes 7 differing lines, size 180 -> 176 B (formlint NEEDED) */
 
     hit = obj->f30;
     amount = hit & 0xFFFFFF;
