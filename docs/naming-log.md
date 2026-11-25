@@ -11520,3 +11520,47 @@ Fix round of m7-maincopy3 r1 (its review, 2 findings). BASE of this round: `71ca
   eligible. No rename reverts.
 - Finding 2 (the third master merge): accepted by the orchestrator (2026-11-24 19:42): item 3's skip condition only kept item 1 from
   running before m7-mainname24 was in master, and it was (4969630b9b) before the rename commits, so d9064199d7 and item 1 stand.
+
+## m7-maincopy4 r1
+BASE 3874db4c7c (Step 0's `git merge --no-edit master` was already up to date: master 40344cc8fe is in lane4). Ruling 23 (live claims
+only), section level as m7-maincopy1 r1 applied it: a copy is skipped when one of its hunks lies inside a function a live row of another
+lane claims, or on or next to a line that names one (git conflicts on adjacent changed lines). The claims maincopy3 met (lane6
+m7-stgapply55, lane1 m7-stgapply58, decomp m7-mainname25) are in master (be0357b7f2, 7cdb2138f8, 1839f279dc are ancestors of BASE), but
+decomp's running m7-mainname26 r1 row lists main `8001EC0C 80017C30 8001F070 8001DE84 80042238 80031988 80031A4C 800319F4 80031618
+800341BC 80052528 ...` as candidates "with their callers' identifiers and comments", and those names sit on or next to every hunk below.
+No rename was applied; all candidates were probed without a commit (`tools/rename.py --dry-run`, or an unattached probe commit).
+- Item 1, the four `Scene_run_takeoff_handler` copies left by m7-maincopy3 r1 (names by maincopy1's address-order plan): skipped again.
+  - st00 `func_8010190C` (`Stg_run_row_handler`): the caller's comment line `src/ovl/st00/text_801010C4.c`:571 names `func_8001EC0C`
+    and `func_8001F070`; the call at :618 is next to the `func_8001EC0C();` call at :619.
+  - st05 `func_801068F4` (`Stg_run_row_handler_d`): the caller's comment line `src/ovl/st05/text_801060D4.c`:482 names
+    `func_8001DE84`, `func_80017C30`, `func_8001EC0C`, `func_8001F070` and `func_80042238`.
+  - st06 `func_80108170` (`Stg_run_row_handler_e`): the caller's comment line `src/ovl/st06/text_80107B94.c`:231 names
+    `func_8001DE84` and is next to :232 (`func_8001EC0C`, `func_8001F070`) (the call at :255 has `func_8001EC0C();` two lines
+    below, at :257, not adjacent). lane6's m7-stgapply59 r1 row (family 188 callers `St06_step_scene_actors_script`, st0c `801019A8`) was live at the
+    first probe; it is done and APPROVED now (historical), and lane6's branch does not change these lines.
+  - st0c `func_80101968` (`Stg_run_row_handler`): the caller's comment line `src/ovl/st0c/text.c`:841 names `func_80017C30` and
+    `func_8001DE84` and is next to :842 (`func_8001EC0C`, `func_8001F070`). Its declaration `include/ovl/st0c_decls.h`:255 and the
+    st06 one (`include/ovl/st06_decls.h`:565) are not in `tools/rename.py`'s output ("review" lines) and need a hand edit when applied.
+- Item 2, main `func_800318D8` -> `Pool_defer_class60_free`: skipped. The dry run changes 139 files; of its 484 hunks in `src/` and
+  `include/` (109 files, `src/pc` aside), 115 in 75 files lie on or next to a line naming a mainname26 candidate: declarations next to
+  `func_80031988` / `func_80031A4C` / `func_800319F4` (65 files), comment lines naming `func_80031618` / `func_800341BC` /
+  `func_80052528`. Three hunks are inside st0a `func_8010CB1C`
+  (`src/ovl/st0a/text_80108794.c`:2414-2428), which lane1's m7-stgapply61 r1 (parked on a job, open) claims.
+- Item 3, main `func_80032488` -> `Actor_anim_step_primary_b`: skipped again. Probe 1eac546f74 (`tools/rename.py func func_80032488
+  Actor_anim_step_primary_b --unit main` at BASE, 164 files, working tree restored) test-merges with game-code conflicts with decomp (9:
+  `include/ovl/st06_decls.h`, `include/ovl/st1d_decls.h`, st05 `text_80116F7C.c` `text_8011A194.c` `text_8012AB24.c` `text_8012B314.c`
+  `text_8012BD2C.c`, st0b `text_8010A110.c`, `src/pc/functest/st05_func_80118DE0.c`), farmhits (3: st05 `text_80110214.c`,
+  `text_80116F7C.c`, `text_8011A194.c`) and swfix (3: st06 `text_801142A8.c`, st0b `text_80101270.c`, st17 `text_8010702C.c`); master,
+  lane3, lane6 and farmnode1: 0.
+- Item 4, the rest of the main/LOGO-copy pool (`tools/families.py --extent` at BASE, 1,252 families): 16 families have a main or LOGO
+  member and an unnamed member. None is renameable here:
+  - one name, unnamed copies: only the takeoff family (item 1).
+  - names that disagree (the "two names" drop, not this pool): the 60 B dispatchers (`Effect_88_dispatch` / ..., 188 copies), the
+    32 B CD waits (`CdSync` / ..., 221), the 60 B HUD dispatchers (35), `Map_step_stage_marker` / `StopCARD` (40 B, 7 overlay copies,
+    which call `func_8001EC0C` / `func_8001F070` and already have the `Stg_step_camera_and_scene_scripts` proposal), and main
+    `func_80039CA0` (76 B, four `Camera_set_*` names; "no honest name yet" in earlier passes).
+  - a main pair with one name: `func_80031BEC` / `Bearing_step_pitch` (184 B; `80031BEC` is a mainname26 candidate), items 2 and 3.
+  - no name in the family: main/LOGO pairs `func_8006A9E8` / `func_8001C080` (1,548 B), `func_800725E0` / `func_8001C980`
+    (1,084 B), `func_80072D48` / `func_8001BCC8` (800 B), `func_80072A40` / `func_8001CDE0` (712 B) (libspu-area code the SDK
+    signatures do not name), main `func_800705A8` / `func_80070694` (140 B), main `func_80031DCC` / `func_80031EF0` (148 B; a
+    mainname26 candidate); main `func_80045FE4` / `func_80046008` (36 B) are named on decomp's branch (mainname26).
