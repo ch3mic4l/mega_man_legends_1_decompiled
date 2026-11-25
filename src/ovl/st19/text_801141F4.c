@@ -1109,7 +1109,7 @@ void St19_place_actor_and_step_left(StgRec *actor) {
 }
 
 /* Calls func_80033A28 and Actor_pose_build_yaw on the record. */
-void func_80115734(StgRec *h) {
+void St19_rebuild_actor_pose_yaw(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80033A28(p);
     Actor_pose_build_yaw(p);

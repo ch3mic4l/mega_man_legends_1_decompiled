@@ -684,7 +684,7 @@ extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 void St05_init_placed_model_actor(StgRec *arg0);
-void func_80125C54(StgRec *);
+void St05_clear_carry_links_and_free(StgRec *);
 void func_80125C84(StgRec *);
 void St05_set_mode_waypoint_approach(StgRec *arg0);
 extern u8 D_801322CC[];

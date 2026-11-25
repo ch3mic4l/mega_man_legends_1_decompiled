@@ -6671,7 +6671,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
 #endif
 
 /* Calls func_80052528 with the record's address, then frees the record with func_800318D8. */
-void func_80125C54(StgRec *obj) {
+void St05_clear_carry_links_and_free(StgRec *obj) {
     func_80052528(PS1_A(obj));
     func_800318D8((u8 *)obj);
 }

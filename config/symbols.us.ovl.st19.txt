@@ -356,3 +356,4 @@ Stg_install_object_tables = 0x8010055C; // type:func
 Stg_run_row_handler = 0x80112CC0; // type:func
 Stg_route_actor_hit_on_contact = 0x8010BD20; // type:func
 Stg_request_stage_7_entry = 0x80111FE4; // type:func
+St19_rebuild_actor_pose_yaw = 0x80115734; // type:func
