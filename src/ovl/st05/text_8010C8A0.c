@@ -278,7 +278,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -2219,9 +2219,11 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *obj) {
     }
 }
 
-/* Switch on state. Case 0: state += 1, fAC = 0x13. Case 1: when fA7 < 0: f09 = 4 and the halfword at +0x0A (state
+/* Mode 1 of D_8013132C (beside St05_step_raid_actor_animation_11 / _12): plays animation 0x13 once, then hands over
+ * to mode 4 when the animation-end byte fA7 goes negative.
+ * Switch on state. Case 0: state += 1, fAC = 0x13. Case 1: when fA7 < 0: f09 = 4 and the halfword at +0x0A (state
  * and f0B) = 0. Other states: nothing. */
-void func_801100FC(StgRec *obj) {
+void St05_step_raid_actor_animation_13(StgRec *obj) {
     /* NEEDED (formlint): local `st`: u8 -> u32: 5 differing lines, size 88 -> 80 B. */
     /* NEEDED (formlint): local `st`: u8 -> s32: 5 differing lines, size 88 -> 80 B. */
     u8 st = obj->state;

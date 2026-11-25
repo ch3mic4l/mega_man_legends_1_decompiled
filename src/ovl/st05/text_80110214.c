@@ -278,7 +278,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -383,7 +383,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
  * state when each countdown expires. */
 #ifdef NON_MATCHING
@@ -477,10 +477,10 @@ typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 
 extern u8 D_800C4C48[];
 
-/* Per-frame step of a stage object with a mode handler table (D_80131344, indexed by the byte at +0x08), the sibling of func_80110850: copies the position (+0x14), the fixed-point
+/* Per-frame step of a stage object with a mode handler table (D_80131344, indexed by the byte at +0x08), the sibling of St05_update_objcall_mode_object: copies the position (+0x14), the fixed-point
  * position (+0x1C) and the heading (+0x54) to their previous-frame copies, calls the mode's handler with the scene record (D_800C4C48) and the group at +0x348, and queues a shadow
  * (func_8002C8CC, 0x100, 0x200). Called through the object call table by Actor_step_pool_20. */
-void func_801103D8(ObjHdr *h) {
+void St05_update_objcall_counter_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -494,7 +494,7 @@ void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Step 0 of the D_80131344 table (func_801103D8 runs it with the counter record at +0x348): marks the record live, scale 0x200
+/* Step 0 of the D_80131344 table (St05_update_objcall_counter_object runs it with the counter record at +0x348): marks the record live, scale 0x200
  * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
  * sets the counter's accumulator to 0x88000 and its step to 0, starts animation 0 and steps f08. `owner` is not read. */
 void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *motion) {
@@ -606,8 +606,11 @@ void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *grou
 
 void func_80032488(void *rec);
 
-/* The halfword at +0x16 -= the halfword at motion +6; f20 -= motion f04; motion f00++ and at 5: motion f00 = 0, f04 += 0x8000. Then func_80032488. */
-void func_801107D8(StgRec *obj, StgRec *owner, StgCnt *motion) {
+/* Mode 4 of D_80131344, run by St05_update_objcall_counter_object with the +0x348 counter group as `motion`: moves the
+ * object vertically by the counter's speed each frame and adds 0x8000 to the speed every 5 frames (the sign of the
+ * speed is not traced, so the name says neither up nor down), then steps the animation.
+ * The halfword at +0x16 -= the halfword at motion +6; f20 -= motion f04; motion f00++ and at 5: motion f00 = 0, f04 += 0x8000. Then func_80032488. */
+void St05_step_vertical_accelerate(StgRec *obj, StgRec *owner, StgCnt *motion) {
     u32 counter;
     s32 vertical_step;
 
@@ -632,7 +635,7 @@ extern u32 D_80131358[];
  * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
  * the group at +0x348 is set, and otherwise restarted at the byte +0xA4; last a shadow is queued (func_8002C8CC, 0x30, 0x200). Called through the
  * object call table by Actor_step_pool_20. What the object is in the game is not known. */
-void func_80110850(ObjHdr *h) {
+void St05_update_objcall_mode_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     obj->fAD = obj->fAC;
