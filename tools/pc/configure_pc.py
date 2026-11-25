@@ -458,7 +458,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010A44C"]), ("st00", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_turn_offset_by_heading", "Stg_interactive_object_setup", "Stg_interactive_object_available", "Stg_interactive_object_facing_test"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["Stg_interactive_object_available", "Stg_turn_offset_by_heading", "Stg_actor_hop_wall_stop", "func_8010E360",
-                                  "func_8011600C",
+                                  "Stg_leaper_pick_action",
                                   "Stg_actor_variant_step",
                                   "Stg_interactive_object_setup",
                                   "Stg_interactive_object_facing_test",
@@ -471,7 +471,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_throwable_hit_bounce",
                                   "Stg_throwable_set_break_fx", "Stg_take_hit_mark_children"]),
                         # st13_Stg_actor_chaser_frame_update.c: actor handlers.
-                        ("st13", ["Stg_turn_offset_by_heading", "Stg_take_hit_knock_back", "Stg_actor_chaser_check_wall_and_ground", "Stg_actor_queue_hit_test", "Stg_integrate_clamped_velocity", "Stg_throwable_set_break_fx", "Stg_throwable_hit_bounce", "func_80103A4C", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_interactive_object_available", "Stg_enemy_hit_step", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "Stg_actor_variant_step", "func_80107640",
+                        ("st13", ["Stg_turn_offset_by_heading", "Stg_take_hit_knock_back", "Stg_actor_chaser_check_wall_and_ground", "Stg_actor_queue_hit_test", "Stg_integrate_clamped_velocity", "Stg_throwable_set_break_fx", "Stg_throwable_hit_bounce", "Stg_leaper_pick_action", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_interactive_object_available", "Stg_enemy_hit_step", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "Stg_actor_variant_step", "func_80107640",
                                   "func_80101B28",
                                   "Stg_actor_enter_phase2_clip_01",
                                   "func_80101C4C",
@@ -538,7 +538,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_801190EC",
                         ]),
                         # the 772 B family of st03 (src/pc/functest/st03_Stg_hoverer_chase_player.c): the moved-check callee of each copy
-                        ("st0e", ["func_801010D8", "Stg_turn_offset_by_heading", "func_80106288", "St0e_test_pos_in_zone_box", "Stg_hoverer_chase_step_zero", "func_801021D4", "St0e_apply_child_hit_damage", "St0e_update_move_contact_flags", "St0e_add_actor_near_entry", "Stg_actor_variant_step", "func_80101090", "func_8010B9D0", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_interactive_object_available"]),
+                        ("st0e", ["func_801010D8", "Stg_turn_offset_by_heading", "Stg_leaper_pick_action", "St0e_test_pos_in_zone_box", "Stg_hoverer_chase_step_zero", "func_801021D4", "St0e_apply_child_hit_damage", "St0e_update_move_contact_flags", "St0e_add_actor_near_entry", "Stg_actor_variant_step", "func_80101090", "func_8010B9D0", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_interactive_object_available"]),
                         # the 372 B family (src/pc/functest/st0d_Stg_aim_state_start.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
                         ("st0d", ["Stg_aim_load_path_step", "Stg_rowtab_create",
                                   "func_8010283C",

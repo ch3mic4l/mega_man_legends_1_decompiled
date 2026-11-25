@@ -272,7 +272,7 @@ void func_80105B40(StgRec *);
 void func_80105D6C(StgRec *arg0);
 void func_80105FF4(ObjHdr *arg0);
 void Stg_leaper_frame_update(StgRec *);
-void func_80106288(StgRec *);
+void Stg_leaper_pick_action(StgRec *);
 void Stg_start_hit_knockback(StgRec *);
 void Stg_leaper_check_wall_and_ground(StgRec *);
 void Stg_leaper_queue_hit_test(StgRec *);

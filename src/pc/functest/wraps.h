@@ -611,7 +611,7 @@ extern FtSt06SubStep *ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40
 typedef void FtSt19SubStep(void *rec, void *sub, s32 mode);
 extern FtSt19SubStep *ft_hook_st19_func_801139E4;
 typedef void FtSt0eAngleTarget(StgRec *rec);
-extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
+extern FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the

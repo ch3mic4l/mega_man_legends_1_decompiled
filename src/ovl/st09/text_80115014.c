@@ -520,8 +520,8 @@ void func_80115D78(ObjHdr *hdr) {
 
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8011E320[];
-void func_8011600C(StgRec *);
-/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; func_80036478(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with func_8011600C. */
+void Stg_leaper_pick_action(StgRec *);
+/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; func_80036478(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with Stg_leaper_pick_action. */
 void Stg_leaper_init(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
@@ -547,7 +547,7 @@ void Stg_leaper_init(StgRec *r) {
     r->f09 = 0;
     r->state = 0;
     r->f0B = 0;
-    func_8011600C(r);
+    Stg_leaper_pick_action(r);
 }
 
 void Stg_start_hit_knockback(StgRec *);
@@ -599,8 +599,11 @@ void Stg_leaper_frame_update(StgRec *obj) {
 
 extern u16 D_8011E388[];
 
-/* When rand() & 0xF is below 0xE: the byte at +0xCD = rand() & 1, f44 = 0x64, f46 = 0, f4E = 0, f09 = 0, the halfword at +0xCE = D_8011E388[rand() & 7]. Otherwise f09 = 2 and the halfword at fD0 = D_8011E388[rand() & 7]. Then, in either case, state = 0 and Stg_leaper_frame_update is called. */
-void func_8011600C(StgRec *r) {
+/* Picks the next action: 14 times in 16 (rand() & 0xF below 0xE) walk (mode 0, f44 = 0x64, f46 = f4E = 0, a random
+ * turn side at +0xCD, a duration from D_8011E388 at +0xCE); otherwise wait (mode 2, a duration from the same table at
+ * fD0). Then state 0 and one Stg_leaper_frame_update. Called by the init and at the end of every mode.
+ * Copies: st09, st0e, st13 (family 531). */
+void Stg_leaper_pick_action(StgRec *r) {
     u32 pick_a;
     u32 pick_b;
 
@@ -738,7 +741,7 @@ void Stg_leaper_tilt_forward(StgRec *r) {
 }
 
 s32 Stg_leaper_check_blocked(StgRec *);
-/* When Stg_leaper_check_blocked returns 0: the halfword at +0xCE is decremented, at 0 func_8011600C is called and the function returns. When rand() & 0xF is 0xA or more, f56 += 0x40 if the byte at +0xCD is nonzero and -= 0x40 otherwise, then f56 &= 0xFFF. Then func_8002FEA4(rec, f44, f46, f48) and Stg_leaper_start_approach. */
+/* When Stg_leaper_check_blocked returns 0: the halfword at +0xCE is decremented, at 0 Stg_leaper_pick_action is called and the function returns. When rand() & 0xF is 0xA or more, f56 += 0x40 if the byte at +0xCD is nonzero and -= 0x40 otherwise, then f56 &= 0xFFF. Then func_8002FEA4(rec, f44, f46, f48) and Stg_leaper_start_approach. */
 void Stg_leaper_walk_step(StgRec *r) {
     /* u16 kept: widening `cnt` to s32/u32 gives 6 differing lines (204 -> 196 B) (formlint) */
     u16 cnt;
@@ -748,7 +751,7 @@ void Stg_leaper_walk_step(StgRec *r) {
         cnt = cnt - 1;
         *(u16 *)((u8 *)r + 0xCE) /* PS1-layout */ = cnt;
         if (cnt == 0) {
-            func_8011600C(r);
+            Stg_leaper_pick_action(r);
             return;
         }
         if ((rand() & 0xF) >= 0xA) {
@@ -817,15 +820,15 @@ void Stg_leaper_leap_start(StgRec *r) {
     *(u16 *)((u8 *)r + 0x108) = st; /* PS1-layout */
 }
 
-/* When f56 equals the halfword at +0xD6 it calls func_8011600C and returns. Otherwise a nonzero f54 steps by 0x20 (up from
+/* When f56 equals the halfword at +0xD6 it calls Stg_leaper_pick_action and returns. Otherwise a nonzero f54 steps by 0x20 (up from
  * 0x800, else down), mask 0xFFF, and f56 steps by 0x40 toward the halfword at +0xD6 (down when that is below f56, else up),
  * mask 0xFFF. The same function as st13 func_8010405C (identical asm, F537). */
 void func_8011661C(StgRec *r) {
-    StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the func_8011600C call, which returns) and reads f0A through it on the stepping path */
+    StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the Stg_leaper_pick_action call, which returns) and reads f0A through it on the stepping path */
     s32 angle;
 
     if (r->f56 == cc->f0A) {
-        func_8011600C(r);
+        Stg_leaper_pick_action(r);
         return;
     }
     angle = r->f54;
@@ -846,7 +849,7 @@ void func_8011661C(StgRec *r) {
 }
 
 /* Modes 2 (wait) and 3 (rest after a landing): levels the tilt f54 by 0x20 toward 0 / 0x1000. When the counter (low
- * halfword at +0xD0) is already 0, picks the next action (func_8011600C) and returns; otherwise counts it down and, in
+ * halfword at +0xD0) is already 0, picks the next action (Stg_leaper_pick_action) and returns; otherwise counts it down and, in
  * mode 2, tries to start an approach (Stg_leaper_start_approach; acts only when the probe word fE8 is set).
  * Copies: st09, st0e, st13 (family 555). */
 void Stg_leaper_wait_step(StgRec *r) {
@@ -863,7 +866,7 @@ void Stg_leaper_wait_step(StgRec *r) {
         r->f54 &= 0xFFF;
     }
     if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
-        func_8011600C(r);
+        Stg_leaper_pick_action(r);
         return;
     }
     *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;

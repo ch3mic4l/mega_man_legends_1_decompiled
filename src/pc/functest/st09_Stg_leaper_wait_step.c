@@ -1,10 +1,10 @@
 /* DATA-OK: synthetic fixtures. st09 Stg_leaper_wait_step (was func_801166C4; 136 B asm, MATCHING; family 555 with the st0e
  * and st13 copies of the same name; its formlint repair, the f54 reread cached in a local, m7-stgunblock2 r1). From the asm: lh +0x54; when
  * non-zero, slti 0x800 (signed) picks -0x20 or +0x20, sh, then lhu +0x54 & 0xFFF, sh. lhu +0xD0: zero -> jal
- * func_8011600C and return; else sh +0xD0 - 1 and, when lbu +0x09 == 2, jal Stg_leaper_start_approach (asm: when lw +0xE8 != 0,
+ * Stg_leaper_pick_action and return; else sh +0xD0 - 1 and, when lbu +0x09 == 2, jal Stg_leaper_start_approach (asm: when lw +0xE8 != 0,
  * sh 0x40 +0x54, 0xC8 +0x44, 0x20 +0x10A, 0x5A +0xD2, 0 +0x46 and +0x4E, sb 4 +0x09, 0 +0x0A). Both callees are in
  * the same file (no hook): Stg_leaper_start_approach runs for real and is modelled from its asm above; the zero-counter branch is
- * not driven, because func_8011600C runs Stg_leaper_frame_update (the state table, collision, main calls) on the
+ * not driven, because Stg_leaper_pick_action runs Stg_leaper_frame_update (the state table, collision, main calls) on the
  * record. The repaired lines (the f54 levelling) run first on every case. Cases: f54 across 0, the 0x800 split and the
  * sign, the counter 1, 2 and 0xFFFF, f09 2 or not, fE8 zero or not. */
 #include "leaper09.h"

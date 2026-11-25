@@ -139,7 +139,7 @@ extern u32 D_8011E314[];
 void func_80115D78(ObjHdr *h);
 void Stg_leaper_frame_update(StgRec *);
 extern u16 D_8011E388[];
-void func_8011600C(StgRec *arg0);
+void Stg_leaper_pick_action(StgRec *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
 void func_80116374(StgRec *arg0);

@@ -2519,7 +2519,7 @@ void func_80105FF4(ObjHdr *hdr) {
 }
 
 /* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); func_80036478(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
- * the byte at 0xCC, fE8, fEC, fF8, the word at 0xFC and the halfword at 0x108 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0; then func_80106288(rec). */
+ * the byte at 0xCC, fE8, fEC, fF8, the word at 0xFC and the halfword at 0x108 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0; then Stg_leaper_pick_action(rec). */
 void Stg_leaper_init(StgRec *rec) {
     rec->f54 = 0;
     rec->f58 = 0;
@@ -2544,7 +2544,7 @@ void Stg_leaper_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
-    func_80106288(rec);
+    Stg_leaper_pick_action(rec);
 }
 
 void Stg_leaper_frame_update(StgRec *arg0);
@@ -2590,10 +2590,11 @@ void Stg_leaper_frame_update(StgRec *obj) {
     }
 }
 
-/* When (rand() & 0xF) < 0xE: the byte at 0xCD = rand() & 1; f44 = 0x64; f46 = 0; f4E = 0; the halfword at 0xCE = D_80110470[rand() & 7]; f09 = 0.
- * Otherwise: the halfword at 0xD0 = D_80110470[rand() & 7]; f09 = 2.
- * Then state = 0 and Stg_leaper_frame_update(rec). */
-void func_80106288(StgRec *rec) {
+/* Picks the next action: 14 times in 16 (rand() & 0xF below 0xE) walk (mode 0, f44 = 0x64, f46 = f4E = 0, a random
+ * turn side at +0xCD, a duration from D_80110470 at +0xCE); otherwise wait (mode 2, a duration from the same table at
+ * fD0). Then state 0 and one Stg_leaper_frame_update. Called by the init and at the end of every mode.
+ * Copies: st09, st0e, st13 (family 531). */
+void Stg_leaper_pick_action(StgRec *rec) {
     u32 ce_val;
     u32 d0_val;
 
@@ -2724,7 +2725,7 @@ void Stg_leaper_tilt_forward(StgRec *rec) {
     rec->f54 = current_f54 + 0x20;
 }
 
-/* When Stg_leaper_check_blocked(rec) returns 0: the halfword at 0xCE decrements; when it reaches 0, func_80106288(rec) and return.
+/* When Stg_leaper_check_blocked(rec) returns 0: the halfword at 0xCE decrements; when it reaches 0, Stg_leaper_pick_action(rec) and return.
  * Otherwise, when (rand() & 0xF) >= 0xA: f56 += 0x40 if the byte at 0xCD is non-zero, else f56 -= 0x40; f56 &= 0xFFF.
  * Then func_8002FEA4(rec, f44, f46, f48); Stg_leaper_start_approach(rec). */
 void Stg_leaper_walk_step(StgRec *rec) {
@@ -2735,7 +2736,7 @@ void Stg_leaper_walk_step(StgRec *rec) {
         cnt--;
         *(u16 *)((u8 *)rec + 0xCE) /* PS1-layout */ = cnt;
         if (cnt == 0) {
-            func_80106288(rec);
+            Stg_leaper_pick_action(rec);
             return;
         }
         if ((rand() & 0xF) >= 0xA) {
@@ -2796,7 +2797,7 @@ void Stg_leaper_leap_start(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x108) = st; /* PS1-layout */
 }
 
-/* When the heading f56 has reached the target f0A of the sub-record at +0xCC (record +0xD6), calls func_80106288; otherwise steps a nonzero
+/* When the heading f56 has reached the target f0A of the sub-record at +0xCC (record +0xD6), calls Stg_leaper_pick_action; otherwise steps a nonzero
  * f54 by 0x20 (up from 0x800, down below it) and f56 by 0x40 toward the target, both masked 0xFFF. Family F537: st09 func_8011661C,
  * st0e func_80106898, st13 func_8010405C. */
 void func_80106898(StgRec *actor) {
@@ -2805,7 +2806,7 @@ void func_80106898(StgRec *actor) {
     s16 turn;
 
     if (actor->f56 == sub->f0A) {
-        func_80106288(actor);
+        Stg_leaper_pick_action(actor);
         return;
     }
     turn = actor->f54;
@@ -2826,7 +2827,7 @@ void func_80106898(StgRec *actor) {
 }
 
 /* Modes 2 (wait) and 3 (rest after a landing): levels the tilt f54 by 0x20 toward 0 / 0x1000. When the counter (low
- * halfword at +0xD0) is already 0, picks the next action (func_80106288) and returns; otherwise counts it down and, in
+ * halfword at +0xD0) is already 0, picks the next action (Stg_leaper_pick_action) and returns; otherwise counts it down and, in
  * mode 2, tries to start an approach (Stg_leaper_start_approach; acts only when the probe word fE8 is set).
  * Copies: st09, st0e, st13 (family 555). */
 void Stg_leaper_wait_step(StgRec *rec) {
@@ -2843,7 +2844,7 @@ void Stg_leaper_wait_step(StgRec *rec) {
         rec->f54 &= 0xFFF;
     }
     if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
-        func_80106288(rec);
+        Stg_leaper_pick_action(rec);
         return;
     }
     *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
