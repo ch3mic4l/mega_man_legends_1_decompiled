@@ -413,7 +413,7 @@ extern u8 D_8010D5D8[];
 extern u8 D_8010D5A8[];
 extern u8 D_8010D5C8[];
 extern u8 D_8010D5E8[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u8 D_8010CE94[]; /* data whose address goes to +0x78 */
 void Stg_actor_shadow_step(u8 *obj);
 extern s32 D_801129B0[4];
