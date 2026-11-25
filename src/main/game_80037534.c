@@ -1802,7 +1802,7 @@ void Light_bake_item_faces(u8 *item) {
             v[0].vy = e1.vy;
             v[0].vz = e1.vz;
             NormalColorCol(&v[0], &in, &out);
-            prim->flags = (PS1_GET_BYTE_QUAD_WORD(out.r, out.g, out.b, out.cd) & 0x00FFFFFF) | (prim->flags & 0xFF000000);
+            prim->flags = (PS1_GET_BYTE_QUAD_WORD(out.r, out.g, out.b, out.cd) & PSX_TAG_ADDR_MASK) | (prim->flags & ~PSX_TAG_ADDR_MASK);
         }
         prim++;
     }
