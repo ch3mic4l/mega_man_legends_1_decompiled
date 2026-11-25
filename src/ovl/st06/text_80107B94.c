@@ -2338,20 +2338,20 @@ void Stg_talker_init_keep_f09_513C(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Sets f56 to (f56 + delta) & 0xFFF with delta = func_80031D5C(D_8012BA08, f56, f64) as an s16.
- * When delta is 0 and func_8003A13C() is 0: calls func_80063BC8(&pos, 3, 0, f0C) and
+/* Sets f56 to (f56 + delta) & 0xFFF with delta = func_80031D5C(D_8012BA08, f56, f64).
+ * When delta's low halfword is 0 and func_8003A13C() is 0: calls func_80063BC8(&pos, 3, 0, f0C) and
  * func_800322A8(r, 8, 0), sets f09 = 1, increments f08 and returns. Otherwise calls
  * func_80032488(r). */
 void func_8010C20C(StgRec *r) {
-    s16 delta;
+    s32 delta;
 
     delta = func_80031D5C((s32)D_8012BA08, (s32)r->f56, (s32)r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = (r->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
-        r->f08 = (u8)(r->f08 + 1);
+        r->f08 = r->f08 + 1;
         return;
     }
     func_80032488(r);
