@@ -1049,7 +1049,7 @@ def test_a_wrapped_function_that_is_asm_or_has_no_caller_in_its_overlay_is_fine(
     game = _wrap_tree(tmp_path, {
         "src/ovl/st05/text.c": 'INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105D08);\nvoid func_80105D08(void);\nvoid caller(void) {\n    func_80105D08();\n}\n',
         "src/ovl/st05/text_8010.c": "void func_80106098(void) {\n}\n"})
-    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__Stg_run_queued_obj_handlers", "st05__func_80106098"], doubles=set()) == []
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08", "st05__func_80106098"], doubles=set()) == []
 
 
 @pytest.mark.parametrize("caller", [
@@ -1065,8 +1065,8 @@ def test_the_wrap_guard_sees_calls_in_return_statements_and_one_line_bodies(tmp_
     game = _wrap_tree(tmp_path, {
         "src/ovl/st05/text.c": "void func_80105D08(void) {\n}\n",
         "src/ovl/st05/text_8010.c": "void func_80105D08(void);\n" + caller})
-    msgs = configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__Stg_run_queued_obj_handlers"], doubles=set())
-    assert len(msgs) == 1 and "st05__Stg_run_queued_obj_handlers" in msgs[0]
+    msgs = configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set())
+    assert len(msgs) == 1 and "st05__func_80105D08" in msgs[0]
 
 
 @pytest.mark.parametrize("other", [
@@ -1081,7 +1081,7 @@ def test_the_wrap_guard_ignores_prototypes_and_comments(tmp_path, other):
     game = _wrap_tree(tmp_path, {
         "src/ovl/st05/text.c": "void func_80105D08(void) {\n}\n",
         "src/ovl/st05/text_8010.c": other})
-    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__Stg_run_queued_obj_handlers"], doubles=set()) == []
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
 
 
 @pytest.mark.parametrize("other", [
@@ -1096,14 +1096,14 @@ def test_the_wrap_guard_ignores_string_and_character_literals(tmp_path, other):
     game = _wrap_tree(tmp_path, {
         "src/ovl/st05/text.c": "int func_80105D08(void) { return 1; }\n",
         "src/ovl/st05/text_8010.c": other})
-    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__Stg_run_queued_obj_handlers"], doubles=set()) == []
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
 
 
 def test_the_wrap_guard_still_sees_a_call_after_a_string_literal(tmp_path):
     game = _wrap_tree(tmp_path, {
         "src/ovl/st05/text.c": "int func_80105D08(void) { return 1; }\n",
         "src/ovl/st05/text_8010.c": 'void caller(void) { puts("a // b"); func_80105D08(); }\n'})
-    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__Stg_run_queued_obj_handlers"], doubles=set())) == 1
+    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set())) == 1
 
 
 def test_a_wrapped_main_function_is_flagged_only_when_every_caller_is_in_its_own_unit(tmp_path):
