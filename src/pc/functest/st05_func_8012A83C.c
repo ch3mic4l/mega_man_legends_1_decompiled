@@ -30,23 +30,23 @@ static u8 *ps1(u8 *ram, u32 addr) { return ram + (addr - PS1_KSEG0_BASE); }
 static void model(u8 *ram) {
     u8 *r = ram + RM_REC;
     /* PS1-layout: the record's asm offsets (the header comment lists them) */
-    u32 a = ps1(ram, r32(r + 0xCC) + r[0xDA] * 8u)[2];
-    u32 f = r[0xDB];
+    u32 a = ps1(ram, r32(r + 0xCC) + r[0xDA] * 8u)[2]; /* PS1-layout */
+    u32 f = r[0xDB]; /* PS1-layout */
     if (f & 0x20) return;
     if (f & 0x10) {
-        w16(r + 0xDC, 0);
-        if (r[0x44] != 0 || r[0x45] != 0) return;
+        w16(r + 0xDC, 0); /* PS1-layout */
+        if (r[0x44] != 0 || r[0x45] != 0) return; /* PS1-layout */
         if (a & 0x80) {
-            r[0xDB] = (u8)(r[0xDB] | 0x60);
-            w16(r + 0xE8, (a & 0xE0) == 0x80 ? 0xF : (a & 0xE0) == 0xA0 ? 0x1E : 0xF0);
+            r[0xDB] = (u8)(r[0xDB] | 0x60); /* PS1-layout */
+            w16(r + 0xE8, (a & 0xE0) == 0x80 ? 0xF : (a & 0xE0) == 0xA0 ? 0x1E : 0xF0); /* PS1-layout */
         } else {
-            r[0xDB] = (u8)(r[0xDB] | 0x20);
+            r[0xDB] = (u8)(r[0xDB] | 0x20); /* PS1-layout */
         }
-        w16(r + 0x4C, 0);
+        w16(r + 0x4C /* PS1-layout */, 0);
         return;
     }
     if (f & 2) return;
-    w16(r + 0xDC, (f & 1) ? 0x140 : (u32)ps1(ram, r32(r + 0xD0) + (s32)(s8)r[0x0D] * 8)[2] << 4);
+    w16(r + 0xDC /* PS1-layout */, (f & 1) ? 0x140 : (u32)ps1(ram, r32(r + 0xD0 /* PS1-layout */) + (s32)(s8)r[0x0D] /* PS1-layout */ * 8)[2] << 4);
 }
 
 static void run(void (*fn)(StgRec *)) {
