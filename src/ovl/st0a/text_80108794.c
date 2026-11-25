@@ -3444,7 +3444,8 @@ s32 Stg_spawn_woods_boss(void) {
 
 s32 Player_disable_hits_if_alive(void);
 
-/* St0a_woods_boss_damage_take: the woods boss's damage intake, called each frame by Stg_woods_boss_step. It takes the hit off
+/* St0a_woods_boss_damage_take: the woods boss's single-hit damage intake, which Stg_woods_boss_step calls while mask 4 of f0
+ * is set (St0a_apply_woods_boss_damage, the six-hit-row sum, runs under mask 0x1000). It takes the hit off
  * the hit points f6E (held at 1 unless the hit may defeat it: then f09 = 8, Stg_woods_boss_step_defeat), builds the stun count at
  * 0x44A with sounds 0xA2 / 0xA0, flashes the 15 brightness halfwords, and plays 0xA3 for a blocked hit. */
 /* Damage intake (the group at 0x440 is read as blk): dmg is the low 24 bits of the word at 0x454. When dmg is not 0 and mask 0x20000000 of that word is clear: with mask
