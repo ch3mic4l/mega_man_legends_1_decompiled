@@ -85,7 +85,7 @@ STG_GET_BYTE_PAIR_HALF(lo, hi) + K)`, the form st08 `Stg_step_looping_scene_acto
   (`*(s16 *)((u8 *)r + 0xC) == 0`): the asm sign-extends the stored value (`sll`), and the u16 read macro gives `andi v0,v0,0xffff`
   instead (4 differing lines, score 800; `(s16)STG_GET_BYTE_PAIR_HALF(...)` gives the same `andi`). Reads stay as they are (11-10).
 
-New functests: `src/pc/functest/d16pairadd.h` (shared by `st07_func_80104520`, `st0b_func_80118580`, `st0c_func_8010B684`) and
+New functests: `src/pc/functest/d16pairadd.h` (shared by `st07_func_80104520`, `st0b_Stg_turn_z_step`, `st0c_Stg_turn_z_step`) and
 `st16_func_80101804` (states 3-5 with a non-zero result, state 6 both ways, `func_8002FEA4` through its recording hook). Each compares
 the whole record window with a model and has no-carry/no-borrow, high-byte-only and spill controls. A hand byte-only mutant of each
 function fails its test.
@@ -110,7 +110,7 @@ After the pass: 26 sites in 16 functions, 12 files (E 0).
 
 The m7-d16sweep8 review (finding 1) held that a site `--classify` marks "by hand" stays, as the task brief said, so this round put the
 eight E stores back to their BASE bodies in new commits (no history rewrite) and dropped their functests (`d16pairadd.h`,
-`st07_func_80104520`, `st0b_func_80118580`, `st0c_func_8010B684`, `st16_func_80101804`) and registry lines. The form question
+`st07_func_80104520`, `st0b_Stg_turn_z_step`, `st0c_Stg_turn_z_step`, `st16_func_80101804`) and registry lines. The form question
 (the computed-pair store `STG_SET_BYTE_PAIR_HALF` composed with the Q31 read macro `STG_GET_BYTE_PAIR_HALF`) is open with the user;
 until it is ruled, these sites stay by hand, cast compound stores tagged `/* PS1-layout */`:
 

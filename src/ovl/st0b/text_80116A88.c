@@ -1389,18 +1389,19 @@ void func_8011853C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_80118578(void) {}
 
-/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24). */
-void func_80118580(StgRec *rec) {
+/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
+ * the kind runner func_801185D4 passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
+void Stg_turn_z_step(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
 
-void func_80118580(StgRec *arg0);
-/* When f09 is 0 it calls func_80118578(); otherwise func_80118580(r). */
+void Stg_turn_z_step(StgRec *arg0);
+/* When f09 is 0 it calls func_80118578(); otherwise Stg_turn_z_step(r). */
 void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
         func_80118578();
     } else {
-        func_80118580(r);
+        Stg_turn_z_step(r);
     }
 }
 
