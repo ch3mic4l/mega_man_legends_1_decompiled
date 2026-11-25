@@ -86,8 +86,8 @@ static void run(int which) {
             ps1ram[SP3_CUR + j] = v;
         }
         /* PS1-layout: the cursor's asm offsets */
-        w = 0x80000000u | SP3_S1; memcpy(cur + 0x04 /* PS1-layout */, &w, 4);
-        w = 0x80000000u | SP3_S2; memcpy(cur + 0x08 /* PS1-layout */, &w, 4);
+        w = PS1_KSEG0_BASE | SP3_S1; memcpy(cur + 0x04 /* PS1-layout */, &w, 4);
+        w = PS1_KSEG0_BASE | SP3_S2; memcpy(cur + 0x08 /* PS1-layout */, &w, 4);
         cur[0x0E] /* PS1-layout */ = idx[sp3_case % 10];
         cur[0x11] /* PS1-layout */ = idx[(sp3_case / 10) % 10];
         if (sp3_case % 3 == 0) cur[0x0D] /* PS1-layout */ = ps1ram[SP3_S1 + (u32)(s32)(s8)(u8)(idx[sp3_case % 10] + 1)];
