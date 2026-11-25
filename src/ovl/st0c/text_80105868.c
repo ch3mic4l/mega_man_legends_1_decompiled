@@ -570,6 +570,9 @@ void Stg_turning_actor_update(u8 *h) {
     u32 r;
 
     if (func_8003648C((u8 *)rec + 0x300, (u8 *)rec) == 0) { /* PS1-layout */
+        /* NEEDED (formlint plain variants): reread rec->f332 x2 cached in a new local of the
+         * field's own type: 29 differing lines, size 756 -> 764 B.
+         */
         b = *(u8 *)&rec->f332 & 0xEF;
     } else {
         b = *(u8 *)&rec->f332 | 0x10;

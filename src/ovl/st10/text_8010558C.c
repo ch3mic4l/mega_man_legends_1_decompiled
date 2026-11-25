@@ -716,13 +716,13 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)obj + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
-    u16 left;
+    u32 left;
     /* NEEDED (formlint plain variants): local at: u16 -> u32: 3 differing lines. local at: u16 ->
      * s32: 3 differing lines.
      */
     u16 at;
-    u8 flags;
-    u8 b;
+    u32 flags;
+    u32 b;
     s32 hit;
     s32 id;
     u32 r;
