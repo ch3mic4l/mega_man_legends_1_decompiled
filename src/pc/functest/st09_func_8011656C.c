@@ -10,9 +10,9 @@ void st09__func_8011656C(StgRec *);
 #define RECS 0x152000u  /* 256 records of 0x20 bytes, state byte +0x0A */
 static void setup(u8 *ram, u8 *r) {
     unsigned i;
-    lp_w32(ram + 0x98928, 0x80000000u | TBL);
+    lp_w32(ram + 0x98928, PS1_KSEG0_BASE | TBL);
     for (i = 0; i < 256; i++) {
-        lp_w32(ram + TBL + i * 4, 0x80000000u | (RECS + i * 0x20));
+        lp_w32(ram + TBL + i * 4, PS1_KSEG0_BASE | (RECS + i * 0x20));
         ram[RECS + i * 0x20 + 0x0A] = (u8)(i * 13 + lp_case * 7 + 0x81);
     }
     r[0x02] = (u8)(lp_case * 37 + 5);

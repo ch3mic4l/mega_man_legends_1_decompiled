@@ -32,8 +32,8 @@ static void model(u8 *ram, u8 *r) {
         r[0x0A] = (u8)(st + 1);
         return;
     }
-    lp_call(LP_MOVE, LP_REC, lp_s16(r + 0x44), lp_s16(r + 0x46), lp_s16(r + 0x48));
-    lp_w16(r + 0x46, lp_r16(r + 0x46) + lp_r16(r + 0x4E));
+    lp_call(LP_MOVE, LP_REC, lp_s16(r + 0x44), lp_s16(r + 0x46), lp_s16(r + 0x48)); /* PS1-layout */
+    lp_w16(r + 0x46, lp_r16(r + 0x46) + lp_r16(r + 0x4E)); /* PS1-layout */
 }
 void functest_st09_func_80116968(void) {
     lp_run(64, setup, model, st09__func_80116968);
