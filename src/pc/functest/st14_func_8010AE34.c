@@ -52,6 +52,7 @@ static s32 turn_hook(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
 
 /* the asm on the image im (flaw 0), or a model-only control (flaw 1..NFLAW-1); returns the calls it makes (1 move, +2 for a turn) */
 static int model(u8 *im, unsigned flaw, s32 *margs, s16 *tbase) {
+    /* PS1-layout: the StgRec image at +0x44, +0x46, +0x4E, +0x56, +0x1DC (+0x1DD for the half-word control) and +0xCA. */
     u16 f46 = get16(im + 0x46), f4E = get16(im + 0x4E), f56;
     u32 sum;
     int calls = 1, sign_ok, two;
