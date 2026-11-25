@@ -2935,10 +2935,11 @@ void Stg_advance_record_state_c(StgRec *h) {
 extern s16 D_80133130;
 void MainGate_queue_homing_trail_near_object(StgRec *arg0);
 
-/* The homing shot's view of its stage record (form 2): the motion block (the 16.16 position at 0x1C, saved each tick with the position
- * to 0x2C/0x34), the position mirrored to 0xAC (the trail record it spawns gets the shot's position there too, as its origin) and the
- * flight direction at 0xCC that Math_steer_direction turns. Built from StgRec's regions: the kind's own fields replace
- * STG_REC_010_A (0x10..0x47) and STG_REC_090_GENERIC (0x90..0xC3), and the direction follows 0xC4..0xCB (PS1-layout). */
+/* The homing shot's view of its stage record (form 2): the motion block (the 16.16 position at 0x1C, saved each tick with the
+ * position to 0x2C/0x34), the position mirrored to 0xAC (the trail record it spawns gets the shot's position there too, as its
+ * origin) and the flight direction at 0xCC that Math_steer_direction turns. Built from StgRec's regions: the kind's own
+ * fields replace STG_REC_010_A (0x10..0x47) and STG_REC_090_GENERIC (0x90..0xC3), and the direction follows 0xC4..0xCB
+ * (PS1-layout). */
 typedef struct {
     STG_REC_HEAD_PREFIX
     u8 f0F;
@@ -3014,9 +3015,11 @@ void Stg_homing_trail_step(StgRec *shot) {
     shot->state++;
     age = shot->state;
     if (age < 10) {
+        /* NEEDED: the target re-reads fB8 per axis (a local changes 24 lines, 832 -> 812 B) */
         delta.vx = PS1_P(StgPos, shot->fB8)->x - shot->pos.x;
         delta.vy = PS1_P(StgPos, shot->fB8)->y - shot->pos.y;
         delta.vz = PS1_P(StgPos, shot->fB8)->z - shot->pos.z;
+        /* NEEDED: delta.vx and delta.vy are re-read after the range test (locals: 14 and 24 lines, 832 -> 820 B) */
         if ((u32)(delta.vx + 0x687E) > 0xD0FC || (u32)(delta.vy + 0x687E) > 0xD0FC || (u32)(delta.vz + 0x687E) > 0xD0FC) {
             delta.vx >>= 2;
             delta.vy >>= 2;
@@ -3027,7 +3030,7 @@ void Stg_homing_trail_step(StgRec *shot) {
         VectorNormalS(&delta, &normal);
         Math_steer_direction(&turned, &normal, &((St1aHomingRec *)shot)->dir, 0x165, 0x0FF069DA);
         ((St1aHomingRec *)shot)->dir = turned;
-        speed = shot->f6E;
+        speed = shot->f6E; /* NEEDED: f6E is re-read for the clamp (caching it changes 7 lines, 832 -> 828 B) */
         shot->f44 = (turned.vx * speed) >> 4;
         shot->f46 = (turned.vy * speed) >> 4;
         shot->f48 = (turned.vz * speed) >> 4;
@@ -3038,7 +3041,7 @@ void Stg_homing_trail_step(StgRec *shot) {
             shot->f6E = speed;
         }
         shot->f1C = (u32)shot->f1C + (u32)(s32)shot->f44 * 256u;
-        shot->f20 = (u32)shot->f20 + (u32)(s32)shot->f46 * 256u;
+        shot->f20 = (u32)shot->f20 + (u32)(s32)shot->f46 * 256u; /* NEEDED: f44/f46/f48 re-read (a local: 13 lines, 840 B) */
         shot->f24 = (u32)shot->f24 + (u32)(s32)shot->f48 * 256u;
         shot->pos.x = (u32)shot->f1C >> 16;
         ((St1aHomingRec *)shot)->origin.x = shot->pos.x;
