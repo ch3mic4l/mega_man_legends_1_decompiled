@@ -1889,12 +1889,12 @@ void Stg_actor_chaser_check_wall_and_ground(StgRec *rec) {
     }
 }
 
-/* Calls Stg_actor_idle_until_hit when state == 0, else Stg_actor_anim_then_return_to_chase. */
+/* Calls Stg_actor_idle_until_hit when state == 0, else func_80116DD0. */
 void func_80116D08(StgRec *record) {
     if (record->state == 0) {
         Stg_actor_idle_until_hit(record);
     } else {
-        Stg_actor_anim_then_return_to_chase(record);
+        func_80116DD0(record);
     }
 }
 
@@ -1919,10 +1919,8 @@ void Stg_actor_idle_until_hit(StgRec *r) {
     }
 }
 
-/* The hit reaction's second state (after Stg_actor_idle_until_hit, mode 0): ticks the animation (func_80032488) until the
- * tick it ends (fA7 set), then goes back to the chase (func_801177AC, the proposed Stg_actor_return_to_chase). The plain copy of a
- * family of four, two per unit in st13 and st1a (tools/families.py --extent); the _b copy ends the spark attack. */
-void Stg_actor_anim_then_return_to_chase(StgRec *record) {
+/* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
+void func_80116DD0(StgRec *record) {
     if (record->fA7 != 0) {
         func_801177AC((u8 *)record);
         return;
@@ -2057,11 +2055,11 @@ void func_801170E0(StgRec *rec) {
 void func_801171E0(StgRec *unused) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
 
 void func_801172D8(StgRec *arg0);
-void Stg_actor_anim_then_return_to_chase_b(StgRec *arg0);
+void func_801173B0(StgRec *arg0);
 /* Switch on state. Case 0 calls func_801172D8. Case 1 takes func_80031518()'s record; when it is
  * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
  * with fix = pos << 16 per axis. Regardless of that, func_8001A050(0x1BA, pos) and state++. Case 2
- * and any other value call Stg_actor_anim_then_return_to_chase_b. */
+ * and any other value call func_801173B0. */
 void Stg_actor_spark_attack_run(StgRec *record) {
     u8 *spawned;
     StgMove *m;
@@ -2088,7 +2086,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
         return;
     case 2: /* kept next to default: without it the switch compiles to a different compare order */
     default:
-        Stg_actor_anim_then_return_to_chase_b(record);
+        func_801173B0(record);
         return;
     }
 }
@@ -2117,10 +2115,8 @@ void func_801172D8(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
 }
 
-/* State 2 of Stg_actor_spark_attack_run: ticks the animation (func_80032488) until the tick it ends (fA7 set), then goes
- * back to the chase (func_801177AC, the proposed Stg_actor_return_to_chase). The _b copy (suffix rule) of
- * Stg_actor_anim_then_return_to_chase, the same body; two copies per unit in st13 and st1a. */
-void Stg_actor_anim_then_return_to_chase_b(StgRec *record) {
+/* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
+void func_801173B0(StgRec *record) {
     if (record->fA7 != 0) {
         func_801177AC((u8 *)record);
         return;
