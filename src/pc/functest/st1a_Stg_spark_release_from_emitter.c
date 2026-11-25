@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 1118 (68 B, MATCHING, two copies: st13 func_80104F10, st1a func_80128D9C; the
+/* DATA-OK: synthetic fixtures. Family 1118 (68 B, MATCHING, two copies: st13 Stg_spark_release_from_emitter, st1a Stg_spark_release_from_emitter; the
  * st1a body changed in m7-stgunblock4 r1's formlint repair). The model is written from the st1a asm (PS1-layout
  * offsets), never from the C: o = func_80036294(lb r+0x0C); sb lbu o+0x0C - 1 at o+0x0C (a byte: 0 wraps to 0xFF);
  * func_80031988(r). */
@@ -10,8 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80104F10(StgRec *);
-void st1a__func_80128D9C(StgRec *);
+void st13__Stg_spark_release_from_emitter(StgRec *);
+void st1a__Stg_spark_release_from_emitter(StgRec *);
 
 #define SR_REC 0x150000u
 #define SR_OBJ 0x150100u
@@ -67,13 +67,13 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st1a_func_80128D9C(void) {
+void functest_st1a_Stg_spark_release_from_emitter(void) {
     FtObjectLookup *old_lookup = ft_hook_func_80036294;
     FtPoolHook *old_pool = ft_hook_pool;
     ft_hook_func_80036294 = sr_lookup;
     ft_hook_pool = sr_pool;
-    run(st13__func_80104F10);
-    run(st1a__func_80128D9C);
+    run(st13__Stg_spark_release_from_emitter);
+    run(st1a__Stg_spark_release_from_emitter);
     ft_hook_func_80036294 = old_lookup;
     ft_hook_pool = old_pool;
 }

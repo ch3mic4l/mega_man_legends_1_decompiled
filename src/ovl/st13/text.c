@@ -2752,7 +2752,7 @@ void Stg_spark_wander_step(StgRec *h) {
 }
 
 /* obj = func_80036294((s8)f0C); decrements the byte at obj+0xC, then calls func_80031988(rec). */
-void func_80104F10(StgRec *rec) {
+void Stg_spark_release_from_emitter(StgRec *rec) {
     StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
     obj->f0C--;
     func_80031988((u8 *)rec);
