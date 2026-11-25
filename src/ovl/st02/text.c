@@ -2117,7 +2117,7 @@ void Stg_start_animation_1(StgRec *rec) {
 void func_801037D4(StgRec *rec) {
     func_800322A8((u8 *)rec, 7, 0);
     rec->f0C = 0x5A;
-    rec->state = (u8) (rec->state + 1);
+    rec->state = rec->state + 1;
 }
 
 /* f0C-- (a signed byte). When the byte at the address in f98 is 0x1C: state++. */
