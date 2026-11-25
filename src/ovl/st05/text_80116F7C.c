@@ -1749,7 +1749,7 @@ s32 func_8001A050(s32, StgPos *);
 void func_801193C8(St05Hit *o, St05HitSub *s) {
     u32 w = s->f20;
     u32 amount = w & ((1U << 24) - 1); /* the low 24 bits */
-    u16 f;
+    u32 f;
 
     if (amount != 0) {
         if (w & 0x18000000) {
