@@ -1201,21 +1201,9 @@ The report lists every other family copy and all dispositions.
 ## Sections moved from naming.md (2026-11-04)
 
 These per-task sections were still being added to `docs/naming.md` after the 2026-11-03 split; moved here unchanged
-to keep that file under the hygiene limit. The first table had no heading of its own.
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st06 0x8011C694` | kept; `rec`, `dispatch_arg`, `side`, `direction`, `cell`; `blend`, `edge_x`, `edge_z` | func / fields | Advances the cell-edge turn and returns to state 1. The object's identity is uncertain, so the public symbol remains unchanged. |
-
-### m7-retry7a: linked st06 slot
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| st06 `0x80119B78` | `Stg_linked_slot_create` | func | FUNCTIONAL since m7-mfdemote1a (narrow local copies of word params, 11-04); before that MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| st05 `0x80129ACC`, st06 `0x80119EFC`, st08 `0x8010F024` | `Stg_stage_slots_create` | func | MATCHING family: selects the count-table row from stage/entry state, creates pool slots and records their addresses, or releases its own record for an unsupported selection. The object role is uncertain; globals keep their established names. |
+to keep that file under the hygiene limit. The first table had no heading of its own. (m7-uniondup4 r1: the three tables already
+under their own headings above were dropped here: m7-stageasm35's cell-edge turn row and m7-retry7a's two, with the
+`### m7-retry7a: linked st06 slot` heading; the table left is m7-retry7d's st0b packet writers, 3011d0b87d.)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
