@@ -2221,12 +2221,12 @@ PS1_LAYOUT(StgWords4, 0x10);
 /* Per-frame function, switch on step (timer counts down); same shape as Stg_step_raid_deploy_actor_1 with the D_80138044 record as source and
    the D_8013803C record as target. 0: timer 0xF and falls into 1. 1: at 0 D_80138044 f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
    func_8010602C(3, 0xB). 3: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), D_80138044 f0F |= 0x10, timer 0x10.
-   4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y lowered by 0x18C
+   4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y - 0x18C, raised (negative Y is up)
    (f20 follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
    0x08000000 of D_80098A58 is clear, func_8001F158 and func_8001DA8C(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
    8: at 0 D_8013803C state = 4, D_80138044 f0F |= 0x10, func_80106074(2). */
-void func_80104250(StgHdlRec *h) {
-    StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
+void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
+    StgStepRec *step_record = (StgStepRec *)handler; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *dst;
     StgRec *src;
@@ -2743,8 +2743,8 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
    of +0xF cleared, func_8001DCD0(0x60C). 6: once mask 0x08000000 of D_80098A58 is clear and Sce_flag_test(0x61D) is set, f09 = 2,
    +0xC = 0x20, mask 0x02 of +0xF set, func_8001DCD0(0x61D), func_80053A08(0, 0xF). 7: once that mask is clear, f09 = 0,
    func_8001DA8C(0x60F) (f02 stays 7). */
-void func_80104FFC(StgHdlRec *h) {
-    StgRec *ctl = (StgRec *)h; /* PS1-layout */
+void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
+    StgRec *ctl = (StgRec *)handler; /* PS1-layout */
     /* NEEDED (formlint): local `step`: s8 -> s32: 1 differing line. */
     s8 step; /* NEEDED: a byte (1 listing line differs as an s32) */
     u8 *linked_record;
