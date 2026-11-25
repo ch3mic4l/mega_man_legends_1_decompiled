@@ -58,11 +58,12 @@ static SpCall *sp_add(int kind) {
 static s32 sp_probe(u8 *a, u8 *b, u8 *tab, u32 mask) {
     u8 *r = sp_ram + SP_REC;
     SpCall *e = sp_add(SP_PROBE);
+    /* PS1-layout: the record's asm offsets +0x1C, +0x20, +0x2E, +0x30 */
     if (e) { e->a[0] = off(a); e->a[1] = off(b); e->a[2] = off(tab); e->a[3] = (s32)mask; }
-    w16(r + 0x1C, 0x0100u + sp_case * 7);
-    w16(r + 0x20, 0xFF00u - sp_case * 5);
-    w32(r + 0x30, (sp_case % 9 == 4) ? 0x02000000u : 0xFDFFFFFFu ^ (sp_case << 3));
-    w16(r + 0x2E, (u32)(s32)((s32)(sp_case % 11) - 3) + (sp_case % 13 == 6 ? 0x7FFAu : 0));
+    w16(r + 0x1C /* PS1-layout */, 0x0100u + sp_case * 7);
+    w16(r + 0x20 /* PS1-layout */, 0xFF00u - sp_case * 5);
+    w32(r + 0x30 /* PS1-layout */, (sp_case % 9 == 4) ? 0x02000000u : 0xFDFFFFFFu ^ (sp_case << 3));
+    w16(r + 0x2E /* PS1-layout */, (u32)(s32)((s32)(sp_case % 11) - 3) + (sp_case % 13 == 6 ? 0x7FFAu : 0));
     return (sp_case % 6 == 5) ? (sp_case & 1 ? -1 : 0x100) : 0;
 }
 static s32 sp_probe_hook(SVECTOR *a, SVECTOR *b, u8 *tab, u32 mask) { return sp_probe((u8 *)a, (u8 *)b, tab, mask); }
@@ -71,11 +72,12 @@ static s32 sp_probe_hook(SVECTOR *a, SVECTOR *b, u8 *tab, u32 mask) { return sp_
 static s32 sp_height(u8 *pos, s32 *vec, s32 a2, u32 a3) {
     u8 *r = sp_ram + SP_REC;
     SpCall *e = sp_add(SP_HEIGHT);
+    /* PS1-layout: the record's asm offset +0x1E */
     if (e) {
-        e->a[0] = (s32)r16(pos); e->a[1] = (s32)r16(pos + 2); e->a[2] = (s32)r16(pos + 4);
+        e->a[0] = (s32)r16(pos); e->a[1] = (s32)r16(pos + 2 /* PS1-layout */); e->a[2] = (s32)r16(pos + 4 /* PS1-layout */);
         e->a[3] = off(vec); e->a[4] = a2; e->a[5] = (s32)a3;
     }
-    w16(r + 0x1E, 0x0040u + sp_case * 3);
+    w16(r + 0x1E /* PS1-layout */, 0x0040u + sp_case * 3);
     return (s32)(0x0040u + sp_case * 3) + (s32)(sp_case % 5) - 2 + (sp_case % 17 == 3 ? 0x10000 : 0);
 }
 static s32 sp_height_hook(u8 *pos, s32 *vec, s32 a2, u32 a3) { return sp_height(pos, vec, a2, a3); }
@@ -83,12 +85,13 @@ static s32 sp_height_hook(u8 *pos, s32 *vec, s32 a2, u32 a3) { return sp_height(
 static s32 sp_fx(u8 *a, s32 b, s32 c, s32 d, s32 e5, u8 *f, s32 g, s32 h, s32 i) {
     u8 *r = sp_ram + SP_REC;
     SpCall *e = sp_add(SP_FX);
+    /* PS1-layout: the record's asm offsets +0x2E, +0x30 */
     if (e) {
         e->a[0] = off(a); e->a[1] = b; e->a[2] = c; e->a[3] = d; e->a[4] = e5;
         e->a[5] = off(f); e->a[6] = g; e->a[7] = h; e->a[8] = i;
     }
-    w16(r + 0x2E, (sp_case % 3 == 0) ? 1u : (sp_case % 3 == 1) ? 0u : 0x8001u);
-    w32(r + 0x30, 0x12345678u + sp_case);
+    w16(r + 0x2E /* PS1-layout */, (sp_case % 3 == 0) ? 1u : (sp_case % 3 == 1) ? 0u : 0x8001u);
+    w32(r + 0x30 /* PS1-layout */, 0x12345678u + sp_case);
     return 0;
 }
 
@@ -98,37 +101,38 @@ static void model(u8 *ram, u8 *r) {
     s32 v, a, s0, h;
     u32 n, i;
     u8 pos[8];
-    if (sp_probe(r + 0x1C, r + 0x1C, tab + 0x10, r[0x01]) != 0 || (r32(r + 0x30) & 0x02000000u)) {
-        r[0x08] = r[0x08] + 1;
+    /* PS1-layout: the record's asm offsets +0x01 .. +0x42 (the header comment lists them) */
+    if (sp_probe(r + 0x1C /* PS1-layout */, r + 0x1C /* PS1-layout */, tab + 0x10 /* PS1-layout */, r[0x01] /* PS1-layout */) != 0 || (r32(r + 0x30 /* PS1-layout */) & 0x02000000u)) {
+        r[0x08] /* PS1-layout */ = r[0x08] /* PS1-layout */ + 1;
         return;
     }
-    v = (s16)r16(r + 0x2E);
-    r[0x40] = (u8)(v < 6 ? v << 4 : 0x80);
-    n = r[0x40];
-    w32(r + 0x18, (n << 16) | ((n << 8) | 0x2E000000u) | n);
-    r[0x41] = r[0x41] + 1;
-    if (r[0x41] >= 7) r[0x41] = 0;
-    i = r[0x41];
-    r[0x22] = tab[i * 2];
-    r[0x23] = tab[i * 2 + 1];
-    w16(r + 0x24, r16(r + 0x24) + 2);
-    w16(r + 0x42, r16(r + 0x42) + 1);
-    a = rsin((s32)((r16(r + 0x42) & 0x3F) << 6));
-    s0 = ((s32)r32(r + 0x28) + ((s32)((u32)a << 8) >> 12)) & 0xFFF;
-    w16(r + 0x1C, r16(r + 0x1C) + (u32)((rsin(s0) * 40) >> 12));
-    w16(r + 0x20, r16(r + 0x20) + (u32)((rcos(s0) * 40) >> 12));
-    w16(r + 0x2C, (r16(r + 0x2C) + 0x20) & 0xFFF);
-    w16(r + 0x1E, r16(r + 0x3A) + (u32)((rsin((s32)r16(r + 0x2C)) * 80) >> 12));
+    v = (s16)r16(r + 0x2E /* PS1-layout */);
+    r[0x40] /* PS1-layout */ = (u8)(v < 6 ? (u32)v << 4 : 0x80);
+    n = r[0x40] /* PS1-layout */;
+    w32(r + 0x18 /* PS1-layout */, (n << 16) | ((n << 8) | 0x2E000000u) | n);
+    r[0x41] /* PS1-layout */ = r[0x41] /* PS1-layout */ + 1;
+    if (r[0x41] /* PS1-layout */ >= 7) r[0x41] /* PS1-layout */ = 0;
+    i = r[0x41] /* PS1-layout */;
+    r[0x22] /* PS1-layout */ = tab[i * 2];
+    r[0x23] /* PS1-layout */ = tab[i * 2 + 1];
+    w16(r + 0x24 /* PS1-layout */, r16(r + 0x24 /* PS1-layout */) + 2);
+    w16(r + 0x42 /* PS1-layout */, r16(r + 0x42 /* PS1-layout */) + 1);
+    a = rsin((s32)((r16(r + 0x42 /* PS1-layout */) & 0x3F) << 6));
+    s0 = ((s32)r32(r + 0x28 /* PS1-layout */) + ((s32)((u32)a << 8) >> 12)) & 0xFFF;
+    w16(r + 0x1C /* PS1-layout */, r16(r + 0x1C /* PS1-layout */) + (u32)((rsin(s0) * 40) >> 12));
+    w16(r + 0x20 /* PS1-layout */, r16(r + 0x20 /* PS1-layout */) + (u32)((rcos(s0) * 40) >> 12));
+    w16(r + 0x2C /* PS1-layout */, (r16(r + 0x2C /* PS1-layout */) + 0x20) & 0xFFF);
+    w16(r + 0x1E /* PS1-layout */, r16(r + 0x3A /* PS1-layout */) + (u32)((rsin((s32)r16(r + 0x2C /* PS1-layout */)) * 80) >> 12));
     memset(pos, 0, sizeof pos);
-    w16(pos, r16(r + 0x1C));
-    w16(pos + 2, r16(r + 0x1E));
-    w16(pos + 4, r16(r + 0x20));
-    h = sp_height(pos, (s32 *)(tab + 0x10), 0, r[0x01]);
-    if ((s16)h < (s16)r16(r + 0x1E)) w16(r + 0x1E, (u32)h);
-    sp_fx(r + 0x1C, (s32)r16(r + 0x24), 0, 0xA000, r[0x01], r + 0x30, 0x68000010, 0, 0x80);
-    w32(r + 0x30, 0);
-    w16(r + 0x2E, r16(r + 0x2E) - 1);
-    if (r16(r + 0x2E) == 0) r[0x08] = r[0x08] + 1;
+    w16(pos, r16(r + 0x1C /* PS1-layout */));
+    w16(pos + 2, r16(r + 0x1E /* PS1-layout */));
+    w16(pos + 4, r16(r + 0x20 /* PS1-layout */));
+    h = sp_height(pos, (s32 *)(tab + 0x10 /* PS1-layout */), 0, r[0x01] /* PS1-layout */);
+    if ((s16)h < (s16)r16(r + 0x1E /* PS1-layout */)) w16(r + 0x1E /* PS1-layout */, (u32)h);
+    sp_fx(r + 0x1C /* PS1-layout */, (s32)r16(r + 0x24 /* PS1-layout */), 0, 0xA000, r[0x01] /* PS1-layout */, r + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
+    w32(r + 0x30 /* PS1-layout */, 0);
+    w16(r + 0x2E /* PS1-layout */, r16(r + 0x2E /* PS1-layout */) - 1);
+    if (r16(r + 0x2E /* PS1-layout */) == 0) r[0x08] /* PS1-layout */ = r[0x08] /* PS1-layout */ + 1;
 }
 
 void functest_st13_func_80104C9C(void) {
@@ -150,11 +154,11 @@ void functest_st13_func_80104C9C(void) {
         for (j = 0; j < SP_LEN; j++) r[j] = (u8)(j * 73 + sp_case * 29 + 19);
         for (j = 0; j < 0x1C; j++) ps1ram[SP_TAB + j] = (u8)(j * 37 + sp_case * 11 + 5);
         /* PS1-layout: the asm offsets of the record */
-        w16(r + 0x2E, f2e[sp_case % 8]);
-        r[0x41] = f41[sp_case % 6];
-        w32(r + 0x28, 0xFFFFF000u + sp_case * 0x135);
-        w16(r + 0x42, 0xFFF0u + sp_case);
-        w16(r + 0x2C, 0x0FF0u + sp_case * 3);
+        w16(r + 0x2E /* PS1-layout */, f2e[sp_case % 8]);
+        r[0x41] /* PS1-layout */ = f41[sp_case % 6];
+        w32(r + 0x28 /* PS1-layout */, 0xFFFFF000u + sp_case * 0x135);
+        w16(r + 0x42 /* PS1-layout */, 0xFFF0u + sp_case);
+        w16(r + 0x2C /* PS1-layout */, 0x0FF0u + sp_case * 3);
         memcpy(want, ps1ram, PS1_RAM_SIZE);
         memset(&sp_want, 0, sizeof sp_want);
         memset(&sp_got, 0, sizeof sp_got);
