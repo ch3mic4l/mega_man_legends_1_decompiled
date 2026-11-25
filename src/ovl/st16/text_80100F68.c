@@ -158,7 +158,7 @@ void St16_start_animation_1_then_unpack_pose(StgRec *r) {
 void func_80101210(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
     func_80032488(r);
 }

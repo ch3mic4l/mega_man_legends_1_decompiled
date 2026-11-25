@@ -924,7 +924,7 @@ void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
 void func_801151B8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
     func_80032488(r);
 }

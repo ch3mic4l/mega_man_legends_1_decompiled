@@ -1176,3 +1176,6 @@ void functest_st0c_Stg_run_state_clear_f48(void);
 void functest_st11_func_801005F4(void);
 void functest_st19_func_80105390(void);
 void functest_st19_func_80107608(void);
+void functest_st16_func_80101210(void);
+void functest_st19_func_80113BDC(void);
+void functest_st19_func_801151B8(void);

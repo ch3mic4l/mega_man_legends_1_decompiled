@@ -906,7 +906,7 @@ void func_80113B78(StgRec *r) {
 void func_80113BDC(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
     func_80032488(r);
 }
