@@ -11276,33 +11276,28 @@ Skipped in m7-extfam4 r1 (reasons; figures in the task report):
 - Item 3: st06 `St06_step_message_38_actor_cue_a` / `_b` (formlint PLAIN MATCH) and `St06_cue_spawn_and_face_actor_800_a` /
   `_b` (formlint NEEDED without a comment), as recorded by m7-stgapply36 r1.
 - Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard-m7-extfam4.md`).
-
-## m7-stgapply52 r1
-
-Single-copy st10-st1f naming under ruling 23 (live claims only, section level), lane swfix. Four renames, 1,324 B:
-
-| unit | old | new | source |
-|---|---|---|---|
-| st16 | `func_80101804` | `Stg_step_flight_actor_spawn_and_countdown` | m7-stgsingle3 r1 proposal; m7-stgapply45 r1's D16 blocker has cleared |
-| st14 | `func_8010EFF8` | `St14_boss_update_contact_flags` | new (item 3) |
-| st19 | `func_80110630` | `St19_run_scene_script` | new (item 3) |
-| st19 | `func_80113460` | `St19_step_actor_clip_06_script_cues` | new (item 3) |
-
-Left as they were (each single copy by the full-extent hash; reasons as of this pass's BASE):
-- Inherited lint at BASE: st10 0x80100C10 (two D16 `cast-wide-store` at +0xC), st17 0x80114DD0 and st19 0x80113548
-  (extentlint: scalar extern used by address; 0x80113548 also a formlint PLAIN MATCH), st17 0x80107AEC (formlint PLAIN
-  MATCH, the `(s16)` cast at `text_8010702C.c:469`), st18 0x80101CE8 (D5: the frame slot cites no same-file sibling).
-- Conflicting proposals: st17 0x80103E6C, st17 0x80104498, st19 0x80107DD4, st1a 0x80122A24.
-- Renamed and reverted: st1d 0x80101DFC `St1d_path_start_link_wait` (proposed): fakematch's range check refuses it at
-  BASE (the FAKEMATCH(D7) body promoted in b537cec18e differs from the FUNCTIONAL body, no `edited body` marker).
-- Not honest: st16 0x801003D8 `Stg_cue_clear_two_flight_links` (it clears mask 0x02 at f28 twice; there is no second link).
-- Cross-unit consumer: st18 0x80101D94 is called by name from main (`Scene_make_takeoff_pool_slot` in
-  `src/main/game_envelope.c`, the PC hook in `include/pc_hooks.h` / `src/pc/runtime/hooks.c`); proposed
-  `St18_make_takeoff_pool_slot`, after its main caller (takes a 0x24-byte pool slot of type 0x0B). Not applied here.
-- The family lane's: the m7-stgsingle19fix r1 loose-twin rows (st14 0x80100784 / 0x8010098C / 0x80100A54, st15 0x80100264 /
-  0x80100534 / 0x801007B8, st17 0x801062CC / 0x801063D8 / 0x80106058 / 0x80106120 / 0x8010BF20 / 0x80109F28 / 0x80109FD4, st19
-  0x80114BDC, st1d 0x8010F738); st17 0x80102038, st13 0x80101BF8, st1b 0x80101C00, st19 0x80108018 (hash members of cross-overlay
-  families); st1a 0x8012369C (an 8 B empty handler identical to st00 0x8010089C and others, m7-stgsingle17 r1 review P2); the st1a pair 0x80119114 / 0x80111C40 (lane3's).
+## m7-mainname24 r1
+A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix.
+- **BASE:** `cf7b72cb6b` (the Step 0 master merge).
+- **Method:** as in m7-mainname23 r1. A `devicelint --tree src/main src/ovl src/logo` census (155 findings) is mapped onto the callers of the 92 main `func_` definitions in plain C. Each candidate whose callers carry no finding was applied in a scratch worktree on a temporary `[sym]` commit, then branch-checked (`tools/branchclash.py`), section-checked against the live claim rows, and linted (devicelint, extentlint, xdeclcheck, fakematch against the BASE baseline of 45 lines). Formlint ran after `make expected`, and `make check` was green before every commit.
+- **Fix first, its own byte-identical commit (`da18005890`):** st0c `func_801019A8` (the stage-start step handler) copies the player's savedFix upper halves into the camera words in the st0b copy `func_80118D40`'s temp-free form (`savedFix.x >> 16`). That removes its D15 carry-temp and cast reads, the finding m7-mainname23 r1 asked about, which held back the renames of its callees.
+- **Named:**
+  - `func_8001B314` -> `Sound_key_off_voices_15_to_23` (40 B, `game_80017618.c`): `SpuSetKey(0, 0xFF8000)`.
+  - `func_8001D878` -> `Cd_is_reading` (16 B, `game_80017618.c`): bit 0x20 (Read) of the cached drive status byte `D_80098AB8[0]`.
+- **Fix first, its own byte-identical commit (`111d58b3f6`):** `func_80051BAC`'s permuter temps (`new_var`, `new_var2` holding the record word and then the constant 4, `new_var3`) become a `cursor` / `tail` pair in the form of its sibling `func_80051B68`; the direct form without the cursor gives 5 differing lines.
+- **Named (second commit):**
+  - `func_80037BB4` -> `Stage_idx_hit_mask_hp` (96 B, `game_80037534.c`) and `func_80037C14` -> `Stage_idx_record_hp` (60 B): m7-mainname19 to 23 kept them because their comments disagreed on what the low 12 bits of the IDX halfword at +6 are. `Stage_idx_damage` takes the damage off exactly those bits (the top 4 are its shift), and `Stage_idx_break_record` / `Stage_idx_clear_hp` clear them, so they are hit points; `func_80037BB4`'s "tile" comment and its local `tile` are corrected. st06's City Hall raid reads the hit points of seven map cells' records through `Stage_idx_record_hp`.
+  - `func_80051BAC` -> `Hit_queue_target` (56 B, `game_800485E4.c`): appends the object to the target queue `D_80098898` and clears its hit result +0x7C (`Contact_run_queue` writes it).
+- **Named (third commit):**
+  - `func_8005C24C` -> `Moji_set_text_param` (12 B, `game_800485E4.c`): the setter of the message parameter byte `D_800989D4`, read by the name (CC, CE), weapon-bank (D1, D4) and list (DC, DD) commands; kept by m7-mainname23 r1 for want of one meaning, named for the role all its readers share. A support-shop caller's byte-offset cast gets its `/* PS1-layout */` tag (extentlint).
+- **Fix first for the second rename (`bc39d6854d`, byte-identical):** formlint's results in five `Stg_throwable_run` copies (callers of `func_80051BAC`): st05 and st13 drop the `(u8)` cast on the f0F increment; st00 (f03), st0b and st14 (f0F) get the NEEDED comments the other copies carry.
+- **Proposals left:**
+  - `Sound_request_mix_fade` (`func_8001D854`): a `git merge-tree` conflict with lane3 in st1b `text_8010A528.c` (its m7-stgapply43 r1 rewrote the neighbouring `func_8010C3EC`; reviewed, not yet in master).
+  - The D16 word countdowns over f0C..f0F in st04 `func_80101C1C` and st10 `func_80100C10` (`-= 1`, `(rand() & 0x1F) + 0x10`), a shape no ruled macro of `docs/hard-m7-d16macros1.md` has (its question 2 is open): `func_8001EC0C`, `func_8001F070`, `func_80042238`, `func_80042314`, `func_8001F1DC`, `func_8001E6C0`.
+  - D5 frame-slot pads in callers with no same-file sibling: `func_80039820`, `func_80053AA4`, `func_8001DE84` (st04 `Stg_step_north_gate_camera`); `func_800398F8`, `func_80036294` (shl_03 / shl_04); `func_8001EAE8` (st00 / st02); `func_80033A28` (`actor_anim.c`); `func_8005C150` (st13 `func_8010BB8C`); `func_8002CA10` (st06, D7).
+  - `Bearing_between_svec` (`func_80031198`): kept because lane6's m7-stgapply42 r1 was live at BASE (a CHANGES review, the work not in master). Its work and its fix round are in master since (master `d4871f03f3`), so the next pass can re-measure it.
+  - Carried from m7-mainname18-23 r1 with their blockers, not re-measured in this pass: `Backdrop_load_layers`, `Stage_idx_swap_node`, `Actor_pose_build_yaw`, `Position_add_rotated_offset`, `Record_height_probe`, `Actor_anim_select_no_yaw_pose`, `Contact_clear_carry_links`, `Map_cell_tile_attr`, `Sce_flag_clear`, `Model_rows_copy_with_delta`, `Actor_position_distance`, `Bearing_step_pitch`, `Math_distance_3d`, `Stage_hed_find_node`, `Player_build_view_matrix`.
+  - No honest name yet: `func_80020A40` (it clears `D_80097C3C`, which nothing reads by name), `func_80045FE4` / `func_80046008` (reached only through tables), `func_80039CA0`, `func_80048BE4`; swfix's fnname5-9 rows (`func_80031EF0`) left to swfix.
 ## m7-mainname23 r1
 A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix.
 - **BASE:** `31521a40cf` (the Step 0 master merge).
@@ -11395,3 +11390,30 @@ Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **N
   +0x94 halfword is unknown (as m7-stgprop1 r1 found).
 - **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
   (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.
+
+## m7-stgapply52 r1
+
+Single-copy st10-st1f naming under ruling 23 (live claims only, section level), lane swfix. Four renames, 1,324 B:
+
+| unit | old | new | source |
+|---|---|---|---|
+| st16 | `func_80101804` | `Stg_step_flight_actor_spawn_and_countdown` | m7-stgsingle3 r1 proposal; m7-stgapply45 r1's D16 blocker has cleared |
+| st14 | `func_8010EFF8` | `St14_boss_update_contact_flags` | new (item 3) |
+| st19 | `func_80110630` | `St19_run_scene_script` | new (item 3) |
+| st19 | `func_80113460` | `St19_step_actor_clip_06_script_cues` | new (item 3) |
+
+Left as they were (each single copy by the full-extent hash; reasons as of this pass's BASE):
+- Inherited lint at BASE: st10 0x80100C10 (two D16 `cast-wide-store` at +0xC), st17 0x80114DD0 and st19 0x80113548
+  (extentlint: scalar extern used by address; 0x80113548 also a formlint PLAIN MATCH), st17 0x80107AEC (formlint PLAIN
+  MATCH, the `(s16)` cast at `text_8010702C.c:469`), st18 0x80101CE8 (D5: the frame slot cites no same-file sibling).
+- Conflicting proposals: st17 0x80103E6C, st17 0x80104498, st19 0x80107DD4, st1a 0x80122A24.
+- Renamed and reverted: st1d 0x80101DFC `St1d_path_start_link_wait` (proposed): fakematch's range check refuses it at
+  BASE (the FAKEMATCH(D7) body promoted in b537cec18e differs from the FUNCTIONAL body, no `edited body` marker).
+- Not honest: st16 0x801003D8 `Stg_cue_clear_two_flight_links` (it clears mask 0x02 at f28 twice; there is no second link).
+- Cross-unit consumer: st18 0x80101D94 is called by name from main (`Scene_make_takeoff_pool_slot` in
+  `src/main/game_envelope.c`, the PC hook in `include/pc_hooks.h` / `src/pc/runtime/hooks.c`); proposed
+  `St18_make_takeoff_pool_slot`, after its main caller (takes a 0x24-byte pool slot of type 0x0B). Not applied here.
+- The family lane's: the m7-stgsingle19fix r1 loose-twin rows (st14 0x80100784 / 0x8010098C / 0x80100A54, st15 0x80100264 /
+  0x80100534 / 0x801007B8, st17 0x801062CC / 0x801063D8 / 0x80106058 / 0x80106120 / 0x8010BF20 / 0x80109F28 / 0x80109FD4, st19
+  0x80114BDC, st1d 0x8010F738); st17 0x80102038, st13 0x80101BF8, st1b 0x80101C00, st19 0x80108018 (hash members of cross-overlay
+  families); st1a 0x8012369C (an 8 B empty handler identical to st00 0x8010089C and others, m7-stgsingle17 r1 review P2); the st1a pair 0x80119114 / 0x80111C40 (lane3's).

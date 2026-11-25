@@ -236,7 +236,7 @@ void Cd_enqueue_4_id(u32 id);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80017C30(u32);
 void func_8001D854(u8);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
@@ -253,7 +253,7 @@ extern u8 D_8011510C[];
 extern u8 D_80115214[];
 extern u8 D_80115224[];
 
-/* Switch on f05. 0: when func_80042238(Player_work) != 0: func_8001D854(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070(); f05++. 2: when D_80098A72[0] is 0: f05++; then func_8001EC0C(); func_8001F070(). 3: Cd_enqueue_4_id(0x2001000C); func_80017C30(1); func_8001EC0C(); func_8001F070(); f05++. 4: when func_8001D878() != 0 and D_80098A72[0] is 0: func_8001F1DC(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then func_8001EC0C(); func_8001F070(). After the switch: when func_8001DE84() != 0: state |= 1. */
+/* Switch on f05. 0: when func_80042238(Player_work) != 0: func_8001D854(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070(); f05++. 2: when D_80098A72[0] is 0: f05++; then func_8001EC0C(); func_8001F070(). 3: Cd_enqueue_4_id(0x2001000C); func_80017C30(1); func_8001EC0C(); func_8001F070(); f05++. 4: when Cd_is_reading() != 0 and D_80098A72[0] is 0: func_8001F1DC(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then func_8001EC0C(); func_8001F070(). After the switch: when func_8001DE84() != 0: state |= 1. */
 void func_80100784(StgRec *rec) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
@@ -296,7 +296,7 @@ void func_80100784(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         break;
     case 4:
-        if ((func_8001D878() != 0) && (D_80098A72[0] == 0)) {
+        if ((Cd_is_reading() != 0) && (D_80098A72[0] == 0)) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8011510C);
             step = rec->f04 + 1;

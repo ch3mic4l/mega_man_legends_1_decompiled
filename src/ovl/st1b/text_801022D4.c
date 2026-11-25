@@ -24,7 +24,7 @@ typedef void St1bGroupFn(StgRec *, u16 *);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 extern s16 D_80098A72;
@@ -39,7 +39,7 @@ extern u8 D_800C3571;
 
 /* Sequence driven by the byte f04, one step per call. 0: func_80017C30(0xA). 1: when
  * func_80042238(player) is nonzero, clears mask 0x03 of pl->f00, calls func_8002EE90(0x56, 0x80)
- * and Cd_enqueue_4_id(0x20000020). 2: when func_8001D878() is nonzero, stores 0x14 in the word at
+ * and Cd_enqueue_4_id(0x20000020). 2: when Cd_is_reading() is nonzero, stores 0x14 in the word at
  * +0xC. 3: counts that word down and at 0 calls func_80017C30(2). 4: Flutter_begin_ending_departure(record). 5:
  * when D_80098A72 is 0 and the byte at the address held in fA4 is 0xFF, calls func_80017C30(0xB).
  * Steps 0 to 5 each add 1 to f04 when they act; 0 and 4 always do, and 4 and 5 fall into the next
@@ -66,7 +66,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
         break;
     }
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             ((StgStepHdl *)obj)->f0C = 0x14;
             obj->f04++;
         }

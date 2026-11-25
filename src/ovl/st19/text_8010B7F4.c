@@ -469,7 +469,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-/* hit = Contact_probe_actor(rec). If hit != 0: func_80037BB4(rec), Stage_idx_damage_hit_mask(hit, 0x8000),
+/* hit = Contact_probe_actor(rec). If hit != 0: Stage_idx_hit_mask_hp(rec), Stage_idx_damage_hit_mask(hit, 0x8000),
  * func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
 void func_8010BD20(StgMove *rec) {
     s32 hit;
@@ -478,7 +478,7 @@ void func_8010BD20(StgMove *rec) {
 
     hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
-        func_80037BB4(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);

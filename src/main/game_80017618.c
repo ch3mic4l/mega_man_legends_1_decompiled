@@ -2202,7 +2202,7 @@ void Sound_key_off_voice(s16 voice) {
 void SpuSetKey(s32 on_off, u32 voice_bit); /* psyq/libspu.h */
 
 /* Keys off the voices of the mask 0xFF8000 (voices 15 to 23). */
-void func_8001B314(void) {
+void Sound_key_off_voices_15_to_23(void) {
     SpuSetKey(0, 0xFF8000);
 }
 
@@ -3418,7 +3418,7 @@ void func_8001D854(u8 directions) {
 
 /* Return the drive's reading bit (0x20) from the cached CD status.
  * The message parser uses it to resume once the queued read starts. */
-s32 func_8001D878(void) {
+s32 Cd_is_reading(void) {
     return D_80098AB8[0] & 0x20;
 }
 

@@ -519,7 +519,7 @@ extern u32 D_80098958;
 void Sound_wait_for_fade_and_key_off(void);
 void Music_request_area_sequence_change(void);
 void Stage_idx_save_choices(void);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 s32 Start_choice_find_support_destination(u8 *game);
 
 /* START choice 12 opens the support screen when the unlock flag and destination allow it.
@@ -575,7 +575,7 @@ void Start_choice_open_support(u32 *state_word) {
     case 4:
         Sound_wait_for_fade_and_key_off();
         func_8001B33C();
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         D_80098958 |= 0x800;
         Music_request_area_sequence_change();
         Stage_main_step();
@@ -1081,7 +1081,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Player_clear_request();
                 Screen_fx_clear_slots();
                 Card_clear_screen_work();
-                func_8001B314();
+                Sound_key_off_voices_15_to_23();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
                 func_8001DCD0(0x1FE);

@@ -9,16 +9,16 @@
 #include "psyq/libgte.h"
 #include "psyq/libc.h"
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 Shl02_state_handlers[];
 
-/* Calls the handler at Shl02_state_handlers[f08] with the record, then func_80051BAC(rec). */
+/* Calls the handler at Shl02_state_handlers[f08] with the record, then Hit_queue_target(rec). */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Family name; the main and stage copies keep their address names (other lanes). */
 void Stg_dispatch_and_queue_contact(StgRec *rec) {
     PS1_FN(StgFn, Shl02_state_handlers[rec->f08])(rec);
-    func_80051BAC((u8 *)rec);
+    Hit_queue_target((u8 *)rec);
 }
 
 s32 func_8001A050(s32 id, StgPos *pos);
