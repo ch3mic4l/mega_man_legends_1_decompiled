@@ -440,7 +440,7 @@ void Stg_area_handler_run(void) {
 
 /* Area 0 handler of the South Cardon area table D_8010C798 (D_8010C848[0]): on its first step (f04 = 0) spawns record
  * D_8010CB70 (func_8001EAE8) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
- * (0xB00, 0, 0x900) for the node keyed 0xE0100 (func_8003AC9C) and marks the step 0xFF (done). */
+ * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     s16 point[3];
     u8 *spawned;
@@ -451,7 +451,7 @@ void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
         point[0] = 0xB00;
         point[1] = 0;
         point[2] = 0x900;
-        func_8003AC9C(Map_cell_tile(point), 0xE0100);
+        Stage_idx_swap_node(Map_cell_tile(point), 0xE0100);
         area->f04 = 0xFF;
     }
 }
@@ -1056,7 +1056,7 @@ void func_80102114(u8 *rec) {
 /* Switch on state; the record's tail at +0x348 is the sub-record. State 0: state += 1, fAC = 0,
  * falls through. State 1: when mask 0x10 of the sub flags is set or the sub word at +0x14 has a
  * nonzero mask 0x00FFFFFF, sets mask 0x01 in the sub flags. */
-void func_80102134(StgRec *obj) {
+void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state; /* u8: a u32 or s32 local changes 4 lines, 108 -> 104 B (tools/formlint.py) */
 

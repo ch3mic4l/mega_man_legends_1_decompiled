@@ -16,7 +16,7 @@
  * every slot 0..31, in-use words 0 / all ones / only the slot's bit / all but it / random, pending words 0 / all ones / random. Synthetic data in
  * `ps1ram` at the symbols' offsets.
  *
- * The address 0 (`run_case_zero`): `func_80112230` calls it with `PS1_P_LOW(u8, 0)`, the start of the RAM image, when the companion's allocation
+ * The address 0 (`run_case_zero`): st05 `St05_free_actor_and_companion` calls it with `PS1_P_LOW(u8, 0)`, the start of the RAM image, when the companion's allocation
  * failed. The original's numeric address is 0, so x = 0 - 0x8009F108 = 0x7FF60EF8 and the index 2,236,283: the variable shift uses its low five
  * bits, count 27, bit 0x10 (not the 0x04 that the host address 0x80000000 would give); the byte store clears low RAM offset 0. Expected image and
  * pending word come from a model of the numeric address, in-use word is only read. */
@@ -125,7 +125,7 @@ static void run_case(u32 slot, u32 byte_off, u32 pending, u32 in_use, u32 tag) {
     FT_CHECK(ps1ram[arg_off] == 0);
 }
 
-/* The argument of address 0 (PS1_P_LOW(u8, 0): the start of the RAM image; a companion whose allocation failed, func_80112230): the original
+/* The argument of address 0 (PS1_P_LOW(u8, 0): the start of the RAM image; a companion whose allocation failed, st05 St05_free_actor_and_companion): the original
  * subtracts the pool base from the numeric 0, so x = 0x7FF60EF8, index x / 960 = 2236283, shift count 27 (the low five bits), bit 0x10; the
  * byte store goes to low RAM offset 0. The model uses the numeric address 0, not the host pointer's PS1 address 0x80000000. */
 static void run_case_zero(u32 pending, u32 in_use, u32 tag) {

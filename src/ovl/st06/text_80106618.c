@@ -636,12 +636,15 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
     }
 }
 
+/* Stg_city_hall_start_selected_scene, the step (3, 1) entry of the scene script D_801247F4 (its last entry): the selection f06
+ * is the index of the set flag among 0x243..0x245 (St06_find_set_flag_243_to_245); the step installs that entry's stage recipe,
+ * spawn position, heading and camera, re-arms the script at fA4 and sets cue 0x243 + selection. */
 /* When D_80098A72 is 0: func_80031824 on the record whose pointer is word f06 of the table at +0x24; f06 = St06_find_set_flag_243_to_245();
  * func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
  * tables at D_801245FC..D_80124608 as in func_801075A0; calls func_8001F1DC(), func_8001E6C0(0, 0, 0), sets
  * D_800BC7F0 = D_801247D8[f06], func_80017C30(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
  * func_8001DCD0(f06 + 0x243). */
-void func_80107908(StgHdlRec *h) {
+void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
     u32 sel;
 
     if (D_80098A72 == 0) {

@@ -227,8 +227,8 @@ typedef struct {
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
 void Stg_actor_slot_run(ObjHdr *h);
-void func_8010C204(u8 *rec, u8 on);
-void func_8010C224(u8 *rec, u8 on);
+void Stg_set_slot2_flag(u8 *rec, u8 on);
+void Stg_set_slot01_flags(u8 *rec, u8 on);
 extern u32 D_801170CC[];
 void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];

@@ -72,7 +72,7 @@ void func_80103604(StgFx *arg0);
 void func_801037E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
-void func_801047EC(StgRec *arg0);
+void Stg_obj_squash_init(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
@@ -1042,8 +1042,9 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* When f385 == 0: state = 1; otherwise f385 is decremented. */
-void func_80109F60(StgRec *rec) {
+/* Slot 4 of the patrol actor's state table D_80115B68 (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+ * When f385 == 0: state = 1; otherwise f385 is decremented. */
+void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {
         rec->state = 1;
         return;

@@ -125,7 +125,7 @@ void Stage_idx_push_break_cell(u16 rec);
  * to Stage_idx_push_break_cell; a record left with some keeps its shift bits and the new hit points.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 1 differing line after a 15-minute, 100,000-iteration permuter run): the node word is read through
  * IdxRecord at the literal address STAGE_IDX, which assembles to the asm's `addu at,a3,at`; the symbol form `D_8015C008 + rec_no * 12` gives
- * `addu at,at,a3` (the 1 line). The same fix as func_8003AC9C. `.venv/bin/python tools/diff.py Stage_idx_damage`: MATCH. */
+ * `addu at,at,a3` (the 1 line). The same fix as Stage_idx_swap_node. `.venv/bin/python tools/diff.py Stage_idx_damage`: MATCH. */
 void Stage_idx_damage(u16 rec_no, s32 damage) {
     u16 *p;
     u32 hp_word;
@@ -167,7 +167,7 @@ void Stage_idx_break_record(s32 record_index) {
 
 /* Clears the hit points halfword (+6) of IDX record `rec`: its low 12 bits are the hit points and its top 4 bits the damage shift
  * (Stage_idx_damage), so the record is left with no hit points, as Stage_idx_break_record leaves it. Called from st0c and st19.
- * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with: it assembles to the asm's `addu at,v0,at`. */
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form Stage_idx_swap_node matched with: it assembles to the asm's `addu at,v0,at`. */
 void Stage_idx_clear_hp(u16 rec) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d = 0;
 }
@@ -270,7 +270,7 @@ s32 Stage_idx_hit_mask_hp(s32 hit) {
 }
 
 /* The hit points (the low 12 bits of the halfword at +6) of IDX record `rec`, or -1 when `rec` is past the 0x8000 records the table has room for.
- * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with. */
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form Stage_idx_swap_node matched with. */
 s32 Stage_idx_record_hp(s32 rec) {
     u32 idx = rec & 0xFFFF; /* codegen: the mask is needed (without it 56 B against 60, 1 line differs: the parameter is not narrowed) */
 
@@ -1446,6 +1446,11 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch) {
 
 extern s8 D_800A3962[]; /* extent unknown; incomplete array preserves absolute addressing */
 
+/* Returns 1 while the camera's blend counter (`ticks`, CameraWork +0xA, D_800A3962) is 0 or more, else 0. The camera starts set it to
+ * 0x40; in its follow state 0, Camera_scene_step adds the step `transition` each frame (clamped at 0) and stores -1 on the frame after it
+ * is 0; Camera_reset_follow_state and Camera_distances_reset store -1.
+ * Stage and scene handlers wait for 0 before their next step. Proposed name `Camera_is_blending`, not applied: callers in other lanes'
+ * live functions and their devicelint findings (docs/naming-log.md, m7-mainname25 r1). */
 u32 func_8003A13C(void) {
     return (u32) ~D_800A3962[0] >> 31;
 }
@@ -1833,8 +1838,8 @@ s32 func_8003AC24(s32 key) {
  * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 2 differing lines): the record is indexed from the literal address (IdxRecord at STAGE_IDX, the form
  * st00's St00_wait_flag_607_swap_idx_node matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
- * give gas's `addu at,at,s0` (2 differing lines, docs/hard-ptrorder.md). `.venv/bin/python tools/diff.py func_8003AC9C`: MATCH. */
-s32 func_8003AC9C(s32 slot, s32 key) {
+ * give gas's `addu at,at,s0` (2 differing lines, docs/hard-ptrorder.md). `.venv/bin/python tools/diff.py Stage_idx_swap_node`: MATCH. */
+s32 Stage_idx_swap_node(s32 slot, s32 key) {
     s32 old = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node;
 
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node = func_8003AC24(key);
@@ -1842,7 +1847,7 @@ s32 func_8003AC9C(s32 slot, s32 key) {
 }
 
 /* Sets the node word (+8) of IDX record `rec` to `node`.
- * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with: it assembles to the asm's `addu at,v0,at`. */
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form Stage_idx_swap_node matched with: it assembles to the asm's `addu at,v0,at`. */
 void Stage_idx_set_node(s32 rec, u32 node) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].node = node;
 }

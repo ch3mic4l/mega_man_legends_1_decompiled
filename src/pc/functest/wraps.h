@@ -54,7 +54,7 @@ typedef void FtFx47228(void *rec, void *pos, s32 arg);
 typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
 typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
-typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
+typedef s32 FtSwap(s32 slot, s32 key);           /* Stage_idx_swap_node */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
 typedef void FtEnv(u8 *src, u8 *p);              /* Scene_apply_environment */
 typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
@@ -72,7 +72,7 @@ typedef void FtSupportLookup(void *rec, void *key);
 extern FtSupportLookup *ft_hook_Table_lookup_entry_support;
 extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_Map_cell_tile;
-extern FtSwap *ft_hook_func_8003AC9C;
+extern FtSwap *ft_hook_Stage_idx_swap_node;
 extern FtSpawn *ft_hook_func_8002EA50;
 extern FtEnv *ft_hook_Scene_apply_environment;
 extern FtMode *ft_hook_Map_overlay_select_stage_row;
@@ -132,7 +132,7 @@ extern FtModelBlock *ft_hook_Model_block_draw;
 /* the jointed model drawer Model_draw_jointed_unflagged, called by Model_draw_jointed_pools_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 
-/* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
+/* func_8003AC24 (the HED lookup) is defined in the object of its caller Stage_idx_swap_node: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
 typedef s32 FtLookup(s32 key);
 extern FtLookup *ft_hook_func_8003AC24;
@@ -254,13 +254,13 @@ enum {
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
     /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper Support_weapon_list_frame_2 (C, FTG_D) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
-    /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
+    /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D) */
     FTG_ST05_FF58,
     /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
     /* Start_down_menu_step.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
-    /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
+    /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step St05_update_support_choice_actor, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
     /* st09_func_8010E248.c (a stage object's setup step): its two callees Stg_actor_hop_wall_stop and func_8010E360, C in its own overlay (FTG_D) */
     FTG_ST09_E33C, FTG_ST09_E360,

@@ -565,3 +565,4 @@ Stg_advance_record_state_b = 0x801226BC; // type:func
 Stg_advance_record_state_c = 0x801226D0; // type:func
 MainGate_init_indexed_near_effect = 0x8012A118; // type:func
 MainGate_cue_12_clear_actor_flags_and_request_event = 0x80105F88; // type:func
+Stg_obj_squash_init = 0x80125B34; // type:func

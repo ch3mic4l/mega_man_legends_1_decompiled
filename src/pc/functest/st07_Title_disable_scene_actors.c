@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL step handlers `func_80100ED0(h)` and `func_80101810(h)` of the st07 overlay (src/ovl/st07/text.c; the C symbols of the PC build are
- * st07__func_80100ED0 and st07__func_80101810): two 188-byte twins that differ only in their callee (func_80100D38 and func_80101678, two copies of one body).
+/* Equivalence test of the FUNCTIONAL step handlers `Title_disable_scene_actors(h)` and `Title_disable_scene_actors_b(h)` of the st07 overlay (src/ovl/st07/text.c; the C symbols of the PC build are
+ * st07__Title_disable_scene_actors and st07__Title_disable_scene_actors_b): two 188-byte twins that differ only in their callee (func_80100D38 and func_80101678, two copies of one body).
  * The asm, in order:
  *   - if the word at +0x10 is not 0: return;
  *   - callee(5), which writes the block at 0x800C3560: halfwords +0, +2, +4, +0xA = 0, byte +0xC = 0xFF, +0xD = 0, +0xE = 7, +0xF = 5, +0x10 = +0x11 = 0xFF;
@@ -23,8 +23,8 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st07__func_80100ED0(StgHdlRec *h);
-void st07__func_80101810(StgHdlRec *h);
+void st07__Title_disable_scene_actors(StgHdlRec *h);
+void st07__Title_disable_scene_actors_b(StgHdlRec *h);
 
 #define REC 0x001F0000u
 #define TGT 0x001E8000u   /* the byte f24 points to (random, away from the title records and the block) */
@@ -208,10 +208,10 @@ static void run(const char *name, void (*fn)(StgHdlRec *)) {
     free(old_ram);
 }
 
-void functest_st07_func_80100ED0(void) {
-    run("st07 func_80100ED0", st07__func_80100ED0);
+void functest_st07_Title_disable_scene_actors(void) {
+    run("st07 Title_disable_scene_actors", st07__Title_disable_scene_actors);
 }
 
-void functest_st07_func_80101810(void) {
-    run("st07 func_80101810", st07__func_80101810);
+void functest_st07_Title_disable_scene_actors_b(void) {
+    run("st07 Title_disable_scene_actors_b", st07__Title_disable_scene_actors_b);
 }

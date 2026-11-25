@@ -266,12 +266,12 @@ void St00_matrix_actor_wait_until_near(StgRec *rec);
 void St00_matrix_actor_dash_and_stretch(StgRec *rec);
 void func_80107384(u8 *record_bytes);
 void func_8010ACE8(StgRec *rec);
-void func_8010C5D0(StgRec *rec, s32 table_index);
+void Stg_start_sequence_a(StgRec *rec, s32 table_index);
 void Stg_start_sequence_b(StgRec *rec, s32 table_index);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
-void func_8010C820(StgRec *a);
+void Stg_step_sequence_triggers_ab(StgRec *a);
 void St00_init_published_scene_actor(StgRec *rec);
 void St00_start_anim_0(StgRec *rec);
 void St00_start_anim_10(StgRec *rec);
@@ -1080,7 +1080,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_scaling_object_ini
 #endif
 
 /* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
-void func_80112AB4(StgRec *obj) {
+void St00_scaling_object_take_queued_substate(StgRec *obj) {
     obj->f09 = obj->f0C;
 }
 
