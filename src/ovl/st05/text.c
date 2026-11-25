@@ -703,7 +703,7 @@ void Stg_run_row_handler_b(StgHdlRec *handler) {
 }
 
 void func_80017C30(u32);
-void func_801028D0(s32);
+void St05_set_stage_5_entry_request(s32);
 void func_8002EE90(s32, s32);
 void func_80039820(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
@@ -737,10 +737,10 @@ void Title_step_place_player_after_load(StgRec *record) {
             if (Cd_is_busy() != 0) {
                 return;
             }
-            func_801028D0(1);
+            St05_set_stage_5_entry_request(1);
             func_80017C30(2);
         } else {
-            func_801028D0(1);
+            St05_set_stage_5_entry_request(1);
             Cd_enqueue_2(0, 1, 0);
         }
         record->f06++;
@@ -858,7 +858,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 
 
-/* Handler step; only at f10 == 0: func_801028D0(3), the record at f2C gets f09 = 0 and halfword at +0x0A = 0,
+/* Handler step; only at f10 == 0: St05_set_stage_5_entry_request(3), the record at f2C gets f09 = 0 and halfword at +0x0A = 0,
    D_80137DBC = 0. */
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
     StgRec *record = (StgRec *)hdr;
@@ -866,7 +866,7 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
     StgHalfA *half = PS1_P(StgHalfA, record->f2C);
 
     if (record->f10 == 0) {
-        func_801028D0(3);
+        St05_set_stage_5_entry_request(3);
         obj->f09 = 0;
         half->fA = 0;
         D_80137DBC = 0;
@@ -875,7 +875,7 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
 
 
 /* A TitleCtl cue handler like Title_cue_actor_state_4: at the cue's first frame puts its three actors into state 2.
- * Handler step; only at f10 == 0: func_801028D0(1), halfword at +0x0A = 2 in the records at f34, f38 and f38.z,
+ * Handler step; only at f10 == 0: St05_set_stage_5_entry_request(1), halfword at +0x0A = 2 in the records at f34, f38 and f38.z,
    D_80137DBC = 1, bytes D_80137DC4..6 = 0x40, 0x40, 0x10 and D_80137DD4..6 = 0x48, 0x48, 0x12 (same table writes as
    Title_cue_three_actors_reset_then_start). */
 void Title_cue_three_actors_state_2(TitleCtl *hdr) {
@@ -884,7 +884,7 @@ void Title_cue_three_actors_state_2(TitleCtl *hdr) {
     u32 s0 = *(u32 *)&((StgRec *)hdr)->f38.z; /* PS1-layout */
 
     if (((StgRec *)hdr)->f10 == 0) {
-        func_801028D0(1);
+        St05_set_stage_5_entry_request(1);
         *(u16 *)&PS1_P(StgRec, s1)->state = 2; /* PS1-layout */
         *(u16 *)&PS1_P(StgRec, s2)->state = 2; /* PS1-layout */
         *(u16 *)&PS1_P(StgRec, s0)->state = 2; /* PS1-layout */
@@ -899,7 +899,7 @@ void Title_cue_three_actors_state_2(TitleCtl *hdr) {
 }
 
 
-/* Handler step; only at f10 == 0: func_801028D0(3), f08 = 2 in the records at f34, f38 and f3C, halfword at +0x0A = 1 in
+/* Handler step; only at f10 == 0: St05_set_stage_5_entry_request(3), f08 = 2 in the records at f34, f38 and f3C, halfword at +0x0A = 1 in
    the record at f2C, D_80137DBC = 0. */
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     StgRec *ctl = (StgRec *)hdr;
@@ -915,7 +915,7 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     record_3C = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x3C));
     record_2C = PS1_P(StgRec, ctl->f2C);
     if (ctl->f10 == 0) {
-        func_801028D0(3);
+        St05_set_stage_5_entry_request(3);
         record_34->f08 = 2;
         record_38->f08 = 2;
         record_3C->f08 = 2;
@@ -961,7 +961,7 @@ void Title_cue_actor_state_4(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: clears mask 0x02 of the first byte of the record at f2C, the record at f24 gets f09 = 1
-   and halfword at +0x0A = 0, then func_801028D0(1). */
+   and halfword at +0x0A = 0, then St05_set_stage_5_entry_request(1). */
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *hdr) {
     StgRec *record = (StgRec *)hdr;
     StgRec *obj = PS1_P(StgRec, record->f24);
@@ -972,7 +972,7 @@ void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *hdr) {
         fl[0] &= 0xFD;
         obj->f09 = 1;
         half->fA = 0;
-        func_801028D0(1);
+        St05_set_stage_5_entry_request(1);
     }
 }
 
@@ -1303,15 +1303,16 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 /* Fills the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 5, D_800C3560 = 0x400, D_800C3562 = -1,
-   D_800C3564 = 0x1BE0, D_800C356A = 0x800, D_800C356F = mode, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF. */
-void func_801028D0(s32 mode) {
+   D_800C3564 = 0x1BE0, D_800C356A = 0x800, D_800C356F = entry, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF: the stage
+   request record at D_800C3558 for stage 5 (index D_800C356E) at entry `entry`, like st06's St06_set_stage_6_entry_request. */
+void St05_set_stage_5_entry_request(s32 entry) {
     D_800C356C = -1;
     D_800C356E = 5;
     D_800C3560 = 0x400;
     D_800C3562 = -1;
     D_800C3564 = 0x1BE0;
     D_800C356A = 0x800;
-    D_800C356F = mode;
+    D_800C356F = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
