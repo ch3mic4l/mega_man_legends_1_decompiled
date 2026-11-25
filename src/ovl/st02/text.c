@@ -1439,7 +1439,7 @@ void func_801023C0(StgRec *rec) {
     rec->f0C = n;
     if (((u32)n << 0x18) == 0) {
         rec->f0C = 0x2D;
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
