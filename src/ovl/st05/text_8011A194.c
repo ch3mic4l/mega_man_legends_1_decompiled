@@ -101,7 +101,6 @@ extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void Title_cue_three_actors_state_2(TitleCtl *h);
-void St05_set_stage_5_entry_request(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void Title_cue_actor_state_3(TitleCtl *h);
@@ -568,7 +567,6 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void St05_tick_timer_and_test_walk_bounds(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
