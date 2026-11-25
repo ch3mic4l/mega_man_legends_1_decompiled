@@ -52,24 +52,23 @@ static s32 turn_hook(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
 
 /* the asm on the image im (flaw 0), or a model-only control (flaw 1..NFLAW-1); returns the calls it makes (1 move, +2 for a turn) */
 static int model(u8 *im, unsigned flaw, s32 *margs, s16 *tbase) {
-    /* PS1-layout: the StgRec image at +0x44, +0x46, +0x4E, +0x56, +0x1DC (+0x1DD for the half-word control) and +0xCA. */
-    u16 f46 = get16(im + 0x46), f4E = get16(im + 0x4E), f56;
+    u16 f46 = get16(im + 0x46), f4E = get16(im + 0x4E), f56; /* PS1-layout */
     u32 sum;
     int calls = 1, sign_ok, two;
 
-    margs[0] = (s16)get16(im + 0x44); margs[1] = (s16)f46; margs[2] = 0;
-    put16(im + 0x46, scr46); put16(im + 0x4E, scr4E); /* the move double */
-    if (flaw != 1) { f46 = get16(im + 0x46); f4E = get16(im + 0x4E); }
+    margs[0] = (s16)get16(im + 0x44); margs[1] = (s16)f46; margs[2] = 0; /* PS1-layout */
+    put16(im + 0x46, scr46); put16(im + 0x4E, scr4E); /* PS1-layout; the move double */
+    if (flaw != 1) { f46 = get16(im + 0x46); f4E = get16(im + 0x4E); } /* PS1-layout */
     sum = (u32)f46 + f4E;
-    put16(im + 0x46, (u16)sum);
+    put16(im + 0x46, (u16)sum); /* PS1-layout */
     sign_ok = flaw == 2 ? (s32)sum >= 0 : flaw == 3 ? (s16)sum > 0 : (s16)sum >= 0;
     if (!sign_ok) return calls;
-    two = flaw == 7 ? get16(im + 0x1DC) == 2 : im[0x1DC] == 2;
+    two = flaw == 7 ? get16(im + 0x1DC) == 2 : im[0x1DC] == 2; /* PS1-layout */
     if (two) {
-        f56 = get16(im + 0x56);
+        f56 = get16(im + 0x56); /* PS1-layout */
         *tbase = (s16)f56;
         calls += 2;
-        put16(im + 0x56, (u16)((f56 + (u32)turn_ret) & (flaw == 4 ? 0x7FF : flaw == 5 ? 0xFFFF : 0xFFF)));
+        put16(im + 0x56, (u16)((f56 + (u32)turn_ret) & (flaw == 4 ? 0x7FF : flaw == 5 ? 0xFFFF : 0xFFF))); /* PS1-layout */
     }
     if (flaw != 6 || two) im[0xCA] &= 0xBF; /* PS1-layout */
     return calls;
