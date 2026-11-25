@@ -1728,17 +1728,17 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 delta, s16 width) {
     return res;
 }
 
-/* For i below D_80125A04[f03].count: func_8011AC6C on the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C. */
+/* For i below D_80125A04[f03].count: Stg_route_member_check_stop on the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
-        func_8011AC6C((StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
+        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
     }
 }
 
 /* a = byte 2 of the 8-byte entry at fCC + fDA * 8, f = fDB, m = a & 0xE0. Returns when f has mask 0x20. When f has mask 0x10: fDC = 0; returns when f44 is nonzero; when a has mask 0x80, fDB |= 0x60 and the halfword at fE8 = 0xF (m 0x80), 0x1E (m 0xA0) or 0xF0, else fDB |= 0x20; f4C = 0. Otherwise, when f lacks mask 2: fDC = 0x140 if f has mask 1, else byte 2 of the entry at fD0 + f0D * 8, shifted left 4. */
-void func_8011AC6C(StgRec *r) {
+void Stg_route_member_check_stop(StgRec *r) {
     u32 a = PS1_P(u8, r->fCC + r->fDA * 8)[2]; /* PS1-layout */
     u32 f = r->fDB;
     u32 m = a & 0xE0;

@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic fixtures. Family 507 (228 B, MATCHING, three copies: st05 func_8012A83C, st06 func_8011AC6C,
- * st08 func_8010FD94; all three bodies changed in m7-stgunblock5 r1's formlint repair: the locals `a` and `f` u8 -> u32).
+/* DATA-OK: synthetic fixtures. Family 507 (228 B, MATCHING, three copies: st05 Stg_route_member_check_stop, st06 Stg_route_member_check_stop,
+ * st08 Stg_route_member_check_stop; all three bodies changed in m7-stgunblock5 r1's formlint repair: the locals `a` and `f` u8 -> u32).
  * The model is written from the st05 asm with the record's asm offsets (PS1-layout), never from the C:
  *   a = lbu [lw +0xCC + lbu +0xDA * 8 + 2]; f = lbu +0xDB. f & 0x20: return. f & 0x10: sh 0 at +0xDC; lh +0x44 != 0:
  *   return; a & 0x80: sb lbu +0xDB | 0x60, sh (a & 0xE0) == 0x80 ? 0xF : == 0xA0 ? 0x1E : 0xF0 at +0xE8; else sb
@@ -12,9 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st05__func_8012A83C(StgRec *);
-void st06__func_8011AC6C(StgRec *);
-void st08__func_8010FD94(StgRec *);
+void st05__Stg_route_member_check_stop(StgRec *);
+void st06__Stg_route_member_check_stop(StgRec *);
+void st08__Stg_route_member_check_stop(StgRec *);
 
 #define RM_REC 0x150000u
 #define RM_LEN 0x110u
@@ -82,8 +82,8 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st05_func_8012A83C(void) {
-    run(st05__func_8012A83C);
-    run(st06__func_8011AC6C);
-    run(st08__func_8010FD94);
+void functest_st05_Stg_route_member_check_stop(void) {
+    run(st05__Stg_route_member_check_stop);
+    run(st06__Stg_route_member_check_stop);
+    run(st08__Stg_route_member_check_stop);
 }

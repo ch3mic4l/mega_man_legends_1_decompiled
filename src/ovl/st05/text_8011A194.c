@@ -9272,15 +9272,15 @@ s16 Stg_route_cell_clear(StgBox *box, s16 direction, s16 forward_gap, s16 side_g
 }
 
 
-void func_8012A83C(StgRec *);
+void Stg_route_member_check_stop(StgRec *);
 
-/* For each index below the count of the table entry D_801376EC[f03], calls func_8012A83C on the record at D_8009CF88 + D_80138008[index] * 0x10C. */
+/* For each index below the count of the table entry D_801376EC[f03], calls Stg_route_member_check_stop on the record at D_8009CF88 + D_80138008[index] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 27 differing lines, size 196 -> 180 B. */
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_801376EC[obj->f03].count; i++) {
-        func_8012A83C((StgRec *)(D_8009CF88 + D_80138008[i] * 0x10C /* PS1-layout */));
+        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + D_80138008[i] * 0x10C /* PS1-layout */));
     }
 }
 
@@ -9288,7 +9288,7 @@ void Stg_route_group_check_stops(StgRec *obj) {
  * when f44 is 0, either sets the masks 0x60 in fDB (mask 0x80 of a set; the halfword fE8 becomes 0xF, 0x1E or 0xF0 for a & 0xE0 equal to 0x80, 0xA0 or anything else) or
  * sets the mask 0x20 in fDB (mask 0x80 clear), then clears f4C. If the mask 0x10 is clear and the mask 2 of fDB is clear, sets fDC to 0x140 when the mask 1 of fDB is set,
  * else to the byte 2 of the 8-byte entry f0D of the table at fD0, shifted left by 4. */
-void func_8012A83C(StgRec *obj) {
+void Stg_route_member_check_stop(StgRec *obj) {
     u32 a = PS1_P(u8, obj->fCC + obj->fDA * 8)[2]; /* PS1-layout */
     u32 f = obj->fDB;
     u32 m = a & 0xE0;
