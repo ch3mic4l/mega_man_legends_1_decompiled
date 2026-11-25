@@ -85,7 +85,7 @@ extern u32 D_80104A4C[];
 void Ending_step_actor_pose(ObjHdr *h);
 void Stg_apply_slot5_vertex_pair_10(StgRec *arg0);
 void Stg_apply_slot5_vertex_pair_12(StgRec *arg0);
-void func_8010264C(StgRec *arg0);
+void Stg_scene_start_animation_16(StgRec *arg0);
 void func_80102134(StgRec *);
 extern u32 D_80104E1C[];
 void Stg_step_scheduled_animation(StgRec *arg0);

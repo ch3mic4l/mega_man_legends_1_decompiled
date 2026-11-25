@@ -225,6 +225,7 @@ St10_spawn_list_set_FF_F98C_4 = 0x80100990; // type:func
 St10_spawn_list_set_FF_F9A4_0 = 0x801009DC; // type:func
 St10_spawn_list_set_FF_F9BC_0 = 0x80100A44; // type:func
 St10_spawn_list_set_FF_F9D4_0 = 0x80100A90; // type:func
+Stg_area_step_mark_done = 0x80100A28; // type:func
 Stg_run_row_handler = 0x80101178; // type:func
 Stg_set_slot2_flag = 0x80105C84; // type:func
 Stg_set_slot01_flags = 0x80105CA4; // type:func
