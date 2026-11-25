@@ -84,7 +84,7 @@ extern u32 D_8011BD08[];
 void func_8010AB3C(StgRec *arg0);
 extern u32 D_8011BD1C[];
 void func_8010B0F4(StgRec *arg0);
-void func_8010BEF0(StgRec *arg0);
+void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
 s32 St17_alloc_kind_effect(StgRec *, s32, void *);
@@ -1939,7 +1939,7 @@ void St17_step_descend_until_scene_step_4(StgRec *obj, s32 *unused_1) {
 }
 
 /* Calls func_80032538 and Actor_pose_build_yxz on the record. */
-void func_8010F5D0(StgRec *h, s32 *unused_1) {
+void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *unused_1) {
     u8 *record_bytes = (u8 *)h;
     func_80032538(record_bytes);
     Actor_pose_build_yxz(record_bytes);

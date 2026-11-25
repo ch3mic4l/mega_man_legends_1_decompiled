@@ -255,7 +255,7 @@ extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80118264[];
-void func_8010CB64(StgRec *arg0);
+void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80118290[];
 void Stg_award_a_run(ObjHdr *arg0);
@@ -1109,7 +1109,7 @@ void St19_place_actor_and_step_left(StgRec *actor) {
 }
 
 /* Calls func_80033A28 and Actor_pose_build_yaw on the record. */
-void func_80115734(StgRec *h) {
+void St19_rebuild_actor_pose_yaw(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80033A28(p);
     Actor_pose_build_yaw(p);

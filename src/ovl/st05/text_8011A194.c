@@ -203,7 +203,7 @@ void func_80106074(s32);
 void func_80106098(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
-void func_80105BF0(TitleCtl *arg0);
+void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
@@ -6671,7 +6671,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
 #endif
 
 /* Calls func_80052528 with the record's address, then frees the record with func_800318D8. */
-void func_80125C54(StgRec *obj) {
+void St05_clear_carry_links_and_free(StgRec *obj) {
     func_80052528(PS1_A(obj));
     func_800318D8((u8 *)obj);
 }
@@ -7886,8 +7886,10 @@ void Stg_event_object_wait_trigger(StgRec *obj) {
 
 extern u32 D_80137664[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137664 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80127F1C(StgRec *obj) {
+/* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
+ * event kind's handler from D_80137664 by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * 3 Stg_chance_event_step), with the record as its argument. */
+void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, D_80137664[obj->f09])(obj);
 }
 

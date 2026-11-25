@@ -207,3 +207,4 @@ Stg_run_route_phase = 0x80107EB0; // type:func
 St04_select_talk_message = 0x801053BC; // type:func
 Stg_run_queued_obj_handlers = 0x80101F58; // type:func
 Stg_area_step_mark_done = 0x80100AE0; // type:func
+Stg_step_camera_and_scene_scripts = 0x80101E40; // type:func
