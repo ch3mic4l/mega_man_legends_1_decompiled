@@ -371,7 +371,7 @@ void Stage_idx_drain_break_cells(void) {
 extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
 extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
-extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
+extern s32 D_80098678[4]; /* the camera target block (16 bytes, .sbss) */
 extern s32 D_80098688, D_8009868C, D_80098690;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard-m7-mainretry4.md. */
@@ -550,14 +550,16 @@ void Camera_distances_reset(void);
  * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
  * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset). */
 void Camera_scene_reset(void) {
-    u8 *b = (u8 *)&D_800A3958;
-    s32 x = D_800B51C4[0];
-    s32 y = D_800B51C6[0];
-    s32 z = D_800B51C8[0];
+    CameraWork *cam = &D_800A3958;
+    u8 *b = (u8 *)cam;
+    s32 x, y, z;
     s32 i;
 
     Memory_range_zero(b, b + 0xE0);
     b[0] = 1;
+    x = D_800B51C4[0];
+    y = D_800B51C6[0];
+    z = D_800B51C8[0];
     CAMW(0x3C) = 0x200;
     CAMW(0x24) = 0x200;
     CAMW(0xC) = 0x200;
@@ -576,7 +578,7 @@ void Camera_scene_reset(void) {
     CAMW(0x40) = 0;
     CAMW(0x28) = 0;
     CAMW(0x10) = 0;
-    CAMW(0xE0) = 0;
+    *(s32 *)(b + 0xE0) = 0;
     CAMW(0x88) = x;
     CAMW(0x68) = x;
     CAMW(0x48) = x;
@@ -593,7 +595,7 @@ void Camera_scene_reset(void) {
     b[6] = 0;
     b[7] = 0;
     b[4] = 1;
-    b[0xA] = 0xFF;
+    ((s8 *)b)[0xA] = -1;
     D_80098668 = 0;
     D_8009866C = 0;
     D_80098670 = 0;
@@ -621,7 +623,7 @@ void Camera_scene_reset(void) {
     D_80097D2C = 0x200;
     D_80097D34 = 0x200;
     Camera_distance_blend_target = 0x4B0;
-    Camera_build_orbit_matrix((s32 *)(b + 0x48), CAMW(0xC), CAMW(0x10), CAMW(0x14));
+    Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
     Camera_replace_queued_command(PS1_A(D_80097D58));
     Camera_distances_reset();
 }
