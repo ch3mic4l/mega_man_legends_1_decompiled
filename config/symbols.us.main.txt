@@ -1259,3 +1259,4 @@ Actor_position_distance = 0x80030254; // type:func
 Bearing_default_target = 0x80097CF4;
 Debug_trap_enabled = 0x80097864;
 StgFx_cached_spray_phase = 0x800986D0;
+D_80098660 = 0x80098660; // size:0x8 // an SVECTOR, the point Camera_scene_step hands the collision probe func_80049C54 (x, y, z and the unused fourth halfword)
