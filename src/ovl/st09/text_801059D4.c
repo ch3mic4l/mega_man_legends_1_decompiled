@@ -2115,7 +2115,6 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 extern u8 D_8011DFE4[];
 extern u8 D_8011DFD8[];
-void func_80036478(u8 *, u8, u32);
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
