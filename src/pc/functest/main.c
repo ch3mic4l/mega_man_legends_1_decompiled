@@ -1157,7 +1157,7 @@ static const struct {
     {"st06_St06_setup_scene_with_cd_loads", functest_st06_St06_setup_scene_with_cd_loads},
     {"st02_func_80104AB8", functest_st02_func_80104AB8},
     {"st05_St05_apply_hit_damage", functest_st05_St05_apply_hit_damage},
-    {"st05_func_8011366C", functest_st05_func_8011366C},
+    {"st05_St05_step_linked_signal_sounds", functest_st05_St05_step_linked_signal_sounds},
     {"st05_St05_turn_tilt_or_sway", functest_st05_St05_turn_tilt_or_sway},
     {"st05_St05_play_paprika_animation_11", functest_st05_St05_play_paprika_animation_11},
     {"st05_St05_step_actor_cue_scene_3_then_free", functest_st05_St05_step_actor_cue_scene_3_then_free},

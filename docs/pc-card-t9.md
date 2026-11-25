@@ -736,7 +736,7 @@ The Enhance Weapon screens at 40,000 and 60,000 frames are the same as T9za's (R
 | 2 | `st05:Stg_eighth_scale_actor_init` | 264 B | MATCHING | none needed | entry 0 of `D_80132184` (`StgFn`) | keeps its name |
 | 3 | `st05:func_80108324` | 620 B | MATCHING (the branch order of the "next state" choice: `if (f03 < 2 && f0C == 0)` and its `else`) | none needed | entry 1 of `D_80130A44` (`StgFn`, selected by `f08` in `func_80107E08`; it dispatches `D_80130A50` by `f09`) | keeps its name |
 | 4 | `st05:func_80109E84` | 256 B | MATCHING | none needed | entry 16 of `D_80130A50` | keeps its name |
-| 5 | `st05:func_8011366C` | 320 B | MATCHING | none needed | entry 5 of `D_80131398` (the sub-state table) | keeps its name |
+| 5 | `st05:St05_step_linked_signal_sounds` | 320 B | MATCHING | none needed | entry 5 of `D_80131398` (the sub-state table) | named by m7-stgapply71 r1 (was `func_8011366C`) |
 | 6 | `main:func_8005861C` | 292 B | MATCHING (each arm updates `D_80098A58` itself and `next` is a `u8` local; a shared `flags` local with one store at the join gave a different order) | none needed | a `MojiCmdFn`, next to `func_8005851C` in the command table | keeps its name |
 
 `StgTail348` (`include/ovl/stgrec.h`) got `f8` (+0x08) and `fA` (+0x0A); `St05Rec328.f4` (`include/ovl/st05obj.h`) became a word/halfword union (the halfword is the countdown, the word is what `func_80110D38` clears). No near-match went to `docs/hard.md`. Still asm and reachable from these objects (future stops): mode 1 `func_80111F80` (460 B), the sub-states `func_80112284`, `func_80112444`, `func_801126CC`, `func_80112B58`, `func_80113100`, `func_801132AC`, and Leave's `func_80105F2C`.

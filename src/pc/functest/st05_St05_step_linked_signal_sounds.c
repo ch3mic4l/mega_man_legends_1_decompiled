@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st05 func_8011366C (320 B asm, MATCHING; m7-stgapply71 r1), from the built object's asm: lbu +0xA, a
+/* DATA-OK: synthetic fixtures. st05 St05_step_linked_signal_sounds (320 B asm, MATCHING; m7-stgapply71 r1), from the built object's asm: lbu +0xA, a
  * five-entry jump table (state 5 and up: nothing). The sub-record is +0x328, its word +0x34 the linked record L.
  * 0: lbu L+0xF; bit 0x20: sb 1 +8, sb 3 +9, sh 0 +0xA, done; no bit 0x10: done. 1: sb 1 +0xAC, lbu +0xA +1 sb, lw L again, sh 8 sub+4,
  * sh 0 sub+8, lbu L+0xF & 0xEF sb, func_8001A050(0xDF, rec + 0x14). 2: lw L (after the call), lbu L+0xF; no bit 0x10: done; sb & 0xEF.
@@ -8,7 +8,7 @@
 #include "ftcov1d_fixture.h"
 #include "memmap.h"
 #define FT_SOUND66 4004
-void st05__func_8011366C(StgRec *);
+void st05__St05_step_linked_signal_sounds(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static const unsigned link_at[] = {FC_TABLE + 3, FC_REC + 0x328 + 4 - 0xF, FC_REC + 0xA - 0xF, FC_TABLE + 0x20};
 static void setup(void) {
@@ -80,10 +80,10 @@ static void model(unsigned char *im) {
 }
 static void step(void) {
     ft_hook_func_8001A050 = hook_sound;
-    st05__func_8011366C((StgRec *)(ps1ram + FC_REC));
+    st05__St05_step_linked_signal_sounds((StgRec *)(ps1ram + FC_REC));
     ft_hook_func_8001A050 = NULL;
 }
-void functest_st05_func_8011366C(void) {
+void functest_st05_St05_step_linked_signal_sounds(void) {
     fc_setup = setup;
     fc_callee_write = callee_write;
     fc_run(model, step);

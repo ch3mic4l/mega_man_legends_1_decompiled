@@ -1205,7 +1205,7 @@ void functest_st06_St06_setup_city_hall_intro(void);
 void functest_st06_St06_setup_scene_with_cd_loads(void);
 void functest_st02_func_80104AB8(void);
 void functest_st05_St05_apply_hit_damage(void);
-void functest_st05_func_8011366C(void);
+void functest_st05_St05_step_linked_signal_sounds(void);
 void functest_st05_St05_turn_tilt_or_sway(void);
 void functest_st05_St05_play_paprika_animation_11(void);
 void functest_st05_St05_step_actor_cue_scene_3_then_free(void);
