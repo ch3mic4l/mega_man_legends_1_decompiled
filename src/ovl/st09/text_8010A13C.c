@@ -2075,14 +2075,14 @@ void Stg_actor_idle_wait(StgRec *r) {
     Stg_actor_try_start_chase(r);
 }
 
-void func_8010E3FC(StgRec *);
+void Stg_actor_start_turn_around(StgRec *);
 void Stg_actor_enter_idle(StgRec *arg0);
-/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f37E counts down; at 0 Stg_actor_enter_idle, return; else func_8002FEA4 (record, f44, f46, f48) and Stg_actor_try_start_chase. */
+/* When the word at +0x35C has mask 5: Stg_actor_start_turn_around, return. Otherwise f37E counts down; at 0 Stg_actor_enter_idle, return; else func_8002FEA4 (record, f44, f46, f48) and Stg_actor_try_start_chase. */
 void Stg_actor_walk_step(StgRec *r) {
     u16 timer;
 
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
-        func_8010E3FC(r);
+        Stg_actor_start_turn_around(r);
         return;
     }
     timer = (u16) r->f37E - 1;
@@ -2117,12 +2117,12 @@ void Stg_actor_turn_to_heading(StgRec *r) {
 }
 
 
-/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when func_80031DCC (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
+/* When the word at +0x35C has mask 5: Stg_actor_start_turn_around, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when func_80031DCC (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
-        func_8010E3FC(r);
+        Stg_actor_start_turn_around(r);
         return;
     }
     r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x40)) & 0xFFF;
@@ -2295,7 +2295,7 @@ void func_8010E248(StgRec *r) {
     func_8010E360(r);
 }
 
-/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
+/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise Stg_actor_start_turn_around; when f74 is nonzero, func_8010E360. */
 void Stg_actor_hit_hop_land(StgRec *r) {
     Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
@@ -2305,7 +2305,7 @@ void Stg_actor_hit_hop_land(StgRec *r) {
             r->state = 0;
             return;
         }
-        func_8010E3FC(r);
+        Stg_actor_start_turn_around(r);
         return;
     }
     func_8010E360(r);
@@ -2349,7 +2349,7 @@ void Stg_actor_start_walk(StgRec *r) {
 }
 
 /* fAC = 1 (when it is not 1 already), f09 = 2, state = 0; the halfword at +0x384 = (f56 + 0x800) & 0xFFF. */
-void func_8010E3FC(StgRec *r) {
+void Stg_actor_start_turn_around(StgRec *r) {
     if ((u8) r->fAC != 1) {
         r->fAC = 1;
     }

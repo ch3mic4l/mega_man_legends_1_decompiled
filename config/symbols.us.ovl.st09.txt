@@ -287,3 +287,4 @@ Stg_shootable_object_take_hit = 0x80118FC0; // type:func
 Stg_actor_back_off_facing_player = 0x8010E168; // type:func
 Stg_actor_start_walk = 0x8010E3D0; // type:func
 Stg_spawn_queue_run_slot = 0x80100D14; // type:func
+Stg_actor_start_turn_around = 0x8010E3FC; // type:func
