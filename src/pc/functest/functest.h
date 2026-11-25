@@ -1121,6 +1121,7 @@ void functest_st1a_Stg_spark_release_from_emitter(void);
 void functest_st1a_Stg_actor_set_anim_keep_frame(void);
 void functest_st09_Stg_ground_obj_mode5_slide(void);
 void functest_st13_Stg_actor_walk_toward_player(void);
+void functest_st05_func_8012A83C(void);
 void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_Stg_ground_obj_mode6_walk(void);
 void functest_st13_Stg_ground_obj_mode6_walk(void);

@@ -2700,8 +2700,8 @@ void Stg_route_group_check_stops(StgRec *r) {
 
 /* a = byte 2 of the 8-byte entry at address fCC + fDA * 8; f = fDB. Mask 0x20 in f: nothing. Mask 0x10 in f: fDC = 0; when f44 is non-zero, return; when a has mask 0x80: fDB |= 0x60 and the halfword at fE8 = 0xF if (a & 0xE0) is 0x80, 0x1E if it is 0xA0, else 0xF0; otherwise fDB |= 0x20; then f4C = 0. Otherwise, when f has mask 0x02 clear: fDC = 0x140 if f has mask 1, else byte 2 of the 8-byte entry at address fD0 + f0D * 8, shifted left by 4. */
 void func_8010FD94(StgRec *r) {
-    u8 a = PS1_P(u8, r->fCC + r->fDA * 8)[2]; /* PS1-layout */
-    u8 f = r->fDB;
+    u32 a = PS1_P(u8, r->fCC + r->fDA * 8)[2]; /* PS1-layout */
+    u32 f = r->fDB;
     u32 m = a & 0xE0;
 
     if (f & 0x20) {

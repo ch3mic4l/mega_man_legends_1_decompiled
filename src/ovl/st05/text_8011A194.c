@@ -9289,8 +9289,8 @@ void Stg_route_group_check_stops(StgRec *obj) {
  * sets the mask 0x20 in fDB (mask 0x80 clear), then clears f4C. If the mask 0x10 is clear and the mask 2 of fDB is clear, sets fDC to 0x140 when the mask 1 of fDB is set,
  * else to the byte 2 of the 8-byte entry f0D of the table at fD0, shifted left by 4. */
 void func_8012A83C(StgRec *obj) {
-    u8 a = PS1_P(u8, obj->fCC + obj->fDA * 8)[2]; /* PS1-layout */
-    u8 f = obj->fDB;
+    u32 a = PS1_P(u8, obj->fCC + obj->fDA * 8)[2]; /* PS1-layout */
+    u32 f = obj->fDB;
     u32 m = a & 0xE0;
 
     if (f & 0x20) {
