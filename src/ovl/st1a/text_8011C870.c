@@ -2983,8 +2983,7 @@ STATIC_ASSERT(STG_OFF(St1aHomingRec, dir) == 0xCC, st1a_homing_dir_off);
  * during the first ten ticks, integrates fixed-point motion until tick 60,
  * then advances the actor state and calls the two trailing update helpers.
  * The steering arm moves the shot itself, so it skips the tick-60 test (cc1 merges the two moves). */
-/* FAKEMATCH(ps1-split, edited body): the pad halfwords of normal and turned are never set (the original keeps their stack residue),
- * PS1_RESIDUE on both (R2, user 2026-11-19). */
+/* FAKEMATCH(ps1-split, edited body): the pad halfwords of normal and turned are never set (the original keeps their stack residue), PS1_RESIDUE on both (R2, user 2026-11-19). */
 void Stg_homing_trail_step(StgRec *shot) {
     SVECTOR turned;
     SVECTOR normal;
