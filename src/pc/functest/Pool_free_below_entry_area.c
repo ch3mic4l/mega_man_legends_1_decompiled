@@ -10,7 +10,7 @@
  *       3      D_800BFB20            16     0x10C   D_800989F0     +0x88         func_80052528, Pool_defer_child_effect_free
  *       4      D_8009CF88            32     0x10C   D_800987CC     +0x88         func_80052528, func_800318D8
  *       5      D_800A3B40            64     0x48    D_80098838[0] for the records 0..31, D_80098838[1] for 32..63 (the word loaded at the start of each group)   +0x14   func_80031988(rec) only
- *       6      D_800BF118            32     0x50    D_800989CC     +0x14         func_80052528, func_80031A4C
+ *       6      D_800BF118            32     0x50    D_800989CC     +0x14         func_80052528, Pool_defer_classE0_free
  *
  * The callees are **recording doubles** (wraps.h: ft_hook_pool for func_80052528 and the five pool releases, ft_hook_func_80031824 for the first; the production functions do not
  * run), so the pools' own words and records are not touched by the callees and the whole RAM must be exactly as it was. The expectation is the ordered call list. Two independent

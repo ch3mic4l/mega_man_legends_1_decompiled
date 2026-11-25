@@ -1226,7 +1226,7 @@ extern u8 D_801161D0[], D_801161F8[];
 u32 func_8003A13C(void);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 extern s32 D_800A396C;
 
 /* A title controller's second scene handler (the same record as Stg_step_police_car_scene; f06 is the state 0..12, f0C a counter, cb the callback record): state 0 aims the
@@ -1418,7 +1418,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
     case 11:
         func_80042314((u8 *)player);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         Stg_run_queued_obj_slot(5);
         controller->f00 = 0;
         func_8001DA8C(0);
@@ -1689,7 +1689,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         func_80042314((u8 *)player);
         controller->f00 = 0;
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         Stg_run_queued_obj_handlers();
         func_8001DA8C(6);
         func_8001DA8C(0xB);
@@ -2128,7 +2128,6 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
     }
 }
 
-void func_80039820(void);
 
 /* Finish the D_801166A8 scene. Restore the saved pose on a skip,
  * clear the actor mode and turn input, then reset the player. */
@@ -2165,7 +2164,7 @@ void Stg_finish_forest_turn_scene(StgRec *rec) {
     case 1:
         func_80042314((u8 *)player);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         ctl->f00 = 0;
         break;
     }
@@ -2275,7 +2274,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
             PS1_P(StgRec, ctl->obj)->f0E = 2;
             *(s16 *)(PS1_P(u8, ctl->obj) + 0x44) = 0x320; /* PS1-layout: StgRec f44 as a plain access, so it stays ordered before the global store */
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             ctl->sub++;
         }
         break;
@@ -2329,7 +2328,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
             player->fBD |= 0x10;
             func_80031824(PS1_P(u8, ctl->obj));
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
         }
         ctl->sub++;
         break;

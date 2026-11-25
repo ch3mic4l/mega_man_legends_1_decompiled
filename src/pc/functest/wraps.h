@@ -50,7 +50,7 @@ typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 typedef void FtHitFx(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side); /* Player_start_hit_effect: Nearobj_pick_screen_centre's test replaces it by a recording stand-in */
 typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
-/* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
+/* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of St05_apply_chapter_lock_rows (recording doubles; the hooks are NULL outside that test) */
 typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
 typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
@@ -196,6 +196,9 @@ extern FtGenHook *ft_hook_st08_hit;
 /* st05_Stg_near_mode2_walk: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
+/* st05_func_80119188.c: private hook for the five same-file helpers func_80119188 calls (FUNCTEST_OVL_DOUBLES; b = the record, c = the sub-block); NULL runs production code. */
+extern FtGenHook *ft_hook_st05_phase_obj;
+enum { FTG_ST05_93C8 = 5311, FTG_ST05_948C, FTG_ST05_9718, FTG_ST05_9A90, FTG_ST05_9BE0, FTG_ST05_953C };
 /* st03_Stg_near_mode2_pick families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
@@ -254,7 +257,7 @@ enum {
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
     /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper Support_weapon_list_frame_2 (C, FTG_D) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
-    /* st05_St05_init_mode_object.c (a stage object's init): the object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D) */
+    /* the init St05_init_mode_object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D); its test (st05_func_8010FE4C.c) was removed by eaa2f76679 when the init became MATCHING, and no test calls this hook now */
     FTG_ST05_FF58,
     /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
@@ -280,7 +283,7 @@ enum {
     FTG_62880, FTG_627D8,
     /* st00_Stg_interactive_object_state.c (an interactive stage object's state handler): the three asm routines of its overlay (cross-object, --wrap) and the main routines no test replaced before */
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
-    /* Scene_door_phase2.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
+    /* Scene_door_phase2.c (phase 2 of the door transition): the camera set-up Camera_reset_to_player (main, FUNCTIONAL, called across objects) */
     FTG_39820,
     /* st05_Stg_route_choose_move_state.c (a stage object's next move): the turn-to-player step St05_step_actor_response_transition (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,

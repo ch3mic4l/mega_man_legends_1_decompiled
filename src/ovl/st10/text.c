@@ -543,7 +543,7 @@ void Stg_run_row_handler(StgHdlRec *obj) {
 
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001DE84(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
@@ -551,7 +551,7 @@ void func_80053AA4(s32);
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
  * nonzero; falls through to 2. 2: Stg_run_row_handler, Stg_cue_player_run(player), Camera_step_scene_script,
  * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
- * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
+ * D_800A395C = 1, Camera_reset_to_player, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
  * record's own f00 = 0. */
 void St10_step_yass_scene_controller(StgRec *r) {
@@ -584,7 +584,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         func_80053AA4(0);
         Cd_enqueue_2(0, 1, 0);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         func_800318D8(PS1_P(u8, r->f24));
         r->f04 += 1;
         break;
