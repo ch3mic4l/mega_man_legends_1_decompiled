@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout records, no game data.
- * st05 func_8011FBA4 (228 B asm, MATCHING; m7-stgapply70 r1): a handler of D_80131B9C (obj a0, block a1). lbu D_800C4C4F == 3:
+ * st05 St05_step_scene_actor_turn_after_animation (228 B asm, MATCHING; m7-stgapply70 r1): a handler of D_80131B9C (obj a0, block a1). lbu D_800C4C4F == 3:
  * lbu +9 + 1, sb; lbu D_800C4C4F + 1, sb. Then lbu +9 == 0: St05_init_halfword_table_pair(block, 3); lbu +8 (after the call) indexes D_80131BBC (lbu)
  * for func_800322A8(obj, it, 0). Else lb +0xA7 == -1: lbu +8, lhu +0x56; sb 0 +9; sh +0x56 + 0x80; sb +8 + 1; then (either way)
  * func_80032488(obj). Last func_8002C8CC(obj, 0x30, 0x200, 0).
@@ -58,7 +58,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 static void tail(void) { emit(FTG_C8CC, hp(0), 0x30, 0x200); }
-void st05__func_8011FBA4(u8 *obj, u8 *block);
+void st05__St05_step_scene_actor_turn_after_animation(u8 *obj, u8 *block);
 /* the asm, in its order (PS1-layout offsets as above) */
 static void model(void) {
     u8 *e = expected.win;
@@ -81,7 +81,7 @@ static void model(void) {
     }
     tail();
 }
-void functest_st05_func_8011FBA4(void) {
+void functest_st05_St05_step_scene_actor_turn_after_animation(void) {
     static const u8 f09s[] = {0, 1, 0xFF, 0xFE};
     static const u8 f08s[] = {0, 5, 0x80, 0xFF};
     static const u8 scenes[] = {3, 2, 4, 0, 0x83};
@@ -102,7 +102,7 @@ void functest_st05_func_8011FBA4(void) {
         put(&expected);
         count = cursor = 0;
         model();
-        st05__func_8011FBA4(active, active + SUB);
+        st05__St05_step_scene_actor_turn_after_animation(active, active + SUB);
         { Img now; grab(&now); FT_CHECK(cursor == count && memcmp(&now, &expected, sizeof now) == 0); }
     }
     ft_gen_hook = oldhook;
