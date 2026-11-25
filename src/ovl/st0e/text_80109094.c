@@ -2334,15 +2334,15 @@ void Stg_effect_init_lifetime(StgRec *r) {
  * (s16) the halfword at +0x2A is >= 0: f08++. */
 void func_8010D8E4(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
-    u16 sum_2a;
+    u32 sum_2a;
 
-    *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28)); /* PS1-layout: record +0x1C: the halfword at the start of f1C; record +0x28: the halfword at the start of f28 */
-    sum_2a = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E)); /* PS1-layout: record +0x2A: a halfword inside f28; record +0x2E: a halfword inside f2C */
+    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28); /* PS1-layout: record +0x1C: the halfword at the start of f1C; record +0x28: the halfword at the start of f28 */
+    sum_2a = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E); /* PS1-layout: record +0x2A: a halfword inside f28; record +0x2E: a halfword inside f2C */
     *(u16 *)(b + 0x2A) = sum_2a; /* PS1-layout: record +0x2A: a halfword inside f28 */
-    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + sum_2a); /* PS1-layout: record +0x1E: a halfword inside f1C */
-    *(u16 *)(b + 0x20) = (u16)(*(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C)); /* PS1-layout: record +0x20: the halfword at the start of f20; record +0x2C: the halfword at the start of f2C */
+    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + sum_2a; /* PS1-layout: record +0x1E: a halfword inside f1C */
+    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C); /* PS1-layout: record +0x20: the halfword at the start of f20; record +0x2C: the halfword at the start of f2C */
     if ((s16)*(u16 *)(b + 0x2A) >= 0) { /* PS1-layout: record +0x2A: a halfword inside f28 */
-        r->f08 = (u8)(r->f08 + 1);
+        r->f08 = r->f08 + 1;
     }
 }
 

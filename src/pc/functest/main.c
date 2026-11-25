@@ -1239,6 +1239,7 @@ static const struct {
     {"st1a_Stg_actor_take_hit", functest_st1a_Stg_actor_take_hit},
     {"st1d_Stg_actor_take_hit", functest_st1d_Stg_actor_take_hit},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
+    {"st0b_func_80114F54", functest_st0b_func_80114F54},
 };
 
 int main(int argc, char **argv) {

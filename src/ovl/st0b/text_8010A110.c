@@ -5696,15 +5696,15 @@ void Stg_effect_init_lifetime(u8 *h) {
  * +0x2A; halfword +0x20 += halfword +0x2C. Then f08++ when the signed +0x2A is >= 0. */
 void func_80114F54(u8 *b) {
     /* PS1-layout: b is the record, viewed as its mover block with offsets from 0x1C */
-    u16 vel_y;
+    u32 vel_y;
 
-    *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28));
-    vel_y = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E)); /* PS1-layout */
+    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28);
+    vel_y = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E); /* PS1-layout */
     *(u16 *)(b + 0x2A) = vel_y; /* PS1-layout */
-    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + vel_y); /* PS1-layout */
-    *(u16 *)(b + 0x20) = (u16)(*(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C));
+    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + vel_y; /* PS1-layout */
+    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C);
     if ((s16)*(u16 *)(b + 0x2A) >= 0) {
-        b[0x8] = (u8)(b[0x8] + 1);
+        b[0x8] = b[0x8] + 1;
     }
 }
 
