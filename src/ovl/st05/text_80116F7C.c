@@ -216,7 +216,7 @@ void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void func_801068A4(StgRec *arg0);
-void func_801068F4(StgHdlRec *arg0);
+void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
@@ -238,7 +238,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 func_80107D68(void);
-extern s32 D_80130984;
+extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -271,7 +271,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -415,13 +415,13 @@ void func_801143D8(StgRec *arg0);
 void func_801144D4(StgRec *arg0);
 void func_8011466C(StgRec *arg0);
 extern u32 D_80131424[];
-void func_801146EC(StgRec *arg0);
+void St05_set_state_and_dispatch_f03(StgRec *arg0);
 extern u32 D_80131430[];
-void func_8011472C(StgRec *arg0);
+void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
 void func_80114B8C(StgRec *arg0);
 void func_80114CA0(StgRec *arg0);
-void func_80115DD8(StgRec *r);
+void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -1417,10 +1417,10 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
 void func_80032488(void *rec);
 
 /* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
-void func_80118D1C(StgRec *obj) {
+void St05_play_paprika_animation_11(StgRec *obj) {
     if (obj->f09 == 0) {
         func_800322A8((u8 *)obj, 0x11, 0);
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         return;
     }
     func_80032488(obj);
@@ -1748,7 +1748,7 @@ s32 func_8001A050(s32, StgPos *);
 void func_801193C8(St05Hit *o, St05HitSub *s) {
     u32 w = s->f20;
     u32 amount = w & ((1U << 24) - 1); /* the low 24 bits */
-    u16 f;
+    u32 f;
 
     if (amount != 0) {
         if (w & 0x18000000) {
@@ -1985,7 +1985,7 @@ extern s16 D_8013192C[36];
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
  * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
 void func_80119A90(u8 *rec, u16 *s) {
-    u16 f = s[0];
+    u32 f = s[0];
 
     if (f & 0x40) {
         ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + 0x20) & 0xFFF;

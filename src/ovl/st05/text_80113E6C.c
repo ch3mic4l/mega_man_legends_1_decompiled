@@ -215,7 +215,7 @@ void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void func_801068A4(StgRec *arg0);
-void func_801068F4(StgHdlRec *arg0);
+void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
@@ -237,7 +237,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 func_80107D68(void);
-extern s32 D_80130984;
+extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -270,7 +270,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -630,9 +630,11 @@ void func_8011466C(StgRec *obj) {
 
 extern u32 D_80131424[];
 
-/* state = f03; calls D_80131424[f03]. */
-void func_801146EC(StgRec *obj) {
-    u8 idx;
+/* Slot 1 of the f09 table D_801313F8 (run by Stg_update_paired_actor): state = f03, then runs the route step D_80131424[f03]
+ * (St05_step_route_walk_and_swap, St05_step_route_walk, St05_step_route_walk_with_range_gate).
+ * Copy: St05_set_state_and_dispatch_f03_b (slot 2, table D_80131430). */
+void St05_set_state_and_dispatch_f03(StgRec *obj) {
+    u32 idx;
 
     idx = obj->f03;
     obj->state = idx;
@@ -641,9 +643,11 @@ void func_801146EC(StgRec *obj) {
 
 extern u32 D_80131430[];
 
-/* state = f03; calls D_80131430[f03]. */
-void func_8011472C(StgRec *obj) {
-    u8 idx;
+/* Slot 2 of the f09 table D_801313F8: state = f03, then runs the route step D_80131430[f03]
+ * (St05_step_route_walk_and_retreat_0, an empty slot 1, St05_step_route_walk_and_retreat_2).
+ * The same code as St05_set_state_and_dispatch_f03 with its own table. */
+void St05_set_state_and_dispatch_f03_b(StgRec *obj) {
+    u32 idx;
 
     idx = obj->f03;
     obj->state = idx;
@@ -1115,7 +1119,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
     }
 }
 
-/* Steps a route-following actor (route slot 0 of D_80131430, run by func_8011472C on f03): selects the
+/* Steps a route-following actor (route slot 0 of D_80131430, run by St05_set_state_and_dispatch_f03_b on f03): selects the
  * next row near a waypoint and turns while approaching it; re-entered after a turn (route flag 0x40) with
  * a link back from the previous row, it backs away from that row instead, then waits out a pause
  * (animation 6, 10 ticks), sets f09 = 5 and swaps the route (func_80116528). */
@@ -1406,10 +1410,9 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
 
 /* State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: state = 2, and (state 2 as well) when the word at +0xC of the record at f33C,
  * masked with 0x420000, is not 0x20000: f308 |= 1. */
-void func_80115DD8(StgRec *r) {
-    u16 countdown;
-    /* NEEDED (formlint): local `state`: u8 -> u32: 10 differing lines, size 192 -> 172 B. */
-    u8 state;
+void St05_step_actor_halt_then_wait_companion(StgRec *r) {
+    u32 countdown;
+    s32 state;
     u8 *sub_bytes;
 
     state = r->state;
@@ -1421,7 +1424,7 @@ void func_80115DD8(StgRec *r) {
         r->f44 = 0;
         r->f30C = 0xA;
         r->f310 = 0;
-        r->f308 = (u16) (r->f308 & 0xFEFF);
+        r->f308 = r->f308 & 0xFEFF;
         /* fallthrough */
     case 1:
         /* PS1-layout: record views use the explicit byte offsets below. */
@@ -1433,7 +1436,7 @@ void func_80115DD8(StgRec *r) {
         case 2:
             /* PS1-layout: record views use the explicit byte offsets below. */
             if ((*(u32 *)(PS1_P(u8, *(u32 *)(sub_bytes + 0x34)) + 0xC) & 0x420000) != 0x20000) {
-                *(u16 *)sub_bytes = (u16) (*(u16 *)sub_bytes | 1);
+                *(u16 *)sub_bytes = *(u16 *)sub_bytes | 1;
             }
         }
         return;

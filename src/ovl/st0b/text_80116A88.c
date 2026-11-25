@@ -311,7 +311,7 @@ void St0b_step_lake_advance_and_turn_flags(StgRec *arg0, u8 *arg1);
 void func_8010E34C(StgRec *arg0, s32 *arg1);
 void Stg_init_lake_scene_sway(StgRec *arg0);
 extern u8 D_800C4C48[];
-void func_8010E5F0(StgRec *arg0);
+void St0b_step_lake_sway_phase_0(StgRec *arg0);
 void St0b_step_lake_sway_phase_1(StgRec *actor);
 void St0b_step_lake_sway_phase_2(StgRec *actor);
 void St0b_step_lake_sway_phase_3(StgRec *actor);
@@ -1662,9 +1662,11 @@ extern u8 D_80120214[];
 extern u8 D_80120114[];
 extern u8 D_80120324[];
 extern u8 D_801200D8[10 * 0x14];
-/* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = D_80120214 if *Game_stage is 0xB, else D_80120114; fA4 = D_80120324.
- * func_8001EAE8 on each of the 10 records of 0x14 bytes at D_801200D8. The player's kind = 3, f09 = 1, and the word at 0x0C = 0. */
-void func_80118C34(StgHdlRec *handler) {
+/* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
+ * camera stop-word address D_800BC7F0 = D_80120214 at Lake Jyun (stage 0xB), else D_80120114; the cue script D_80120324 goes
+ * into fA4 (run by the step handler each frame); func_8001EAE8 on the ten 0x14-byte spawn records at D_801200D8; then
+ * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0c (family 907). */
+void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     PL_WORK *pl;
     s32 i;
     u8 *p;
