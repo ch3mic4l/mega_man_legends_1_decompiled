@@ -28,7 +28,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
-void func_801267B0(StgRec *, s32);
+void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
@@ -99,7 +99,7 @@ void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
-void func_80102150(TitleCtl *h);
+void Title_cue_actor_state_3(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
@@ -237,7 +237,7 @@ void St05_spawn_uptown_kind_32_pair(void);
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
 void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
-s32 func_80048E18();
+s32 Map_cell_tile_attr(s16 *point);
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
@@ -258,7 +258,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
-void func_80107950(TitleCtl *h);
+void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
@@ -382,7 +382,7 @@ void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8010FF58(StgRec *arg0);
+void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
@@ -410,7 +410,7 @@ void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80112230(StgRec *arg0);
+void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
 void func_801144D4(StgRec *arg0);
@@ -431,7 +431,7 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
-void func_80116B70(StgRec *arg0);
+void St05_update_support_choice_actor(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
@@ -622,10 +622,10 @@ void St05_step_ground_wave(StgRec *);
 void St05_step_ground_wave_states(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
-void func_8011E704(StgRec *arg0);
+void St05_start_animation_2_once(StgRec *arg0);
 void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
-void func_8011EBAC(StgRec *arg0);
+void St05_update_animation_block_actor(StgRec *arg0);
 void func_8011EBFC(StgRec *arg0);
 void func_80120120(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
@@ -667,7 +667,7 @@ s32 Math_heading_xz(s32, s32, s32, s32);
 extern u32 D_80132288[];
 void Stg_hoverer_step(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
-void func_80124E28(u8 *arg0, s16 arg1);
+void St05_build_scaled_rotation_matrix(u8 *arg0, s16 arg1);
 void St05_init_actor_at_floor(StgRec *arg0);
 void St05_step_slot_actor_tumble(StgRec *arg0);
 extern u32 D_801322A0[];
@@ -685,7 +685,7 @@ typedef void StgFnA(StgRec *, u32);
 extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
-void func_80125724(StgRec *arg0);
+void St05_init_placed_model_actor(StgRec *arg0);
 void func_80125C54(StgRec *);
 void func_80125C84(StgRec *);
 void St05_set_mode_waypoint_approach(StgRec *arg0);
@@ -1259,8 +1259,9 @@ void func_8012C9B0(StgRec *obj) {
 void Moji_set_timer_value(s32);
 extern u32 D_80137A98[];
 
-/* Calls the function in D_80137A98 at index f09 with the record, then Moji_set_timer_value with the word at f48. */
-void func_8012C9EC(StgRec *obj) {
+/* St05_update_timed_trial, entry 1 of D_80137AA4: runs the trial's step D_80137A98[f09] (St05_step_timed_trial_setup,
+ * St05_step_timed_trial, ...) and shows the word at f48 as the timer value (Moji_set_timer_value). */
+void St05_update_timed_trial(StgRec *obj) {
     PS1_FN(StgFn, D_80137A98[obj->f09])(obj);
     Moji_set_timer_value(*(s32 *)&obj->f48); /* PS1-layout */
 }
@@ -1272,7 +1273,7 @@ extern u8 D_800C356F;
 /* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
  * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
  * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls func_80042314 on the player and func_80031A4C on the record. */
-void func_8012CA40(StgRec *obj) {
+void St05_step_message_38_exit_to_stage8(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         func_80053A08(0, 0x38);
@@ -1313,8 +1314,9 @@ typedef struct {
 
 extern u32 D_80137AA4[];
 
-/* Calls the function in D_80137AA4 at index f08 with the record, then copies 8 bytes from D_800B51DC to offset 0x14 of the record. */
-void func_8012CBA8(ObjHdr *h) {
+/* St05_update_timed_trial_object, slot 50 of the object call table D_8012DC30: the timed trial's per-frame step. It runs
+ * the mode handler D_80137AA4[f08] (St05_update_timed_trial is entry 1) and keeps the player's pos2 at +0x14. */
+void St05_update_timed_trial_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80137AA4[obj->f08])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */

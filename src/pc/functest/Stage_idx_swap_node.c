@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record indices, key and node words derived by hand from the asm. */
-/* Equivalence test of `func_8003AC9C` (src/main/game_80037534.c, MATCHING since m7-swfix16): "swap the node address of IDX record `slot` for the one the HED table pairs with `key`".
- * The expectation comes from the original asm (func_8003AC9C.s of the matching build's split), in its order:
+/* Equivalence test of `Stage_idx_swap_node` (src/main/game_80037534.c, MATCHING since m7-swfix16): "swap the node address of IDX record `slot` for the one the HED table pairs with `key`".
+ * The expectation comes from the original asm (Stage_idx_swap_node.s of the matching build's split), in its order:
  *
  *   s0 = slot * 12 (sll 1, addu slot, sll 2: 32-bit); s1 = the word at D_8015C008 + s0 (the old node word, read BEFORE the call); v0 = func_8003AC24(key); the word at
  *   D_8015C008 + s0 = v0; return s1. Nothing else is written.
@@ -34,7 +34,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8003AC9C(s32 slot, s32 key);
+s32 Stage_idx_swap_node(s32 slot, s32 key);
 
 #define HED_OFF 0x0013A000u /* STAGE_HED: records of a key word and a node word */
 #define IDX_W8 0x0015C008u  /* D_8015C008: the word at +8 of IDX record 0; 12 bytes per record */
@@ -103,7 +103,7 @@ static s32 asm_model(u8 *img, s32 slot, s32 key, int flaw) {
         s1 = rd32(img, a);
     }
     if (flaw == F_STRAY) {
-        img[0x1F0000] ^= 1;
+        img[0x1F0000] ^= 1; /* PS1-layout: a stray byte of the RAM image, outside the IDX and HED records */
     }
     return (s32)(flaw == F_NEW_RETURNED ? v0 : s1);
 }
@@ -144,7 +144,7 @@ static void report_diff(const char *what, s32 slot, s32 key, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_8003AC9C: %s: slot %d key 0x%X: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, slot, key, which, i, a[i], b[i]);
+            fprintf(stderr, "Stage_idx_swap_node: %s: slot %d key 0x%X: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, slot, key, which, i, a[i], b[i]);
             return;
         }
     }
@@ -180,7 +180,7 @@ static void run(const char *what, s32 slot, s32 key, int with_flaws, int have_wa
     u32 old_w = rd32(ps1ram, IDX_W8 + (u32)slot * 12u);
 
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
-    ret_c = func_8003AC9C(slot, key);
+    ret_c = Stage_idx_swap_node(slot, key);
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     ncases++;
 
@@ -208,7 +208,7 @@ static void run(const char *what, s32 slot, s32 key, int with_flaws, int have_wa
         /* (2) literal expectation, when the row gives one */
         if (have_want) {
             if (rd32(c_ram, rec) != want_new || (u32)ret_c != want_ret) {
-                fprintf(stderr, "func_8003AC9C: %s: stored 0x%X returned 0x%X, want 0x%X / 0x%X\n", what, rd32(c_ram, rec), (u32)ret_c, want_new, want_ret);
+                fprintf(stderr, "Stage_idx_swap_node: %s: stored 0x%X returned 0x%X, want 0x%X / 0x%X\n", what, rd32(c_ram, rec), (u32)ret_c, want_new, want_ret);
             }
             FT_CHECK(rd32(c_ram, rec) == want_new);
             FT_CHECK((u32)ret_c == want_ret);
@@ -325,7 +325,7 @@ static void run_dbl(const char *what, s32 slot, s32 key, u32 ret, u32 effect, in
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     memset(&dl_c, 0, sizeof(dl_c));
     ft_hook_func_8003AC24 = hook_c;
-    ret_c = func_8003AC9C(slot, key);
+    ret_c = Stage_idx_swap_node(slot, key);
     ft_hook_func_8003AC24 = NULL;
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     nbcases++;
@@ -334,7 +334,7 @@ static void run_dbl(const char *what, s32 slot, s32 key, u32 ret, u32 effect, in
     wr32(exp_ram, rec, ret);
     if (!(dl_c.calls == 1 && dl_c.key[0] == key && dl_c.idx_word[0] == old_w && dl_c.hed[0][0] == h0 && dl_c.hed[0][1] == h1 && dl_c.hed[0][2] == h2 && (u32)ret_c == old_w &&
           image_equal(c_ram, exp_ram))) {
-        fprintf(stderr, "func_8003AC9C: %s: calls %u key 0x%X (want 0x%X) entry word 0x%X (want 0x%X) returned 0x%X (want 0x%X)\n", what, dl_c.calls, (u32)dl_c.key[0], (u32)key,
+        fprintf(stderr, "Stage_idx_swap_node: %s: calls %u key 0x%X (want 0x%X) entry word 0x%X (want 0x%X) returned 0x%X (want 0x%X)\n", what, dl_c.calls, (u32)dl_c.key[0], (u32)key,
                 dl_c.idx_word[0], old_w, (u32)ret_c, old_w);
         report_diff(what, slot, key, c_ram, exp_ram, "C vs the expected image");
     }
@@ -368,7 +368,7 @@ static void run_dbl(const char *what, s32 slot, s32 key, u32 ret, u32 effect, in
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
 }
 
-void functest_func_8003AC9C(void) {
+void functest_Stage_idx_swap_node(void) {
     u32 i, n;
     static const u32 NS[] = {0, 1, 2, 5, 40, 0x7FE, 0x7FF};
 
@@ -455,7 +455,7 @@ void functest_func_8003AC9C(void) {
         FT_CHECK(nbcases > 400);
         for (i = D_SLOT_KEY; i < D_NFLAW; i++) {
             if (!drejected[i]) {
-                fprintf(stderr, "func_8003AC9C: the flawed call model \"%s\" was never rejected\n", DFLAW_NAME[i]);
+                fprintf(stderr, "Stage_idx_swap_node: the flawed call model \"%s\" was never rejected\n", DFLAW_NAME[i]);
             }
             FT_CHECK(drejected[i] > 0);
         }
@@ -466,11 +466,11 @@ void functest_func_8003AC9C(void) {
     FT_CHECK(nhit > 300 && nmiss > 300 && nzero > 100);
     for (i = F_NEW_RETURNED; i < F_NFLAW; i++) {
         if (!rejected[i]) {
-            fprintf(stderr, "func_8003AC9C: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stage_idx_swap_node: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }
-    printf("func_8003AC9C: %d cases (hit %d, miss %d, key 0 %d; %d with the recording callee); %d stray-byte controls; flawed models rejected: %d %d %d %d %d %d %d; call models: %d %d %d\n", ncases,
+    printf("Stage_idx_swap_node: %d cases (hit %d, miss %d, key 0 %d; %d with the recording callee); %d stray-byte controls; flawed models rejected: %d %d %d %d %d %d %d; call models: %d %d %d\n", ncases,
            nhit, nmiss, nzero, nbcases, ncontrols, rejected[1], rejected[2], rejected[3], rejected[4], rejected[5], rejected[6], rejected[7], drejected[1], drejected[2], drejected[3]);
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
 }

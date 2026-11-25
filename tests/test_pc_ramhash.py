@@ -17,6 +17,10 @@ import ramhash_compare as rc  # noqa: E402
 import ramhash_run  # noqa: E402
 import redux_ramhash as rr  # noqa: E402
 
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); its tests share build/pc/ramhash-test-run and the pc_game outputs in build/pc/cdtest-work (a test asserts no `.pcout-*` is left there), so the tests of this file share
+# one xdist_group and run on one worker, one after another, as they did serially.
+pytestmark = pytest.mark.xdist_group("pc_ramhash_work")
+
 WORK = ROOT / "build" / "pc" / "cdtest-work"
 SAMPLE, PARTIAL = WORK / "ramhash-sample.json", WORK / "ramhash-partial.json"
 needs_c = pytest.mark.skipif(not (SAMPLE.is_file() and PARTIAL.is_file()), reason="run `make pc-test` first (pc_cdtest writes the files)")

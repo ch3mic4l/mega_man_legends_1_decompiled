@@ -2276,6 +2276,9 @@ def _probe_run_group(raises, *, swap=None, victim=None):
     return run_group
 
 
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); its four parameter cases write build/pc/jev/test-sig-logs, its tee and jev-work-test-sig-logs, so the cases share
+# one xdist_group and run on one worker, one after another, as they did serially.
+@pytest.mark.xdist_group("jev_play_test_sig_logs")
 @pytest.mark.parametrize("swapped", [None, "probe", "redux", "tee"])
 def test_a_signal_publishes_the_collected_logs_before_the_scratch_directory_goes(monkeypatch, tmp_path, swapped):
     out = Path("build/pc/jev/test-sig-logs")

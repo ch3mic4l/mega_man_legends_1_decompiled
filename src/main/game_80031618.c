@@ -139,7 +139,7 @@ u8 *Pool_take_classE0_object_at(s32 slot_index) {
 extern u32 D_8009880C;
 
 /* Returns the record `rec` of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits.
- * Called with the pointer of address 0 too (a companion whose allocation failed, func_80112230): the index is then formed from the numeric
+ * Called with the pointer of address 0 too (a companion whose allocation failed, st05 St05_free_actor_and_companion): the index is then formed from the numeric
  * address as the original does (unsigned 32-bit subtraction; PS1_A_LOW keeps 0 at 0), and the variable shift uses its low five bits.
  * Native test: src/pc/functest/func_80031824.c. */
 void func_80031824(u8 *rec) {
@@ -282,7 +282,7 @@ s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) 
 /* Return a signed pitch step toward the elevation of the second point.
  * As in func_80031BEC, a residual below twice the step can replace it.
  * A half-turn residual takes the reverse test and keeps the positive sign. */
-s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
     u32 d = (Math_pitch_between_positions(a, b) - base) & 0xFFF;
 

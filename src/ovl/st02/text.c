@@ -468,8 +468,10 @@ void St02_step_flight_actor_modes_5_and_3(StgHdlRec *scene) {
 
 extern s16 D_800BBAB0;
 
-/* When f10 == 0: D_800BBAB0 = -0x50. */
-void func_801009D4(StgHdlRec *scene) {
+/* Scene 3 step 9 of the st02 step table D_8010738C (header 0x003C0903). On the step's first tick (f10 == 0) it sets
+ * D_800BBAB0, the x scroll step (+0x20) of backdrop layer 0 of D_800BBA90, to -0x50: Backdrop_draw_layers adds that
+ * step to the layer's x position every frame. Step 0xA (St02_cue_link28_actor_mode_5) sets it to 0x50. */
+void St02_flight_scene_3_9_set_backdrop_x_step(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     if (scene_rec->f10 == 0) {
         D_800BBAB0 = -0x50;
@@ -1378,9 +1380,10 @@ void func_80102270(StgRec *rec) {}
 
 extern u32 D_801074CC[];
 
-/* Calls the handler D_801074CC[state] with the record, then func_80030150(rec + 0x1C, rec + 0x14). */
-/* Proposed: Stg_scene_step_back_motion. */
-void func_80102278(StgRec *rec) {
+/* Scene actor mode step (entry 2 of the st02 mode table D_80107504): runs the state handler
+ * D_801074CC[state] on rec, then rounds pos from the 16.16 fix words (func_80030150).
+ * Same code as st00's Stg_scene_actor_run_states_round_pos and _b. */
+void Stg_scene_actor_run_states_round_pos(StgRec *rec) {
     PS1_FN(StgFn, D_801074CC[rec->state])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }

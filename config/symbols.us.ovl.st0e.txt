@@ -187,6 +187,7 @@ Stg_area_start_transition_0_on_flag_7B0_5 = 0x80100534; // type:func
 Stg_burst_object_init = 0x8010ACB0; // type:func
 Stg_hit_switch_hold_release = 0x8010B7A0; // type:func
 Stg_floater_mode_step = 0x80105AB0; // type:func
+Stg_hit_switch_press = 0x8010B6D0; // type:func
 Stg_tile_trigger_restore_node = 0x8010D41C; // type:func
 Stg_actor_close_wait_event = 0x80103F14; // type:func
 Stg_actor_close_ramp_up = 0x80103F30; // type:func

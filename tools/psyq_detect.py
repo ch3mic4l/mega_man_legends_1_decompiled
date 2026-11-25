@@ -1833,8 +1833,10 @@ def render_docs(main_an: GapAnalysis, logo_an: GapAnalysis, calls_by_unit: dict,
             out.append(
                 "The confident-match envelope ends at `0x8001d2c8`, but the real library `.text` runs to "
                 "`0x8001d3b4`: two small SPU functions, at `0x8001d2c8` and `0x8001d2e4`, are code that "
-                "this detector did not match (splat found them when building LOGO; they are still "
-                "unnamed, `func_8001D2C8` and `func_8001D2E4`, and sit inside the `psyq_text` segment of "
+                "this detector did not match (splat found them when building LOGO; they are named by "
+                "hand in `config/symbols.us.logo.txt` as copies of main's `SpuGetVoiceEnvelope` and "
+                "`_SsVmKeyOffNow` (the same masked asm), `Logo_SpuGetVoiceEnvelope` and "
+                "`Logo_SsVmKeyOffNow`, and sit inside the `psyq_text` segment of "
                 "`config/splat.us.logo.yaml`). Treat `0x8001d3b4` as the library `.text` end.\n"
             )
         out.append(

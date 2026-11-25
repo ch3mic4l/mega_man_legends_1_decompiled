@@ -917,17 +917,18 @@ void func_8010B640(StgRec *obj) {
 
 void func_8010B67C(void) {}
 
-/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24). */
-void func_8010B684(StgRec *rec) {
+/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
+ * the kind runner func_8010B6D8 passes to RotMatrixZ. The same code as st0b Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
+void Stg_turn_z_step(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
 
-/* Calls func_8010B67C() when f09 is 0, else func_8010B684(r). */
+/* Calls func_8010B67C() when f09 is 0, else Stg_turn_z_step(r). */
 void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
         func_8010B67C();
     } else {
-        func_8010B684(r);
+        Stg_turn_z_step(r);
     }
 }
 

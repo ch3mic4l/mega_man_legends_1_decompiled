@@ -1162,7 +1162,7 @@ void Stg_player_contact_frame_update(StgFx *fx) {
 
 s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
 /* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls func_8002F9C4 with &f03, sets f08 = 1, f40 = 0x2C808080,
- * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), key) with a fixed map coordinate and HED key
+ * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls Stage_idx_swap_node(Map_tile_in_stage_rect(2, tile_pos), key) with a fixed map coordinate and HED key
  * chosen by f0C (0: key 0x61302, otherwise 0x61402). */
 void Stg_init_and_set_tile_node(StgFx *h) {
     StgRec *rec = (StgRec *)h;
@@ -1182,12 +1182,12 @@ void Stg_init_and_set_tile_node(StgFx *h) {
         tile_pos[0] = -0x900;
         tile_pos[1] = -0x12B;
         tile_pos[2] = -0x2300;
-        func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), 0x61302);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(2, tile_pos), 0x61302);
     } else {
         tile_pos[0] = -0x1700;
         tile_pos[1] = -0x2AB;
         tile_pos[2] = -0x2300;
-        func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), 0x61402);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(2, tile_pos), 0x61402);
     }
 }
 
@@ -1203,7 +1203,7 @@ void Stg_player_contact_state_run(StgFx *hdr) {
 s32 func_800302E4(u8 *, u8 *);
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
  * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
- * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
+ * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with Stage_idx_swap_node(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
     s32 obj_pos16[3];
@@ -1220,12 +1220,12 @@ void Stg_player_contact(StgRec *obj) {
                 fx_offset[0] = -0x900;
                 fx_offset[1] = -0x12B;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60302);
+                Stage_idx_swap_node(Map_tile_in_stage_rect(2, fx_offset), 0x60302);
             } else {
                 fx_offset[0] = -0x1700;
                 fx_offset[1] = -0x2AB;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60402);
+                Stage_idx_swap_node(Map_tile_in_stage_rect(2, fx_offset), 0x60402);
             }
             func_8001A050(0x175, &obj->f38);
         }
@@ -1333,9 +1333,11 @@ void func_80103808(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
-/* Equivalence test (kept): src/pc/functest/st14_func_80103810.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
+/* The hit switch's press state: f09 slot 1 of D_8011555C; f09 = 2 hands over to Stg_hit_switch_hold_release at once,
+ * which counts f0B down on the later dispatches (m7-stgapply53 r1; same code as the st0e and st13 copies). */
+/* Equivalence test (kept): src/pc/functest/st14_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
-void func_80103810(StgRec *rec) {
+void Stg_hit_switch_press(StgRec *rec) {
     u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s1, s0, 0x2C at 0x80103830 precedes Sce_flag_test. */
     u32 variant = rec->f05;
 

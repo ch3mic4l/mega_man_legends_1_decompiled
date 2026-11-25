@@ -214,14 +214,14 @@ void St06_start_scene_12_once_by_flag_630(TitleCtl *h) {
 
 /* Area 0 handler of the City Hall area table D_80122520 (D_80122610[1]): on its first step (f04 = 0) spawns list 2
  * through St06_spawn_list_into_slots and marks the step 0xFF (done), then starts slot actor 3 when the map cell under point D_80122668
- * has attribute 0x4B (func_80048E18), else slot 2. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2 and runs its
+ * has attribute 0x4B (Map_cell_tile_attr), else slot 2. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2 and runs its
  * class handler. */
 void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(2);
         area->f04 = 0xFF;
-        Stg_run_queued_obj_slot(func_80048E18(&D_80122668) == 0x4B ? 3 : 2);
+        Stg_run_queued_obj_slot(Map_cell_tile_attr(&D_80122668) == 0x4B ? 3 : 2);
     }
 }
 
@@ -279,18 +279,18 @@ title_default:
 
 /* Area 0 handler of the City Hall area tables D_80122538, D_80122550, D_80122568 and D_80122580 (D_80122610[2 to 5]):
  * on its first step (f04 = 0) spawns list 3 through St06_spawn_list_into_slots, then starts slot actor 3 when the map cell under point
- * D_80122668 has attribute 0x4B (func_80048E18), else slot 2; slot 5 also starts unless the cell under D_80122678 is 0x4B.
+ * D_80122668 has attribute 0x4B (Map_cell_tile_attr), else slot 2; slot 5 also starts unless the cell under D_80122678 is 0x4B.
  * Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2 and runs its class handler. Then it marks the step 0xFF. */
 void St06_spawn_area_list_03_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(3);
-        if (func_80048E18(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
             Stg_run_queued_obj_slot(3);
         } else {
             Stg_run_queued_obj_slot(2);
         }
-        if (func_80048E18(&D_80122678) != 0x4B) {
+        if (Map_cell_tile_attr(&D_80122678) != 0x4B) {
             Stg_run_queued_obj_slot(5);
         }
         area->f04 = 0xFFU;
@@ -306,19 +306,19 @@ void func_80100D78(TitleCtl *h) {
 }
 
 /* Area 0 handler of the City Hall area table D_80122598 (D_80122610[6 and 7]): on its first step (f04 = 0) spawns list 4 through St06_spawn_list_into_slots,
- * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (Map_cell_tile_attr), else slot 1;
  * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2
  * and runs its class handler. Then it marks the step 0xFF (done). */
 void St06_spawn_area_list_04_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(4);
-        if (func_80048E18(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
             Stg_run_queued_obj_slot(5);
         } else {
             Stg_run_queued_obj_slot(1);
         }
-        if (func_80048E18(&D_80122680) != 0x4B) {
+        if (Map_cell_tile_attr(&D_80122680) != 0x4B) {
             Stg_run_queued_obj_slot(3);
         }
         area->f04 = 0xFFU;
@@ -326,19 +326,19 @@ void St06_spawn_area_list_04_and_start_slot_actors(TitleCtl *ctl) {
 }
 
 /* Area 0 handler of the City Hall area table D_801225B0 (D_80122610[8]): on its first step (f04 = 0) spawns list 5 through St06_spawn_list_into_slots,
- * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (Map_cell_tile_attr), else slot 1;
  * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2
  * and runs its class handler. Then it marks the step 0xFF (done). */
 void St06_spawn_area_list_05_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(5);
-        if (func_80048E18(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
             Stg_run_queued_obj_slot(5);
         } else {
             Stg_run_queued_obj_slot(1);
         }
-        if (func_80048E18(&D_80122680) != 0x4B) {
+        if (Map_cell_tile_attr(&D_80122680) != 0x4B) {
             Stg_run_queued_obj_slot(3);
         }
         area->f04 = 0xFFU;
@@ -346,19 +346,19 @@ void St06_spawn_area_list_05_and_start_slot_actors(TitleCtl *ctl) {
 }
 
 /* Area 0 handler of the City Hall area table D_801225C8 (D_80122610[9]): on its first step (f04 = 0) spawns list 6 through St06_spawn_list_into_slots,
- * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (Map_cell_tile_attr), else slot 1;
  * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2
  * and runs its class handler. Then it marks the step 0xFF (done). */
 void St06_spawn_area_list_06_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(6);
-        if (func_80048E18(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
             Stg_run_queued_obj_slot(5);
         } else {
             Stg_run_queued_obj_slot(1);
         }
-        if (func_80048E18(&D_80122680) != 0x4B) {
+        if (Map_cell_tile_attr(&D_80122680) != 0x4B) {
             Stg_run_queued_obj_slot(3);
         }
         area->f04 = 0xFFU;
@@ -366,19 +366,19 @@ void St06_spawn_area_list_06_and_start_slot_actors(TitleCtl *ctl) {
 }
 
 /* Area 0 handler of the City Hall area table D_801225E0 (D_80122610[10]): on its first step (f04 = 0) spawns list 7 through St06_spawn_list_into_slots,
- * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (Map_cell_tile_attr), else slot 1;
  * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (Stg_run_queued_obj_slot) sets its actor's f08 to 2
  * and runs its class handler. Then it marks the step 0xFF (done). */
 void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(7);
-        if (func_80048E18(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
             Stg_run_queued_obj_slot(5);
         } else {
             Stg_run_queued_obj_slot(1);
         }
-        if (func_80048E18(&D_80122680) != 0x4B) {
+        if (Map_cell_tile_attr(&D_80122680) != 0x4B) {
             Stg_run_queued_obj_slot(3);
         }
         area->f04 = 0xFFU;
@@ -502,13 +502,13 @@ void St06_release_record_pair(void) {
     func_80031824(PS1_P(u8, D_8012BECC));
 }
 
-/* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise func_80101470(r). */
+/* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise Stg_city_hall_step_sprite_dialogue(r). */
 void St06_setup_or_step_sprite_dialogue(StgRec *r) {
     if (r->f04 == 0) {
         Stg_city_hall_setup_sprite_dialogue(r);
         return;
     }
-    func_80101470((TitleCtl *)r);
+    Stg_city_hall_step_sprite_dialogue((TitleCtl *)r);
 }
 
 extern u8 D_80122744[];
@@ -575,7 +575,7 @@ extern u32 D_801228A0;
  * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for D_80098A72 to reach 0, calls func_80017C30(1) and goes on; step 21 waits for it again;
  * step 22 shuts the scene down (frees both sprite objects, runs func_801010E4, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
  * (func_8001DE84) with f0B bit 7 clear jumps to step 20 and sets f0B |= 0x81. */
-void func_80101470(TitleCtl *h) {
+void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     switch (h->sub) {
     case 0:
         PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);

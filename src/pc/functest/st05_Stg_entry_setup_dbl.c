@@ -5,7 +5,7 @@
  * read, or the two branches that reach asm functions. This one replaces the nine callees through the hooks of wraps.h (**test doubles, not the production functions**; the
  * hooks are NULL outside this test, the replacement lives in `pc_functest` only and never enters `pc_game`):
  *
- *   Sce_flag_test (flag query), func_80022FD4, Map_cell_tile, func_8003AC9C (asm: the doubles keep the program from stopping there), func_8002EA50, Scene_apply_environment,
+ *   Sce_flag_test (flag query), func_80022FD4, Map_cell_tile, Stage_idx_swap_node (asm: the doubles keep the program from stopping there), func_8002EA50, Scene_apply_environment,
  *   Map_overlay_select_stage_row and, called by the same-object func_80106B28 (which `ld --wrap` does not reach, so it runs for real and is observed through its own callees),
  *   Scene_apply_area_lock_rows and st05's Stg_bind_window_node_to_tile (C since wave 6c; in the same overlay as func_80106B28, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
  *
@@ -29,7 +29,7 @@
  * unsigned D_800C1B62 offset, a wrong second cell address) run on the same cases and **must each be rejected** at least once; the unflawed model must never be.
  * Whether the game path reaches the callees this test replaces: the measured recipe (Continue with the save card, entry 1, sub-entry 0) reaches func_80022FD4, func_8002EA50,
  * Scene_apply_environment, Map_overlay_select_stage_row, Scene_apply_area_lock_rows and Sce_flag_test for real (the sibling test and their own tests cover them) and skips the two asm branches (Map_cell_tile /
- * func_8003AC9C with flag 0x214 set and 0x24A clear, entry 0; Stg_bind_window_node_to_tile with D_800C1B62 9 or 10, entry 0). The entry byte takes 0..4 (five table rows; larger values were not audited), D_800C1B62 any byte. */
+ * Stage_idx_swap_node with flag 0x214 set and 0x24A clear, entry 0; Stg_bind_window_node_to_tile with D_800C1B62 9 or 10, entry 0). The entry byte takes 0..4 (five table rows; larger values were not audited), D_800C1B62 any byte. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -205,7 +205,7 @@ static void install(void) {
     ft_hook_Sce_flag_test = h_q;
     ft_hook_func_80022FD4 = h_22;
     ft_hook_Map_cell_tile = h_48;
-    ft_hook_func_8003AC9C = h_ac;
+    ft_hook_Stage_idx_swap_node = h_ac;
     ft_hook_func_8002EA50 = h_ea;
     ft_hook_Scene_apply_environment = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
@@ -217,7 +217,7 @@ static void uninstall(void) {
     ft_hook_Sce_flag_test = NULL;
     ft_hook_func_80022FD4 = NULL;
     ft_hook_Map_cell_tile = NULL;
-    ft_hook_func_8003AC9C = NULL;
+    ft_hook_Stage_idx_swap_node = NULL;
     ft_hook_func_8002EA50 = NULL;
     ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;

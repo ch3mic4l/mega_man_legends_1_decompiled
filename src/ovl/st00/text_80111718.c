@@ -1080,7 +1080,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_scaling_object_ini
 #endif
 
 /* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
-void func_80112AB4(StgRec *obj) {
+void St00_scaling_object_take_queued_substate(StgRec *obj) {
     obj->f09 = obj->f0C;
 }
 
