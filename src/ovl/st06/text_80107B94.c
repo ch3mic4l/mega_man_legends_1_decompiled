@@ -220,7 +220,7 @@ void St06_setup_scene_actors(StgHdlRec *h) {
 
 /* When f08 is not 0xFF, calls the function held at word [1] of the table that fA4 addresses, with
  * h. */
-void Stg_run_row_handler_e(StgHdlRec *h) {
+void func_80108170(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
@@ -228,7 +228,7 @@ void Stg_run_row_handler_e(StgHdlRec *h) {
 
 /* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
  * Camera_step_scene_script(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
- * when func_8001DE84() is nonzero; falls into case 2. Case 2: Stg_run_row_handler_e,
+ * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
  * func_80108074(D_800B51B0), Camera_step_scene_script(), Scene_step_script_record(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
@@ -252,7 +252,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
         }
         /* fallthrough */
     case 2:
-        Stg_run_row_handler_e(h);
+        func_80108170(h);
         func_80108074(D_800B51B0);
         Camera_step_scene_script();
         Scene_step_script_record();

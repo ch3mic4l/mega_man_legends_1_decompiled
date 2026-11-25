@@ -186,4 +186,3 @@ Stg_run_state_clear_f48 = 0x8010B7EC; // type:func
 Stg_hopper_wait_hit = 0x80102134; // type:func
 Stg_run_state_clear_f35C = 0x80101CB8; // type:func
 Stg_hopper_hop_back = 0x80102370; // type:func
-Stg_run_row_handler = 0x80101968; // type:func
