@@ -2281,14 +2281,13 @@ void func_80110934(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115E74[obj->f08])(obj);
 }
 
-s32 func_80030254(u8 *, StgRec *);
 s32 Contact_probe_actor(u8 *);
 /* f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22. x, y, z = the halfwords at
  * +0x1E, +0x22, +0x26: pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z; fix2 =
  * fix, pos2 = pos. The byte at +0x96 = 0xE0, +0x97 = 0x20, the halfword at +0x98 = 0x20, f0D =
  * 0x14, the halfword at +0x9A = 0. Then a switch on f03. Case 3: the halfword at +0x98 = 0x30, f8C
  * = 0x2C8080FF, f0D = 0x28; falls into case 0. Case 0: f08 = 1, f09 = 0, state = 0, f0B = 0x78,
- * f0E = 0, f44 = (u32)(-rsin(f64) * 9) >> 10, f46 = (player f3EA - pos.y) / ((func_80030254(rec,
+ * f0E = 0, f44 = (u32)(-rsin(f64) * 9) >> 10, f46 = (player f3EA - pos.y) / ((Actor_position_distance(rec,
  * player) + 0x24) / 36), f48 = (u32)(-rcos(f64) * 9) >> 10, f4C, f4E, f50 = 0. Case 1: f08 = 2,
  * f0B = 0x3C, f09, state, f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54, f58 = 0, f56 =
  * (u16)f64. Case 2: f08 = 3, f0B = 0x3C, f09, state, f0E = 0, f46, f48, f4C, f4E, f50, f54, f58 =
@@ -2336,7 +2335,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f0B = 0x78;
         rec->f0E = 0;
         rec->f44 = (u32)(-rsin(rec->f64) * 9) >> 10;
-        rec->f46 = (pl->f3EA - rec->pos.y) / ((func_80030254((u8 *)rec, (StgRec *)pl) + 0x24) / 36);
+        rec->f46 = (pl->f3EA - rec->pos.y) / ((Actor_position_distance((Pos14 *)rec, (Pos14 *)pl) + 0x24) / 36);
         rec->f48 = (u32)(-rcos(rec->f64) * 9) >> 10;
         rec->f4C = 0;
         rec->f4E = 0;
@@ -2583,7 +2582,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
 }
 
 extern u8 D_80115E90[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08.
  * The same function as st03 Stg_hoverer_init (identical asm, F303). */
@@ -2601,7 +2600,7 @@ void Stg_hoverer_init(StgRec *rec) {
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;

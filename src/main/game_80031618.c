@@ -55,14 +55,25 @@ u8 *func_80031618(void) {
     return 0;
 }
 
+/* The head of a slot of the class 0xC0 and 0xE0 pools as the take functions clear it: the ObjHdr, the byte after it and three words.
+ * Pool_take_classC0_object and Pool_take_classE0_object store f10 and hdr.mask through it (two fields, the 2026-11-10 view rule) and keep
+ * the other clears as the PS1-layout lane stores of their sibling Pool_take_classE0_object_at: the asm moves only the +0x10 clear above the
+ * in-use word's store (cc1 lets a record member's store pass a fixed scalar global, not a cast store); f08 and f0C as members as well move
+ * too (7 lines, m7-promo1). */
+typedef struct {
+    ObjHdr hdr; /* 0x00..0x06 */
+    u8 f07;     /* 0x07 */
+    u32 f08;    /* 0x08 */
+    u32 f0C;    /* 0x0C */
+    u32 f10;    /* 0x10 */
+} ObjSlotHdr;
+PS1_LAYOUT(ObjSlotHdr, 0x14);
+
 extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool Pool_reset_actor_pools empties) */
 extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_take_classC0_object.c (pc_functest: the 16-slot pool: first-free slot of every word, the low 16 bits ignored and kept, the six fields); the title-rung RAM compare (M7) is pending.
- * m7-retry41m: the in-use word read once before the loop and the slot indexed in the found arm: 3 differing lines in place (was 26), 120 / 120 B;
- * only the +0x10 clear is scheduled ahead of the in-use word's reload (farm permuter naep11np, 1500 s: no gain). */
-/* Reserves the first free class 0xC0 slot, clears its header and returns it. A full 16-slot pool returns NULL. */
+/* Reserves the first free class 0xC0 slot, clears its header and returns it. A full 16-slot pool returns NULL.
+ * Native test: src/pc/functest/Pool_take_classC0_object.c (the 16-slot pool: first-free slot of every word, the low 16 bits ignored and kept, the six fields). */
 u8 *Pool_take_classC0_object(void) {
     s32 slot_index;
     u32 in_use = D_800987EC;
@@ -70,26 +81,23 @@ u8 *Pool_take_classC0_object(void) {
     for (slot_index = 0; slot_index < 16; slot_index++) {
         if ((s32)(in_use << slot_index) >= 0) {
             u8 *slot = D_800A2D08 + slot_index * 0x24;
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            ObjSlotHdr *head = (ObjSlotHdr *)slot;
+
+            head->f10 = 0;
             D_800987EC |= (1u << 31) >> slot_index;
-            *(s16 *)(slot + 2) = 0;
+            *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
-            slot[6] = 3;
+            head->hdr.mask = 3;
             return slot;
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classC0_object);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_take_classE0_object.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
- * shape as Pool_take_classC0_object: 3 differing lines in place, 120 / 120 B with the same form and the same leftover (m7-retry41m). */
-/* Reserves the first free class 0xE0 object slot in D_800BF118, clears its header and returns it. A full 32-slot pool returns NULL. */
+/* Reserves the first free class 0xE0 object slot in D_800BF118, clears its header and returns it. A full 32-slot pool returns NULL.
+ * Native test: src/pc/functest/Pool_take_classE0_object.c (the 32-record pool: first-free record of every word, the whole word used, the six fields). */
 u8 *Pool_take_classE0_object(void) {
     s32 slot_index;
     u32 in_use = D_800989CC;
@@ -97,21 +105,20 @@ u8 *Pool_take_classE0_object(void) {
     for (slot_index = 0; slot_index < 0x20; slot_index++) {
         if ((s32)(in_use << slot_index) >= 0) {
             u8 *slot = D_800BF118 + slot_index * 0x50;
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            ObjSlotHdr *head = (ObjSlotHdr *)slot;
+
+            head->f10 = 0;
             D_800989CC |= (1u << 31) >> slot_index;
-            *(s16 *)(slot + 2) = 0;
+            *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
-            slot[6] = 3;
+            head->hdr.mask = 3;
             return slot;
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classE0_object);
-#endif
 
 /* Reserves slot_index in the class 0xE0 pool and clears its header. Callers supply indices 0 through 31.
  * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/Pool_take_classE0_object_at.c. */
@@ -383,8 +390,8 @@ s32 func_80031EF0(SVECTOR *from, s32 first_center, s32 first_half_width, SVECTOR
  * the shared prototype is `s32 flag` in 20 declarations: open question in docs/hard-m7-retry10d.md. */
 /* Returns a bearing rotated by its sector and encodes the sector in bits 16–17. The reference angle centers the sectors.
  * A zero low halfword in quadrants selects two sectors. Other values select four. The low bit of to->pad selects the supplied position pair,
- * with the fallback bearing taken from to to D_80097CF4. Stage 5 actor turn code calls both modes. Proposed name: Bearing_turn_quadrant. */
-extern u8 D_80097CF4[]; /* not $gp in the asm: size over 32 or unsized */
+ * with the fallback bearing taken from to to Bearing_default_target. Stage 5 actor turn code calls both modes. Proposed name: Bearing_turn_quadrant. */
+extern u8 Bearing_default_target[]; /* not $gp in the asm: size over 32 or unsized */
 
 s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     s32 result = 0;
@@ -393,7 +400,7 @@ s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     if (to->pad & 1) {
         target_bearing = func_80031198(from, to);
     } else {
-        target_bearing = func_80031198(to, (SVECTOR *)D_80097CF4);
+        target_bearing = func_80031198(to, (SVECTOR *)Bearing_default_target);
     }
     if ((quadrants & 0xFFFF) == 0) {
         s32 bearing = (s16)target_bearing;

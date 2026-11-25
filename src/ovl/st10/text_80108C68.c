@@ -23,8 +23,8 @@
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s8 Game_stage[];
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
@@ -55,7 +55,7 @@ extern u8 D_8011008C[];
 void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
 extern u8 D_8011006C[];
 void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
-void func_80100A28(TitleCtl *h);
+void Stg_area_step_mark_done(TitleCtl *h);
 extern u8 D_80110074[];
 void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
 extern u8 D_8011007C[];
@@ -168,11 +168,10 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80108C48(StgRec *arg0);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void func_801096CC(StgRec *arg0, u32 arg1);
-void func_80109800(StgRec *arg0, u32 arg1);
-void func_8010988C(StgRec *arg0, s32 arg1);
+void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
+void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
-s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
@@ -204,7 +203,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254(D_800B51B0, obj);
+    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -227,7 +226,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
         hit = func_8004B414((u8 *)obj);
-        func_80109800(obj, hit);
+        Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
         if (limit != 0 && limit < (func_800302E4((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
             obj->f44 = 0x80;
@@ -239,7 +238,7 @@ void Stg_walker_step(StgRec *obj) {
         } else {
             func_801096CC(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
-            func_8010988C(obj, hit);
+            Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
                 if (sub->countdown == 0) {
                     obj->f09 += 1;
@@ -277,7 +276,7 @@ void Stg_walker_step(StgRec *obj) {
         }
     case 15:
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        func_80109800(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
             obj->f09 = 0;
@@ -293,12 +292,12 @@ void Stg_walker_step(StgRec *obj) {
     }
 }
 
-/* d = func_80030254(Player_work, obj), stored in the word at 0x350. Switch on f09: case 0, when d (unsigned) < 0x12C: func_800322A8(obj, 4, 0), f0B = 0, f09++. Case 1, when the signed byte fA7 is negative: func_800322A8(obj, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
+/* d = Actor_position_distance(Player_work, obj), stored in the word at 0x350. Switch on f09: case 0, when d (unsigned) < 0x12C: func_800322A8(obj, 4, 0), f0B = 0, f09++. Case 1, when the signed byte fA7 is negative: func_800322A8(obj, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
 void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 
-    distance = func_80030254(D_800B51B0, obj);
+    distance = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     step = obj->f09;
     STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance);
     switch (step) {
@@ -398,7 +397,7 @@ extern s16 D_800B5206[];
 
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_80109800.
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, Stg_walker_fall_to_ground.
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -445,7 +444,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        func_80109800(rec, contact);
+        Stg_walker_fall_to_ground(rec, contact);
         if (rec->fA7 < 0) {
             func_800322A8((u8 *)rec, 0, 0);
             rec->f44 = rec->f46 = rec->f48 = 0;
@@ -476,7 +475,7 @@ PS1_LAYOUT(St10Tail348, 0x2C);
  * Case 1: pl->f448 = 0x30, f09++, then continues into case 2.
  * Case 2: when D_80098A72 is 0: func_80063BC8(&pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; t->f4 = 0xB4; pos, pos2 and t->pos = pl->pos; fix, fix2 = pl->fix; pos.y -= 0x32; f09++.
  * Case 3: t->f4--, and when it reaches 0 f09++; continues into case 4.
- * Case 4: func_8002FEA4(obj, f44, 0, 0); func_80109800(obj, func_8004B414(obj)); when D_800987B0[0] is 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * Case 4: func_8002FEA4(obj, f44, 0, 0); Stg_walker_fall_to_ground(obj, func_8004B414(obj)); when D_800987B0[0] is 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     St10Tail348 *t = (St10Tail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -519,7 +518,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         /* fallthrough */
     case 4:
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        func_80109800(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
@@ -576,7 +575,7 @@ s32 Stg_walker_wait_select(StgRec *obj) {
 }
 
 /* h = func_80048E6C(obj). When hit_flags does not have mask 0x1000: f46 += 4, pos.y += f46 and, when pos.y (halfword) is still not above h, that is all; when it is above h, or when hit_flags has mask 0x1000, pos.y = h and f46 = 0. Finally f20 = pos.y << 16. */
-void func_80109800(StgRec *obj, u32 hit_flags) {
+void Stg_walker_fall_to_ground(StgRec *obj, u32 hit_flags) {
     s32 h = func_80048E6C((u8 *)obj);
     /* NEEDED (formlint plain variants): local d: u16 -> u32: 1 differing lines. local d: u16 ->
      * s32: 1 differing lines.
@@ -603,7 +602,7 @@ reset:
 }
 
 /* When advance is nonzero: sub.flags++, and when it reaches 0x3D: sub.flags = 0; f09 = 0x14; the halfword at 0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010988C(StgRec *obj, s32 advance) {
+void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
     u16 n;
     s32 r;
 

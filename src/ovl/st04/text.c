@@ -18,8 +18,8 @@
 
 void Stg_spawn_list_by_index(s32 arg0);
 
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -335,8 +335,9 @@ void St04_spawn_area_list_0D(StgRec *area) {
     }
 }
 
-/* when f04 == 0: sets f04 to 0xFF (no other effect). */
-void func_80100AE0(StgRec *obj) {
+/* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: D_8010ADCC slot 2. */
+void Stg_area_step_mark_done(StgRec *obj) {
     if (obj->f04 == 0) {
         obj->f04 = 0xFF;
     }
@@ -1014,10 +1015,10 @@ void func_80101C1C(StgRec *rec) {
     }
 }
 
-/* Calls func_8001EC0C(), then func_8001F070(). */
+/* Calls Camera_step_scene_script(), then Scene_step_script_record(). */
 void func_80101E40(void) {
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern StgEnt8 D_8010C010[];
@@ -1053,7 +1054,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
 s32 func_8002FE74(u32 arg0);
 
 /* Runs the queued stage objects: each set bit of the queue mask (D_8010AFBC, bit 31 first) names a record in D_80111D98; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
-void func_80101F58(void) {
+void Stg_run_queued_obj_handlers(void) {
     s32 i = 0;
 
     if (D_8010AFBC != 0) {

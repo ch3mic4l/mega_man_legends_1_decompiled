@@ -128,8 +128,8 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
 void func_80017C30(u32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void Stg_install_kind_handlers(void);
@@ -174,9 +174,9 @@ void Stg_actor_frame_update(ObjHdr *h);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 /* Sets an actor slot up (PS1-layout; the twin of St00_matrix_actor_setup with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
- * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, func_80036478 on +0x34C with the descriptor byte +0xF of the table
+ * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, Chase_init on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
@@ -196,7 +196,7 @@ void func_80102864(StgRec *h);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
-/* The Stg_actor_charge_at_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1d. */
+/* The Stg_actor_charge_at_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
 /* The state handler of an actor slot whose group sits at +0x328 (PS1-layout; the sibling of Stg_actor_back_off_and_fire with the state handler row D_8011BEA8): the group word +0x33C bit 25 clears
  * +8 of the group. Phase 0 sets +0xAC = 2, +0x64 = 0, the counter (group +4) to 5 and group +8 to the byte +0xA of the descriptor (D_80098844 by the byte +2, then the halfword +6
  * of the group) and falls into phase 1: the counter counts down; at or above 0 the handler ends, below it the state is 2 and the counter 5 and phase 2 counts it down (above 0: ends),
@@ -1121,12 +1121,11 @@ void Stg_kind_actor_step(ObjHdr *h) {
 extern u8 D_8011BF50[];
 s32 func_80048E6C(u8 *);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
-void func_80036478(u8 *, u8, u32);
 typedef struct { u32 w0, w4; } Stg00Fx; /* the 8 bytes func_800341BC reads and ORs at the object address it is handed (st09 Stg09Obj) */
 PS1_LAYOUT(Stg00Fx, 8);
 
 /* Sets an actor slot up from its kind descriptor (D_80098844[f02]): motion, effect state, hit points (byte +8) and colour (byte +0xF
- * for func_80036478 on +0x36C). The halfword pos.w moves to +0x37C and +0x37E = 4. By f03: 0 grounds the record; 1 with its scene flag
+ * for Chase_init on +0x36C). The halfword pos.w moves to +0x37C and +0x37E = 4. By f03: 0 grounds the record; 1 with its scene flag
  * (+0x37C) clear hides it (f09 = 4, state 0xFF, flag bit 1 off, group flags +0x40 set and 2, 4 off); 1 with the flag set and any other
  * value ground it. */
 void Stg_kind_actor_init(StgRec *actor) {
@@ -1146,7 +1145,7 @@ void Stg_kind_actor_init(StgRec *actor) {
     effect = (Stg00Fx *)((u8 *)actor + 0x35C); /* PS1-layout: the effect object at +0x35C (both words cleared), handed to func_800341BC elsewhere */
     effect->w0 = 0;
     effect->w4 = 0;
-    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     actor->f37E = 4;
     actor->f37C = actor->pos.w;
     actor->pos.w = 0;

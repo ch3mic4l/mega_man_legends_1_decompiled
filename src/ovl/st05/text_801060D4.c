@@ -25,8 +25,8 @@ extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -185,7 +185,7 @@ s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -430,7 +430,6 @@ void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h) {
 }
 
 
-void func_80017C30(u32);
 void func_8001F158(void);
 extern u32 D_80098A58;
 
@@ -479,7 +478,7 @@ extern u8 D_800B51B9;
 void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, func_80017C30(1). 2: waits for D_80098A72 == 0.
- * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), func_8001EC0C() when f07 != 0, func_8001F070(). 4: when
+ * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
  * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
@@ -517,9 +516,9 @@ void func_80106934(StgRec *h) {
         }
         func_801068F4((StgHdlRec *)h);
         if (h->f07 != 0) {
-            func_8001EC0C();
+            Camera_step_scene_script();
         }
-        func_8001F070();
+        Scene_step_script_record();
         break;
     case 4:
         if (D_80098A72 == 0) {
@@ -1233,7 +1232,7 @@ void Stg_roamer_frame(ObjHdr *h) {
 
 extern u32 D_80098844;
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 
 /* Mode slot 0 (init) of the roaming actor (st05 D_80130A44): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
  * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
@@ -1259,7 +1258,7 @@ void Stg_roamer_init(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
-    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     sub->f34 = 0x7FFFFFFF;
     {
         s32 entry8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
@@ -2310,8 +2309,8 @@ void Stg_roamer_rest(StgRec *obj) {
     }
 }
 
-/* Clears mask 0x02 of f00. */
-void func_80109E70(StgRec *obj) {
+/* Roamer state 15 (D_80130A50 slot 15): clears mask 0x02 of f00 and does nothing else; the state byte is left as it is. */
+void Stg_roamer_clear_flag_02(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
 
@@ -2658,7 +2657,7 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
 
 extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */
 
-/* Init of a stage object: flag bit 1, size words 0x200, colour 0x4210, work pairs cleared, group flags 0x10E, func_80036478 on +0x36C, f37E = 0x12C,
+/* Init of a stage object: flag bit 1, size words 0x200, colour 0x4210, work pairs cleared, group flags 0x10E, Chase_init on +0x36C, f37E = 0x12C,
  * f6E/fB0/fB2 = descriptor byte 0x18, f78 row D_80130ACC. The kind f03 (0..2) picks f09 and animation 0 (kind 1 also clears group flag 0x100). Then
  * St05_actor_shadow_step.
  * Slot 0 of the hopping actor's three-entry state table D_80130AAC (slot 1 its shadow step, which runs the five-entry mode table). */
@@ -2682,7 +2681,7 @@ void Stg_hopper_init(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
@@ -2793,7 +2792,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
     }
 }
 
-/* Sub-state 1 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object Stg_hopper_init sets up: the twin of func_8010AECC's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
+/* Sub-state 1 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object Stg_hopper_init sets up: the twin of Stg_hopper_hop_back's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
  * the offset pair +0x44 / +0x46 (0xD, -0x18), +0x110 = 7, the countdown +4 = 4, clears the sub-record's +8 and flags bit 3. State 1 counts down (at 1 and 0 the record is moved by the pair), below 0 the countdown
  * is 7 and the animation 0x22. State 2 moves it by f44 * 0x10 and a rise of (4 - countdown) * 8, stopping the forward step on a wall hit; on the floor hit (bit 12) with the countdown spent the countdown is 0x12 and
  * the animation 0x23. State 3 counts the countdown down and below 0 sets +0x110 = 6 and the flags bits 0, 3 and 8.

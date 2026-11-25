@@ -106,8 +106,8 @@ still apply.
       f1A is plain C (F62); the scalar extern for `D_80098844` stays refused, so st09 `func_801088B0` is demoted (10-28 rule); a sibling
       that reads one field twice through a pointer is one use, so st13 `func_8010405C` is demoted (F534).
   - User 2026-11-02 (stagesingle1 r6 and lane3 questions; the orchestrator's recommendations, user-approved):
-    - Refused: passing an argument to a function that takes none through an unprototyped declaration (`void func_80103BA0();` called
-      as `func_80103BA0(0)`), even when the asm sets a0 before the call. It is undefined behaviour and hides the real prototype;
+    - Refused: passing an argument to a function that takes none through an unprototyped declaration (`void Stg_run_queued_obj_handlers();` called
+      as `Stg_run_queued_obj_handlers(0)`), even when the asm sets a0 before the call. It is undefined behaviour and hides the real prototype;
       stagesingle1 row 43 stays FUNCTIONAL (or keeps its earlier closest form).
     - Refused: recomputing a loop-invariant value inside the loop body (`roff = rec * 12` on every pass) to steer the allocation, even when
       the asm recomputes it. It is a steering device; main `Stage_idx_break_cell_step` stays FUNCTIONAL.

@@ -29,7 +29,7 @@ void func_80031988(u8 *arg0);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 void Stage_pickup_drop_first(void *, void *);
 void func_800322A8(u8 *, s32, s32);
 extern u32 D_8009884C;
@@ -379,7 +379,7 @@ void func_80100B70(ObjHdr *hdr) {
 }
 
 /* Init: halfwords at +0x158 and +0x15A = 0x200, f15C = 0x200, f15E = 0x4210; zeroes f54, f58, f48, f46, f44, f50,
- * f4E, f4C; f00 |= 2; func_8002F9C4(rec, rec + 3); func_80036478(f4E0, 7, -0x60); f78 = address of D_8011750C. t =
+ * f4E, f4C; f00 |= 2; func_8002F9C4(rec, rec + 3); Chase_init(f4E0, 7, -0x60); f78 = address of D_8011750C. t =
  * (byte +8 of the record that entry f02 of the word table D_8009884C points to) * 0x10 (halfword). fB2 = 0, f74 =
  * 0, words at +0x4F0, +0x4F4, +0x500, +0x504 and +0x510 = 0, fB0 = f6E = t; func_800322A8(rec, 3, 0); f08 = 1, f09
  * = 0, state = 0, f0B = 0. */
@@ -400,7 +400,7 @@ void Stg_actor_chaser_init(StgRec *rec) {
     rec->f4C = 0;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3 /* PS1-layout */);
-    func_80036478(rec->f4E0, 7, -0x60);
+    Chase_init(rec->f4E0, 7, -0x60);
     rec->f78 = (s32)PS1_A(&D_8011750C);
     v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
@@ -1561,14 +1561,13 @@ void func_80102E04(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80117590[obj->f08])(obj);
 }
 
-s32 func_80030254(u8 *, StgRec *);
 s32 Contact_probe_actor(u8 *);
 
 /* Sets f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; copies the halfwords at +0x1E, +0x22,
  * +0x26 into pos and the halfwords at +0x90/+0x92/+0x94; fix2 = fix, pos2 = pos; the bytes at +0x96/+0x97 =
  * 0xE0/0x20, the +0x98 halfword = 0x20, f0D = 0x14, the +0x9A halfword = 0. Switch on f03: case 3 sets +0x98 =
  * 0x30, f8C = 0x2C8080FF, f0D = 0x28 and falls into case 0, which sets f08 = 1, f09 = 0, state = 0, f0B = 0x78,
- * f0E = 0, f44/f48 from -rsin/-rcos(f64) * 9 >> 10, f46 = (pl->f3EA - pos.y) / ((func_80030254(rec, pl) + 0x24) /
+ * f0E = 0, f44/f48 from -rsin/-rcos(f64) * 9 >> 10, f46 = (pl->f3EA - pos.y) / ((Actor_position_distance(rec, pl) + 0x24) /
  * 36), f4C/f4E/f50 = 0. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f46/f48/f4C/f4E/f50/f54/f58 = 0, f56 = (u16)f64.
  * Case 2: f08 = 3, f0B = 0x3C, f44 = (s32)((u32)(u8)f0C << 24) >> 20 (the signed low byte of f0C times 16), the others
  * zeroed as in case 1, f56 = (u16)f64. After
@@ -1616,7 +1615,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f0B = 0x78;
         rec->f0E = 0;
         rec->f44 = (u32)(-rsin(rec->f64) * 9) >> 10;
-        rec->f46 = (pl->f3EA - rec->pos.y) / ((func_80030254((u8 *)rec, (StgRec *)pl) + 0x24) / 36);
+        rec->f46 = (pl->f3EA - rec->pos.y) / ((Actor_position_distance((Pos14 *)rec, (Pos14 *)pl) + 0x24) / 36);
         rec->f48 = (u32)(-rcos(rec->f64) * 9) >> 10;
         rec->f4C = 0;
         rec->f4E = 0;
@@ -1856,7 +1855,7 @@ void func_801037B8(ObjHdr *hdr) {
 extern u8 D_801175B8[];
 void func_80103A4C(StgRec *);
 /* Zeroes f54, f58, f48, f46, f44, f50, f4E, f4C and sets f00 |= 6; calls func_8002F9C4(rec, NULL) and
- * func_80036478(rec+0xD8, 9, -0x60). Sets f78 = PS1_A(&D_801175B8), f74 = 0, clears the byte at +0xCC, fE8, the
+ * Chase_init(rec+0xD8, 9, -0x60). Sets f78 = PS1_A(&D_801175B8), f74 = 0, clears the byte at +0xCC, fE8, the
  * words at +0xEC, fF8 and +0xFC and the halfword at +0x108; f08 = 1, f09 = 0, state = 0, f0B = 0; then calls
  * func_80103A4C(rec). */
 void Stg_leaper_init(StgRec *rec) {
@@ -1870,7 +1869,7 @@ void Stg_leaper_init(StgRec *rec) {
     rec->f4C = 0;
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    func_80036478((u8 *)rec + 0xD8 /* PS1-layout */, 9, -0x60);
+    Chase_init((u8 *)rec + 0xD8 /* PS1-layout */, 9, -0x60);
     rec->f78 = (s32)PS1_A(&D_801175B8);
     rec->f74 = 0;
     *(u8 *)((u8 *)rec + 0xCC) = 0; /* PS1-layout */

@@ -30,8 +30,8 @@ extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -197,7 +197,7 @@ s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -268,7 +268,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
-void func_80109E70(StgRec *arg0);
+void Stg_roamer_clear_flag_02(StgRec *arg0);
 extern u32 D_80130AAC[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
@@ -291,7 +291,7 @@ void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u8 D_8013227C[];
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
@@ -543,7 +543,7 @@ STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
 /* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
- * sub-block's counters, calls func_80036478 on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
+ * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
  * test: src/pc/functest/st05_func_80118FF8.c. */
@@ -952,7 +952,7 @@ void Table_lookup_entry_alt(u8 *, u8 *);
 
 /* Entry 0 of D_80131988 (the mode table of func_8011A9EC): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
  * from f0C when f03 is 0, bank func_8002F9C4 (Table_lookup_entry_alt for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
- * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, func_80036478 on +0xA0), hit points from
+ * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, Chase_init on +0xA0), hit points from
  * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the sub-record at +0x440 is a raw (u8 *) view held across calls (D7; it needs a typed sub-record first, with +4 written
@@ -987,7 +987,7 @@ void St05_init_landing_actor(StgRec *obj) {
         *(u32 *)(sub + ((u32)(s32)i << 4) + 0x14) = 0;
         i++;
     } while (i < 9);
-    func_80036478(sub + 0xA0, 0xA, -0x1F4); /* PS1-layout */
+    Chase_init(sub + 0xA0, 0xA, -0x1F4); /* PS1-layout */
     hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
     obj->f78 = PS1_A(D_801319C8);
     obj->f6E = hp;
@@ -5208,8 +5208,8 @@ done:
     }
 }
 
-/* Clears the mask 2 in f00. */
-void func_80122E60(StgRec *obj) {
+/* Floater mode 1 (D_80132190 slot 1): clears mask 0x02 of f00 only; slot 5, Stg_floater_set_flag_02, sets it. */
+void Stg_floater_clear_flag_02(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
 
@@ -5489,8 +5489,8 @@ void Stg_route_aim_point(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = segment_distance;
 }
 
-void func_80123F4C(StgMove *arg0);
-/* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, func_80123F4C, then moves the word +0xDC to +0xE0 and
+void Stg_route_actor_hit_on_contact(StgMove *arg0);
+/* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, Stg_route_actor_hit_on_contact, then moves the word +0xDC to +0xE0 and
  * sets +0xDC to func_800302E4 from the position to the D_801321F0 entry at the byte +0xEC. When the new value is greater than the old,
  * +0xEC goes up by 1. At 0xD the record goes to f09 3 with f4C 0x200 and sound 0x180 (func_8001A050), returns. Otherwise f09 is 2,
  * +0xE4 is the func_80031198 angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
@@ -5500,7 +5500,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     s32 target_heading;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 12 differing lines. */
     s16 speed;
-    s16 turn_magnitude;
+    s32 turn_magnitude;
     s32 distance;
     s32 heading_delta;
     u8 *pos_bytes;
@@ -5510,10 +5510,10 @@ void Stg_route_walk_to_point(StgRec *obj) {
 
     speed = obj->f44;
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
-        obj->f44 = (s16) (speed + (u16) obj->f4C);
+        obj->f44 = speed + (u16) obj->f4C;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
-    func_80123F4C((StgMove *) obj);
+    Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
     distance = func_800302E4(pos_bytes, D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
@@ -5531,13 +5531,13 @@ void Stg_route_walk_to_point(StgRec *obj) {
         target_heading = func_80031198((SVECTOR *) pos_bytes, (SVECTOR *) (D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = target_heading;
         heading_delta = obj->f56 - target_heading;
-        turn_magnitude = (s16) ((heading_delta < 0 ? -heading_delta : heading_delta) & 0xFFF);
+        turn_magnitude = (heading_delta < 0 ? -heading_delta : heading_delta) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = turn_magnitude;
         if (turn_magnitude >= 0x800) {
-            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = (s16) (0x1000 - turn_magnitude);
+            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - turn_magnitude;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 352 -> 336 B. */
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
@@ -5557,7 +5557,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, func_80123F4C and the new heading from func_80031198 against route point D_801321F0[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_801321F0[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St05Route *route = (St05Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff = rec->f56 - route->heading;
@@ -5596,7 +5596,7 @@ snap:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    func_80123F4C((StgMove *)rec);
+    Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
 }
 #else
@@ -5766,7 +5766,7 @@ void Stg_route_point_event(StgRec *obj) {
 
 extern u8 D_801321F8[];
 /* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with func_8002FFC4 (angle f56 + 0x800, distance
- * f44) and calls func_80123F4C. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
+ * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
  * (8 bytes an entry). Below 0x25D it stores the distance to the entry before it in +0xDC and +0xE0, sets f09 3, the byte +0xED to 0x3C,
  * the halfword +0xEA to 0x400 and f44 to 0.
  * Slot 4 of the route actor's mode table D_801321CC (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -5785,7 +5785,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    func_80123F4C((StgMove *)r);
+    Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_801321F8 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -5802,7 +5802,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 void func_8001DA8C(u32 n);
 /* If Contact_probe_actor reports a hit on the record, it calls Stage_idx_hit_mask_hp with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
-void func_80123F4C(StgMove *obj) {
+void Stg_route_actor_hit_on_contact(StgMove *obj) {
     s32 hit;
 
     s32 func_8001A050(s32 id, StgPos *pos);
@@ -5980,7 +5980,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
 }
 
 /* Set-up of a stage object. It sets the mask 6 in f00, calls func_8002F9C4, sets +0x78 to the address of D_8013227C, f74 to 1 and f0C, f44
- * to 0, f56 and fDC to rand() & 0xFFF, fB4 to 0x808080, fE4 to 0x02000000, fE8 and fEC to 0 and calls func_80036478 on the sub-record at +0xCC
+ * to 0, f56 and fDC to rand() & 0xFFF, fB4 to 0x808080, fE4 to 0x02000000, fE8 and fEC to 0 and calls Chase_init on the sub-record at +0xCC
  * (1, -0x60). func_80048E6C gives a height h that is stored in fDE; if pos.y is greater than h - 0x82 (signed), pos.y is set to h - 0x82 and fE0 to 0x82,
  * else fE0 is pos.y - h. The halfword +0xE2 is set to -0x82 and f08 goes up by 1. */
 /* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
@@ -5999,7 +5999,7 @@ void Stg_hoverer_init(StgRec *rec) {
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;

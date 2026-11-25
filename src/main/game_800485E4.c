@@ -99,8 +99,8 @@ extern u8 D_800C3571[];
 extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
 void Scene_door_wait_fade(u8 *rec);
 void func_8001E6C0(s32 x, s32 y, s32 z);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 
 /* Door transition phase 1. Place the player at the request's entry and destination points.
  * Coordinate the fades through the scene flags and load request, then advance to phase 2.
@@ -204,8 +204,8 @@ void Scene_door_phase1(u8 *rec) {
         }
         break;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern u8 D_800A395C[]; /* outside the gp window; [] keeps absolute addressing */

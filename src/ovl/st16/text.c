@@ -280,8 +280,8 @@ void Cd_enqueue_4_id(u32 id);
 void func_8001B33C(void);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001DA8C(u32 n);
@@ -355,8 +355,8 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         }
     case 10:
         Stg_run_row_handler(h);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (h->f04 == 0xA && D_80098A72[0] == 0) {
             D_800C356C = 2;
             D_800C356E = 0x13;

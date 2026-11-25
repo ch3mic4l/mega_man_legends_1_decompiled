@@ -126,7 +126,7 @@ NON_MATCHING body matches bytes; it is not a promotion.
 ## Families and scope
 
 Current `tools/families.py --json` finds these pool members with copies outside
-the pool: `st06:func_80115F34` (116 B) with `st17:func_8010787C`;
+the pool: `st06:St06_table_cue_actor_update` (116 B) with `st17:St17_timed_paired_script_actor_update`;
 `st09:func_801088B0` (476 B) with `st00:func_80104A08`;
 `st09:func_80109C94` (576 B) with `st00:func_80105DEC`.
 None was promoted, and no copy outside the pool was edited.

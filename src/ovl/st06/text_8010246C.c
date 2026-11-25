@@ -17,7 +17,7 @@
 
 /* Entry 0 of D_801231D4, the set-up of the City Hall intro (entries 1 and 2 are St06_step_intro_cues_until_skip and
  * Stg_finish_city_hall_intro): places the player, queues CD id 0xB000A, waits for Cd_is_reading, then f04 += 1.
- * Switch on f05, then always func_8001EC0C() and func_8001F070(). Case 0: func_8001E6C0(0, 0,
+ * Switch on f05, then always Camera_step_scene_script() and Scene_step_script_record(). Case 0: func_8001E6C0(0, 0,
  * 0), sets D_800BC7F0 and fA4 to addresses of D_801231F4 and D_80123240, clears the word at +0xC
  * and state, f05 += 1 and falls into 1. Case 1: when func_80042238(player) is nonzero, sets
  * player kind = 3, f09 = 1, saved position (0, -1, -0x2580), saved rot.y = 0x800, f448 = 0x30,
@@ -78,13 +78,13 @@ void St06_setup_city_hall_intro(StgRec *r) {
         }
         break;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* If r->f08 (+0x08) is not 0xFF: when func_8001DE84() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
  * then calls the handler whose address is word 1 of the table at fA4 (+0xA4). If f08 is 0xFF: f05 = 1 and f04 steps.
- * Always ends with func_8001F070(). */
+ * Always ends with Scene_step_script_record(). */
 void St06_step_intro_cues_until_skip(StgRec *r) {
     if (r->f08 != 0xFF) {
         if (func_8001DE84() != 0) {
@@ -97,7 +97,7 @@ void St06_step_intro_cues_until_skip(StgRec *r) {
         r->f05 = 1;
         r->f04 += 1;
     }
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 /* Restores the player's saved pose, then queues a CD request and dialogue 0xB.
@@ -151,23 +151,23 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
     }
 }
 
-/* Calls func_8001EC0C(); h is unused. */
+/* Calls Camera_step_scene_script(); h is unused. */
 void func_80102878(StgHdlRec *h) {
-    func_8001EC0C();
+    Camera_step_scene_script();
 }
 
-/* Calls func_8001EC0C(); h is unused. */
+/* Calls Camera_step_scene_script(); h is unused. */
 void func_80102898(StgHdlRec *h) {
-    func_8001EC0C();
+    Camera_step_scene_script();
 }
 
-/* Sets D_800C0F96[0] to 0, or to D_800B52D4 once h->f10 (+0x10) is 0x131 or more; then calls func_8001EC0C(). */
+/* Sets D_800C0F96[0] to 0, or to D_800B52D4 once h->f10 (+0x10) is 0x131 or more; then calls Camera_step_scene_script(). */
 void St06_step_camera_feed_input_from_131(StgHdlRec *h) {
     D_800C0F96[0] = 0;
     if (((StgRec *)h)->f10 >= 0x131) {
         D_800C0F96[0] = D_800B52D4;
     }
-    func_8001EC0C();
+    Camera_step_scene_script();
 }
 
 /* Places the player on frame zero and starts the actor on frame one.
@@ -265,8 +265,8 @@ void St06_step_load_variant_scene_script(StgRec *r) {
             pl->f09 = 0;
             pl->f00 &= ~2;
             r->state = 0;
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
             r->f05 = 0;
             r->f04 += 1;
         }
@@ -275,7 +275,7 @@ void St06_step_load_variant_scene_script(StgRec *r) {
 }
 
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
- * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
+ * 0x80 clear: f05 = 0 and f04 steps. Always calls Camera_step_scene_script() and Scene_step_script_record(). */
 void St06_step_skippable_cutscene(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
@@ -284,8 +284,8 @@ void St06_step_skippable_cutscene(StgRec *r) {
         r->f05 = 0;
         r->f04 += 1;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* End the initial City Hall script after its branch plays.
@@ -335,13 +335,13 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
     Stage_queue_sound_entry(0x60, 0, 1);
     scene->f05 = 0;
     scene->f04 += 1;
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
  * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
- * f04 steps. Ends with func_8001EC0C() and func_8001F070(). */
+ * f04 steps. Ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void func_80102EB8(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
@@ -350,14 +350,17 @@ void func_80102EB8(StgRec *r) {
         r->f05 = 0;
         r->f04 += 1;
     } else {
+        u8 state; /* the state byte, read once after the handler (formlint: as s32 or u32, 6 differing lines, size 164 -> 156 B) */
+
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if ((r->state & 1) != 0 && (r->state & 0x80) == 0) {
+        state = r->state;
+        if ((state & 1) != 0 && (state & 0x80) == 0) {
             r->f05 = 0;
             r->f04 += 1;
         }
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* Finish the City Hall scene after its branch steps. Reset the CD

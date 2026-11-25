@@ -212,13 +212,13 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80109C3C[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
 /* Entry 0 of the mode table D_80109C1C: set-up of the stage object the throw makes (st05 Stg_step_companion_throw). Sets mask 0x02 of f00, the draw
- * words and colour 0x4210, clears the work pairs, sets the sub-record flags to 0x10E and f37E to 0x12C, calls func_80036478 on +0x36C and
+ * words and colour 0x4210, clears the work pairs, sets the sub-record flags to 0x10E and f37E to 0x12C, calls Chase_init on +0x36C and
  * copies byte +0x18 of the type's D_80098844 entry to f6E/fB0/fB2. Kind f03 0..2 picks f09 and animation 0 (kind 1 also clears flags
  * mask 0x100); then Stg_actor_shadow_step. The same function as st05 Stg_hopper_init (tools/families.py).
  * Slot 0 of the hopping actor's three-entry state table D_80109C1C (slot 1 its shadow step, which runs the five-entry mode table). */
@@ -243,7 +243,7 @@ void Stg_hopper_init(u8 *h) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
@@ -449,10 +449,10 @@ PS1_LAYOUT(StgSubF8, 0xA);
  * Case 3 decrements f4 and, once it is negative, sets f4 = 0x11 and fAC = 0x28, does state += 1
  * and continues into the case 4 step. Case 4 decrements f4 and, once it is negative, sets mask
  * 0x0109 in flags and f110 = 6. */
-void func_80100CAC(StgRec *obj) {
+void Stg_hopper_hop_back(StgRec *obj) {
     StgSubF8 *sub = (StgSubF8 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 n;
-    s32 t;
+    s32 rise;
     s32 hit;
 
     switch (obj->state) {
@@ -482,10 +482,10 @@ void func_80100CAC(StgRec *obj) {
     case 2:
     step:
         n = (u16)sub->f4 - 1;
-        t = 8 - n;
+        rise = 8 - n;
         sub->f4 = n;
-        obj->f46 = t * 8;
-        func_8002FEA4((u8 *)obj, (u32)(s32)obj->f44 << 4, (s32)((u32)t << 19) >> 12, 0);
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, (u32)(s32)obj->f44 << 4, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {

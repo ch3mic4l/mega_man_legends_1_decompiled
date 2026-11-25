@@ -764,8 +764,8 @@ void Stg_run_row_handler(StgHdlRec *rec) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
@@ -773,7 +773,7 @@ void func_80042314(u8 *);
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for Cd_is_reading and arms a 30-frame
  * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs Stg_start_scene_script for the controller; state
  * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays func_80017C30 with 0xB; state 5 runs
- * Stg_run_row_handler, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
+ * Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record and, when the state is still 5 and D_80098A72 is zero, hands over to the
  * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
  * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
 void Stg_step_scene_controller(TitleCtl *ctl) {
@@ -809,8 +809,8 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         /* fall through */
     case 5:
         Stg_run_row_handler((StgHdlRec *)ctl);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (ctl->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2;
             D_800C356E = 0x15;
@@ -1457,8 +1457,8 @@ void Ending_step_actor_anim_13(StgRec *rec) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x16, 0) and does state++. */
-void func_8010264C(StgRec *r) {
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_80104E1C slot 4. */
+void Stg_scene_start_animation_16(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x16, 0);
         r->state++;

@@ -86,11 +86,11 @@ void func_80106418(u8 *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80042314(u8 *);
 void Stg_interactive_object_setup(StgRec *);
-s32 func_80108B24(StgRec *);
-s32 func_80108B70(StgRec *arg0);
+s32 Stg_interactive_object_available(StgRec *);
+s32 Stg_interactive_object_facing_test(StgRec *arg0);
 
-/* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st0e, st1a, st1d and st13
- * func_8010BB8C (still address-named). st14's copy, with its own callees and handler table.
+/* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st0e, st13, st1a and st1d.
+ * st14's copy, with its own callees and handler table.
  * The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8. */
 void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table passes a second argument */ {
     PL_WORK *pl; /* assigned after st, see below */
@@ -105,7 +105,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_80108B24(obj) & 0xFF) {
+        if (Stg_interactive_object_available(obj) & 0xFF) {
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
@@ -117,7 +117,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         if (pl->f184 != PS1_A(obj)) {
             break;
         }
-        if (func_80108B70(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
+        if (Stg_interactive_object_facing_test(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
             obj->f08 = obj->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -151,7 +151,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         obj->f08 = obj->f08 + 1;
         break;
     case 7:
-        if (func_80108B24(obj) & 0xFF) {
+        if (Stg_interactive_object_available(obj) & 0xFF) {
             s8 v = obj->f0D; /* matching form: a signed byte copy; an s32 local changes 36 listing lines and shrinks the function from 1080 to 1072 bytes */
 
             if (v == 0) {
@@ -252,7 +252,7 @@ extern u32 D_8008CE74;
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 /* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
- * record and func_80108B70 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
  * Slot 0 of the interactive object's f08 table D_80115AFC: waits to be the player's selection, then shows text slot 4. */
@@ -268,7 +268,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_80108B70(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+            if (Stg_interactive_object_facing_test(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
@@ -397,7 +397,7 @@ void func_80108B04(StgRec *h) {
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
  * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
  * early return: a single `return a && b` form turns into gcc's store-flag tail. */
-s32 func_80108B24(StgRec *obj) {
+s32 Stg_interactive_object_available(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
@@ -408,7 +408,7 @@ s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the StgPos at +0x180 of rec into the StgPos at +0xC4 of rec and the player's pos
  * into the player's fC4. With sp20 = {2, 9, 4}, calls Actor_probe_target_direction(rec, D_800B51B0, sp20,
  * sp10); returns 0 when mask 0x10 of its result is set, 1 otherwise. */
-s32 func_80108B70(StgRec *rec) {
+s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s32 probe_result[4];
     s16 probe_args[3];
 
@@ -598,7 +598,7 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f1DD = 0x1E;
     ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
-    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     hit = &((StgVariantRec *)actor)->hit;
     actor->f6E = type_life;
@@ -1583,18 +1583,19 @@ void Stg_actor_hop_start(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0); f46 += f4E; when the new f46 >= 0 (signed): when f1DC ==
- * 2, f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x10)) & 0xFFF; then fCA &= 0xBF
- * (clears mask 0x40) whether or not f1DC == 2. */
-void func_8010AE34(StgRec *rec) {
-    s16 next;
+/* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
+ * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
+ * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
+void Stg_actor_hop_airborne(StgRec *rec) {
+    s16 vel_y; /* s16 kept: s32 gives 7 differing lines, 156 -> 148 B */
 
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
-    next = rec->f46 + rec->f4E;
-    rec->f46 = next;
-    if (next >= 0) {
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0); /* rec->f46 read twice: one cached local gives 27 differing lines, 156 -> 164 B */
+    vel_y = rec->f46 + rec->f4E;
+    rec->f46 = vel_y;
+    if (vel_y >= 0) {
         if (rec->f1DC == 2) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF);
+            rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
         }
         rec->fCA &= 0xBF;
     }
@@ -1912,7 +1913,7 @@ void Stg_actor_init(StgRec *actor) {
     actor->f4C = 0;
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
-    func_80036478((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
+    Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(D_80115BE0);
     actor->f74 = 0;
     actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
@@ -2513,7 +2514,7 @@ void Stg_snapshot_anim_step(ObjHdr *hdr) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u8 D_80115C4C[];
 
 /* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen): StgRec f350, f352, a word at +4 (StgRec f354.x/.y, which
@@ -2545,7 +2546,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
     STG_SET_HALF_PAIR(actor->f330, actor->f332, 0, 0);
     STG_SET_HALF_PAIR(actor->f334, actor->f336, 0, 0);
     /* NEEDED: the descriptor bytes read rec->f02 again at each use (a cached local: 22 differing lines) */
-    func_80036478((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
+    Chase_init((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
     actor->f340 = 0;
     actor->f344 = 0;
     group->f04 = 0;

@@ -17,8 +17,8 @@
 #include "objhdr.h"
 #include "gamehelpers.h"
 extern s8 Game_stage[];
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
@@ -49,7 +49,7 @@ extern u8 D_8011008C[];
 void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
 extern u8 D_8011006C[];
 void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
-void func_80100A28(TitleCtl *h);
+void Stg_area_step_mark_done(TitleCtl *h);
 extern u8 D_80110074[];
 void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
 extern u8 D_8011007C[];
@@ -386,13 +386,12 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     *(s16 *)(sub_bytes + 0x1C) = 0; /* PS1-layout */
 }
 
-s32 func_80030254(u8 *, StgRec *);
-/* d = func_80030254(Player_work, obj). d below 0x190: f08 = 4. d from 0x190 to 0x257, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1). d of 0x258 or more, when f08 is 0 or 3 or above: f08 = 1, func_800322A8(obj, 1, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1).
+/* d = Actor_position_distance(Player_work, obj). d below 0x190: f08 = 4. d from 0x190 to 0x257, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1). d of 0x258 or more, when f08 is 0 or 3 or above: f08 = 1, func_800322A8(obj, 1, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1).
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, obj);
+    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (obj->f08 != 4) {
@@ -613,7 +612,7 @@ typedef struct {
 PS1_LAYOUT(StgTalkSub, 0x58);
 void Table_lookup_entry_alt(u8 *, u8 *);
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80114698[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
@@ -660,7 +659,7 @@ void Stg_turning_actor_init(u8 *h) {
         }
     }
     sub->f42 = 0;
-    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    Chase_init((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
     height = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
     obj->fAC = 0;
     obj->f08 = 1;
@@ -1407,7 +1406,7 @@ void Stg_shooter_init(u8 *record) {
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
-    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    Chase_init((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
     r->f09 = 0;

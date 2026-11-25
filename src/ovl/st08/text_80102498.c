@@ -51,7 +51,7 @@ extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
 void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
-void func_80100708(StgRec *arg0);
+void Stg_area_step_mark_done(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -96,8 +96,8 @@ void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
@@ -2616,9 +2616,7 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 flags) {
     *(s16 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
-s32 func_80030254(u8 *, StgRec *);
-
-/* dist = func_80030254(player, rec). When dist < 0x258 and dist < 0x190: f08 = 4. When dist <
+/* dist = Actor_position_distance(player, rec). When dist < 0x258 and dist < 0x190: f08 = 4. When dist <
  * 0x258 and not < 0x190, and f08 is not 3: f08 = 3, then func_800322A8(rec, 2, 0),
  * Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1). When dist >= 0x258 and f08 is not 1 or 2: f08 =
  * 1 and the same three calls with 1 in place of 2 in the first.
@@ -2626,7 +2624,7 @@ s32 func_80030254(u8 *, StgRec *);
 void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, r);
+    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (r->f08 != 4) {

@@ -185,3 +185,6 @@ Stg_turn_z_step = 0x8010B684; // type:func
 Stg_run_state_clear_f48 = 0x8010B7EC; // type:func
 Stg_hopper_wait_hit = 0x80102134; // type:func
 Stg_run_state_clear_f35C = 0x80101CB8; // type:func
+Stg_hopper_hop_back = 0x80102370; // type:func
+Stg_route_actor_hit_on_contact = 0x8010A048; // type:func
+Stg_cue_player_run = 0x801014BC; // type:func

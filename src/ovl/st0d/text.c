@@ -465,8 +465,8 @@ void func_80100DB4(StgRec *obj) {
 void Cd_enqueue_4_id(u32);
 void func_8001D854(u8);
 void func_8001E6C0(s32, s32, s32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
 extern u32 D_800BC7F0;
 extern u8 D_8010C84C[0x28]; /* two 0x14-byte scene records */
@@ -482,7 +482,7 @@ u8 *func_8001EAE8(u8 *arg0);
  * case 1. Case 1, when func_80042238(D_800B51B0) is nonzero, sets D_800B51B8 to 3, D_800B51B9 to
  * 0, clears mask 0x02 of the first byte of D_800B51B0, clears state, calls
  * Cd_enqueue_4_id(0x20000012), sets f05 to 0 and does f04 += 1. After the switch, on every call,
- * func_8001EC0C() then func_8001F070(). */
+ * Camera_step_scene_script() then Scene_step_script_record(). */
 void St0d_step_boat_repair_scene_start(StgRec *rec) {
     u32 phase;
 
@@ -510,8 +510,8 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
         }
         break;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 s32 Cd_is_reading(void);
@@ -533,7 +533,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
     step = ctl->f05;
     switch (step) {
     case 0:
-        func_8001EC0C();
+        Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8010C90C);
@@ -557,10 +557,10 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
             ctl->f05 = 0;
             ctl->f04++;
         }
-        func_8001EC0C();
+        Camera_step_scene_script();
         break;
     }
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 void Cd_enqueue_2(s32, s32, s32);
@@ -916,16 +916,16 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
         }
         func_80017C30(2);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         rec->f05 = rec->f05 + 1;
         break;
     case 4:
         if (func_8001DE84() != 0) {
             rec->state |= 1;
         }
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (rec->f0B == 0) {
             if (D_80098A72 == 0 && Cd_is_busy() == 0) {
                 id = 0x20000014;
@@ -943,8 +943,8 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
             rec->state |= 1;
         }
         pl->fBD |= 0x20;
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (Cd_is_reading() != 0) {
             func_8001F1DC();
             if (rec->f0B == 0) {
@@ -966,8 +966,8 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
 
 /* The next phase of the same st0d controller: sets state bit 1 when func_8001DE84 reports an input; while f08 is not 0xFF it
  * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays func_80017C30
- * with 8 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. Ends with func_8001EC0C and
- * func_8001F070. */
+ * with 8 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. Ends with Camera_step_scene_script and
+ * Scene_step_script_record. */
 void St0d_step_boat_shop_opening_skippable(StgRec *ctl) {
     u8 flags; /* a u8 local: as a u32 or an s32, 6 differing lines, size 172 -> 164 B (formlint) */
 
@@ -986,8 +986,8 @@ void St0d_step_boat_shop_opening_skippable(StgRec *ctl) {
         ctl->f05 = 0;
         ctl->f04++;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* Retire scene actors and queue the CD stop, then wait for the transition gates.

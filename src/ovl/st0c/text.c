@@ -65,7 +65,7 @@ PS1_LAYOUT(StgSpawnInit, 0x14);
 extern StgSpawnInit D_8010BE8C[4];
 extern StgSpawnInit D_8010BEDC[4];
 
-/* Step machine on the byte f05 (cases 0..11), then always func_8001EC0C() and func_8001F070().
+/* Step machine on the byte f05 (cases 0..11), then always Camera_step_scene_script() and Scene_step_script_record().
  * Afterwards, when func_8001DE84() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
  * at D_801129A0), func_80053AA4(0), D_800A395C = 1, func_80039820(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
@@ -263,8 +263,8 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         controller->f00 = 0;
         break;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
     if (func_8001DE84() != 0 && controller->f05 >= 2) {
         func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
         func_80053AA4(0);
@@ -304,8 +304,8 @@ void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
             func_80042314(D_800B51B0);
         }
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* A one-shot setup step of a scene handler (st0c). It writes the camera words (D_800B51C4.. and the D_800B55D8.. block) to a fixed
@@ -661,7 +661,7 @@ extern u32 D_8010CE3C[];
 
 /* Player work: calls the handler D_8010CE3C[f0C (s8)] with it, then func_80030150 on (savedFix,
  * savedPos) and on (fix, pos). */
-void func_801014BC(u8 *work) {
+void Stg_cue_player_run(u8 *work) {
     PL_WORK *pl = (PL_WORK *)work;
 
     PS1_FN(StgFn, D_8010CE3C[*(s8 *)&pl->f0C])((StgRec *)pl);
@@ -838,8 +838,8 @@ void func_80101968(StgHdlRec *rec) {
 /* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls func_8001D854 (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
- * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
- * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs func_8001EC0C and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
+ * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), Stg_cue_player_run on the player, copies the player's saved
+ * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_step_scene_script and Scene_step_script_record and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
 void func_801019A8(StgHdlRec *hdl) {
@@ -881,7 +881,7 @@ void func_801019A8(StgHdlRec *hdl) {
         /* fallthrough */
     case 5:
         func_80101968(hdl);
-        func_801014BC((u8 *)D_800B51B0);
+        Stg_cue_player_run((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
             /* the upper halves of the player's 16.16 savedFix words (the st0b copy func_80118D40's form) */
@@ -890,8 +890,8 @@ void func_801019A8(StgHdlRec *hdl) {
             D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
             D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
         }
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (((StgRec *)hdl)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 *mode = 2;
@@ -959,7 +959,7 @@ void Stg_hopper_init(u8 *hdr) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
@@ -1145,78 +1145,78 @@ void Stg_hopper_hop_short(StgRec *obj) {
  * func_8004B414); 2 (animation 0x26, 12 frames) is the arc: the vertical speed f46 grows by 8 a frame, a hit mask with bits 0xF00 (a wall) zeroes the horizontal speed f44,
  * and bit 0x1000 (the ground) once the countdown has run out starts state 3 (animation 0x27, 39 frames); 3 then 4 (animation 0x28, 18 frames) are plain waits, after which
  * the flags get 0x109 and f110 becomes 6 (the object is done). Any other state does nothing. */
-void func_80102370(StgRec *obj) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348) /* PS1-layout */;
-    s32 step;
+void Stg_hopper_hop_back(StgRec *obj) {
+    StgTail348 *sub;
     s32 hit;
-    u16 left1;
-    u16 left3;
-    u16 left4;
-    s32 left2;
+    s32 rise;
+    s32 next_countdown;
+    /* NEEDED (formlint plain variants): local countdown: u16 -> u32: 3 differing lines; u16 ->
+     * s32: 3 differing lines.
+     */
+    u16 countdown;
 
+    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     switch (obj->state) {
     case 0:
         obj->fAC = 0x25;
         obj->f44 = -0xB;
         obj->f46 = -0x18;
         obj->f110 = 7;
-        obj->state = (u8)(obj->state + 1);
+        obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0;
-        sub->flags = (u16)(sub->flags & 0xFFF7);
-        /* fallthrough */
+        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->flags &= 0xFFF7;
+        /* fall through */
     case 1:
-        left1 = sub->f4 - 1;
-        sub->f4 = left1;
-        if ((s16)left1 >= 0) {
-            if ((s16)left1 < 2) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
-                return;
             }
-        } else {
-            sub->f4 = 0xB;
-            obj->fAC = 0x26;
-            obj->state = (u8)(obj->state + 1);
-        case 2:
-            left2 = (u16)sub->f4 - 1;
-            step = 8 - left2;
-            sub->f4 = left2;
-            obj->f46 = (s16)(step * 8);
-            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
-            hit = func_8004B414((u8 *)obj);
-            if (hit != 0) {
-                if (hit & 0xF00) {
-                    obj->f44 = 0;
-                }
-                if ((hit & 0x1000) && ((s16)sub->f4 <= 0)) {
-                    sub->f4 = 0x26;
-                    obj->fAC = 0x27;
-                    obj->state = (u8)(obj->state + 1);
-                    return;
-                }
-            } else {
-            default:
-                return;
+            return;
+        }
+        sub->f4 = 0xB;
+        obj->fAC = 0x26;
+        obj->state++;
+        /* fall through */
+    case 2:
+        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        rise = 8 - next_countdown;
+        sub->f4 = next_countdown;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
+        hit = func_8004B414((u8 *)obj);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                obj->f44 = 0;
+            }
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x26;
+                obj->fAC = 0x27;
+                obj->state++;
             }
         }
-        break;
+        return;
     case 3:
-        left3 = sub->f4 - 1;
-        sub->f4 = left3;
-        if ((s16)left3 < 0) {
-            sub->f4 = 0x11;
-            obj->fAC = 0x28;
-            obj->state = (u8)(obj->state + 1);
-        case 4:
-            left4 = sub->f4 - 1;
-            sub->f4 = left4;
-            if ((s16)left4 < 0) {
-                sub->flags = (u16)(sub->flags | 0x109);
-                obj->f110 = 6;
-            }
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            return;
         }
-        break;
+        sub->f4 = 0x11;
+        obj->fAC = 0x28;
+        obj->state++;
+        /* fall through */
+    case 4:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
+            sub->flags |= 0x109;
+            obj->f110 = 6;
+        }
+        return;
     }
 }
 

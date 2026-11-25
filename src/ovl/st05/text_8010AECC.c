@@ -23,8 +23,8 @@ extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -190,7 +190,7 @@ s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -261,7 +261,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
-void func_80109E70(StgRec *arg0);
+void Stg_roamer_clear_flag_02(StgRec *arg0);
 extern u32 D_80130AAC[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
@@ -277,23 +277,28 @@ void func_80047228(void *rec, void *pos, s32 arg);
  * countdown +4 = 4, clears the sub-record's +8 and its flags bit 3. State 1 counts down; at 1 and 0 the record is moved by the pair (func_8002FEA4, then the collision func_8004B414); below 0 the countdown becomes 0xB and the
  * animation 0x26. State 2 moves it by f44 * 0x10 and a rise growing by 8 per step (+0x46 = (8 - countdown) * 8), stopping the forward step (+0x44 = 0) on a wall hit (bits 8..11 of the result); on a floor hit
  * (bit 12) with the countdown spent the countdown is 0x26 and the animation 0x27. State 3 counts 0x26 down to the animation 0x28 and the countdown 0x11, state 4 counts it down and sets the flags 0x109 and +0x110 = 6. */
-void func_8010AECC(StgRec *obj) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u16 countdown;
-    s32 next_countdown;
-    s32 rise;
+void Stg_hopper_hop_back(StgRec *obj) {
+    StgTail348 *sub;
     s32 hit;
+    s32 rise;
+    s32 next_countdown;
+    /* NEEDED (formlint plain variants): local countdown: u16 -> u32: 3 differing lines; u16 ->
+     * s32: 3 differing lines.
+     */
+    u16 countdown;
 
+    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     switch (obj->state) {
     case 0:
         obj->fAC = 0x25;
         obj->f44 = -0xB;
         obj->f46 = -0x18;
         obj->f110 = 7;
-        obj->state = obj->state + 1;
+        obj->state++;
         sub->f4 = 4;
-        sub->f8 = 0;
-        sub->flags = sub->flags & 0xFFF7;
+        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->flags &= 0xFFF7;
+        /* fall through */
     case 1:
         countdown = sub->f4 - 1;
         sub->f4 = countdown;
@@ -306,13 +311,14 @@ void func_8010AECC(StgRec *obj) {
         }
         sub->f4 = 0xB;
         obj->fAC = 0x26;
-        obj->state = obj->state + 1;
+        obj->state++;
+        /* fall through */
     case 2:
-        next_countdown = *(u16 *)&sub->f4 - 1;
+        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
         rise = 8 - next_countdown;
         sub->f4 = next_countdown;
         obj->f46 = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
@@ -321,26 +327,28 @@ void func_8010AECC(StgRec *obj) {
             if ((hit & 0x1000) && sub->f4 <= 0) {
                 sub->f4 = 0x26;
                 obj->fAC = 0x27;
-                obj->state = obj->state + 1;
+                obj->state++;
             }
         }
-        break;
+        return;
     case 3:
         countdown = sub->f4 - 1;
         sub->f4 = countdown;
-        if ((s16)countdown < 0) {
-            sub->f4 = 0x11;
-            obj->fAC = 0x28;
-            obj->state = obj->state + 1;
-    case 4:
-            countdown = sub->f4 - 1;
-            sub->f4 = countdown;
-            if ((s16)countdown < 0) {
-                sub->flags = sub->flags | 0x109;
-                obj->f110 = 6;
-            }
+        if ((s16)countdown >= 0) {
+            return;
         }
-        break;
+        sub->f4 = 0x11;
+        obj->fAC = 0x28;
+        obj->state++;
+        /* fall through */
+    case 4:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
+            sub->flags |= 0x109;
+            obj->f110 = 6;
+        }
+        return;
     }
 }
 
@@ -922,10 +930,10 @@ void Stg_run_state_clear_f35C_b(ObjHdr *h) {
 
 extern u8 D_80130B60[];
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f54 = f58 = 0; words at +0x64, +0x44, +0x48 cleared; sub flags = 0xE; words at +0x34C, +0x350, +0x35C, +0x360 cleared;
- * halfword at +0x37C = 0; func_80036478(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
+ * halfword at +0x37C = 0; Chase_init(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
  * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then func_8010C37C(rec). */
 void func_8010C1F4(StgRec *obj) {
     s32 descriptor_value;
@@ -946,7 +954,7 @@ void func_8010C1F4(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    func_80036478((u8 *)obj + 0x36C, 0, -0x60U);
+    Chase_init((u8 *)obj + 0x36C, 0, -0x60U); /* PS1-layout */
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
     obj->f78 = PS1_A(D_80130B60);
     obj->f6E = descriptor_value;
