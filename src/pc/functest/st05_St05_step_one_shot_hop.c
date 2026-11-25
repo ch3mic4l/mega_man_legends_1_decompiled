@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record, no game data.
- * st05 func_8010C8A0 (504 B asm, MATCHING; m7-stgapply68 r1): jump table on lbu +0xA (state) for 0..4, else nothing.
+ * st05 St05_step_one_shot_hop (504 B asm, MATCHING; m7-stgapply68 r1): jump table on lbu +0xA (state) for 0..4, else nothing.
  * 0: sb 0x25 +0xAC, sh -11 +0x44, sh -24 +0x46, sb 7 +0x110, state + 1, sh 4 +0x34C, sh 0 +0x350, +0x348 &= 0xFFF7; on.
  * 1: c = lhu +0x34C - 1, sh; c >= 0 (s16): c < 2: FEA4(rec, lh +0x44, lh +0x46, 0), B414(rec); else nothing. c < 0:
  * sh 11 +0x34C, sb 0x26 +0xAC, state + 1; on. 2: v = lhu +0x34C - 1; d = 8 - v; sh v +0x34C; a1 = lh +0x44 << 4;
@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_8010C8A0(StgRec *);
+void st05__St05_step_one_shot_hop(StgRec *);
 #define REC 0x140000u
 #define WIN 0x400
 #define K_MOVE 1
@@ -107,7 +107,7 @@ static void model(u8 *e) {
         return;
     }
 }
-void functest_st05_func_8010C8A0(void) {
+void functest_st05_St05_step_one_shot_hop(void) {
     static const u8 states[] = {0, 1, 2, 3, 4, 5, 0x80, 0xFF};
     static const u16 counts[] = {0, 1, 2, 3, 8, 9, 0x7FFF, 0x8000, 0xFFFF, 0x0101};
     static const s32 probes[] = {0, 0x100, 0x1000, 0x1100, 0x1F00, -1, 0x2000, 0x0800};
@@ -127,7 +127,7 @@ void functest_st05_func_8010C8A0(void) {
             put16(expected + 0x44 /* PS1-layout */, xs[x]);
             memcpy(active, expected, WIN); count = cursor = 0; probe = probes[p];
             model(expected);
-            st05__func_8010C8A0((StgRec *)active);
+            st05__St05_step_one_shot_hop((StgRec *)active);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
     ft_hook_func_8002FEA4 = oldmove; ft_hook_func_8004B414 = oldprobe;

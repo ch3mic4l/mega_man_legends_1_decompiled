@@ -1152,7 +1152,7 @@ static const struct {
     {"st05_St05_step_actor_halt_then_wait_companion", functest_st05_St05_step_actor_halt_then_wait_companion},
     {"st05_St05_step_actor_turn_to_next_waypoint", functest_st05_St05_step_actor_turn_to_next_waypoint},
     {"st05_St05_step_timed_trial_opening", functest_st05_St05_step_timed_trial_opening},
-    {"st05_func_8010C8A0", functest_st05_func_8010C8A0},
+    {"st05_St05_step_one_shot_hop", functest_st05_St05_step_one_shot_hop},
     {"st0b_St0b_step_lake_sway_phase_0", functest_st0b_St0b_step_lake_sway_phase_0},
     {"st02_St02_scene_step_actor_turn", functest_st02_St02_scene_step_actor_turn},
     {"st02_St02_scene_arm_spin_countdown", functest_st02_St02_scene_arm_spin_countdown},

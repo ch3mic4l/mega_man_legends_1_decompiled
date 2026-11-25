@@ -297,7 +297,7 @@ void func_8010C644(StgRec *h);
  * sub+4 = 0x26, fAC = 0x27, state += 1 and return. Case 3: decrements the halfword at sub+4; when it goes
  * negative: sub+4 = 0x11, fAC = 0x28, state += 1 and falls into case 4. Case 4: decrements the halfword at sub+4;
  * when it goes negative: sets mask 0x0009 in the halfword at sub+0 and f110 = 6. */
-void func_8010C8A0(StgRec *h) {
+void St05_step_one_shot_hop(StgRec *h) {
     StgTail348 *sub = (StgTail348 *)((u8 *)h + 0x348) /* PS1-layout */;
     s32 vertical_step;
     s32 hit_flags;
@@ -537,7 +537,7 @@ void St05_steer_with_ground_limit(StgRec *rec) {
 /* St05_step_high_hop, entry 5 of the handler table D_80130B48 (run by St05_hopper_b_shadow_step): a hop that rises (f46 = -0x40 and a
  * step that starts negative: negative Y is up), falls as the step grows and lands on the floor with animation 0x23 and sound 0xD8;
  * St05_step_low_hop is the same hop with a smaller rise. */
-/* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
+/* A four-state attack handler of the st05 boss (the twin of St05_step_one_shot_hop with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
  * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two
  * ticks, then reloads it with 12 and goes to animation 0x22; state 2 moves it with a step that grows as the countdown runs (f46 = (4 - f4) * 8), zeroes f44 on
  * a wall hit (bits 0xF00) and, on a floor hit (bit 0x1000) once the countdown is spent, reloads it with 0x12, goes to animation 0x23 and plays sound 0xD8;
