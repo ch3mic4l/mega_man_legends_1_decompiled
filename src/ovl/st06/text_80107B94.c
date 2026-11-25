@@ -505,80 +505,77 @@ void Stg_hopper_hop_short(StgRec *obj) {
  * returns. Case 3: decrements sub f4; when it is below 0 (s16) sets sub f4 = 0x11, fAC = 0x28,
  * state++ and runs the case 4 code. Case 4: decrements sub f4; when it is below 0 (s16) ORs the
  * flags with 0x109 and sets f110 = 6. Other states return. */
-void func_80108A00(StgRec *r) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
-    s32 rise;
+void func_80108A00(StgRec *obj) {
+    StgTail348 *sub;
     s32 hit;
-    u16 cnt1;
-    u16 cnt3;
-    u16 cnt4;
-    s32 cnt2;
-    u16 flags;
+    s32 t;
+    s32 w;
+    /* NEEDED (formlint plain variants): local v: u16 -> u32: 3 differing lines. local v: u16 ->
+     * s32: 3 differing lines.
+     */
+    u16 v;
 
-    switch (r->state) {
+    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    switch (obj->state) {
     case 0:
-        r->fAC = 0x25;
-        r->f44 = -0xB;
-        r->f46 = -0x18;
-        r->f110 = 7;
-        r->state += 1;
-        flags = sub->flags;
+        obj->fAC = 0x25;
+        obj->f44 = -0xB;
+        obj->f46 = -0x18;
+        obj->f110 = 7;
+        obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0;
-        sub->flags = (u16)(flags & 0xFFF7);
-        /* fallthrough */
+        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->flags &= 0xFFF7;
+        /* fall through */
     case 1:
-        cnt1 = sub->f4 - 1;
-        sub->f4 = cnt1;
-        if ((s16)cnt1 >= 0) {
-            if ((s16)cnt1 < 2) {
-                func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
-                func_8004B414((u8 *)r);
-                return;
+        v = sub->f4 - 1;
+        sub->f4 = v;
+        if ((s16)v >= 0) {
+            if ((s16)v < 2) {
+                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8004B414((u8 *)obj);
             }
-        } else {
-            sub->f4 = 0xB;
-            r->fAC = 0x26;
-            r->state += 1;
-        case 2:
-            cnt2 = (u16)sub->f4 - 1;
-            rise = 8 - cnt2;
-            sub->f4 = cnt2;
-            r->f46 = (s16)(rise * 8);
-            func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
-            hit = func_8004B414((u8 *)r);
-            if (hit != 0) {
-                if (hit & 0xF00) {
-                    r->f44 = 0;
-                }
-                if ((hit & 0x1000) && ((s16)sub->f4 <= 0)) {
-                    sub->f4 = 0x26;
-                    r->fAC = 0x27;
-                    r->state += 1;
-                    return;
-                }
-            } else {
-                return;
+            return;
+        }
+        sub->f4 = 0xB;
+        obj->fAC = 0x26;
+        obj->state++;
+        /* fall through */
+    case 2:
+        w = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        t = 8 - w;
+        sub->f4 = w;
+        obj->f46 = t * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)t << 0x13) >> 0xC, 0);
+        hit = func_8004B414((u8 *)obj);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                obj->f44 = 0;
+            }
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x26;
+                obj->fAC = 0x27;
+                obj->state++;
             }
         }
-        break;
+        return;
     case 3:
-        cnt3 = sub->f4 - 1;
-        sub->f4 = cnt3;
-        if ((s16)cnt3 < 0) {
-            sub->f4 = 0x11;
-            r->fAC = 0x28;
-            r->state += 1;
-        case 4:
-            cnt4 = sub->f4 - 1;
-            sub->f4 = cnt4;
-            if ((s16)cnt4 < 0) {
-                sub->flags = (u16)(sub->flags | 0x109);
-                r->f110 = 6;
-            }
+        v = sub->f4 - 1;
+        sub->f4 = v;
+        if ((s16)v >= 0) {
+            return;
         }
-        break;
-    default:
+        sub->f4 = 0x11;
+        obj->fAC = 0x28;
+        obj->state++;
+        /* fall through */
+    case 4:
+        v = sub->f4 - 1;
+        sub->f4 = v;
+        if ((s16)v < 0) {
+            sub->flags |= 0x109;
+            obj->f110 = 6;
+        }
         return;
     }
 }
