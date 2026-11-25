@@ -2690,7 +2690,7 @@ void St0a_shift_woods_model_parts(StgRec *arg0, s32 arg1);
  * f04 = 6, f03 = 0, f0C = f01 of this record, f0F = 1, pos and fix copied and moved by func_8002FFC4(.., f56, 0xD00, -0x2E20, 0); its f56 = this f56 + 0x800), and in any case goes to state 4
  * with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
  * f0F and of f0 cleared, f4 = 0xF; in every pass it calls St0a_shift_woods_model_parts(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
-void func_8010D2F4(StgRec *rec) {
+void Stg_woods_boss_step_single_attack(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
@@ -2793,7 +2793,7 @@ void func_8010D2F4(StgRec *rec) {
     }
 }
 
-/* State handler, a variant of func_8010D2F4 (same states 0, 1, 2, 5 and 6 and the same sounds 0xF7 and 0xF8) whose state 3 asks func_80031518 four times for a record
+/* State handler, a variant of Stg_woods_boss_step_single_attack (same states 0, 1, 2, 5 and 6 and the same sounds 0xF7 and 0xF8) whose state 3 asks func_80031518 four times for a record
  * instead of once with func_80031418 (each one it gets: f00 = 1, f02 = 3, pos = this pos moved by func_8002FFC4(.., f56, 0xD00, -0x3200, 0), f56 = this f56 + (rand() & 0x3FF) + 0x800 - 0x200), then
  * goes to state 4 with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down with no test of mask 2 of f0F, and state 5 does not clear f0F. */
 void Stg_woods_boss_step_spread_attack(StgRec *record) {
@@ -3348,7 +3348,7 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
 }
 
 /* Picks the woods boss's next action (f0D; for Stg_woods_boss_choose_attack and Stg_woods_boss_step_circle): 4
- * (Stg_woods_boss_step_spread_attack) or 3 (func_8010D2F4) of D_80116218. When the player holds the boss (f76 != 0, fC0 its
+ * (Stg_woods_boss_step_spread_attack) or 3 (Stg_woods_boss_step_single_attack) of D_80116218. When the player holds the boss (f76 != 0, fC0 its
  * address): 4 if (the halfword at fC0 + 0x442 & 0xF) < 6; otherwise 4 if (its own +0x442 & 0xF) < 9; else 3. The second
  * parameter is unused. */
 s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
