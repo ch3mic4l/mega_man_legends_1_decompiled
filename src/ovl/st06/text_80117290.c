@@ -1728,19 +1728,19 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 delta, s16 width) {
     return res;
 }
 
-/* For i below D_80125A04[f03].count: func_8011AC6C on the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C. */
+/* For i below D_80125A04[f03].count: Stg_route_member_check_stop on the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
-        func_8011AC6C((StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
+        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
     }
 }
 
 /* a = byte 2 of the 8-byte entry at fCC + fDA * 8, f = fDB, m = a & 0xE0. Returns when f has mask 0x20. When f has mask 0x10: fDC = 0; returns when f44 is nonzero; when a has mask 0x80, fDB |= 0x60 and the halfword at fE8 = 0xF (m 0x80), 0x1E (m 0xA0) or 0xF0, else fDB |= 0x20; f4C = 0. Otherwise, when f lacks mask 2: fDC = 0x140 if f has mask 1, else byte 2 of the entry at fD0 + f0D * 8, shifted left 4. */
-void func_8011AC6C(StgRec *r) {
-    u8 a = PS1_P(u8, r->fCC + r->fDA * 8)[2]; /* PS1-layout */
-    u8 f = r->fDB;
+void Stg_route_member_check_stop(StgRec *r) {
+    u32 a = PS1_P(u8, r->fCC + r->fDA * 8)[2]; /* PS1-layout */
+    u32 f = r->fDB;
     u32 m = a & 0xE0;
 
     if (f & 0x20) {
@@ -3304,9 +3304,9 @@ void func_8011E2D8(StgRec *rec) {
 }
 
 /* state 0: state = 1, the halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, then as state 1. State 1: the halfword at +0xC0 -= 1; when it goes negative, the halfword at +0xBC |= 1. */
-void func_8011E2F8(StgRec *r) {
+void Stg_route_phase_pause(StgRec *r) {
     u16 *p = (u16 *)((u8 *)r + 0xBC); /* PS1-layout */
-    u16 n;
+    u32 n;
 
     switch (r->state) {
     case 0:
@@ -3771,15 +3771,16 @@ void Stg_follow_slot0_step(StgRec *r) {
 }
 
 /* src = the record in D_800C4C6C[0]; pos copied from it, the 16 bytes at +0x1C from src's +0x1C, f0C ^= 1, +0xAC = pos; the halfword at +0xAC then gets +8 when f0C has mask 1 or else -8. */
-void func_8011F454(StgRec *r) {
+void Stg_follow_slot0_jitter_step(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     u8 *s = (u8 *)src;
-    u16 v;
+    u32 v;
 
     ((StgMove *)r)->pos = src->pos;
     *(StgQuad *)((u8 *)r + 0x1C) = *(StgQuad *)((u8 *)s + 0x1C); /* PS1-layout */
-    r->f0C = (s8)((u8)r->f0C ^ 1);
+    r->f0C = (u8)r->f0C ^ 1;
     *(StgPos *)((u8 *)r + 0xAC) = ((StgMove *)r)->pos; /* PS1-layout */
+    /* matching form: `r->f0C` read twice (cached in a local: 13 differing lines, 176 -> 168 B) */
     if (r->f0C & 1) {
         v = *(u16 *)((u8 *)r + 0xAC) /* PS1-layout */ + 8;
     } else {

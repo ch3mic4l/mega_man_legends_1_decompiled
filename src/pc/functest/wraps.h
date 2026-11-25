@@ -217,6 +217,8 @@ enum { FTG_ST1A_4478 = 23528 };
 enum { FTG_ST1A_44A0 = 23568 };
 enum { FTG_ST1A_44C8 = 23608 };
 enum { FTG_ST1A_7820 = 36752 };
+/* st13_Stg_actor_walk_toward_player.c (family 857): st1a Stg_actor_return_to_chase, called inside its own overlay by Stg_actor_walk_toward_player (C, FTG_D) */
+enum { FTG_ST1A_77AC = 36753 };
 enum { FTG_ST1A_7868 = 36824 };
 enum { FTG_ST1A_77CC = 36668 };
 enum { FTG_ST1A_76FC = 36460 };
@@ -265,9 +267,9 @@ enum {
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
     /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step St05_update_support_choice_actor, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
-    /* st09_func_8010E248.c (a stage object's setup step): its two callees Stg_actor_hop_wall_stop and func_8010E360, C in its own overlay (FTG_D) */
+    /* st09_func_8010E248.c (a stage object's setup step): its two callees Stg_actor_hop_wall_stop and Stg_actor_airborne_move, C in its own overlay (FTG_D) */
     FTG_ST09_E33C, FTG_ST09_E360,
-    /* st1a_func_8010E470.c (the same setup step in st1a): its callees Stg_actor_hop_wall_stop and func_8010E588 (FTG_D) */
+    /* st1a_func_8010E470.c (the same setup step in st1a): its callees Stg_actor_hop_wall_stop and Stg_actor_airborne_move (FTG_D) */
     FTG_ST1A_E564, FTG_ST1A_E588,
     /* Player_change_life, the second pick-up routine (the first is FTG_43294), used by the Stage_effect_pickup_test fixture */
     FTG_43340,
@@ -341,7 +343,7 @@ enum {
     FTG_51BAC,
     /* st13_Stg_actor_chaser_frame_update.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
     FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
-    /* st13_Stg_actor_anim_then_return_to_chase.c (family 426, st13's two copies): the overlay's func_80101BD8 (C, FTG_D) */
+    /* st13_Stg_actor_anim_then_return_to_chase.c (family 426, st13's two copies): the overlay's Stg_actor_return_to_chase (C, FTG_D) */
     FTG_ST13_1BD8,
     /* st1d_Stg_interactive_object_talk.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
