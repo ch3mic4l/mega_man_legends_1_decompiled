@@ -47,6 +47,7 @@ Stg_animated_actor_frame_update_a = 0x80101790; // type:func
 Stg_animated_actor_frame_update_b = 0x8010225C; // type:func
 Stg_step_flight_actor_spawn_and_countdown = 0x80101804; // type:func
 Stg_advance_record_state = 0x801029E4; // type:func
+Stg_step_animation_1 = 0x80101210; // type:func
 Stg_run_row_handler = 0x80100668; // type:func
 Stg_run_row_handler_b = 0x80100C44; // type:func
 StgFx_idle_source_or_child_update = 0x80102C58; // type:func

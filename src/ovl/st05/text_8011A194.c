@@ -244,7 +244,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 func_80107D68(void);
-extern s32 D_80130984;
+extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -422,9 +422,9 @@ void func_801143D8(StgRec *arg0);
 void func_801144D4(StgRec *arg0);
 void func_8011466C(StgRec *arg0);
 extern u32 D_80131424[];
-void func_801146EC(StgRec *arg0);
+void St05_set_state_and_dispatch_f03(StgRec *arg0);
 extern u32 D_80131430[];
-void func_8011472C(StgRec *arg0);
+void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
 void func_80114B8C(StgRec *arg0);
 void func_80114CA0(StgRec *arg0);
@@ -5260,12 +5260,13 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-/* A mode handler of the overlay's table (the hop of a falling record): in state 0 it sets state 1, the speed f46 = -0x32, the acceleration f4E = 4 and bit 1 of the flags byte f00. Each frame the speed f46 is added to
- * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (Stg_floater_mode_step
- * then sends the record back to mode 0). */
-void func_80122FE4(StgRec *obj) {
+/* Slot 3 of the floater's f09 table D_80132190 (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
+ * that ends on the floor. State 0: state 1, speed f46 = -0x32, acceleration f4E = 4, bit 1 of f00; each frame
+ * pos.y += f46 (negative Y is up: it rises first), the word +0x20 = pos.y << 16, f46 += f4E; when func_8004B414
+ * reports the floor (bit 12), state 2 and bit 0 of fBC (the mode step then returns the record to mode 0). Copy: st0e's. */
+void Stg_floater_hop_to_floor(StgRec *obj) {
     s32 state;
-    u16 y;
+    u16 y; /* matching: y stays an unsigned halfword (an s32 y turns the position/velocity loads from lhu into lh) */
 
     state = obj->state;
     if (state != 1) { /* the two-case switch written as the compare chain the original dispatch produces (see Stg_move_hit_step) */

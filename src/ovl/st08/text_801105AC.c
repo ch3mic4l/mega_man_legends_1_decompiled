@@ -92,7 +92,7 @@ typedef struct {
 u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-void func_80101478();
+void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
@@ -325,7 +325,7 @@ extern u32 D_80114224[];
 void func_80110084(ObjHdr *arg0);
 void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
-void func_801100C0();
+void St08_place_player_at_saved_pose_b(s32, s32, s32, s32);
 void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
 void Stg_step_trial_start(StgRec *arg0);
@@ -347,7 +347,7 @@ s32 St08_trial_round_over(StgRec *);
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
  * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
- * 8 Stg_spawn_trial_round_objects, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
+ * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
 /* Start a round, count its frames and compare the result with its time limit.
@@ -476,7 +476,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 8:
         Stg_spawn_trial_round_objects(trial);
-        func_801100C0(0, -1, 0x300, 0);
+        St08_place_player_at_saved_pose_b(0, -1, 0x300, 0);
         func_80017C30(1);
         trial->f09 = trial->f09 + 1;
         break;
