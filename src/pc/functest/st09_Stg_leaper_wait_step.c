@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic fixtures. st09 func_801166C4 (136 B asm, MATCHING; family 555 with st0e func_80106940 and st13
- * func_80104104; its formlint repair, the f54 reread cached in a local, m7-stgunblock2 r1). From the asm: lh +0x54; when
+/* DATA-OK: synthetic fixtures. st09 Stg_leaper_wait_step (was func_801166C4; 136 B asm, MATCHING; family 555 with the st0e
+ * and st13 copies of the same name; its formlint repair, the f54 reread cached in a local, m7-stgunblock2 r1). From the asm: lh +0x54; when
  * non-zero, slti 0x800 (signed) picks -0x20 or +0x20, sh, then lhu +0x54 & 0xFFF, sh. lhu +0xD0: zero -> jal
  * func_8011600C and return; else sh +0xD0 - 1 and, when lbu +0x09 == 2, jal func_801160BC (asm: when lw +0xE8 != 0,
  * sh 0x40 +0x54, 0xC8 +0x44, 0x20 +0x10A, 0x5A +0xD2, 0 +0x46 and +0x4E, sb 4 +0x09, 0 +0x0A). Both callees are in
@@ -8,7 +8,7 @@
  * record. The repaired lines (the f54 levelling) run first on every case. Cases: f54 across 0, the 0x800 split and the
  * sign, the counter 1, 2 and 0xFFFF, f09 2 or not, fE8 zero or not. */
 #include "leaper09.h"
-void st09__func_801166C4(StgRec *);
+void st09__Stg_leaper_wait_step(StgRec *);
 static void setup(u8 *ram, u8 *r) {
     static const u16 tilt[] = {0, 1, 0x20, 0x7FF, 0x800, 0x801, 0xFFF, 0x7FFF, 0x8000, 0xFFE0, 0xFFFF, 0x1234, 0xF7FF};
     static const u16 cnt[] = {1, 2, 0xFFFF, 0x1E};
@@ -46,6 +46,6 @@ static void model(u8 *ram, u8 *r) {
         r[0x0A] = 0;
     }
 }
-void functest_st09_func_801166C4(void) {
-    lp_run(208, setup, model, st09__func_801166C4);
+void functest_st09_Stg_leaper_wait_step(void) {
+    lp_run(208, setup, model, st09__Stg_leaper_wait_step);
 }

@@ -2182,10 +2182,11 @@ void func_8010405C(StgRec *r) {
     r->f56 &= 0xFFF;
 }
 
-/* When f54 is nonzero: f54 += 0x20 if f54 >= 0x800, else f54 -= 0x20, then f54 &= 0xFFF. When the low halfword of
- * the word at +0xD0 is 0, calls func_80103A4C(rec) and returns; else decrements it, and calls func_80103AFC(rec)
- * when f09 is 2. */
-void func_80104104(StgRec *rec) {
+/* Modes 2 (wait) and 3 (rest after a landing): levels the tilt f54 by 0x20 toward 0 / 0x1000. When the counter (low
+ * halfword at +0xD0) is already 0, picks the next action (func_80103A4C) and returns; otherwise counts it down and, in
+ * mode 2, tries to start an approach (func_80103AFC; acts only when the probe word fE8 is set).
+ * Copies: st09, st0e, st13 (family 555). */
+void Stg_leaper_wait_step(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
     s32 angle;
 

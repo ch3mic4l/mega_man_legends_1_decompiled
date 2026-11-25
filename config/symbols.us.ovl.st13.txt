@@ -310,3 +310,4 @@ Stg_walker_turn_back_after_hits = 0x80111634; // type:func
 Stg_leaper_turn_back_start = 0x80103F4C; // type:func
 Stg_leaper_leap_start = 0x80103FAC; // type:func
 Stg_leaper_leap_air = 0x801043A8; // type:func
+Stg_leaper_wait_step = 0x80104104; // type:func
