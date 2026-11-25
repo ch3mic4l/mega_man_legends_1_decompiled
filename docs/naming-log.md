@@ -11666,3 +11666,13 @@ A naming pass on main's finished functions that are still called `func_`, under 
 - **Measured and left (probes at `d604e8cdf7`, `c5c3cdfb86` and `119feffd76`):** every other proposal still has a branchclash CONFLICT, a hunk in a live-claimed
   function, or a devicelint finding the rename brings into the range (the report lists each). The empty stubs and `func_80020A40` have no honest
   name beyond what they do (nothing, or one clear).
+
+## m7-stgapply61fix r1
+
+Fix round of m7-stgapply61 r1 (2026-11-24). Review finding 1: the retained final-tip `tools/branchclash.py` run of m7-stgapply61 r1
+listed a counted game-code CONFLICT in `include/ovl/st05obj.h` (the declaration of `St05_step_attack_mode_reset`) with master,
+decomp, lane6 and swfix. The complete rename set of st05 `func_8011214C` was reverted (definition and its sibling's comment in
+`src/ovl/st05/text_80111F80.c`, the declaration in `include/ovl/st05obj.h`, the symbol, the functest
+`src/pc/functest/st05_func_80111F80.c`, the `docs/pc-card-t9.md` T9za row and the `docs/naming.md` rows). `St05_step_attack_mode_reset`
+is a proposal again (its row in `docs/naming.md`); the function keeps the m7-stgapply61 r1 role comment. m7-stgapply61 r1 therefore
+applied 33 names (6,780 B), st05 24 (3,976 B).
