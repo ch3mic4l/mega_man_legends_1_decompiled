@@ -1873,7 +1873,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_init_support_choic
 
 extern u32 D_80131808[];
 
-void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls D_80131808[f09](rec). When mask 0x01 of the
