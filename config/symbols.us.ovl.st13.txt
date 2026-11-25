@@ -305,3 +305,4 @@ Stg_interactive_object_state = 0x8010BB8C; // type:func
 Stg_interactive_object_facing_test = 0x8010C46C; // type:func
 Stg_interactive_object_available = 0x8010C420; // type:func
 Stg_walker_fall_to_ground = 0x801115A8; // type:func
+Stg_walker_turn_back_after_hits = 0x80111634; // type:func

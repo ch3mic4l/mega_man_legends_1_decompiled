@@ -287,3 +287,4 @@ St03_spawn_kind_09_actor_4F7C_0 = 0x80101064; // type:func
 Stg_floater_mode_step = 0x80112190; // type:func
 Stg_walker_wait_select = 0x8010F734; // type:func
 Stg_walker_fall_to_ground = 0x8010F7EC; // type:func
+Stg_walker_turn_back_after_hits = 0x8010F878; // type:func

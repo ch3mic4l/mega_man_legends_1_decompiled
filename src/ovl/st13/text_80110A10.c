@@ -222,7 +222,7 @@ s32 Stg_walker_wait_select(StgRec *arg0);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
-void func_80111634(StgRec *arg0, s32 arg1);
+void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when bit 0x20000000
@@ -287,7 +287,7 @@ void Stg_walker_step(StgRec *obj) {
         } else {
             func_80111474(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
-            func_80111634(obj, hit);
+            Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
                 if (sub->countdown == 0) {
                     obj->f09 += 1;
@@ -650,7 +650,7 @@ reset:
 
 /* When on is nonzero: sub.flags += 1; once it is >= 0x3D, sub.flags = 0, f09 = 0x14 and the
  * halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_80111634(StgRec *rec, s32 on) {
+void Stg_walker_turn_back_after_hits(StgRec *rec, s32 on) {
     u16 n;
     s32 r;
 

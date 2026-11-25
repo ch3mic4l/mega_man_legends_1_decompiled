@@ -169,7 +169,7 @@ void func_80108C48(StgRec *arg0);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void func_801096CC(StgRec *arg0, u32 arg1);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
-void func_8010988C(StgRec *arg0, s32 arg1);
+void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
 s32 func_80030254(u8 *, StgRec *);
@@ -239,7 +239,7 @@ void Stg_walker_step(StgRec *obj) {
         } else {
             func_801096CC(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
-            func_8010988C(obj, hit);
+            Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
                 if (sub->countdown == 0) {
                     obj->f09 += 1;
@@ -603,7 +603,7 @@ reset:
 }
 
 /* When advance is nonzero: sub.flags++, and when it reaches 0x3D: sub.flags = 0; f09 = 0x14; the halfword at 0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010988C(StgRec *obj, s32 advance) {
+void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
     u16 n;
     s32 r;
 

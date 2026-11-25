@@ -264,7 +264,7 @@ void func_8010EC34(StgRec *rec);
 s32 Stg_walker_wait_select(StgRec *rec);
 void func_8010F6B8(StgRec *rec, u32 bits);
 void Stg_walker_fall_to_ground(StgRec *rec, u32 bits);
-void func_8010F878(StgRec *rec, s32 go);
+void Stg_walker_turn_back_after_hits(StgRec *rec, s32 go);
 s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
 s32 func_80030254(u8 *, StgRec *);
@@ -333,7 +333,7 @@ void Stg_walker_step(StgRec *obj) {
         } else {
             func_8010F6B8(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
-            func_8010F878(obj, hit);
+            Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
                 if (sub->countdown == 0) {
                     obj->f09 += 1;
@@ -681,7 +681,7 @@ reset:
 }
 
 /* When go != 0: the StgSub flags halfword at +0x348 counts up; at 0x3D or more it is reset to 0, f09 = 0x14 and the halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010F878(StgRec *rec, s32 go) {
+void Stg_walker_turn_back_after_hits(StgRec *rec, s32 go) {
     u16 n; /* u16 kept: u32 or s32 each give 1 differing line, 112 -> 108 B */
     s32 r;
 
