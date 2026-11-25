@@ -2635,11 +2635,13 @@ void St19_pose_kind_40_actor_at_y_46(StgRec *r) {
     }
 }
 
-/* Only when state is 0: f0D = 0 and state += 1. */
-void func_80105390(StgRec *r) {
-    if (r->state == 0) {
-        r->f0D = 0;
-        r->state = r->state + 1;
+/* Step 3 of the kind-0x40 scene actor's table D_80117AB4 (after its two pose steps, before
+ * St19_place_kind_40_actor_and_clear_f0D_at_count_2D). On its first call (state 0) clears f0D and
+ * advances state; later calls change nothing. No calls. */
+void St19_scene_actor_clear_f0D_once(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->f0D = 0;
+        rec->state = rec->state + 1;
     }
 }
 
@@ -3769,11 +3771,13 @@ void St19_pose_kind_41_actor_at_y_0(StgRec *r) {
     }
 }
 
-/* Only when state is 0: f0D = 0 and state += 1. */
-void func_80107608(StgRec *r) {
-    if (r->state == 0) {
-        r->f0D = 0;
-        r->state = r->state + 1;
+/* Step 3 of the kind-0x41 scene actor's table D_80117BD4 (after its two pose steps, before
+ * St19_place_actor_clear_f0D_on_scene_word_2D). On its first call (state 0) clears f0D and
+ * advances state; later calls change nothing. No calls. */
+void St19_scene_actor_clear_f0D_once_b(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->f0D = 0;
+        rec->state = rec->state + 1;
     }
 }
 
