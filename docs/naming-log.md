@@ -11425,3 +11425,68 @@ The rest of m7-maincopy1 r1's copies (rows in `docs/naming.md`, "m7-maincopy2 r1
 - Skipped, main `func_80032488` (`Actor_anim_step_primary_b`): a probe of the rename (`tools/rename.py`, 164 files, not committed)
   test-merges with conflicts in game code: lane3 (`src/ovl/st14/text_8010CB98.c`, `src/ovl/st19/text.c`) and lane6
   (`src/ovl/st02/text.c`, `src/ovl/st02/text_80103D8C.c`, `src/ovl/st05/text_80110D38.c`, `src/ovl/st0c/text_80105868.c`).
+## m7-stgapply58 r1
+
+Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-24: 27 functions, 9,876 B. Names applied (old -> new; the
+proposal pass is in each `docs/naming.md` row):
+- st02 `St02_flight_scene_3_9_set_backdrop_x_step` (was `func_801009D4`, 32 B; a new name, item 3).
+- st06 `Stg_city_hall_step_sprite_dialogue` (was `func_80101470`, 1,480 B) and `Stg_city_hall_start_selected_scene` (was
+  `func_80107908`, 480 B; the step (3, 1) entry of the scene script `D_801247F4`).
+- st05 `St05_step_scene_670` (was `func_8012AB24`, 1,148 B; its functest moves with it), `Stg_step_raid_deploy_actor_2` (was
+  `func_80104250`), `Stg_step_raid_dialogue_actor_3` (was `func_80104FFC`), `St05_step_high_hop` (was `func_8010CFC4`),
+  `St05_step_low_hop` (was `func_8010C6D0`), `St05_step_message_38_exit_to_stage8` (was `func_8012CA40`),
+  `St05_spawn_timed_offset_effect` (was `func_801267B0`), `St05_update_mode_object` (was `func_8010FF58`),
+  `St05_update_support_choice_actor` (was `func_80116B70`), `St05_init_placed_model_actor` (was `func_80125724`),
+  `St05_step_damage_limit_reaction` (was `func_8011C5D8`), `St05_update_timed_trial_object` (was `func_8012CBA8`),
+  `St05_update_timed_trial` (was `func_8012C9EC`), `St05_build_scaled_rotation_matrix` (was `func_80124E28`),
+  `St05_update_animation_block_actor` (was `func_8011EBAC`), `St05_start_animation_2_once` (was `func_8011E704`),
+  `St05_free_actor_and_companion` (was `func_80112230`), `Title_cue_actor_state_3` (was `func_80102150`).
+- st0a `Stg_woods_boss_step_single_attack` (was `func_8010D2F4`, 972 B), `St0a_woods_boss_damage_take` (was `func_8010EBE8`,
+  424 B), `St0a_woods_boss_set_anim_A` (was `func_8010E584`, 12 B).
+- st07 `St07_step_spinning_transform` (was `func_80104520`, 28 B).
+- st0b `Stg_lake_finish_spawn_waves` (was `func_801170A8`, 376 B; its functest moves with it) and `St0b_set_bob_height_from_counter`
+  (was `func_8010BE88`, 80 B).
+
+Applied, then reverted in this task (they stay proposals; their `docs/naming.md` rows say why): st09 `func_80100788` (a branchclash
+CONFLICT with decomp on the comment lines above it), st05 `func_8011953C` (4 inherited "declared 2 times" findings brought into the
+range), st05 `func_80111F80` (its functest's 21 inherited PS1-layout findings), st05 `func_801100FC` and `func_8010BFA4` (declaration
+lines next to declarations master renamed after the base: a branchclash CONFLICT with master).
+
+Skipped (reasons; the lists are in the task report): names that are not honest (directions, rising objects, missing evidence), two
+proposals naming one address differently, a review fault, a tool allowlist key, the st00 holds, prospective branch conflicts (hunks
+next to another lane's), and lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint, scalar externs,
+"declared 2 times", D16).
+## m7-mainname25 r1
+A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix, and lane4's m7-maincopy2 r1 scope (`func_800318D8`, `func_80032488`, the takeoff copies) to lane4.
+- **BASE:** `c6220bf5a6` (the Step 0 master merge).
+- **Method:** as in m7-mainname24 r1: each candidate's rename applied alone in a scratch worktree on a temporary commit; `tools/branchclash.py` against master and every open lane branch; each hunk mapped to its enclosing function and checked against the live claim rows (and for FAKEMATCH bodies); devicelint, extentlint and xdeclcheck on that commit. Formlint ran on the lane tree after `make expected`, `make check` was green before every commit, and fakematch ran after each rename commit against the BASE baseline (40 lines).
+- **Comment only:** `func_8003A13C` (24 B, `game_80037534.c`): returns 1 while the camera blend counter `ticks` (CameraWork +0xA, `D_800A3962`) is 0 or more. Proposed `Camera_is_blending`, not applied: its callers include lane6's live m7-stgapply55 r1 functions (st0a `func_80108794`, st0b `func_8010A110`) and carry devicelint findings (D5 in st04 `Stg_step_north_gate_camera`, D7 in st0f `Stg_step_player_turn_sequence`).
+- **Named:**
+  - `func_80048E18` -> `Map_cell_tile_attr` (84 B, `game_800485E4.c`): the low 12 bits of the halfword at +6 of the point's tile record (the table at scratchpad 0x4C), 0 for a tile at or below 0; st05 / st06 area handlers compare it with 0x100 or 0x4B. Its lane6 conflicts (m7-mainname19-24 r1) are gone.
+  - `func_8003AC9C` -> `Stage_idx_swap_node` (88 B, `game_80037534.c`): swaps the node word of an IDX record for the node `func_8003AC24` finds for a key and returns the old word. Its earlier blockers (formlint in the callers, a farmhits m7-stgapply46 r1 hunk) are gone.
+  - `func_80031CA4` -> `Bearing_step_pitch` (184 B, `game_80031618.c`): the signed pitch step toward a second point's elevation, the pitch twin of `func_80031BEC`; one `[sym]` commit from a clean parent, as the m7-mainname15fix r1 entry asks.
+- **Byte-identical fixes in the range:** the twelve st05 declarations of `Map_cell_tile_attr` get the definition's prototype (`97e70e0eca`); the `Stage_idx_swap_node` functest's stray-write line gets its `PS1-layout` tag (extentlint after the file move).
+- **Applied and reverted (`git revert --no-commit` + a `[sym]` commit):**
+  - `Contact_clear_carry_links` (`func_80052528`, 284 B; `afc469aa38`, reverted in `e24dfd004e`): fakematch matched the baseline and the other lints were clean, but extentlint check 10 flags st0e `func_801021D4`'s empty-paren declaration once the rename touches its body, which is the fewer-arguments form the user allowed on 2026-11-01. The lint does not know the ruling; teaching it the ruled form (a declaration whose comment names the unread parameters) is a tooling question for the orchestrator.
+  - `Backdrop_load_layers` (`func_80022FD4`, 368 B; `6f164a099b`, reverted in `ed3ec8036d`): fakematch changes its st0a FAKEMATCH `Stg_entry_setup` line, because the shared-header rename-only proof takes struct or union member renames only and `include/actorhelpers.h` declares an ordinary function. This is the m7-mainname23 r1 blocker, unchanged.
+- **Dropped before commit (formlint in callers):** `Actor_anim_select_no_yaw_pose` (`func_80032304`; PLAIN MATCHES in st09 / st1d `Stg_obj_links_update` and st0a / st10 / st11 `Stg_turning_actor_recoil`), `Sound_request_mix_fade` (`func_8001D854`; st05 `func_8012BBF8`).
+- **Not retried (blocker unchanged):** `Math_distance_3d` (`func_800302E4`; accepted fakematch history entries keyed on caller bodies, an orchestrator ruling); `Sce_flag_clear` (`func_8001DCD0`; 116 files, meant for one commit with its unnamed siblings `func_8001DA58` / `func_8001DA8C`); `Player_build_view_matrix` (`func_800355F0`; a ruling); the D16 countdowns (`func_8001EC0C`, `func_8001F070`, `func_80042238`, `func_80042314`, `func_8001F1DC`, `func_8001E6C0`; `docs/hard-m7-d16macros1.md` question 2 open).
+- **Measured and left (probe):** branchclash CONFLICT against an open lane: `func_80031198` (lane3 st09 / st1d, also lane6 live st06), `func_8003346C`, `func_80048E6C`, `func_80030254`, `func_80033A28`, `func_80031BEC`, `func_8002D404`, `func_8002D320` (a new conflict at the re-probe). Hunks in a live function of another lane: `func_8002FFC4` (st14 `Stg_hoverer_idle`), `func_8002FE74`, `func_80063BC8`. Devicelint findings the rename brings into range: `func_8003D6DC` and `func_80042044` (D12), `func_800665FC` (D15), `func_8002DE04` (D5 st18), `func_80037634` (D5 shl_03), `func_8005C150` (D5 st13), `func_8003AC24` and `func_8005D298` (D16), `func_80047228`, `func_8002CA10`, `func_80031DCC`, `func_80036294`. No honest name yet: `func_80039CA0`, `func_80020A40` (`D_80097C3C` is only written).
+## m7-stgapply56 r1
+Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **No renames: the pool is still exhausted.**
+- **BASE:** `1f468589fa` (the Step 0 `git merge --no-edit master` was a no-op: master `1ebfa2751c` was already in).
+- **Method:** each ELF symbol extent masked with `dupes.mask_function` and hashed, for the 10,020 function symbols above 16 B in
+  `build/us/ovl/*.elf` and `build/us/main.elf`, then the same for the symbols of 16 B or less. 30 MATCHING / FAKEMATCH C functions in
+  st10-st1f still called `func_` have a hash of their own (with the two FUNCTIONAL st13 / st14 `func_8010D9F8` tails, out of
+  scope), the list m7-stgapply52 r1 left. Proposal rows were read in both row forms (`st1x 0xADDR` and `st1x:func_ADDR`).
+- **Blockers re-checked at BASE, all still standing:** devicelint D16 `cast-wide-store` at st10 `text.c:379` / `:391`
+  (0x80100C10); D5 at st18 `text.c:1133` (0x80101CE8); extentlint scalar-extern-by-address for st17 0x80114DD0 (`D_800989FC`)
+  and st19 0x80113548 (`D_800C4C58`); formlint PLAIN MATCHES at st17 `text_8010702C.c:471` (0x80107AEC) and st19
+  `text_80112D00.c:707` (0x80113548). st19 0x80113930 and st1d 0x80101DFC keep their fakematch range-check refusal (bodies
+  unchanged since m7-stgapply52 r1). The conflicting, family-lane, cross-unit and faulted rows of m7-stgapply52 r1 are unchanged.
+- **Added to the record:** st16 0x801003D8 also has the m7-stgsingle15 r1 row `st16:func_801003D8` ->
+  `Stg_cue_start_linked_flight_phase`, so besides the dishonest `Stg_cue_clear_two_flight_links` it has conflicting proposals
+  (left). st17 `func_80105CF8` (12 B, the one single copy of 16 B or less) stays unnamed: no caller, and the record behind the
+  +0x94 halfword is unknown (as m7-stgprop1 r1 found).
+- **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
+  (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.

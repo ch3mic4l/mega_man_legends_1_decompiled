@@ -146,7 +146,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x35U) != 0) {
-            func_8003AC9C(Map_cell_tile(tile_point.values), 0x31500);
+            Stage_idx_swap_node(Map_cell_tile(tile_point.values), 0x31500);
             area->f04 = 0xFF;
         } else {
             area->f04 = 1;
@@ -424,7 +424,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
             Cd_enqueue_2(0, 1, 0);
             if (scene->state & 1) {
                 PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b = D_801396F8; /* PS1-layout */
-                func_8003AC9C(D_801396F4, 0x31500);
+                Stage_idx_swap_node(D_801396F4, 0x31500);
             }
             func_80042314((u8 *)player);
             scene->f05++;
@@ -485,7 +485,7 @@ void MainGate_cue_02_set_tile_and_spawn_actors(StgRec *scene) {
 
     entry_index = 1;
     if (scene->f10 == 0) {
-        func_8003AC9C(D_801396F4, 0x70000);
+        Stage_idx_swap_node(D_801396F4, 0x70000);
         do {
             func_8001EAE8(D_8012E958 + entry_index * 0x14);
             next_index = entry_index + 1;
@@ -629,7 +629,7 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
         PS1_P(StgRec, ctl->f2C)->f00 &= ~phase;
         PS1_P(StgRec, ctl->f4C)->f00 &= ~phase;
         PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b = D_801396F8; /* PS1-layout */
-        func_8003AC9C(D_801396F4, 0x31500);
+        Stage_idx_swap_node(D_801396F4, 0x31500);
         ctl->f06++;
         break;
     }

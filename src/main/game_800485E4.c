@@ -359,7 +359,7 @@ inside:
 
 /* The low 12 bits of the halfword at +6 of the record of the point's map cell (the table at scratchpad 0x4C, 0xC bytes a tile, indexed by the tile Map_cell_tile reads for the point;
  * the halfword Map_ground_height tests for its chain-block choice); 0 when the tile is 0 or below. */
-s32 func_80048E18(s16 *point) {
+s32 Map_cell_tile_attr(s16 *point) {
     s32 tile = Map_cell_tile(point);
 
     if (tile > 0) {

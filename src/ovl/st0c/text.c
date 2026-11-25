@@ -440,7 +440,7 @@ void Stg_area_handler_run(void) {
 
 /* Area 0 handler of the South Cardon area table D_8010C798 (D_8010C848[0]): on its first step (f04 = 0) spawns record
  * D_8010CB70 (func_8001EAE8) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
- * (0xB00, 0, 0x900) for the node keyed 0xE0100 (func_8003AC9C) and marks the step 0xFF (done). */
+ * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     s16 point[3];
     u8 *spawned;
@@ -451,7 +451,7 @@ void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
         point[0] = 0xB00;
         point[1] = 0;
         point[2] = 0x900;
-        func_8003AC9C(Map_cell_tile(point), 0xE0100);
+        Stage_idx_swap_node(Map_cell_tile(point), 0xE0100);
         area->f04 = 0xFF;
     }
 }

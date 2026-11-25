@@ -12,7 +12,7 @@ SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s
 void func_80047228(void *rec, void *pos, s32 arg);
 void func_80022FD4(u32 *tab);
 s32 Map_cell_tile(s16 *p);
-s32 func_8003AC9C(s32 slot, s32 key);
+s32 Stage_idx_swap_node(s32 slot, s32 key);
 void func_8002EA50(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
