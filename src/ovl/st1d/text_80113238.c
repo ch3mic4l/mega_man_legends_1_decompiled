@@ -29,7 +29,7 @@ s32 Stg_interactive_object_facing_test(StgRec *);
 /* FAKEMATCH(carry-temp, edited body): the byte local `next` holds the incremented state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
 void Stg_interactive_object_state(StgRec *rec) {
     PL_WORK *pl;
-    u8 next;
+    u8 next; /* a byte, as in the family's other copies: as a u32 or s32, 11 differing lines */
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
 
     pl = (PL_WORK *)D_800B51B0;
