@@ -755,8 +755,10 @@ void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
-void func_8010711C(TitleCtl *h) {
+/* Slot 0 of the Downtown area step table D_80130854: once (while f04 is 0), unless func_80107D68() & 0xFF,
+ * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * runs the queued object slot 7 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_09_once_b. */
+void St05_spawn_area_list_09_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {
@@ -780,8 +782,10 @@ void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
-void func_801071DC(TitleCtl *h) {
+/* Slot 0 of the Downtown area step table D_80130868: once (while f04 is 0), unless func_80107D68() & 0xFF,
+ * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
+ * runs the queued object slot 7 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_09_once. */
+void St05_spawn_area_list_09_once_b(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {

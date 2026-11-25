@@ -497,3 +497,5 @@ Stg_floater_mode_step = 0x80122BA4; // type:func
 St05_step_scene_670 = 0x8012AB24; // type:func
 St05_set_state_and_dispatch_f03 = 0x801146EC; // type:func
 St05_set_state_and_dispatch_f03_b = 0x8011472C; // type:func
+St05_spawn_area_list_09_once = 0x8010711C; // type:func
+St05_spawn_area_list_09_once_b = 0x801071DC; // type:func
