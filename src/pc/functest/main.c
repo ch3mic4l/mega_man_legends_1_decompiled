@@ -1135,6 +1135,7 @@ static const struct {
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
     {"st0c_Stg_run_state_clear_f48", functest_st0c_Stg_run_state_clear_f48},
     {"st11_Stg_run_state_clear_f35C", functest_st11_Stg_run_state_clear_f35C},
+    {"st14_func_8010AE34", functest_st14_func_8010AE34},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 
