@@ -834,11 +834,11 @@ s32 St14_lake_group_apply_hit_damage(StgRec *rec) {
 }
 
 void func_80032488(void *);
-void func_8010E5DC(void *, void *);
+void Stg_step_model_row_sequence_pair(void *, void *);
 extern u32 D_80115C58[];
 
 /* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
- * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
+ * byte f0D is 0, then calls Stg_step_model_row_sequence_pair with the record and the block at +0x500. */
 /* Equivalence test (kept): src/pc/functest/st14_Stg_title_controller_run.c (handler dispatch, the signed flag, callback mutations, all calls). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488 (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *object) {
@@ -848,7 +848,7 @@ void Stg_title_controller_run(ObjHdr *object) {
     if (*(s8 *)&((u8 *)object)[0xD] == 0) { /* PS1-layout */
         func_80032488(object);
     }
-    func_8010E5DC(object, update_block);
+    Stg_step_model_row_sequence_pair(object, update_block);
 }
 
 /* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
@@ -1048,7 +1048,7 @@ PS1_LAYOUT(StgSelPair, 0x14);
  * differs from the previous one (+2 / +8), func_8002D320(the word at obj + 0x88, 0x110010 /
  * 0x130012, func_8002D404(entry, 0x2A, 0x33, 6)) is called; the previous entry is then set to the
  * current one. */
-void func_8010E5DC(void *obj, void *sel) {
+void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     StgSelPair *r = sel;
 
     /* r->fC is read again for each use, as the asm loads it: one cached local of its own type changes 5 lines (formlint NEEDED) */

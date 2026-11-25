@@ -253,3 +253,4 @@ St14_boss_update_contact_flags = 0x8010EFF8; // type:func
 Stg_fx_spawn_kind5_at_point = 0x8010D890; // type:func
 Stg_interactive_object_facing_test = 0x80108B70; // type:func
 Stg_interactive_object_available = 0x80108B24; // type:func
+Stg_step_model_row_sequence_pair = 0x8010E5DC; // type:func
