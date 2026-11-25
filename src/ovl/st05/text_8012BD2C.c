@@ -28,7 +28,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
-void func_801267B0(StgRec *, s32);
+void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
@@ -1272,7 +1272,7 @@ extern u8 D_800C356F;
 /* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
  * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
  * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls func_80042314 on the player and func_80031A4C on the record. */
-void func_8012CA40(StgRec *obj) {
+void St05_step_message_38_exit_to_stage8(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         func_80053A08(0, 0x38);

@@ -498,7 +498,7 @@ void functest_support_Support_draw_weapon_gauge(void);
 void functest_support_Support_data_talk_step(void);
 void functest_support_Support_roll_enhance_choice(void);
 void functest_st05_Stg_turn_shoot_substate(void);
-void functest_st05_func_80111F80(void);
+void functest_st05_Stg_step_attack_mode(void);
 void functest_st0a_St0a_woods_boss_step_pick_side_anim(void);
 void functest_st0a_Stg_step_angle_away(void);
 void functest_st0a_func_8010CB1C(void);

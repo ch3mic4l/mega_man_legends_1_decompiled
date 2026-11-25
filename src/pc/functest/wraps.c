@@ -954,7 +954,7 @@ s32 __real_rsin(s32 a);
 s32 __wrap_rsin(s32 a) {
     return ft_hook_debris != NULL ? (s32)ft_hook_debris(FTG_RSIN, a, 0, 0) : __real_rsin(a);
 }
-/* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
+/* st05_Stg_step_attack_mode.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, Chase_step_toward_player_with_yaw, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
 /* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. Moji_set_call_index is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
@@ -2122,7 +2122,7 @@ FTG_D(FTG_ST0B_6F6C, st0b__Stg_spawn_lake_actor_forward_burst, (StgRec *a), (a),
 /* st05 hit/spin controller: exact production callee signatures. */
 FTG_D(FTG_ST05_25FBC, st05__Stg_dispatch_f0B_handler, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST05_25FF8, st05__St05_dispatch_f0C_handler_b, (StgRec *a), (a), a,0,0)
-FTG_D(FTG_ST05_267B0, st05__func_801267B0, (StgRec *a, s32 b), (a,b), a,b,0)
+FTG_D(FTG_ST05_267B0, st05__St05_spawn_timed_offset_effect, (StgRec *a, s32 b), (a,b), a,b,0)
 
 /* st19 speed/flag helpers: exact production signatures; NULL hook runs the production function. */
 FtSt19Helper *ft_hook_st19_helper;
