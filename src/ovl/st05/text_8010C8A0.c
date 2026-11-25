@@ -534,12 +534,15 @@ void St05_steer_with_ground_limit(StgRec *rec) {
     }
 }
 
+/* St05_step_high_hop, entry 5 of the handler table D_80130B48 (run by func_8010C37C): a hop that rises (f46 = -0x40 and a
+ * step that starts negative: negative Y is up), falls as the step grows and lands on the floor with animation 0x23 and sound 0xD8;
+ * St05_step_low_hop is the same hop with a smaller rise. */
 /* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
  * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two
  * ticks, then reloads it with 12 and goes to animation 0x22; state 2 moves it with a step that grows as the countdown runs (f46 = (4 - f4) * 8), zeroes f44 on
  * a wall hit (bits 0xF00) and, on a floor hit (bit 0x1000) once the countdown is spent, reloads it with 0x12, goes to animation 0x23 and plays sound 0xD8;
  * state 3 counts sub.f4 down and then goes to group 6 with flag bits 0 and 3 set. */
-void func_8010CFC4(StgRec *h) {
+void St05_step_high_hop(StgRec *h) {
     StgSub *sub = &h->sub; /* states 1 and 2 reach the tail through this pointer (s1), states 0 and 3 through the record (s0) */
     s32 reload = 0xC;      /* the state-1 reload, held in a register from the entry: a1 is loaded at the top, a literal is loaded at the store */
     s32 step;

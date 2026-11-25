@@ -1070,10 +1070,12 @@ void Stg_hopper_wait_hit_b(StgRec *obj) {
     }
 }
 
+/* St05_step_low_hop, entry 1 of the handler table D_80130B48 (run by func_8010C37C): the low hop, St05_step_high_hop's shape
+ * with f44 = 0xD and f46 = -0x18 (a smaller rise; negative Y is up) and no landing sound. */
 /* Switch on state, with t = the group at +0x348 (state 0 falls into state 1, and state 1 into state 2 once its count is below 0, in the same call). State 0: fAC = 0x21, f44 = 0xD, f46 = -0x18, f110 = 7, t f4 = 4, f350 = 0, t flags &= 0xFFF7, state 1. State 1: count t f4 down; while >= 0 and < 2,
  * func_8002FEA4(rec, f44, f46, 0) and func_8004B414; below 0: t f4 = 7, fAC = 0x22, state 2. State 2: t f4 counts down, f46 = (4 - t f4) * 8, func_8002FEA4(rec, f44 * 0x10, ...); func_8004B414 hit mask:
  * hit & 0xF00 clears f44; hit & 0x1000 with t f4 <= 0 -> t f4 = 0x12, fAC = 0x23, state 3. State 3: count t f4 down; below 0: f110 = 6, t flags |= 9. */
-void func_8010C6D0(StgRec *obj) {
+void St05_step_low_hop(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* narrow: widening it to u32 or s32 changes 2 lines (the 16-bit shift pair on the countdown) */
     s32 next_countdown;
