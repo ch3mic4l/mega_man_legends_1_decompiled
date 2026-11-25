@@ -2639,7 +2639,7 @@ void St19_pose_kind_40_actor_at_y_46(StgRec *r) {
 void func_80105390(StgRec *r) {
     if (r->state == 0) {
         r->f0D = 0;
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
     }
 }
 
@@ -3773,7 +3773,7 @@ void St19_pose_kind_41_actor_at_y_0(StgRec *r) {
 void func_80107608(StgRec *r) {
     if (r->state == 0) {
         r->f0D = 0;
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
     }
 }
 
