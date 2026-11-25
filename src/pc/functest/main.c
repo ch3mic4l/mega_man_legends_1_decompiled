@@ -778,7 +778,7 @@ static const struct {
     {"shl_04_Shl04_update_follow_matrix", functest_shl_04_Shl04_update_follow_matrix},
     {"shl_04_Shl04_update_follow", functest_shl_04_Shl04_update_follow},
     {"st15_St15_cue_place_and_enable_actors", functest_st15_St15_cue_place_and_enable_actors},
-    {"shl_07_func_800D8840", functest_shl_07_func_800D8840},
+    {"shl_07_Shl07_initialize_attraction", functest_shl_07_Shl07_initialize_attraction},
     {"st03_Stg_near_mode2_pick", functest_st03_Stg_near_mode2_pick},
     {"st04_Stg_near_mode2_pick", functest_st04_Stg_near_mode2_pick},
     {"st05_Stg_near_mode2_pick", functest_st05_Stg_near_mode2_pick},

@@ -692,7 +692,7 @@ void functest_st15_St15_cue_place_and_enable_actors(void);
 void functest_shl_0d_Shl_update_segmented_beam(void);
 void functest_shl_04_Shl04_update_follow_matrix(void);
 void functest_shl_04_Shl04_update_follow(void);
-void functest_shl_07_func_800D8840(void);
+void functest_shl_07_Shl07_initialize_attraction(void);
 void functest_st0a_Stg_shooter_fire(void);
 
 void functest_st0a_Stg_turning_actor_fire_burst(void);
