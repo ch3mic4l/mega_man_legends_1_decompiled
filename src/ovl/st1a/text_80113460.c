@@ -550,11 +550,11 @@ PS1_LAYOUT(StgScriptCur, 0x14);
 void func_801144C8(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* NEEDED: s32 gives 16 differing lines (formlint) */
+    s8 idx2; /* NEEDED: s32 gives 18 differing lines, 328 -> 320 B (formlint) */
 
     idx = sc->fE;
-    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
+    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) { /* NEEDED: the sc->f04 rereads (one cached local: 8 differing lines, 328 -> 324 B) */
         if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
             sc->fE = 0;
         } else {
@@ -567,7 +567,7 @@ void func_801144C8(u8 *rec, void *cur) {
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
-    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
+    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) { /* NEEDED: the sc->f08 rereads (one cached local: 7 differing lines, 328 -> 324 B) */
         if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
             sc->f11 = 0;
         } else {

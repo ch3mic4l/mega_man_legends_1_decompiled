@@ -1492,11 +1492,11 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 void func_8010288C(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *scripts = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* NEEDED: s32 gives 16 differing lines (formlint) */
+    s8 idx2; /* NEEDED: s32 gives 18 differing lines, 328 -> 320 B (formlint) */
 
     idx = scripts->fE;
-    if (PS1_P(s8, scripts->f04)[idx + 1] != 0x7E) {
+    if (PS1_P(s8, scripts->f04)[idx + 1] != 0x7E) { /* NEEDED: the scripts->f04 rereads (one cached local: 8 differing lines, 328 -> 324 B) */
         if (PS1_P(s8, scripts->f04)[idx + 1] == 0x7F) {
             scripts->fE = 0;
         } else {
@@ -1509,7 +1509,7 @@ void func_8010288C(u8 *rec, void *cur) {
     }
     scripts->fD = scripts->fC;
     idx2 = scripts->f11;
-    if (PS1_P(s8, scripts->f08)[idx2 + 1] != 0x7E) {
+    if (PS1_P(s8, scripts->f08)[idx2 + 1] != 0x7E) { /* NEEDED: the scripts->f08 rereads (one cached local: 7 differing lines, 328 -> 324 B) */
         if (PS1_P(s8, scripts->f08)[idx2 + 1] == 0x7F) {
             scripts->f11 = 0;
         } else {
