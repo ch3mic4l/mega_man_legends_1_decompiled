@@ -354,3 +354,4 @@ St19_run_scene_script = 0x80110630; // type:func
 St19_step_actor_clip_06_script_cues = 0x80113460; // type:func
 Stg_install_object_tables = 0x8010055C; // type:func
 Stg_run_row_handler = 0x80112CC0; // type:func
+Stg_request_stage_7_entry = 0x80111FE4; // type:func
