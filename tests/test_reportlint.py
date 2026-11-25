@@ -1024,6 +1024,18 @@ def test_harden7fix_e2_each_lane_entry_and_coverage(ntree, refs, bad):
     assert [r for r, _ in found] == ["E2"] and "lane3 without a sha" in found[0][1], found
 
 
+def test_agykind1_the_neon_lane_is_a_lane_name(ntree):
+    """m7-agykind1 r1: `neon` (the Neon lane's branch) is a lane name even with no local `neon` branch: an entry without a sha
+    is flagged, one with its sha passes."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    refs = "- lane refs read: master `8c8d30b4cc`, farmhits `87ece12587`, lane3 `8764ca5670`, neon (not read)\n"
+    found = e_rules(ntree, tip, good(base, tip, refs=refs), brief=OPEN_BRIEF)
+    assert [r for r, _ in found] == ["E2"] and "neon without a sha" in found[0][1], found
+    ok = refs.replace("neon (not read)", "neon `1a2b3c4d5e`")
+    assert e_rules(ntree, tip, good(base, tip, refs=ok), brief=OPEN_BRIEF) == []
+
+
 @pytest.mark.parametrize("line", ["- formlint: ...", "- formlint: TBD", "- formlint: `<result>`", "- formlint: …"])
 def test_harden7fix_e3_a_placeholder_is_no_result(ntree, line):
     """P3 (E3): a placeholder after the label is no result."""

@@ -343,7 +343,7 @@ void functest_st14_Stg_actor_init(void);
 void functest_st09_Stg_actor_init(void);
 void functest_st09_Stg_timed_turn_to_player(void);
 void functest_st09_func_8010E248(void);
-void functest_st09_func_80100788(void);
+void functest_st09_Stg_step_junk_shop_husband_scene(void);
 void functest_stgapply12_d16(void);
 void functest_st1a_MainGate_start_cursor_script(void);
 void functest_stgapply17_d16(void);
@@ -483,7 +483,7 @@ void functest_st02_Stg_scene_pair_start(void);
 void functest_st02_Stg_scene_step_start(void);
 void functest_st00_St00_place_at_actor_point(void);
 void functest_st02_Stg_glow_draw(void);
-void functest_st02_func_80103F08(void);
+void functest_st02_St02_init_flight_motion_object(void);
 void functest_st02_St02_init_scaled_object_anim_0(void);
 void functest_st02_Stg_init_sequence_actor_cd(void);
 void functest_st00_St00_palette_anim_step(void);
@@ -501,7 +501,7 @@ void functest_st05_Stg_turn_shoot_substate(void);
 void functest_st05_func_80111F80(void);
 void functest_st0a_St0a_woods_boss_step_pick_side_anim(void);
 void functest_st0a_Stg_step_angle_away(void);
-void functest_st0a_func_8010CB1C(void);
+void functest_st0a_St0a_woods_boss_release(void);
 void functest_st0a_Stg_timed_retreat_step(void);
 void functest_st0a_Stg_launch_from_third_point(void);
 void functest_st0a_Stg_near_mode2_pick(void);
@@ -713,7 +713,7 @@ void functest_st19_St19_track_target_and_turn(void);
 
 void functest_st0e_Stg_reset_cardon_spinning_object(void);
 
-void functest_st0e_func_80105228(void);
+void functest_st0e_St0e_start_child_move_substate_3(void);
 
 void functest_st0e_St0e_init_hurtable_marker_object(void);
 
@@ -1069,8 +1069,8 @@ void functest_st13_Stg_walker_appear_at_player(void);
 void functest_st13_Stg_tile_script_event_run(void);
 void functest_st1b_Stg_walker_appear_at_player(void);
 void functest_st1b_Stg_tile_script_event_run(void);
-void functest_st09_func_80117248(void);
 void functest_st13_Stg_interactive_object_state(void);
+void functest_st09_St09_init_three_tile_offsets(void);
 void functest_st0e_Stg_interactive_object_state(void);
 void functest_st14_Stg_interactive_object_state(void);
 void functest_st05_func_801068A4(void);
