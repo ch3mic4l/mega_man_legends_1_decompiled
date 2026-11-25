@@ -11983,3 +11983,7 @@ Left for a later pass: the st05 `func_80119188` cluster (its `u16` local repair 
 `func_801193C8`, `func_8011948C`, `func_80119718`, `func_80119A90`, `func_80119BE0` and the `D_80131900` phase handlers through
 `FUNCTEST_OVL_DOUBLES`; until then `func_801193C8`, `func_80119A90` and `func_80119BE0` stay proposals); the st02 rows in `text.c`
 (lane4's live m7-promo3 r1 row claims the file).
+
+## m7-neonpromo1 r1
+
+- `st06:Stg_route_turn_advance` (`src/ovl/st06/text_80117290.c`), `st08:Stg_route_turn_advance` (`src/ovl/st08/text_801077AC.c`): promoted FUNCTIONAL -> MATCHING (424 B each, 848 B total) using `abs()` and per-kind record casts `St06RouteRec`/`St06RouteCC`, `St08RouteRec`/`St08RouteCC` (form 2); locals `route`, `diff`; `rec->f4C` reread NEEDED comment added.

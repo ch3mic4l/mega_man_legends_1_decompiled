@@ -4065,7 +4065,7 @@ void Stg_route_turn_advance(StgRec *rec) {
         }
     }
     if (route->turn_rem > route->turn_half) {
-        rec->f44 = rec->f44 - rec->f4C;
+        rec->f44 = rec->f44 - rec->f4C; /* NEEDED: caching rec->f4C in a local changes 7 lines, 424 -> 420 B */
     } else {
         rec->f44 = rec->f44 + rec->f4C;
     }
