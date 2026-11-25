@@ -687,14 +687,15 @@ s32 Stg_actor_take_hit(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     u32 hit = rec->f33C;
     s32 amount = hit & PSX_TAG_ADDR_MASK;
-    u16 total;
-    s16 sound;
+    u32 total;
+    s32 sound;
 
     if (amount != 0) {
         if (hit & 0x38000000) {
-            rec->fB2 = (u16)rec->f6E;
+            rec->fB2 = rec->f6E;
             rec->f6E -= amount;
             if ((s16)(u16)rec->f6E <= 0) {
+                /* NEEDED (formlint): grp->f00 is read here and again in the test below; one local of its type for both reads changes 20 lines (708 -> 700 B). */
                 grp->f00 = (grp->f00 & 0xFFFD) | 0x48;
                 amount = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 9];
             }
@@ -719,7 +720,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     grp->f44 = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to func_80031198 as amount byte pointer */);
                     if ((((rec->f56 - grp->f44) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 7;
-                        rec->f56 = (u16)grp->f44;
+                        rec->f56 = grp->f44;
                     } else {
                         rec->f09 = 8;
                         rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
@@ -728,7 +729,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     grp->f44 = func_80031198((SVECTOR *)&D_80114C74, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to func_80031198 as amount byte pointer */);
                     if ((((grp->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
-                        rec->f56 = (u16)grp->f44;
+                        rec->f56 = grp->f44;
                     } else {
                         rec->f09 = 7;
                         rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
