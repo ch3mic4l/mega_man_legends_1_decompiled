@@ -203,10 +203,12 @@ s32 Stg_spawn_clozer_entry_flag_records(StgRec *unused) {
 extern u32 D_80109C1C[];
 typedef void U8Fn(u8 *);
 
-/* Calls the handler D_80109C1C[f08](hdr), then stores 0 into the word at +0x35C. */
-void func_801005F4(ObjHdr *hdr) {
-    PS1_FN(U8Fn, D_80109C1C[((StgRec *)hdr)->f08])((u8 *)hdr);
-    *(u32 *)&((StgRec *)hdr)->f35C = 0;
+/* Calls the handler D_80109C1C[f08] with the record, then clears the word at +0x35C. */
+void Stg_run_state_clear_f35C(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+
+    PS1_FN(U8Fn, D_80109C1C[obj->f08])((u8 *)obj);
+    STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
 void func_8002F9C4(u8 *, u8 *);

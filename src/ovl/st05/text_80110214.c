@@ -59,7 +59,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
-void func_801013E0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
@@ -75,7 +75,7 @@ extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
-void func_80101BE4(StgHdlRec *arg0);
+void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
@@ -235,7 +235,7 @@ void St05_spawn_uptown_kind_32_pair(void);
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
 void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
-s32 func_80048E18();
+s32 Map_cell_tile_attr(s16 *point);
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
@@ -263,10 +263,10 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
-void func_8010A814(ObjHdr *h);
+void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 extern u32 D_80130AF0[];
-void func_8010B814(ObjHdr *arg0);
+void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -280,7 +280,7 @@ void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
-void func_8010C1A8(ObjHdr *h);
+void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
@@ -377,8 +377,8 @@ extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
-void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
+void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
@@ -574,7 +574,7 @@ void St05_step_scene_actor_counter_rise(StgRec *obj, StgRec *scene, StgCnt *grou
     }
     func_80032538(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
 }
 
 /* Lower the scene actor counter toward zero and increase its step every fourth tick.
@@ -600,7 +600,7 @@ void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *grou
     }
     func_80032538(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
 }
 
 

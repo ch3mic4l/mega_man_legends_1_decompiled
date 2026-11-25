@@ -1077,7 +1077,7 @@ typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 
 /* Calls the function that the table D_801158F4 holds at f08 with the record, then clears the word at +0x35C. */
-void func_80101DA8(ObjHdr *obj) {
+void Stg_run_state_clear_f35C(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgU8Fn, D_801158F4[r->f08])((u8 *)r);
@@ -1090,7 +1090,7 @@ extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user r
 extern u8 D_80115914[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
-/* Step 0 of the thrown object (mode table D_801158F4 on f08, run by func_80101DA8): sets mask 0x02 of f00, scale 0x200 and
+/* Step 0 of the thrown object (mode table D_801158F4 on f08, run by Stg_run_state_clear_f35C): sets mask 0x02 of f00, scale 0x200 and
  * colour 0x4210, clears the motion words and sub-record +0x348 (flags 0x10E), countdown f37E = 0x12C, f6E/fB0/fB2 from the type
  * entry's byte 0x18; f03 (0..2) picks f09 and animation 0 (1 also clears flag mask 0x100); then Stg_actor_shadow_step. Same function as
  * st05 Stg_hopper_init; name kept until the family is named.

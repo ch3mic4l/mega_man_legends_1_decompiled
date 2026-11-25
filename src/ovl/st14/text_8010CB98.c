@@ -75,7 +75,7 @@ void func_80103604(StgFx *arg0);
 void func_801037E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
-void func_801047EC(StgRec *arg0);
+void Stg_obj_squash_init(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
@@ -88,7 +88,7 @@ void func_80105D08(StgRec *arg0);
 void func_80106418(u8 *arg0);
 void func_80108B04(StgRec *arg0);
 void func_80109AEC(u8 *arg0);
-void func_80109F60(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
 void func_8010A74C(StgRec *arg0);
@@ -1076,13 +1076,13 @@ void func_8010E5DC(void *obj, void *sel) {
     r->f8 = r->f6;
 }
 
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 void func_80033A28(u8 *);
 extern u32 D_80115D9C[];
 
 /* The step entry of the actor table D_801144EC (its only slot). Runs the phase handler D_80115D9C[f09],
  * then saves pos, fix and rot into pos2, fix2 and rot2. When f0D == 0 it ticks the animation
- * (func_80032488), else func_80033A28 and func_8003346C. Same asm as st19 Stg_actor_phase_update
+ * (func_80032488), else func_80033A28 and Actor_pose_build_yaw. Same asm as st19 Stg_actor_phase_update
  * and Stg_actor_phase_update_b (other phase tables). */
 void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80115D9C[((StgRec *)h)->f09])((StgRec *)h);
@@ -1093,7 +1093,7 @@ void Stg_actor_phase_update(ObjHdr *h) {
         func_80032488(h);
     } else {
         func_80033A28((u8 *)h);
-        func_8003346C((u8 *)h);
+        Actor_pose_build_yaw((u8 *)h);
     }
 }
 
@@ -3231,8 +3231,8 @@ void func_80112810(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801161EC[obj->f08])(obj);
 }
 
-/* f09 = 0, state = 0, f0B = 0, f08 += 1. */
-void func_8011284C(StgRec *rec) {
+/* Slot 0 of the VRAM strip scroller's state table D_801161EC (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08 += 1. */
+void Stg_vram_strip_scroll_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;

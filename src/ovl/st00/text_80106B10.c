@@ -73,7 +73,7 @@ typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
-void func_8010C5D0(StgRec *, s32);
+void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
@@ -83,7 +83,7 @@ PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte 
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
-void func_8010C820(StgRec *);
+void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
@@ -728,10 +728,10 @@ typedef struct {
 PS1_LAYOUT(StgTabLink, 0x1C);
 extern u32 D_8011C054[];
 void func_80033A28(u8 *arg0);
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 /* Per-frame update of the two-child actor (kind table D_8011A4A8): copies pos, fix and rot to their second copies, sets f15E
  * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011C054[f08]; then animates (func_800322A8 on an fAC
- * change or func_80032488 with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
+ * change or func_80032488 with tail mask 0x10, else func_80033A28 and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -756,7 +756,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
         }
     } else {
         func_80033A28((u8 *)rec);
-        func_8003346C((u8 *)rec);
+        Actor_pose_build_yaw((u8 *)rec);
     }
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x100, 0x200, 0);
@@ -2258,7 +2258,7 @@ s32 Stg_take_hit_mark_children(StgRec *rec) {
 }
 
 extern u32 D_8011C178[];
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 
 /* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_8011A4AC; the twin of Stg_actor_frame_update, whose group is
  * at +0x328): saves fAC into fAD, snapshots pos/fix/rot, sets colour 0x4210 and a rand() halfword at +0x4E2, runs the state
@@ -2278,12 +2278,12 @@ void Stg_actor4e0_frame_update(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C178[obj->f08])(obj);
     grp = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
-        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
         func_80032538(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = grp->f38;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }

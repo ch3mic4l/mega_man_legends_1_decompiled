@@ -38,7 +38,7 @@ void Stg_spark_entry_step_and_draw(u8 *arg0, s32 arg1, s32 arg2);
 /* Update six groups from the low three masks of object bytes +0x0C and +0x0D.
  * Advance active groups through Stg_spark_entry_step_and_draw; clear eight entries when a group turns off.
  * The groups retain their table and offset names because their purpose is unknown. */
-void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
     u8 *record_bytes = (u8 *)rec;
     u8 *group_bytes = (u8 *)tab;
     u8 i; /* matching: byte-sized i, j and n, like Stg_spark_groups_step_six_always; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
@@ -402,7 +402,7 @@ void Stg_spark_write_aged_sprite_packet_early(u8 *entry, s32 color) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 extern u8 D_800C4C48[];
 
 /* The scene byte at +7 advances the actor through its scripted roll steps.
@@ -474,7 +474,7 @@ void St17_step_scene_cued_actor_roll(ObjHdr *header) {
     }
     clip = actor->fAC;
     if (clip != actor->fAD) {
-        func_80032304((u8 *)actor, clip, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)actor, clip, 0);
     } else {
         func_80032538(actor);
     }

@@ -2069,7 +2069,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 void func_80033A28(u8 *);
 
 /* Copy the motion history, move, and bounce at the depth or collision limit.
@@ -2106,7 +2106,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     func_80032538(rec);
     func_80033A28((u8 *)rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->f58;
-    func_8003346C((u8 *)rec);
+    Actor_pose_build_yaw((u8 *)rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 #else
@@ -2137,7 +2137,7 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
     func_80032538(obj);
     func_80033A28((u8 *)obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = obj->f54;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
 }
 
@@ -2389,8 +2389,8 @@ void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
-void func_80107008(u8 *arg0, u8 arg1);
-void func_80107028(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 
 /* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
@@ -2411,8 +2411,8 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
     case 0:
         Stg_talk_npc_setup(actor);
         func_800322A8((u8 *)actor, 1, 0);
-        func_80107028((u8 *)actor, 0U);
-        func_80107008((u8 *)actor, 1U);
+        Stg_set_slot01_flags((u8 *)actor, 0U);
+        Stg_set_slot2_flag((u8 *)actor, 1U);
         actor->f08 = 1;
         break;
     case 1:
@@ -2465,8 +2465,8 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
         if (fa4 == 0 || fa4 == 8) {
             func_8001A050(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
-            func_80107028((u8 *)actor, 1U);
-            func_80107008((u8 *)actor, 1U);
+            Stg_set_slot01_flags((u8 *)actor, 1U);
+            Stg_set_slot2_flag((u8 *)actor, 1U);
             actor->f46 = -0x100;
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
@@ -2486,8 +2486,8 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
     case 5:
         if (actor->fA7 < 0) {
             func_800322A8((u8 *)actor, 3, 0);
-            func_80107028((u8 *)actor, 1U);
-            func_80107008((u8 *)actor, 0U);
+            Stg_set_slot01_flags((u8 *)actor, 1U);
+            Stg_set_slot2_flag((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
             func_80032488(actor);
@@ -2620,7 +2620,7 @@ s32 func_80030254(u8 *, StgRec *);
 
 /* dist = func_80030254(player, rec). When dist < 0x258 and dist < 0x190: f08 = 4. When dist <
  * 0x258 and not < 0x190, and f08 is not 3: f08 = 3, then func_800322A8(rec, 2, 0),
- * func_80107028(rec, 0), func_80107008(rec, 1). When dist >= 0x258 and f08 is not 1 or 2: f08 =
+ * Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1). When dist >= 0x258 and f08 is not 1 or 2: f08 =
  * 1 and the same three calls with 1 in place of 2 in the first.
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *r) {
@@ -2636,19 +2636,19 @@ void Stg_npc_pick_mode_by_distance(StgRec *r) {
             r->f08 = 3;
             /* the three calls are repeated in both arms: a shared tail changes the branch layout */
             func_800322A8((u8 *)r, 2, 0);
-            func_80107028((u8 *)r, 0);
-            func_80107008((u8 *)r, 1);
+            Stg_set_slot01_flags((u8 *)r, 0);
+            Stg_set_slot2_flag((u8 *)r, 1);
         }
     } else if ((u32)(r->f08 - 1) >= 2) {
         r->f08 = 1;
         func_800322A8((u8 *)r, 1, 0);
-        func_80107028((u8 *)r, 0);
-        func_80107008((u8 *)r, 1);
+        Stg_set_slot01_flags((u8 *)r, 0);
+        Stg_set_slot2_flag((u8 *)r, 1);
     }
 }
 
 /* Sets the byte at +0x107 to 0 when on is nonzero, else to -1. */
-void func_80107008(u8 *p, u8 on) {
+void Stg_set_slot2_flag(u8 *p, u8 on) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (on) {
         *(s8 *)(p + 0x107) = 0;
@@ -2658,7 +2658,7 @@ void func_80107008(u8 *p, u8 on) {
 }
 
 /* Sets the bytes at +0xFF and +0x103 to 0 when on is nonzero, else to -1. */
-void func_80107028(u8 *p, u8 on) {
+void Stg_set_slot01_flags(u8 *p, u8 on) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (on) {
         *(s8 *)(p + 0xFF) = 0;
@@ -2758,8 +2758,8 @@ void Stg_npc_rise_away_run(StgRec *rec) {
     PS1_FN(StgFn, D_80113AE0[rec->f08])(rec);
 }
 
-/* Calls Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80107028(rec, 1) and
- * func_80107008(rec, 0). Then f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++ and
+/* Calls Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1) and
+ * Stg_set_slot2_flag(rec, 0). Then f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++ and
  * func_8001A050(0x109, &pos).
  * Slot 0 of the rise-away actor's two-entry state table D_80113AE0 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
 void Stg_npc_rise_away_init(StgRec *rec) {
@@ -2768,8 +2768,8 @@ void Stg_npc_rise_away_init(StgRec *rec) {
 
     Stg_talk_npc_setup(rec);
     func_800322A8((u8 *) rec, 3, rand() & 3);
-    func_80107028((u8 *) rec, 1U);
-    func_80107008((u8 *) rec, 0U);
+    Stg_set_slot01_flags((u8 *) rec, 1U);
+    Stg_set_slot2_flag((u8 *) rec, 0U);
     next_step = rec->f08 + 1;
     rec->f46 = -0x10;
     rec->f74 = 1;

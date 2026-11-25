@@ -765,7 +765,7 @@ void Stg_obj_links_update(ObjHdr *h);
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
 /* The per-frame kind entry of the actor with children (kind table word st1d D_80114088): saves the motion block, runs its mode
- * handler (D_80114C7C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (func_8003346C, func_8002C8CC).
+ * handler (D_80114C7C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
  * children at +0x378 and +0x37C to the points st1d D_80114CA0 turned by its heading. */
 void Stg_actor_with_children_frame(ObjHdr *h) {
@@ -782,7 +782,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     rec->f32A = rand();
     PS1_FN(StgFn, D_80114C7C[rec->f08])(rec);
     Memory_copy_words((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
-    func_8003346C((u8 *)rec);
+    Actor_pose_build_yaw((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
@@ -1622,8 +1622,9 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* If f385 is 0, sets state = 1; otherwise decrements f385. */
-void func_80109590(StgRec *rec) {
+/* Slot 4 of the patrol actor's state table D_80114CE4 (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+ * If f385 is 0, sets state = 1; otherwise decrements f385. */
+void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {
         rec->state = 1;
         return;

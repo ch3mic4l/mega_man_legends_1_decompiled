@@ -18,7 +18,7 @@
 /* Stores the addresses of D_801140A4, D_80114244, D_801142A4, D_801142CC, D_8011430C,
  * D_80114394 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C; D_800B5320 =
  * 0. */
-void func_80100288(void) {
+void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_801140A4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_80114244);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801142A4);
@@ -1471,7 +1471,7 @@ void Stg_path_load_row_position(u8 *rec) {
 
 /* The linked-object actor's per-frame entry (the one-word kind table st1d D_80114080): saves the motion block, runs its mode
  * handler (D_80114BA0[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
- * (func_80032538 / func_80032304) and draws it (func_8003346C). Then moves each of its two linked records to the point
+ * (func_80032538 / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * D_80114BF8[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1487,12 +1487,12 @@ void Stg_obj_links_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80114BA0[obj->f08])(obj);
     sub = (St1dRec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
-        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
         func_80032538(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = sub->f3C;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
@@ -1515,7 +1515,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         *(u16 *)(child + 0x20) = ((StgMove *)obj)->pos.z; /* PS1-layout */
         ((StgMove *)obj)->pos = D_8011A698;
         ((StgMove *)obj)->fix = D_8011A6A0;
-        obj->f56 = (u16)obj->f64;
+        obj->f56 = obj->f64;
     }
     if ((obj->f00 & 2) && (sub->flags & 4)) {
         sub->pos = *(StgPos *)&obj->f180[0];

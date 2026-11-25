@@ -61,7 +61,7 @@ extern u8 D_8010444C[];
 extern u8 D_8010487C[];
 extern u8 D_8010496C[];
 void Stg_start_scene_script(TitleCtl *);
-void func_80101118(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void Ending_init_forward_actor(StgRec *arg0);
 void func_80101B54(StgRec *arg0);
 void Ending_move_actor_forward_slow(StgRec *h);
@@ -125,7 +125,7 @@ void Stg_start_animation_1_b(StgRec *r) {
     }
 }
 
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 /* Starts animation 4, then selects the pose from animation 3 at byte
  * 0x23 when the frame byte reaches 0x2C. D_801052D4 selects it at index 2. */
 void Ending_step_actor_anim_04(StgRec *rec) {
@@ -136,7 +136,7 @@ void Ending_step_actor_anim_04(StgRec *rec) {
         break;
     case 1:
         if (*PS1_P(u8, rec->f98) == 0x2C) {
-            func_80032304((u8 *)rec, 3, 0x23);
+            Actor_anim_select_no_yaw_pose((u8 *)rec, 3, 0x23);
             rec->state++;
         }
         break;

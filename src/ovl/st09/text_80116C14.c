@@ -62,7 +62,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
-void func_80107CDC(ObjHdr *h);
+void Stg_run_state_clear_f35C(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
@@ -79,7 +79,7 @@ typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
-void func_8010BE0C(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
 void func_8010C5F8(StgRec *arg0);
@@ -108,7 +108,7 @@ extern u32 D_8011E128[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
 extern u32 D_8011E134[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 void Stg_two_child_actor_update(ObjHdr *h);
@@ -470,8 +470,8 @@ void func_80117488(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E41C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f09 = 0, state = 0, f0B = 0, f08++. */
-void func_801174C4(StgRec *r) {
+/* Slot 0 of the VRAM strip scroller's state table D_8011E41C (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
+void Stg_vram_strip_scroll_init(StgRec *r) {
     r->f09 = 0;
     r->state = 0;
     r->f0B = 0;

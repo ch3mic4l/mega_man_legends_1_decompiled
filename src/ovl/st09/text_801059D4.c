@@ -724,7 +724,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
 }
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 void Stg_obj_links_update(ObjHdr *h);
 extern u32 D_8011DF0C[];
 extern s16 D_8011DF30[];
@@ -732,7 +732,7 @@ extern StgPos D_8011E950;
 extern StgPos32 D_8011E958;
 
 /* The per-frame kind entry of the actor with children (kind table word st09 D_8011CC98): saves the motion block, runs its mode
- * handler (D_8011DF0C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (func_8003346C, func_8002C8CC).
+ * handler (D_8011DF0C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
  * children at +0x378 and +0x37C to the points D_8011DF30 turned by its heading. */
 void Stg_actor_with_children_frame(ObjHdr *h) {
@@ -749,7 +749,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     rec->f32A = rand();
     PS1_FN(StgFn, D_8011DF0C[rec->f08])(rec);
     Memory_copy_words((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
-    func_8003346C((u8 *)rec);
+    Actor_pose_build_yaw((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
@@ -1114,7 +1114,7 @@ s32 Stg_actor_damage_take(StgRec *r) {
 extern u32 D_8011DF34[];
 
 /* Calls the handler D_8011DF34[f08] with the record, then clears the word at +0x35C. */
-void func_80107CDC(ObjHdr *h) {
+void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011DF34[arg0->f08])(arg0);
     STG_SET_HALF_PAIR(arg0->f35C, arg0->f35E, 0, 0);

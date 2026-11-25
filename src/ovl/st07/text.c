@@ -624,10 +624,9 @@ void Title_enable_scene_7_actors(StgHdlRec *h) {
 }
 
 /* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
- * Keeps func_ like its sibling handlers: reached through data, and its twin func_80101810 shares the body. */
-/* Proposed Title_disable_scene_actors. At counter zero resets entry control to 5 and clears mask 0x02 on
- * the linked object and mask 0x03 on five title records. */
-void func_80100ED0(StgHdlRec *h) {
+ * Entry 1 of the scene script D_80106354, after Title_enable_scene_7_actors, whose f00 |= 2 and |= 3 it undoes;
+ * its twin Title_disable_scene_actors_b shares the body. Named in m7-stgapply53 r1 (the m7-solsw89 r1 proposal). */
+void Title_disable_scene_actors(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80100D38(5);
         *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
@@ -853,7 +852,7 @@ void Title_load_scene_records(TitleCtl *c) {
 
 /* Unless f08 == 0xFF: calls the code address at word [1] of the table at fA4, with h. */
 /* Proposed Title_step_callback. Calls callback word 1 at fA4 unless the descriptor byte f08 is 0xFF. */
-void func_801013F0(StgHdlRec *h) {
+void Stg_run_row_handler(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
@@ -867,7 +866,7 @@ void func_80042314(u8 *);
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when Cd_is_reading() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
    4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
-   5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
+   5: Stg_run_row_handler(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
 /* Advances the title scene after requesting disc cue 0x20000008.
@@ -912,7 +911,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         }
         /* fallthrough */
     case 5:
-        func_801013F0((StgHdlRec *)scene);
+        Stg_run_row_handler((StgHdlRec *)scene);
         func_8001EC0C();
         func_8001F070();
         if (scene->state == 5 && D_80098A72 == 0) {
@@ -998,10 +997,9 @@ void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
 }
 
 /* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
- * Keeps func_ for the same reason as its twin func_80100ED0. */
-/* Proposed Title_disable_scene_actors_alt. Clears the linked active flag and five title record mode masks,
- * as func_80100ED0, through its local reset helper. */
-void func_80101810(StgHdlRec *h) {
+ * Entry 1 of the scene script D_801065E4 (after Title_enable_scene_7_uniform_actors) and entry 0 of D_80106CF4; the _b copy
+ * of Title_disable_scene_actors through its local reset helper. Named in m7-stgapply53 r1 (m7-solsw89 r1 proposed _alt). */
+void Title_disable_scene_actors_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80101678(5);
         *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
@@ -1242,15 +1240,15 @@ void Title_load_scene_records_alt(TitleCtl *c) {
     } while (i < 0xA);
 }
 
-/* Same body as func_801013F0: unless f08 == 0xFF, calls the code address at word [1] of the table at fA4, with h. */
-/* Proposed Title_step_callback. Calls callback word 1 at fA4 unless f08 is 0xFF, as func_801013F0. */
-void func_80101DE0(StgHdlRec *h) {
+/* Same body as Stg_run_row_handler: unless f08 == 0xFF, calls the code address at word [1] of the table at fA4, with h. */
+/* Proposed Title_step_callback. Calls callback word 1 at fA4 unless f08 is 0xFF, as Stg_run_row_handler. */
+void Stg_run_row_handler_b(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
 }
 
-/* Same state machine as Stg_step_scene_disc_cue_08 (states 0-5), calling Title_load_scene_records_alt and func_80101DE0, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, D_80098A72 == 0)
+/* Same state machine as Stg_step_scene_disc_cue_08 (states 0-5), calling Title_load_scene_records_alt and Stg_run_row_handler_b, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, D_80098A72 == 0)
    sets D_800C356C = 2, D_800C356E = 0xD, D_800C3560 = 0x708, D_800C3562 = -0x81, D_800C3564 = 0x50, D_800C356A = 0x800, D_800C356F = 0, D_800C3570 = 2, D_800C3571 = 0xFF;
    then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x54). */
 /* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */
@@ -1294,7 +1292,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         }
         /* fallthrough */
     case 5:
-        func_80101DE0((StgHdlRec *)c);
+        Stg_run_row_handler_b((StgHdlRec *)c);
         func_8001EC0C();
         func_8001F070();
         if (c->state == 5 && D_80098A72 == 0) {
@@ -1694,17 +1692,17 @@ void Stg_step_actor_motion_snapshot(StgRec *obj) {
     func_80032488(obj);
 }
 
-void func_80102CCC(StgRec *actor);
-/* Init: same as func_801026F8 but ends by calling func_80102CCC(r). */
+void Stg_step_actor_animation(StgRec *actor);
+/* Init: same as func_801026F8 but ends by calling Stg_step_actor_animation(r). */
 /* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
- * calls func_80102CCC. */
+ * calls Stg_step_actor_animation. */
 void func_80102C18(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
-    func_80102CCC(r);
+    Stg_step_actor_animation(r);
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
@@ -1716,9 +1714,9 @@ void Stg_start_animation_0_b(StgRec *r) {
 }
 
 /* Calls the handler D_801066D4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
-/* Proposed Stg_step_actor_animation. Dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances
- * animation unconditionally. */
-void func_80102CCC(StgRec *actor) {
+/* Dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
+ * the same code as Stg_step_actor_animation_b and st00 Stg_step_actor_animation (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
+void Stg_step_actor_animation(StgRec *actor) {
     PS1_FN(StgFn, D_801066D4[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(actor);
@@ -1805,17 +1803,17 @@ void St07_step_actor_anim_0(ObjHdr *h) {
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
 
-void func_80103080(StgRec *actor);
-/* Init: same as func_801026F8 but ends by calling func_80103080(r). */
+void Stg_step_actor_animation_b(StgRec *actor);
+/* Init: same as func_801026F8 but ends by calling Stg_step_actor_animation_b(r). */
 /* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
- * calls func_80103080. */
+ * calls Stg_step_actor_animation_b. */
 void func_80102FCC(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
-    func_80103080(r);
+    Stg_step_actor_animation_b(r);
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
@@ -1827,9 +1825,9 @@ void Stg_start_animation_0_c(StgRec *r) {
 }
 
 /* Calls the handler D_801066E4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
-/* Proposed Stg_step_actor_animation. Dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances
- * animation unconditionally. */
-void func_80103080(StgRec *actor) {
+/* Dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
+ * the same code as Stg_step_actor_animation and st00 Stg_step_actor_animation (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
+void Stg_step_actor_animation_b(StgRec *actor) {
     PS1_FN(StgFn, D_801066E4[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(actor);

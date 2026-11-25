@@ -371,7 +371,7 @@ extern StgPos D_80100004;
  * record gets f00 = 1, f02 = 0x12, f03 = 3, pos (0x700, -1, -0x4AA), f54, f58, f56 and f0C = 0,
  * f1C, f20 and f24 = pos x, y and z shifted left 16, and f0D = 0 when Sce_flag_test(0x12) is
  * nonzero, else 1. Case 3 is the same except there is no flag test and f0D = 2. After the switch,
- * always func_8003AC9C(Map_cell_tile(local pos), key). */
+ * always Stage_idx_swap_node(Map_cell_tile(local pos), key). */
 void Stg_configure_boat_shop_tile(s32 mode) {
     StgPos pos;
     s32 key;
@@ -429,7 +429,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
         }
         break;
     }
-    func_8003AC9C(Map_cell_tile((s16 *)&pos), key);
+    Stage_idx_swap_node(Map_cell_tile((s16 *)&pos), key);
 }
 
 extern s16 D_800C3560;

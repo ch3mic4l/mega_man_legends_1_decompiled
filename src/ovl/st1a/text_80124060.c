@@ -954,8 +954,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
 }
 
 
-/* f00 |= 2; f08++. */
-void func_80125B34(StgRec *record) {
+/* Slot 0 of the squash object's state table D_801335A8: f00 |= 2; f08++. */
+void Stg_obj_squash_init(StgRec *record) {
     record->f00 |= 2;
     record->f08++;
 }
@@ -1285,14 +1285,14 @@ void func_80126514(StgRec *h) {
     PS1_FN(StgFxFn, D_801335DC[fx->f3])(fx);
 }
 
-/* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: func_8003AC9C(Map_cell_tile(D_8013361C),
+/* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: Stage_idx_swap_node(Map_cell_tile(D_8013361C),
  * 0x10060200) and the same with D_8013361C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5A(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5AU) != 0) {
-        func_8003AC9C(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
-        func_8003AC9C(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1303,14 +1303,14 @@ void Stg_init_tile_pair_flag_5A(StgFx *h) {
     MainGate_spawn_companion_kind_36((StgRec *)h);
 }
 
-/* The word at +0x44 = 0. When Sce_flag_test(0x5B) != 0: func_8003AC9C(Map_cell_tile(D_80133624),
+/* The word at +0x44 = 0. When Sce_flag_test(0x5B) != 0: Stage_idx_swap_node(Map_cell_tile(D_80133624),
  * 0x10060200) and the same with D_80133624 + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5B(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5BU) != 0) {
-        func_8003AC9C(Map_cell_tile((s16 *)D_80133624), 0x10060200);
-        func_8003AC9C(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133624), 0x10060200);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1321,14 +1321,14 @@ void Stg_init_tile_pair_flag_5B(StgFx *h) {
     MainGate_spawn_companion_kind_36((StgRec *)h);
 }
 
-/* The word at +0x44 = 0. When Sce_flag_test(0x5C) != 0: func_8003AC9C(Map_cell_tile(D_8013362C),
+/* The word at +0x44 = 0. When Sce_flag_test(0x5C) != 0: Stage_idx_swap_node(Map_cell_tile(D_8013362C),
  * 0x10060200) and the same with D_8013362C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5C(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5CU) != 0) {
-        func_8003AC9C(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
-        func_8003AC9C(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1349,14 +1349,14 @@ void MainGate_init_kind_36_variant_3_and_companion(StgFx *h) {
     MainGate_spawn_companion_kind_36(((StgRec *)h));
 }
 
-/* The word at +0x44 = 0. When Sce_flag_test(0x56) != 0: func_8003AC9C(Map_cell_tile(D_8013363C),
+/* The word at +0x44 = 0. When Sce_flag_test(0x56) != 0: Stage_idx_swap_node(Map_cell_tile(D_8013363C),
  * 0x10060100) and, with D_8013363C + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
  * MainGate_init_kind_36_common(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_56(StgFx *fx) {
     STG_SET_HALF_PAIR(((StgRec *)fx)->f44, ((StgRec *)fx)->f46, 0, 0);
     if (Sce_flag_test(0x56U) != 0) {
-        func_8003AC9C(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
-        func_8003AC9C(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
+        Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
         ((StgRec *)fx)->f08 = 2;
         return;
     }
@@ -1445,8 +1445,8 @@ void MainGate_step_key_shutter_0(StgFx *shutter) {
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
-            func_8003AC9C(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)shutter)->f08 = 2;
         }
@@ -1499,8 +1499,8 @@ void MainGate_step_key_shutter_1(StgFx *shutter) {
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(Map_cell_tile((s16 *)D_80133624), 0x10060200);
-            func_8003AC9C(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133624), 0x10060200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)shutter)->f08 = 2;
         }
@@ -1553,8 +1553,8 @@ void MainGate_step_key_shutter_2(StgFx *shutter) {
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
-            func_8003AC9C(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)shutter)->f08 = 2;
         }
@@ -1582,16 +1582,16 @@ void MainGate_step_proximity_tile_pair(StgFx *fx) {
         record->f0E--;
         if ((s8)record->f0E == 0) { /* (s8) kept: plain u8 form changes 2 lines */
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(Map_cell_tile((s16 *)D_80133634), 0x10060200);
-            func_8003AC9C(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x10060300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133634), 0x10060200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x10060300);
             record->f09++;
         }
         break;
     case 2:
         player_offset_z = D_800B51C8[0] - 0x500;
         if (player_offset_z >= 0 ? player_offset_z >= 0x201 : 0x500 - D_800B51C8[0] >= 0x201) {
-            func_8003AC9C(Map_cell_tile((s16 *)D_80133634), 0x63200);
-            func_8003AC9C(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x63300);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133634), 0x63200);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x63300);
             record->f09++;
         }
         break;
@@ -1657,8 +1657,8 @@ void MainGate_step_south_shutter(StgFx *shutter) {
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
-            func_8003AC9C(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
             ((StgRec *)shutter)->f08 = 2;
         }
         break;

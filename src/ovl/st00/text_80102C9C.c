@@ -71,7 +71,7 @@ typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
-void func_8010C5D0(StgRec *, s32);
+void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
@@ -81,7 +81,7 @@ PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte 
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
-void func_8010C820(StgRec *);
+void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
@@ -960,12 +960,12 @@ call_a0:
 }
 
 void St00_init_scaled_actor_anim_0(StgRec *obj);
-void func_80104808(StgRec *rec);
+void Stg_step_actor_animation(StgRec *rec);
 
-/* Calls func_80104808(rec) when f08 is non-zero, else St00_init_scaled_actor_anim_0(rec). */
+/* Calls Stg_step_actor_animation(rec) when f08 is non-zero, else St00_init_scaled_actor_anim_0(rec). */
 void func_80104474(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80104808((StgRec *)h);
+        Stg_step_actor_animation((StgRec *)h);
         return;
     }
     St00_init_scaled_actor_anim_0((StgRec *)h);
@@ -1077,8 +1077,10 @@ void St00_step_states_and_carry_contact(StgRec *obj) {
 }
 
 extern u32 D_8011BF24[];
-/* Object step: runs the phase handler D_8011BF24[f09] on obj, the motion update func_80030150, then steps the animation (func_80032488). */
-void func_80104808(StgRec *rec) {
+/* Object step: runs the phase handler D_8011BF24[f09] on obj, rounds the fixed-point coordinates into the position halfwords
+ * (func_80030150), then steps the animation (func_80032488) unconditionally; the same code as st07 Stg_step_actor_animation
+ * and Stg_step_actor_animation_b (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
+void Stg_step_actor_animation(StgRec *rec) {
     PS1_FN(StgFn, D_8011BF24[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     func_80032488(rec);

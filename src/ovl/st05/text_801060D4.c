@@ -61,7 +61,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
-void func_801013E0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
@@ -77,7 +77,7 @@ extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
-void func_80101BE4(StgHdlRec *arg0);
+void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
@@ -672,7 +672,7 @@ void Stg_step_uptown_attack(TitleCtl *ctl) {
     }
     return;
 s0:
-    func_8003AC9C(Map_cell_tile(D_80130A3C), 0xB0E00);
+    Stage_idx_swap_node(Map_cell_tile(D_80130A3C), 0xB0E00);
     if (Sce_flag_test(0x59) != 0) {
         ctl->state = 5;
     } else if (Sce_flag_test(9) != 0) {
@@ -726,17 +726,17 @@ void St05_spawn_area_list_07(TitleCtl *ctl) {
     }
 }
 
-s32 func_80048E18();
+s32 Map_cell_tile_attr(s16 *point);
 extern s32 D_80130984;
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(8) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(8) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
 void func_80107054(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(8);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(3);
             }
         }
@@ -755,7 +755,7 @@ void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
 void func_8010711C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -763,7 +763,7 @@ void func_8010711C(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(9);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(7);
             }
         }
@@ -780,7 +780,7 @@ void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
 void func_801071DC(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -788,7 +788,7 @@ void func_801071DC(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(9);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(7);
             }
         }
@@ -808,7 +808,7 @@ void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_8010729C(TitleCtl *ctl) {}
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF. */
 void func_801072A4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -816,7 +816,7 @@ void func_801072A4(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(8);
             }
         }
@@ -833,7 +833,7 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF. */
 void func_80107364(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -841,7 +841,7 @@ void func_80107364(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(8);
             }
         }
@@ -858,14 +858,14 @@ void St05_spawn_area_lists_0C_19(TitleCtl *area) {
         area->state = 0xFF;
     }
 }
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0). Then f04 = 0xFF. */
 void func_8010742C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -883,14 +883,14 @@ void St05_spawn_area_lists_0E_19(TitleCtl *area) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0). Then f04 = 0xFF. */
 void func_801074F4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -907,7 +907,7 @@ void St05_spawn_actor_list_0E_08B8_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xF) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xF) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_801075B4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -915,7 +915,7 @@ void func_801075B4(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xF);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -945,7 +945,7 @@ void St05_spawn_actor_list_1A_08CC_4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x11) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x11) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_801076E8(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -953,7 +953,7 @@ void func_801076E8(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0x11);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -983,7 +983,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x13) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x13) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_8010781C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -991,7 +991,7 @@ void func_8010781C(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0x13);
-            if (func_80048E18(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -1180,12 +1180,12 @@ s32 func_80107D68(void) {
 }
 
 extern StgPos D_801002E0;
-s32 func_8003AC9C(s32 slot, s32 key);
-/* Copies the StgPos D_801002E0 to a local, then func_8003AC9C(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
+s32 Stage_idx_swap_node(s32 slot, s32 key);
+/* Copies the StgPos D_801002E0 to a local, then Stage_idx_swap_node(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
 void Stg_bind_window_node_to_tile(void) {
     StgPos tmp = D_801002E0;
 
-    func_8003AC9C(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
+    Stage_idx_swap_node(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
 }
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -2650,7 +2650,7 @@ s32 Stg_roamer_check_hit(StgRec *obj) {
 extern u32 D_80130AAC[];
 
 /* Calls the code address D_80130AAC[f08] with the record, then clears the word at +0x35C. */
-void func_8010A814(ObjHdr *h) {
+void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80130AAC[obj->f08])(obj);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);

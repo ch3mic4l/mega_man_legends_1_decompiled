@@ -116,8 +116,8 @@ void Stg_entry_setup(void) {
             D_800B55FE[0] = 0;
         }
         if (Sce_flag_test(0x214) != 0 && Sce_flag_test(0x24A) == 0) {
-            func_8003AC9C(Map_cell_tile(D_8012E44C), 0xF0000);
-            func_8003AC9C(Map_cell_tile(D_8012E44C + 4), 0xF0100);
+            Stage_idx_swap_node(Map_cell_tile(D_8012E44C), 0xF0000);
+            Stage_idx_swap_node(Map_cell_tile(D_8012E44C + 4), 0xF0100);
         }
         break;
     case 1:
@@ -380,7 +380,7 @@ void func_80101330(StgRec *obj) {
 }
 
 /* Runs the second word of the table at fA4 as a TitleFn on this record, unless f08 == 0xFF. */
-void func_801013E0(StgHdlRec *handler) {
+void Stg_run_row_handler(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);
     }
@@ -434,7 +434,7 @@ void func_80101420(StgRec *rec) {
                 rec->f04++;
                 break;
             }
-            func_801013E0((StgHdlRec *)rec);
+            Stg_run_row_handler((StgHdlRec *)rec);
             func_8001EC0C();
             func_8001F070();
             return;
@@ -538,7 +538,7 @@ s32 Cd_is_busy(void);
 s32 Cd_is_reading(void);
 void func_801019DC(StgRec *);
 void Title_setup_after_disc_load(StgRec *);
-void func_80101BE4(StgHdlRec *);
+void Stg_run_row_handler_b(StgHdlRec *);
 void func_80101C24(StgRec *);
 void func_80102944(void);
 extern s8 D_80137DBC;
@@ -571,7 +571,7 @@ void Title_step_disc_loader(StgRec *loader) {
             loader->f05 = 0;
             STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
         }
-        func_80101BE4((StgHdlRec *)loader);
+        Stg_run_row_handler_b((StgHdlRec *)loader);
         func_8001EC0C();
         func_8001F070();
         return;
@@ -599,7 +599,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 loader->f04 = 6;
                 STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
             }
-            func_80101BE4((StgHdlRec *)loader);
+            Stg_run_row_handler_b((StgHdlRec *)loader);
             func_8001EC0C();
             if (*(u8 *)&D_80137DBC != 0) {
                 func_80102944();
@@ -695,8 +695,8 @@ void Title_setup_after_disc_load(StgRec *loader) {
     D_80137DBC = 0;
 }
 
-/* Same as func_801013E0: runs the second word of the table at fA4 as a TitleFn, unless f08 == 0xFF. */
-void func_80101BE4(StgHdlRec *handler) {
+/* Same as Stg_run_row_handler: runs the second word of the table at fA4 as a TitleFn, unless f08 == 0xFF. */
+void Stg_run_row_handler_b(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);
     }
@@ -3271,6 +3271,7 @@ void func_80105D08(void) {
             switch (kind) {
             case 0x20: {
                 obj->f08 = 2;
+                /* codegen: obj->f02 is read in each arm; one local of its own type read once gives 37 differing lines, 292 -> 308 B */
                 PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[obj->f02]))[obj->f04])((ObjHdr *)obj);
                 break;
             }

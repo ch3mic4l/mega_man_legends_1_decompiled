@@ -233,8 +233,8 @@ void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80107008(u8 *arg0, u8 arg1);
-void func_80107028(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
@@ -886,7 +886,7 @@ void func_801088EC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-s32 func_801093EC(StgRec *arg0);
+s32 Stg_walker_wait_select(StgRec *arg0);
 void func_80109370(StgRec *arg0, u32 arg1);
 void func_801094A4(StgRec *arg0, u32 arg1);
 void func_80109530(StgRec *arg0, s32 arg1);
@@ -916,7 +916,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    if (func_801093EC(obj) != 0) {
+    if (Stg_walker_wait_select(obj) != 0) {
         obj->f08 = 4;
         obj->f09 = 0;
         return;
@@ -1260,7 +1260,7 @@ void func_80109370(StgRec *r, u32 flags) {
 
 extern s32 D_80118528[4];
 /* Returns 1 when D_800B5334 is this record, else 0. In the 1 case: clears mask 2 of player f00, ORs mask 0x40 into player fBD, clears D_800B5334, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184 into D_80118528 and calls Camera_move_start_scene_hold(D_80118528, 0x100, func_80031198(player pos, rec pos) + 0x800, D_800A396C). */
-s32 func_801093EC(StgRec *r) {
+s32 Stg_walker_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
 

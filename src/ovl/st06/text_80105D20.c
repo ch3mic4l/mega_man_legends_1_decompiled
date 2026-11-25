@@ -28,7 +28,7 @@ extern St06Req D_800C3558[]; /* unsized: out of the gp window, as in main */
 extern u8 D_80123F4C[];
 
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
- * saved position), 4 to 9 wait for the pad words and call the record's own handler through func_80105CE0 (the common tail of those states runs
+ * saved position), 4 to 9 wait for the pad words and call the record's own handler through Stg_run_row_handler_b (the common tail of those states runs
  * func_8001EC0C and func_8001F070), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -92,7 +92,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0xC;
             }
-            func_80105CE0((StgHdlRec *)rec);
+            Stg_run_row_handler_b((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
@@ -106,7 +106,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             rec->f04 += 1;
             (*mode)++;
         }
-        func_80105CE0((StgHdlRec *)rec);
+        Stg_run_row_handler_b((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
@@ -117,7 +117,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             rec->f04 += 1;
             func_8001F158();
         }
-        func_80105CE0((StgHdlRec *)rec);
+        Stg_run_row_handler_b((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
@@ -131,7 +131,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             rec->f04 += 1;
             func_8001F158();
         }
-        func_80105CE0((StgHdlRec *)rec);
+        Stg_run_row_handler_b((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
@@ -142,7 +142,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0x10;
             }
-            func_80105CE0((StgHdlRec *)rec);
+            Stg_run_row_handler_b((StgHdlRec *)rec);
             func_8001EC0C();
             func_8001F070();
             return;

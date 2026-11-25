@@ -68,7 +68,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
-void func_80107CDC(ObjHdr *h);
+void Stg_run_state_clear_f35C(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
@@ -85,7 +85,7 @@ typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
-void func_8010BE0C(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
 void func_8010C5F8(StgRec *arg0);
@@ -114,7 +114,7 @@ extern u32 D_8011E128[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
 extern u32 D_8011E134[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 void Stg_two_child_actor_update(ObjHdr *h);
@@ -167,7 +167,7 @@ extern u32 D_8011E3BC[];
 void func_8011720C(ObjHdr *arg0);
 extern u32 D_8011E41C[];
 void func_80117488(ObjHdr *arg0);
-void func_801174C4(StgRec *arg0);
+void Stg_vram_strip_scroll_init(StgRec *arg0);
 extern u32 D_8011E424[];
 void func_80117878(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
@@ -1081,8 +1081,8 @@ void St09_obj_squash_run_E5CC(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* f00 |= 2; f08 += 1. */
-void func_80119374(StgRec *r) {
+/* Slot 0 of the squash object's state table D_8011E5CC: f00 |= 2; f08 += 1. */
+void Stg_obj_squash_init_E5CC(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
 }
@@ -1371,8 +1371,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* f00 |= 2; f08 += 1. */
-void func_80119D50(StgRec *r) {
+/* Slot 0 of the squash object's state table D_8011E914: f00 |= 2; f08 += 1. */
+void Stg_obj_squash_init_E914(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
 }

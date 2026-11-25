@@ -301,9 +301,9 @@ void func_8010CD90(StgRec *arg0);
 void func_8010CEA0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_8011B43C[];
-void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 void St0b_step_ground_probe_actor_dispatch(ObjHdr *h);
@@ -1392,18 +1392,19 @@ void func_8011853C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_80118578(void) {}
 
-/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24). */
-void func_80118580(StgRec *rec) {
+/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
+ * the kind runner func_801185D4 passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
+void Stg_turn_z_step(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
 
-void func_80118580(StgRec *arg0);
-/* When f09 is 0 it calls func_80118578(); otherwise func_80118580(r). */
+void Stg_turn_z_step(StgRec *arg0);
+/* When f09 is 0 it calls func_80118578(); otherwise Stg_turn_z_step(r). */
 void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
         func_80118578();
     } else {
-        func_80118580(r);
+        Stg_turn_z_step(r);
     }
 }
 
@@ -1690,7 +1691,7 @@ void func_80118C34(StgHdlRec *handler) {
 }
 
 /* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with handler. */
-void func_80118D00(StgHdlRec *handler) {
+void Stg_run_row_handler(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, handler->fA4)[1])(handler);
     }

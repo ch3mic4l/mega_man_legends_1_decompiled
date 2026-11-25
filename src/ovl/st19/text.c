@@ -22,7 +22,7 @@
 
 extern u16 Game_stage;
 
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 void Actor_pose_build_yxz(u8 *);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -67,7 +67,7 @@ extern u8 D_801167A0[];
 /* Stores the addresses of D_80116514, D_801166A4, D_801166D4, D_8011671C, D_8011679C and
  * D_801167A0 into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then
  * D_800B5320[0] = 0. */
-void func_8010055C(void) {
+void Stg_install_object_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80116514);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_801166A4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801166D4);
@@ -1968,7 +1968,7 @@ void St19_update_linked_part(u8 *part) {
     func_80032538(part);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = ((StgRec *)part)->f330;
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&((StgRec *)part)->f332; /* PS1-layout: read as a u16 */
-    func_8003346C(part);
+    Actor_pose_build_yaw(part);
     *point = *(StgPos *)&((StgRec *)part)->f180[0];
     contacts = part + 0x2E8; /* PS1-layout: the group handed to func_800341BC */
     *(u16 *)&point->y -= 0xB8; /* unsigned view: the original loads the halfword with lhu */
@@ -2109,7 +2109,7 @@ void St19_step_aim_release_child(u8 *raw) {
         /* The real callee takes s16 here, even though the original caller passes a word. */
         turn = func_80031BEC(joint, (SVECTOR *)&pl->pos, turn, 0x20);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
-        turn = func_80031CA4(joint, (SVECTOR *)&pl->pos, work->pitch[side / 2], 0x20);
+        turn = Bearing_step_pitch(joint, (SVECTOR *)&pl->pos, work->pitch[side / 2], 0x20);
         if (work->pitch[side / 2] == 0 || work->pitch[side / 2] > 0xC00)
             work->pitch[side / 2] = ((u16)work->pitch[side / 2] + (u32)turn) & 0xFFF;
         child = PS1_P(StgRec, work->child);
@@ -2445,7 +2445,7 @@ extern u32 D_80117A00[];
 /* Calls St19_step_part_damage and D_80117A00[f09]; copies f180[1] and f180[3] into positions at 0x2D8 and
  * 0x2E0, sets the fixed words at 0x314 from each << 16 and runs func_8002FFC4 (f56 & 0xFFF, 0,
  * -0xD40, -0x698 for the first, +0x698 for the second); then func_80032538, f330 and f332 to
- * scratchpad 0x138 and 0x148, func_8003346C. */
+ * scratchpad 0x138 and 0x148, Actor_pose_build_yaw. */
 void St19_step_paired_actor_parts(u8 *h) {
     StgRec *r = (StgRec *)h; /* table handler type */
     StgPos *a = (StgPos *)((u8 *)r + 0x2D8); /* PS1-layout: two positions at 0x2D8 and 0x2E0 */
@@ -2467,7 +2467,7 @@ void St19_step_paired_actor_parts(u8 *h) {
     func_80032538(r);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = r->f330;
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&r->f332; /* PS1-layout: read as a u16 */
-    func_8003346C((u8 *)r);
+    Actor_pose_build_yaw((u8 *)r);
 }
 
 /* st19's interpretation of the eight-byte state at record +0x348. */
@@ -2575,7 +2575,7 @@ extern u32 D_80117AB4[];
 /* Slot 1 of the class table D_801161D4. Runs the phase handler D_80117AB4[f09], then saves the pose:
  * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
  * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
- * (func_80032488), else func_80033A28 and func_8003346C. Same asm as st14 Stg_actor_phase_update. */
+ * (func_80032488), else func_80033A28 and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
 void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80117AB4[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
@@ -2588,7 +2588,7 @@ void Stg_actor_phase_update(ObjHdr *h) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
         func_80033A28((u8 *)(StgRec *)h);
-        func_8003346C((u8 *)(StgRec *)h);
+        Actor_pose_build_yaw((u8 *)(StgRec *)h);
     }
 }
 
@@ -2694,7 +2694,7 @@ void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
     PS1_FN(StgRawFn80117B38, D_80117B38[r->f08])((u8 *)r);
 }
 
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 u8 *func_80031418(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u8 D_80117ACC[];
@@ -2703,7 +2703,7 @@ extern u8 D_80117ACC[];
  * f64, f70, f74 and f78 (= D_80117ACC), calls func_80036478(rec + 0x334, 0, -0x60), copies bytes
  * 0xA, 8 (<< 6, to f6E, fB0 and fB2) and 0xB (<< 4, to f354.z and f354.w) of the descriptor
  * D_80098844[f02], sets f08 = 1, f09 = 0, f15E = 0, pad = 0x4210 in f180[0..7], fAC = fAD = 3,
- * calls func_80032304 and func_8003346C, fills a record from func_80031418() when non-NULL
+ * calls Actor_anim_select_no_yaw_pose and Actor_pose_build_yaw, fills a record from func_80031418() when non-NULL
  * (position from f180[0], f56 copied, f0C of this record = its f01, read even when NULL), sets the
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
 #ifdef NON_MATCHING
@@ -2746,8 +2746,8 @@ void St19_init_eight_point_actor(u8 *h) {
     sub[0x7B] = sub[0x7B] | 4; /* PS1-layout */
     r->fAC = 3;
     r->fAD = 3;
-    func_80032304((u8 *)r, (u8)r->fAC, 0);
-    func_8003346C((u8 *)r);
+    Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
+    Actor_pose_build_yaw((u8 *)r);
     child = (StgRec *)func_80031418();
     if (child != NULL) {
         child->f00 = 1;
@@ -2826,10 +2826,10 @@ s32 func_8001A050(s32, StgPos *);
 /* Per frame: calls St19_apply_body_and_part_damage; when f08 is not 3: St19_damage_probed_hit_8000 when mask 0x04 of the byte at
  * +0x363, func_8003648C(rec + 0x334, rec), D_80117B50[f09], D_80117B48[byte 0x365] when (s8)f366
  * != -1 and mask 0x04 of the byte at +0x363, func_80032538, scratchpad 0x14A/0x162 from the sub
- * halfwords, func_8003346C, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
+ * halfwords, Actor_pose_build_yaw, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
  * func_8002FFC4; f180[4] and f180[7] only when sub f70 / f72 > 0), and a sound/effect step on mask
  * 0x01 of fA6 or of sub f7B (func_8001A050(0x1B0), func_800398F8). When f08 is 3 only
- * func_80032538 and func_8003346C. Always: func_8002C8CC when mask 0x02 of f00, and clears the
+ * func_80032538 and Actor_pose_build_yaw. Always: func_8002C8CC when mask 0x02 of f00, and clears the
  * first word of the four sub.grp entries. */
 /* Dispatch the actor state and update its model.
  * Queue contacts from its eight model points and clear their transient results. */
@@ -2851,7 +2851,7 @@ void St19_update_eight_point_actor(u8 *record) {
         func_80032538(actor);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = contact->f68;
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = *(u16 *)&contact->f6A; /* read as a u16: a plain s16 read lets the scheduler hoist this load above the first store */
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
         contact->pos = *(StgPos *)&actor->f180[0];
         contact->pos.y += 0x40;
         func_800341BC((u8 *)&contact->pos, 0xB4, 0, 0x8000, actor->f01, (u8 *)&contact->grp[0], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0); /* PS1-layout */
@@ -2906,7 +2906,7 @@ void St19_update_eight_point_actor(u8 *record) {
         }
     } else {
         func_80032538(actor);
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
     }
     if (actor->f00 & 2) {
         func_8002C8CC((u8 *)actor, 0x12C, 0x200, 1);
@@ -3207,7 +3207,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_choose_direction);
 
 extern u8 D_800B5558[];
 
-/* A state handler of this overlay's object table (the sibling of St19_respawn_breakaway_pieces): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (func_80032304 starts it, entry 0), fAD
+/* A state handler of this overlay's object table (the sibling of St19_respawn_breakaway_pieces): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (Actor_anim_select_no_yaw_pose starts it, entry 0), fAD
  * to 0xFF, moves byte +9 on by one and plays sound 0x1B2 at the record's position. Then for each of two of its f180 vectors (the third vector of each group of three, y lowered by 0x50) it
  * allocates a record from the 0x10C-byte pool (func_80031518): type 5, flag 1, byte +2 = 0, address D_800B5558 in fB8, positioned at that vector, moved by func_8002FFC4
  * using heading obj->f56 and movement arguments (0xA30, 0, +-0xB0), and given a random rotation (x 0..-0x3FF, y 0..0xFFF) in its matrix at +0x8C, scaled to 0x200 on every axis. A short effect record from the
@@ -3223,7 +3223,7 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
         obj->fAD = 0xFF;
         obj->fAC = 1;
         obj->f09 = obj->f09 + 1;
-        func_80032304((u8 *)obj, 1, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, 1, 0);
         func_8001A050(0x1B2, &obj->pos);
         for (i = 0; i < 2; i++) {
             piece = (StgRec *)func_80031518();
@@ -3305,17 +3305,17 @@ void St19_walk_and_snap_to_waypoint(StgRec *r) {
     }
 }
 
-/* When mask 0x10 of fA6 is set: fAC = 5, func_80032304(rec, 5, 0), f09 += 1. Separately, when mask
- * 0x20 of fA6 is set: fAC = 4, func_80032304(rec, 4, 0), f09 += 1. */
+/* When mask 0x10 of fA6 is set: fAC = 5, Actor_anim_select_no_yaw_pose(rec, 5, 0), f09 += 1. Separately, when mask
+ * 0x20 of fA6 is set: fAC = 4, Actor_anim_select_no_yaw_pose(rec, 4, 0), f09 += 1. */
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
     if (r->fA6 & 0x10) {
         r->fAC = 5;
-        func_80032304((u8 *)r, 5, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)r, 5, 0);
         r->f09 += 1;
     }
     if ((u8) r->fA6 & 0x20) {
         r->fAC = 4;
-        func_80032304((u8 *)r, 4, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)r, 4, 0);
         r->f09 += 1;
     }
 }
@@ -3323,10 +3323,10 @@ void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
 /* Only when mask 0x04 of the byte at +0x363 is set: f30C, f310 from D_80117AD8 and D_80117ADA at
  * index (byte 0x367) * 4, f30E = pos.y, turn = func_80031BEC(&pos, &+0x30C, f56, byte 0x368), f56
  * = (f56 + turn) & 0xFFF unless mask 0x10 of byte 0x363; when the s16 turn is nonzero and fAC !=
- * fAD sets both to 2 (turn > 0) or 3 and calls func_80032304(rec, fAC, 0); sets byte 0xD of
+ * fAD sets both to 2 (turn > 0) or 3 and calls Actor_anim_select_no_yaw_pose(rec, fAC, 0); sets byte 0xD of
  * func_80036294(f0C) to 4 when mask 0x08 of fA6; steps the digit bytes at +0x369 and +0x368 (+= 8,
  * / 10 + 0xC, % 10); then on fA7 == -1 either (turn 0) f09 += 1 and byte 0x363 = (b | 8) & 0xEF,
- * or (turn nonzero) clears mask 0x10 of byte 0x363, calls func_80032304 and resets the two digit
+ * or (turn nonzero) clears mask 0x10 of byte 0x363, calls Actor_anim_select_no_yaw_pose and resets the two digit
  * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
  * mask 0x10. */
 void St19_step_turn_to_waypoint(StgRec *r) {
@@ -3355,7 +3355,7 @@ void St19_step_turn_to_waypoint(StgRec *r) {
                 r->fAC = 3;
                 r->fAD = 3;
             }
-            func_80032304((u8 *)r, (u8)r->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
         }
         if ((u8)r->fA6 & 8) {
             func_80036294(r->f0C)[0xD] = 4; /* PS1-layout */
@@ -3372,7 +3372,7 @@ void St19_step_turn_to_waypoint(StgRec *r) {
         } else {
             if (r->fA7 == -1) {
                 sub[0x7B] = sub[0x7B] & 0xEF; /* PS1-layout */
-                func_80032304((u8 *)r, (u8)r->fAC, 0);
+                Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
                 sub[0x80] = 0xC; /* PS1-layout */
                 sub[0x81] = 8; /* PS1-layout */
                 return;
@@ -3530,7 +3530,7 @@ body:
             owner[9] = 0; /* PS1-layout */
             owner[0xA] = 0; /* PS1-layout */
             r->fAC = 6;
-            func_80032304((u8 *)r, 6, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)r, 6, 0);
         }
         if (sub->obj == 0) { /* NEEDED: `sub->obj` is read again at each of its 4 uses, as the original does: a local for it changes 10 differing lines, size 844 -> 840 B */
 #ifdef VERSION_PC
@@ -3601,7 +3601,7 @@ void St19_damage_probed_hit_8000(StgMove *rec) {
 
 extern u32 D_80117B70[];
 
-/* Calls St19_apply_body_and_part_damage, D_80117B70[f09], func_80032538 and func_8003346C, then clears f314 and the
+/* Calls St19_apply_body_and_part_damage, D_80117B70[f09], func_80032538 and Actor_pose_build_yaw, then clears f314 and the
  * words at +0x31C, +0x324 and +0x32C. */
 void St19_step_eight_point_actor_state_and_pose(u8 *h) {
     StgRec *r = (StgRec *)h;
@@ -3609,17 +3609,17 @@ void St19_step_eight_point_actor_state_and_pose(u8 *h) {
     St19_apply_body_and_part_damage(r);
     PS1_FN(StgFn, D_80117B70[r->f09])(r);
     func_80032538(r);
-    func_8003346C(h);
+    Actor_pose_build_yaw(h);
     r->f314 = 0;
     STG_SET_HALF_PAIR(r->f31C, r->f31E, 0, 0);
     *(u32 *)((u8 *)r + 0x324) = 0; /* PS1-layout: a word over the vz and pad of f320 */
     STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
 }
 
-/* fAC = 6, func_80032304(rec, 6, 0), f09 += 1, func_8001A050(0x1B4, &pos). */
+/* fAC = 6, Actor_anim_select_no_yaw_pose(rec, 6, 0), f09 += 1, func_8001A050(0x1B4, &pos). */
 void St19_start_clip_06_with_sound_1B4(StgRec *r) {
     r->fAC = 6;
-    func_80032304((u8 *)r, 6, 0);
+    Actor_anim_select_no_yaw_pose((u8 *)r, 6, 0);
     r->f09 = r->f09 + 1;
     func_8001A050(0x1B4, &r->pos);
 }
@@ -3710,7 +3710,7 @@ extern u32 D_80117BD4[];
 /* Slot 1 of the class table D_801161DC: Stg_actor_phase_update (above) with the phase table
  * D_80117BD4. Runs D_80117BD4[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
  * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else func_80033A28 and
- * func_8003346C. */
+ * Actor_pose_build_yaw. */
 void Stg_actor_phase_update_b(ObjHdr *h) {
     PS1_FN(StgFn, D_80117BD4[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
@@ -3723,7 +3723,7 @@ void Stg_actor_phase_update_b(ObjHdr *h) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
         func_80033A28((u8 *)(StgRec *)h);
-        func_8003346C((u8 *)(StgRec *)h);
+        Actor_pose_build_yaw((u8 *)(StgRec *)h);
     }
 }
 

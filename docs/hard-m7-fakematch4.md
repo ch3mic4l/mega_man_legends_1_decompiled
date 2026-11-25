@@ -10,7 +10,7 @@ Each new functest models the asm (call order, the re-reads after each call, ever
 | st03 | `func_8010AA28` | 356 | FUNCTIONAL | FAKEMATCH `D7` | `&rec->sub` held across Sce_flag_test and func_8001DCD0 (two calls; D7 R2 covers one) | new `st03_func_8010AA28`; sub f4 0x46 -> 0x47 |
 | st03 | `func_8010AB8C` | 368 | FUNCTIONAL | FAKEMATCH `D7` | as `func_8010AA28` | new `st03_func_8010AB8C`; distance bound 0x800 -> 0x801 |
 | st05 | `func_8010CE38` | 396 | FUNCTIONAL | FAKEMATCH `D7` | `&rec->sub` held across four calls to its one read | new `st05_func_8010CE38`; mask 0x1FF -> 0x0FF |
-| st0e | `func_8010B6D0` | 208 | FUNCTIONAL | FAKEMATCH `D7` | `&rec->f2C` held across up to three calls to its one store | new `st0e_func_8010B6D0`; flag 0x606 -> 0x605 |
+| st0e | `func_8010B6D0` | 208 | FUNCTIONAL | FAKEMATCH `D7` | `&rec->f2C` held across up to three calls to its one store | new `st0e_Stg_hit_switch_press`; flag 0x606 -> 0x605 |
 | st13 | `func_80107340` | 208 | FUNCTIONAL | FAKEMATCH `D7` | the same asm as st0e's | copy, unit renamed; f0B 0x80 -> 0x81 |
 | st14 | `func_80103810` | 208 | FUNCTIONAL | FAKEMATCH `D7` | the same asm as st0e's | copy, unit renamed; f09 2 -> 3 |
 | st05 | `func_80121D68` | 628 | MATCHING | FUNCTIONAL | halfword stores into the s32 fields f90/f94 through casts at +0x90..+0x94 (UB-class, as st00 `func_8010F674`) | copy of `st00_func_8010F674`; pos.y - 0x10 -> 0x11 |
