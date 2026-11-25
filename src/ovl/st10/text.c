@@ -534,7 +534,7 @@ void Stg_init_yass_scene_controller(void *obj) {
 }
 
 /* When f08 != 0xFF, calls the handler held at word +4 of the table at fA4 with the record. */
-void func_80101178(StgHdlRec *obj) {
+void Stg_run_row_handler(StgHdlRec *obj) {
     if (obj->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
     }
@@ -548,7 +548,7 @@ void func_80053AA4(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, func_8001EC0C, f04 += 1.
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
- * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), func_8001EC0C,
+ * nonzero; falls through to 2. 2: Stg_run_row_handler, func_80101068(player), func_8001EC0C,
  * func_8001F070; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
@@ -571,7 +571,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         }
         /* fallthrough */
     case 2:
-        func_80101178((StgHdlRec *)r);
+        Stg_run_row_handler((StgHdlRec *)r);
         func_80101068((StgRec *)D_800B51B0);
         func_8001EC0C();
         func_8001F070();
@@ -601,7 +601,7 @@ extern u32 D_80113E84[];
 typedef void StgBytesFn(u8 *);
 
 /* Calls the handler D_80113E84[f08] with the record, then clears the word at +0x35C. */
-void func_80101338(ObjHdr *h) {
+void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgBytesFn, D_80113E84[obj->f08])((u8 *)obj);

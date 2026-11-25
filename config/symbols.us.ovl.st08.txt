@@ -271,3 +271,4 @@ Stg_run_state_clear_f48 = 0x80110BDC; // type:func
 St08_step_painter_talk_camera_on_kind_50 = 0x801082F0; // type:func
 St08_place_player_at_saved_pose = 0x80101478; // type:func
 St08_place_player_at_saved_pose_b = 0x801100C0; // type:func
+Stg_walker_wait_select = 0x801093EC; // type:func

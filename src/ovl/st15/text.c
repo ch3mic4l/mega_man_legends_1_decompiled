@@ -468,7 +468,7 @@ void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
 }
 
 /* If f08 != 0xFF: calls the function at word 1 of the table at fA4, with h. */
-void func_80100AF4(StgHdlRec *h) {
+void Stg_run_row_handler(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
@@ -523,7 +523,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         /* fall through */
     case 4:
     case 5:
-        func_80100AF4((StgHdlRec *)scene);
+        Stg_run_row_handler((StgHdlRec *)scene);
         func_8001EC0C();
         func_8001F070();
         if (scene->state == 5 && D_80098A72 == 0) {

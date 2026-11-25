@@ -1248,3 +1248,7 @@ Moji_set_text_param = 0x8005C24C; // type:func
 Map_cell_tile_attr = 0x80048E18; // type:func
 Stage_idx_swap_node = 0x8003AC9C; // type:func
 Bearing_step_pitch = 0x80031CA4; // type:func
+Actor_anim_select_no_yaw_pose = 0x80032304; // type:func
+Actor_get_id_class = 0x80045FE4; // type:func
+Actor_get_id_class_b = 0x80046008; // type:func
+Actor_pose_build_yaw = 0x8003346C; // type:func

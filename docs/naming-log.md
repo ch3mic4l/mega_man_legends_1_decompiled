@@ -11399,6 +11399,28 @@ Left as they were (each single copy by the full-extent hash; reasons as of this 
   0x80100534 / 0x801007B8, st17 0x801062CC / 0x801063D8 / 0x80106058 / 0x80106120 / 0x8010BF20 / 0x80109F28 / 0x80109FD4, st19
   0x80114BDC, st1d 0x8010F738); st17 0x80102038, st13 0x80101BF8, st1b 0x80101C00, st19 0x80108018 (hash members of cross-overlay
   families); st1a 0x8012369C (an 8 B empty handler identical to st00 0x8010089C and others, m7-stgsingle17 r1 review P2); the st1a pair 0x80119114 / 0x80111C40 (lane3's).
+
+## m7-maincopy3 r1
+Three master merges (9f107297c8, 06f23184b0, d9064199d7); decomp's m7-mainname24 reached master (4969630b9b) only after the second, so
+item 1 ran after a third merge. Ruling 23 (live claims only), section level as m7-maincopy1 r1 applied it: a copy is skipped when one
+of its hunks lies inside a function a live row of another lane claims, or on or next to a line that names one.
+- Item 1, the `Scene_run_takeoff_handler` copies: 23 of 27 renamed (`docs/naming.md`, "m7-maincopy3 r1"; 6bb743382a, 22b79a76a9 for
+  the five declarations in `include/ovl/st06_decls.h` and `include/ovl/st1b_decls.h` that `tools/rename.py` did not rewrite). Skipped:
+  - st00 `func_8010190C` (would be `Stg_run_row_handler`): its caller's comment line (`src/ovl/st00/text_801010C4.c`:571) is next to a
+    line naming main `func_8001DCD0`, a candidate of decomp's live m7-mainname25 r1 row.
+  - st05 `func_801068F4` (`_d`): its caller's comment line (`src/ovl/st05/text_801060D4.c`:482) is next to a line naming main
+    `func_80031824`, which lane1's live m7-stgapply58 r1 renames.
+  - st06 `func_80108170` (`_e`) and st0c `func_80101968` (plain): renamed in 6bb743382a, renamed back in 4174694d80. Their
+    declarations (`include/ovl/st06_decls.h`:565, `include/ovl/st0c_decls.h`:255) sit next to st06 `func_80108348` / st0c
+    `func_80101CB8`, which lane6's live m7-stgapply55 r1 row (reviewed CHANGES, not yet in master) names with their declarations.
+- main `func_800318D8` (`Pool_defer_class60_free`): skipped. A probe of the rename (unattached commit 7a934098ac) merges with every
+  open branch, but its call and comment lines sit on or next to lines naming main `func_80031824` (st0b `text_80101270.c`:514-521 and
+  others), which lane1's live m7-stgapply58 r1 renames.
+- Item 2, main `func_80032488` -> `Actor_anim_step_primary_b`: skipped again. A probe of `tools/rename.py func func_80032488
+  Actor_anim_step_primary_b --unit main` at BASE 9f107297c8 (164 files, the unattached commit e52fb58b6c, working tree restored)
+  test-merges with conflicts in game code with lane3 (`src/ovl/st00/text_80102C9C.c`, `src/ovl/st07/text.c`) and lane6
+  (`src/ovl/st02/text.c`, `src/ovl/st02/text_80103D8C.c`, `src/ovl/st05/text_80110D38.c`, `src/ovl/st0c/text_80105868.c`); master,
+  decomp, farmhits, swfix, farmnode1 and lane1 merge it with no game-code conflict.
 ## m7-stgapply54 r1
 
 Single-copy st00-st0f functions (ruling 23), rows in `docs/naming.md`, "m7-stgapply54 r1" (and the applied rows of st05 `80107950`
@@ -11490,3 +11512,84 @@ Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **N
   +0x94 halfword is unknown (as m7-stgprop1 r1 found).
 - **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
   (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.
+## m7-maincopy3fix r1
+Fix round of m7-maincopy3 r1 (its review, 2 findings). BASE of this round: `71ca2bad65` (the Step 0 master merge).
+- Finding 1 (BASE formlint): `tools/namepreflight.py 9f107297c8..904860cbff --manifest --formlint` (after `make expected`) ran
+  `tools/formlint.py` on each of the 23 renamed copies in BASE 9f107297c8's file, include tree, config and compiler settings, each
+  selected by its unit and address from the range's symbol lines (BASE name `func_<addr>`): 23 functions at BASE, 23 clean, all
+  eligible. No rename reverts.
+- Finding 2 (the third master merge): accepted by the orchestrator (2026-11-24 19:42): item 3's skip condition only kept item 1 from
+  running before m7-mainname24 was in master, and it was (4969630b9b) before the rename commits, so d9064199d7 and item 1 stand.
+
+## m7-maincopy4 r1
+BASE 3874db4c7c (Step 0's `git merge --no-edit master` was already up to date: master 40344cc8fe is in lane4). Ruling 23 (live claims
+only), section level as m7-maincopy1 r1 applied it: a copy is skipped when one of its hunks lies inside a function a live row of another
+lane claims, or on or next to a line that names one (git conflicts on adjacent changed lines). The claims maincopy3 met (lane6
+m7-stgapply55, lane1 m7-stgapply58, decomp m7-mainname25) are in master (be0357b7f2, 7cdb2138f8, 1839f279dc are ancestors of BASE), but
+decomp's running m7-mainname26 r1 row lists main `8001EC0C 80017C30 8001F070 8001DE84 80042238 80031988 80031A4C 800319F4 80031618
+800341BC 80052528 ...` as candidates "with their callers' identifiers and comments", and those names sit on or next to every hunk below.
+No rename was applied; all candidates were probed without a commit (`tools/rename.py --dry-run`, or an unattached probe commit).
+- Item 1, the four `Scene_run_takeoff_handler` copies left by m7-maincopy3 r1 (names by maincopy1's address-order plan): skipped again.
+  - st00 `func_8010190C` (`Stg_run_row_handler`): the caller's comment line `src/ovl/st00/text_801010C4.c`:571 names `func_8001EC0C`
+    and `func_8001F070`; the call at :618 is next to the `func_8001EC0C();` call at :619.
+  - st05 `func_801068F4` (`Stg_run_row_handler_d`): the caller's comment line `src/ovl/st05/text_801060D4.c`:482 names
+    `func_8001DE84`, `func_80017C30`, `func_8001EC0C`, `func_8001F070` and `func_80042238`.
+  - st06 `func_80108170` (`Stg_run_row_handler_e`): the caller's comment line `src/ovl/st06/text_80107B94.c`:231 names
+    `func_8001DE84` and is next to :232 (`func_8001EC0C`, `func_8001F070`) (the call at :255 has `func_8001EC0C();` two lines
+    below, at :257, not adjacent). lane6's m7-stgapply59 r1 row (family 188 callers `St06_step_scene_actors_script`, st0c `801019A8`) was live at the
+    first probe; it is done and APPROVED now (historical), and lane6's branch does not change these lines.
+  - st0c `func_80101968` (`Stg_run_row_handler`): the caller's comment line `src/ovl/st0c/text.c`:841 names `func_80017C30` and
+    `func_8001DE84` and is next to :842 (`func_8001EC0C`, `func_8001F070`). Its declaration `include/ovl/st0c_decls.h`:255 and the
+    st06 one (`include/ovl/st06_decls.h`:565) are not in `tools/rename.py`'s output ("review" lines) and need a hand edit when applied.
+- Item 2, main `func_800318D8` -> `Pool_defer_class60_free`: skipped. The dry run changes 139 files; of its 484 hunks in `src/` and
+  `include/` (109 files, `src/pc` aside), 115 in 75 files lie on or next to a line naming a mainname26 candidate: declarations next to
+  `func_80031988` / `func_80031A4C` / `func_800319F4` (65 files), comment lines naming `func_80031618` / `func_800341BC` /
+  `func_80052528`. Three hunks are inside st0a `func_8010CB1C`
+  (`src/ovl/st0a/text_80108794.c`:2414-2428), which lane1's m7-stgapply61 r1 (parked on a job, open) claims.
+- Item 3, main `func_80032488` -> `Actor_anim_step_primary_b`: skipped again. Probe 1eac546f74 (`tools/rename.py func func_80032488
+  Actor_anim_step_primary_b --unit main` at BASE, 164 files, working tree restored) test-merges with game-code conflicts with decomp (9:
+  `include/ovl/st06_decls.h`, `include/ovl/st1d_decls.h`, st05 `text_80116F7C.c` `text_8011A194.c` `text_8012AB24.c` `text_8012B314.c`
+  `text_8012BD2C.c`, st0b `text_8010A110.c`, `src/pc/functest/st05_func_80118DE0.c`), farmhits (3: st05 `text_80110214.c`,
+  `text_80116F7C.c`, `text_8011A194.c`) and swfix (3: st06 `text_801142A8.c`, st0b `text_80101270.c`, st17 `text_8010702C.c`); master,
+  lane3, lane6 and farmnode1: 0.
+- Item 4, the rest of the main/LOGO-copy pool (`tools/families.py --extent` at BASE, 1,252 families): 16 families have a main or LOGO
+  member and an unnamed member. None is renameable here:
+  - one name, unnamed copies: only the takeoff family (item 1).
+  - names that disagree (the "two names" drop, not this pool): the 60 B dispatchers (`Effect_88_dispatch` / ..., 188 copies), the
+    32 B CD waits (`CdSync` / ..., 221), the 60 B HUD dispatchers (35), `Map_step_stage_marker` / `StopCARD` (40 B, 7 overlay copies,
+    which call `func_8001EC0C` / `func_8001F070` and already have the `Stg_step_camera_and_scene_scripts` proposal), and main
+    `func_80039CA0` (76 B, four `Camera_set_*` names; "no honest name yet" in earlier passes).
+  - a main pair with one name: `func_80031BEC` / `Bearing_step_pitch` (184 B; `80031BEC` is a mainname26 candidate), items 2 and 3.
+  - no name in the family: main/LOGO pairs `func_8006A9E8` / `func_8001C080` (1,548 B), `func_800725E0` / `func_8001C980`
+    (1,084 B), `func_80072D48` / `func_8001BCC8` (800 B), `func_80072A40` / `func_8001CDE0` (712 B) (libspu-area code the SDK
+    signatures do not name), main `func_800705A8` / `func_80070694` (140 B), main `func_80031DCC` / `func_80031EF0` (148 B; a
+    mainname26 candidate); main `func_80045FE4` / `func_80046008` (36 B) are named on decomp's branch (mainname26).
+
+## m7-mainname26 r1
+A naming pass on main's finished functions that are still called `func_`, under ruling 23 (live claims only). It leaves swfix's fnname5-9 rows
+(`func_80031EF0`) to swfix and lane4's m7-maincopy3 scope (main `func_8001DCD0`, `func_80031824`, `func_800318D8`, `func_80032488`, the takeoff copies) to lane4.
+- **BASE:** `d604e8cdf7` (the Step 0 master merge).
+- **Method:** the census of the 83 plain-C main `func_` definitions (MATCHING and FAKEMATCH), sized from `build/us/main.elf`. Each of 59 candidate
+  renames (45 at BASE, 14 re-probed at the later tip) was applied alone in a scratch worktree on a temporary commit and checked with `tools/branchclash.py` (master and every open lane branch),
+  devicelint, extentlint and xdeclcheck on that commit, and a hunk-to-function map against the live claim rows. The clean ones were applied in the
+  lane, with formlint `--range BASE` and `make check` before each commit and branchclash, the lints and fakematch again after it.
+- **Named:**
+  - `func_80032304` -> `Actor_anim_select_no_yaw_pose` (72 B, `actor_anim.c`): the twin of `func_800322A8` without the yaw-matrix call
+    (`func_8003346C`). The m7-mainname25 r1 proposal; its blocker (formlint PLAIN MATCHES in five callers) is resolved by the byte-identical commit
+    `c5c3cdfb86` (st09 / st1d `Stg_obj_links_update`: three casts removed; st0a / st10 / st11 `Stg_turning_actor_recoil`: local `yy` as `s32`). The
+    declarations it would have doubled in st05 were made single first (`50e3dcd765`). One new formlint NEEDED comment in st05 `func_801137AC`.
+  - `func_80045FE4` -> `Actor_get_id_class` and `func_80046008` -> `Actor_get_id_class_b` (36 B each, `game_80043F34.c`, FAKEMATCH, identifiers
+    and comments only): `func_8002FE74(record[1])`, the pool class of the actor's id byte +1, the value `func_80036294` switches on to pick the
+    record's pool. The old comments called it an animation class. No caller was found in the asm; the twin takes the `_b` suffix.
+  - `func_8003346C` -> `Actor_pose_build_yaw` (88 B, `actor_anim.c`): the yaw-only twin of `Actor_pose_build_yxz` (`RotMatrix` of the halfword +0x56,
+    then `Actor_joint_pose_build`); the m7-mainname25 r1 proposal, whose swfix conflict in st19 is gone. Prep commits: the second declarations in st05
+    `text_80113E6C.c` and st19 `text_801141F4.c` removed (`a9edd5888f`); formlint plain forms in st10 `Stg_turning_actor_update` (three `u32` locals),
+    st19 `func_80113B78` / `func_80114800` (a `(u8)` cast each) and a NEEDED comment in st0c `Stg_turning_actor_update` (`514c257c91`).
+- **Applied and reverted:** `Chase_init` (`func_80036478`; `16c4a6ddc4`, reverted in `3dfdad480d`, with its declaration and tag prep `8a0988e3ea`
+  reverted in `9b4af111a8`): the probe was clean, but lane6 committed m7-stgapply59 r1's family 158 rename on the adjacent line of st06
+  `text_80107B94.c` meanwhile, and branchclash found the CONFLICT after the commit.
+- **New proposals:** `Pool_class_of_id` (`func_8002FE74`; devicelint D5 in main `Contact_move_target`, whose ruled frame sibling is FUNCTIONAL),
+  `Pool_record_of_id` (`func_80036294`; live hunks in st03, devicelint D5 / D7 in shl_04 and st0d).
+- **Measured and left (probes at `d604e8cdf7`, `c5c3cdfb86` and `119feffd76`):** every other proposal still has a branchclash CONFLICT, a hunk in a live-claimed
+  function, or a devicelint finding the rename brings into the range (the report lists each). The empty stubs and `func_80020A40` have no honest
+  name beyond what they do (nothing, or one clear).

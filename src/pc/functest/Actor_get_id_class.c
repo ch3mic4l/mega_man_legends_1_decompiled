@@ -4,8 +4,8 @@
 #include "functest.h"
 #include "common.h"
 #include <string.h>
-s32 func_80045FE4(u8 *record);
-s32 func_80046008(u8 *record);
+s32 Actor_get_id_class(u8 *record);
+s32 Actor_get_id_class_b(u8 *record);
 static void run(s32 (*fn)(u8 *)) {
     u8 bytes[32], before[32];
     unsigned value, start, j;
@@ -23,5 +23,5 @@ static void run(s32 (*fn)(u8 *)) {
         }
     }
 }
-void functest_func_80045FE4(void) { run(func_80045FE4); }
-void functest_func_80046008(void) { run(func_80046008); }
+void functest_Actor_get_id_class(void) { run(Actor_get_id_class); }
+void functest_Actor_get_id_class_b(void) { run(Actor_get_id_class_b); }

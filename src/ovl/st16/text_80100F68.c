@@ -32,10 +32,10 @@ extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570, D_800C3571;
 void Stg_request_10(s8 arg0);
-void func_80100668(StgStepHdl *arg0);
+void Stg_run_row_handler(StgStepHdl *arg0);
 void Stg_request_0A(s8 arg0);
 void func_80100A74(StgStepHdl *arg0);
-void func_80100C44(StgStepHdl *arg0);
+void Stg_run_row_handler_b(StgStepHdl *arg0);
 void func_80100F60(StgRec *arg0);
 void func_80017C30(u32 arg0);
 
@@ -137,18 +137,18 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
     func_800322A8((u8 *)header, 0, 0);
 }
 
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 void func_80033A28(u8 *arg0);
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80033A28(rec) and
- * func_8003346C(rec). */
+ * Actor_pose_build_yaw(rec). */
 void St16_start_animation_1_then_unpack_pose(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
     func_80033A28((u8 *)r);
-    func_8003346C((u8 *)r);
+    Actor_pose_build_yaw((u8 *)r);
 }
 
 /* Slot 2 of the step table D_80103BAC (after the two St16_start_animation_1_then_unpack_pose steps).
@@ -521,7 +521,7 @@ void Stg_step_flight_variant_animation(StgRec *actor) {
             return;
         }
         func_80033A28((u8 *)actor);
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
     }
 }
 

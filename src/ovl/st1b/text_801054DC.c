@@ -383,7 +383,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E708[f08](rec). */
-void func_80105E94(StgRec *obj) {
+void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;

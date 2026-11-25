@@ -356,3 +356,5 @@ St19_scene_actor_clear_f0D_once = 0x80105390; // type:func
 St19_scene_actor_clear_f0D_once_b = 0x80107608; // type:func
 Stg_step_animation_1 = 0x80113BDC; // type:func
 Stg_step_animation_1_b = 0x801151B8; // type:func
+Stg_install_object_tables = 0x8010055C; // type:func
+Stg_run_row_handler = 0x80112CC0; // type:func

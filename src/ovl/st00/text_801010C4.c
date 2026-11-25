@@ -821,7 +821,7 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
 
 /* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
  * record at cb, passing the controller. */
-void func_80102018(TitleCtl *c) {
+void Stg_run_row_handler_b(TitleCtl *c) {
     if (c->f08 != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
         PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->cb) + 4) /* PS1-layout */)(c);
@@ -836,7 +836,7 @@ void Player_refill_life(void);
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once Cd_is_reading returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
- * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
+ * func_80017C30(10), and falls into state 6, which runs Stg_run_row_handler_b, func_8001EC0C and
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
@@ -875,7 +875,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         }
         /* fallthrough */
     case 6:
-        func_80102018(ctl);
+        Stg_run_row_handler_b(ctl);
         func_8001EC0C();
         func_8001F070();
         if (ctl->state == 6 && D_80098A72 == 0) {

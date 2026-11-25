@@ -218,7 +218,7 @@ void Scene_add_fade_step(s32);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
 void func_80111474(StgRec *arg0, u32 arg1);
-s32 func_801114F0(StgRec *arg0);
+s32 Stg_walker_wait_select(StgRec *arg0);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_801115A8(StgRec *arg0, u32 arg1);
@@ -247,7 +247,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    if (func_801114F0(obj) != 0) {
+    if (Stg_walker_wait_select(obj) != 0) {
         obj->f08 = 4;
         obj->f09 = 0;
         return;
@@ -603,7 +603,7 @@ extern s32 D_80118D1C[4];
  * of pl->fBD, clears pl->f184, loads D_80118D1C with (f180 vx, f180 vy - 0x20, f180 vz) of that
  * record, calls Camera_move_start_scene_hold(D_80118D1C, 0x100, func_80031198(player pos, record
  * pos) + 0x800, D_800A396C) and returns 1. Otherwise returns 0. */
-s32 func_801114F0(StgRec *rec) {
+s32 Stg_walker_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
 
@@ -716,15 +716,15 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void func_80032538(void *);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern u32 D_801185D0[];
 
 /* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_80116070): saves fAC into fAD, snapshots pos/fix/rot, sets
  * colour 0x4210 and a rand() halfword at +0x4E2, runs the state handler D_801185D0[f08] (0 Stg_actor4e0_init, 1
- * Stg_actor4e0_step), restarts or steps the animation, then the common tail (func_8003346C, func_8002C8CC); with f00 mask 0x01 and
+ * Stg_actor4e0_step), restarts or steps the animation, then the common tail (Actor_pose_build_yaw, func_8002C8CC); with f00 mask 0x01 and
  * group flag 8 it queues a near object from +0x180, and it clears the word +0x4F4. Same family as st00's copy (relocation-masked
  * match). The +0x4E0 area is the typed StgNear4E0 (D7 typed sub-record ruling, 2026-10-26). */
 void Stg_actor4e0_frame_update(ObjHdr *h) {
@@ -741,12 +741,12 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
     PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
     near = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != (u8)obj->fAC) {
-        func_80032304((u8 *)obj, (u8)obj->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, (u8)obj->fAC, 0);
     } else {
         func_80032538(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = near->f38;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }

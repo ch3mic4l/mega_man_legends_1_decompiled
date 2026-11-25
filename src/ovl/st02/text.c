@@ -1185,7 +1185,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
  * the record. */
 /* Proposed: Stg_scene_call_script_handler. */
 /* Proposed field: StgHdlRec.script_entry (fA4). */
-void func_80101C80(StgHdlRec *scene) {
+void Stg_run_row_handler(StgHdlRec *scene) {
     if (scene->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, scene->fA4)[1])(scene);
     }
@@ -1249,7 +1249,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         }
         /* fallthrough */
     case 6:
-        func_80101C80(scene);
+        Stg_run_row_handler(scene);
         func_8001EC0C();
         if (D_8010A5E4 != 0) {
             Stg_draw_color_overlay(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);

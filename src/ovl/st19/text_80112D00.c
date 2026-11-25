@@ -17,7 +17,7 @@
 #include "ovl/titlectl.h"
 #include "stgreq_ids.h"
 extern u16 Game_stage;
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
@@ -46,7 +46,7 @@ extern u8 D_801166D4[];
 extern u8 D_8011671C[];
 extern u8 D_8011679C[];
 extern u8 D_801167A0[];
-void func_8010055C(void);
+void Stg_install_object_tables(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
@@ -203,7 +203,7 @@ s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
 void St19_walk_and_snap_to_waypoint(StgRec *arg0);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
@@ -392,7 +392,7 @@ extern u8 D_801190D8[];
 extern u8 D_801197C0[];
 extern u8 D_8011909C[];
 void St19_setup_actor_cue_table(StgHdlRec *arg0);
-void func_80112CC0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_busy(void);
 void Scene_add_fade_step(s32);
@@ -416,7 +416,7 @@ void func_80030150(s32 *fix, s16 *pos);
  * 0: when D_80098788[0] == 0 and func_80042238(player) != 0: player kind = 3, f09 = 1, savedFix = (0x02300000, 0xFFFF0000, 0x017C0000), fBD |= 0x10, func_80030150(&savedFix, &savedPos); f170 and f171 are kept in D_8011F4DC and D_8011F4E0, then cleared; savedRot = (0, 0x400, 0); f448 = 0x30; Scene_add_fade_step(0xF), func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), Moji_work_stop_all(); state++.
  * 1: Stage_queue_sound_entry(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when Cd_is_reading() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
  * 5: func_80017C30(5), player f00 |= 2, state++, falls into 6: St19_setup_actor_cue_table(rec), state++, falls into 7: when D_80098A72 == 0 and (the byte at cb == 0xFF or func_8001DE84() != 0): func_80017C30(0xB), state = 0xA. Falls into 10.
- * 10: func_80112CC0(rec), func_8001EC0C(), func_8001F070(). When state == 0xA and D_80098A72 == 0: sets D_800C356C = 2, D_800C356E = 0x19, D_800C356F = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = D_8011F4DC and D_8011F4E0; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
+ * 10: Stg_run_row_handler(rec), func_8001EC0C(), func_8001F070(). When state == 0xA and D_80098A72 == 0: sets D_800C356C = 2, D_800C356E = 0x19, D_800C356F = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = D_8011F4DC and D_8011F4E0; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
 /* Set the player pose and queue CD commands as the scene advances.
  * Wait for the callback, queue the Old City request and restore the saved player fields. */
 void St19_step_cd_cued_scene(StgHdlRec *handler) {
@@ -489,7 +489,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
         }
         /* fallthrough */
     case 10:
-        func_80112CC0((StgHdlRec *)scene);
+        Stg_run_row_handler((StgHdlRec *)scene);
         func_8001EC0C();
         func_8001F070();
         if (scene->state == 0xA && D_80098A72 == 0) {
@@ -529,7 +529,7 @@ void func_80113A2C(void *arg0, void *arg1);
 /* Per-frame step of st19's early script actor (an outer ObjCall handler, `D_801161F0[12]`): runs its state handler
  * D_80119858[f09] (slot 0 St19_init_early_script_actor), then snapshots the position, fixed-point position and rotation that
  * handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
- * func_8003346C) and its script cursors at +0x4E0 (func_80113A2C).
+ * Actor_pose_build_yaw) and its script cursors at +0x4E0 (func_80113A2C).
  * Same family as St19_group_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_early_script_actor_frame_update(ObjHdr *h) {
@@ -545,7 +545,7 @@ void St19_early_script_actor_frame_update(ObjHdr *h) {
         func_80032488((u8 *)obj);
     } else {
         func_80033A28((u8 *)obj);
-        func_8003346C((u8 *)obj);
+        Actor_pose_build_yaw((u8 *)obj);
     }
     func_80113A2C(obj, blk);
 }
@@ -891,15 +891,15 @@ void func_80113A2C(void *rec, void *tab) {
     t->f08 = (s16)t->f06;
 }
 
-/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then func_80033A28(rec), func_8003346C(rec). */
+/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then func_80033A28(rec), Actor_pose_build_yaw(rec). */
 void func_80113B78(StgRec *r) {
     if (r->state == 0) {
         r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
     func_80033A28((u8 *)r);
-    func_8003346C((u8 *)r);
+    Actor_pose_build_yaw((u8 *)r);
 }
 
 /* Slot 1 of the group-09 step table D_80119D20 (before St19_group_09_step_clip_02). On its first call
@@ -927,7 +927,7 @@ void St19_group_09_step_clip_02(StgRec *actor) {
         /* fallthrough */
     case 1:
         func_80033A28((u8 *)actor);
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
         func_80032488(actor);
@@ -1087,7 +1087,7 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
         break;
     case 2:
         func_80033A28((u8 *)actor);
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
         break;
     case 3:
         func_80032488((u8 *)actor);

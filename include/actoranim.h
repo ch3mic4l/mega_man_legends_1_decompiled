@@ -7,7 +7,7 @@
  * a bare byte pointer, so the parameter is `void *`). */
 void func_80032488(void *rec);
 
-/* The same tick without the second pose reload (func_8003346C). */
+/* The same tick without the second pose reload (Actor_pose_build_yaw). */
 void func_80032538(void *rec);
 
 /* Starts animation arg1 (entry arg2) of an actor record, and the phase-stepped variant (src/main/actor_anim.c; `void *` and the unsigned/signed

@@ -288,7 +288,7 @@ void func_8010F890(StgRec *rec) {
 }
 
 /* pos2 = pos; fix2 = fix; rot2 = rot; then calls D_80114EFC[f08](rec). */
-void func_8010F918(ObjHdr *h) {
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;

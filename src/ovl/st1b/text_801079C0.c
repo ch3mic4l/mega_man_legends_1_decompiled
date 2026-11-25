@@ -40,7 +40,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    if (func_801084A0(obj) != 0) {
+    if (Stg_walker_wait_select(obj) != 0) {
         obj->f08 = 4;
         obj->f09 = 0;
         return;
@@ -406,7 +406,7 @@ void func_80108424(StgRec *obj, u32 hit_flags) {
 extern s32 D_80113E84[4];
 
 /* If D_800B5334 == rec address (sel = the record it points to): player f00 &= 0xFD, player fBD |= 0x40, D_800B5334 = 0; D_80113E84 = { halfword at sel +0x180, halfword at sel +0x182 - 0x20, halfword at sel +0x184 }; Camera_move_start_scene_hold(D_80113E84, 0x100, func_80031198(player pos, sel pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
-s32 func_801084A0(StgRec *obj) {
+s32 Stg_walker_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
 

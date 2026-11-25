@@ -929,7 +929,7 @@ void func_801019A8(StgHdlRec *hdl) {
 }
 
 /* Calls D_8010CE74[f08] with the record, then clears the word at +0x35C. */
-void func_80101CB8(ObjHdr *hdr) {
+void Stg_run_state_clear_f35C(ObjHdr *hdr) {
     PS1_FN(StgU8Fn, D_8010CE74[((StgRec *)hdr)->f08])((u8 *)hdr);
     STG_SET_HALF_PAIR(((StgRec *)hdr)->f35C, ((StgRec *)hdr)->f35E, 0, 0);
 }
