@@ -1828,8 +1828,8 @@ void Stg_step_spinning_attack(StgRec *actor) {
  * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag Stg_actor_apply_hit_damage needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
  * makes St05_step_landing_actor_states call Stg_route_choose_move_state and pick the next state, St05_step_actor_response_transition), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
  * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
- * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
-void func_8011C5D8(StgRec *obj) {
+ * its fixed-point words (+0x1C..+0x28). The name says what triggers it; "stagger" for the motion is only a guess from the animation and the counter. */
+void St05_step_damage_limit_reaction(StgRec *obj) {
     s32 y;
     s32 saved_y;
     s32 dy;
@@ -6486,11 +6486,13 @@ extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
+/* St05_init_placed_model_actor, entry 0 of D_801323AC: places a model object at its table position (entry f03 of D_8013231C)
+ * on the ground, builds its scaled model matrix and hands it to the next mode (f08 = 1). */
 /* Set-up of a stage record from the table entry f03 (8 bytes an entry) of the halfwords D_8013231C, D_8013231E and D_80132320: they give pos.x,
  * pos.y and pos.z; f1C, f20 and f24 are those shifted left by 16 (the y word from the table's y), then pos.y is replaced by Map_ground_height. It sets
  * the mask 6 in f00, f4C to 0x10, f64 to 0x40, clears f44-f4E, f50, f54, f58, fCC and f78, copies pos to +0xAC, builds the matrix at +0x8C (RotMatrix
  * of the angles at +0x54, scaled by 0x200), sets fB4 to 0x808080, calls func_8002F9C4, sets f08 to 1 and f09, state and f0B to 0. */
-void func_80125724(StgRec *obj) {
+void St05_init_placed_model_actor(StgRec *obj) {
     VECTOR sc;
     MATRIX *matrix;
     u32 initial_z;

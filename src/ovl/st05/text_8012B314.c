@@ -685,7 +685,7 @@ typedef void StgFnA(StgRec *, u32);
 extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
-void func_80125724(StgRec *arg0);
+void St05_init_placed_model_actor(StgRec *arg0);
 void func_80125C54(StgRec *);
 void func_80125C84(StgRec *);
 void St05_set_mode_waypoint_approach(StgRec *arg0);
