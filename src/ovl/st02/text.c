@@ -1920,7 +1920,7 @@ void func_80103230(StgRec *rec) {
     rec->f24 += 0x268000;
     b = PS1_P(u8, rec->f98);
     if (*b == 0x18) {
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
