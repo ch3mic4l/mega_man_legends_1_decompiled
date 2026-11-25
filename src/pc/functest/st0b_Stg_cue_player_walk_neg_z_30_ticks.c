@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 1010 (124 B, MATCHING, two copies: st0b func_80118758, st0c func_801013C0; the
+/* DATA-OK: synthetic fixtures. Family 1010 (124 B, MATCHING, two copies: st0b Stg_cue_player_walk_neg_z_30_ticks, st0c Stg_cue_player_walk_neg_z_30_ticks; the
  * st0b body changed in m7-stgunblock5 r1's formlint repair: the local step s8 -> s32, the (s8)/(u8) casts on the f0D
  * and f0E increments dropped, a NEEDED comment on the f0E reread (the st0c copy's form)). The model is written
  * from the st0b asm with the record's asm offsets (PS1-layout), never from the C:
@@ -12,8 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80118758(StgRec *);
-void st0c__func_801013C0(StgRec *);
+void st0b__Stg_cue_player_walk_neg_z_30_ticks(StgRec *);
+void st0c__Stg_cue_player_walk_neg_z_30_ticks(StgRec *);
 
 #define PW_REC 0x150000u
 #define PW_LEN 0x460u
@@ -62,7 +62,7 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st0b_func_80118758(void) {
-    run(st0b__func_80118758);
-    run(st0c__func_801013C0);
+void functest_st0b_Stg_cue_player_walk_neg_z_30_ticks(void) {
+    run(st0b__Stg_cue_player_walk_neg_z_30_ticks);
+    run(st0c__Stg_cue_player_walk_neg_z_30_ticks);
 }

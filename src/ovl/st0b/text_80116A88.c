@@ -1478,7 +1478,7 @@ void Stg_cue_player_idle(StgRec *rec) {
 }
 
 /* By f0D. 0: the byte at 0x448 = 0xD, f0E = 0, f0D++. 1: f0E++ and the word at 0x430 += 0xFFFB0000; when f0E is then 0x1E, f0C = 0 and f0D = 0. */
-void func_80118758(StgRec *rec) {
+void Stg_cue_player_walk_neg_z_30_ticks(StgRec *rec) {
     s32 step;
 
     step = rec->f0D;
