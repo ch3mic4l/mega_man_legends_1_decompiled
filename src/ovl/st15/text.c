@@ -25,10 +25,10 @@ extern u32 D_801084F4;
 extern s16 D_801084F8;
 
 void St15_init_actor_model_b(StgRec *arg0);
-void func_80101D4C(StgRec *);
+void Stg_actor_run_step_and_animate_b(StgRec *);
 
 void St15_init_actor_model_a(StgRec *arg0);
-void func_80101AB8(StgRec *);
+void Stg_actor_run_step_and_animate_a(StgRec *);
 
 void St15_init_object_vertex_schedules_10_13(StgRec *r);
 void Stg_step_scheduled_animation_b(StgRec *);
@@ -966,7 +966,7 @@ void Stg_start_animation_0(StgRec *r) {
 extern u32 D_80102EAC[];
 
 /* Calls D_80102EAC[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
-void func_80101AB8(StgRec *rec) {
+void Stg_actor_run_step_and_animate_a(StgRec *rec) {
     PS1_FN(StgFn, D_80102EAC[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -979,7 +979,7 @@ void func_80101B20(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         St15_init_actor_model_a((StgRec *)h);
     }
-    func_80101AB8((StgRec *)h);
+    Stg_actor_run_step_and_animate_a((StgRec *)h);
 }
 
 /* func_8002FEA4(rec, 0x100, 0, 0). */
@@ -1041,7 +1041,7 @@ void St15_step_clip_01_bobbing_actor(StgRec *actor) {
 extern u32 D_80102EBC[];
 
 /* Calls D_80102EBC[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
-void func_80101D4C(StgRec *rec) {
+void Stg_actor_run_step_and_animate_b(StgRec *rec) {
     PS1_FN(StgFn, D_80102EBC[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -1054,7 +1054,7 @@ void func_80101DB4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         St15_init_actor_model_b((StgRec *)h);
     }
-    func_80101D4C((StgRec *)h);
+    Stg_actor_run_step_and_animate_b((StgRec *)h);
 }
 
 /* Initializes the spinning actor's model, clip, scale and six grey pads. Clears the yaw accumulator used by the per-frame step. */
@@ -1102,7 +1102,7 @@ void St15_step_clip_00_bobbing_actor(StgRec *actor) {
 extern u32 D_80102EC0[];
 
 /* Calls D_80102EC0[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
-void func_80101F3C(StgRec *rec) {
+void Stg_actor_run_step_and_animate_c(StgRec *rec) {
     PS1_FN(StgFn, D_80102EC0[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -1133,7 +1133,7 @@ void St15_step_spinning_actor(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         St15_init_spinning_actor((StgRec *)h);
     }
-    func_80101F3C((StgRec *)h);
+    Stg_actor_run_step_and_animate_c((StgRec *)h);
     ((St15SpinAngle *)h)->angle += 4;
     /* identity written as word stores, as the original (halfword stores of the typed MATRIX change the code) */
     m.words[0] = 0x1000;

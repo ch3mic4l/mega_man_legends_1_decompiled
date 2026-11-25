@@ -1080,7 +1080,7 @@ void St08_step_scene_script_skippable(StgRec *r) {
 }
 
 /* When f08 is not 0xFF it calls the handler fA4[1] with the record. When D_80098A72 is 0 the byte at +4 is incremented. Ends with Camera_step_scene_script() and Scene_step_script_record(). */
-void func_80102158(StgRec *h) {
+void Stg_scene_run_until_fade_done(StgRec *h) {
     if (((StgHdlRec *)h)->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])(h);
     }

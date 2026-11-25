@@ -86,10 +86,6 @@ PS1_LAYOUT(StgMsgCur, 0x14);
 void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
     StgRec *scene_rec = (StgRec *)scene; /* main's scene record, read through the record view */
     StgMsgCur *cursor = (StgMsgCur *)cur;
-    /* unused frame slot shared with the sibling functions func_80106EE4, func_80107330, func_801074B8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
-    s32 pad[4]; /* unused, matching only: the original frame is 0x10 bytes larger */
-    s32 temp; /* the counter as compared; cnt below is its narrow copy that is stored back +1 (the plain single local compiles differently) */
-    s16 cnt;
 
     switch (obj->f09) {
     case 0:
@@ -143,10 +139,9 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         break;
     case 3:
         if (obj->fA7 == -1) {
-            temp = cursor->f00;
-            cnt = temp;
-            if (temp < 0x1E) {
-                goto store_cnt;
+            if (cursor->f00 < 0x1E) {
+                cursor->f00++;
+                break;
             }
             cursor->f00 = 0;
             goto step;
@@ -184,11 +179,8 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         break;
     case 6:
         obj->fAD = 0xFF;
-        temp = cursor->f00;
-        cnt = temp;
-        if (temp < 0xA) {
-store_cnt:
-            cursor->f00 = cnt + 1;
+        if (cursor->f00 < 0xA) {
+            cursor->f00++;
             break;
         }
         func_8010919C(obj, (StgInitA *)cursor, 4);

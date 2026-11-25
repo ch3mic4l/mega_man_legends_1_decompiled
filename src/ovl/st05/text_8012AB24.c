@@ -192,9 +192,9 @@ void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
 void Stg_run_queued_obj_handlers(void);
-void func_8010602C(s32, s32);
-void func_80106074(s32);
-void func_80106098(void);
+void Stg_scene_slot_start(s32, s32);
+void Stg_scene_slot_stop(s32);
+void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
@@ -202,8 +202,6 @@ s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
 extern u32 D_80130638[];
-void func_8010602C(s32 arg0, s32 arg1);
-void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
@@ -467,10 +465,10 @@ typedef void St05ObjFn(u8 *, u8 *);
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
  * starts the effect func_800341BC on +0x180. FUNCTIONAL: 14 lines differ from the target (the argument set-up of the last call is scheduled
  * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:
- * src/pc/functest/st05_func_80118DE0.c. */
-void func_80118DE0(ObjHdr *h);
+ * src/pc/functest/st05_St05_step_phase_object_frame.c. */
+void St05_step_phase_object_frame(ObjHdr *h);
 extern u8 D_80131920[];
-/* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 typedef struct {
@@ -533,7 +531,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
-/* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
+/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence

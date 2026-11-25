@@ -599,7 +599,7 @@ void Stg_request_entry_in_current_stage(s32 entry) {
 }
 
 /* When f0D is 0: the byte at +0x448 = 0, f0D += 1. */
-void func_80101398(StgRec *rec) {
+void Stg_cue_player_idle(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
         rec->f0D = rec->f0D + 1;
@@ -648,7 +648,7 @@ void func_8010143C(StgRec *rec) {
 }
 
 /* When f0D is 0: the byte at +0x448 = 0x80, the bytes at +0x168 and +0x169 = 0, f0D += 1. */
-void func_8010148C(StgRec *rec) {
+void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0x80;
         *(u8 *)((u8 *)rec + 0x168) /* PS1-layout */ = 0;
@@ -1141,7 +1141,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
     }
 }
 
-/* The one-shot step handler of a stage object that hops (the same handler as st05 func_8010C8A0; which object it is was not seen), on the state byte f0A with the
+/* The one-shot step handler of a stage object that hops (the same handler as st05 St05_step_one_shot_hop; which object it is was not seen), on the state byte f0A with the
  * countdown sub->f4: 0 sets animation 0x25 and the velocity pair f44/f46 and falls into 1, which counts 4 frames down, moving the record each frame (func_8002FEA4,
  * func_8004B414); 2 (animation 0x26, 12 frames) is the arc: the vertical speed f46 grows by 8 a frame, a hit mask with bits 0xF00 (a wall) zeroes the horizontal speed f44,
  * and bit 0x1000 (the ground) once the countdown has run out starts state 3 (animation 0x27, 39 frames); 3 then 4 (animation 0x28, 18 frames) are plain waits, after which

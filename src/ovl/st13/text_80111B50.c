@@ -216,7 +216,7 @@ void func_801109F0(StgRec *arg0);
 void func_80110FF4(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 u8 *func_80031618(void);
-s32 func_8011341C(StgRec *);
+s32 Stg_actor4e0_pick_wander(StgRec *);
 s32 Stg_take_hit_stagger_or_defeat(StgRec *);
 s32 Sce_flag_test(u32 arg0);
 extern u32 D_801185DC[];
@@ -317,7 +317,7 @@ void Stg_actor4e0_step(StgRec *rec) {
         case 5:
                 rec->f09 = 3;
             } else {
-                func_8011341C(rec);
+                Stg_actor4e0_pick_wander(rec);
             }
         clear_state:
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
@@ -1023,7 +1023,7 @@ extern u8 D_80118628[4];
 /* Sums the bytes of D_80118628 (up to 4) until the running sum exceeds the low nibble of the
  * halfword at +0x4E2; i is the index where it stopped. Sets f09 = 2, then with i == 0 f66 = 0, i
  * == 1 f66 = 6, i == 2 f66 = -6, and for i == 3 or 4 (no break) f09 = 1 instead. Returns 1. */
-s32 func_8011341C(StgRec *rec) {
+s32 Stg_actor4e0_pick_wander(StgRec *rec) {
     u8 *p;
     s16 sum; /* matching: s16 sum and s16 i (widening either changes 19 listing lines and shrinks the function) */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */

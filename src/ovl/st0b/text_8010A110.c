@@ -119,7 +119,7 @@ extern u8 D_80119D3C[];
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
 void func_80102234(StgRec *arg0);
-void func_801024DC(StgRec *h);
+void Stg_scene_run_until_fade_done(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
@@ -1707,7 +1707,7 @@ void func_8010CC58(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B42C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-void func_8010CD90(StgRec *);
+void St0b_step_lake_multipart_companion(StgRec *);
 extern StgPos32Arr D_80120350[];
 
 /* The record's second position at +0x354 (StgRec f354) as an array, for Position_add_rotated_offset (main), which indexes its pos argument [0..2]
@@ -1725,7 +1725,7 @@ STATIC_ASSERT(STG_OFF(St0bPos354Arr, pos354) == 0x354, st0bpos354arr_pos354);
  * Stg_init_lake_multipart_actor takes and places at its own pos/fix/rot. Scale 0x200 and colour 0x4210,
  * clears sub; copies fix to D_80120350 and pos to f354, then calls Position_add_rotated_offset(&f354, D_80120350, f56,
  * 0x100, 0, 0). Clears the angles and the motion fields, sets f08 = 1, f09 = 0, then calls func_800322A8
- * and func_8010CD90 (its next step). */
+ * and St0b_step_lake_multipart_companion (its next step). */
 void St0b_init_lake_multipart_companion(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
@@ -1749,7 +1749,7 @@ void St0b_init_lake_multipart_companion(StgRec *rec) {
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
-    func_8010CD90(rec);
+    St0b_step_lake_multipart_companion(rec);
 }
 
 extern u32 D_8011B438[];
@@ -1758,7 +1758,7 @@ extern u32 D_8011B438[];
  * D_8011B438[f09](rec). When sub.flags mask 0x01 is set: f09 = 0, the halfword at state = 0,
  * mask 0x01 cleared. Then func_800322A8(rec, fAC, 0) and return when fAC changed from fAD, else
  * func_80032488(rec). */
-void func_8010CD90(StgRec *rec) {
+void St0b_step_lake_multipart_companion(StgRec *rec) {
     u8 cur;
 
     rec->fAD = *(u8 *)&rec->fAC;

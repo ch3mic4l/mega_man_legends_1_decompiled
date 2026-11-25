@@ -182,7 +182,7 @@ void Stg_start_animation_19_b(StgRec *obj) {
 }
 
 /* Calls D_8010E794[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). */
-void func_80106D54(StgRec *obj) {
+void Stg_actor_run_step_and_animate_c(StgRec *obj) {
     PS1_FN(StgFn, D_8010E794[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
@@ -190,12 +190,12 @@ void func_80106D54(StgRec *obj) {
     }
 }
 
-/* If f08 == 0: Flutter_init_actor_model_b(rec). Then func_80106D54(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+/* If f08 == 0: Flutter_init_actor_model_b(rec). Then Stg_actor_run_step_and_animate_c(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80106DBC(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_model_b((StgRec *)h);
     }
-    func_80106D54((StgRec *)h);
+    Stg_actor_run_step_and_animate_c((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 

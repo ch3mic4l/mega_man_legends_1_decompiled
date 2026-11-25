@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of `func_80118DE0` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_80118DE0): the per-step driver of a stage object.
+/* Equivalence test of `St05_step_phase_object_frame` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__St05_step_phase_object_frame): the per-step driver of a stage object.
  * It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E (before the call of rand, in its delay slot) and the random
  * word +0x32A, calls the kind handler D_801318F4[+8] (an overlay data table of code addresses) on the record and its sub-block at +0x328, steps the animation, calls func_8004B414, stores
  * the collision flags and a hit flag, and starts the effect func_800341BC.
@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_80118DE0(ObjHdr *h); /* main calls it through ObjCall */
+void st05__St05_step_phase_object_frame(ObjHdr *h); /* main calls it through ObjCall */
 
 #define TAB 0x001318F4u /* D_801318F4: the handler table (3 entries) */
 #define SZ_R 0x350u
@@ -230,7 +230,7 @@ static void h_c(u8 *r, u8 *s) {
     handler(2, r, s);
 }
 
-/* the handlers' type as func_80118DE0 calls them (St05ObjFn of text.c); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
+/* the handlers' type as St05_step_phase_object_frame calls them (St05ObjFn of text.c); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
 typedef void HandlerFn(u8 *, u8 *);
 static HandlerFn *const h_a_fn = h_a;
 static HandlerFn *const h_b_fn = h_b;
@@ -258,7 +258,7 @@ static void model_handler(u32 rec, u32 idx) {
     }
 }
 
-/* func_80118DE0.s: the asm in its order */
+/* St05_step_phase_object_frame.s: the asm in its order */
 static void model(u32 c) {
     u32 s = c + 0x328, v0, v1, a1, r, w, a;
     u8 t8[0x10];
@@ -438,7 +438,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_80118DE0: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "St05_step_phase_object_frame: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -496,7 +496,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_80118DE0((ObjHdr *)(ps1ram + cs->rec));
+    st05__St05_step_phase_object_frame((ObjHdr *)(ps1ram + cs->rec));
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -566,7 +566,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             }
         }
         if (!ok) {
-            fprintf(stderr, "func_80118DE0: literal row \"%s\": the call list differs\n", cs->name);
+            fprintf(stderr, "St05_step_phase_object_frame: literal row \"%s\": the call list differs\n", cs->name);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -596,7 +596,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_80118DE0: %s (idx %u, rec 0x%X): the C and the asm model differ\n", cs->name, cs->idx, cs->rec);
+                fprintf(stderr, "St05_step_phase_object_frame: %s (idx %u, rec 0x%X): the C and the asm model differ\n", cs->name, cs->idx, cs->rec);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -851,7 +851,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_st05_func_80118DE0(void) {
+void functest_st05_St05_step_phase_object_frame(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -864,14 +864,14 @@ void functest_st05_func_80118DE0(void) {
     literal_rows();
     sweep(4000);
     FT_CHECK(ft_gen_hook == NULL && ft_hook_func_800341BC == NULL);
-    printf("func_80118DE0: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
+    printf("St05_step_phase_object_frame: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_NO_COPY_AD; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
     printf("\n");
     for (i = F_NO_COPY_AD; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80118DE0: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "St05_step_phase_object_frame: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

@@ -6,6 +6,7 @@ void functest_st17_St17_group_06_step_scene_scripts(void);
 void functest_st1a_St1a_step_table_object(void);
 void functest_st17_St17_init_flyby_actor(void);
 void functest_st17_St17_step_actor_axis_motion(void);
+void functest_st17_St17_step_multi_phase_scene_actor(void);
 void functest_st17_St17_init_timed_model_animation(void);
 void functest_st17_St17_init_and_step_model_clip(void);
 void functest_st17_St17_step_type_1A_effect_group_setup(void);
@@ -78,6 +79,7 @@ static const struct {
 
     {"st17_St17_init_flyby_actor", functest_st17_St17_init_flyby_actor},
     {"st17_St17_step_actor_axis_motion", functest_st17_St17_step_actor_axis_motion},
+    {"st17_St17_step_multi_phase_scene_actor", functest_st17_St17_step_multi_phase_scene_actor},
     {"st17_St17_init_timed_model_animation", functest_st17_St17_init_timed_model_animation},
     {"st17_St17_init_and_step_model_clip", functest_st17_St17_init_and_step_model_clip},
     {"st17_St17_step_type_1A_effect_group_setup", functest_st17_St17_step_type_1A_effect_group_setup},
@@ -406,7 +408,7 @@ static const struct {
     {"support_Support_data_talk_step", functest_support_Support_data_talk_step},
     {"support_Support_roll_enhance_choice", functest_support_Support_roll_enhance_choice},
     {"st05_Stg_turn_shoot_substate", functest_st05_Stg_turn_shoot_substate},
-    {"st05_func_80111F80", functest_st05_func_80111F80},
+    {"st05_St05_step_chase_mode", functest_st05_St05_step_chase_mode},
     {"st05_Stg_landing_sequence_step", functest_st05_Stg_landing_sequence_step},
     {"st05_St05_set_message_value_by_count", functest_st05_St05_set_message_value_by_count},
     {"st17_St17_apply_first_hit", functest_st17_St17_apply_first_hit},
@@ -708,7 +710,7 @@ static const struct {
     {"Stage_node_pair_read", functest_Stage_node_pair_read},
     {"st03_Stg_face_near_obj_step", functest_st03_Stg_face_near_obj_step},
     {"st05_Stg_step_title_continue", functest_st05_Stg_step_title_continue},
-    {"st05_func_80118DE0", functest_st05_func_80118DE0},
+    {"st05_St05_step_phase_object_frame", functest_st05_St05_step_phase_object_frame},
     {"st05_St05_actor_shadow_step", functest_st05_St05_actor_shadow_step},
     {"st05_Stg_floater_rise_and_bob", functest_st05_Stg_floater_rise_and_bob},
     {"st05_func_80118FF8", functest_st05_func_80118FF8},
@@ -948,6 +950,8 @@ static const struct {
     {"st06_St06_step_scene_effect_model", functest_st06_St06_step_scene_effect_model},
     {"st06_St06_init_scene_actor_flight", functest_st06_St06_init_scene_actor_flight},
     {"st06_St06_init_scene_actor_wait_selector_1", functest_st06_St06_init_scene_actor_wait_selector_1},
+    {"st06_St06_play_scene_actor_last_anim", functest_st06_St06_play_scene_actor_last_anim},
+    {"st06_St06_turn_to_player_then_post_request", functest_st06_St06_turn_to_player_then_post_request},
     {"st0f_St0f_init_talk_npc", functest_st0f_St0f_init_talk_npc},
     {"support_Support_model_b_init", functest_support_Support_model_b_init},
     {"st12_Stg_near_actor_init", functest_st12_Stg_near_actor_init},
@@ -1151,6 +1155,8 @@ static const struct {
     {"st05_St05_step_actor_cue_scene_3_then_free", functest_st05_St05_step_actor_cue_scene_3_then_free},
     {"st05_St05_step_actor_halt_then_wait_companion", functest_st05_St05_step_actor_halt_then_wait_companion},
     {"st05_St05_step_actor_turn_to_next_waypoint", functest_st05_St05_step_actor_turn_to_next_waypoint},
+    {"st05_St05_step_timed_trial_opening", functest_st05_St05_step_timed_trial_opening},
+    {"st05_St05_step_one_shot_hop", functest_st05_St05_step_one_shot_hop},
     {"st0b_St0b_step_lake_sway_phase_0", functest_st0b_St0b_step_lake_sway_phase_0},
     {"st02_St02_scene_step_actor_turn", functest_st02_St02_scene_step_actor_turn},
     {"st02_St02_scene_arm_spin_countdown", functest_st02_St02_scene_arm_spin_countdown},
@@ -1167,7 +1173,7 @@ static const struct {
     {"st02_St02_scene_move_y_count_frame_1B", functest_st02_St02_scene_move_y_count_frame_1B},
     {"st06_St06_init_city_hall_linked_slots", functest_st06_St06_init_city_hall_linked_slots},
     {"st06_St06_place_city_hall_linked_slots", functest_st06_St06_place_city_hall_linked_slots},
-    {"st0e_func_801005A0", functest_st0e_func_801005A0},
+    {"st0e_St0e_setup_cutscene", functest_st0e_St0e_setup_cutscene},
     {"st0c_Stg_run_state_clear_f48", functest_st0c_Stg_run_state_clear_f48},
     {"st11_Stg_run_state_clear_f35C", functest_st11_Stg_run_state_clear_f35C},
     {"st19_St19_scene_actor_clear_f0D_once", functest_st19_St19_scene_actor_clear_f0D_once},
@@ -1185,6 +1191,12 @@ static const struct {
     {"st19_St19_turn_start_animation_1_then_unpack_pose", functest_st19_St19_turn_start_animation_1_then_unpack_pose},
     {"st19_St19_turn_start_animation_1_then_unpack_pose_b", functest_st19_St19_turn_start_animation_1_then_unpack_pose_b},
     {"st09_Stg_leaper_turn_back_start", functest_st09_Stg_leaper_turn_back_start},
+    {"st09_Stg_actor_start_turn_around", functest_st09_Stg_actor_start_turn_around},
+    {"st14_Stg_actor_start_turn_around", functest_st14_Stg_actor_start_turn_around},
+    {"st1a_Stg_actor_start_turn_around", functest_st1a_Stg_actor_start_turn_around},
+    {"st0b_Stg_cue_player_idle", functest_st0b_Stg_cue_player_idle},
+    {"st0b_Stg_cue_player_clear_script_bytes", functest_st0b_Stg_cue_player_clear_script_bytes},
+    {"st0b_Stg_turn_z_offset_return_xplus_up", functest_st0b_Stg_turn_z_offset_return_xplus_up},
     {"st09_Stg_leaper_leap_start", functest_st09_Stg_leaper_leap_start},
     {"st09_Stg_leaper_leap_air", functest_st09_Stg_leaper_leap_air},
     {"st09_Stg_leaper_wait_step", functest_st09_Stg_leaper_wait_step},

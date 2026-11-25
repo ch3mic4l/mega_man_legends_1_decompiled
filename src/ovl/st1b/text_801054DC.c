@@ -473,7 +473,7 @@ void Flutter_step_linked_actor_anim_08(StgRec *obj) {
 }
 
 /* Calls D_8010E71C[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). */
-void func_8010617C(StgRec *obj) {
+void Stg_actor_run_step_and_animate_b(StgRec *obj) {
     PS1_FN(StgFn, D_8010E71C[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
@@ -486,7 +486,7 @@ void func_801061E4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_model_anim_0_b((StgRec *)h);
     }
-    func_8010617C((StgRec *)h);
+    Stg_actor_run_step_and_animate_b((StgRec *)h);
 }
 
 /* State-0 init, run by the object-loop handler func_801065AC while f08 is 0: f00 |= 2, the model set-up

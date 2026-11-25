@@ -387,13 +387,13 @@ void func_80100A54(StgRec *rec) {
 }
 
 /* Switch on f10. 0x5: on the record at f24: f09 = 1, state = 0. 0x43: the same with f09 = 2. 0x8D: the same with f09 = 3. 0xCD: state &= 1; the record at f28: f08 = 2. 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &pos of the record at f24). */
-void func_80100B88(StgHdlRec *h) {
+void Stg_cue_linked_actor_phases_1_to_3(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *obj;
 
     switch (rec->f10) {
     case 0x5:
-        obj = PS1_P(StgRec, rec->f24);
+        obj = PS1_P(StgRec, rec->f24); /* rec->f24 is read 4 times, as the asm loads it: one cached local changes 20 differing lines, size 268 -> 264 B (formlint NEEDED) */
         obj->f09 = 1;
         obj->state = 0;
         return;

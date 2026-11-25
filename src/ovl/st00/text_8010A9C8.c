@@ -270,7 +270,7 @@ void St00_matrix_actor_dash_and_stretch(StgRec *rec);
 void func_80107384(u8 *record_bytes);
 extern u32 D_8011C184[];
 extern s16 D_8011C1C0, D_8011C1C2, D_8011C1C4, D_8011C1C6;
-s32 func_8010C294(StgRec *);
+s32 Stg_actor4e0_pick_wander(StgRec *);
 s32 Stg_take_hit_stagger_or_defeat(StgRec *);
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout, the whole +0x4E0..+0x51F extent: a view, since other overlays view StgRec.f4E0 differently): flags at 0, a
  * frame countdown at 4, a word at 8, a countdown at 0xA, the damage word at 0x14, two countdowns at 0x34 and 0x36, the scene flag at 0x3C, the ground height at 0x3E. */
@@ -366,7 +366,7 @@ void Stg_actor4e0_step(StgRec *obj) {
             if (sub->flags & 0x10) {
                 obj->f09 = 3;
             } else {
-                func_8010C294(obj);
+                Stg_actor4e0_pick_wander(obj);
             }
             break;
         }
@@ -1035,10 +1035,10 @@ void Stg_actor4e0_return_to_area(StgRec *obj) {
 extern u8 D_8011C1D0[];
 /* The next state of the +0x4E0 actor slot's wandering (PS1-layout; always returns 1): the low nibble of the random halfword +0x4E2 is weighed against the running sums
  * of the four weights D_8011C1D0: the pick 0 sets the turn +0x66 to 0 (state 2), 1 sets it to 6, 2 to -6, and 3 or none sends the record to state 1 instead. */
-s32 func_8010C294(StgRec *obj) {
+s32 Stg_actor4e0_pick_wander(StgRec *obj) {
     u8 *weight = D_8011C1D0;
-    s16 sum = 0;
-    s16 pick = 0;
+    s16 sum = 0; /* sum stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 188 B (formlint NEEDED) */
+    s16 pick = 0; /* pick stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 184 B (formlint NEEDED) */
     s32 roll = *(u16 *)((u8 *)obj + 0x4E2) & 0xF; /* PS1-layout */
 
     while (1) {
@@ -1419,7 +1419,7 @@ void St00_start_anim_16_once_a(StgRec *rec) {
 }
 
 /* fAC = 0x17, func_800322A8(rec, 0x17, 0), f108 = 0x14, f114 = 0x15, state++. */
-void func_8010CF0C(StgRec *rec) {
+void St00_start_anim_17_and_set_f108_f114(StgRec *rec) {
     rec->fAC = 0x17;
     func_800322A8((u8 *)rec, 0x17, 0);
     rec->f108 = 0x14;
@@ -1445,13 +1445,13 @@ void St00_step_pose_linked_actor_transition(StgRec *rec) {
     }
 }
 
-void func_8010CF0C(StgRec *);
+void St00_start_anim_17_and_set_f108_f114(StgRec *);
 void St00_step_pose_linked_actor_transition(StgRec *);
 
-/* State 0 calls func_8010CF0C(rec), any other state St00_step_pose_linked_actor_transition(rec). */
+/* State 0 calls St00_start_anim_17_and_set_f108_f114(rec), any other state St00_step_pose_linked_actor_transition(rec). */
 void func_8010CFF8(StgRec *rec) {
     if (rec->state == 0) {
-        func_8010CF0C(rec);
+        St00_start_anim_17_and_set_f108_f114(rec);
     } else {
         St00_step_pose_linked_actor_transition(rec);
     }

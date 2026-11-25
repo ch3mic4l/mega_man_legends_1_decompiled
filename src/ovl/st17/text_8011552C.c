@@ -1133,7 +1133,7 @@ void St17_cue_00_set_link_f0C_modes_on_ticks(StgRec *obj) {
 }
 
 void Stg_select_script_pair(s32 arg0);
-void func_80117B08(u8 *);
+void Stg_script_pair_advance_player(u8 *);
 void St17_request_entry_2arg(s32 arg0, s32 arg1);
 void Pool_defer_class40_free(u8 *rec);
 void func_80031824(u8 *arg0);
@@ -1143,7 +1143,7 @@ void func_80031824(u8 *arg0);
  * at f24 and Pool_defer_class40_free on the one at f28, then sets the player (f448 = 0x80, saved position,
  * fix and rotation words, f00 |= 2) and calls Stg_select_script_pair(0). Cases 0xF and 0x1E call
  * Stg_select_script_pair(1), case 0x32 Stg_select_script_pair(2), case 0x46 Stg_select_script_pair(0). After the switch,
- * always func_80117B08(player). */
+ * always Stg_script_pair_advance_player(player). */
 void St17_cue_01_place_player_and_select_scripts(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1183,7 +1183,7 @@ void St17_cue_01_place_player_and_select_scripts(StgRec *obj) {
         Stg_select_script_pair(0);
         break;
     }
-    func_80117B08((u8 *)pl);
+    Stg_script_pair_advance_player((u8 *)pl);
 }
 
 
@@ -1509,9 +1509,9 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
-/* The same function as st19's func_80111C6C (identical asm: tools/families.py). The script addresses are 0 until Stg_select_script_pair sets
+/* The same function as st19's Stg_script_pair_advance_player (identical asm: tools/families.py). The script addresses are 0 until Stg_select_script_pair sets
  * them, and the first call after the overlay loads reads low RAM through them (PS1_P_LOW; Redux, m7-stagefix3). */
-void func_80117B08(u8 *player_bytes) {
+void Stg_script_pair_advance_player(u8 *player_bytes) {
     s8 code;
     /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
     StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_80122B68)); /* PS1-layout: D_80122B68 is the first byte of the 0x10-byte cursor */
