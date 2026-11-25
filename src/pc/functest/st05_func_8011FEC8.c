@@ -66,7 +66,8 @@ static void model(void) {
     u8 *e = expected.win;
     unsigned v, b15;
     if (e[9] == 0) { /* PS1-layout */
-        p16(e + 0x56, g16(e + 0x56) + 0x200); /* PS1-layout */
+        /* PS1-layout: obj +0x56 */
+        p16(e + 0x56, g16(e + 0x56) + 0x200);
         emit(FTG_ST05_200DC, hp(SUB), 6, 0);
         emit(FTG_22A8, hp(0), expected.tbl[e[8]], 0); /* PS1-layout */
         e[SUB + 0x15] = 0; /* PS1-layout */
@@ -86,7 +87,7 @@ static void model(void) {
     b15 = e[SUB + 0x15];
     e[SUB + 0x16] = (u8)(v + 1);
     if (b15 < 0xAA && e[0xA4] == 0xE) {
-        emit(FTG_22A8, hp(0), expected.tbl[e[8]], 0xE);
+        emit(FTG_22A8, hp(0), expected.tbl[e[8]], 0xE); /* PS1-layout */
         e[SUB + 0x15] = (u8)(e[SUB + 0x15] + 1);
         return;
     }
