@@ -1714,10 +1714,10 @@ void func_8011FABC(StgRec *rec) {
  * effect is non-NULL, it fills it (f0C from f01, f0D, f28 from fCC, position from the halfwords
  * at 0x188 to 0x18C of the first record), increments f0C, decrements f0E and, when f0E reaches
  * 0, advances f08. Always increments f0D. */
-void func_8011FB90(StgRec *rec) {
+void Stg_spark_emitter_spawn_step(StgRec *rec) {
     StgRec *anchor;
     StgFx *fx;
-    s8 left;
+    s8 left; /* left stays s8 (the asm's width): s32 changes 3 differing lines, size 228 -> 224 B (formlint NEEDED) */
 
     anchor = (StgRec *)func_80036294((s8)rec->f0F);
     fx = (StgFx *)func_80031618();

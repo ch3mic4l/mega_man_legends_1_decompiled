@@ -116,7 +116,7 @@ extern u8 D_80119D3C[];
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
 void func_80102234(StgRec *arg0);
-void func_801024DC(StgRec *h);
+void Stg_scene_run_until_fade_done(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
 void func_80102DD8(void *, void *);

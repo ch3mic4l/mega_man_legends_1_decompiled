@@ -49,7 +49,7 @@ void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
-void func_80100D14(s8 arg0);
+void Stg_spawn_queue_run_slot(s8 arg0);
 void func_80103A48(u8 *arg0);
 
 extern u32 D_80098844;

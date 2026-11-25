@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic cursor bytes, script tables and low-RAM bytes; no game data.
- * st17 func_80117B08 and its st19 twin func_80111C6C (identical asm) step a two-channel script cursor (16 bytes: f0..f5 bytes, f8 and
+ * st17 Stg_script_pair_advance_player and its st19 twin of the same name (identical asm) step a two-channel script cursor (16 bytes: f0..f5 bytes, f8 and
  * fC script addresses) every frame and copy each channel's current byte to the player's f168 / f169. The cursor is 0 until
  * func_80117AA4 / func_80111C08 sets the script addresses, and the PS1 then reads low RAM (address idx + 1, then idx) and goes on
  * (m7-stagefix3). The model below is the asm's: per channel, the s8 code at [addr + idx + 1]; not 0x7E: idx = 0 on 0x7F, else
@@ -10,8 +10,8 @@
 #include "runtime.h"
 #include <string.h>
 
-void st17__func_80117B08(u8 *);
-void st19__func_80111C6C(u8 *);
+void st17__Stg_script_pair_advance_player(u8 *);
+void st19__Stg_script_pair_advance_player(u8 *);
 
 #define PL 0x140000u
 #define TABLE 0x180000u
@@ -73,9 +73,9 @@ static void run(unsigned which, u32 cur) {
         expected[PL + 0x169] = expected[cur + 3];
         calls = 0;
         if (which == 0) {
-            st17__func_80117B08(ps1ram + PL);
+            st17__Stg_script_pair_advance_player(ps1ram + PL);
         } else {
-            st19__func_80111C6C(ps1ram + PL);
+            st19__Stg_script_pair_advance_player(ps1ram + PL);
         }
         FT_CHECK(calls == 0);
         FT_CHECK(memcmp(ps1ram, expected, sizeof expected) == 0);
