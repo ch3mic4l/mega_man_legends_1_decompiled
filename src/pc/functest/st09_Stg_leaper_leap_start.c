@@ -9,6 +9,7 @@ void st09__Stg_leaper_leap_start(StgRec *);
 #define TBL 0x151000u   /* the 256 record words D_80098928 points to */
 #define RECS 0x152000u  /* 256 records of 0x20 bytes, state byte +0x0A */
 static void setup(u8 *ram, u8 *r) {
+    /* PS1-layout: the asm offsets of the record (+0x02, +0x09, +0x0A, +0x44..+0x54, +0x74, +0x108 and the state byte +0x0A of each table record) */
     unsigned i;
     lp_w32(ram + 0x98928, PS1_KSEG0_BASE | TBL);
     for (i = 0; i < 256; i++) {
@@ -18,6 +19,7 @@ static void setup(u8 *ram, u8 *r) {
     r[0x02] = (u8)(lp_case * 37 + 5);
 }
 static void model(u8 *ram, u8 *r) {
+    /* PS1-layout: the asm offsets of the record (+0x02, +0x09, +0x0A, +0x44..+0x54, +0x74, +0x108 and the state byte +0x0A of each table record) */
     u32 table, entry;
     lp_w16(r + 0x44, 0x180);
     lp_w16(r + 0x46, 0xFE00);

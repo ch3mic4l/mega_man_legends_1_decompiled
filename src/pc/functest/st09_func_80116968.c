@@ -8,6 +8,7 @@
 void st09__func_80116968(StgRec *);
 static void setup(u8 *ram, u8 *r) {
     static const u8 f74[] = {0, 1, 0x80, 0xFF};
+    /* PS1-layout: the asm offsets of the record (+0x09, +0x0A, +0x44..+0x56, +0x74, +0xD0, +0xEC, +0xF8, +0x108) */
     (void)ram;
     lp_w32(r + 0xEC, (lp_r32(r + 0xEC) & ~1u) | (lp_case & 1));
     r[0x74] = f74[(lp_case >> 1) & 3];
@@ -15,6 +16,7 @@ static void setup(u8 *ram, u8 *r) {
     if (lp_case & 0x10) r[0x0A] = 0xFF;
 }
 static void model(u8 *ram, u8 *r) {
+    /* PS1-layout: the asm offsets of the record (+0x09, +0x0A, +0x44..+0x56, +0x74, +0xD0, +0xEC, +0xF8, +0x108) */
     (void)ram;
     if (lp_r32(r + 0xEC) & 1) lp_w16(r + 0x44, 0);
     if (r[0x74] == 0) {
@@ -32,8 +34,8 @@ static void model(u8 *ram, u8 *r) {
         r[0x0A] = (u8)(st + 1);
         return;
     }
-    lp_call(LP_MOVE, LP_REC, lp_s16(r + 0x44), lp_s16(r + 0x46), lp_s16(r + 0x48)); /* PS1-layout */
-    lp_w16(r + 0x46, lp_r16(r + 0x46) + lp_r16(r + 0x4E)); /* PS1-layout */
+    lp_call(LP_MOVE, LP_REC, lp_s16(r + 0x44), lp_s16(r + 0x46), lp_s16(r + 0x48));
+    lp_w16(r + 0x46, lp_r16(r + 0x46) + lp_r16(r + 0x4E));
 }
 void functest_st09_func_80116968(void) {
     lp_run(64, setup, model, st09__func_80116968);

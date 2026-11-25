@@ -6,10 +6,12 @@
 void st09__Stg_leaper_turn_back_start(StgRec *);
 static void setup(u8 *ram, u8 *r) {
     static const u16 yaw[] = {0, 1, 0x7FF, 0x800, 0xFFF, 0x1000, 0x8000, 0xF800, 0xFFFF, 0x7800};
+    /* PS1-layout: the asm offsets of the record (+0x09, +0x0A, +0x14..+0x43, +0x56, +0xD6) */
     (void)ram;
     lp_w16(r + 0x56, yaw[lp_case % 10] ^ (lp_case & 0x10 ? 0x3000 : 0));
 }
 static void model(u8 *ram, u8 *r) {
+    /* PS1-layout: the asm offsets of the record (+0x09, +0x0A, +0x14..+0x43, +0x56, +0xD6) */
     u32 yaw = lp_r16(r + 0x56);
     (void)ram;
     memmove(r + 0x14, r + 0x2C, 8);
