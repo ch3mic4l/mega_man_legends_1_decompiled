@@ -2029,11 +2029,10 @@ extern StgSpawnMap D_80115878[];
 extern StgSpawnTurn D_801159B8[4];
 extern u8 D_800C1B8E[];
 
-/* The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80115878 has an entry for the stage
- * and entry point (Game_stage[0] and [1]), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
- * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
- * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
- * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+/* Run by Stg_obj_squash_run when its object's f03 is 0xFF. When D_80115878 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+ * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x2F objects (Pool_take_classE0_object) at the tile's IDX position
+ * plus the row's offsets and the turn's offsets (D_801159B8), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * The same loop as st1d Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
     s32 row;
     StgRec *obj;
