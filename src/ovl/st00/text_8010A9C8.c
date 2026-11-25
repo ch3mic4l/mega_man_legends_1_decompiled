@@ -1419,7 +1419,7 @@ void St00_start_anim_16_once_a(StgRec *rec) {
 }
 
 /* fAC = 0x17, func_800322A8(rec, 0x17, 0), f108 = 0x14, f114 = 0x15, state++. */
-void func_8010CF0C(StgRec *rec) {
+void St00_start_anim_17_and_set_f108_f114(StgRec *rec) {
     rec->fAC = 0x17;
     func_800322A8((u8 *)rec, 0x17, 0);
     rec->f108 = 0x14;
@@ -1445,13 +1445,13 @@ void St00_step_pose_linked_actor_transition(StgRec *rec) {
     }
 }
 
-void func_8010CF0C(StgRec *);
+void St00_start_anim_17_and_set_f108_f114(StgRec *);
 void St00_step_pose_linked_actor_transition(StgRec *);
 
-/* State 0 calls func_8010CF0C(rec), any other state St00_step_pose_linked_actor_transition(rec). */
+/* State 0 calls St00_start_anim_17_and_set_f108_f114(rec), any other state St00_step_pose_linked_actor_transition(rec). */
 void func_8010CFF8(StgRec *rec) {
     if (rec->state == 0) {
-        func_8010CF0C(rec);
+        St00_start_anim_17_and_set_f108_f114(rec);
     } else {
         St00_step_pose_linked_actor_transition(rec);
     }
