@@ -1499,71 +1499,65 @@ typedef struct {
 } SprtW;
 PS1_LAYOUT(SprtW, 0x14);
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 111 differing lines, 528 B built against the original's 548 (score 7778): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/Start_bar_draw.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: 20 differing lines at equal size (548 B, score 900; docs/hard-m7-mainpromo1.md): the tpage and clut constants and the link pointer get t4/t3/t5 where the original has t5/t4/t3, and the two constants are loaded after the texture rows instead of before; equiv: src/pc/functest/Start_bar_draw.c */
 /* Draws two quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
  * both are 5 high at the row y + 2 * which, the first from x to x + width + 6, the second from x + width + 6 to x + width + 10, textured from the rows (which * 8 + 0x90, + 0x95) of the page (the START screen's digits/cells:
  * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. Name from the m7-callmap1 call map (docs/naming-log.md). */
 void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
-    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    Ft4H *prim = (Ft4H *)start;
-    Ft4H *next = prim + 1;
+    Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *start;
     s32 row = y + which * 2;
     u32 col = ((u32)which * 8u + 0x90u) << 8;
     u32 col2 = ((u32)which * 8u + 0x95u) << 8;
     DispBuf *ot;
 
-    prim->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
-    prim->x2 = x;
-    prim->x0 = x;
+    catPrimLen(prim, prim + 1, 9);
+    prim->x0 = prim->x2 = x;
     prim->uv0 = col | 0x60;
     prim->uv1 = col | 0x61;
     prim->uv2 = col2 | 0x60;
     prim->rgb = 0x2C808080;
-    prim->x3 = x + width + 6;
-    prim->x1 = x + width + 6;
-    prim->y1 = row;
-    prim->y0 = row;
-    prim->y3 = row + 5;
-    prim->y2 = row + 5;
+    prim->x1 = prim->x3 = x + width + 6;
+    prim->y0 = prim->y1 = row;
+    prim->y2 = prim->y3 = row + 5;
     prim->tpage = 0xC;
     prim->clut = 0x3E83;
     prim->uv3 = col2 | 0x61;
-    prim = next;
-    next = prim + 1;
-    prim->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
+    start = (u32 *)prim;
+    prim++;
+    catPrimLen(prim, prim + 1, 9);
     prim->uv0 = col | 0x6F;
-    prim->uv1 = col | 0x73;
-    prim->uv2 = col2 | 0x6F;
     prim->rgb = 0x2C808080;
-    prim->x2 = x + width + 6;
-    prim->x0 = x + width + 6;
-    prim->x3 = x + width + 10;
-    prim->x1 = x + width + 10;
-    prim->y1 = row;
-    prim->y0 = row;
-    prim->y3 = row + 5;
-    prim->y2 = row + 5;
+    prim->x0 = prim->x2 = x + width + 6;
+    prim->x1 = prim->x3 = x + width + 10;
+    prim->y0 = prim->y1 = row;
+    prim->y2 = prim->y3 = row + 5;
     prim->tpage = 0xC;
     prim->clut = 0x3E83;
+    prim->uv1 = col | 0x73;
+    prim->uv2 = col2 | 0x6F;
     prim->uv3 = col2 | 0x73;
-    prim = next;
+    prim++;
     if (which == 0) {
-        if ((y == 0x46 && width == 0x28) || (y != 0x46 && width == 0x46)) {
-            SprtW *sprite = (SprtW *)prim;
+        if ((y != 0x46 && width == 0x46) || (y == 0x46 && width == 0x28)) {
+            s32 narrow = x + 0xA;
 
-            next = prim + 1;
-            sprite->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
-            sprite->rgb = 0x64808080;
-            sprite->x0 = width == 0x46 ? x + 0x18 : x + 0xA;
-            sprite->y0 = y;
-            sprite->uvclut = 0x3E82F028;
-            sprite->wh = 0x60018;
-            prim = next;
+            catPrimLen(prim, prim + 1, 4);
+            ((SprtW *)prim)->rgb = 0x64808080;
+            if (width == 0x46) {
+                ((SprtW *)prim)->x0 = x + 0x18;
+            } else {
+                ((SprtW *)prim)->x0 = narrow;
+            }
+            ((SprtW *)prim)->y0 = y;
+            ((SprtW *)prim)->uvclut = 0x3E82F028;
+            ((SprtW *)prim)->wh = 0x60018;
+            prim++;
         }
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = PS1_P(DispBuf, D_80098934[0]);
-    addPrims(&ot->ot, start, (u32 *)prim - 10);
+    addPrims(&ot->ot, start, prim - 1);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_bar_draw);
