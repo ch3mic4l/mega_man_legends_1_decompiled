@@ -9819,8 +9819,6 @@ other 102: an earlier log entry kept the address name for a reason that still ho
   those files. Their rows list addresses: m7-stgapply4 r1 claims st0e `text_8010148C.c` 80103CA8, 80106E54, 80106E78, 80106E9C, 80107450;
   m7-stgapply3 r1 claims st09 `text_80116C14.c` 801170EC, 80117180. A row that lists addresses claims those functions (orchestrator
   2026-11-23 00:55), so neither row was claimed; both go to m7-stgapply7 for its other eligibility checks.
-Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
-the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
 
 ## m7-fnname10 r1
 
@@ -9862,8 +9860,6 @@ rows of master, every open lane branch and their working copies. Servbot was rea
   `INCLUDE_ASM` (st03 0x8010D3E4), remains FUNCTIONAL (st02 0x80103F08), a row that names its own precondition (st01 0x80100A70),
   a ruled extentlint site (st0e 0x801021D4). The full list is in the task report (`.team/m7-stgapply7-r1-report.md`).
 - st0e 0x801077E8 and st09 0x80117300 (freed by m7-stgapply1fix r1) are applied.
-Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
-the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
 
 ## m7-stgapply6 r1
 
