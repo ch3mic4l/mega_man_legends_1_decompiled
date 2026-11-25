@@ -3365,59 +3365,57 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
 }
 
 
-#ifdef NON_MATCHING
 /* Emit and fade the active rows of the packet ring. */
 void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
-    u8 i;
+    u8 i; /* u8: the asm masks the counter with `andi 0xFF` at each row index and at the `sltiu 0x18` loop test (s32: 85 differing lines, 748 B) */
+
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_8011B668[i][0] + 16)) {
             u32 *packet = Effect_take_sprite_primitive();
-            u32 elapsed = r->fCC;
-            s32 base = D_8011B668[i][0];
             s32 red, green, blue;
-            s32 height, radial;
-            s16 angle;
-            SVECTOR v;
-            if (elapsed < (u32)base) {
+            s16 height; /* s16: 45 differing lines as s32 (768 B) */
+            s16 radial; /* s16: the asm's `sll`/`sra` 16 before the mult (s32: 49 differing lines, 760 B) */
+            s16 angle; /* s16: the asm narrows it with `sll`/`sra` 16 at the join (s32: 34 differing lines, 756 B) */
+            SVECTOR point;
+
+            if ((u32)r->fCC < (u32)D_8011B668[i][0]) {
                 red = 0x60;
-                green = 0xe0;
+                green = 0xE0;
                 blue = 0x60;
                 angle = D_8011B668[i][2];
-                height = (D_8011B668[i][3] / 16) * elapsed;
-                radial = (D_8011B668[i][1] / 16) * elapsed;
+                height = (D_8011B668[i][3] / 16) * r->fCC;
+                radial = (D_8011B668[i][1] / 16) * r->fCC;
             } else {
-                u32 delta = elapsed - base;
-                s16 d = delta;
-                red = 0x60 - d * 6;
-                green = -0x20 - d * 14;
+                s16 phase = r->fCC - D_8011B668[i][0]; /* s16: the asm sign-extends it (`sll`/`sra` 16) for the colours (s32: 30 differing lines, 760 B) */
+
+                red = 0x60 - phase * 6;
+                green = -0x20 - phase * 14;
                 blue = red;
                 angle = D_8011B668[i][2];
-                height = base * (D_8011B668[i][3] / 16);
-                radial = base * (D_8011B668[i][1] / 16);
-                height += delta * (D_8011B668[i][3] / 32);
-                radial += delta * (D_8011B668[i][1] / 32);
+                height = D_8011B668[i][0] * (D_8011B668[i][3] / 16);
+                radial = D_8011B668[i][0] * (D_8011B668[i][1] / 16);
+                height += phase * (D_8011B668[i][3] / 32);
+                radial += phase * (D_8011B668[i][1] / 32);
             }
-            v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
-            v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
-            v.vy = r->pos.y + height;
-            packet[1] = ((blue & 0xff) << 16) | ((green & 0xff) << 8) | 0x2e000000 | (red & 0xff);
-            packet[2] = ((u32)(u16)v.vy << 16) + v.vx;
+            point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
+            point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
+            point.vy = r->pos.y + height;
+            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(s32)point.vy << 16) + point.vx;
+            packet[4] = point.vz;
+            packet[3] = 0x3d482040;
             packet[7] = 0x3f40;
             packet[9] = 0x3f5f;
-            packet[3] = 0x3d482040;
             packet[5] = 0x2e205f;
             packet[6] = 0x30;
             packet[8] = 0;
-            packet[4] = v.vz;
         }
-        if (r->fCC == D_8011B668[i][0] + 16)
+        if (r->fCC == D_8011B668[i][0] + 16) {
             r->f0B--;
+        }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_ring_rows_emit_fade);
-#endif
 
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
