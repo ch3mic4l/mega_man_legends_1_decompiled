@@ -2843,6 +2843,7 @@ FTG_D(FTG_ST1A_44A0, st1a__func_801144A0, (void *a, void *b, s32 c), (a,b,c), a,
 FTG_D(FTG_ST1A_44C8, st1a__func_801144C8, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST1A_7820, st1a__func_80117820, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST1A_77AC, st1a__func_801177AC, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST1A_7868, st1a__Stg_actor_start_charge, (StgRec *a), (a), a,0,0)
 

@@ -2028,9 +2028,9 @@ void Stg_actor_chase_player(StgRec *rec) {
  * func_8001A050(0x1B7, pos) when fA4 is 5 or 0x13. */
 void func_801170E0(StgRec *rec) {
     s32 is_match;
-    u8 kind;
+    u32 kind;
 
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF); /* PS1-layout */
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
     if ((*(u32 *)&rec->f4E0[0x10] != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
             func_80117820(rec);

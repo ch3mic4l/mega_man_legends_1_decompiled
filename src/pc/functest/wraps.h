@@ -217,6 +217,8 @@ enum { FTG_ST1A_4478 = 23528 };
 enum { FTG_ST1A_44A0 = 23568 };
 enum { FTG_ST1A_44C8 = 23608 };
 enum { FTG_ST1A_7820 = 36752 };
+/* st13_func_8010150C.c (family 857): st1a func_801177AC, called inside its own overlay by func_801170E0 (C, FTG_D) */
+enum { FTG_ST1A_77AC = 36753 };
 enum { FTG_ST1A_7868 = 36824 };
 enum { FTG_ST1A_77CC = 36668 };
 enum { FTG_ST1A_76FC = 36460 };
