@@ -59,7 +59,7 @@ void functest_st06_St06_turn_to_player_then_post_request(void) {
         for (mode = 0; mode < 3; mode++) {
             u8 *e = expected;
             for (i = 0; i < WIN; i++) e[i] = (u8)(i * 37 + t * 13 + b * 5 + an * 3 + tg + mode * 7);
-            put16(e + 0x56, angles[an]); put16(e + 0x64, angles[(an + tg + 1) % 6]); /* PS1-layout */
+            put16(e + 0x56 /* PS1-layout */, angles[an]); put16(e + 0x64 /* PS1-layout */, angles[(an + tg + 1) % 6]);
             D_8012BA88 = (s16)(tg == 0 ? 0 : tg == 1 ? 0x7FFF : -0x1234);
             memcpy(active, e, WIN); count = cursor = 0; turn = turns[t]; busy = busys[b];
             emit(FTG_TURN1D5C, D_8012BA88, (s16)get16(e + 0x56 /* PS1-layout */), (s16)get16(e + 0x64 /* PS1-layout */));
