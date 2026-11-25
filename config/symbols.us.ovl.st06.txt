@@ -514,3 +514,4 @@ Stg_scene_slots_reset = 0x801023F4; // type:func
 Stg_run_row_handler_e = 0x80108170; // type:func
 Stg_puff_fx_step = 0x80120C9C; // type:func
 Stg_jittered_quad_fx_step = 0x80121560; // type:func
+Stg_waypoint_actor_init = 0x8011E128; // type:func

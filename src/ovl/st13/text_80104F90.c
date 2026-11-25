@@ -6210,7 +6210,7 @@ PS1_LAYOUT(SeekTail, 0x56);
  * rcos) of f56 + 0x800 taken as a magnitude, each left 0 when d is 0, and the counter f4 = the
  * larger of vx and vz; with f03 == 0, f4 = (the halfword at +0x34A & 0x1F) + 0x1E. Then fAC = 8
  * and f09 += 1. */
-void func_80110070(StgRec *rec) {
+void Stg_ground_obj_mode6_set_walk_frames(StgRec *rec) {
     SeekTail *sub;
     /* matching form: s16 `vx` (as s32: 12 differing lines, 612 -> 596 B); s16 `vz` (as s32: 12 differing lines, 612 -> 596 B) */
     s16 vx;

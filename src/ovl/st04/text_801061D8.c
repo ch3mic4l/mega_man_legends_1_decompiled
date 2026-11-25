@@ -1227,7 +1227,7 @@ typedef struct {
 extern u8 D_8010CAC0[];
 /* Init: 8 bytes at +0x14 copied to +0xAC; rotation and speed fields zeroed; f00 |= 4; f56 = (f0C << 9) & 0xE00; func_8002F9C4(rec, NULL); fBC = 0; word at +0xC0 = 0; matrix at +0x8C scaled 0x200;
  * f6E = 0x400; f78 = D_8010CAC0; f10 = 0; f08 = 1, f09 = 0, state halfword 0; word at +0xB4 = 0x808080. */
-void func_80107DB0(StgRec *h) {
+void Stg_waypoint_actor_init(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     s32 scale[3];
     u8 *matrix_bytes;
@@ -1244,7 +1244,7 @@ void func_80107DB0(StgRec *h) {
     *(s16 *)(record_bytes + 0x58) = 0; /* PS1-layout */
     /* PS1-layout: record views use the explicit byte offsets below. */
     record_bytes[0] |= 4;
-    *(s16 *)(record_bytes + 0x56) = (s16)((record_bytes[0xC] << 9) & 0xE00); /* PS1-layout */
+    *(s16 *)(record_bytes + 0x56) = (record_bytes[0xC] << 9) & 0xE00; /* PS1-layout */
     func_8002F9C4(record_bytes, NULL);
     /* PS1-layout: record views use the explicit byte offsets below. */
     matrix_bytes = record_bytes + 0x8C;

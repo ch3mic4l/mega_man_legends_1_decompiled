@@ -2924,7 +2924,7 @@ s32 Stg_watcher_clear_player_selection(s32 arg0);
 
 /* Slot 1 of the watcher's kind table D_8010C9AC (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
  * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler D_8010C9B8[f09] (0
- * func_801057B4, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
+ * Stg_watch_turn_to_home_facing, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
  * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st10's copy (relocation-masked match). */
 void Stg_watcher_frame_update(StgRec *obj) {
     /* NEEDED (formlint): local `anim`: u8 -> u32: 2 differing lines. */
@@ -2979,9 +2979,9 @@ void func_80105794(StgRec *rec) {
  * &f354, f56, 0x800)| >> 3 and stores 0x1E in the halfword at +0x34C. For states 0 and 1 it then adds
  * func_80031BEC(&pos, the vector at +0x354, f56, f64) to f56 (mod 0x1000) and, when the low halfword of that turn
  * is 0, sets mask 0x0002 of the halfword at +0x348 and advances state. */
-void func_801057B4(StgRec *obj) {
+void Stg_watch_turn_to_home_facing(StgRec *obj) {
     u32 turn;
-    s32 phase = (u8)obj->state;
+    s32 phase = obj->state;
     u8 *grp = (u8 *)obj + 0x348; /* PS1-layout: the flag group, the vector sits at +0xC */
 
     if (phase != 1) {
