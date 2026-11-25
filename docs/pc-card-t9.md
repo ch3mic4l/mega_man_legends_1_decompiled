@@ -49,14 +49,14 @@ At the moment (`pass:8000` of the scripted New Game path: the opening scene, `Ga
 
 **Left for the rest of T9:** `st05:func_80103B10` (856 B, the next stop; FUNCTIONAL-first over 1,000 B does not apply) and what follows in the stage overlay's set-up, then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
 
-### T9d: the Continue-with-save path from the title controller's state handler on (m7-card-t9d: `st05:func_80103B10`, `st05:func_80118DE0`, `st05:func_80118FF8`, `func_80032304`, `st05:func_801272B0`, `st05:Stg_tile_cube_init`)
+### T9d: the Continue-with-save path from the title controller's state handler on (m7-card-t9d: `st05:func_80103B10`, `st05:St05_step_phase_object_frame`, `st05:func_80118FF8`, `func_80032304`, `st05:func_801272B0`, `st05:Stg_tile_cube_init`)
 
 **What was converted** (six functions, the cap, in the order the PC reaches them; the path is the T9b recipe: the card made with `--save-at pass:8000 0 --save-card NAME --save-stage 5`, then the six Continue presses on a scratch copy).
 
 | function | size | tier | evidence |
 |---|---|---|---|
 | `st05:func_80103B10` | 856 B | FUNCTIONAL | the title controller's state handler; `src/pc/functest/st05_func_80103B10.c`, 22 mutants of the C killed |
-| `st05:func_80118DE0` | 536 B | FUNCTIONAL | the stage object's step driver (the kind handler `D_801318F4[+8]`, the two animation calls, the scratchpad halfwords 0x128/0x12C, the `func_80048E6C` compare); `st05_func_80118DE0.c`, PASS 20,139 checks, 24 flawed models each rejected, 27 mutants killed (one was equivalent, a truncated `s16` assignment, and was replaced by a variant that keeps the 32-bit value) |
+| `st05:St05_step_phase_object_frame` | 536 B | FUNCTIONAL | the stage object's step driver (the kind handler `D_801318F4[+8]`, the two animation calls, the scratchpad halfwords 0x128/0x12C, the `func_80048E6C` compare); `st05_St05_step_phase_object_frame.c`, PASS 20,139 checks, 24 flawed models each rejected, 27 mutants killed (one was equivalent, a truncated `s16` assignment, and was replaced by a variant that keeps the 32-bit value) |
 | `st05:func_80118FF8` | 400 B | FUNCTIONAL | the kind-0 handler (set-up run); `st05_func_80118FF8.c`, PASS 16,084 checks (5 literal rows with complete expected images and stray-byte controls, 4,000 sweep cases with the record laid over the start-entry table, the type record, its sub-block's stores and the 16.16 words), 22 flawed models each rejected (and one more, "entry +2 read before +0x14 is stored", exempted as equivalent for a 4-aligned record: the halfword store at +0x14 can then only land on the entry's first halfword), 25 of 26 C mutants killed in r1, 1 equivalent (`(u16)x << 16` gives the same bits as `(s16)x << 16`; the r1 mutant sets were not retained, the r2 changes were checked with the r1 load order below). Matching was tried (45 min, 10 min permuter, best score 1,695, 41 lines differ: gcc's load hoisting of the struct members) and abandoned |
 | `func_80032304` | 72 B | MATCHING | `func_800322A8` without its second reload |
 | `st05:func_801272B0` | 60 B | MATCHING | dispatcher on record byte 8 through `D_80137618` |

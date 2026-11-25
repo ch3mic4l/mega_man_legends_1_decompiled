@@ -422,7 +422,7 @@ void functest_st10_Stg_near_mode2_pick(void);
 void functest_Stage_node_pair_read(void);
 void functest_st03_Stg_face_near_obj_step(void);
 void functest_st05_Stg_step_title_continue(void);
-void functest_st05_func_80118DE0(void);
+void functest_st05_St05_step_phase_object_frame(void);
 void functest_st05_St05_actor_shadow_step(void);
 void functest_st05_Stg_floater_rise_and_bob(void);
 void functest_st05_func_80118FF8(void);

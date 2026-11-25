@@ -226,7 +226,7 @@ enum { FTG_ST1A_NEAR_STEP = 61111 };
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158, FTG_D854, FTG_D464,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
-    /* st05_func_80118DE0.c (the stage object's step driver) */
+    /* st05_St05_step_phase_object_frame.c (the stage object's step driver) */
     FTG_ST0B_7938, FTG_ST0B_7A74,
     FTG_SHL02_8F08, FTG_SHL02_REGISTER, FTG_SHL03_8C6C, FTG_SHL03_8CF4, FTG_SHL03_8D5C, FTG_37634,
     FTG_SHL05_94C0, FTG_SHL05_90B0, FTG_SHL06_8C2C, FTG_SHL06_8D28, FTG_SHL06_8DD8, FTG_SHL06_8E44, FTG_NEARCLEAR, FTG_39B80,
@@ -602,7 +602,7 @@ typedef void FtSplitObs(void);
 extern FtSplitObs *ft_obs_pre_Model_split_quad;
 extern FtSplitObs *ft_obs_post_Model_split_quad;
 
-/* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_func_80118DE0.c; NULL = the production function) */
+/* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_St05_step_phase_object_frame.c; NULL = the production function) */
 typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 extern FtEffect41BC *ft_hook_func_800341BC;
 /* st06's final sub-record step; NULL forwards to the real overlay helper. */

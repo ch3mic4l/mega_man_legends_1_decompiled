@@ -343,7 +343,7 @@ void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {
     }
 }
 
-/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_Stg_actor_back_off_and_fire.c) and the generic one (st05_func_80118DE0.c); one wrapper each,
+/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_Stg_actor_back_off_and_fire.c) and the generic one (st05_St05_step_phase_object_frame.c); one wrapper each,
  * the own hook first, then the generic hook, else the production function */
 s32 __wrap_func_8004B414(u8 *rec) {
     if (ft_hook_func_8004B414 != NULL) {
@@ -745,7 +745,7 @@ FTG_D(FTG_ST1A_E588, st1a__func_8010E588, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__Stg_run_queued_obj_handlers, (void), (), 0, 0, 0)
 FTG_D(FTG_5F2C, st05__Stg_run_queued_obj_slot_b, (s8 a), (a), a, 0, 0)
 
-/* the callees of func_80118DE0 (st05_func_80118DE0.c): the generic hook again, and func_800341BC's own */
+/* the callees of St05_step_phase_object_frame (st05_St05_step_phase_object_frame.c): the generic hook again, and func_800341BC's own */
 FTG_R(FTG_RAND, psyq_rand, (void), (), 0, 0, 0)
 FTG_V(FTG_22A8, func_800322A8, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_2304, Actor_anim_select_no_yaw_pose, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)

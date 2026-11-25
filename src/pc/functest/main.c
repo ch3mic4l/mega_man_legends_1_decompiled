@@ -706,7 +706,7 @@ static const struct {
     {"Stage_node_pair_read", functest_Stage_node_pair_read},
     {"st03_Stg_face_near_obj_step", functest_st03_Stg_face_near_obj_step},
     {"st05_Stg_step_title_continue", functest_st05_Stg_step_title_continue},
-    {"st05_func_80118DE0", functest_st05_func_80118DE0},
+    {"st05_St05_step_phase_object_frame", functest_st05_St05_step_phase_object_frame},
     {"st05_St05_actor_shadow_step", functest_st05_St05_actor_shadow_step},
     {"st05_Stg_floater_rise_and_bob", functest_st05_Stg_floater_rise_and_bob},
     {"st05_func_80118FF8", functest_st05_func_80118FF8},
