@@ -1241,7 +1241,7 @@ static const struct {
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
     {"st0b_Stg_effect_rise_to_apex", functest_st0b_Stg_effect_rise_to_apex},
     {"st05_Stg_floater_collect", functest_st05_Stg_floater_collect},
-    {"st0b_func_801184C0", functest_st0b_func_801184C0},
+    {"st0b_Stg_turn_z_offset_slide_xminus_down", functest_st0b_Stg_turn_z_offset_slide_xminus_down},
 };
 
 int main(int argc, char **argv) {

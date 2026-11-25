@@ -1,7 +1,7 @@
-/* DATA-OK: synthetic fixtures. Family 1121 (68 B, MATCHING, two copies: st0b func_801184C0, st0c func_8010B5C4;
- * both bodies changed in m7-stgunblock6 r1's formlint repair: the (u16)/(s16)/(u8) casts dropped, the locals
- * initialised at their declarations, the f09 increment written f09++). The model is written from the st0b asm with
- * the record's asm offsets (PS1-layout), never from the C:
+/* DATA-OK: synthetic fixtures. Family 1121 Stg_turn_z_offset_slide_xminus_down (68 B, MATCHING, two copies: st0b
+ * (was func_801184C0), st0c (was func_8010B5C4); both bodies changed in m7-stgunblock6 r1's formlint repair: the
+ * (u16)/(s16)/(u8) casts dropped, the locals initialised at their declarations, the f09 increment written f09++).
+ * The model is written from the st0b asm with the record's asm offsets (PS1-layout), never from the C:
  *   sh lhu +0x3A + 1 at +0x3A; sh lhu +0x38 - 2 at +0x38; when the new +0x3A as s16 is 100, sb lbu +0x09 + 1 at +0x09.
  * No calls. The cases cover +0x3A of 0x63 (reaches 100), 0x64, 0x62, 0xFFFF, 0x7FFF and 0xFF63 (its low byte
  * alone would be 0x64 after the add, a 16-bit compare tells them apart), +0x38 of 0, 1, 0x8001 and 0xFFFF, and
@@ -13,8 +13,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_801184C0(StgRec *);
-void st0c__func_8010B5C4(StgRec *);
+void st0b__Stg_turn_z_offset_slide_xminus_down(StgRec *);
+void st0c__Stg_turn_z_offset_slide_xminus_down(StgRec *);
 
 #define TZ_REC 0x150000u
 #define TZ_LEN 0x60u
@@ -57,7 +57,7 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st0b_func_801184C0(void) {
-    run(st0b__func_801184C0);
-    run(st0c__func_8010B5C4);
+void functest_st0b_Stg_turn_z_offset_slide_xminus_down(void) {
+    run(st0b__Stg_turn_z_offset_slide_xminus_down);
+    run(st0c__Stg_turn_z_offset_slide_xminus_down);
 }

@@ -1353,8 +1353,10 @@ void func_8011847C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_801184B8(StgRec *unused) {}
 
-/* f38.x -= 2 and f38.y += 1; when f38.y is then 0x64, f09++. */
-void func_801184C0(StgRec *r) {
+/* f09 phase 1 of the turn object's variant 1 (D_8011C41C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
+ * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
+ * to the empty hold phase 2. Stg_turn_z_offset_return_xplus_up (phase 3) slides it back. */
+void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
     /* the asm's widths (formlint NEEDED): new_y as s32 is 6 differing lines, size 68 -> 56 B; new_x as u32 or s32
      * 10 differing lines */
     u16 new_x = r->f38.x - 2;
