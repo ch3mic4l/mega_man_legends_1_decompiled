@@ -1172,7 +1172,7 @@ void functest_st0d_Stg_draw_slot_single(void);
 void functest_st13_Stg_ground_obj_run(void);
 void functest_stepper_low_cursor(void);
 void functest_st13_cursor_low(void);
-void functest_st13_func_80104C9C(void);
+void functest_st13_Stg_spark_wander_step(void);
 void functest_script_low_cursor(void);
 void functest_st05_companion_low_link(void);
 void functest_st14_func_80100784(void);

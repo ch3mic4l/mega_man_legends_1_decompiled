@@ -733,11 +733,11 @@ typedef struct {
     u16 f1A;         /* 0x42 */
 } StgFxSparkTail;
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
-/* The same function as st13's func_80104C9C (identical asm: tools/families.py). */
+/* The same function as st13's Stg_spark_wander_step (identical asm: tools/families.py). */
 /* Updates the effect shade, texture frame and oscillating position while
  * collision and flag checks allow. Clamps height through func_80048EA4,
  * calls func_800341BC and advances f08 on expiry or collision. */
-void func_80128B28(StgRec *h) {
+void Stg_spark_wander_step(StgRec *h) {
     StgFxSpark *effect_record = (StgFxSpark *)h;
     StgFxSparkTail *tail = (StgFxSparkTail *)((u8 *)effect_record + 0x28 /* PS1-layout */);
     StgPos ground_probe; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */

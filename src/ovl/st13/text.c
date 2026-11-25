@@ -2699,7 +2699,7 @@ PS1_LAYOUT(StgFxSparkTail, 0x1C);
  * by rsin/rcos terms and sets f1E from the halfword at +0x3A plus an rsin term (lowered to func_80048EA4's height
  * when that is lower); calls func_800341BC; clears the word at +0x30, decrements the halfword at +0x2E and does
  * f08 += 1 when it reaches 0. Otherwise f08 += 1. */
-void func_80104C9C(StgRec *h) {
+void Stg_spark_wander_step(StgRec *h) {
     StgFxSpark *fx = (StgFxSpark *)h;
     StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)fx + 0x28 /* PS1-layout */);
     StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */

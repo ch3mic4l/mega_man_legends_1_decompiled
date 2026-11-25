@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st13 func_80104C9C (628 B, MATCHING; family with st1a func_80128B28; its formlint
+/* DATA-OK: synthetic fixtures. st13 Stg_spark_wander_step (628 B, MATCHING; family with st1a Stg_spark_wander_step; its formlint
  * repair, m7-stgunblock4 r1). The model is written from the asm with the record's asm offsets (PS1-layout), never
  * from the C: jal func_80049C54(rec+0x1C, rec+0x1C, D_80117654, lbu +0x01); nonzero, or lw +0x30 with mask
  * 0x02000000, goes to the tail (lbu/addiu/sb +0x08). Else lh +0x2E (< 6: sll 4, else 0x80) sb +0x40; lbu +0x40 into
@@ -17,7 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80104C9C(StgRec *);
+void st13__Stg_spark_wander_step(StgRec *);
 s32 rsin(s32 a);
 s32 rcos(s32 a);
 
@@ -135,7 +135,7 @@ static void model(u8 *ram, u8 *r) {
     if (r16(r + 0x2E /* PS1-layout */) == 0) r[0x08] /* PS1-layout */ = r[0x08] /* PS1-layout */ + 1;
 }
 
-void functest_st13_func_80104C9C(void) {
+void functest_st13_Stg_spark_wander_step(void) {
     u8 *keep = malloc(PS1_RAM_SIZE), *want = malloc(PS1_RAM_SIZE);
     static const u16 f2e[] = {0xFFFF, 0, 5, 6, 7, 0x7FFF, 0x8000, 1};
     static const u8 f41[] = {5, 6, 7, 0xFF, 0, 3};
@@ -165,7 +165,7 @@ void functest_st13_func_80104C9C(void) {
         sp_ram = want; sp_log = &sp_want;
         model(want, want + SP_REC);
         sp_ram = ps1ram; sp_log = &sp_got;
-        st13__func_80104C9C((StgRec *)(ps1ram + SP_REC));
+        st13__Stg_spark_wander_step((StgRec *)(ps1ram + SP_REC));
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
         FT_CHECK(memcmp(&sp_got, &sp_want, sizeof sp_got) == 0);
     }

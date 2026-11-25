@@ -1123,7 +1123,7 @@ static const struct {
     {"st13_Stg_ground_obj_run", functest_st13_Stg_ground_obj_run},
     {"stepper_low_cursor", functest_stepper_low_cursor},
     {"st13_cursor_low", functest_st13_cursor_low},
-    {"st13_func_80104C9C", functest_st13_func_80104C9C},
+    {"st13_Stg_spark_wander_step", functest_st13_Stg_spark_wander_step},
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},

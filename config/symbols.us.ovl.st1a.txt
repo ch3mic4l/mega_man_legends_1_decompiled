@@ -577,3 +577,4 @@ Stg_actor_start_walk = 0x8010E5F8; // type:func
 Stg_actor_start_turn_around = 0x8010E624; // type:func
 Stg_actor_anim_then_return_to_chase = 0x80116DD0; // type:func
 Stg_actor_anim_then_return_to_chase_b = 0x801173B0; // type:func
+Stg_spark_wander_step = 0x80128B28; // type:func
