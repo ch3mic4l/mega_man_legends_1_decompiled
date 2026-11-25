@@ -755,8 +755,9 @@ void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
-void func_8010711C(TitleCtl *h) {
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF.
+ * Slot 0 of the area step table D_80130854; same code as St05_spawn_area_list_09_once_b (m7-stgapply57 r1, the m7-stgapply15 r1 proposal `St05_spawn_area_list_09_once_a`). */
+void St05_spawn_area_list_09_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {
@@ -780,8 +781,9 @@ void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
-void func_801071DC(TitleCtl *h) {
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF.
+ * Slot 0 of the area step table D_80130868; same code as St05_spawn_area_list_09_once (m7-stgapply57 r1, the m7-stgapply15 r1 proposal). */
+void St05_spawn_area_list_09_once_b(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {
@@ -808,8 +810,9 @@ void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_8010729C(TitleCtl *ctl) {}
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF. */
-void func_801072A4(TitleCtl *h) {
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF.
+ * Slot 0 of the area step table D_8013087C; same code as St05_spawn_area_list_0A_once_b (m7-stgapply57 r1, new). */
+void St05_spawn_area_list_0A_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {
@@ -833,8 +836,9 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF. */
-void func_80107364(TitleCtl *h) {
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF.
+ * Slot 0 of the area step table D_80130890; same code as St05_spawn_area_list_0A_once (m7-stgapply57 r1, new). */
+void St05_spawn_area_list_0A_once_b(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {

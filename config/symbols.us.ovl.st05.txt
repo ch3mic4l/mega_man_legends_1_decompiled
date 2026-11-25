@@ -469,3 +469,7 @@ St05_scene_cue_message_79_and_actor_anim_8 = 0x801067D0; // type:func
 St05_turn_to_point_ahead_of_linked_object = 0x80112284; // type:func
 St05_spawn_kind3_fx_at_four_points = 0x8011CF8C; // type:func
 Stg_floater_mode_step = 0x80122BA4; // type:func
+St05_spawn_area_list_09_once = 0x8010711C; // type:func
+St05_spawn_area_list_09_once_b = 0x801071DC; // type:func
+St05_spawn_area_list_0A_once = 0x801072A4; // type:func
+St05_spawn_area_list_0A_once_b = 0x80107364; // type:func
