@@ -1072,6 +1072,7 @@ static const struct {
     {"st04_Stg_watch_turn_to_home_facing", functest_st04_Stg_watch_turn_to_home_facing},
     {"st04_Stg_waypoint_actor_init", functest_st04_Stg_waypoint_actor_init},
     {"st1a_Stg_spark_release_from_emitter", functest_st1a_Stg_spark_release_from_emitter},
+    {"st1a_func_801176FC", functest_st1a_func_801176FC},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},

@@ -2231,7 +2231,7 @@ void func_801176B0(StgRec *rec) {
 void func_801176FC(StgRec *rec, s32 anim_id) {
     if (rec->fAD != anim_id) {
         func_800322A8((u8 *)rec, anim_id, rec->fA4);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
         return;
     }
     func_80032488(rec);
