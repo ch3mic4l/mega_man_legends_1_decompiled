@@ -325,7 +325,7 @@ advance_state:
  * 0x5: obj f09 = 1, state = 0. 0x43: obj f09 = 2, state = 0. 0x8D: obj f09 = 3, state = 0.
  * 0xCD: state &= 1; the record at f28 gets f08 = 2.
  * 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &obj->pos). */
-void func_801009AC(StgRec *rec) {
+void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     StgRec *obj;
 
     switch (rec->f10) {
