@@ -1783,11 +1783,12 @@ void St02_scene_start_animation_10_clear_count(StgRec *rec) {
 void func_80102E1C(StgRec *rec) {
     rec->f20 = rec->f20 + 0x23333;
     if (*PS1_P(u8, rec->f98) == 0x1B) {
-        rec->f0B = (u8) (rec->f0B + 1);
+        rec->f0B = rec->f0B + 1;
     }
+    /* NEEDED: f0B is read again here (the asm's second lbu +0xB); a cached local instead builds 14 differing lines, 128 B (formlint). */
     if (rec->f0B == 4) {
         func_800322A8((u8 *) rec, 0x11, 0);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
