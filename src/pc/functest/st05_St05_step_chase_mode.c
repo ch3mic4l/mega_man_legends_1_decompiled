@@ -172,7 +172,7 @@ static void model(const Case *c, int mode) {
 
     cur = c;
     fill(c);
-    (void)blk_test(o + 0x34C, o, g_wrong == 9 ? (s32)(u16)rd16(o + 0x56) : (s32)(s16)rd16(o + 0x56)); /* PS1-layout */
+    (void)blk_test(o + 0x34C /* PS1-layout */, o, g_wrong == 9 ? (s32)(u16)rd16(o + 0x56) : (s32)(s16)rd16(o + 0x56)); /* PS1-layout */
     fl = rd16(o + SUB);
     if (g_wrong == 8 ? !c->r : c->r)
         fl |= 0x100;
