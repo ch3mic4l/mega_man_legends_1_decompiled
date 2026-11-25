@@ -193,7 +193,7 @@ void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
 void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
-void func_80052528(s32);
+void Contact_clear_carry_links(s32);
 extern s32 D_8010DC14[];
 extern s32 D_8010DC28[];
 extern u32 D_8010DC60[];
@@ -202,7 +202,7 @@ extern s32 D_8010DC74[];
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
  * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (func_80017C30(0xA), the proposed Fade_start_task, when it is set), clears the bit,
  * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
- * D_800C356F entry) before func_80052528 and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
+ * D_800C356F entry) before Contact_clear_carry_links and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
@@ -286,7 +286,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
                     D_800C3570 = 2;
                 }
             }
-            func_80052528((s32)PS1_A(rec));
+            Contact_clear_carry_links((s32)PS1_A(rec));
             func_800318D8((u8 *)rec);
         } else {
             rec->f0E = 1;

@@ -4028,7 +4028,7 @@ Six get a **proposed** name and keep `func_`, because `tools/rename.py --dry-run
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `0x80052528` | `Actor_pools_each` | func (proposed) | behaviour: calls `func_80052644(arg0, slot)` for every slot in use of the four pools (Player_work, `D_8009F108`, `D_800C3580`, `D_8009CF88`, each with its in-use mask). 25 overlay files call it |
+| `0x80052528` | `Contact_clear_carry_links` (was `func_80052528`) | func | Behaviour ([m7-mainname25 r1](naming-log.md#m7-mainname25-r1)): calls `Contact_clear_carry_link(object, slot)` for every slot in use of the four actor pools (Player_work, `D_8009F108`, `D_800C3580`, `D_8009CF88`, each with its in-use word, bit 31 - n for slot n), so no record keeps a carry link to a freed object; the plural of its callee. Replaces the earlier `Actor_pools_each` proposal (it names the loop, not the job). 25 overlay files call it. Unit `game_800485E4.c`. |
 | `0x8001F5E4` | `Sound_settings_sync` | func (proposed) | behaviour: keeps the three sound ids Game_work remembers (`StepWork.sound_last`) in step with the player's three sound settings and queues a changed one with `Cd_enqueue_6`. One overlay file calls it |
 | `0x8003B140` | `Stage_idx_choices_set` | func (proposed) | behaviour: sets or clears the 2-bit choices of the stage's group in `D_800BD3B8` from the IDX records' nodes' flag words. One overlay file calls it |
 | `0x80042238` | `Actor_end_check` | func (proposed) | behaviour: the per-frame check of an actor record that returns 1 (after clearing +0xB4 and keying off voices 0x16/0x17) when the record ends. 85 overlay files call it |
