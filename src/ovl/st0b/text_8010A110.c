@@ -2516,11 +2516,11 @@ void func_8010E5F0(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         if (D_800C4C50 == 2) {
-            rec->f0D = (u8) (rec->f0D + 1);
+            rec->f0D = rec->f0D + 1;
         } else {
             rec->f0D = 0;
         }
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
     if (scene[8] == 2 && *(s32 *)&scene[0x10] == 0xDE) {
         rec->f0D = 0;
