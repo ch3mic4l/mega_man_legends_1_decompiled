@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic cutscene controller, scene record and handler table. */
-/* Behaviour test of st09 `func_80100788` (src/ovl/st09/text.c), the cutscene state machine, in its phase 1 (the countdown) only: the
+/* Behaviour test of st09 `Stg_step_junk_shop_husband_scene` (src/ovl/st09/text.c), the cutscene state machine, in its phase 1 (the countdown) only: the
  * phase whose expiry clears the scene record's state and f0B bytes with STG_SET_BYTE_PAIR (review m7-mainname13 r1, P2 #1).
  * Cases, each over four seeds of the two bytes: (1) countdown 1, table code 0xFF: fC = 0x24, phase 2, scene f09 = 1, state = f0B = 0,
  * then one func_8001DE84 call; (2) countdown 2: fC = 1, phase stays 1, the scene record unchanged, one func_8001DE84 call; (3) countdown 1
@@ -15,7 +15,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st09__func_80100788(StgRec *);
+void st09__Stg_step_junk_shop_husband_scene(StgRec *);
 extern u32 D_8011EA60[];
 
 #define CUT 0x1a0000u
@@ -53,7 +53,7 @@ static const Ps1FnEntry entry[] = {{CALLBACK, (void (*)(void))handler_fn}};
 static const char *const names[] = {"st09_cut_handler"};
 static const Ps1FnTable table = {entry, names, 1, NULL, 0};
 
-void functest_st09_func_80100788(void) {
+void functest_st09_Stg_step_junk_shop_husband_scene(void) {
     static const u8 seeds[4][2] = {{0xAB, 0xCD}, {0x00, 0xFF}, {0xFF, 0x00}, {0x01, 0x01}};
     u8 saved_cut[CUT_SIZE], saved_scene[sizeof(StgRec)], saved_table[8];
     u32 saved_slot = D_8011EA60[0];
@@ -96,7 +96,7 @@ void functest_st09_func_80100788(void) {
             }
             ncall = 0;
             handler_ok = 0;
-            st09__func_80100788((StgRec *)(ps1ram + CUT));
+            st09__Stg_step_junk_shop_husband_scene((StgRec *)(ps1ram + CUT));
 
             FT_CHECK(memcmp(ps1ram + CUT, want_cut, CUT_SIZE) == 0);
             FT_CHECK(memcmp(ps1ram + SCENE, want_scene, sizeof want_scene) == 0);

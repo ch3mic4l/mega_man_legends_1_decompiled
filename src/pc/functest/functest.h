@@ -343,7 +343,7 @@ void functest_st14_Stg_actor_init(void);
 void functest_st09_Stg_actor_init(void);
 void functest_st09_Stg_timed_turn_to_player(void);
 void functest_st09_func_8010E248(void);
-void functest_st09_func_80100788(void);
+void functest_st09_Stg_step_junk_shop_husband_scene(void);
 void functest_stgapply12_d16(void);
 void functest_st1a_MainGate_start_cursor_script(void);
 void functest_stgapply17_d16(void);
