@@ -124,6 +124,8 @@ def check_name(name):
     bare = low[5:] if low.startswith("make ") else low
     if low in CHECK_ALIASES or bare in CHECK_ALIASES:
         return CHECK_ALIASES.get(low) or CHECK_ALIASES[bare]
+    if re.fullmatch(r"(?:\S+/)?tests/test_\w+\.py", n):          # `--check tests/test_x.py` is the brief's `pytest test_x`
+        return "pytest " + n.rsplit("/", 1)[1][:-3]
     if low.startswith(("make ", "git ", "nice ", "servbot ")) or "/" in low:
         try:
             return kind_of_command(n) or n

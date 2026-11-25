@@ -276,12 +276,14 @@ def test_retrotool4_item2_a_farm_check_outside_backticks(brief, farm):
 
 
 @pytest.mark.parametrize("spelling,kind", [("pc-check", "make pc-check"), ("hygiene", "make hygiene"),
+                                           ("tests/test_a.py", "pytest test_a"),
                                            ("diff-check", "git diff --check"), ("mergetests-range", "make mergetests-range")])
 def test_retrotool4_item2_hand_written_check_names(tree, spelling, kind):
     """The m7-stgfamsw1 r1 headers (`check: pc-check` beside `check: make pc-check`): one check, not one missing and one extra."""
     head = git(tree, "rev-parse", "HEAD")
     hrec(tree, "m7-x-r1-one.txt", spelling, "x", rev=head)
-    code, out = summary(tree, f"Checks: `{kind} BASE`.\n" if kind.startswith("make m") else f"Checks: `{kind}`.\n")
+    brief = {"make mergetests-range": f"Checks: `{kind} BASE`.\n", "pytest test_a": "Checks: `tests/test_a.py`.\n"}
+    code, out = summary(tree, brief.get(kind, f"Checks: `{kind}`.\n"))
     assert any(x.startswith(f"- {kind}: ") and "MISSING" not in x for x in out), out
 
 
