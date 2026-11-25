@@ -550,11 +550,11 @@ PS1_LAYOUT(StgScriptCur, 0x14);
 void func_801144C8(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* NEEDED: s32 gives 16 differing lines (formlint) */
+    s8 idx2; /* NEEDED: s32 gives 18 differing lines, 328 -> 320 B (formlint) */
 
     idx = sc->fE;
-    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
+    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) { /* NEEDED: the sc->f04 rereads (one cached local: 8 differing lines, 328 -> 324 B) */
         if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
             sc->fE = 0;
         } else {
@@ -567,7 +567,7 @@ void func_801144C8(u8 *rec, void *cur) {
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
-    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
+    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) { /* NEEDED: the sc->f08 rereads (one cached local: 7 differing lines, 328 -> 324 B) */
         if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
             sc->f11 = 0;
         } else {
@@ -723,7 +723,7 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
     case 7:
         break;
     }
-    func_80114B70(actor, script);
+    Stg_step_model_row_script_pair_3F(actor, script);
     animation = actor->fAC;
     if (animation != actor->fAD) {
         func_800322A8((u8 *)actor, (s32)animation, (s32)script->f02);
@@ -770,16 +770,16 @@ void func_80114B48(void *unused, StgInitB *cursor, s32 script_index) {
 /* Steps the two script cursors of cur like func_801144C8, but the stop byte is 0x3F instead of
  * 0x7E (0x7F still wraps to 0) and func_8002D404 gets (byte, 0x33, 0x37, 5). A changed byte calls
  * func_8002D320(rec's f88, 0x110010 / 0x130012, ...). */
-void func_80114B70(StgRec *rec, void *cur) {
+void Stg_step_model_row_script_pair_3F(StgRec *rec, void *cur) {
     s8 idx;
-    s8 next;
-    u8 b;
+    s32 next;
+    u32 b;
     s8 idx2; /* second cursor in its own locals: sharing idx/next/b with the first changes the load scheduling */
-    s8 next2;
-    u8 b2;
+    s32 next2;
+    u32 b2;
 
-    idx = (s8)((StgInitA *)cur)->fE;
-    next = (s8)PS1_P(u8, ((StgInitA *)cur)->f04)[idx + 1];
+    idx = ((StgInitA *)cur)->fE;
+    next = (s8)PS1_P(u8, ((StgInitA *)cur)->f04)[idx + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next != 0x3F) {
         if (next == 0x7F) {
             ((StgInitA *)cur)->fE = 0;
@@ -792,9 +792,9 @@ void func_80114B70(StgRec *rec, void *cur) {
     if ((s8)b != ((StgInitA *)cur)->fD) {
         func_8002D320(rec->f88, 0x110010, func_8002D404((s8)b, 0x33, 0x37, 5));
     }
-    ((StgInitA *)cur)->fD = (s8)((StgInitA *)cur)->fC;
-    idx2 = (s8)((StgInitB *)cur)->f11;
-    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->f08)[idx2 + 1];
+    ((StgInitA *)cur)->fD = ((StgInitA *)cur)->fC;
+    idx2 = ((StgInitB *)cur)->f11;
+    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->f08)[idx2 + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next2 != 0x3F) {
         if (next2 == 0x7F) {
             ((StgInitB *)cur)->f11 = 0;
@@ -807,7 +807,7 @@ void func_80114B70(StgRec *rec, void *cur) {
     if ((s8)b2 != ((StgInitB *)cur)->f10) {
         func_8002D320(rec->f88, 0x130012, func_8002D404((s8)b2, 0x33, 0x37, 5));
     }
-    ((StgInitB *)cur)->f10 = (s8)((StgInitB *)cur)->fF;
+    ((StgInitB *)cur)->f10 = ((StgInitB *)cur)->fF;
 }
 
 extern u32 D_801326D8[];
@@ -1954,7 +1954,7 @@ void Stg_actor_chase_lead_in(StgRec *record) {
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
  * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80117820 or Stg_actor_start_charge);
- * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_801176FC) by f56 against
+ * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (Stg_actor_set_anim_keep_frame) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -2010,11 +2010,11 @@ void Stg_actor_chase_player(StgRec *rec) {
         delta_magnitude = -heading_delta;
     }
     if (delta_magnitude < 0x11) {
-        func_801176FC(rec, 2);
+        Stg_actor_set_anim_keep_frame(rec, 2);
     } else if ((s16)heading_bits > (s16)reference_bits) { /* NEEDED: signed headings; no left/right cast differs by 21/20 lines, 540 vs 548 B. */
-        func_801176FC(rec, 7);
+        Stg_actor_set_anim_keep_frame(rec, 7);
     } else {
-        func_801176FC(rec, 8);
+        Stg_actor_set_anim_keep_frame(rec, 8);
     }
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
     if (rec->fA4 == 2) {
@@ -2228,10 +2228,10 @@ void func_801176B0(StgRec *rec) {
 }
 
 /* When fAD != anim_id: func_800322A8(rec, anim_id, fA4) and state++. Otherwise func_80032488(rec). */
-void func_801176FC(StgRec *rec, s32 anim_id) {
+void Stg_actor_set_anim_keep_frame(StgRec *rec, s32 anim_id) {
     if (rec->fAD != anim_id) {
         func_800322A8((u8 *)rec, anim_id, rec->fA4);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
         return;
     }
     func_80032488(rec);

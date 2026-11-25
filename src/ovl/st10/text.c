@@ -2660,7 +2660,7 @@ extern u32 D_80114668[];
 
 /* Slot 1 of the watcher's kind table D_8011465C (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
  * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler D_80114668[f09] (0
- * func_80105088, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
+ * Stg_watch_turn_to_home_facing, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
  * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st04's copy (relocation-masked match). */
 void Stg_watcher_frame_update(StgRec *obj) {
     StgSub *sub = &obj->sub; /* kept in a register for the last flags update: the original reaches it through this pointer */
@@ -2711,9 +2711,9 @@ void func_80105068(StgRec *rec) {
  * 0x800)| >> 3, sub f4 = 0x1E, then falls into the common part. For both: d = func_80031BEC(pos,
  * f354, f56, f64), f56 = (f56 + d) & 0xFFF; when the low halfword of d is 0 sets mask 0x02 in the
  * sub flags and state++. */
-void func_80105088(StgRec *obj) {
+void Stg_watch_turn_to_home_facing(StgRec *obj) {
     u32 turn;
-    s32 phase = (u8)obj->state;
+    s32 phase = obj->state;
     u8 *grp = (u8 *)obj + 0x348; /* PS1-layout: the flag group, the vector sits at +0xC */
 
     if (phase != 1) {

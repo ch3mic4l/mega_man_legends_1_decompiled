@@ -165,7 +165,7 @@ void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
 void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
-void func_801036E0(StgRec *, StgInitA *);
+void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
 extern u32 D_8010D5D8[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void St0d_run_boat_shop_script_actor(ObjHdr *h);
@@ -2664,9 +2664,9 @@ void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
 }
 
 void St0d_init_bobbing_mover_params(StgRec *arg0, s16 *arg1);
-void func_80109714(StgRec *r, StgTabRec *h);
+void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h);
 /* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: St0d_init_bobbing_mover_params(rec, rec +
- * 0x348), func_800322A8(rec, 0, 0), f08++ and return. Otherwise func_80109714(rec, rec +
+ * 0x348), func_800322A8(rec, 0, 0), f08++ and return. Otherwise Stg_step_oscillating_actor(rec, rec +
  * 0x348) and func_80032488(rec). */
 void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
@@ -2678,7 +2678,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
         ((StgRec *)hdr)->f08 += 1;
         return;
     }
-    func_80109714((StgRec *)hdr, (StgTabRec *)((u8 *)hdr + 0x348)); /* PS1-layout */
+    Stg_step_oscillating_actor((StgRec *)hdr, (StgTabRec *)((u8 *)hdr + 0x348)); /* PS1-layout */
     func_80032488(hdr);
 }
 
@@ -2706,17 +2706,17 @@ extern s16 D_800BBCF8[];
 /* func_8002FEA4(r, h->f00, 0, 0); f56 = (f56 + h->f06) & 0xFFF. When h->f04 > 0: v = h->f0A +
  * ((h->f02 * D_800BBCF8[(h->f08 * 64) / h->f04]) >> 12), pos.y = v, f20 = v << 16, h->f08 =
  * (h->f08 + 1) % h->f04. */
-void func_80109714(StgRec *r, StgTabRec *h) {
+void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h) {
     s16 v;
-    s16 next;
+    s16 next; /* NEEDED: s32 gives 8 differing lines (formlint) */
 
     func_8002FEA4((u8 *)r, h->f00, 0, 0);
-    r->f56 = (u16)((r->f56 + h->f06) & 0xFFF);
-    if (h->f04 > 0) {
-        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)h->f08 * 64) / h->f04]) >> 0xC);
+    r->f56 = (r->f56 + h->f06) & 0xFFF;
+    if (h->f04 > 0) { /* NEEDED: the h->f04 rereads (one cached local: 12 differing lines) */
+        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)h->f08 * 64) / h->f04]) >> 0xC); /* NEEDED: the h->f08 rereads (one cached local: 21 differing lines, 288 -> 284 B) */
         r->pos.y = v;
         r->f20 = (u32)v << 0x10;
-        next = (s16)((u16)h->f08 + 1);
+        next = (u16)h->f08 + 1;
         h->f08 = next;
         h->f08 = next % h->f04;
     }
