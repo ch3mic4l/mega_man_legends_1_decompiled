@@ -1167,7 +1167,7 @@ static const struct {
     {"st14_Stg_actor_start_turn_around", functest_st14_Stg_actor_start_turn_around},
     {"st1a_Stg_actor_start_turn_around", functest_st1a_Stg_actor_start_turn_around},
     {"st0b_Stg_cue_player_idle", functest_st0b_Stg_cue_player_idle},
-    {"st0b_func_80118824", functest_st0b_func_80118824},
+    {"st0b_Stg_cue_player_clear_script_bytes", functest_st0b_Stg_cue_player_clear_script_bytes},
     {"st0b_func_8011850C", functest_st0b_func_8011850C},
     {"st09_Stg_leaper_leap_start", functest_st09_Stg_leaper_leap_start},
     {"st09_Stg_leaper_leap_air", functest_st09_Stg_leaper_leap_air},

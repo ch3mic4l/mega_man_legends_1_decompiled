@@ -247,7 +247,7 @@ void Stg_request_entry_in_current_stage(s32 arg0);
 void Stg_cue_player_idle(StgRec *arg0);
 void func_801013C0(StgRec *arg0);
 void func_8010143C(StgRec *arg0);
-void func_8010148C(StgRec *arg0);
+void Stg_cue_player_clear_script_bytes(StgRec *arg0);
 void Stg_cue_player_run(u8 *);
 void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h);
 void Stg_cue_request_entry_clear_link(StgHdlRec *h);

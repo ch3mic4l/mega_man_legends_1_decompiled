@@ -1517,7 +1517,7 @@ void func_801187D4(StgRec *rec) {
 }
 
 /* When f0D is 0: the byte at 0x448 = 0x80, the bytes at 0x168 and 0x169 = 0, f0D++. */
-void func_80118824(StgRec *rec) {
+void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     if (rec->f0D == 0) {
         *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0x80;
         *(u8 *)((u8 *)rec + 0x168) /* PS1-layout */ = 0;
