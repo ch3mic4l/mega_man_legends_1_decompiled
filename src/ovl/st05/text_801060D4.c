@@ -727,7 +727,7 @@ void St05_spawn_area_list_07(TitleCtl *ctl) {
 }
 
 s32 Map_cell_tile_attr(s16 *point);
-extern s32 D_80130984;
+extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 
 /* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(8) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
 void func_80107054(TitleCtl *h) {
