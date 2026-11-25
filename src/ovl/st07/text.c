@@ -997,7 +997,7 @@ void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
 }
 
 /* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
- * Entry 1 of the scene script D_801065E4 (after Title_enable_scene_7_uniform_actors) and of D_80106CF4; the _b copy
+ * Entry 1 of the scene script D_801065E4 (after Title_enable_scene_7_uniform_actors) and entry 0 of D_80106CF4; the _b copy
  * of Title_disable_scene_actors through its local reset helper. Named in m7-stgapply53 r1 (m7-solsw89 r1 proposed _alt). */
 void Title_disable_scene_actors_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
