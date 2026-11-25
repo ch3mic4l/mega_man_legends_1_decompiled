@@ -13,14 +13,19 @@ the next heading of the same or a higher level (so a unit holds its sub-sections
 more unit. A unit's key is its whole text, normalized: trailing spaces cut, blank lines dropped. A unit the merged file holds more
 often than max(OURS, THEIRS, 1) is refused. The 1 is there because every merge makes new units (the parents of the place each side
 wrote, now holding both sides' text): such a unit is in neither side, and one copy of it is what a merge produces. A section kept
-in **two versions** is held to its heading instead: when the merged file holds a heading line more often than max(OURS, THEIRS)
-does, and two of its units under that heading are versions of one section (one a strict prefix of the other, which takes in a stray
-heading; or at least half of the shorter one's body lines, table headers and separators left out, also in the longer one), it is
-refused. t353 (42fe69e015) left `### m7-stgapply38 r1` once in full and once as its heading alone; t360 (e0af70ba6b) kept
+in **two versions** is counted by its cluster instead (m7-uniondup1fix2 r1): a unit's path is its heading line after those of the
+units holding it (`## m7-a r1 > ### Fix round 1`, so a generic sub-heading keeps its task), and under one path the units that are
+versions of one section (one a strict prefix of the other, which takes in a stray heading; or at least half of the shorter one's
+body lines, table headers and separators left out, also in the longer one; joined through each other) form a cluster. A cluster the
+merged file holds more members of (repeats counted) than OURS or THEIRS does (a side's unit at that path counts when it equals a
+member or is a version of one) is refused. A unit that is a version of no other unit is in no cluster, so a similar pair both sides
+inherit unchanged never makes unrelated new sections fail (the m7-uniondup1fix r1 review's probe: the heading-count rule refused
+it). t353 (42fe69e015) left `### m7-stgapply38 r1` once in full and once as its heading alone; t360 (e0af70ba6b) kept
 `### m7-stgapply43 r1` from both sides, the lane's 12 lines and master's 18, in two places, each one a side's unit, so only the
-heading count shows the copy; 14c79c4711 kept `### m7-stgapply28 r1` twice, 18 lines each, differing in rows. Two different
-sections under one boilerplate heading (two tasks' `### Fix round 1`) share few body lines and stay apart (the cost: two such
-sections with mostly the same body, or one with an empty body, are refused when both sides add one). Lines are never counted on
+cluster count shows the copy; 14c79c4711 kept `### m7-stgapply28 r1` twice, 18 lines each, differing in rows. Two different
+sections under one boilerplate heading (two tasks' `### Fix round 1`) have different paths and stay apart, however alike (the
+cost: a version copied under another parent heading, or two versions under one path that share under half their body lines, are
+not caught). Lines are never counted on
 their own, so a table header or a `### Fix round 1` heading that both sides add in different sections is never refused; a copied
 row outside a copied section is not caught either (the cost: a lone row copy, or rows copied into another section, are left for
 the cleanup). A unit already
@@ -38,19 +43,30 @@ HEADING = re.compile(r"(#{1,6})(?:\s|$)")
 PREAMBLE = "(text before the first heading)"
 
 
-def units(text):
-    """The normalized text of every unit: the text before the first heading, then one unit per heading (nested ones included)."""
+def marked(text):
+    """[(path, unit)] for every unit: the text before the first heading (path PREAMBLE), then one unit per heading, nested ones
+    included. A unit's path is its own heading line after those of the units that hold it (` > ` between), so a generic sub-heading
+    (`### Fix round 1`) keeps the task it sits under."""
     lines = [line.rstrip() for line in text.split("\n")]
     marks = [(i, len(m.group(1))) for i, line in enumerate(lines) if (m := HEADING.match(line))]
     out = []
     first = marks[0][0] if marks else len(lines)
     pre = [line for line in lines[:first] if line]
     if pre:
-        out.append("\n".join(pre))
+        out.append((PREAMBLE, "\n".join(pre)))
+    stack = []
     for k, (i, level) in enumerate(marks):
         end = next((j for j, lv in marks[k + 1:] if lv <= level), len(lines))
-        out.append("\n".join(line for line in lines[i:end] if line))
+        while stack and stack[-1][0] >= level:
+            stack.pop()
+        stack.append((level, lines[i]))
+        out.append((" > ".join(h for _, h in stack), "\n".join(line for line in lines[i:end] if line)))
     return out
+
+
+def units(text):
+    """The normalized text of every unit (see marked)."""
+    return [x for _, x in marked(text)]
 
 
 def label(unit):
@@ -80,27 +96,63 @@ def versions(a, b):
     return bool(sa and sb) and 2 * len(sa & sb) >= min(len(sa), len(sb))
 
 
-def heads(us):
-    return Counter(label(x) for x in us if label(x) != PREAMBLE)
+def clusters(us):
+    """The union's version clusters: under each heading path, the units joined by versions() (directly or through each other), each
+    cluster as (path, its distinct units as line lists, its member count with repeats). A unit that is a version of no other unit is
+    in no cluster."""
+    by_path = {}
+    for path, x in us:
+        if path != PREAMBLE:
+            by_path.setdefault(path, Counter())[x] += 1
+    out = []
+    for path, cnt in by_path.items():
+        texts = list(cnt)
+        split = [t.split("\n") for t in texts]
+        root = list(range(len(texts)))
+
+        def find(k):
+            while root[k] != k:
+                root[k] = root[root[k]]
+                k = root[k]
+            return k
+        for a in range(len(texts)):
+            for b in range(a + 1, len(texts)):
+                if versions(split[a], split[b]):
+                    root[find(a)] = find(b)
+        groups = {}
+        for k in range(len(texts)):
+            groups.setdefault(find(k), []).append(k)
+        for ks in groups.values():
+            if len(ks) > 1:
+                out.append((path, [split[k] for k in ks], sum(cnt[texts[k]] for k in ks)))
+    return out
+
+
+def members(side, path, group):
+    """How many units of SIDE ([(path, unit)]) at PATH belong to the cluster GROUP: equal to one of its units, or a version of
+    one."""
+    n = 0
+    for p, x in side:
+        if p == path:
+            lines = x.split("\n")
+            n += any(lines == g or versions(lines, g) for g in group)
+    return n
 
 
 def excess(base, ours, theirs, union, *more_bases):
     """[(kind, unit's first line, count, allowed)] for every unit the union holds more often than max(OURS, THEIRS, 1) (kind
-    "section", the unit counted), and every heading line the union holds more often than max(OURS, THEIRS) with two versions of one
-    section under it (kind "versions", the heading line counted)."""
-    uo, ut, uu = units(ours), units(theirs), units(union)
-    o, t, u = Counter(uo), Counter(ut), Counter(uu)
-    ho, ht, hu = heads(uo), heads(ut), heads(uu)
+    "section", the unit counted), and every cluster of versions of one section (same heading path) whose members the union holds
+    more often than OURS or THEIRS does (kind "versions", the members counted; m7-uniondup1fix2 r1)."""
+    mo, mt, mu = marked(ours), marked(theirs), marked(union)
+    o, t, u = (Counter(x for _, x in m) for m in (mo, mt, mu))
     out = []
     for unit, n in u.items():
         if n > max(o[unit], t[unit], 1):
             out.append(("section", label(unit), n, max(o[unit], t[unit], 1)))
-    for head, n in hu.items():
-        if n <= max(ho[head], ht[head]):
-            continue
-        group = [x.split("\n") for x in u if label(x) == head]
-        if any(versions(a, b) for k, a in enumerate(group) for b in group[k + 1:]):
-            out.append(("versions", head, n, max(ho[head], ht[head])))
+    for path, group, n in clusters(mu):
+        allowed = max(members(mo, path, group), members(mt, path, group))
+        if n > allowed:
+            out.append(("versions", path.rsplit(" > ", 1)[-1], n, allowed))
     return out
 
 
@@ -115,7 +167,7 @@ def main(argv):
         return 2
     bad = excess(*texts)
     for kind, head, n, allowed in bad:
-        what = "section" if kind == "section" else "two versions of a section, its heading"
+        what = "section" if kind == "section" else "versions of one section (members of its cluster)"
         print(f"docunion: {what} {n} times in the union, at most {allowed} allowed: {head[:160]}")
     if bad:
         print(f"docunion: REFUSED: {len(bad)} section(s) copied by the union")

@@ -129,7 +129,8 @@ def test_a_stray_heading_is_refused(tmp_path):
     assert docunion.excess(base, ours, theirs, union) == [("versions", "### m7-x r1", 2, 1)]
     res = run_tool(tmp_path, base, ours, theirs, union)
     assert res.returncode == 1
-    assert "docunion: two versions of a section, its heading 2 times in the union, at most 1 allowed: ### m7-x r1" in res.stdout
+    assert ("docunion: versions of one section (members of its cluster) 2 times in the union, at most 1 allowed: ### m7-x r1"
+            in res.stdout)
 
 
 def test_two_versions_of_a_section_from_the_two_sides_are_refused():
@@ -150,6 +151,50 @@ def test_two_versions_differing_in_rows_are_refused():
     a, b = section("m7-a r1", "a1"), section("m7-b r1", "b1")
     assert docunion.excess(HEAD + a + b, HEAD + a + b + x1, HEAD + x2 + a + b, HEAD + x2 + a + b + x1) == [
         ("versions", "### m7-x r1", 2, 1)]
+
+
+# The m7-uniondup1fix r1 review's probe, verbatim: an inherited similar pair (old-a, old-b) and two unrelated appends.
+def fix_section(task, body):
+    return f"## {task}\n\n### Fix round 1\n\n{body}\n\n"
+
+
+FIX_BASE = "# Names\n\n" + fix_section("old-a", "Shared old text.\nOld A.") + fix_section("old-b", "Shared old text.\nOld B.")
+
+
+def test_review_probe_an_inherited_similar_pair_with_two_new_sections_passes(tmp_path):
+    """OURS appends new-x, THEIRS new-y: the union holds each task section and fix body once. The old pair is on both sides
+    unchanged, so it is never a copy the merge made (the heading count rule refused it: ('versions', '### Fix round 1', 4, 3))."""
+    ours = FIX_BASE + fix_section("new-x", "Entirely unique X.")
+    theirs = FIX_BASE + fix_section("new-y", "Entirely unique Y.")
+    union = union_of(tmp_path, FIX_BASE, ours, theirs)
+    assert [union.count(f"## {t}\n") for t in ("old-a", "old-b", "new-x", "new-y")] == [1, 1, 1, 1]
+    assert union.count("### Fix round 1") == 4
+    assert docunion.excess(FIX_BASE, ours, theirs, union) == []
+    res = run_tool(tmp_path, FIX_BASE, ours, theirs, union)
+    assert res.returncode == 0, res.stdout
+    assert res.stdout.strip() == "docunion: ok (no section copied by the union)"
+
+
+def test_review_probe_one_more_version_of_the_inherited_pair_is_refused(tmp_path):
+    """The same probe, and each side also adds its own version of old-b (a line added), OURS after new-x and THEIRS before new-y
+    (t353's placement): each side holds two versions of `## old-b`, the union three, so the merge made a copy; refused at the task
+    section and at its fix round."""
+    ours = FIX_BASE + fix_section("new-x", "Entirely unique X.") + fix_section("old-b", "Shared old text.\nOld B.\nOurs.")
+    theirs = FIX_BASE + fix_section("old-b", "Shared old text.\nOld B.\nTheirs.") + fix_section("new-y", "Entirely unique Y.")
+    union = union_of(tmp_path, FIX_BASE, ours, theirs)
+    assert union.count("## old-b\n") == 3 and union.count("## old-a\n") == 1
+    assert sorted(docunion.excess(FIX_BASE, ours, theirs, union)) == [("versions", "## old-b", 3, 2),
+                                                                       ("versions", "### Fix round 1", 3, 2)]
+    res = run_tool(tmp_path, FIX_BASE, ours, theirs, union)
+    assert res.returncode == 1
+    assert ("docunion: versions of one section (members of its cluster) 3 times in the union, at most 2 allowed: ## old-b"
+            in res.stdout)
+
+
+def test_a_similar_fix_round_under_another_task_is_not_a_version():
+    """Task identity: two `### Fix round 1` bodies alike enough to be versions, under different tasks, are two sections."""
+    a, b = fix_section("m7-a r1", "Same text.\nA."), fix_section("m7-b r1", "Same text.\nB.")
+    assert docunion.excess("# Names\n\n", "# Names\n\n" + a, "# Names\n\n" + b, "# Names\n\n" + a + b) == []
 
 
 def test_one_boilerplate_heading_with_different_bodies_passes():
@@ -239,8 +284,8 @@ def test_t353_reconstructed_is_refused(tmp_path):
     res = run_tool(tmp_path, *(blob(s) for s in UNION_MERGES["42fe69e015"]), union)
     assert res.returncode == 1
     assert res.stdout.splitlines() == [
-        "docunion: two versions of a section, its heading 2 times in the union, at most 1 allowed: ### m7-stgapply38 r1: new names "
-        "for 2- and 3-copy stage families (ruling 23, live claims only)",
+        "docunion: versions of one section (members of its cluster) 2 times in the union, at most 1 allowed: "
+        "### m7-stgapply38 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)",
         "docunion: REFUSED: 1 section(s) copied by the union"]
 
 
