@@ -1139,6 +1139,8 @@ static const struct {
     {"st05_St05_swap_route_descriptors", functest_st05_St05_swap_route_descriptors},
     {"st05_St05_tick_timer_and_test_walk_bounds", functest_st05_St05_tick_timer_and_test_walk_bounds},
     {"st05_St05_step_halfword_table_pair", functest_st05_St05_step_halfword_table_pair},
+    {"st05_func_8011FA7C", functest_st05_func_8011FA7C},
+    {"st05_func_8011FBA4", functest_st05_func_8011FBA4},
     {"st09_func_80106904", functest_st09_func_80106904},
     {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
     {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},

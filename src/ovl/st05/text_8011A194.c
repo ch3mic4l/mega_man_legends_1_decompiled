@@ -3550,7 +3550,7 @@ void func_8011FA7C(StgRec *obj, void *sub_record) {
         func_801200DC(sub_record, 5);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         *((u8 *)sub_record + 0x16) = 0; /* PS1-layout */
-        obj->f09 = (u8)(obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
     } else {
         switch (*((u8 *)sub_record + 0x16)) { /* PS1-layout */
         case 0x14:
@@ -3577,7 +3577,7 @@ void func_8011FBA4(StgRec *obj, void *sub_record) {
     if (D_800C4C4F == 3) {
         /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 16 differing
          * lines, size 228 -> 216 B. */
-        obj->f09 = (u8)(obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         D_800C4C4F += 1;
     }
     if (obj->f09 == 0) {
