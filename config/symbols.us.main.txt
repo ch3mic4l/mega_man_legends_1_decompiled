@@ -1256,3 +1256,6 @@ Chase_init = 0x80036478; // type:func
 Camera_step_scene_script = 0x8001EC0C; // type:func
 Scene_step_script_record = 0x8001F070; // type:func
 Actor_position_distance = 0x80030254; // type:func
+Bearing_default_target = 0x80097CF4;
+Debug_trap_enabled = 0x80097864;
+StgFx_cached_spray_phase = 0x800986D0;
