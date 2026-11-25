@@ -671,13 +671,13 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         effect_pos[0] = -0x100;
         effect_pos[1] = 0;
         effect_pos[2] = 0xB00;
-        func_8003AC9C(Map_tile_in_stage_rect(2, effect_pos), 0x40A00);
-        func_8003AC9C(Map_tile_in_stage_rect(0xF, effect_pos), 0x40A00);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(2, effect_pos), 0x40A00);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(0xF, effect_pos), 0x40A00);
         effect_pos[0] = 0x100;
         effect_pos[1] = 0;
         effect_pos[2] = 0xB00;
-        func_8003AC9C(Map_tile_in_stage_rect(2, effect_pos), 0x40B00);
-        func_8003AC9C(Map_tile_in_stage_rect(0xF, effect_pos), 0x40B00);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(2, effect_pos), 0x40B00);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(0xF, effect_pos), 0x40B00);
         D_800C356C = -1;
         D_800C356E = 0x1A;
         D_800C356F = 0xF;

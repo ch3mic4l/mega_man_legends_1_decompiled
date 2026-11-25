@@ -194,7 +194,7 @@ void st0c__Stg_entry_finish_tracking_and_flags(void) {
 }
 FtStore54 *ft_hook_func_80022FD4;
 FtCell *ft_hook_Map_cell_tile;
-FtSwap *ft_hook_func_8003AC9C;
+FtSwap *ft_hook_Stage_idx_swap_node;
 FtSpawn *ft_hook_func_8002EA50;
 FtEnv *ft_hook_Scene_apply_environment;
 FtMode *ft_hook_Map_overlay_select_stage_row;
@@ -204,7 +204,7 @@ FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 s32 __real_Sce_flag_test(u32 n);
 void __real_func_80022FD4(u32 *tab);
 s32 __real_Map_cell_tile(s16 *p);
-s32 __real_func_8003AC9C(s32 slot, s32 key);
+s32 __real_Stage_idx_swap_node(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
 void __real_Scene_apply_environment(u8 *src, u8 *p);
 void __real_Map_overlay_select_stage_row(s32 arg);
@@ -227,8 +227,8 @@ s32 __wrap_Map_cell_tile(s16 *p) {
     return ft_hook_Map_cell_tile != NULL ? ft_hook_Map_cell_tile(p) : __real_Map_cell_tile(p);
 }
 
-s32 __wrap_func_8003AC9C(s32 slot, s32 key) {
-    return ft_hook_func_8003AC9C != NULL ? ft_hook_func_8003AC9C(slot, key) : __real_func_8003AC9C(slot, key);
+s32 __wrap_Stage_idx_swap_node(s32 slot, s32 key) {
+    return ft_hook_Stage_idx_swap_node != NULL ? ft_hook_Stage_idx_swap_node(slot, key) : __real_Stage_idx_swap_node(slot, key);
 }
 
 void __wrap_func_8002EA50(u8 *list, s32 place) {
@@ -1292,8 +1292,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80022FD4, func_80022FD4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80022FD4, func_80022FD4), "__wrap_func_80022FD4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Map_cell_tile, Map_cell_tile), "__real_Map_cell_tile vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Map_cell_tile, Map_cell_tile), "__wrap_Map_cell_tile vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8003AC9C, func_8003AC9C), "__real_func_8003AC9C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8003AC9C, func_8003AC9C), "__wrap_func_8003AC9C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Stage_idx_swap_node, Stage_idx_swap_node), "__real_Stage_idx_swap_node vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Stage_idx_swap_node, Stage_idx_swap_node), "__wrap_Stage_idx_swap_node vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8002EA50 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002EA50, func_8002EA50), "__wrap_func_8002EA50 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Scene_apply_environment, Scene_apply_environment), "__real_Scene_apply_environment vs its declaration");

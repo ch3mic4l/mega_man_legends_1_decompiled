@@ -116,8 +116,8 @@ void Stg_entry_setup(void) {
             D_800B55FE[0] = 0;
         }
         if (Sce_flag_test(0x214) != 0 && Sce_flag_test(0x24A) == 0) {
-            func_8003AC9C(Map_cell_tile(D_8012E44C), 0xF0000);
-            func_8003AC9C(Map_cell_tile(D_8012E44C + 4), 0xF0100);
+            Stage_idx_swap_node(Map_cell_tile(D_8012E44C), 0xF0000);
+            Stage_idx_swap_node(Map_cell_tile(D_8012E44C + 4), 0xF0100);
         }
         break;
     case 1:

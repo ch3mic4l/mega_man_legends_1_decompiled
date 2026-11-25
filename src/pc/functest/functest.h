@@ -558,7 +558,7 @@ void functest_Moji_sub_00_frame_unfold(void);
 void functest_Moji_cmd_A4_wait_frames(void);
 void functest_Game_restore_saved_work(void);
 void functest_Scene_apply_area_lock_rows(void);
-void functest_func_8003AC9C(void);
+void functest_Stage_idx_swap_node(void);
 void functest_Chase_step_toward_player_with_yaw(void);
 void functest_Math_steer_direction(void);
 void functest_Game_over_state(void);

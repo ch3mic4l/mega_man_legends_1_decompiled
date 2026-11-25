@@ -197,7 +197,7 @@ void func_80036478(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
 void Fog_first_setup(void);
 void func_80039820(void);
-s32 func_8003AC9C(s32 slot, s32 key);
+s32 Stage_idx_swap_node(s32 slot, s32 key);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Stage_pickup_drop_first(void *, void *);

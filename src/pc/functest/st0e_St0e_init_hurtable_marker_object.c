@@ -55,10 +55,10 @@ void functest_st0e_St0e_init_hurtable_marker_object(void) {
     u8 saved[sizeof(StgRec)]; unsigned flag,h,late,i;
     FtGenHook *oldgen=ft_gen_hook; FtRotYXZ *oldrot=ft_hook_RotMatrixYXZ;
     FtScaleMat *oldscale=ft_hook_ScaleMatrix; FtMapValue *oldmap=ft_hook_Map_tile_in_stage_rect;
-    FtSwap *oldspawn=ft_hook_func_8003AC9C;
+    FtSwap *oldspawn=ft_hook_Stage_idx_swap_node;
     object=ps1ram+0x180000; memcpy(saved,object,sizeof saved);
     ft_gen_hook=registration; ft_hook_RotMatrixYXZ=rotate; ft_hook_ScaleMatrix=scale;
-    ft_hook_Map_tile_in_stage_rect=map_value; ft_hook_func_8003AC9C=spawn;
+    ft_hook_Map_tile_in_stage_rect=map_value; ft_hook_Stage_idx_swap_node=spawn;
     for(flag=0;flag<256;flag++) for(h=0;h<6;h++) for(late=0;late<6;late++) {
         for(i=0;i<sizeof expected;i++) expected[i]=(u8)(i*17+flag+h);
         expected[0]=flag; expected[0xFB]=flag; put16(expected+0x56,headings[h]);
@@ -71,6 +71,6 @@ void functest_st0e_St0e_init_hurtable_marker_object(void) {
         FT_CHECK(phase==5 && memcmp(object,expected,sizeof expected)==0);
     }
     ft_gen_hook=oldgen; ft_hook_RotMatrixYXZ=oldrot; ft_hook_ScaleMatrix=oldscale;
-    ft_hook_Map_tile_in_stage_rect=oldmap; ft_hook_func_8003AC9C=oldspawn;
+    ft_hook_Map_tile_in_stage_rect=oldmap; ft_hook_Stage_idx_swap_node=oldspawn;
     memcpy(object,saved,sizeof saved);
 }

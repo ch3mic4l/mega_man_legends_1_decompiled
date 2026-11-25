@@ -54,7 +54,7 @@ typedef void FtFx47228(void *rec, void *pos, s32 arg);
 typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
 typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
-typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
+typedef s32 FtSwap(s32 slot, s32 key);           /* Stage_idx_swap_node */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
 typedef void FtEnv(u8 *src, u8 *p);              /* Scene_apply_environment */
 typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
@@ -72,7 +72,7 @@ typedef void FtSupportLookup(void *rec, void *key);
 extern FtSupportLookup *ft_hook_Table_lookup_entry_support;
 extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_Map_cell_tile;
-extern FtSwap *ft_hook_func_8003AC9C;
+extern FtSwap *ft_hook_Stage_idx_swap_node;
 extern FtSpawn *ft_hook_func_8002EA50;
 extern FtEnv *ft_hook_Scene_apply_environment;
 extern FtMode *ft_hook_Map_overlay_select_stage_row;
@@ -132,7 +132,7 @@ extern FtModelBlock *ft_hook_Model_block_draw;
 /* the jointed model drawer Model_draw_jointed_unflagged, called by Model_draw_jointed_pools_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 
-/* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
+/* func_8003AC24 (the HED lookup) is defined in the object of its caller Stage_idx_swap_node: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
 typedef s32 FtLookup(s32 key);
 extern FtLookup *ft_hook_func_8003AC24;

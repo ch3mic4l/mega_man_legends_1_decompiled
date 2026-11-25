@@ -512,7 +512,7 @@ static const struct {
     {"Moji_cmd_A4_wait_frames", functest_Moji_cmd_A4_wait_frames},
     {"Game_restore_saved_work", functest_Game_restore_saved_work},
     {"Scene_apply_area_lock_rows", functest_Scene_apply_area_lock_rows},
-    {"func_8003AC9C", functest_func_8003AC9C},
+    {"Stage_idx_swap_node", functest_Stage_idx_swap_node},
     {"st0c_Stg_entry_setup", functest_st0c_Stg_entry_setup},
     {"st00_Stg_entry_setup", functest_st00_Stg_entry_setup},
     {"st05_Stg_entry_setup", functest_st05_Stg_entry_setup},

@@ -71,7 +71,7 @@ void St08_setup_area_locks(void);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_80112434, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. Entry 0 sets scene flag 0x31B, clears D_800B55FE and,
- * from scene D_800C1B62 = 5 on, hands func_8003AC9C the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
+ * from scene D_800C1B62 = 5 on, hands Stage_idx_swap_node the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
  * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St08_setup_area_locks. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
@@ -101,7 +101,7 @@ void Stg_entry_setup(void) {
         func_8001DA8C(0x31B);
         D_800B55FE[0] = 0;
         if (D_800C1B62[0] >= 5) {
-            func_8003AC9C(Map_cell_tile(D_80112974), 0x93300);
+            Stage_idx_swap_node(Map_cell_tile(D_80112974), 0x93300);
         }
         break;
     case 4:
@@ -652,15 +652,15 @@ s32 Stg_flag_1FF_set(StgRec *r) {
     return 0;
 }
 
-s32 func_8003AC9C(s32 slot, s32 key);
+s32 Stage_idx_swap_node(s32 slot, s32 key);
 s32 Map_cell_tile(s16 *arg0);
 extern StgPos D_80100004;
 
-/* Copies D_80100004 to a local StgPos and calls func_8003AC9C(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
+/* Copies D_80100004 to a local StgPos and calls Stage_idx_swap_node(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
 void Stg_bind_window_node_to_tile(void) {
     StgPos tmp = D_80100004;
 
-    func_8003AC9C(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
+    Stage_idx_swap_node(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
 }
 
 extern s8 D_800B51B8;

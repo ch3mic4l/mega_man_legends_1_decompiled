@@ -3393,7 +3393,7 @@ void func_80107C58(StgRec *obj) {
 
 /* The init (D_801104D4[0], state 0) of the hurtable object that func_80107DE0 steps (state 1): saves its position to +0xAC,
  * clears its angles, speeds and +0x64/+0x70 words, registers it (func_8002F9C4), builds a unit-scale matrix at +0x8C, sets
- * light 0x808080, state 1 and hit points 1, enables the marker block at +0xCC and calls func_8003AC9C(tile, 0x31802) or
+ * light 0x808080, state 1 and hit points 1, enables the marker block at +0xCC and calls Stage_idx_swap_node(tile, 0x31802) or
  * (tile, 0x31702) on one of two fixed points' tiles, picked by the heading +0x56. What the object is in the game is not known. */
 void St0e_init_hurtable_marker_object(StgRec *object) {
     s32 scale[3];
@@ -3427,12 +3427,12 @@ void St0e_init_hurtable_marker_object(StgRec *object) {
         spawn_position[0] = -0xB00;
         spawn_position[1] = -0x181;
         spawn_position[2] = -0xD00;
-        func_8003AC9C(Map_tile_in_stage_rect(1, spawn_position), 0x31802);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(1, spawn_position), 0x31802);
     } else {
         spawn_position[0] = -0x1B00;
         spawn_position[1] = -0x181;
         spawn_position[2] = -0x1100;
-        func_8003AC9C(Map_tile_in_stage_rect(1, spawn_position), 0x31702);
+        Stage_idx_swap_node(Map_tile_in_stage_rect(1, spawn_position), 0x31702);
     }
     marker->hit = 0;
 }
@@ -3542,12 +3542,12 @@ void Stg_reset_cardon_spinning_object(StgRec *object) {
             spawn_pos[0] = -0xB00;
             spawn_pos[1] = -0x181;
             spawn_pos[2] = -0xD00;
-            func_8003AC9C(Map_tile_in_stage_rect(1, spawn_pos), 0x30802);
+            Stage_idx_swap_node(Map_tile_in_stage_rect(1, spawn_pos), 0x30802);
         } else {
             spawn_pos[0] = -0x1B00;
             spawn_pos[1] = -0x181;
             spawn_pos[2] = -0x1100;
-            func_8003AC9C(Map_tile_in_stage_rect(1, spawn_pos), 0x30702);
+            Stage_idx_swap_node(Map_tile_in_stage_rect(1, spawn_pos), 0x30702);
         }
     }
 }
@@ -3644,7 +3644,7 @@ void St0e_dispatch_mode_saving_rotation(StgRec *rec) {
 }
 
 /* When func_80030254(&Player_work, rec) is below 0x384 and func_80031DCC(the vector at 0x1C, f56 + 0x400, 0x100, &Player_work.fix, D_800B5206[0], 0x800) is non-zero: f09 = 1,
- * then func_8003AC9C(Map_tile_in_stage_rect(2, v), mask) with v = (-0x900, -0x12B, -0x2300) and mask = 0x60302 when f0C is 0, or v = (-0x1700, -0x2AB, -0x2300) and mask = 0x60402 otherwise. */
+ * then Stage_idx_swap_node(Map_tile_in_stage_rect(2, v), mask) with v = (-0x900, -0x12B, -0x2300) and mask = 0x60302 when f0C is 0, or v = (-0x1700, -0x2AB, -0x2300) and mask = 0x60402 otherwise. */
 void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
     s16 probe_pos[3];
 
@@ -3654,12 +3654,12 @@ void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
             probe_pos[0] = -0x900;
             probe_pos[1] = -0x12B;
             probe_pos[2] = -0x2300;
-            func_8003AC9C(Map_tile_in_stage_rect(2, probe_pos), 0x60302);
+            Stage_idx_swap_node(Map_tile_in_stage_rect(2, probe_pos), 0x60302);
         } else {
             probe_pos[0] = -0x1700;
             probe_pos[1] = -0x2AB;
             probe_pos[2] = -0x2300;
-            func_8003AC9C(Map_tile_in_stage_rect(2, probe_pos), 0x60402);
+            Stage_idx_swap_node(Map_tile_in_stage_rect(2, probe_pos), 0x60402);
         }
     }
 }

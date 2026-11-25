@@ -672,7 +672,7 @@ void Stg_step_uptown_attack(TitleCtl *ctl) {
     }
     return;
 s0:
-    func_8003AC9C(Map_cell_tile(D_80130A3C), 0xB0E00);
+    Stage_idx_swap_node(Map_cell_tile(D_80130A3C), 0xB0E00);
     if (Sce_flag_test(0x59) != 0) {
         ctl->state = 5;
     } else if (Sce_flag_test(9) != 0) {
@@ -1178,12 +1178,12 @@ s32 func_80107D68(void) {
 }
 
 extern StgPos D_801002E0;
-s32 func_8003AC9C(s32 slot, s32 key);
-/* Copies the StgPos D_801002E0 to a local, then func_8003AC9C(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
+s32 Stage_idx_swap_node(s32 slot, s32 key);
+/* Copies the StgPos D_801002E0 to a local, then Stage_idx_swap_node(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
 void Stg_bind_window_node_to_tile(void) {
     StgPos tmp = D_801002E0;
 
-    func_8003AC9C(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
+    Stage_idx_swap_node(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
 }
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
