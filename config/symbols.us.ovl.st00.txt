@@ -382,3 +382,4 @@ Stg_advance_record_state = 0x80115E34; // type:func
 Stg_advance_record_state_b = 0x80116A54; // type:func
 Stg_advance_record_state_c = 0x80116A68; // type:func
 Stg_advance_record_state_d = 0x801182AC; // type:func
+Stg_run_row_handler_b = 0x80102018; // type:func

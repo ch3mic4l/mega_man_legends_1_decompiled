@@ -283,3 +283,5 @@ St03_eighth_scale_actor_run = 0x80111F98; // type:func
 St03_spawn_actor_list_1C_500C_2 = 0x801013D4; // type:func
 St03_spawn_kind_09_actor_4F7C_0 = 0x80101064; // type:func
 Stg_floater_mode_step = 0x80112190; // type:func
+Stg_run_row_handler = 0x80104B40; // type:func
+Stg_run_row_handler_b = 0x80104FB4; // type:func

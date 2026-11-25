@@ -575,7 +575,7 @@ s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
 }
 FTG_DR(FTG_ST0E_ECB0, st0e__St0e_test_pos_in_zone_box, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST06_338C, st06__St06_setup_intro_scene_cues, (StgRec *p), (p), p, 0, 0)
-FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST06_33F8, st06__Stg_run_row_handler, (StgHdlRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_201C, st06__St06_step_state_object_and_draw, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_7290, st06__Stg_update_flyer, (u8 *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_7490, st05__St05_offset_actor_frame_update_b, (StgRec *p), (p), p, 0, 0)
@@ -2599,8 +2599,8 @@ FTG_DR(FTG_ST1D_3ACC, st1d__func_80113ACC, (StgRec *a), (a), a, 0, 0)
 FtGenHook *ft_hook_st06_St06_cutscene_stage_step;
 void __real_st06__St06_select_scene_script_by_flag_629(StgRec *);
 void st06__St06_select_scene_script_by_flag_629(StgRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__St06_select_scene_script_by_flag_629(r); }
-void __real_st06__func_80105CE0(StgHdlRec *);
-void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
+void __real_st06__Stg_run_row_handler_b(StgHdlRec *);
+void st06__Stg_run_row_handler_b(StgHdlRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__Stg_run_row_handler_b(r); }
 void __real_Fog_first_setup(void);
 void __wrap_Fog_first_setup(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_Fog_first_setup(); }
 void __real_Game_advance_pending_chapter(void);
@@ -2962,12 +2962,12 @@ FTG_SOLSW118_D(FTG_ST04_55F0, st04__Stg_watcher_frame_update, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
 /* st0c_func_801019A8.c: the case-5 callees of st0c func_801019A8 (the fA4 table handler and the player step), scoped to their own hook */
 FtGenHook *ft_hook_st0c_camera;
-void __real_st0c__func_80101968(StgHdlRec *);
-void st0c__func_80101968(StgHdlRec *a) {
+void __real_st0c__Stg_run_row_handler(StgHdlRec *);
+void st0c__Stg_run_row_handler(StgHdlRec *a) {
     if (ft_hook_st0c_camera != NULL)
         ft_hook_st0c_camera(FTG_ST0C_1968, FTG_ARG(a), 0, 0);
     else
-        __real_st0c__func_80101968(a);
+        __real_st0c__Stg_run_row_handler(a);
 }
 void __real_st0c__func_801014BC(u8 *);
 void st0c__func_801014BC(u8 *a) {

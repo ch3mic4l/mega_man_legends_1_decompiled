@@ -1274,7 +1274,7 @@ void St13_install_scene_38_script(StgHdlRec *controller) {
 
 /* When f08 != 0xFF, calls the function whose address is the second word (index 1) of the table
  * at fA4, with the record. */
-void func_801139A8(StgHdlRec *rec) {
+void Stg_run_row_handler(StgHdlRec *rec) {
     if (rec->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
     }
@@ -1357,7 +1357,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         }
         /* fallthrough */
     case 10:
-        func_801139A8((StgHdlRec *)gate);
+        Stg_run_row_handler((StgHdlRec *)gate);
         func_8001EC0C();
         func_8001F070();
         if (gate->step == 0xA && D_80098A72 == 0) {

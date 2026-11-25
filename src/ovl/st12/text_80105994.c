@@ -43,7 +43,7 @@ void St12_spawn_list_87A0_once(StgRec *arg0);
 void func_80100878(StgHdlRec *arg0);
 void func_80100A74(StgHdlRec *arg0);
 void func_80100A7C(StgHdlRec *arg0);
-void func_80100D48(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_80101298(u8 *arg0);
 extern u32 D_80108B68[];
 void func_801012B8(ObjHdr *arg0);

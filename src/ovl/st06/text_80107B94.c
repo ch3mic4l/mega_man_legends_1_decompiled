@@ -20,7 +20,7 @@
  * func_80042238 on the player is nonzero, sets the player's kind to 3, its f09 to 0 and its f448 to
  * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
  * 0xFF, f04++; otherwise, if func_8001DE84() is nonzero and state is 1 and D_80098A72 is 0, calls
- * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls func_80107B54(r),
+ * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls Stg_run_row_handler_d(r),
  * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
@@ -65,7 +65,7 @@ void St06_step_scene_selection_script(StgRec *r) {
                 r->f04 += 1;
                 return;
             }
-            func_80107B54((StgHdlRec *)r);
+            Stg_run_row_handler_d((StgHdlRec *)r);
             if (r->f07 != 0) {
                 func_8001EC0C();
             }
@@ -220,7 +220,7 @@ void St06_setup_scene_actors(StgHdlRec *h) {
 
 /* When f08 is not 0xFF, calls the function held at word [1] of the table that fA4 addresses, with
  * h. */
-void func_80108170(StgHdlRec *h) {
+void Stg_run_row_handler_e(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
@@ -228,7 +228,7 @@ void func_80108170(StgHdlRec *h) {
 
 /* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
  * func_8001EC0C(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
- * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
+ * when func_8001DE84() is nonzero; falls into case 2. Case 2: Stg_run_row_handler_e,
  * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
@@ -252,7 +252,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
         }
         /* fallthrough */
     case 2:
-        func_80108170(h);
+        Stg_run_row_handler_e(h);
         func_80108074(D_800B51B0);
         func_8001EC0C();
         func_8001F070();
