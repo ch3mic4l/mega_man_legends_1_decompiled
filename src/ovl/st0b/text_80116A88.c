@@ -297,7 +297,6 @@ void func_8010CD90(StgRec *);
 extern StgPos32Arr D_80120350[];
 void St0b_init_lake_multipart_companion(StgRec *arg0);
 extern u32 D_8011B438[];
-void func_8010CD90(StgRec *arg0);
 void func_8010CEA0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_8011B43C[];
