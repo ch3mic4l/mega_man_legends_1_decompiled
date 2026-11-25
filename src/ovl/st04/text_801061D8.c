@@ -45,7 +45,7 @@ extern u32 D_8010AF2C[];
 extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void func_8010207C(s8);
+void Stg_spawn_queue_run_slot(s8);
 void Stg_setup_junk_shop_area(StgRec *arg0);
 void Stg_area_spawn_list_18_once(StgRec *arg0);
 void St04_spawn_actor_list_0B_ADB4_3(StgRec *arg0);
