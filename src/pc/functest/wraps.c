@@ -174,7 +174,7 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
     }
 }
 
-/* the callees of st05's Stg_entry_setup (and, through func_80106B28, Scene_apply_area_lock_rows and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
+/* the callees of st05's Stg_entry_setup (and, through St05_apply_chapter_lock_rows, Scene_apply_area_lock_rows and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
 FtSupportLookup *ft_hook_Table_lookup_entry_support;
 void __real_Table_lookup_entry_support(void *rec, void *key);
@@ -263,7 +263,7 @@ void __wrap_Scene_apply_area_lock_rows(u8 *a, u8 *b) {
     }
 }
 
-/* C since the swarm's wave 6c, called by func_80106B28 in its own overlay: no --wrap reaches it (FUNCTEST_OVL_DOUBLES); the strong definition replaces the weakened original */
+/* C since the swarm's wave 6c, called by St05_apply_chapter_lock_rows in its own overlay: no --wrap reaches it (FUNCTEST_OVL_DOUBLES); the strong definition replaces the weakened original */
 void st05__Stg_bind_window_node_to_tile(void) {
     if (ft_hook_st05__Stg_bind_window_node_to_tile != NULL) {
         ft_hook_st05__Stg_bind_window_node_to_tile();
@@ -910,7 +910,7 @@ void __wrap_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     else __real_Fog_set_far_color_and_near(r, g, b, near);
 }
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
-FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
+FTP_V(FTP_1A4C, Pool_defer_classE0_free, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
  * fallthrough value would be undefined; no caller uses the result) */
 s32 __real_Game_zenny_add(s32 amount, s32 mode, s32 which);
@@ -923,7 +923,7 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
 }
 FTG_V(FTG_43340, Player_change_life, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, Player_refill_selected_weapon, (void), (), 0, 0, 0)
-FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
+FTG_V(FTG_39820, Camera_reset_to_player, (void), (), 0, 0, 0)
 /* Stage_idx_damage.c: the two routines it hands a record number to: Stage_idx_break_record and Stage_idx_push_break_cell (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
 FTG_D(FTG_37818, Stage_idx_break_record, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, Stage_idx_push_break_cell, (u16 rec), (rec), rec, 0, 0)
@@ -1733,7 +1733,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_Math_bearing_between_positions, Math_bearing_between_positions), "__real_Math_bearing_between_positions vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Math_pitch_between_positions, Math_pitch_between_positions), "__real_Math_pitch_between_positions vs its declaration");
 
-/* st05_St05_init_mode_object.c: the overlay's step (the double and its real alias) has the production type St05_update_mode_object (include/ovl/st05obj.h), the dispatch type of the state table */
+/* St05_init_mode_object's step (its test was removed by eaa2f76679 at MATCHING): the overlay's step (the double and its real alias) has the production type St05_update_mode_object (include/ovl/st05obj.h), the dispatch type of the state table */
 _Static_assert(FT_SAME_TYPE(st05__Stg_run_queued_obj_handlers, Stg_run_queued_obj_handlers), "st05__Stg_run_queued_obj_handlers (the FTG_D double) vs Stg_run_queued_obj_handlers");
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_run_queued_obj_handlers, Stg_run_queued_obj_handlers), "__real_st05__Stg_run_queued_obj_handlers vs Stg_run_queued_obj_handlers");
 _Static_assert(FT_SAME_TYPE(Stg_roamer_frame, ObjCall), "Stg_roamer_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
@@ -2090,7 +2090,7 @@ s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone double type");
 FTG_DR(FTG_ST05_6254, st05__St05_paired_actor_take_hit, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST05_6528, st05__func_80116528, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST05_6528, st05__St05_swap_route_descriptors, (StgRec *a), (a), a, 0, 0)
 
 /* m7-ovlbig2 st0b dispatcher: preserve all six bearing arguments. */
 FtShortCone *ft_hook_func_80031EF0;
@@ -2366,6 +2366,31 @@ s32 st05__func_8010FCC8(s32 a) {
 }
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
+
+/* st05_func_80119188: the five helpers of the phase object's per-frame handler live in its own translation unit (text_80116F7C.c);
+ * the functest-only overlay copy weakens them. NULL runs production code. St05_apply_hit_damage's production parameters are the unit's
+ * file-local record types (St05Hit, St05HitSub), so the double takes them as byte pointers, as its own test declares it. */
+FtGenHook *ft_hook_st05_phase_obj;
+#define FT_ST05_PHASE_DOUBLE(KIND, NAME, T1, T2)                                                   \
+    void __real_st05__##NAME(T1 *, T2 *);                                                          \
+    void st05__##NAME(T1 *r, T2 *s) {                                                              \
+        if (ft_hook_st05_phase_obj) ft_hook_st05_phase_obj(KIND, 0, FTG_ARG(r), FTG_ARG(s));       \
+        else __real_st05__##NAME(r, s);                                                            \
+    }                                                                                              \
+    _Static_assert(FT_SAME_TYPE(__real_st05__##NAME, st05__##NAME), "st05 " #NAME " double signature");
+FT_ST05_PHASE_DOUBLE(FTG_ST05_93C8, St05_apply_hit_damage, u8, u8)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_948C, St05_tick_timer_and_test_walk_bounds, u8, u16)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_9718, func_80119718, u8, u16)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_9A90, St05_turn_tilt_or_sway, u8, u16)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_9BE0, St05_ease_height_to_selected_level, u8, u16)
+#undef FT_ST05_PHASE_DOUBLE
+/* st05_St05_tick_timer_and_test_walk_bounds: its same-file callee, the walk-box test (x, z, quarter): the hook gets the arguments and answers for it. */
+s32 __real_st05__St05_is_outside_walk_bounds(s16, s16, u32);
+s32 st05__St05_is_outside_walk_bounds(s16 x, s16 z, u32 d) {
+    if (ft_hook_st05_phase_obj) return (s32)ft_hook_st05_phase_obj(FTG_ST05_953C, x, z, d);
+    return __real_st05__St05_is_outside_walk_bounds(x, z, d);
+}
+_Static_assert(FT_SAME_TYPE(__real_st05__St05_is_outside_walk_bounds, st05__St05_is_outside_walk_bounds), "st05 St05_is_outside_walk_bounds double signature");
 
 /* st03_Stg_near_mode2_pick (idle-choice families): the speed, walk-kind and idle-kind
  * helpers of each copy run for real; with the private hook set the call is also
@@ -2917,7 +2942,7 @@ FTG_D(FTG_ST09_3878, st09__Stg_integrate_clamped_velocity, (StgRec *r), (r), r, 
 FTG_DR(FTG_ST09_35DC, st09__Stg_throwable_hit_bounce, (StgRec *r), (r), r, 0, 0)
 FTG_D(FTG_ST09_396C, st09__Stg_throwable_set_break_fx, (StgRec *r, StgFx *f), (r, f), r, f, 0)
 
-FTG_D(FTG_ST05_20120, st05__func_80120120, (StgRec *a, StgTabRec *b), (a, b), a, b, 0)
+FTG_D(FTG_ST05_20120, st05__St05_step_halfword_table_pair, (StgRec *a, StgTabRec *b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST1C_NEAR_STEP, st1c__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
@@ -2929,7 +2954,7 @@ FTG_D(FTG_ST13_1C4C, st13__func_80101C4C, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST13_1C94, st13__Stg_actor_start_charge, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST05_200DC, st05__func_801200DC, (u8 *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST05_200DC, st05__St05_init_halfword_table_pair, (u8 *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST05_20268, st05__St05_spawn_eight_effects, (StgRec *a), (a), a, 0, 0)
 

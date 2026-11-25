@@ -205,9 +205,9 @@ void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
  * The owning object is unidentified. */
 void func_80127F14(StgFx *unused) {}
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80127F1C(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* Sets the matrix at +0x18 to the identity (words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at

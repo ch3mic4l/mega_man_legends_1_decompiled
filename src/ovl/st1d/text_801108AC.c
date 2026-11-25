@@ -355,7 +355,7 @@ void Stg_spawn_pass(void);
 void Subcity_step_spawn_rows_or_facing_tint(ObjHdr *object) {
     if (((StgRec *)object)->f03 == 0xFF) {
         Stg_spawn_pass();
-        func_80031A4C((u8 *)object);
+        Pool_defer_classE0_free((u8 *)object);
     } else {
         if (((StgRec *)object)->f08 == 0) {
             ((StgRec *)object)->f00 |= 2;
@@ -461,7 +461,7 @@ void Subcity_step_spawn_nodes_or_facing_tint(ObjHdr *object) {
 
     if (((StgRec *)object)->f03 == 1) {
         Stg_spawn_pass_nodes();
-        func_80031A4C((u8 *)object);
+        Pool_defer_classE0_free((u8 *)object);
     } else {
         PS1_FN(StgFn, D_80115000[((StgRec *)object)->f08])((StgRec *)object);
         turn = ((StgRec *)object)->f0C;
@@ -658,9 +658,9 @@ void Subcity_request_area_reentry(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Subcity_request_area_reentry);
 #endif
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80111D4C(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* Sets f08 = 1. */

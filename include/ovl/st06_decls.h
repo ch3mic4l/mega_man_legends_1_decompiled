@@ -415,7 +415,7 @@ void Pool_defer_class40_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *);
 void func_800319F4(u8 *);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 s32 func_80031D5C(s32, s32, s32);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
@@ -426,7 +426,7 @@ void Actor_pose_build_yxz(u8 *);
 void Fog_first_setup(void);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Stage_idx_record_hp(s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 #include "distbyte.h"
 s32 Camera_move_end_scene_restore(void);
 void Camera_start_player(void);

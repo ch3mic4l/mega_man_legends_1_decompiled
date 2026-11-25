@@ -393,7 +393,7 @@ void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
 
     switch (scene->f06) {
     case 0:
-        func_80031A4C(PS1_P(u8, scene->f28));
+        Pool_defer_classE0_free(PS1_P(u8, scene->f28));
         func_80031824(PS1_P(u8, scene->f24));
         func_8001EAE8(D_8012FFA0);
         scene->f06 = scene->f06 + 1;
@@ -660,7 +660,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         }
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         if (D_80139710 != 0) {
             func_80017C30(0);
         }
