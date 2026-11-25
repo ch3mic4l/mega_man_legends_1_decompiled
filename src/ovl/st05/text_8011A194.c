@@ -617,7 +617,7 @@ extern s16 D_800BBCF8[];
 /* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
-void func_80119E3C(u8 *rec, u16 *s);
+void Stg_obj_phase0_step(u8 *rec, u16 *s);
 u8 *func_80031618(void);
 void Stage_pickup_drop_first(void *rec, void *pos);
 /* A stage object's phase handler with its own state byte (rec +0xA; PS1-layout: s the flag halfword of the sub-block, +4 a halfword countdown, +0xA a frame counter, +0x16 the
@@ -3728,9 +3728,10 @@ void func_8011FEC8(StgRec *obj, void *sub_record) {
 
 extern u8 D_80131BBC[];
 
-/* A handler of the table D_80131B9C. When f09 is 0 it calls func_801200DC(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
+/* Entry 7 of D_80131B9C (the scene actor's modes): selects the final cue tables, plays the slot's last animation and, at its
+ * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls func_801200DC(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
  * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then func_80032488. */
-void func_80120050(StgRec *obj, void *sub_record) {
+void St05_step_scene_actor_exit_animation(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         func_801200DC(sub_record, 3);
         func_800322A8((u8 *)obj, D_80131BBC[obj->f08], 0);

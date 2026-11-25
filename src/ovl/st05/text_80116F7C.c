@@ -2092,10 +2092,11 @@ s32 Stg_actor_faces_player(StgRec *rec) {
 
 extern s16 D_800BBCF8[];
 
-/* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
+/* Entry 0 of the phase table D_80131900 (run by func_80119188): the object bobs up and down until flag 0x610 is set, then
+ * settles at -0x400 and asks for phase 1. A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
-void func_80119E3C(u8 *rec, u16 *s) {
+void Stg_obj_phase0_step(u8 *rec, u16 *s) {
     if (Sce_flag_test(0x610) == 0) {
         ((StgRec *)rec)->pos.y = ((D_800BBCF8[s[2] & 0x3F] * 3) >> 9) - 0x400;
         s[2] = s[2] + 1;
