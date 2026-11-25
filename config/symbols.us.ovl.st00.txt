@@ -392,3 +392,4 @@ Stg_step_sequence_triggers_sprite_alt = 0x8010E818; // type:func
 Stg_start_sequence_a = 0x8010C5D0; // type:func
 Stg_start_sprite_sequence_a = 0x8010D8C0; // type:func
 Stg_start_sprite_alt_sequence_a = 0x8010E5F8; // type:func
+Stg_interactive_object_facing_test = 0x801073F0; // type:func

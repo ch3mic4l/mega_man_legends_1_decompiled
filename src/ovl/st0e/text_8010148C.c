@@ -48,7 +48,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * st0e's copy, with its own callees and the state table D_80110294.
  * The state handler of an interactive stage object.
  * State byte +8: 0 runs the set-up Stg_interactive_object_setup and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
- * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
+ * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets Stg_interactive_object_facing_test end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
  * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero func_80101D20) acts by the signed bytes +0xD, +0xE and
  * +0xC: kind 0 / 1 func_80063BC8, bit 0x80 func_8005C150 and scene flag 0x400 + byte +0xC, else func_8005C150 / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag
@@ -79,7 +79,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_
         if (player->f184 != PS1_A(obj)) {
             break;
         }
-        if (func_80101D6C(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
+        if (Stg_interactive_object_facing_test(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
             obj->f08 = obj->f08 + 1;
         } else {
             player->f184 = 0;
@@ -208,7 +208,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
 }
 
 /* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
- * record and func_80101D6C answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
  * Slot 0 of the interactive object's f08 table D_8011029C: waits to be the player's selection, then shows text slot 4. */
@@ -224,7 +224,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_80101D6C(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+            if (Stg_interactive_object_facing_test(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
@@ -357,7 +357,7 @@ s32 func_80101D20(StgRec *obj) {
 
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position at rec + 0x180 to rec + 0xC4 and the player's pos to the player's fC4, then calls Actor_probe_target_direction(rec, player, {2, 9, 4}, out). Returns 0 when the result has mask 0x10, else 1. */
-s32 func_80101D6C(StgRec *rec) {
+s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s32 out[4];
     s16 req[3];
 

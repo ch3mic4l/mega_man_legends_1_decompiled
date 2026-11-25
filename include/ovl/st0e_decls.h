@@ -229,7 +229,7 @@ void Stg_interactive_object_setup(StgRec *rec);
 void func_80101D00(StgRec *);
 s32 func_80101D20(StgRec *obj);
 void func_80063BC8(s32, s32, s32, s32);
-s32 func_80101D6C(StgRec *arg0);
+s32 Stg_interactive_object_facing_test(StgRec *arg0);
 void Stg_interactive_object_take_damage(StgRec *);
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);

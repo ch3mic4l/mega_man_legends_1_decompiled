@@ -3776,7 +3776,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
 }
 
 s32 func_8010C420(StgRec *);
-s32 func_8010C46C(StgRec *);
+s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* Switch on f08 (cases 0-10); case 0 runs Stg_interactive_object_setup first and cases 0 and 1 fall through into
  * the next case; case 10 calls func_8002EE90(0x3FE, 2) and func_80042314(player), clears player
@@ -3807,7 +3807,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         if (player->f184 != PS1_A(obj)) {
             break;
         }
-        if (func_8010C46C(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
+        if (Stg_interactive_object_facing_test(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
             obj->f08 = obj->f08 + 1;
         } else {
             player->f184 = 0;
@@ -3941,7 +3941,7 @@ void Stg_interactive_object_run(StgRec *obj) {
 extern u32 D_8008CE74;
 
 /* Switch on f09. 0: calls Stg_interactive_object_setup, func_800322A8(r, 0, 0), f09 += 1. 1: when Player_work f184 equals this record, f09 += 1 if
- * func_8010C46C(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
+ * Stg_interactive_object_facing_test(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
  * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
  * state = 0x2D and the word at +0x30C to 0x048C0002. */
 /* Runs the record state step, including player checks, sound and control-field updates.
@@ -3959,7 +3959,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_8010C46C(rec) & 0xFF) { /* NEEDED: removing this mask: 11 differing lines, 352 -> 348 B. */
+            if (Stg_interactive_object_facing_test(rec) & 0xFF) { /* NEEDED: removing this mask: 11 differing lines, 352 -> 348 B. */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
@@ -4098,7 +4098,7 @@ s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
 /* Copies the StgPos at +0x180 to +0xC4 of r and the player pos to the player fC4, then calls
  * Actor_probe_target_direction(r, player, {2, 9, 4}, out); returns 0 when mask 0x10 of its result is set, else 1. */
-s32 func_8010C46C(StgRec *rec) {
+s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s32 out[4];
     s16 ids[3];
 

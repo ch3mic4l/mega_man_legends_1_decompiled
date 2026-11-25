@@ -7,7 +7,7 @@
  *     6B5C, 1 -> 6B74, 2 -> 6BC8, 3 -> 6C00, 4 -> 6C58, 5 -> 6C64, 6 -> 6E70, 7 -> 6CB4, 8 -> 6E0C, 9 -> 6E70, 10 -> 6EA0); s0 = rec, s1 = the player (D_800B51B0), s2 = rec + 0x308;
  *   - 0: Stg_interactive_object_setup(rec), then rec[8] = rec[8] + 1 (reloaded after the call) and on into 1; 1: func_801073A4(rec) & 0xFF nonzero: func_800322A8(rec, 0, 0); zero:
  *     func_800322A8(rec, 2, 0x10) and the halfword +0x308 |= 2 (reloaded after the call); then rec[8] + 1 (reloaded) and on into 2;
- *   - 2: the player's word +0x184 must equal rec's PS1 address (anything else: the tail, no store); then func_801073F0(rec) & 0xFF nonzero: rec[8] = rec[8] + 1
+ *   - 2: the player's word +0x184 must equal rec's PS1 address (anything else: the tail, no store); then Stg_interactive_object_facing_test(rec) & 0xFF nonzero: rec[8] = rec[8] + 1
  *     (reloaded), zero: the word +0x184 = 0; then the tail;
  *   - 3: func_80042238(player) zero: the tail; else the player's byte +8 = 3, +9 = 0, +0x448 = 0x30, the word +0xC = 0 (the last store sits in the delay slot of the call,
  *     so it is made before it), func_8002EE90(0x3FE, 1), then rec[0] |= 1, rec[6] |= 1, rec[8] + 1 (all read after the call); 4: rec[8] + 1;
@@ -478,7 +478,7 @@ static void rows_init(void) {
     Case c;
     Row *r;
 
-    /* state 0: Stg_interactive_object_setup, state 1, on into 1 (func_801073A4 = 1: animation 0), state 2, on into 2 (the player bound: func_801073F0 = 1: state 3) */
+    /* state 0: Stg_interactive_object_setup, state 1, on into 1 (func_801073A4 = 1: animation 0), state 2, on into 2 (the player bound: Stg_interactive_object_facing_test = 1: state 3) */
     r = row("state 0: through 1 and 2 to state 3", mk(0));
     evt(r, EV_6974, 0, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_73A4, 1, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -490,7 +490,7 @@ static void rows_init(void) {
     c = mk(0);
     c.r73A4 = 0x100; /* only the low byte counts: zero */
     c.r73F0 = 0x200;
-    r = row("state 0, func_801073A4 = 0x100 (low byte zero): animation 2, group flag 2; func_801073F0 low byte zero: unbind", c);
+    r = row("state 0, func_801073A4 = 0x100 (low byte zero): animation 2, group flag 2; Stg_interactive_object_facing_test low byte zero: unbind", c);
     evt(r, EV_6974, 0, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_73A4, 1, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_22A8, 1, 1, 0x12345678u, REC, 2, 0x10, 0, 0, 0, 0, 0, 0);
@@ -527,14 +527,14 @@ static void rows_init(void) {
     patch(r, REC + 0x308, 2, 0x0042);
     tail(r, 2, 1, 0x12345678u);
 
-    r = row("state 2, bound, func_801073F0 nonzero: state 3", mk(2));
+    r = row("state 2, bound, Stg_interactive_object_facing_test nonzero: state 3", mk(2));
     evt(r, EV_73F0, 2, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     patch(r, REC + 8, 1, 3);
     tail(r, 3, 1, 0x12345678u);
 
     c = mk(2);
     c.r73F0 = 0;
-    r = row("state 2, bound, func_801073F0 zero: unbind", c);
+    r = row("state 2, bound, Stg_interactive_object_facing_test zero: unbind", c);
     evt(r, EV_73F0, 2, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     patch(r, PL + 0x184, 4, 0);
     tail(r, 2, 1, 0x12345678u);
