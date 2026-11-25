@@ -2551,9 +2551,10 @@ s32 Stg_actor_apply_hit_damage(StgRec *obj) {
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80131A5C[];
 
-/* Runs the state handler that the table D_80131A5C holds at the byte f08 with the record. Then, when the mask 2 of f00 is set and
+/* Slot 5 of the object call table D_8012D9A4: the per-frame update of the kind-9 scene actor (St05_init_kind9_scene_actor and
+ * St05_step_kind9_animation are its first modes). Runs the state handler that the table D_80131A5C holds at the byte f08 with the record. Then, when the mask 2 of f00 is set and
  * the word at +0x524 is not 0, calls func_8002C8CC(rec, 0x20, 0x200, 0). */
-void func_8011DDF8(ObjHdr *h) {
+void St05_update_kind9_scene_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80131A5C[obj->f08])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -6478,9 +6479,10 @@ void St05_dispatch_f0C_handler_a(ObjHdr *h) {
 extern u32 D_801323AC[];
 typedef void StgFnA(StgRec *, u32);
 
-/* Per-frame step: copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler D_801323AC[f08] and clears
+/* Slot 34 of the object call table D_8012DB2C: the per-frame update of the hit-spin actor (Stg_hit_spin_step is mode 1 of its table).
+ * Copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler D_801323AC[f08] and clears
  * the word +0xBC. */
-void func_80125678(ObjHdr *h) {
+void St05_update_hit_spin_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->fix2.x = ((StgMove *)obj)->fix.x;
@@ -7612,9 +7614,10 @@ void func_801278D8(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80137644[obj->f08])(obj);
 }
 
-/* Sets the matrix at +0x18 to identity (the words 0x18, 0x20, 0x28 = 0x1000, the rest 0), sets the mask 6 in f00, scales it by 0x200 on each axis, calls
+/* Mode 0 of D_80137644: sets the model up at one eighth scale (0x200 of 0x1000) and goes on to mode 1; St05_init_scaled_model_on_signal
+ * without the wait. Sets the matrix at +0x18 to identity (the words 0x18, 0x20, 0x28 = 0x1000, the rest 0), sets the mask 6 in f00, scales it by 0x200 on each axis, calls
  * func_8002F9C4(rec, NULL), sets the colour word f40 to 0x808080 and adds 1 to f08. */
-void func_80127914(StgRec *obj) {
+void St05_init_scaled_model(StgRec *obj) {
     VECTOR sc;
 
     *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
@@ -7655,9 +7658,10 @@ extern u16 D_80137FB0;
 extern s32 D_80137FA4;
 extern s32 D_80137FA8;
 
-/* Waits for f0F (signed) to be not 0. Then sets the matrix at +0x18 to identity, sets the mask 6 in f00, stores 0x400 in D_80137FA0, D_80137FA4 and D_80137FA8
+/* Mode 0 of D_8013764C: waits for the signal byte f0F, then sets the model up at quarter scale (0x400) and goes on to mode 1.
+ * Waits for f0F (signed) to be not 0. Then sets the matrix at +0x18 to identity, sets the mask 6 in f00, stores 0x400 in D_80137FA0, D_80137FA4 and D_80137FA8
  * and scales the matrix by them, calls func_8002F9C4(rec, NULL), clears D_80137FB0, sets the colour word f40 to 0x808080, f0E to 0x10, f0F and f09 to 0, and adds 1 to f08. */
-void func_80127A0C(StgRec *obj) {
+void St05_init_scaled_model_on_signal(StgRec *obj) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     if ((s8)obj->f0F != 0) {
         *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
@@ -9340,10 +9344,11 @@ void func_8012A920(ObjHdr *h) {
 
 extern u8 D_80137760[];
 
-/* Sets the mask 6 in f00, calls func_8002F9C4(rec, NULL) and builds the matrix at +0x18 (entries 0x1000 at +0x18, f20 and f28, zeros in f1C, f24, f2C, f30 and f34)
+/* Mode 0 of D_80137754: sets the model up at quarter scale and places it 0xA above the ground height under it (negative Y is up),
+ * then goes on to mode 1. Sets the mask 6 in f00, calls func_8002F9C4(rec, NULL) and builds the matrix at +0x18 (entries 0x1000 at +0x18, f20 and f28, zeros in f1C, f24, f2C, f30 and f34)
  * scaled by 0x400 on each axis (ScaleMatrix). Sets f38.y to func_80048EA4(&f38, NULL, 0, f01) - 0xA, f40 to 0x808080 and f10 to the address of D_80137760, clears the words
  * +0x48 and +0x4C and f09, and adds 1 to f08. */
-void func_8012A96C(StgRec *obj) {
+void St05_init_scaled_model_on_ground(StgRec *obj) {
     VECTOR sc;
     s32 h;
 
