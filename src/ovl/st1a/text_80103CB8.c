@@ -101,7 +101,7 @@ void Stg_transition_step(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", Stg_transition_step);
 #endif
 
-/* Proposed Stage_intro_effect_step: initializes the saved player pose and
+/* The stage intro's step: initializes the saved player pose and
  * three linked effects, then advances the stage intro state. Frame events
  * emit bursts, advance a linked effect and release it at frame 90. Calls the
  * intro helpers; the scene and effect identities remain unconfirmed. */
