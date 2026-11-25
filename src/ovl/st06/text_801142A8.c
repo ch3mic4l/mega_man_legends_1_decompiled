@@ -179,7 +179,7 @@ void func_80114798(StgRec *r) {
     if (r->f09 == 0) {
         row = &D_801254A4[r->f08 * 4];
         func_800322A8((u8 *)r, row[0], row[1]);
-        r->f09 = (u8)(r->f09 + 1);
+        r->f09 = r->f09 + 1;
     } else {
         *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
         *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)((u8 *)r + 0x1C); /* PS1-layout */
