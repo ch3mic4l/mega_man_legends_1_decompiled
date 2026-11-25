@@ -166,7 +166,7 @@ static void hh_model(SfImg *m, const HhCase *c, HhLog *lg, int flaw, unsigned *p
                 s32 a1 = (s16)sf_ld16(m, HH_REC + 0x44);
 
                 if (flaw == 9) {
-                    a1 <<= 4;
+                    a1 *= 16;
                 }
                 paths[HP_C1CALL]++;
                 hm_move(m, lg, c, a1, (s16)sf_ld16(m, HH_REC + 0x46));
@@ -281,7 +281,7 @@ static void hh_build(SfImg *m) {
 static int hh_agree(const SfImg *pre, const HhCase *c, int flaw) {
     static SfImg want;
     HhLog mlog;
-    unsigned junk[HP_N];
+    unsigned junk[HP_N] = {0};
     unsigned i;
     u32 d;
 
@@ -358,7 +358,7 @@ void HH_TEST(void) {
     /* (1) the literal rows: the C against the hand-worked values, and the model on the same image */
     for (i = 0; i < nrows; i++) {
         const HhRow *w = &hh_rows[i];
-        unsigned junk[HP_N];
+        unsigned junk[HP_N] = {0};
 
         memset(&c, 0, sizeof(c));
         c.hit = w->hit;
