@@ -2984,17 +2984,17 @@ PS1_LAYOUT(SeekTail, 0x56);
 /* When f03 is nonzero: the same turn toward the vector at +0x398 as func_8010F4A4. When fA7 is negative: with f03 nonzero, vx = |pos.x - x at +0x348| / d and vz = |pos.z - z at +0x348| / d, d being |rsin (f56 + 0x800) * 6 >> 12| for vx and |rcos (...) * 6 >> 12| for vz (a zero d leaves the value 0); the larger of the two goes to the f4 field of the block at +0x348. With f03 0: sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E. Then fAC = 8, f09 += 1. */
 void func_8010F51C(StgRec *r) {
     SeekTail *sub;
-    s16 vx;
-    s16 vz;
+    s16 vx; /* NEEDED: s32 gives 12 differing lines, size 612 -> 596 B (formlint) */
+    s16 vz; /* NEEDED: s32 gives 12 differing lines, size 612 -> 596 B (formlint) */
     s32 dx;
     s32 dz;
-    s16 d;
-    s16 a;
-    s16 b;
+    s16 d; /* NEEDED: s32 gives 11 differing lines, size 612 -> 596 B (formlint) */
+    s16 a; /* NEEDED: s32 gives 19 differing lines (formlint) */
+    s16 b; /* NEEDED: s32 gives 19 differing lines (formlint) */
 
     sub = (SeekTail *)((u8 *)r + 0x348); /* PS1-layout */
     if (r->f03 != 0) {
-        r->f56 = (r->f56 + (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x398) /* PS1-layout */, r->f56, 0x100)) & 0xFFF;
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x398) /* PS1-layout */, r->f56, 0x100)) & 0xFFF;
     }
     if (r->fA7 < 0) {
         vz = 0;

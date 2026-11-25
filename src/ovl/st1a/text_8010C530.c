@@ -1821,17 +1821,17 @@ void Stg_ground_obj_mode6_start(StgRec *rec) {
  * 0x1E. In both cases it then sets fAC = 8 and increments f09. */
 void func_8010F744(StgRec *rec) {
     SeekTail *sub;
-    s16 vx;
-    s16 vz;
+    s16 vx; /* NEEDED: s32 gives 12 differing lines, size 612 -> 596 B (formlint) */
+    s16 vz; /* NEEDED: s32 gives 12 differing lines, size 612 -> 596 B (formlint) */
     s32 dx;
     s32 dz;
-    s16 d;
-    s16 a;
-    s16 b;
+    s16 d; /* NEEDED: s32 gives 11 differing lines, size 612 -> 596 B (formlint) */
+    s16 a; /* NEEDED: s32 gives 19 differing lines (formlint) */
+    s16 b; /* NEEDED: s32 gives 19 differing lines (formlint) */
 
     sub = (SeekTail *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rec->f03 != 0) {
-        rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x398) /* PS1-layout */, rec->f56, 0x100)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x398) /* PS1-layout */, rec->f56, 0x100)) & 0xFFF;
     }
     if (rec->fA7 < 0) {
         vz = 0;
