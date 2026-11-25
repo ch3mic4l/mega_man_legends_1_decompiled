@@ -9114,18 +9114,6 @@ except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac
   - st0b 0x80106228 (80 B): meaning unread: sets f15E 0x4210, steps the byte +0x43C and f0D, clears f440/+0x442/+0x45E, clears f380 mask 0x4000 and sets mask 0x02 on the byte at the +0x450 pointer; the unnamed +0x43C..+0x45E block is not read
   - st0b 0x80105DC8 (44 B): meaning unread: clears two halfwords and steps the first byte of the 8-byte entry f38E of an unnamed array at +0x424; what the array holds is not read
   - st0b 0x801060E0 (24 B): meaning unread: clears the halfwords +0x438/+0x43A and steps the byte +0x434 of an unnamed block; no caller in C
-- Review fixes for m7-stgpair5 r1 (from the master merge d69331e5de). 12 families (30 functions) keep their names.
-- `Stg_tile_script_event_run` (st03 func_801138D8, st13 func_8011417C, st1b func_8010B9DC) is back to its address
-  names and is a proposal in `docs/naming.md`. All three copies keep the inherited D16 word store at PL_WORK +0xC, and
-  that store waits for a form repair.
-- st09 `Stg_two_child_actor_update` has its original cast halfword store at +0x15E again. A typed access is form work
-  for a task of its own.
-- Comment fixes: the chase pair's `tail->f36 == 0` attack cooldown gate, and the spawn walkers' selective spawning
-  (kinds 0x20 / 0xE0 only when the pool hands out a record). The st0e floater's s16 evidence was measured on the st0e
-  copy itself.
-- Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
-  master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
-  rename was reverted.
 ## m7-stgsingle24 r1
 
 Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
