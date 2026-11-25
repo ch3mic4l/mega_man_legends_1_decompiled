@@ -141,7 +141,7 @@ void Stg_start_animation_12(StgRec *arg0);
 void Stg_start_animation_13(StgRec *arg0);
 void Stg_start_animation_14(StgRec *arg0);
 void Stg_scene_start_animation_15(StgRec *arg0);
-void func_80103088(StgRec *arg0);
+void Stg_scene_start_animation_16(StgRec *arg0);
 void Stg_start_animation_17(StgRec *arg0);
 void Stg_start_animation_18(StgRec *arg0);
 void Stg_start_animation_19(StgRec *arg0);

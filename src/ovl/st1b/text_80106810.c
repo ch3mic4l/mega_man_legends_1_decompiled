@@ -123,8 +123,8 @@ void Stg_scene_start_animation_15_b(StgRec *obj) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x16, 0), state++. */
-void func_80106B48(StgRec *obj) {
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_8010E794 slot 2. */
+void Stg_scene_start_animation_16_b(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x16, 0);
         obj->state++;

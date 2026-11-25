@@ -1859,9 +1859,8 @@ void Stg_scene_start_animation_15(StgRec *rec) {
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0x16, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_16. */
-void func_80103088(StgRec *rec) {
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_80107720 slot 5. */
+void Stg_scene_start_animation_16(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->state++;
