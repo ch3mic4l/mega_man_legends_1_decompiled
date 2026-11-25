@@ -418,7 +418,7 @@ void func_80100E38(StgHdlRec *obj) {
 void func_80100E60(StgHdlRec *unused) {}
 
 void func_8001F158(void);
-void Pool_defer_class60_free(u8 *);
+void func_800318D8(u8 *);
 extern s16 D_80098A72;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 
@@ -488,7 +488,7 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
             effect->f3 = 0x41;
             effect->f38 = scene_actor->pos;
             effect->f38.y = scene_actor->pos.y - 0x64;
-            Pool_defer_class60_free((u8 *)scene_actor);
+            func_800318D8((u8 *)scene_actor);
             player->f0D++;
         }
         return;
@@ -551,7 +551,7 @@ void func_80053AA4(s32);
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
  * nonzero; falls through to 2. 2: Stg_run_row_handler, func_80101068(player), Camera_step_scene_script,
  * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
- * D_800A395C = 1, func_80039820, Pool_defer_class60_free on the object at f24, f04 += 1. 11:
+ * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
  * record's own f00 = 0. */
 void St10_step_yass_scene_controller(StgRec *r) {
@@ -585,7 +585,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         Cd_enqueue_2(0, 1, 0);
         D_800A395C = 1;
         func_80039820();
-        Pool_defer_class60_free(PS1_P(u8, r->f24));
+        func_800318D8(PS1_P(u8, r->f24));
         r->f04 += 1;
         break;
     case 11:

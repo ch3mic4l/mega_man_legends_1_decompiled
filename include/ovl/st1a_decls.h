@@ -582,7 +582,7 @@ u8 *Pool_take_classE0_object(void);
 u8 *Pool_take_classE0_object_at(s32 arg0);
 void func_80031824(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031A4C(u8 *arg0);

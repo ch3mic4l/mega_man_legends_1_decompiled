@@ -21,7 +21,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void St0a_woods_boss_release(StgRec *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_801146A8[];
 extern u8 D_801147E8[];
@@ -983,7 +983,7 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
         if ((s16)rec->f32E < 0) {
             rec->state++;
             if (rec->f328 & 0x20) {
-                Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))); /* PS1-layout */
+                func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))); /* PS1-layout */
                 rec->f328 &= 0xFFDF;
                 PS1_P(u8, *(u32 *)((u8 *)rec + 0x368))[0xF] |= 4; /* PS1-layout */
             }

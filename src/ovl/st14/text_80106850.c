@@ -16,7 +16,7 @@ s32 func_8003648C(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);

@@ -521,7 +521,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f30));
         i = 4;
         do {
-            Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x24 + 4 * i))); /* PS1-layout */
+            func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x24 + 4 * i))); /* PS1-layout */
             i++;
         } while (i < 10);
         i = 0;

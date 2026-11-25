@@ -23,7 +23,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8010A570[];
 extern u8 D_8010A6F0[];
@@ -1287,9 +1287,9 @@ void Stg_run_route_phase(StgRec *obj) {
     }
 }
 
-/* Calls Pool_defer_class60_free(rec). */
+/* Calls func_800318D8(rec). */
 void func_80107F60(StgRec *obj) {
-    Pool_defer_class60_free((u8 *)obj);
+    func_800318D8((u8 *)obj);
 }
 
 /* State 0: state = 1, halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, then falls through into state 1. State 1: count the halfword at +0xC0 down; set mask 0x01 of the halfword at +0xBC when it goes negative. */

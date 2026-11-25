@@ -1815,7 +1815,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 /* f0B counts down. When mask 1 of f0F is clear: the halfword at 0x9A = (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6, the bytes at 0x96 and 0x97 = D_8010D6D8/D9[idx * 2] (D_8010D6E4/E5 when mask 8 of f0F is set),
  * f8C = 0x2C808080, func_8002CA10(&pos, 0x30, 0x200, 0).
  * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
- * Otherwise f00 = 0 and Pool_defer_class60_free(rec).
+ * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
  * r = Contact_probe_actor(rec), f08++ when r != 0; when mask 4 of f0F is clear, Stage_idx_damage_hit_mask(r, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8010D6F0. */
@@ -1858,7 +1858,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     } else {
         rec->f00 = 0;
-        Pool_defer_class60_free((u8 *)rec);
+        func_800318D8((u8 *)rec);
     }
     if (*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ & 0x02000000) {
         STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
@@ -1876,7 +1876,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
 }
 
-/* fx = func_80031618(); when it is non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask 1 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case; then Pool_defer_class60_free(rec).
+/* fx = func_80031618(); when it is non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask 1 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case; then func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
@@ -1894,7 +1894,7 @@ void Stg_sprite_drop_end(StgRec *rec) {
     } else {
         rec->f00 = 0;
     }
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = rec->pos. */
@@ -2031,9 +2031,9 @@ void Stg_route_actor_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80109648(StgRec *rec) {
-    Pool_defer_class60_free((u8 *)rec);
+    func_800318D8((u8 *)rec);
 }
 
 /* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */

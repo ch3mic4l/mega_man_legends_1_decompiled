@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, constants and fixture addresses read from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_colour_fade_step(rec)` and its identical twin `Stg_colour_fade_step_alt(rec)` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbols of the PC build are
- * st1a__Stg_colour_fade_step and st1a__Stg_colour_fade_step_alt), the colour fade of a record. With steps = byte +0x0B and step = byte +0x0A: when steps is 0 the record is freed by the real `Pool_defer_class60_free`;
+ * st1a__Stg_colour_fade_step and st1a__Stg_colour_fade_step_alt), the colour fade of a record. With steps = byte +0x0B and step = byte +0x0A: when steps is 0 the record is freed by the real `func_800318D8`;
  * otherwise each of the four halfword channels c is (to[c] * (steps - step) + from[c] * step) / steps (signed, truncating), from at +0x14..+0x1A and to at +0x2C..+0x32, the four values go
  * to the real `Fog_set_far_color_and_near` (which also writes the ps1ram copy of the colour and of the fog), then step = (u8)(step + 1) and the record is freed when steps < step (unsigned bytes). The
  * record is a free-standing fixture or a pool slot (its in-use bit set); the pool bits and contents and the whole of ps1ram and the scratchpad are compared. Model-only controls (each must
@@ -22,7 +22,7 @@
 void st1a__Stg_colour_fade_step(StgRec *rec);
 void st1a__Stg_colour_fade_step_alt(StgRec *rec);
 void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
-void Pool_defer_class60_free(u8 *rec);
+void func_800318D8(u8 *rec);
 
 #define REC 0x001F0000u   /* a free-standing record */
 #define POOL 0x0009CF88u  /* D_8009CF88: 32 slots of 0x10C bytes */
@@ -84,18 +84,18 @@ static void model(u8 *ram, u32 rec, int flaw) {
         }
         if (flaw == 9) {
             if (steps < step + 1) {
-                Pool_defer_class60_free(r);
+                func_800318D8(r);
             }
             return;
         }
         if (flaw == 3 ? steps <= (u32)r[0x0A] : steps < (u32)r[0x0A]) { /* PS1-layout */
             if (flaw != 8) {
-                Pool_defer_class60_free(r);
+                func_800318D8(r);
             }
         }
         return;
     }
-    Pool_defer_class60_free(r);
+    func_800318D8(r);
 }
 
 static void lane_fade_functest_st1a_colour_fades(void);

@@ -411,7 +411,7 @@ void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
 
 extern u8 D_80119D3C[];
 extern u8 D_80119D64[4 * 0x14];
-void Pool_defer_class60_free(u8 *rec);
+void func_800318D8(u8 *rec);
 
 /* Waits for the disc queue, issues request 0x20000010 and waits for its completion. Dispatches
  * the timed scene commands and cleans up the linked records before handing off. */
@@ -461,7 +461,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
                 func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + i * 4))); /* PS1-layout */
             }
             func_80031824(PS1_P(u8, *(u32 *)&r->f38.z)); /* PS1-layout */
-            Pool_defer_class60_free(PS1_P(u8, *(u32 *)&r->f38.x)); /* PS1-layout */
+            func_800318D8(PS1_P(u8, *(u32 *)&r->f38.x)); /* PS1-layout */
             func_8001EAE8(D_80119D14);
             St0b_load_lake_stage_request(1);
         }
@@ -511,13 +511,13 @@ void St0b_step_cue_swap_actors(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0, calls func_80031824 on the record at the word at +0x3C, Pool_defer_class60_free on the
+/* When f10 is 0, calls func_80031824 on the record at the word at +0x3C, func_800318D8 on the
  * record at +0x38, func_80031824 on the f24 record, func_8001EAE8 on D_80119D14 and D_80119D14 +
  * 0x14, then St0b_load_lake_stage_request(1). */
 void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
-        Pool_defer_class60_free(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.x)); /* PS1-layout */
+        func_800318D8(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.x)); /* PS1-layout */
         func_80031824(PS1_P(u8, ((StgRec *)h)->f24));
         func_8001EAE8(D_80119D14);
         func_8001EAE8(D_80119D14 + 0x14);
@@ -2973,7 +2973,7 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         *(u16 *)(base + 0xDE) = c; /* PS1-layout */
                         if (c >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC] /* PS1-layout: byte 0xC of the descriptor */) {
                             *(u16 *)(base + 0xDE) = 0; /* PS1-layout */
-                            Pool_defer_class60_free(PS1_P(u8, *(u32 *)(base + 0x60))); /* PS1-layout */
+                            func_800318D8(PS1_P(u8, *(u32 *)(base + 0x60))); /* PS1-layout */
                             *(u16 *)base &= 0xF7FF;
                         }
                     }

@@ -28,7 +28,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void St0a_woods_boss_release(StgRec *arg0);
 void func_80031988(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_801146A8[];
 extern u8 D_801147E8[];
@@ -2404,7 +2404,7 @@ void Stg_woods_boss_step(StgRec *record) {
 /* The record's links block from +0x440 (PS1-layout; StgRec ends at 0x398): two parts at +0x4C0, two child records at +0x528. */
 typedef struct {
     u8 pad00[0x80];
-    u32 part[2];  /* 0x4C0: records of the Pool_defer_class60_free pool */
+    u32 part[2];  /* 0x4C0: records of the func_800318D8 pool */
     u8 pad88[0x60];
     u32 child[2]; /* 0x528: records told to end (byte +0xA = 2) */
 } StgLinks440;
@@ -2412,7 +2412,7 @@ PS1_LAYOUT(StgLinks440, 0xF0);
 
 /* Mode 2 of D_80116208, the Woods boss's modes (St0a_woods_boss_init is mode 0): releases the boss and what it owns.
  * Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
- * Pool_defer_class60_free pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
+ * func_800318D8 pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
 void St0a_woods_boss_release(StgRec *rec) {
     StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
@@ -2423,10 +2423,10 @@ void St0a_woods_boss_release(StgRec *rec) {
         }
     }
     if (links->part[0] != 0) {
-        Pool_defer_class60_free(PS1_P(u8, links->part[0]));
+        func_800318D8(PS1_P(u8, links->part[0]));
     }
     if (links->part[1] != 0) {
-        Pool_defer_class60_free(PS1_P(u8, links->part[1]));
+        func_800318D8(PS1_P(u8, links->part[1]));
     }
     Pool_defer_class40_free((u8 *)rec);
 }

@@ -33,6 +33,6 @@ One job per near miss. Each job used 8 cores, a 1,200-second worker cap and a 1,
 | `func_8002C8CC` | `lu7jbf7j` / aramis-farm | cap, 1,201 s | 960 → 205 | Wraps the queue height store in a `do…while (0)` scheduling block. It also uses the scalar probe seed. |
 | `func_8003A264` | `lu7jbo28` / big-box | cap, 1,200 s | 235 → 160 | Moves the distance store after the follow-distance and height stores. The cast over the word array remains. |
 | `func_8005B5D8` | `lu7j7rdy` / aramis-farm | cap, 1,200 s | 305 → 300 | Adds an inline buffer lookup to part of the ordering-table link. Three linked lines still differ in the original body. |
-| `func_80122FA0` | `lu7j7i53` / aramis-farm | rc 0, 3 s | 40 → 0 | Changes the real `void Pool_defer_class60_free(u8 *)` prototype to return `volatile short`. With the real prototype the linked result is 8 lines, score 40. |
+| `func_80122FA0` | `lu7j7i53` / aramis-farm | rc 0, 3 s | 40 → 0 | Changes the real `void func_800318D8(u8 *)` prototype to return `volatile short`. With the real prototype the linked result is 8 lines, score 40. |
 
 Two scratch variants were checked with the normal linked comparison. The single reverb-address read for `func_8001AEF0` reproduced the earlier 1,024 / 1,024 B result with 13 differing lines and score 110. The sequence loop still differs. An explicit display-buffer read after the final `SetDrawMode` in `func_8005B5D8` gave 652 / 644 B, 21 lines and score 729. The report table uses the original body figures, with the scalar substitution noted for the queue routine.

@@ -203,7 +203,7 @@ void func_8002F9C4(u8 *, u8 *);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 void func_80031824(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *);
 s32 func_80031D5C(s32, s32, s32);

@@ -1037,7 +1037,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EA50);
 #endif
 
 void Pool_defer_class40_free(u8 *rec);
-void Pool_defer_class60_free(u8 *rec);
+void func_800318D8(u8 *rec);
 void func_80031988(u8 *rec);
 void func_80031A4C(u8 *rec);
 
@@ -1103,7 +1103,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             if (((s32)(b << i) < 0) || (rec[0] & 3)) {
                 if (flags & 0x80) {
                     func_80052528(PS1_A(rec));
-                    Pool_defer_class60_free(rec);
+                    func_800318D8(rec);
                 } else {
                     Pool_apply_hold_flags(rec, flags);
                 }
@@ -1280,7 +1280,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec10, offset);
                     }
                 } else {
-                    Pool_defer_class60_free(rec10);
+                    func_800318D8(rec10);
                 }
             }
         }
@@ -1511,7 +1511,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x20; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
-            Pool_defer_class60_free(rec);
+            func_800318D8(rec);
         }
     }
     bank_rec = D_800A3B40;

@@ -49,7 +49,7 @@ extern s8 D_800C1B10[];
 
 void func_80031A4C(u8 *arg0);
 
-void Pool_defer_class60_free(u8 *arg0);
+void func_800318D8(u8 *arg0);
 
 void Pool_defer_class40_free(u8 *arg0);
 

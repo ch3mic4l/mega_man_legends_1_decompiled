@@ -38,7 +38,7 @@ amendment in `docs/compiler.md` already says the functions after the four alloca
 | `func_800317AC` | 5 lines, 112 vs 120 B | **1 line** (score 5) |
 | `func_80031824` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_8003187C` | 8 lines, 76 vs 92 B | **MATCH** |
-| `Pool_defer_class60_free` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
+| `func_800318D8` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
 | `func_80031930` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
 | `func_800319F4` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_80031A4C` | 8 lines, 72 vs 88 B | **MATCH** |

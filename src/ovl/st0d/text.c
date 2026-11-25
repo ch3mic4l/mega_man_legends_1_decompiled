@@ -693,11 +693,11 @@ void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
     }
 }
 
-void Pool_defer_class60_free(u8 *rec);
+void func_800318D8(u8 *rec);
 
 /* Row 1 of script 1 in the Boat Shop entry scene table D_8010CEEC (cue header 0x02440101). On the row's first tick it sets
  * the position, 16.16 position and heading f56 of the scene's f24, f28 and f2C actors and defers the free of its f30 actor
- * (Pool_defer_class60_free); at tick 0x82 it moves the f28 actor again. */
+ * (func_800318D8); at tick 0x82 it moves the f28 actor again. */
 void St0d_place_boat_shop_entry_actors(StgRec *scene) {
     StgRec *actor;
 
@@ -726,7 +726,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
         actor->pos.y = -0x1DD;
         actor->f20 = 0xFE230000;
         actor->f56 = 0x7D0;
-        Pool_defer_class60_free(PS1_P(u8, scene->f30));
+        func_800318D8(PS1_P(u8, scene->f30));
     }
     if (scene->f10 == 0x82) {
         actor = PS1_P(StgRec, scene->f28);
