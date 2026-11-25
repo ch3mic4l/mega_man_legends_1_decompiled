@@ -290,3 +290,5 @@ Stg_actor_back_off_facing_player = 0x8010E168; // type:func
 Stg_actor_start_walk = 0x8010E3D0; // type:func
 Stg_spawn_queue_run_slot = 0x80100D14; // type:func
 Stg_actor_start_turn_around = 0x8010E3FC; // type:func
+St09_step_actor_sink_below_ground = 0x80105D40; // type:func
+St09_step_actor_rise_and_face_player = 0x80105F58; // type:func
