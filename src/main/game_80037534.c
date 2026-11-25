@@ -1747,65 +1747,64 @@ void Light_bake_item_faces(u8 *item) {
     SVECTOR v[3];
     CVECTOR in, out;
     VECTOR e1, e2, n, ns;
-    typedef struct { u32 flags, a, b, c; } Prim;
+    typedef struct { u32 flags; s32 a, b, c; } Prim;
     PS1_LAYOUT(Prim, 16);
     u32 w = *(u32 *)(item + 4); /* PS1-layout */
-    u32 cnt = w >> 24;
+    s32 cnt = w >> 24;
     Prim *prim = PS1_KUSEG_P(Prim, w & PSX_TAG_ADDR_MASK);
 
     in.r = 0x80;
     in.g = 0x80;
     in.b = 0x80;
-    in.cd = 0;
-    for (; cnt != 0; cnt--, prim++) {
-        u32 flags = prim->flags;
-        u32 a, b, c;
+    PS1_RESIDUE(in.cd);
+    while (cnt-- != 0) {
         s32 m, s;
 
-        if ((flags & 0x05000000) == 0x04000000) {
-            continue;
+        if ((s32)(prim->flags << 5) >= 0 || (s32)(prim->flags << 7) < 0) {
+            s32 wv;
+
+            wv = prim->a;
+            v[0].vx = (s8)wv;
+            v[0].vy = -(s32)(u8)(wv >> 8);
+            v[0].vz = (s8)(wv >> 16);
+            v[1].vx = (s8)(wv >> 24);
+            wv = prim->b;
+            v[2].vy = -(s32)((u32)wv >> 24);
+            v[1].vy = -(s32)(u8)wv;
+            v[1].vz = (s8)(wv >> 8);
+            v[2].vx = (s8)(wv >> 16);
+            wv = prim->c;
+            v[2].vz = (s8)wv;
+            e1.vx = v[1].vx - v[0].vx;
+            e1.vy = v[1].vy - v[0].vy;
+            e1.vz = v[1].vz - v[0].vz;
+            e2.vx = v[2].vx - v[0].vx;
+            e2.vy = v[2].vy - v[0].vy;
+            e2.vz = v[2].vz - v[0].vz;
+            OuterProduct0(&e1, &e2, &n);
+            m = (((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+                  (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) > (n.vz < 0 ? -n.vz : n.vz) ?
+                 ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+                  (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) :
+                 (n.vz < 0 ? -n.vz : n.vz));
+            s = 0;
+            if (m >= 0x6883) {
+                do {
+                    m >>= 1;
+                    s++;
+                } while (m >= 0x6883);
+            }
+            ns.vx = n.vx >> s;
+            ns.vy = n.vy >> s;
+            ns.vz = n.vz >> s;
+            VectorNormal(&ns, &e1);
+            v[0].vx = e1.vx;
+            v[0].vy = e1.vy;
+            v[0].vz = e1.vz;
+            NormalColorCol(&v[0], &in, &out);
+            prim->flags = (PS1_GET_BYTE_QUAD_WORD(out.r, out.g, out.b, out.cd) & 0x00FFFFFF) | (prim->flags & 0xFF000000);
         }
-        a = prim->a;
-        b = prim->b;
-        c = prim->c;
-        v[0].vx = (s8)a;
-        v[0].vy = -(s32)((a >> 8) & 0xFF);
-        v[0].vz = (s8)(a >> 16);
-        v[1].vx = (s8)(a >> 24);
-        v[1].vy = -(s32)(b & 0xFF);
-        v[1].vz = (s8)(b >> 8);
-        v[2].vx = (s8)(b >> 16);
-        v[2].vy = -(s32)(b >> 24);
-        v[2].vz = (s8)c;
-        e1.vx = v[1].vx - v[0].vx;
-        e1.vy = v[1].vy - v[0].vy;
-        e1.vz = v[1].vz - v[0].vz;
-        e2.vx = v[2].vx - v[0].vx;
-        e2.vy = v[2].vy - v[0].vy;
-        e2.vz = v[2].vz - v[0].vz;
-        OuterProduct0(&e1, &e2, &n);
-        m = (n.vz < 0 ? -n.vz : n.vz) <
-            ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
-             (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) ?
-            ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
-             (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) :
-            (n.vz < 0 ? -n.vz : n.vz);
-        s = 0;
-        if (m >= 0x6883) {
-            do {
-                m >>= 1;
-                s++;
-            } while (m >= 0x6883);
-        }
-        ns.vx = n.vx >> s;
-        ns.vy = n.vy >> s;
-        ns.vz = n.vz >> s;
-        VectorNormal(&ns, &e1);
-        v[0].vx = e1.vx;
-        v[0].vy = e1.vy;
-        v[0].vz = e1.vz;
-        NormalColorCol(&v[0], &in, &out);
-        prim->flags = (out.r | ((u32)out.g << 8) | ((u32)out.b << 16)) | ((flags >> 24) << 24);
+        prim++;
     }
 }
 #else
