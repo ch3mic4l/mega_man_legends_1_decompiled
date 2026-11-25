@@ -726,7 +726,7 @@ void St05_spawn_area_list_07(TitleCtl *ctl) {
     }
 }
 
-s32 Map_cell_tile_attr();
+s32 Map_cell_tile_attr(s16 *point);
 extern s32 D_80130984;
 
 /* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(8) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
@@ -736,7 +736,7 @@ void func_80107054(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(8);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(3);
             }
         }
@@ -763,7 +763,7 @@ void func_8010711C(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(9);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(7);
             }
         }
@@ -788,7 +788,7 @@ void func_801071DC(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(9);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(7);
             }
         }
@@ -816,7 +816,7 @@ void func_801072A4(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(8);
             }
         }
@@ -841,7 +841,7 @@ void func_80107364(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(8);
             }
         }
@@ -865,7 +865,7 @@ void func_8010742C(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -890,7 +890,7 @@ void func_801074F4(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -915,7 +915,7 @@ void func_801075B4(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xF);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -953,7 +953,7 @@ void func_801076E8(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0x11);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
@@ -991,7 +991,7 @@ void func_8010781C(TitleCtl *h) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0x13);
-            if (Map_cell_tile_attr(&D_80130984) == 0x100) {
+            if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
             }
         }
