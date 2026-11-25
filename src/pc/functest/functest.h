@@ -1170,6 +1170,7 @@ void functest_st06_St06_setup_city_hall_intro(void);
 void functest_st06_St06_setup_scene_with_cd_loads(void);
 void functest_st02_func_80104AB8(void);
 void functest_st05_func_801193C8(void);
+void functest_st05_func_80119A90(void);
 void functest_st05_St05_play_paprika_animation_11(void);
 void functest_st05_St05_step_actor_cue_scene_3_then_free(void);
 void functest_st05_St05_step_actor_halt_then_wait_companion(void);
