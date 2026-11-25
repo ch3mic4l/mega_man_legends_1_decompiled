@@ -266,7 +266,7 @@ void func_80031988(u8 *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800322A8(u8 *, s32, s32);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void func_80032488(void *rec);
 void func_8003346C(u8 *);
 void Actor_reset_13_joint_scales(u8 *);

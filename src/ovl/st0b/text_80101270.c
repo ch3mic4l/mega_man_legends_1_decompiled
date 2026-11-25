@@ -2051,7 +2051,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
     Stg_update_multi_part_actor(actor);
 }
 
-void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -2177,7 +2177,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     if (tail->timerC) --tail->timerC;
     if (tail->timerA) --tail->timerA;
     if (tail->flags & 0x200) {
-        if (actor->fAD != (u8)actor->fAC) func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+        if (actor->fAD != (u8)actor->fAC) Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         else func_80032538((StgRec *)actor);
         y = tail->components[0].f04;
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = y;
@@ -2250,7 +2250,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_
 
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
  * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
- * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (func_80032304/func_80032538 or
+ * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (Actor_anim_select_no_yaw_pose/func_80032538 or
  * func_80033A28). Ends with func_8003346C, func_80051B68 and Stg_emit_lake_actor_effect. */
 void St0b_step_bobbing_lake_actor(StgRec *rec) {
     u8 *sub;
@@ -2310,7 +2310,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     }
     if (*(u16 *)sub & 0x200) {
         if (rec->fAD != *(u8 *)&rec->fAC) {
-            func_80032304((u8 *)rec, *(u8 *)&rec->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)rec, *(u8 *)&rec->fAC, 0);
         } else {
             func_80032538(rec);
         }

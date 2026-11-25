@@ -2258,7 +2258,7 @@ s32 Stg_take_hit_mark_children(StgRec *rec) {
 }
 
 extern u32 D_8011C178[];
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 
 /* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_8011A4AC; the twin of Stg_actor_frame_update, whose group is
  * at +0x328): saves fAC into fAD, snapshots pos/fix/rot, sets colour 0x4210 and a rand() halfword at +0x4E2, runs the state
@@ -2278,7 +2278,7 @@ void Stg_actor4e0_frame_update(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C178[obj->f08])(obj);
     grp = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
-        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
         func_80032538(obj);
     }

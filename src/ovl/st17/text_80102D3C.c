@@ -35,7 +35,7 @@ extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 extern u16 D_8011AF58[104];
 
 /* Drives the actor's roll from D_8011AF58, then starts clip 8.
@@ -109,7 +109,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
             func_800322A8((u8 *)actor, mode, actor->f0C);
             return;
         }
-        func_80032304((u8 *)actor, mode, actor->f0C);
+        Actor_anim_select_no_yaw_pose((u8 *)actor, mode, actor->f0C);
         Actor_pose_build_yxz((u8 *)actor);
         return;
     }
@@ -248,7 +248,7 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
         }
 anim_done:
         if (actor->fAD != (u8)actor->fAC) {
-            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         } else {
             func_80032538(actor);
         }

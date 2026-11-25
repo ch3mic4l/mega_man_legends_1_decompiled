@@ -2694,7 +2694,7 @@ void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
     PS1_FN(StgRawFn80117B38, D_80117B38[r->f08])((u8 *)r);
 }
 
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 u8 *func_80031418(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u8 D_80117ACC[];
@@ -2703,7 +2703,7 @@ extern u8 D_80117ACC[];
  * f64, f70, f74 and f78 (= D_80117ACC), calls func_80036478(rec + 0x334, 0, -0x60), copies bytes
  * 0xA, 8 (<< 6, to f6E, fB0 and fB2) and 0xB (<< 4, to f354.z and f354.w) of the descriptor
  * D_80098844[f02], sets f08 = 1, f09 = 0, f15E = 0, pad = 0x4210 in f180[0..7], fAC = fAD = 3,
- * calls func_80032304 and func_8003346C, fills a record from func_80031418() when non-NULL
+ * calls Actor_anim_select_no_yaw_pose and func_8003346C, fills a record from func_80031418() when non-NULL
  * (position from f180[0], f56 copied, f0C of this record = its f01, read even when NULL), sets the
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
 #ifdef NON_MATCHING
@@ -2746,7 +2746,7 @@ void St19_init_eight_point_actor(u8 *h) {
     sub[0x7B] = sub[0x7B] | 4; /* PS1-layout */
     r->fAC = 3;
     r->fAD = 3;
-    func_80032304((u8 *)r, (u8)r->fAC, 0);
+    Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
     func_8003346C((u8 *)r);
     child = (StgRec *)func_80031418();
     if (child != NULL) {
@@ -3207,7 +3207,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_choose_direction);
 
 extern u8 D_800B5558[];
 
-/* A state handler of this overlay's object table (the sibling of St19_respawn_breakaway_pieces): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (func_80032304 starts it, entry 0), fAD
+/* A state handler of this overlay's object table (the sibling of St19_respawn_breakaway_pieces): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (Actor_anim_select_no_yaw_pose starts it, entry 0), fAD
  * to 0xFF, moves byte +9 on by one and plays sound 0x1B2 at the record's position. Then for each of two of its f180 vectors (the third vector of each group of three, y lowered by 0x50) it
  * allocates a record from the 0x10C-byte pool (func_80031518): type 5, flag 1, byte +2 = 0, address D_800B5558 in fB8, positioned at that vector, moved by func_8002FFC4
  * using heading obj->f56 and movement arguments (0xA30, 0, +-0xB0), and given a random rotation (x 0..-0x3FF, y 0..0xFFF) in its matrix at +0x8C, scaled to 0x200 on every axis. A short effect record from the
@@ -3223,7 +3223,7 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
         obj->fAD = 0xFF;
         obj->fAC = 1;
         obj->f09 = obj->f09 + 1;
-        func_80032304((u8 *)obj, 1, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, 1, 0);
         func_8001A050(0x1B2, &obj->pos);
         for (i = 0; i < 2; i++) {
             piece = (StgRec *)func_80031518();
@@ -3305,17 +3305,17 @@ void St19_walk_and_snap_to_waypoint(StgRec *r) {
     }
 }
 
-/* When mask 0x10 of fA6 is set: fAC = 5, func_80032304(rec, 5, 0), f09 += 1. Separately, when mask
- * 0x20 of fA6 is set: fAC = 4, func_80032304(rec, 4, 0), f09 += 1. */
+/* When mask 0x10 of fA6 is set: fAC = 5, Actor_anim_select_no_yaw_pose(rec, 5, 0), f09 += 1. Separately, when mask
+ * 0x20 of fA6 is set: fAC = 4, Actor_anim_select_no_yaw_pose(rec, 4, 0), f09 += 1. */
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
     if (r->fA6 & 0x10) {
         r->fAC = 5;
-        func_80032304((u8 *)r, 5, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)r, 5, 0);
         r->f09 += 1;
     }
     if ((u8) r->fA6 & 0x20) {
         r->fAC = 4;
-        func_80032304((u8 *)r, 4, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)r, 4, 0);
         r->f09 += 1;
     }
 }
@@ -3323,10 +3323,10 @@ void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
 /* Only when mask 0x04 of the byte at +0x363 is set: f30C, f310 from D_80117AD8 and D_80117ADA at
  * index (byte 0x367) * 4, f30E = pos.y, turn = func_80031BEC(&pos, &+0x30C, f56, byte 0x368), f56
  * = (f56 + turn) & 0xFFF unless mask 0x10 of byte 0x363; when the s16 turn is nonzero and fAC !=
- * fAD sets both to 2 (turn > 0) or 3 and calls func_80032304(rec, fAC, 0); sets byte 0xD of
+ * fAD sets both to 2 (turn > 0) or 3 and calls Actor_anim_select_no_yaw_pose(rec, fAC, 0); sets byte 0xD of
  * func_80036294(f0C) to 4 when mask 0x08 of fA6; steps the digit bytes at +0x369 and +0x368 (+= 8,
  * / 10 + 0xC, % 10); then on fA7 == -1 either (turn 0) f09 += 1 and byte 0x363 = (b | 8) & 0xEF,
- * or (turn nonzero) clears mask 0x10 of byte 0x363, calls func_80032304 and resets the two digit
+ * or (turn nonzero) clears mask 0x10 of byte 0x363, calls Actor_anim_select_no_yaw_pose and resets the two digit
  * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
  * mask 0x10. */
 void St19_step_turn_to_waypoint(StgRec *r) {
@@ -3355,7 +3355,7 @@ void St19_step_turn_to_waypoint(StgRec *r) {
                 r->fAC = 3;
                 r->fAD = 3;
             }
-            func_80032304((u8 *)r, (u8)r->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
         }
         if ((u8)r->fA6 & 8) {
             func_80036294(r->f0C)[0xD] = 4; /* PS1-layout */
@@ -3372,7 +3372,7 @@ void St19_step_turn_to_waypoint(StgRec *r) {
         } else {
             if (r->fA7 == -1) {
                 sub[0x7B] = sub[0x7B] & 0xEF; /* PS1-layout */
-                func_80032304((u8 *)r, (u8)r->fAC, 0);
+                Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
                 sub[0x80] = 0xC; /* PS1-layout */
                 sub[0x81] = 8; /* PS1-layout */
                 return;
@@ -3530,7 +3530,7 @@ body:
             owner[9] = 0; /* PS1-layout */
             owner[0xA] = 0; /* PS1-layout */
             r->fAC = 6;
-            func_80032304((u8 *)r, 6, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)r, 6, 0);
         }
         if (sub->obj == 0) { /* NEEDED: `sub->obj` is read again at each of its 4 uses, as the original does: a local for it changes 10 differing lines, size 844 -> 840 B */
 #ifdef VERSION_PC
@@ -3616,10 +3616,10 @@ void St19_step_eight_point_actor_state_and_pose(u8 *h) {
     STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
 }
 
-/* fAC = 6, func_80032304(rec, 6, 0), f09 += 1, func_8001A050(0x1B4, &pos). */
+/* fAC = 6, Actor_anim_select_no_yaw_pose(rec, 6, 0), f09 += 1, func_8001A050(0x1B4, &pos). */
 void St19_start_clip_06_with_sound_1B4(StgRec *r) {
     r->fAC = 6;
-    func_80032304((u8 *)r, 6, 0);
+    Actor_anim_select_no_yaw_pose((u8 *)r, 6, 0);
     r->f09 = r->f09 + 1;
     func_8001A050(0x1B4, &r->pos);
 }

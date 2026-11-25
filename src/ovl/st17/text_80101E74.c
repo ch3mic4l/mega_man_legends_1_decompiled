@@ -402,7 +402,7 @@ void Stg_spark_write_aged_sprite_packet_early(u8 *entry, s32 color) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 extern u8 D_800C4C48[];
 
 /* The scene byte at +7 advances the actor through its scripted roll steps.
@@ -474,7 +474,7 @@ void St17_step_scene_cued_actor_roll(ObjHdr *header) {
     }
     clip = actor->fAC;
     if (clip != actor->fAD) {
-        func_80032304((u8 *)actor, clip, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)actor, clip, 0);
     } else {
         func_80032538(actor);
     }

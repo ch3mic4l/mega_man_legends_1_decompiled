@@ -300,7 +300,7 @@ void func_8010CD90(StgRec *arg0);
 void func_8010CEA0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_8011B43C[];
-void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);

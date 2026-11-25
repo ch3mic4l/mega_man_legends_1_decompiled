@@ -716,7 +716,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void func_80032538(void *);
 void func_8003346C(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
@@ -741,7 +741,7 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
     PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
     near = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != (u8)obj->fAC) {
-        func_80032304((u8 *)obj, (u8)obj->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, (u8)obj->fAC, 0);
     } else {
         func_80032538(obj);
     }

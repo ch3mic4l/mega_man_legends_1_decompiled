@@ -421,7 +421,7 @@ extern u32 D_80125374[];
 /* Per-frame step of a stage object (kind not shown by the code): saves the previous position, fixed-point position and
  * rotation, copies the animation id fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs
  * St06_unbind_player_and_set_flag_605 when tail flag 2 is set, then the state handler D_80125374[f09]; tail flag 1 sends the object back to f09 = 0
- * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (func_80032304) or steps it (func_80032538),
+ * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (Actor_anim_select_no_yaw_pose) or steps it (func_80032538),
  * copies f352 to scratchpad+0x132, calls func_8003346C, and draws through func_80051B68 (f00 bit 0) and func_8002C8CC with
  * 0x30 (bit 1). */
 void St06_step_state_object_and_draw(StgRec *obj) {
@@ -444,7 +444,7 @@ void St06_step_state_object_and_draw(StgRec *obj) {
         tail->flags &= 0xFFFE;
     }
     if (obj->fAD != *(u8 *)&obj->fAC) {
-        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
         func_80032538(obj);
     }

@@ -125,7 +125,7 @@ extern u32 D_80125204[];
 
 /* Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C; f15E = 0x4210,
  * f32E = rand(); calls the handler D_80125204[f08] (f08 at +0x08). When mask 0x10 of f32C is set: calls
- * func_80032304(record, fAC, 0) if fAC differs from fAD, else func_80032538(record); unless f08 == 4 it moves f38 and f3A of
+ * Actor_anim_select_no_yaw_pose(record, fAC, 0) if fAC differs from fAD, else func_80032538(record); unless f08 == 4 it moves f38 and f3A of
  * the group at +0x328 (+/- the signed byte at +0x365 * 0x28 when mask 0x100 of the group's f04 is set, else both by f44 / 2, mask
  * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then func_8003346C(record). Otherwise func_800322A8(record, fAC, fA4).
  * When mask 8 of the group's f04 is set calls func_80110A54(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
@@ -144,7 +144,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
     if ((((StgRec *)h)->f32C & 0x10) != 0) {
         anim = ((StgRec *)h)->fAC;
         if (((StgRec *)h)->fAD != anim) {
-            func_80032304((u8 *)h, anim, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)h, anim, 0);
         } else {
             func_80032538(h);
         }

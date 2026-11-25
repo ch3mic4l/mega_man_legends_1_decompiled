@@ -298,7 +298,7 @@ void Stg_linked_part_run(ObjHdr *h) {
 }
 
 /* D_80114D50[0], the set-up step of the part Stg_linked_part_run steps (step 1 is Stg_step_linked_part_damage): the bank (func_8002F9C4), the draw scale,
- * animation 0 (func_80032304), its matrix f160 copied from row f03 of the record func_80036294(f0D) returns (also passed to
+ * animation 0 (Actor_anim_select_no_yaw_pose), its matrix f160 copied from row f03 of the record func_80036294(f0D) returns (also passed to
  * Actor_joint_pose_build), the hit points f6E / fB0 / fB2 and byte +0x73 from its D_80098844 descriptor, mode f08 = 1, mask 0x02 of f0E. */
 void Stg_linked_part_init(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -315,7 +315,7 @@ void Stg_linked_part_init(u8 *h) {
     rec->f08 = 1;
     rec->fAD = 0;
     rec->fAC = 0;
-    func_80032304((u8 *)rec, 0, 0);
+    Actor_anim_select_no_yaw_pose((u8 *)rec, 0, 0);
     joint_src = func_80036294(rec->f0D);
     row = joint_src + ((u32)rec->f03 << 5); /* PS1-layout: joint_src is the record at the pointer func_80036294 returns; its 0x20-byte rows start at +0x208 */
     rec->f160 = *(MATRIX *)(row + 0x208); /* PS1-layout */
@@ -519,31 +519,31 @@ void Subcity_select_actor_clip_from_flags(StgRec *actor) {
         actor->fAC = 1;
         if (actor->fAD != 1) {
             actor->fAD = 1;
-            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         }
     } else if (actor->f0E & 4) {
         actor->fAC = 0;
         if (actor->fAD != 0) {
             actor->fAD = 0;
-            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         }
     } else if (actor->f0E & 8) {
         actor->fAC = 3;
         if (actor->fAD != 3) {
             actor->fAD = 3;
-            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         }
     } else if (actor->f0E & 0x10) {
         actor->fAC = 4;
         if (actor->fAD != 4) {
             actor->fAD = 4;
-            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         }
     } else if (actor->f0E & 0x20) {
         actor->fAC = 5;
         if (actor->fAD != 5) {
             actor->fAD = 5;
-            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
         }
     }
 }
@@ -553,13 +553,13 @@ void func_8010B6BC(StgRec *obj) {
     PS1_FN(StgFn, D_80114D68[obj->state])(obj);
 }
 
-/* When mask 0x04 of f0E is clear, sets fAC = fAD = 5, calls func_80032304(rec, fAC, 0),
+/* When mask 0x04 of f0E is clear, sets fAC = fAD = 5, calls Actor_anim_select_no_yaw_pose(rec, fAC, 0),
  * increments state and returns. Otherwise f09 = 0. */
 void Subcity_start_actor_clip_5_unless_f0E_bit_2(StgRec *rec) {
     if (!(rec->f0E & 4)) {
         rec->fAC = 5;
         rec->fAD = 5;
-        func_80032304((u8 *)rec, (u8)rec->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->fAC, 0);
         rec->state = rec->state + 1;
         return;
     }

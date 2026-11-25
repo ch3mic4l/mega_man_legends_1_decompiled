@@ -457,7 +457,7 @@ typedef struct {
 } StgTalkSub;
 PS1_LAYOUT(StgTalkSub, 0x58);
 
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void func_80036478(u8 *, u8, u32);
 void Table_lookup_entry_alt(u8 *, u8 *);
 extern u8 D_8010D668[];
@@ -465,7 +465,7 @@ extern u8 D_8010D668[];
 /* Init: registers the record (Table_lookup_entry_alt when Game_stage and D_800C1B61, read as one halfword, are stage 0xA entry 0;
  * else func_8002F9C4), sets scale and colour, fills the StgTalkSub at +0x2E8 (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the
  * rest 0), f44 = 0xA0 for kind 1, the height fields f6E/fB0/fB2 from descriptor byte 8 * 16 and f78 = D_8010D668; then
- * func_80032304(rec, fAC, 0) and func_8003346C(rec).
+ * Actor_anim_select_no_yaw_pose(rec, fAC, 0) and func_8003346C(rec).
  * Slot 0 of the turning actor's three-entry state table D_8010D674 (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
 void Stg_turning_actor_init(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
@@ -518,7 +518,7 @@ void Stg_turning_actor_init(u8 *h) {
     rec->f6E = height;
     rec->fB0 = height;
     rec->fB2 = height;
-    func_80032304((u8 *)rec, (u8)rec->fAC, 0);
+    Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->fAC, 0);
     func_8003346C((u8 *)rec);
 }
 
@@ -860,7 +860,7 @@ typedef struct {
     u8 timer, cooldown;
 } StgBurstTail;
 PS1_LAYOUT(StgBurstTail, 0x54);
-/* Burst attack step (the caller's state 3). When fAD lags fAC and the +0x53 cooldown is 0, it passes fAC to func_80032304 and
+/* Burst attack step (the caller's state 3). When fAD lags fAC and the +0x53 cooldown is 0, it passes fAC to Actor_anim_select_no_yaw_pose and
  * fires: a pool object (kind 3) from the part at f180[1] with sound 0xDD, sent along heading f56 + turn, the player work's fC4 set
  * 0x2000 further on, and an effect (kind 3) on the shot. Otherwise, while the cooldown runs or once fA7 is -1, losing bit 2 of
  * Actor_probe_player_direction restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0).
@@ -874,7 +874,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
     sub->mode = 0;
     if (actor->fAD != (u8)actor->fAC) {
         if (sub->cooldown == 0) {
-            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
             actor->fAD = actor->fAC;
             shot = (StgRec *)func_80031518();
             if (shot != NULL) {
@@ -912,7 +912,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
             sub->cooldown--;
             if (!(Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2)) {
                 actor->fAC = 0;
-                func_80032304((u8 *)actor, 0, 0);
+                Actor_anim_select_no_yaw_pose((u8 *)actor, 0, 0);
                 sub->cooldown = 0x1E;
                 actor->fAD = actor->fAC;
                 actor->f09 = sub->resume_mode;
@@ -927,7 +927,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
             sub->timer--;
         } else {
             actor->fAC = 0;
-            func_80032304((u8 *)actor, 0, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)actor, 0, 0);
             actor->fAD = actor->fAC;
             actor->f09 = sub->resume_mode;
             actor->state = sub->resume_state;
@@ -970,8 +970,8 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * the record at +0x2E8) is nonzero, it is decremented, func_8002FFC4(&pos, &fix, angle, f44, 0, 0)
  * is called with angle = f56 + 0x800 in state 0 and f56 in state 1, and f44 -= 0xA; when it is 0:
  * f09 = 1, a zero byte at f336 and at +0x33B, and s->f4A &= 0xFB. 2: when fAD differs from
- * (u8)fAC, func_80032304(rec, (u8)fAC, 0) and fAD = fAC; else when fA7 == -1: f09 = 1, zero bytes
- * at f336 and +0x33B, fAC = 0, s->f4A &= 0xFB, func_80032304(rec, 0, 0), fAD = fAC. Then, whatever
+ * (u8)fAC, Actor_anim_select_no_yaw_pose(rec, (u8)fAC, 0) and fAD = fAC; else when fA7 == -1: f09 = 1, zero bytes
+ * at f336 and +0x33B, fAC = 0, s->f4A &= 0xFB, Actor_anim_select_no_yaw_pose(rec, 0, 0), fAD = fAC. Then, whatever
  * the state: unless func_8004B414(rec) has mask 0x3000 set, pos.y = func_80048E6C(rec) and f20 =
  * that value << 16.
  * Slot 5 of the turning actor's f09 table D_8010D680: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
@@ -1008,7 +1008,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         break;
     case 2:
         if (rec->fAD != (u8)rec->fAC) {
-            func_80032304((u8 *)rec, (u8)rec->fAC, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->fAC, 0);
             rec->fAD = rec->fAC;
         } else if (rec->fA7 == -1) {
             rec->f09 = 1;
@@ -1016,7 +1016,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
             *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
             rec->fAC = 0;
             s->f4A = s->f4A & 0xFB;
-            func_80032304((u8 *)rec, 0, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)rec, 0, 0);
             rec->fAD = rec->fAC;
         }
         break;

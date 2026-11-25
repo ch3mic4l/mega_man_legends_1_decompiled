@@ -872,7 +872,7 @@ void Stg_start_animation_1(StgRec *rec) {
 }
 
 extern u32 D_8011B404[];
-void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 
@@ -907,7 +907,7 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
         scr = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x140));
         anim = ((StgRec *)obj)->fAC;
         if (((StgRec *)obj)->fAD != anim) {
-            func_80032304((u8 *)obj, anim, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)obj, anim, 0);
         } else {
             func_80032538((StgRec *)obj);
         }
@@ -1798,7 +1798,7 @@ s32 func_8004B414(u8 *rec);
 
 /* fAD = fAC; copies pos, fix, rot to pos2, fix2, rot2; f15E = 0x4210; f31E = rand(); calls
  * D_8011B43C[f08](rec, rec + 0x308). When f31C mask 0x80 is set or fAC == 1: func_800322A8(rec,
- * fAC, 0) if fAC changed from fAD, else func_80032488(rec). Otherwise: func_80032304(rec, fAC,
+ * fAC, 0) if fAC changed from fAD, else func_80032488(rec). Otherwise: Actor_anim_select_no_yaw_pose(rec, fAC,
  * 0) if fAC changed, else func_80032538(rec); scratchpad halfwords at 0x128 = f54 and at 0x12C =
  * f58 (0 when f54 is nonzero); func_8003346C(rec). In both cases then: s = func_80048E6C(rec);
  * the word at group+0x30 = 0; func_8004B414(rec) goes to group+0x2C, and when its mask 0x1000 is
@@ -1834,7 +1834,7 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
     } else {
         scr = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
         if (rec->fAD != cur) {
-            func_80032304((u8 *)rec, cur, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)rec, cur, 0);
         } else {
             func_80032538(rec);
         }
