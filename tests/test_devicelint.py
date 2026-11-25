@@ -1460,7 +1460,8 @@ CLASSIFY_TYPES = ("#define K 0x10\n"
                   "    u16 list[4];\n"                                     # 0x24 .. 0x2B
                   "    s16 hb; u8 hb2; u8 hb3;\n"                          # 0x2C .. 0x2F
                   "    u8 bh0; u8 bh1; u16 bh2;\n"                         # 0x30 .. 0x33
-                  "} Rec;\n")
+                  "} Rec;\n"
+                  "typedef struct { u8 g0; u8 gpad[1]; u8 g2; u8 g3; } Gap;\n")    # g0 and g2 are not adjacent fields
 
 
 def classify(tmp_path, *bodies, header="void f{n}(Rec *a, s32 v)"):
@@ -1601,6 +1602,58 @@ def test_classify_four_field_and_computed_pair_macros(tmp_path, body, cls, macro
     assert (r.cls, r.macro) == (cls, macro)
 
 
+# User 2026-11-24 (class E compound stores): a halfword `+= K` / `-= K` over two adjacent real byte fields takes the computed-pair store of
+# the pair read; every other compound store keeps the by-hand text.
+@pytest.mark.parametrize("body,macro", [
+    ("    *(u16 *)&a->b0 += 0x18;", "STG_SET_BYTE_PAIR_HALF(a->b0, a->b1, STG_GET_BYTE_PAIR_HALF(a->b0, a->b1) + 0x18)"),
+    ("    *(u16 *)&a->b0 -= 1;", "STG_SET_BYTE_PAIR_HALF(a->b0, a->b1, STG_GET_BYTE_PAIR_HALF(a->b0, a->b1) - 1)"),
+    ("    *(u16 *)((u8 *)a + 0x10) += K;", "STG_SET_BYTE_PAIR_HALF(a->c0, a->c1, STG_GET_BYTE_PAIR_HALF(a->c0, a->c1) + K)"),
+    ("    *(u16 *)&a->c2 -= 0x100 + 2;", "STG_SET_BYTE_PAIR_HALF(a->c2, a->c3, STG_GET_BYTE_PAIR_HALF(a->c2, a->c3) - (0x100 + 2))"),
+])
+def test_classify_byte_pair_compound_store_takes_the_pair_macros(tmp_path, body, macro):
+    r = one(tmp_path, body)
+    assert (r.cls, r.macro) == ("E", macro)
+
+
+@pytest.mark.parametrize("body,cls,macro", [
+    ("    *(u16 *)&a->b0 += v;", "E", HAND_COMPOUND),                                  # not a constant K
+    ("    *(u16 *)&a->b0 *= 2;", "E", HAND_COMPOUND),                                  # not + or -
+    ("    *(u16 *)&a->b0 |= 1;", "E", HAND_COMPOUND),
+    ("    *(u32 *)&a->lo += 0x100;", "E", HAND_COMPOUND),                              # a word over two halfwords: not a byte pair
+    ("    *(u32 *)((u8 *)a + 0x2C) += 1;", "C-wide", "by hand: a compound store reads the word (the four-field macros set constants)"),  # three fields
+    ("    *(u32 *)&a->c0 -= 1;", "C-wide", "by hand: a compound store reads the word (the four-field macros set constants)"),           # four bytes
+    ("    *(u16 *)((u8 *)a + 0x11) += 1;", "C-wide", "by hand: a compound store reads the word (the four-field macros set constants)"),  # c1/c2: odd
+    ("    *(u16 *)&a->arr[0] += 1;", "B", ""),                                          # an array, not two fields
+])
+def test_classify_other_compound_stores_stay_by_hand(tmp_path, body, cls, macro):
+    r = one(tmp_path, body)
+    assert (r.cls, r.macro) == (cls, macro)
+
+
+@pytest.mark.parametrize("body,cls,macro", [
+    ("    *(u16 *)&g->g0 += 1;", "E", HAND_COMPOUND),                                # g0 and an array element: g2 is not g0's neighbour
+    ("    *(u16 *)((u8 *)g + 1) -= 1;", "C-wide", "by hand: a compound store reads the word (the four-field macros set constants)"),  # odd
+    ("    *(u16 *)&g->g2 += 1;", "E", "STG_SET_BYTE_PAIR_HALF(g->g2, g->g3, STG_GET_BYTE_PAIR_HALF(g->g2, g->g3) + 1)"),  # the control
+])
+def test_classify_byte_pair_compound_store_needs_adjacent_fields(tmp_path, body, cls, macro):
+    r = one(tmp_path, body, header="void f{n}(Gap *g)")
+    assert (r.cls, r.macro) == (cls, macro)
+
+
+def test_classify_byte_pair_compound_store_with_a_side_effect_stays_by_hand(tmp_path):
+    r = one(tmp_path, "    *(u16 *)&a[v++].b0 += 1;")
+    assert (r.cls, r.macro) == ("E", HAND_COMPOUND)
+
+
+def test_classify_byte_pair_compound_store_follows_the_file(tmp_path):
+    d = tmp_path / "src" / "main"
+    d.mkdir(parents=True)
+    (tmp_path / "include").mkdir()
+    (d / "text.c").write_text(CLASSIFY_TYPES + fn("    *(u16 *)&a->b0 += 0x11;", "void f0(Rec *a, s32 v)"))
+    rows = devicelint.classify_tree([str(tmp_path / "src")], str(tmp_path / "include"))
+    assert [r.macro for r in rows] == ["PS1_SET_BYTE_PAIR_HALF(a->b0, a->b1, PS1_GET_BYTE_PAIR_HALF(a->b0, a->b1) + 0x11)"]
+
+
 def test_classify_four_field_macro_follows_the_file(tmp_path):
     d = tmp_path / "src" / "main"
     d.mkdir(parents=True)
@@ -1719,10 +1772,16 @@ def test_classify_cli_summary(tmp_path):
 
 
 def test_classify_sees_exactly_the_sites_d16_flags():
-    d = ROOT / "src" / "ovl" / "st07"
+    # Overlays that still hold D16 sites (st07 had the sample until m7-d16classe1 converted its two class-E sites); each is checked,
+    # and at least one must still have sites so that the comparison means something.
     inc = str(ROOT / "include")
-    flagged = sum(1 for p in sorted(d.glob("*.c")) for h in devicelint.lint_source(None, p.read_text(), inc) if h[2] == "D16")
-    assert flagged and len(devicelint.classify_tree([str(d)], inc)) == flagged
+    total = 0
+    for unit in ("st04", "st06", "st10", "st14"):
+        d = ROOT / "src" / "ovl" / unit
+        flagged = sum(1 for p in sorted(d.glob("*.c")) for h in devicelint.lint_source(None, p.read_text(), inc) if h[2] == "D16")
+        assert len(devicelint.classify_tree([str(d)], inc)) == flagged, unit
+        total += flagged
+    assert total
 
 
 # --- the byte-pair read macro and SVECTOR.pad (user rulings 2026-11-10, questions 31 and 33) ----------------------------------------

@@ -351,7 +351,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "Stage_sync_player_sounds", "Actor_pad_masks_load",
                       # st12 Stg_intro_step's test (src/pc/functest/st12_Stg_intro_step.c, also st03 Stg_intro_step): the camera restore (its own hook, ft_hook_camera_end_restore)
                       "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "Camera_get_shot_pitch",
-                      # st08 func_801082F0's test (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start (its own hook, ft_hook_camera_hold)
+                      # st08 St08_step_painter_talk_camera_on_kind_50's test (src/pc/functest/st08_St08_step_painter_talk_camera_on_kind_50.c): the scene-hold camera start (its own hook, ft_hook_camera_hold)
                       "Camera_move_start_scene_hold", "Camera_move_start",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
                       "Chase_step_toward_player_with_yaw",
@@ -447,7 +447,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "Stg_throwable_hit_bounce",
                                     "Stg_throwable_set_break_fx",
                                   "Stg_near_actor_step",
-                                  "Stg_actor_shadow_step", "St06_step_state_object_and_draw", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "Stg_spawn_list_by_index", "func_80105D08", "Stg_run_queued_obj_slot_b", "func_8010602C", "func_80106074", "func_80106098", "Stg_bind_window_node_to_tile", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "func_8011CF8C", "St05_step_actor_response_transition", "Stg_route_point_event", "func_80123F4C", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "St05_dispatch_f0C_handler_b", "func_801267B0", "St05_paired_actor_take_hit", "func_80116528", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
+                                  "Stg_actor_shadow_step", "St06_step_state_object_and_draw", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "Stg_spawn_list_by_index", "func_80105D08", "Stg_run_queued_obj_slot_b", "func_8010602C", "func_80106074", "func_80106098", "Stg_bind_window_node_to_tile", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "St05_spawn_kind3_fx_at_four_points", "St05_step_actor_response_transition", "Stg_route_point_event", "func_80123F4C", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "St05_dispatch_f0C_handler_b", "func_801267B0", "St05_paired_actor_take_hit", "func_80116528", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
                                   "func_80120120",
                                   "func_801200DC",
                                   "func_80120268",
@@ -510,7 +510,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1a_St1a_init_carrier_attachment.c: attachment; st1a_MainGate_arena_cue_07_draw_red_fan.c: fade;
                         # st1a_MainGate_step_camera_entry.c: camera; st1a_Stg_cutscene_player_track_step.c: track;
                         # st1a_Stg_init_scaled_motion.c and st1a_Stg_step_scaled_motion.c: scaled motion.
-                        ("st1a", ["func_8010D468", "Stg_actor_hop_wall_stop", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "Stg_turn_offset_by_heading", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "Stg_take_hit_knock_back", "Stg_actor_queue_hit_test", "Stg_actor_chaser_check_wall_and_ground", "Stg_hoverer_chase_step_zero", "St1a_init_record_eighth_scale", "MainGate_step_kind_13_scene_indexed_mode", "St1a_start_script_track_0_b", "St1a_start_script_track_1_b", "MainGate_set_matrix_from_velocity", "MainGate_spawn_arena_effect", "MainGate_draw_red_fan", "MainGate_set_stage1A_entry_request_at", "Stg_sequence_pair_select_second_9714", "Stg_sequence_pair_select_first_9714", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "MainGate_set_stage17_entry_request", "MainGate_queue_scaled_motion_near_object", "MainGate_queue_homing_trail_near_object", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "Stg_interactive_object_setup", "func_8010D4B4", "Stg_enemy_hit_step", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "func_8010DD24",
+                        ("st1a", ["func_8010D468", "Stg_actor_hop_wall_stop", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "Stg_turn_offset_by_heading", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "Stg_take_hit_knock_back", "Stg_actor_queue_hit_test", "Stg_actor_chaser_check_wall_and_ground", "Stg_hoverer_chase_step_zero", "St1a_init_record_eighth_scale", "MainGate_step_kind_13_scene_indexed_mode", "St1a_start_script_track_0_b", "St1a_start_script_track_1_b", "MainGate_set_matrix_from_velocity", "MainGate_spawn_arena_effect", "MainGate_draw_red_fan", "MainGate_set_stage1A_entry_request_at", "Stg_sequence_pair_select_second_9714", "Stg_sequence_pair_select_first_9714", "Stg_sequence_pair_step_player_b", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "MainGate_set_stage17_entry_request", "MainGate_queue_scaled_motion_near_object", "MainGate_queue_homing_trail_near_object", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "Stg_interactive_object_setup", "func_8010D4B4", "Stg_enemy_hit_step", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "func_8010DD24",
                                     "func_80119114",
                                     "func_80114B20",
                                     "func_80114B48",
@@ -595,7 +595,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_actor_shadow_step",
                                   "Stg_near_actor_step"]),
                         ("st17", ["St17_choose_effect_cycle_flags", "St17_spawn_kind_07_at_selected_point", "St17_spawn_kind_07_effect_in_row_slot", "func_8010971C", "func_80109744", "Stg_step_model_row_script_pair_2A_40_b",
-                                  "func_801098B4", "func_801098D4", "St17_group_0B_step_text_cursors",
+                                  "St17_text_pair_select_first_c", "St17_text_pair_select_second_c", "St17_group_0B_step_text_cursors",
                                   "func_80106E94", "func_80106EBC", "func_80106EE4",
                                   "St17_set_point_brightness", "Stg_row_table_alloc",
                                   "func_80107AEC", "Stg_step_model_row_halfword_script_pair_2A_40", "St17_alloc_kind_effect", "St17_spawn_flyby_fx_set_18",
@@ -603,8 +603,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010919C",
                                   "func_801091C4",
                                   "Stg_step_model_row_script_pair_2A_40_a",
-                                  "func_801084C4",
-                                  "func_801084E4",
+                                  "St17_text_pair_select_first_b",
+                                  "St17_text_pair_select_second_b",
                                   "St17_group_09_step_text_cursors",
                                   "func_80107EA8",
                                   "func_80107ED0",
@@ -615,8 +615,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801072E0",
                                   "func_80107308",
                                   "func_80107330",
-                                  "func_80107478",
-                                  "func_80107498",
+                                  "St17_text_pair_select_first",
+                                  "St17_text_pair_select_second",
                                   "St17_group_06_step_text_cursors",
                                   "Stg_select_halfword_script_pair",
                                   "St17_step_cursor_effect_group", "func_80100704"]),

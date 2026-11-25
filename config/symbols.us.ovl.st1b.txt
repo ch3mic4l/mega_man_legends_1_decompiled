@@ -222,6 +222,7 @@ Stg_start_animation_19 = 0x801063B4; // type:func
 Stg_start_animation_19_b = 0x80106D08; // type:func
 Stg_idle_anim_wait_b = 0x80109104; // type:func
 Stg_tile_script_event_run = 0x8010B9DC; // type:func
+Stg_run_row_handler = 0x8010022C; // type:func
 Stg_start_scene_script_and_spawn_7 = 0x80101C00; // type:func
 Stg_roaming_npc_step = 0x801054DC; // type:func
 Stg_state_dispatch_frame_update = 0x80106E14; // type:func

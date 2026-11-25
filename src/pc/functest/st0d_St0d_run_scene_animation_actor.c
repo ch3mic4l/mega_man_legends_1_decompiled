@@ -11,7 +11,7 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
-void st0d__func_80103828(ObjHdr *);
+void st0d__St0d_run_scene_animation_actor(ObjHdr *);
 extern u8 D_800C4C48[];
 #define REC 0x140000u
 #define WIN 0x600u
@@ -44,7 +44,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     step++;
     return 0;
 }
-void functest_st0d_func_80103828(void) {
+void functest_st0d_St0d_run_scene_animation_actor(void) {
     static const u16 hs[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x80F3, 0xA7F3};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
@@ -59,7 +59,7 @@ void functest_st0d_func_80103828(void) {
         memcpy(ps1ram + REC, expected, WIN);
         memcpy(expected + 0x2C, expected + 0x14, 0x18);
         memcpy(expected + 0x5C, expected + 0x54, 8); expected[0xAD] = expected[0xAC]; step = 0;
-        st0d__func_80103828((ObjHdr *)(ps1ram + REC));
+        st0d__St0d_run_scene_animation_actor((ObjHdr *)(ps1ram + REC));
         FT_CHECK(step == 3 && memcmp(expected, ps1ram + REC, WIN) == 0);
     }
     ft_gen_hook = oldhook;

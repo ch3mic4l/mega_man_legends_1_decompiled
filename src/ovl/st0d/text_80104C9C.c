@@ -177,7 +177,7 @@ extern u32 D_8010D748[];
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
-void func_80103828(ObjHdr *h);
+void St0d_run_scene_animation_actor(ObjHdr *h);
 extern u32 D_8010D7B8[];
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);

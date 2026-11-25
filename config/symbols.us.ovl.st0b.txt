@@ -343,6 +343,7 @@ Stg_variant_dispatch = 0x80111934; // type:func
 Stg_actor_queue_near_pair = 0x8011250C; // type:func
 St0b_step_grey_fade_out_effect = 0x80114DAC; // type:func
 St0b_step_lake_actor_shoot = 0x8010C1EC; // type:func
+St0b_init_lake_multipart_companion = 0x8010CC94; // type:func
 Stg_slot_emitter_init = 0x80115530; // type:func
 Stg_draw_slot_single = 0x8011602C; // type:func
 Stg_step_stage_exit_when_bound = 0x8011285C; // type:func

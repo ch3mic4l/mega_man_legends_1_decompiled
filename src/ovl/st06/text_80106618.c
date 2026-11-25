@@ -117,8 +117,9 @@ next:
     D_800B51BC = 0;
 }
 
-/* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. */
-void func_8010687C(StgHdlRec *h) {
+/* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. A copy of main
+ * Scene_run_takeoff_handler (user 2026-11-24 rule: a behaviour name); st06's third copy by address (suffix rule). */
+void Stg_run_row_handler_c(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
@@ -150,7 +151,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         }
         /* fallthrough */
     case 4:
-        func_8010687C(scene);
+        Stg_run_row_handler_c(scene);
         func_80106720(D_800B51B0);
         func_8001EC0C();
         func_8001F070();
