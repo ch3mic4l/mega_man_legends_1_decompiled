@@ -1239,7 +1239,7 @@ s32 Actor_get_id_class_b(u8 *record) {
 }
 
 extern u32 Stage_pickup_handlers[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
-extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */
+extern u32 StgFx_cached_spray_phase;   /* compared with the scratchpad halfword at +2 */
 extern u16 D_80097EC0[]; /* four halfword tables of 4 entries, 8 bytes apart (one frame of the animation each): the halfwords of the packet's words +0x0C, +0x14, +0x1C, +0x24 */
 extern u16 D_80097EC2[];
 extern u16 D_80097EC4[];
@@ -1249,14 +1249,14 @@ void StgFx_refill_spray_entries(void);
 u32 *Effect_take_sprite_primitive(void);
 
 /* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at StgFx_dispatch_effect): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
- * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
+ * StgFx_cached_spray_phase differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet Effect_take_sprite_primitive returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {
     u32 uv0, uv1, uv2, uv3;
     s32 frame;
     u32 *packet;
 
-    if (D_800986D0 != *(u16 *)MEMMAP_PTR(SCRATCHPAD(2))) {
+    if (StgFx_cached_spray_phase != *(u16 *)MEMMAP_PTR(SCRATCHPAD(2))) {
         StgFx_refill_spray_entries();
     }
     PS1_FN(ObjFn, Stage_pickup_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
@@ -1711,7 +1711,7 @@ static inline void StgFx_fill_spray_entry(u32 *entry, u32 *table, u32 phase) {
     entry[4] = table[(phase + 40) & 0x1F];
 }
 
-/* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
+/* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in StgFx_cached_spray_phase): word j of the entry of type k (D_8009A6C0, 0x14
  * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (StgFx_spray_phase_words); then the six entries of D_8009A710 (four words each) repeat the six words of
  * D_8008A578, each four times (the asm loads the source word again before every store; the six source words and the 24 stores do not overlap). One entry pointer walks both tables. */
 void StgFx_refill_spray_entries(void) {
@@ -1719,7 +1719,7 @@ void StgFx_refill_spray_entries(void) {
     u32 *entry;
     u32 i;
 
-    D_800986D0 = phase;
+    StgFx_cached_spray_phase = phase;
     entry = D_8009A6C0;
     StgFx_fill_spray_entry(entry, StgFx_spray_phase_words, phase);
     entry += 5;

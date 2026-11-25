@@ -1267,9 +1267,8 @@ void func_80113A00(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E2BC[obj->f08])(obj);
 }
 
-s32 func_80030254(u8 *, StgRec *);
 s32 Contact_probe_actor(u8 *);
-/* Init step. f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; pos and the +0x90/+0x92/+0x94 halfwords from the upper halves of the words at +0x1C/+0x20/+0x24; pos2/fix2 copied; +0x96 = 0xE0, +0x97 = 0x20, +0x98 = 0x20, f0D = 0x14. Then switch on f03: 3 sets +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28 and falls into case 0: f08 = 1, f0B = 0x78, velocity f44 = -rsin(f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((func_80030254 distance + 0x24) / 36), f48 from rcos. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f56 = low half of f64. Case 2: f08 = 3, f0B = 0x3C, f44 = the byte f0C * 16 (sign-extended), f56 = low half of f64. Each case sets f09 = 0, state = 0, f0E = 0; Contact_probe_actor nonzero frees the record; f9C = 0; sound 0x1AF.
+/* Init step. f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; pos and the +0x90/+0x92/+0x94 halfwords from the upper halves of the words at +0x1C/+0x20/+0x24; pos2/fix2 copied; +0x96 = 0xE0, +0x97 = 0x20, +0x98 = 0x20, f0D = 0x14. Then switch on f03: 3 sets +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28 and falls into case 0: f08 = 1, f0B = 0x78, velocity f44 = -rsin(f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((Actor_position_distance distance + 0x24) / 36), f48 from rcos. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f56 = low half of f64. Case 2: f08 = 3, f0B = 0x3C, f44 = the byte f0C * 16 (sign-extended), f56 = low half of f64. Each case sets f09 = 0, state = 0, f0E = 0; Contact_probe_actor nonzero frees the record; f9C = 0; sound 0x1AF.
  * Slot 0 of the enemy shot's state table (by f08) D_8011E2BC. */
 void Stg_enemy_shot_init(StgRec *r) {
     u32 x, y, z;
@@ -1312,7 +1311,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f0B = 0x78;
         r->f0E = 0;
         r->f44 = (u32)(-rsin(r->f64) * 9) >> 10;
-        r->f46 = (pl->f3EA - r->pos.y) / ((func_80030254((u8 *)r, (StgRec *)pl) + 0x24) / 36);
+        r->f46 = (pl->f3EA - r->pos.y) / ((Actor_position_distance((Pos14 *)r, (Pos14 *)pl) + 0x24) / 36);
         r->f48 = (u32)(-rcos(r->f64) * 9) >> 10;
         r->f4C = 0;
         r->f4E = 0;
