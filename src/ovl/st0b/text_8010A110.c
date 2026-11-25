@@ -4957,7 +4957,7 @@ void func_80113A60(ObjHdr *h) {
     u32 fn;
 
     if (rec->f0D == 0) {
-        fn = D_8011BC9C[rec->f03];
+        fn = D_8011BC9C[rec->f03]; /* NEEDED (formlint): `rec->f03` is read in each arm; caching it in one local gives 10 differing lines, size 108 -> 84 B */
     } else {
         fn = D_8011BCAC[rec->f03];
     }
