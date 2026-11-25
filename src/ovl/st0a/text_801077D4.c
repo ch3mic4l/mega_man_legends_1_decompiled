@@ -534,7 +534,7 @@ void Stg_set_slot01_flags(u8 *rec, u8 enable) {
 }
 
 extern s32 D_8011B608[4];
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
@@ -556,7 +556,7 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
         D_8011B608[0] = r->f180[0].vx;
         D_8011B608[1] = r->f180[0].vy - 0x20;
         D_8011B608[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8011B608, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8011B608, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

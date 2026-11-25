@@ -553,7 +553,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         D_80137F68[0] = obj->f180[0].vx;
         D_80137F68[1] = obj->f180[0].vy - 0x20;
         D_80137F68[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80137F68, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80137F68, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -590,12 +590,12 @@ void St05_offset_actor_frame_update_b(StgRec *arg0);
 
 /* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
  * f15E = 0x4210, f368 = 0, the word at +0x36C = 0; copies pos to the StgPos at +0x374 and calls
- * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
+ * Position_add_rotated_offset on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then St05_offset_actor_frame_update_b(rec). */
 /* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and func_801175C8; dispatcher
  * func_80117344): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
- * hands to func_8002FFC4 as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
+ * hands to Position_add_rotated_offset as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
     STG_REC_HEAD
     STG_REC_350_GENERIC
@@ -603,7 +603,7 @@ typedef struct St05HomeRec {
     STG_REC_364_GENERIC
     STG_REC_36C_GENERIC
     u32 f370;       /* 0x370 */
-    StgPosArr home; /* 0x374, pos at init, moved by func_8002FFC4 (which indexes it [0..2]) */
+    StgPosArr home; /* 0x374, pos at init, moved by Position_add_rotated_offset (which indexes it [0..2]) */
 } St05HomeRec;
 PS1_LAYOUT(St05HomeRec, 0x37C);
 #ifndef VERSION_PC
@@ -625,7 +625,7 @@ void St05_init_offset_actor_b(StgRec *obj) {
     STG_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix.point = ((StgMove *)obj)->fix;
     ((St05HomeRec *)obj)->home.point = ((StgMove *)obj)->pos;
-    func_8002FFC4(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
+    Position_add_rotated_offset(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
@@ -1064,8 +1064,8 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
     look_at[0] = (obj->f180[0].vx + D_800B51C4[0]) >> 1;
     look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
     look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
-    bearing = func_80031198((SVECTOR *)&pl->pos, pos);
-    away_ang = func_80031198(pos, (SVECTOR *)&pl->pos);
+    bearing = Bearing_between_svec((SVECTOR *)&pl->pos, pos);
+    away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
     *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
@@ -1091,29 +1091,29 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         D_800B55F8 = 0x82;
         obj->f0F = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
-        D_800B55F2 = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        D_800B55F2 = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
         obj->f56 = D_800B55F2 - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
-        if (obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
-            if (((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
+        if (obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
+            if (((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
                 goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
             }
-        } else if (((obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
+        } else if (((obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
             goto track;
         }
         obj->f56 = *(u16 *)&obj->f56 + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
     } else {
 track:
-        obj->f56 = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
+        obj->f56 = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
     }
     if (Stg_distance_3s16(&player->pos, &obj->pos) < 0x80) {
         player->savedFix.x += (s32)((u32)D_80138098 << 8);
         player->savedFix.z += (s32)((u32)D_801380AC << 8);
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->f448 = 0xD;
-        player->savedRot.y = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
     }
 }
 

@@ -252,7 +252,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);

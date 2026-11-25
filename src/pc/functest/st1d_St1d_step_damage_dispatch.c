@@ -101,7 +101,7 @@ void functest_st1d_St1d_step_damage_dispatch(void) {
     u8 *r=ps1ram+REC; int damage,flags,timer,state,trans,threshold,acc,i;
     memcpy(saved,r,SZ); memcpy(saved_obj,ps1ram+OBJ,0x60); memcpy(saved_root,ps1ram+ROOT,4); memcpy(saved_tab,ps1ram+DISPATCH,12); memcpy(saved_table,ps1ram+TABLE,4); memcpy(saved_desc,ps1ram+DESC,10);
     put32(ps1ram+ROOT,PS1_KSEG0_BASE|TABLE); put32(ps1ram+TABLE,PS1_KSEG0_BASE|DESC); put32(ps1ram+DISPATCH,H0); put32(ps1ram+DISPATCH+4,H1); put32(ps1ram+DISPATCH+8,H2);
-    pc_r4_install(&callbacks); ft_gen_hook=gen; ft_hook_func_8001A050=sound; ft_hook_func_80036294=lookup; ft_hook_func_8002FFC4=move; ft_hook_func_800341BC=effect;
+    pc_r4_install(&callbacks); ft_gen_hook=gen; ft_hook_func_8001A050=sound; ft_hook_func_80036294=lookup; ft_hook_Position_add_rotated_offset=move; ft_hook_func_800341BC=effect;
     for(damage=0;damage<5;damage++) for(flags=0;flags<4;flags++) for(timer=0;timer<2;timer++) for(state=0;state<3;state++) for(trans=0;trans<2;trans++) for(acc=0;acc<3;acc++) {
         static const u32 damages[]={0,1,0x10000,11,0x00ffffffffu};
         memset(r,0,SZ); memset(ps1ram+OBJ,0x65,0x60); r[1] /* PS1-layout */=7; r[0xc] /* PS1-layout */=(u8)((flags&1?2:0)|(flags&2?0x40:0)); r[0xf] /* PS1-layout */=timer?0xff:0; r[0x43b] /* PS1-layout */=state; r[0x439] /* PS1-layout */=0x12; r[0xa6] /* PS1-layout */=2; r[0x73] /* PS1-layout */=0x81; /* PS1-layout */
@@ -111,6 +111,6 @@ void functest_st1d_St1d_step_damage_dispatch(void) {
         FT_CHECK(na==ne); for(i=0;i<na && i<ne;i++) FT_CHECK(memcmp(&actual[i],&expected[i],sizeof(Event))==0);
         FT_CHECK(memcmp(r,model,SZ)==0); FT_CHECK(memcmp(ps1ram+OBJ,model_obj,0x60)==0);
     }
-    ft_gen_hook=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_80036294=NULL; ft_hook_func_8002FFC4=NULL; ft_hook_func_800341BC=NULL; pc_r4_install(NULL);
+    ft_gen_hook=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_80036294=NULL; ft_hook_Position_add_rotated_offset=NULL; ft_hook_func_800341BC=NULL; pc_r4_install(NULL);
     memcpy(r,saved,SZ); memcpy(ps1ram+OBJ,saved_obj,0x60); memcpy(ps1ram+ROOT,saved_root,4); memcpy(ps1ram+DISPATCH,saved_tab,12); memcpy(ps1ram+TABLE,saved_table,4); memcpy(ps1ram+DESC,saved_desc,10);
 }

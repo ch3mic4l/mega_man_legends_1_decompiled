@@ -348,7 +348,7 @@ extern u8 D_8012BA00;
 extern s16 D_8012BA08;
 extern s16 D_8012BA30;
 extern s16 D_8012BA38;
-extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands func_8002FFC4 */
+extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands Position_add_rotated_offset */
 extern s16 D_8012BA70;
 extern s16 D_8012BA88;
 extern u16 D_8012BAA0;
@@ -404,7 +404,7 @@ void func_8002EE90(s32 a, s32 b);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80030150(s32 *fix, s16 *pos);
 s32 func_800302E4(u8 *, u8 *);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);

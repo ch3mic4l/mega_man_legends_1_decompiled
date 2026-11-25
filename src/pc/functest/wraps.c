@@ -150,12 +150,12 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
     __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
-/* func_80031198 lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like Math_steer_direction): this strong definition is what every caller reaches */
-FtBearing *ft_hook_func_80031198;
-s32 __real_func_80031198(SVECTOR *a, SVECTOR *b);
+/* Bearing_between_svec lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like Math_steer_direction): this strong definition is what every caller reaches */
+FtBearing *ft_hook_Bearing_between_svec;
+s32 __real_Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b) {
-    return ft_hook_func_80031198 != NULL ? ft_hook_func_80031198(a, b) : __real_func_80031198(a, b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b) {
+    return ft_hook_Bearing_between_svec != NULL ? ft_hook_Bearing_between_svec(a, b) : __real_Bearing_between_svec(a, b);
 }
 
 /* Bearing_between_vec is in the same unit (FUNCTEST_DOUBLES): the same arrangement for func_80031DCC's test */
@@ -286,7 +286,7 @@ FtGenHook *ft_gen_hook;
 
 /* the callees of st00's Stg_actor_back_off_and_fire: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
 FtMove *ft_hook_func_8002FEA4;
-FtPosMove *ft_hook_func_8002FFC4;
+FtPosMove *ft_hook_Position_add_rotated_offset;
 FtProbeRec *ft_hook_func_8004B414;
 FtProbeRec *ft_hook_func_80048E6C;
 FtProbeRec *ft_hook_Contact_probe_actor;
@@ -308,7 +308,7 @@ FtPlSort *ft_hook_Buster_sort_parts_by_stat2;
 FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
 void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
+void __real_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
 s32 __real_Contact_probe_actor(u8 *rec);
@@ -324,11 +324,11 @@ void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
     }
 }
 
-void __wrap_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
-    if (ft_hook_func_8002FFC4 != NULL) {
-        ft_hook_func_8002FFC4(pos, fix, ang, a, b, c);
+void __wrap_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
+    if (ft_hook_Position_add_rotated_offset != NULL) {
+        ft_hook_Position_add_rotated_offset(pos, fix, ang, a, b, c);
     } else {
-        __real_func_8002FFC4(pos, fix, ang, a, b, c);
+        __real_Position_add_rotated_offset(pos, fix, ang, a, b, c);
     }
 }
 
@@ -1310,9 +1310,9 @@ _Static_assert(FT_SAME_TYPE(__real_Scene_apply_area_lock_rows, Scene_apply_area_
 _Static_assert(FT_SAME_TYPE(__wrap_Scene_apply_area_lock_rows, Scene_apply_area_lock_rows), "__wrap_Scene_apply_area_lock_rows vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002FEA4, func_8002FEA4), "__real_func_8002FEA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8002FEA4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8002FFC4, func_8002FFC4), "__real_func_8002FFC4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8002FFC4, func_8002FFC4), "__wrap_func_8002FFC4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002FFC4, func_8002FFC4), "the position hook vs the declaration of func_8002FFC4");
+_Static_assert(FT_SAME_TYPE(__real_Position_add_rotated_offset, Position_add_rotated_offset), "__real_Position_add_rotated_offset vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Position_add_rotated_offset, Position_add_rotated_offset), "__wrap_Position_add_rotated_offset vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Position_add_rotated_offset, Position_add_rotated_offset), "the position hook vs the declaration of Position_add_rotated_offset");
 _Static_assert(FT_SAME_TYPE(__real_func_800176DC, func_800176DC), "__real_func_800176DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800176DC, func_800176DC), "__wrap_func_800176DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_800176DC, func_800176DC), "the block copy hook vs the declaration of func_800176DC");

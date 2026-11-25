@@ -100,7 +100,7 @@ void functest_st00_Stg_slot_hit_reaction(void) {
     static const s32 offsets[]={-0x401,-0x400,-0x3ff,0x3ff,0x400,0x401};
     u8 saved[WIN],savedtab[1024],saveddesc[DESCSIZE],savedslot[4];
     u8 descriptors[DESCSIZE],table[1024],slot[4];
-    FtSound *oldsound=ft_hook_func_8001A050;FtBearing *oldbearing=ft_hook_func_80031198;
+    FtSound *oldsound=ft_hook_func_8001A050;FtBearing *oldbearing=ft_hook_Bearing_between_svec;
     unsigned a,b,c,d,f,l,k,i,serial=0;
     memcpy(saved,ps1ram+REC,WIN);memcpy(savedtab,ps1ram+TABLE,sizeof savedtab);
     memcpy(saveddesc,ps1ram+DESC,sizeof saveddesc);memcpy(savedslot,ps1ram+SLOT,4);
@@ -109,7 +109,7 @@ void functest_st00_Stg_slot_hit_reaction(void) {
     memcpy(ps1ram+TABLE,table,sizeof table);
     for(i=0;i<DESCSIZE;i++) descriptors[i]=(u8)(i*73+19);
     memset(paths,0,sizeof paths);memset(edge_hits,0,sizeof edge_hits);
-    ft_hook_func_8001A050=sound;ft_hook_func_80031198=bearing;
+    ft_hook_func_8001A050=sound;ft_hook_Bearing_between_svec=bearing;
     for(a=0;a<6;a++) for(b=0;b<6;b++) for(c=0;c<6;c++) for(d=0;d<6;d++)
     for(f=0;f<5;f++) for(l=0;l<4;l++) for(k=0;k<2;k++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
@@ -156,7 +156,7 @@ void functest_st00_Stg_slot_hit_reaction(void) {
     for(i=0;i<10;i++) FT_CHECK(paths[i][0] && paths[i][1]);
     for(i=0;i<6;i++) FT_CHECK(edge_hits[i]);
     FT_CHECK(serial==52320);
-    ft_hook_func_8001A050=oldsound;ft_hook_func_80031198=oldbearing;
+    ft_hook_func_8001A050=oldsound;ft_hook_Bearing_between_svec=oldbearing;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+TABLE,savedtab,sizeof savedtab);
     memcpy(ps1ram+DESC,saveddesc,sizeof saveddesc);memcpy(ps1ram+SLOT,savedslot,4);
 }

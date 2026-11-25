@@ -1301,7 +1301,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
                 *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
                 *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
                 contact = Actor_probe_target_direction((u8 *)obj, (u8 *)player, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
-                bearing = (func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) + 0x1000) & 0xFFF; /* PS1-layout */
+                bearing = (Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) + 0x1000) & 0xFFF; /* PS1-layout */
                 if (contact & 1) {
                     *(s8 *)(cycle_block + 0xEF) = -1; /* PS1-layout */
                     turn_units = *(u16 *)&obj->f56 - (bearing - 0x1000);
@@ -2275,7 +2275,7 @@ void Stg_route_choose_move_state(StgRec *rec) {
         }
         *(StgPos *)(state_data + 0xB8) = rec->pos; /* PS1-layout */
         *(StgPos *)(state_data + 0xC0) = D_80131A14[state_data[0xEE]]; /* PS1-layout */
-        *(s16 *)(state_data + 0xC6) = func_80031198((SVECTOR *)(state_data + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
+        *(s16 *)(state_data + 0xC6) = Bearing_between_svec((SVECTOR *)(state_data + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
         *(u16 *)(state_data + 0xBE) = rec->f56; /* PS1-layout */
         state_data[0xE8] = 0; /* PS1-layout */
         rec->f09 = 5;
@@ -2296,7 +2296,7 @@ void Stg_route_choose_move_state(StgRec *rec) {
         }
         *(StgPos *)(state_data + 0xB8) = rec->pos; /* PS1-layout */
         *(StgPos *)(state_data + 0xC0) = D_80131A14[state_data[0xED]]; /* PS1-layout */
-        *(s16 *)(state_data + 0xC6) = func_80031198((SVECTOR *)(state_data + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
+        *(s16 *)(state_data + 0xC6) = Bearing_between_svec((SVECTOR *)(state_data + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
         *(u16 *)(state_data + 0xBE) = rec->f56; /* PS1-layout */
         state_data[0xE8] = 0; /* PS1-layout */
         rec->f09 = 5;
@@ -2376,7 +2376,7 @@ void St05_step_actor_response_transition(StgRec *obj) {
         if (obj->f09 != 9 && !(St05_turn_by_direction_test(obj, 9, 0) & 2)) {
             *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos; /* PS1-layout */
             *(StgPos *)(actor_bytes + 0x500) = D_80131A14[((u8 *)obj)[0x52E]]; /* PS1-layout */
-            *(s16 *)((u8 *)obj + 0x506) = func_80031198((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&player->pos); /* PS1-layout */
+            *(s16 *)((u8 *)obj + 0x506) = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&player->pos); /* PS1-layout */
             ((u8 *)obj)[0x528] = 0; /* PS1-layout */
             obj->f09 = 5;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -5473,16 +5473,16 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
     }
 }
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern u8 D_801321F0[];
-/* Sets f56 to the func_80031198 angle (mask 0xFFF) from the position to the entry of D_801321F0 at the byte +0xEC (8 bytes an entry),
+/* Sets f56 to the Bearing_between_svec angle (mask 0xFFF) from the position to the entry of D_801321F0 at the byte +0xEC (8 bytes an entry),
  * f09 to 1, and the words +0xDC and +0xE0 to the func_800302E4 result for the previous entry and that entry.
  * Slot 0 of the route actor's mode table D_801321CC (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
     s32 waypoint_offset;
     s32 segment_distance;
 
-    obj->f56 = func_80031198((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
     /* PS1-layout: record views use the explicit byte offsets below. */
     waypoint_offset = *((u8 *)obj + 0xEC) * 8;
@@ -5495,7 +5495,7 @@ void Stg_route_actor_hit_on_contact(StgMove *arg0);
 /* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, Stg_route_actor_hit_on_contact, then moves the word +0xDC to +0xE0 and
  * sets +0xDC to func_800302E4 from the position to the D_801321F0 entry at the byte +0xEC. When the new value is greater than the old,
  * +0xEC goes up by 1. At 0xD the record goes to f09 3 with f4C 0x200 and sound 0x180 (func_8001A050), returns. Otherwise f09 is 2,
- * +0xE4 is the func_80031198 angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
+ * +0xE4 is the Bearing_between_svec angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
  * that when it is 0x800 or more) and +0xE8 is half of it.
  * Slot 1 of the route actor's mode table D_801321CC (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *obj) {
@@ -5530,7 +5530,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
             return;
         }
         *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
-        target_heading = func_80031198((SVECTOR *) pos_bytes, (SVECTOR *) (D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        target_heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = target_heading;
         heading_delta = obj->f56 - target_heading;
         turn_magnitude = (heading_delta < 0 ? -heading_delta : heading_delta) & 0xFFF;
@@ -5559,7 +5559,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_801321F0[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point D_801321F0[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St05Route *route = (St05Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff = rec->f56 - route->heading;
@@ -5599,7 +5599,7 @@ snap:
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_turn_advance);
@@ -5767,7 +5767,7 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 extern u8 D_801321F8[];
-/* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with func_8002FFC4 (angle f56 + 0x800, distance
+/* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with Position_add_rotated_offset (angle f56 + 0x800, distance
  * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
  * (8 bytes an entry). Below 0x25D it stores the distance to the entry before it in +0xDC and +0xE0, sets f09 3, the byte +0xED to 0x3C,
  * the halfword +0xEA to 0x400 and f44 to 0.
@@ -5786,7 +5786,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_801321F8 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -6020,7 +6020,7 @@ void Stg_hoverer_init(StgRec *rec) {
 s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
- * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
 void Stg_hoverer_idle(StgRec *r) {
@@ -6040,7 +6040,7 @@ void Stg_hoverer_idle(StgRec *r) {
     if (r->f44 < 0) {
         r->f44 = 0;
     }
-    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     if (func_8004B414((u8 *)r) == 0) {
         h = func_80048E6C((u8 *)r);
         d = h - r->fDE;
@@ -6110,7 +6110,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     if (rec->f44 > 0xA0) {
         rec->f44 = 0xA0;
     }
-    func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->f44, 0, 0);
     collision_flags = func_8004B414((u8 *)rec);
     if (collision_flags == 0) {
         floor_height_bits = func_80048E6C((u8 *)rec);
@@ -6135,7 +6135,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
 }
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
- * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * f66 at speed 0x200 (Position_add_rotated_offset). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. func_8004B414 runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
@@ -6145,7 +6145,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->f54 = r->f54 + 0x190;
-        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;

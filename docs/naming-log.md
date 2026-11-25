@@ -11808,6 +11808,45 @@ Main naming pass under ruling 23 (live claims only), BASE `c104da9569` (the Step
 - The lane4 names (m7-promo2) and swfix's fnname5-9 rows (`func_80031EF0`) were not touched.
 
 ## m7-stgapply68 r1
+## m7-mainname29 r1
+Main naming pass under ruling 23 (live claims only), BASE `3157ac3fff` (the Step 0 master merge): the m7-mainname28 r1 blockers.
+- **Data named after a byte-identical declaration** (the m7-mainname4 r1 proposals that needed a bounded declaration first):
+  `D_8008A234` -> `StgFx_animated_sprite_uvs` and `D_8008A26C` -> `StgFx_scaled_sprite_uvs` (`game_80043F34.c`): the kind 0x82 / 0x84
+  sprite inits and steps read six (U, V) byte pairs, one per frame, into +0x22/+0x23; the second labels `D_8008A235` / `D_8008A26D` were
+  only the +1 byte of each pair. Prep `48d294096c` declares each as one `u8 [][2]`, unsized because main is -G32 (a sized 12-byte extern
+  would go through `$gp`, the asm uses lui/%lo). `D_800ACD40` -> `Scene_spawned_actor_addresses` (`game_8001DDE4.c`): the 32 tracked
+  slots' actor address words that `Scene_spawn_list`, the release and the clear use; prep `88617aa25a` declares it `u32 [32]` (the unit
+  is -G0, so the sized extern stays absolute) and the clear starts at `[0x1F]` in place of the second extern of slot 31's own label
+  `Scene_spawned_actor_last_address`.
+- **Named after a byte-identical caller repair:** `func_80031198` -> `Bearing_between_svec` (`game_8002D004.c`, 208 B): the
+  m7-mainname18 r1 proposal. After the second master merge (`f1973c40e1`, lane6's m7-stgapply64 with its route-walk caller repairs)
+  branchclash is OK and devicelint 0; formlint left only the `Stg_actor_take_hit` copies (st1a `67b07e2ca0`, st1d `eca6b786bc`: the five
+  PLAIN MATCHES each and the NEEDED comment on the `grp->f00` reread) and extentlint st00 `text_80102C9C.c` (`96798a25a1`: its second
+  declaration dropped, the `/* PS1-layout */` comment on one byte-view call). One hunk is a call line inside `func_80031EF0` (swfix's fnname5-9
+  rows are done in Servbot, historical under ruling 23; its own name is left to swfix).
+- **Named after byte-identical caller repairs:** `func_8002FFC4` -> `Position_add_rotated_offset` (`game_8002D004.c`, 148 B): branchclash OK
+  and devicelint 0 after the second master merge; formlint left st03 `Stg_follow_waypoint_route` (`t->w`, `t->h` cached in new u32 locals,
+  the NEEDED comments on the `rec->f0F` and `rec->f4C` rereads) and extentlint one untagged byte view in st19
+  `St19_step_move_reverse_heading` (the `/* PS1-layout */` comment above the call). The `Stg_turning_actor_recoil` copies that blocked
+  it in m7-mainname17 r1 no longer show a finding.
+- **Left as proposals (blocker measured in this pass):**
+  - `Camera_set_shake_from_distance` (`func_800398F8`): branchclash OK, but devicelint D5 in shl_03 `Shl03_update_shot` (the frame-slot
+    sibling it cites is in shl_06 / shl_04; no same-file sibling, and `Shl03_initialize_shot` uses sp+16..43 as live locals): no
+    byte-identical form; only a FUNCTIONAL demotion would clear it.
+  - `Stage_pickup_drop_row` (`func_80047228`): its two D16 A1 sites fit `STG_SET_BYTE_PAIR`, but the hopper rule (m7-d16sweep5 review)
+    holds (no functest observation point: case 0 rewrites f0B before any read), and a lane3 branchclash CONFLICT.
+  - Branchclash CONFLICT at BASE, so no caller repair was written (it would edit a running lane's file): `Actor_anim_unpack_pose`
+    (lane3, lane6), `Scene_spawn_record` (lane6), `Pool_take_class60_actor` (lane3, swfix), `Pool_release_small_effect`,
+    `Pool_defer_classE0_free`, `Pool_defer_classC0_free`, `Pool_take_class20_actor`, `Pool_record_of_id`, `Nearobj_append_single`,
+    `Pool_take_small_effect`, `Bearing_in_opposed_windows_vec` (lane3), `Actor_work_clear`, `Sce_flag_set`,
+    `Scene_advance_script_record`, `Camera_init_scene_motion` (lane3, lane6), `Sce_flag_clear` (devicelint 0; lane3, lane4, lane6),
+    `Camera_reset_to_player` (lane3, lane4, lane6), `Bearing_step_yaw` (lane3, lane6, farmhits), `Actor_end_check` (lane3, lane4,
+    lane6, master). `Fade_start_task` (`func_80017C30`) still conflicts with lane3 and lane4 after the second master merge.
+  - `StgFx_sprite_phase_holds` (`D_80097DE4`..): no byte-identical bounded declaration (the DE4/DE8/DEC reads go through `$gp`, sized;
+    DE5/DE6/DE7 through lui/%lo, unsized); one array needs an `absolute_externs` entry, a D1 amendment (user gate).
+- **Carried, not re-measured:** `Thread_reopen_entry`, `Boot_task_state`, `Camera_shake_offset` and `Stage_choice_groups` (their
+  m7-mainname28 r1 blockers).
+## m7-stgapply65 r1
 
 Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-25: 16 functions, 6,024 B. Item 3 of the brief (new names for
 single-copy MATCHING functions with no proposal, largest first: 11 named here; st07's and st0b's names were proposals in a source comment and in this log) and the
