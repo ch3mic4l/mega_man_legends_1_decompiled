@@ -4,6 +4,7 @@
 #include "ovl/stgrec.h"
 #include "ovl/stgspawnpass.h"
 #include "ovl/stgrowspawn.h"
+#include "ovl/stgsparkline.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
@@ -2488,7 +2489,7 @@ void func_80105898(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
@@ -2516,10 +2517,13 @@ void Stg_fx_sparks_update(StgRec *effect) {
             p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
             p1.vy = owner->f38.y + height;
             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
-            /* The target passes the unwritten pads as the z words' upper halves; the
-             * callee consumes only each low half. */
-            Stg_fx_spark_line((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
-                          (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
+            {
+                /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
+                 * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
+                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
+                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
+                Stg_fx_spark_line(end, start, brightness);
+            }
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
                 ents[i].f4--;
             ents[i].f6 -= ents[i].f4;
@@ -2545,45 +2549,23 @@ void func_80105D08(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-#ifdef NON_MATCHING
-/* A 0x20-byte slot of the line buffer Effect_take_line_primitive hands out: a shaded 3D line (LINE_G2 code 0x52), as in shl_08 (PS1-layout, 0x20 bytes). */
-typedef struct {
-    u32 xy0;   /* 0x00 */
-    u32 rgb0;  /* 0x04, colour | code 0x52 */
-    u32 xy1;   /* 0x08 */
-    u32 rgb1;  /* 0x0C */
-    u32 z;     /* 0x10, (z0 << 16) + z1 */
-    u32 f14;   /* 0x14 */
-    u32 tpage; /* 0x18 */
-    u32 f1C;   /* 0x1C */
-} St14SparkLine;
-PS1_LAYOUT(St14SparkLine, 0x20);
-
-u32 *Effect_take_line_primitive(void);
-
-/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
- * each colour channel a random 6..13 times `bright`. */
-void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
-    St14SparkLine *line;
+/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start to end (each an x/y word and a
+ * depth), each colour channel a random 6..13 times `bright`; called by Stg_fx_sparks_update for each live spark. */
+void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
+    StgSparkLine *line;
     u32 red, green, blue;
 
-    red = (rand() & 7) + 6;
-    red = red * bright;
-    green = (rand() & 7) + 6;
-    green = green * bright;
-    blue = (rand() & 7) + 6;
-    blue = blue * bright;
-    line = (St14SparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
-    line->xy0 = start_xy;
+    red = ((rand() & 7) + 6) * bright;
+    green = ((rand() & 7) + 6) * bright;
+    blue = ((rand() & 7) + 6) * bright;
+    line = (StgSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
+    line->xy0 = start.xy;
+    line->xy1 = end.xy;
+    line->rgb0 = 0x52000000 | ((red & 0xFF) << 16) | ((green & 0xFF) << 8) | (blue & 0xFF);
     line->rgb1 = 0x10101;
-    line->xy1 = end_xy;
-    line->rgb0 = ((red & 0xFF) << 16) | (((green & 0xFF) << 8) | 0x52000000) | (blue & 0xFF);
+    line->z = ((u32)start.z << 16) + (u16)end.z;
     line->tpage = 0xE1000020;
-    line->z = ((u32)(s32)start_z << 16) + end_z;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_spark_line);
-#endif
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
