@@ -2713,7 +2713,7 @@ void func_80105068(StgRec *rec) {
  * sub flags and state++. */
 void func_80105088(StgRec *obj) {
     u32 turn;
-    s32 phase = (u8)obj->state;
+    s32 phase = obj->state;
     u8 *grp = (u8 *)obj + 0x348; /* PS1-layout: the flag group, the vector sits at +0xC */
 
     if (phase != 1) {

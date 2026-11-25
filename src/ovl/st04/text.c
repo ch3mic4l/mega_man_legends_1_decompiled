@@ -2981,7 +2981,7 @@ void func_80105794(StgRec *rec) {
  * is 0, sets mask 0x0002 of the halfword at +0x348 and advances state. */
 void func_801057B4(StgRec *obj) {
     u32 turn;
-    s32 phase = (u8)obj->state;
+    s32 phase = obj->state;
     u8 *grp = (u8 *)obj + 0x348; /* PS1-layout: the flag group, the vector sits at +0xC */
 
     if (phase != 1) {
