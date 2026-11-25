@@ -604,7 +604,7 @@ u8 *Scene_spawn_preserving_slot(u8 *);
 /* Area 1 of the flag table D_80113110, a Stg_flag_1FF_set variant. On its first step: before scene 8 it clears flag 0x22D; with
  * 0x22D set and 0x22E clear it starts transition 0x55; it spawns D_80113190 (0x22E and 0x22F set) and D_801131A4 (0x55 set,
  * 0x233 clear) through Scene_spawn_preserving_slot, and sets flag 0x7E6. It always sets 0x1FF and returns 0. */
-s32 func_80101280(StgRec *r) {
+s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r) {
     if (r->f04 == 0) {
         if (D_800C1B62[0] < 8) {
             func_8001DCD0(0x22DU);

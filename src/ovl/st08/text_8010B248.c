@@ -78,7 +78,7 @@ s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *Scene_spawn_preserving_slot(u8 *);
-s32 func_80101280(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_7E6(StgRec *arg0);
 void Scene_add_fade_step(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
