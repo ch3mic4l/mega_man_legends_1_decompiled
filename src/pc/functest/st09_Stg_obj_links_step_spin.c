@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic actor images, handler addresses and handler effects. m7-d16sweep5fix r1: st09 Stg_obj_links_step_spin,
  * the path through its D16 site (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
- * ASM: group flags +0x328 & 2 calls func_801031E8 (seeded clear here, so that same-unit call is skipped); f364 =
+ * ASM: group flags +0x328 & 2 calls Stg_obj_links_check_hit (seeded clear here, so that same-unit call is skipped); f364 =
  * (f364 - 0x80 - byte +0x32A) & 0xFFF; calls the f09 handler of D_8011DDE8 (synthetic entries through pc_r4_install);
  * then reads flags and f09 again: flags & 1 sets f09 (6 -> 8, 7 -> 9, else 2), the site, flags &= 0xFFFE; fA (+0x332)
  * counts down when non-zero; flags & 0x800 (never set here) runs the timed effect. The handler checks the whole record

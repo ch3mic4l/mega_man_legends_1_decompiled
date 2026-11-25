@@ -497,12 +497,12 @@ s32 func_8001A050(s32 arg0, StgPos *arg1);
  * Slot 0 of the rise-away actor's two-entry state table D_8010A3FC (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 new_y;
-    u8 next_state;
+    u8 next_state; /* u8: a u32 or s32 local changes 8 lines (tools/formlint.py) */
 
     Stg_talk_npc_setup((StgRec *)obj);
-    func_800322A8(&obj->f00, 3, rand() & 3);
-    func_801048BC(&obj->f00, 1U);
-    func_8010489C(&obj->f00, 0U);
+    func_800322A8((u8 *)obj, 3, rand() & 3);
+    func_801048BC((u8 *)obj, 1U);
+    func_8010489C((u8 *)obj, 0U);
     next_state = obj->f08 + 1;
     obj->f46 = -0x10;
     obj->f74 = 1;

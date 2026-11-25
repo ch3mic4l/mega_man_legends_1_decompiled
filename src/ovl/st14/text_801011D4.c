@@ -44,8 +44,8 @@ extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_801004B4(StgRec *arg0);
-void func_801004E4(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
 void func_80100C94(StgHdlRec *h);
@@ -2014,7 +2014,7 @@ void Stg_obj_regrow_x(StgRec *rec) {
 }
 
 /* The STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x2C; f08 = 0. */
-void func_80104B0C(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

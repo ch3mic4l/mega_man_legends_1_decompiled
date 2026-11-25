@@ -200,7 +200,7 @@ extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void func_8010A8D4(StgRec *rec);
-void func_8010A8F4(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
@@ -234,7 +234,7 @@ void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 void func_8010C934(StgRec *rec);
-void func_8010C954(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8010D020(StgRec *rec);
@@ -247,7 +247,7 @@ void func_8010D968(ObjHdr *h);
 extern u32 D_8011714C[];
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
 void func_8010DC34(StgRec *rec);
-void func_8010DC54(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec);
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 /* Turn toward the actor selected by f0C, then walk to the one
  * selected by f0D. Flag 0x606 signals each completed phase. */

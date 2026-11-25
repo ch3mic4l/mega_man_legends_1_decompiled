@@ -276,8 +276,9 @@ void Stg_init_contact_approach(StgRec *rec) {
     VectorNormalS(&dir_world, (SVECTOR *)((u8 *)rec + 0x44)); /* PS1-layout */
 }
 
-/* f08 += 1. */
-void func_80114AE8(StgRec *r) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(StgRec *r) {
     r->f08++;
 }
 
