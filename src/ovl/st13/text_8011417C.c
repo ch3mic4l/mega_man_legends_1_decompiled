@@ -227,7 +227,7 @@ extern u32 D_801186F0[];
 extern u32 D_80118D3C;
 void Stg_script_cursor2_select(s32 arg0);
 void func_801138B8(void);
-void func_801139A8(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 extern u32 D_801189D4[];
 void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);

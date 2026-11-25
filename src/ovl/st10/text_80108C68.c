@@ -66,7 +66,7 @@ extern u32 D_80110138[];
 void func_80100BD4(StgRec *arg0);
 void func_80100E38(StgHdlRec *arg0);
 void func_80100E60(StgHdlRec *arg0);
-void func_80101178(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 extern u32 D_80114424[];
 void Stg_near_actor_run(ObjHdr *arg0);

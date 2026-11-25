@@ -1878,7 +1878,7 @@ void St19_setup_actor_cue_table(StgHdlRec *h) {
 }
 
 /* When f08 is not 0xFF: calls the handler PS1_FN(StgHdlFn, word 1 of the table at fA4)(h). */
-void func_80112CC0(StgHdlRec *h) {
+void Stg_run_row_handler(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }

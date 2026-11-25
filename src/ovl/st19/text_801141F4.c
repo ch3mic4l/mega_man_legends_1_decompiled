@@ -391,7 +391,7 @@ extern u8 D_801190D8[];
 extern u8 D_801197C0[];
 extern u8 D_8011909C[];
 void St19_setup_actor_cue_table(StgHdlRec *arg0);
-void func_80112CC0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_8002F9C4(u8 *a, u8 *b);
 typedef struct {
     s16 f00;

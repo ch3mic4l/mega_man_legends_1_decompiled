@@ -11399,6 +11399,28 @@ Left as they were (each single copy by the full-extent hash; reasons as of this 
   0x80100534 / 0x801007B8, st17 0x801062CC / 0x801063D8 / 0x80106058 / 0x80106120 / 0x8010BF20 / 0x80109F28 / 0x80109FD4, st19
   0x80114BDC, st1d 0x8010F738); st17 0x80102038, st13 0x80101BF8, st1b 0x80101C00, st19 0x80108018 (hash members of cross-overlay
   families); st1a 0x8012369C (an 8 B empty handler identical to st00 0x8010089C and others, m7-stgsingle17 r1 review P2); the st1a pair 0x80119114 / 0x80111C40 (lane3's).
+
+## m7-maincopy3 r1
+Three master merges (9f107297c8, 06f23184b0, d9064199d7); decomp's m7-mainname24 reached master (4969630b9b) only after the second, so
+item 1 ran after a third merge. Ruling 23 (live claims only), section level as m7-maincopy1 r1 applied it: a copy is skipped when one
+of its hunks lies inside a function a live row of another lane claims, or on or next to a line that names one.
+- Item 1, the `Scene_run_takeoff_handler` copies: 23 of 27 renamed (`docs/naming.md`, "m7-maincopy3 r1"; 6bb743382a, 22b79a76a9 for
+  the five declarations in `include/ovl/st06_decls.h` and `include/ovl/st1b_decls.h` that `tools/rename.py` did not rewrite). Skipped:
+  - st00 `func_8010190C` (would be `Stg_run_row_handler`): its caller's comment line (`src/ovl/st00/text_801010C4.c`:571) is next to a
+    line naming main `func_8001DCD0`, a candidate of decomp's live m7-mainname25 r1 row.
+  - st05 `func_801068F4` (`_d`): its caller's comment line (`src/ovl/st05/text_801060D4.c`:482) is next to a line naming main
+    `func_80031824`, which lane1's live m7-stgapply58 r1 renames.
+  - st06 `func_80108170` (`_e`) and st0c `func_80101968` (plain): renamed in 6bb743382a, renamed back in 4174694d80. Their
+    declarations (`include/ovl/st06_decls.h`:565, `include/ovl/st0c_decls.h`:255) sit next to st06 `func_80108348` / st0c
+    `func_80101CB8`, which lane6's live m7-stgapply55 r1 row (reviewed CHANGES, not yet in master) names with their declarations.
+- main `func_800318D8` (`Pool_defer_class60_free`): skipped. A probe of the rename (unattached commit 7a934098ac) merges with every
+  open branch, but its call and comment lines sit on or next to lines naming main `func_80031824` (st0b `text_80101270.c`:514-521 and
+  others), which lane1's live m7-stgapply58 r1 renames.
+- Item 2, main `func_80032488` -> `Actor_anim_step_primary_b`: skipped again. A probe of `tools/rename.py func func_80032488
+  Actor_anim_step_primary_b --unit main` at BASE 9f107297c8 (164 files, the unattached commit e52fb58b6c, working tree restored)
+  test-merges with conflicts in game code with lane3 (`src/ovl/st00/text_80102C9C.c`, `src/ovl/st07/text.c`) and lane6
+  (`src/ovl/st02/text.c`, `src/ovl/st02/text_80103D8C.c`, `src/ovl/st05/text_80110D38.c`, `src/ovl/st0c/text_80105868.c`); master,
+  decomp, farmhits, swfix, farmnode1 and lane1 merge it with no game-code conflict.
 ## m7-stgapply54 r1
 
 Single-copy st00-st0f functions (ruling 23), rows in `docs/naming.md`, "m7-stgapply54 r1" (and the applied rows of st05 `80107950`
@@ -11490,3 +11512,11 @@ Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **N
   +0x94 halfword is unknown (as m7-stgprop1 r1 found).
 - **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
   (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.
+## m7-maincopy3fix r1
+Fix round of m7-maincopy3 r1 (its review, 2 findings). BASE of this round: `71ca2bad65` (the Step 0 master merge).
+- Finding 1 (BASE formlint): `tools/namepreflight.py 9f107297c8..904860cbff --manifest --formlint` (after `make expected`) ran
+  `tools/formlint.py` on each of the 23 renamed copies in BASE 9f107297c8's file, include tree, config and compiler settings, each
+  selected by its unit and address from the range's symbol lines (BASE name `func_<addr>`): 23 functions at BASE, 23 clean, all
+  eligible. No rename reverts.
+- Finding 2 (the third master merge): accepted by the orchestrator (2026-11-24 19:42): item 3's skip condition only kept item 1 from
+  running before m7-mainname24 was in master, and it was (4969630b9b) before the rename commits, so d9064199d7 and item 1 stand.

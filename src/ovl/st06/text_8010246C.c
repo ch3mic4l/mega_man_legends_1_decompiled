@@ -523,7 +523,7 @@ void St06_setup_intro_scene_cues(StgRec *r) {
 }
 
 /* When f08 (+0x08) is not 0xFF, calls the handler at word 1 of the table at fA4 (+0xA4) with h. */
-void func_801033F8(StgHdlRec *h) {
+void Stg_run_row_handler(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }

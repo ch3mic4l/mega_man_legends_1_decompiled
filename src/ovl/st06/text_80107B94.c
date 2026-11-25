@@ -20,7 +20,7 @@
  * func_80042238 on the player is nonzero, sets the player's kind to 3, its f09 to 0 and its f448 to
  * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
  * 0xFF, f04++; otherwise, if func_8001DE84() is nonzero and state is 1 and D_80098A72 is 0, calls
- * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls func_80107B54(r),
+ * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls Stg_run_row_handler_d(r),
  * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
@@ -65,7 +65,7 @@ void St06_step_scene_selection_script(StgRec *r) {
                 r->f04 += 1;
                 return;
             }
-            func_80107B54((StgHdlRec *)r);
+            Stg_run_row_handler_d((StgHdlRec *)r);
             if (r->f07 != 0) {
                 func_8001EC0C();
             }

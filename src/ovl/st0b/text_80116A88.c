@@ -1691,7 +1691,7 @@ void func_80118C34(StgHdlRec *handler) {
 }
 
 /* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with handler. */
-void func_80118D00(StgHdlRec *handler) {
+void Stg_run_row_handler(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, handler->fA4)[1])(handler);
     }

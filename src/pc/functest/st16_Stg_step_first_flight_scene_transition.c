@@ -13,7 +13,7 @@
  *  10: if byte +8 != 0xFF the handler at word 1 of the table at the address in +0xA4 is called with h; func_8001EC0C(); func_8001F070(); if +4 == 0xA and D_80098A72[0] == 0:
  *      the block at 0x800C3560 (bytes 0xE, 0xF, 0x70, 0x71, 0x6C, 0x6D and halfwords 0, 2, 4, 0xA), byte +0 = 0, D_800C1B8B = 1, Cd_enqueue_2(0,1,0), func_80042314(&Player_work).
  * The main-file callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, with `ft_st1a_wrap` set for the three it gates; test doubles of pc_functest only): each logs
- * (kind, arguments) and returns a scripted value. St16_start_camera_script_and_spawn_3_records and func_80100668 are local C and run for real; the handler is called through the R4 table (a private table with two
+ * (kind, arguments) and returns a scripted value. St16_start_camera_script_and_spawn_3_records and Stg_run_row_handler are local C and run for real; the handler is called through the R4 table (a private table with two
  * adapters of the table's exact type, `void(StgStepHdl *)`: the right handler and a decoy for the words 0 and 2 of the table). The expectation is `model()`, the asm in its order, on a copy
  * of the whole of ps1ram; the C's whole image, its call log and the scratchpad must equal it. Independent of the model: `lit_row`, the path 5 -> 6 -> 10 written out by hand.
  * Flawed models (each state's constants, conditions and orders altered) run on the same cases and each must differ from the asm model on at least three cases. */
