@@ -1634,7 +1634,7 @@ void func_80118FF8(u8 *rec, u8 *sub) {
 }
 
 extern u32 D_80131900[];
-/* The records St05_apply_hit_damage works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
+/* The records func_801193C8 works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
  * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */
 typedef struct {
     u8 pad00[0x14];
@@ -1653,12 +1653,12 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void St05_apply_hit_damage(St05Hit *, St05HitSub *);
+void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
-void St05_turn_tilt_or_sway(u8 *, u16 *);
-void St05_ease_height_to_selected_level(u8 *, u16 *);
+void func_80119A90(u8 *, u16 *);
+void func_80119BE0(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
@@ -1670,13 +1670,13 @@ void func_80119188(u8 *rec, u8 *sub) {
     u16 a;
 
     if (*s & 2) {
-        St05_apply_hit_damage((St05Hit *)rec, (St05HitSub *)s);
+        func_801193C8((St05Hit *)rec, (St05HitSub *)s);
     }
     func_8011948C(rec, s);
     if (!(*s & 0x200)) {
         func_80119718(rec, s);
-        St05_turn_tilt_or_sway(rec, s);
-        St05_ease_height_to_selected_level(rec, s);
+        func_80119A90(rec, s);
+        func_80119BE0(rec, s);
     }
     switch (rec[0xAC]) {
     case 0:
@@ -1746,7 +1746,7 @@ s32 func_8001A050(s32, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
-void St05_apply_hit_damage(St05Hit *o, St05HitSub *s) {
+void func_801193C8(St05Hit *o, St05HitSub *s) {
     u32 w = s->f20;
     u32 amount = w & ((1U << 24) - 1); /* the low 24 bits */
     u32 f;
@@ -1985,7 +1985,7 @@ extern s16 D_8013192C[36];
 /* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
  * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
-void St05_turn_tilt_or_sway(u8 *rec, u16 *s) {
+void func_80119A90(u8 *rec, u16 *s) {
     u32 f = s[0];
 
     if (f & 0x40) {
@@ -2027,7 +2027,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes the yaw as a word (the asm passes yaw + 0x80 without narrowing it) and halfword offsets (Offset_rotate_y narrows them itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
-void St05_ease_height_to_selected_level(u8 *rec, u16 *s) {
+void func_80119BE0(u8 *rec, u16 *s) {
     s32 off[4];
     s16 pos[4];
     s16 lim; /* a halfword: as an s32 the function differs in 7 lines, size 432 -> 428 B (formlint) */

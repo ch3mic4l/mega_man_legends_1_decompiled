@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st05 St05_turn_tilt_or_sway (336 B asm, MATCHING; m7-stgapply65 r1): f = lhu sub +0.
+/* DATA-OK: synthetic fixtures. st05 func_80119A90 (336 B asm, MATCHING; m7-stgapply65 r1): f = lhu sub +0.
  * f & 0x40: lhu +0x56, + 0x20, & 0xFFF, sh; lh +0x58: when it is -0x7F or more, sh it - 8; sh -1 to sub +0xC.
  * Else f & 0x20: the same with - 0x20 and, when +0x58 is below 0x80, + 8.
  * Else c = lh sub +0xC. c == -1: lh +0x58; when nonzero, sh it - 8 (above 0) or + 8 (below), then lh +0x58 again: when still nonzero, return;
@@ -7,7 +7,7 @@
  * Cases: f with 0x40, 0x20, both or neither; +0x58 at -0x80, -0x7F, 0x7F, 0x80, 0, 8, -8, 5, -3 and others; c = -1, 0..35, 36 and more,
  * negative, 0x7FFF; the table and the halfwords before it pattern-filled per case. Every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"
-void st05__St05_turn_tilt_or_sway(u8 *, u16 *);
+void st05__func_80119A90(u8 *, u16 *);
 static void setup(void) {
     static const unsigned flag[] = {0x40, 0x20, 0x60, 0, 0xFF9F, 0x8000};
     static const unsigned lean[] = {0xFF80, 0xFF81, 0x7F, 0x80, 0, 8, 0xFFF8, 5, 0xFFFD, 0x1234, 0x8000, 0xFF79};
@@ -42,8 +42,8 @@ static void model(unsigned char *im) {
         fc_w16(s + 0xC, (fc_r16(s + 0xC) + 1) & 0x7FFF);
     }
 }
-static void step(void) { st05__St05_turn_tilt_or_sway(ps1ram + FC_REC, (u16 *)(ps1ram + FC_SUB)); }
-void functest_st05_St05_turn_tilt_or_sway(void) {
+static void step(void) { st05__func_80119A90(ps1ram + FC_REC, (u16 *)(ps1ram + FC_SUB)); }
+void functest_st05_func_80119A90(void) {
     (void)fc_w32; /* the fixture's word writer: this function stores halfwords only */
     fc_setup = setup;
     fc_run(model, step);

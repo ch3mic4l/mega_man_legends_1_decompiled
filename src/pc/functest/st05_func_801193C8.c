@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st05 St05_apply_hit_damage (196 B asm, MATCHING; m7-stgapply65 r1): w = lw sub +0x20, amount = w & 0xFFFFFF.
+/* DATA-OK: synthetic fixtures. st05 func_801193C8 (196 B asm, MATCHING; m7-stgapply65 r1): w = lw sub +0x20, amount = w & 0xFFFFFF.
  * amount 0: lhu sub +0, & 0xFFFB, sh. Else, when w & 0x18000000: old = lhu +0x6E, sh old - amount to +0x6E and old to +0xB2; when the new
  * halfword is 0 or below as s16, lhu sub +0, & 0xFF1D | 0x201, sh; then func_8001A050(0xA0, rec + 0x14) and sh 0x7FFF to +0x15E; otherwise
  * func_8001A050(0xA3, rec + 0x14). Both then lhu sub +0 again (after the call), | 4, sh.
@@ -7,7 +7,7 @@
  * (id, position, record at the call) and every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"
 #define FT_SOUND65 4003
-void st05__St05_apply_hit_damage(u8 *, u8 *);
+void st05__func_801193C8(u8 *, u8 *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static void setup(void) {
     static const unsigned kind[] = {0x08000000, 0x10000000, 0x18000000, 0x20000000, 0xE7000000, 1u << 31};
@@ -41,10 +41,10 @@ static void model(unsigned char *im) {
 }
 static void step(void) {
     ft_hook_func_8001A050 = hook_sound;
-    st05__St05_apply_hit_damage(ps1ram + FC_REC, ps1ram + FC_SUB);
+    st05__func_801193C8(ps1ram + FC_REC, ps1ram + FC_SUB);
     ft_hook_func_8001A050 = NULL;
 }
-void functest_st05_St05_apply_hit_damage(void) {
+void functest_st05_func_801193C8(void) {
     fc_setup = setup;
     fc_callee_write = callee_write;
     fc_run(model, step);
