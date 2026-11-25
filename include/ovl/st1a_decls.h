@@ -878,7 +878,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *, void *);
 void func_80116744(ObjHdr *arg0);
 void func_80116D08(StgRec *arg0);
 void Stg_actor_idle_until_hit(StgRec *r);
-void func_80116DD0(StgRec *arg0);
+void Stg_actor_anim_then_return_to_chase(StgRec *arg0);
 void func_80116E10(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *arg0);
 void Stg_actor_chase_player(StgRec *arg0);

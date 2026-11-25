@@ -623,7 +623,6 @@ void St00_step_effect_motion_rows(StgFx *a);
 void func_80117720(StgFx *h);
 void func_80117B68(u8 *rec);
 void func_80117CCC(StgRec *rec);
-void func_80118264(StgRec *rec);
 void Stg_advance_record_state_d(u8 *record_bytes);
 void func_80118520(StgFx *arg0);
 void func_80118AA0(ObjHdr *h);
