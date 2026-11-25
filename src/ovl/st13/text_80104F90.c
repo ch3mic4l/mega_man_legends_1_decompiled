@@ -3782,13 +3782,12 @@ s32 func_8010C46C(StgRec *);
  * the next case; case 10 calls func_8002EE90(0x3FE, 2) and func_80042314(player), clears player
  * f184, sets mask 0x02 in the player's f00, clears mask 0x02 of the halfword at +0x308 and sets
  * f08 = 1. After the switch it always calls func_80051B68(obj, 1, 0, 0) and
- * func_800341BC(&pos, 0x28, 0, 0x8000, f01, ...) and clears the word at +0x320. */
+ * func_800341BC(&pos, 0x28, 0, 0x8000, f01, ...) and clears the word at +0x320. The body is st0e's copy (the same asm), which needs
+ * no frame pad (m7-stgapply63 r1: the pad local of the earlier form was devicelint D5). */
 void func_8010BB8C(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions st00:Stg_interactive_object_state, st09:Stg_interactive_object_state, st0e:Stg_interactive_object_state (in other stage overlays): the same 72 B frame, registers saved at sp+56/60/64/68, unused local area sp+36..55 */
-    s32 pad[2]; /* unused: the original frame is 8 bytes larger */
-    u8 next; /* the new state, read before the case 3 flag stores to match the load order; a byte local too: an s32 changes 11 listing lines (which flag loads/stores surround the increment, which register carries the delayed state store) */
-    u16 *flags = (u16 *)((u8 *)obj + 0x308); /* PS1-layout; declared before pl to match the prologue order */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u8 nextState; /* a byte (or s16): as an s32, 11 differing lines */
 
     switch (obj->f08) {
     case 0:
@@ -3800,37 +3799,38 @@ void func_8010BB8C(StgRec *obj) {
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
-            *flags = *flags | 2;
+            *(u16 *)grp |= 2;
         }
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 2:
-        if (pl->f184 == PS1_A(obj)) {
-            if (func_8010C46C(obj) & 0xFF) { /* kept as written: mask `& 0xFF` removed changes 28 lines (1080 -> 1076 B) */
-                obj->f08 = obj->f08 + 1;
-            } else {
-                pl->f184 = 0;
-            }
+        if (player->f184 != PS1_A(obj)) {
+            break;
+        }
+        if (func_8010C46C(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
+            obj->f08 = obj->f08 + 1;
+        } else {
+            player->f184 = 0;
         }
         break;
     case 3:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            pl->f448 = 0x30;
-            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            player->f448 = 0x30;
+            STG_SET_BYTE_QUAD(player->f0C, player->f0D, player->f0E, player->f0F, 0, 0, 0, 0);
             func_8002EE90(0x3FE, 1);
-            next = obj->f08 + 1;
+            nextState = obj->f08 + 1;
             obj->f00 = obj->f00 | 1;
             obj->f06 = obj->f06 | 1;
-            obj->f08 = next;
+            obj->f08 = nextState;
         }
         break;
     case 4:
         obj->f08 = obj->f08 + 1;
         break;
     case 5:
-        if (!(*flags & 2)) {
+        if (!(*(u16 *)grp & 2)) {
             func_800322A8((u8 *)obj, 1, 0);
             func_8001A050(0x103, &obj->pos);
         } else {
@@ -3839,32 +3839,31 @@ void func_8010BB8C(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 7:
-        if (func_8010C420(obj) & 0xFF) {
-            s32 v = obj->f0D;
-            s32 w = (s8)v; /* second register for the shift below: a plain copy of v is folded into v */
+        if (func_8010C420(obj) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
+            s8 kind = obj->f0D; /* s8: as an s32, 36 differing lines, 1072 B (tools/formlint.py) */
 
-            if (v == 0) {
+            if (kind == 0) {
                 func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
-            } else if (v == 1) {
+            } else if (kind == 1) {
                 func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
-            } else if (v & 0x80) {
-                s32 n = ((u32)(w & 0x7F) << 8) | obj->f0E;
-                s32 n10 = n * 10; /* kept apart: (n * 10) / 10 in one expression folds to n, the original divides */
+            } else if (kind & 0x80) {
+                s32 amount = ((kind & 0x7F) << 8) | obj->f0E;
 
-                func_8005C150(2, 1, n10 / 10, 0);
-                func_8001DA8C((s8)obj->f0C + 0x400);
+                amount = amount * 10;
+                func_8005C150(2, 1, amount / 10, 0);
+                func_8001DA8C(obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
-                s32 c = obj->f0C;
+                s32 flagIdx = obj->f0C;
 
-                if (c == 0x40 || c == 0x42) {
+                if (flagIdx == 0x40 || flagIdx == 0x42) {
                     func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
                     func_8005C150(2, 0, obj->f0E, 0);
                 }
-                func_8001DA8C((s8)obj->f0C + 0x400);
-                pl->f448 = 0x35;
+                func_8001DA8C(obj->f0C + 0x400);
+                player->f448 = 0x35;
             }
         } else {
             func_8005C150(2, 2, 0, 0);
@@ -3875,7 +3874,7 @@ void func_8010BB8C(StgRec *obj) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (!(*flags & 2)) {
+        if (!(*(u16 *)grp & 2)) {
             func_800322A8((u8 *)obj, 2, 0);
             func_8001A050(0x104, &obj->pos);
         } else {
@@ -3892,16 +3891,16 @@ void func_8010BB8C(StgRec *obj) {
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
-        func_80042314((u8 *)pl);
-        pl->f184 = 0;
-        pl->f00 = pl->f00 | 2;
-        *flags = *flags & 0xFFFD;
+        func_80042314((u8 *)player);
+        player->f184 = 0;
+        player->f00 = player->f00 | 2;
+        *(u16 *)grp &= 0xFFFD;
         obj->f08 = 1;
         break;
     }
     func_80051B68((u8 *)obj, 1, 0, 0);
-    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)flags + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
-    *(u32 *)((u8 *)flags + 0x18) = 0; /* PS1-layout */
+    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
 
 s32 func_8003648C(void *, u8 *);
