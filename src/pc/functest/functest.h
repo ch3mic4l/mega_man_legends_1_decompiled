@@ -909,7 +909,7 @@ void functest_st07_Stg_step_actor_motion_snapshot(void);
 void functest_st07_St07_init_scheduled_actor_alt(void);
 void functest_st07_St07_step_actor_anim_13(void);
 void functest_st07_Stg_step_scripted_actor(void);
-void functest_st07_func_80104520(void);
+void functest_st07_St07_step_spinning_transform(void);
 void functest_st03_St03_init_forest_dialog_partner(void);
 void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);

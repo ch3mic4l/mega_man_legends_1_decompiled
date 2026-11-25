@@ -2530,10 +2530,11 @@ void Stg_step_swaying_transform(StgRec *r) {
     }
 }
 
-/* Adds 0x18 to the halfword at +0xC and 0x14 to the halfword at +0xE. */
-/* Proposed Stg_step_transform_angles. Adds 0x18 and 0x14 to the angle halfwords at offsets 0x0C and 0x0E (each over two byte
- * fields: the computed-pair store of the pair read, user 2026-11-24). */
-void func_80104520(StgRec *r) {
+/* Entry 2 of the st07 transform step table D_80106C08 (beside Stg_step_swaying_transform): each frame it turns the record
+ * by adding 0x18 and 0x14 to its two angle halfwords at +0x0C and +0x0E, from which Stg_step_scaled_transform builds the
+ * rotation, so the sprite keeps spinning. Each angle lies over two byte fields (the computed-pair store of the pair read,
+ * user 2026-11-24). */
+void St07_step_spinning_transform(StgRec *r) {
     STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) + 0x18);
     STG_SET_BYTE_PAIR_HALF(r->f0E, r->f0F, STG_GET_BYTE_PAIR_HALF(r->f0E, r->f0F) + 0x14);
 }
