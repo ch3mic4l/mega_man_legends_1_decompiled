@@ -543,3 +543,4 @@ Title_step_place_player_after_load = 0x80101C24; // type:func
 St05_step_paired_actor_frame = 0x801137AC; // type:func
 St05_step_chase_mode = 0x80111F80; // type:func
 St05_init_mode_object = 0x8010FE4C; // type:func
+St05_step_scene_actor_frame = 0x8011F660; // type:func

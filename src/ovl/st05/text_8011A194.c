@@ -3423,9 +3423,10 @@ typedef void StgFnT(StgRec *, StgTabRec *);
 typedef void StgTabFn(StgRec *, void *); /* how the D_80131B9C handlers are defined */
 extern u32 D_80131B9C[];
 
-/* Copies the position, fix and rotation to their second copies (pos2, fix2, rot2), calls the handler that the table
- * D_80131B9C holds at f08 with the record and the block at +0x4E0, then func_80120120 with the same two. */
-void func_8011F660(ObjHdr *hdr) {
+/* The per-frame step of the scene actor whose mode table is D_80131B9C (St05_step_scene_actor_intro, ...,
+ * St05_step_scene_actor_exit_animation): copies the position, fix and rotation to their second copies (pos2, fix2, rot2),
+ * calls the mode handler D_80131B9C[f08] with the record and the block at +0x4E0, then func_80120120 with the same two. */
+void St05_step_scene_actor_frame(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
