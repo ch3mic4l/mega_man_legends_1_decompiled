@@ -228,8 +228,6 @@ UNION_MERGES = {
                    "dd9a12501e50fce5b4125041fed8bd6569281414"),
     "e0af70ba6b": ("3cf24cbce6c3fde0cb35dc150312fe5de13536c2", "6055bb9d72fb57372169319d3367dc879c105faa",
                    "b49fefb7c9f93916baac21dca207b0acf76e97cb"),
-    "2d55c726b0": ("853496fe02c969ac83ceaf671ca8ffff6a28f80f", "78044ef5b5c33df3605c10df27b926a9b56d4e6b",
-                   "5e2dfcc9b766c6d185e6d031fc953cb674c306e9"),
 }
 
 
@@ -259,9 +257,12 @@ def test_todays_other_union_copies_are_refused(tmp_path):
 
 def test_the_two_historical_false_refusals_now_pass(tmp_path):
     """m7-uniondup1 r1 named two merges the line rule refused with no section copied: 2d55c726b0 (`### Fix round 1` new on both
-    sides, union) and 15cbdee8b8 (one `arg0` -> `rec` row in two tasks' tables, clean naming-log.md merge, one merge base)."""
-    stages = [blob(s) for s in UNION_MERGES["2d55c726b0"]]
-    assert docunion.excess(*stages, union_of(tmp_path, *stages)) == []
+    sides) and 15cbdee8b8 (one `arg0` -> `rec` row in two tasks' tables), both clean naming-log.md merges with one merge base: the
+    blobs are the base, both parents and `git merge-tree --write-tree`'s result (2d55c726b0's committed file differs: hand edits)."""
+    stages = [blob(s) for s in ("aecbfcf4c7cbed17ef5c555929c7848f798171d7", "4da65dea4f73a0fbfbb4c81d00fa1b71cbbcc841",
+                                "08941160481fc97ac791a5d0493ec069a37e2a82", "70c4afeab5cdf80d47ceb793f615e1573b97a982")]
+    assert stages[3].count("### Fix round 1") > max(stages[1].count("### Fix round 1"), stages[2].count("### Fix round 1"))
+    assert docunion.excess(*stages) == []
     base, ours, theirs, merged = (blob(s) for s in ("49f5f34b4d639bc51bbf7757df3677e68db96ce1",
                                                      "eb41ea84b7b3000f3efc0fdcd96be4e5c3b64923",
                                                      "94eb851c11a1c3a35a13b2a2e22b8db246f7a49d",
