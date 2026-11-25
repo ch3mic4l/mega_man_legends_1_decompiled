@@ -601,7 +601,7 @@ extern u32 D_80113E84[];
 typedef void StgBytesFn(u8 *);
 
 /* Calls the handler D_80113E84[f08] with the record, then clears the word at +0x35C. */
-void func_80101338(ObjHdr *h) {
+void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgBytesFn, D_80113E84[obj->f08])((u8 *)obj);

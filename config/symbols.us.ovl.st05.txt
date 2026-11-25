@@ -477,3 +477,5 @@ St05_turn_to_point_ahead_of_linked_object = 0x80112284; // type:func
 St05_spawn_kind3_fx_at_four_points = 0x8011CF8C; // type:func
 Stg_floater_mode_step = 0x80122BA4; // type:func
 St05_scene_cue_actor_run = 0x8010B814; // type:func
+Stg_run_state_clear_f35C = 0x8010A814; // type:func
+Stg_run_state_clear_f35C_b = 0x8010C1A8; // type:func
