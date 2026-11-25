@@ -9235,6 +9235,11 @@ New names and applied proposals for 2- and 3-copy stage families (`tools/familie
 |---|---|---|---|
 | `st00 0x8010190C`, `st05 0x801068F4` | `Stg_run_row_handler` (st00, was `func_8010190C`), `Stg_run_row_handler_d` (st05, was `func_801068F4`) | func (family) | m7-maincopy1 r1's address-order suffix plan (st00 `_b` is 0x80102018; st05 has plain, `_b`, `_c` below 0x801068F4). Same masked asm as main `Scene_run_takeoff_handler` (64 B). Skipped by m7-maincopy3/4 and m7-promo1 for lines next to decomp m7-mainname27 r1's renames; that task is in master (`af841b0e9f`) and decomp m7-mainname28 r1's row leaves these copies to lane4. Still proposals: st06 `func_80108170` (`Stg_run_row_handler_e`) and st0c `func_80101968` (`Stg_run_row_handler`): renamed in cf720cb082, reverted because `tools/branchclash.py` printed CONFLICT with lane6 (m7-stgapply64 r1, running) in `src/ovl/st06/text_80107B94.c`, `src/ovl/st0c/text.c`, `src/pc/functest/st0c_func_801019A8.c` and `src/pc/functest/wraps.h`. |
 
+### m7-promo3 r1: one more overlay copy of main `Scene_run_takeoff_handler` (item 3; the user 2026-11-24 10:30 copy rule, "Rules")
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st06 0x80108170` | `Stg_run_row_handler_e` (was `func_80108170`) | func (family) | m7-maincopy1 r1's address-order suffix plan (st06 has plain 0x801033F8, `_b` 0x80105CE0, `_c` 0x8010687C, `_d` 0x80107B54 below it). Same masked asm as main `Scene_run_takeoff_handler` (64 B). Reverted in m7-promo2 r1 (`35b2216f90`, branchclash CONFLICT with lane6 m7-stgapply64 r1, since merged); applied now with `git merge-tree` clean against every open branch. The st0c copy `func_80101968` stays a proposal: CONFLICT with lane3 (`src/ovl/st0c/text.c`, `include/ovl/st0c_decls.h`). |
+
 ### m7-stgfamsw2 r1: 4+-copy stage families, smallest first, continued (ruling 23, live claims only)
 
 | Address | Name | Kind | Source |
