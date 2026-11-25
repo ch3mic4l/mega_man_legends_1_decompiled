@@ -503,7 +503,7 @@ extern u32 D_801101E0[];
 
 /* Calls the handler D_801101E0[f0C] with the record, then func_80030150 with the words at +0x428 and
  * the halfwords at +0x438, and again with the words at +0x1C and pos. */
-void func_80101068(StgRec *rec) {
+void Stg_cue_player_run(StgRec *rec) {
     PS1_FN(StgFn, D_801101E0[rec->f0C])(rec);
     func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -549,7 +549,7 @@ void func_80053AA4(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, Camera_step_scene_script, f04 += 1.
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
- * nonzero; falls through to 2. 2: Stg_run_row_handler, func_80101068(player), Camera_step_scene_script,
+ * nonzero; falls through to 2. 2: Stg_run_row_handler, Stg_cue_player_run(player), Camera_step_scene_script,
  * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
@@ -573,7 +573,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         /* fallthrough */
     case 2:
         Stg_run_row_handler((StgHdlRec *)r);
-        func_80101068((StgRec *)D_800B51B0);
+        Stg_cue_player_run((StgRec *)D_800B51B0);
         Camera_step_scene_script();
         Scene_step_script_record();
         if (r->f04 == 2) {

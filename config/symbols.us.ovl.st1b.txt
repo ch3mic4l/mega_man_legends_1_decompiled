@@ -255,3 +255,4 @@ Stg_npc_rise_away_run = 0x80105E94; // type:func
 Stg_install_object_tables = 0x801007A8; // type:func
 Stg_walker_fall_to_ground = 0x80108558; // type:func
 Stg_walker_turn_back_after_hits = 0x801085E4; // type:func
+Stg_route_actor_hit_on_contact = 0x8010AA54; // type:func

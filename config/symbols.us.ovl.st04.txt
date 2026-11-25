@@ -205,4 +205,5 @@ Stg_kind_dispatch_frame_update_d = 0x801078A0; // type:func
 Stg_install_kind_handlers = 0x80100200; // type:func
 Stg_run_route_phase = 0x80107EB0; // type:func
 St04_select_talk_message = 0x801053BC; // type:func
+Stg_run_queued_obj_handlers = 0x80101F58; // type:func
 Stg_area_step_mark_done = 0x80100AE0; // type:func
