@@ -1445,13 +1445,13 @@ void St02_scene_arm_spin_countdown(StgRec *rec) {
 /* Proposed: Stg_scene_step_actor_spin. */
 /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
 void func_801023F4(StgRec *rec) {
-    u8 timer;
+    u32 timer;
 
     timer = ((u8 *)rec)[0xC] - 1;
     ((u8 *)rec)[0xC] = timer;
     if (((u32)timer << 0x18) == 0) {
         ((u8 *)rec)[0xC] = 0x2D;
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
     }
     *(s32 *)((u8 *)rec + 0x48) = *(s32 *)((u8 *)rec + 0x48) + 0xFFE82223;
     *(s32 *)((u8 *)rec + 0x4C) = *(s32 *)((u8 *)rec + 0x4C) + 0x111111;
