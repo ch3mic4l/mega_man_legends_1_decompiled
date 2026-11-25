@@ -263,7 +263,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
-void func_80107950(TitleCtl *h);
+void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
@@ -390,7 +390,7 @@ void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
-void func_801100DC(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
@@ -439,7 +439,7 @@ void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void func_80116B70(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
-void func_80116CF0(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
@@ -449,7 +449,7 @@ void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void func_801175C8(StgRec *arg0);
-void func_801175E8(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_c(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
 void func_80118640(StgRec *arg0);
 extern u8 D_800B526D;
@@ -2125,7 +2125,8 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_spawn_player_orbit
 
 /* Tries to allocate four kind-3 effects with func_80031618; a full pool skips that effect.
  * Reads x/z halfwords at obj + 0x198/0x19C, then every 0x18 bytes, and sets each effect's y to -0x14.
- * Called by the landing, dash, targeted-jump and spinning-attack states of this file (on odd counter frames).
+ * Called on odd counter frames by the landing, dash and spinning-attack states of this file, and once on landing (no parity
+ * test) by Stg_landing_sequence_step and Stg_step_targeted_jump.
  * The name says what it does: what kind 3 looks like on screen is not known. */
 void St05_spawn_kind3_fx_at_four_points(StgRec *obj) {
     s16 i; /* NEEDED (formlint): s32 gives 39 differing lines, 184 -> 172 B; the asm sign-extends the counter by 16. */
@@ -5127,9 +5128,10 @@ void Stg_eighth_scale_actor_init(StgRec *obj) {
 
 extern u32 D_80132190[];
 
-/* Runs the mode handler that D_80132190 holds at f09 with the record, then stores the position at +0xAC. When the flag 1 of fBC is set it
- * clears f09 and the halfword of state and f0B (+0xA) and clears that flag. */
-void func_80122BA4(StgRec *obj) {
+/* Entry 1 of the floater's state table D_80132184 (same asm as the st03 and st0e copies). Runs the mode handler that D_80132190 holds
+ * at f09 with the record, then stores the position at +0xAC. When the flag 1 of fBC is set it clears f09 and the halfword of state and
+ * f0B (+0xA) and clears that flag. */
+void Stg_floater_mode_step(StgRec *obj) {
     PS1_FN(StgFn, D_80132190[obj->f09])(obj);
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     if (obj->fBC & 1) {
@@ -5144,7 +5146,7 @@ void func_80122C34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Mode 0 of a floating object (f09 table D_80132190, run by func_80122BA4): state 0 sets the timer +0xC0 to 0x3C, state 1
+/* Mode 0 of a floating object (f09 table D_80132190, run by Stg_floater_mode_step): state 0 sets the timer +0xC0 to 0x3C, state 1
  * moves it up 2 a frame (pos.y - 2; negative Y is up) until the timer runs out, state 2 bobs it about that height
  * (f46 = 0x10 times D_800BBCF8) and spins f54/f56/f58. A player within 0x80 vertically and 0x20 across: sound 5, mode 4.
  * Matching form (m7-swfix16): the three differences in a row, |dy| as a ternary. Test: st05_Stg_floater_rise_and_bob.c. */
@@ -5255,7 +5257,7 @@ void Stg_move_hit_step(StgRec *obj) {
 }
 
 /* A mode handler of the overlay's table (the hop of a falling record): in state 0 it sets state 1, the speed f46 = -0x32, the acceleration f4E = 4 and bit 1 of the flags byte f00. Each frame the speed f46 is added to
- * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (func_80122BA4
+ * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (Stg_floater_mode_step
  * then sends the record back to mode 0). */
 void func_80122FE4(StgRec *obj) {
     s32 state;
@@ -6393,8 +6395,9 @@ void func_801253B0(StgRec *obj) {
     PS1_FN(StgFn, D_801322A8[obj->f08])(obj);
 }
 
-/* Adds 1 to the byte f08 of the record. */
-void func_801253EC(StgRec *h) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;

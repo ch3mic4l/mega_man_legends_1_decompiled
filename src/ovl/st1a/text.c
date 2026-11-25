@@ -189,7 +189,7 @@ void MainGate_step_area_02_intro(StgRec *area) {
 }
 
 /* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
-void func_80100C24(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }
@@ -200,7 +200,7 @@ void func_80100C24(StgRec *rec) {
 void func_80100C54(StgRec *unused) {}
 
 /* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
-void func_80100C5C(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }

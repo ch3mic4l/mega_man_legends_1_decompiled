@@ -69,7 +69,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_8010918C` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st0e func_8010A2A4` | 17 | 17 | FUNCTIONAL unchanged | 820 / 820 | Foreign family: st13, st14 |
 | `st0e Stg_init_and_set_tile_node` | 1 | 1 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st13, st14 |
-| `st0e func_8010B6D0` | 2 | 2 | FUNCTIONAL unchanged | 208 / 208 | Foreign family: st13, st14 |
+| `st0e Stg_hit_switch_press` | 2 | 2 | FUNCTIONAL unchanged | 208 / 208 | Foreign family: st13, st14 |
 | `st0e Stg_obj_init_child` | 7 | 7 | FUNCTIONAL unchanged | 308 / 308 | Foreign family: st13, st14 |
 | `st0e func_8010B9D0` | 15 | 15 | FUNCTIONAL unchanged | 628 / 628 | Foreign family: st13, st14 |
 | `st0e Stg_row_spawn_walk` | 100 | 100 | FUNCTIONAL unchanged | 688 / 700 | Foreign family: st13, st14 |
@@ -113,11 +113,11 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st19 func_8010ABC0` | 175 | 175 | FUNCTIONAL unchanged | 712 / 764 | Own-lane family: st0a, st0b copies (frozen this task; eligible family work next round) |
 | `st19 func_8010B64C` | 44 | 44 | FUNCTIONAL unchanged | 436 / 424 | Foreign family: st03, st05, st08, st0c, st12, st1b |
 | `st19 func_8010FCD4` | 72 | 72 | FUNCTIONAL unchanged | 384 / 436 | Recorded exclusion: PS1_RESIDUE uninitialized output (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st19 func_80110630` | 1 | 1 | FUNCTIONAL unchanged | 148 / 148 | Eligible; Sentinel switch stays 1; j426 zero score adds redundant state reads and an empty conditional, rejected; callback argument move / jalr delay slot differs |
+| `st19 St19_run_scene_script` | 1 | 1 | FUNCTIONAL unchanged | 148 / 148 | Eligible; Sentinel switch stays 1; j426 zero score adds redundant state reads and an empty conditional, rejected; callback argument move / jalr delay slot differs |
 | `st19 func_80111458` | 10 | 10 | FUNCTIONAL unchanged | 256 / 268 | Recorded exclusion: Raw-offset read scheduling device; hard-m7-stageasm4 and hard-m7-sw29 |
 | `st19 func_80111B1C` | 23 | 23 | FUNCTIONAL unchanged | 236 / 236 | Recorded exclusion: Recorded output-store order device; hard-dwaudit and hard-m7-smallasm1 |
 | `st19 func_80113048` | 1 | 1 | FUNCTIONAL unchanged | 236 / 236 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st19 func_80113460` | 12 | 12 | FUNCTIONAL unchanged | 120 / 132 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st19 St19_step_actor_clip_06_script_cues` | 12 | 12 | FUNCTIONAL unchanged | 120 / 132 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st19 func_80113930` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st19 func_80114E60` | 29 | 29 | FUNCTIONAL unchanged | 344 / 356 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 
@@ -160,7 +160,7 @@ Returned files are local build artifacts under `build/us/stageasm47/farm-<seed-t
 
 ## Remaining eligible ranking
 
-- `st19 func_80110630`: 1 lines, 148 / 148 B.
+- `st19 St19_run_scene_script`: 1 lines, 148 / 148 B.
 - `st06 func_801067CC`: 5 lines, 180 / 176 B.
 - `st00 func_801129D4`: 8 lines, 224 / 224 B.
 - `st0e func_80104F10`: 20 lines, 400 / 400 B.

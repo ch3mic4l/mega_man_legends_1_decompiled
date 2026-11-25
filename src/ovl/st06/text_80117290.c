@@ -1047,8 +1047,8 @@ void func_801194D8(ObjHdr *hdr) {
 }
 
 /* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = func_80031418(); when non-NULL, e = D_80125924[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
-/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word and the state/f0B clears through the ruled pair macros; functest st06_func_80119514 */
-void func_80119514(StgRec *r) {
+/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word and the state/f0B clears through the ruled pair macros; functest st06_St06_init_city_hall_linked_slots */
+void St06_init_city_hall_linked_slots(StgRec *r) {
     s32 i;
     StgRec *o;
     StgSpawn7 *e;
@@ -1105,8 +1105,8 @@ void func_80119514(StgRec *r) {
 extern StgSpawn7 D_80125994[7];
 extern s8 D_8012BAA8;
 
-/* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = D_80125994[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of func_80119514, over a second table (no f00..f04, no f0C |= 0x10). */
-/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_St06_place_city_hall_linked_slots (in src/pc/functest/st06_func_80119514.c) */
+/* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = D_80125994[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of St06_init_city_hall_linked_slots, over a second table (no f00..f04, no f0C |= 0x10). */
+/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_St06_place_city_hall_linked_slots (in src/pc/functest/st06_St06_init_city_hall_linked_slots.c) */
 void St06_place_city_hall_linked_slots(StgRec *r) {
     s32 i;
     StgSpawn7 *e;

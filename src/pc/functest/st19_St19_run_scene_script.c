@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80110630` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is
- * st19__func_80110630): the per-frame step of a stage record s0 (148 bytes). The asm, in order: if the byte +8 is 0xFF the block below runs
+/* Equivalence test of the FUNCTIONAL `St19_run_scene_script` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is
+ * st19__St19_run_scene_script): the per-frame step of a stage record s0 (148 bytes). The asm, in order: if the byte +8 is 0xFF the block below runs
  * without calling anything first; else the handler word [[s0+0xA4]+4] is called with s0 (jalr, argument in the delay slot), then
  * func_8001DE84(); if its result is nonzero, or the byte +0xA (read after the handler ran) is 1, the block runs. The block: func_80017C30(0xA);
  * byte +5 = 0; byte +4 += 1. The tail, always: func_8001EC0C(); func_8001F070().
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_80110630(StgRec *arg0);
+void st19__St19_run_scene_script(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
@@ -176,19 +176,19 @@ static int run_case(const char *what, unsigned seed, unsigned t, unsigned seen[N
     ft_gen_hook = gen;
     ft_st1a_wrap = 1;
     pc_r4_install(&r4_t);
-    st19__func_80110630((StgRec *)(ps1ram + REC));
+    st19__St19_run_scene_script((StgRec *)(ps1ram + REC));
     pc_r4_install(NULL);
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st19 func_80110630 (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
+        fprintf(stderr, "st19 St19_run_scene_script (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st19 func_80110630 (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st19 St19_run_scene_script (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
@@ -208,7 +208,7 @@ static int run_case(const char *what, unsigned seed, unsigned t, unsigned seen[N
             good = good && r[5] == o[5] && r[4] == o[4]; /* PS1-layout */
         good = good && r[0xA] == (skip ? o[0xA] : hnd_state); /* PS1-layout */
         if (!good) {
-            fprintf(stderr, "st19 func_80110630 (%s, seed %u): by construction: a field is wrong\n", what, seed);
+            fprintf(stderr, "st19 St19_run_scene_script (%s, seed %u): by construction: a field is wrong\n", what, seed);
             ok = 0;
         }
     }
@@ -225,7 +225,7 @@ static int run_case(const char *what, unsigned seed, unsigned t, unsigned seen[N
     return ok;
 }
 
-void functest_st19_func_80110630(void) {
+void functest_st19_St19_run_scene_script(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, f, seen[NFLAW + 1] = {0};
     u32 k;
@@ -242,7 +242,7 @@ void functest_st19_func_80110630(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st19 func_80110630: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st19 St19_run_scene_script: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

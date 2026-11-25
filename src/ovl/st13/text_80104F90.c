@@ -50,11 +50,11 @@ extern u8 D_801162B4[];
 extern u8 D_80116304[];
 extern u8 D_8011638C[];
 void Stg_install_kind_handlers(void);
-void func_801007D0(TitleCtl *);
+void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void func_80100800(TitleCtl *);
 void Scene_spawn_list(void *);
 extern u8 D_80117294[];
-void func_80100808(TitleCtl *);
+void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
@@ -1295,10 +1295,11 @@ void func_80107338(StgRec *rec) {}
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
 /* Checks scene flags for the record selection, plays its sound and sets its timer.
- * The scripted object is unidentified, so its offset name stays. */
-/* Equivalence test (kept): src/pc/functest/st13_func_80107340.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
+ * The hit switch's press state: f09 slot 1 of D_8011779C, between the empty slot 0 and
+ * Stg_hit_switch_hold_release (slot 2), which undoes the scale and clears the flag (m7-stgapply53 r1). */
+/* Equivalence test (kept): src/pc/functest/st13_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
-void func_80107340(StgRec *rec) {
+void Stg_hit_switch_press(StgRec *rec) {
     u32 flag_choice = rec->f05;
     u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s1,s0,0x2C before the flag/sound calls; real member, one later store. */
 
@@ -2175,7 +2176,7 @@ void Stg_obj_regrow_x(StgRec *rec) {
 }
 
 /* Stores the word at +0x2C into the .node of STAGE_IDX record [word at +0x44] and clears f08. */
-void func_80108B44(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -5058,23 +5059,26 @@ void Stg_actor_close_face_player(StgRec *rec) {
     }
 }
 
-/* Sets state = 2 when fA6 == 2. */
-void func_8010E12C(StgRec *rec) {
+/* State 1 of the foe's close-range mode: when the animation event fA6 is 2, state = 2 (the ramp-up).
+ * The Stg_actor_close_wait_event family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_wait_event(StgRec *rec) {
     if (rec->fA6 == 2) {
         rec->state = 2;
     }
 }
 
-/* Adds 8 to f395, then sets state = 3 when fA6 == 1. */
-void func_8010E148(StgRec *rec) {
+/* State 2 of the foe's close-range mode: f395 += 8 each frame; when the animation event fA6 is 1, state = 3 (the ramp-down).
+ * The Stg_actor_close_ramp_up family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_up(StgRec *rec) {
     rec->f395 += 8;
     if (rec->fA6 == 1) {
         rec->state = 3;
     }
 }
 
-/* Subtracts 8 from the byte f395; when it is then < 0x21: state = 4 and mask 0x02 cleared in fCA. */
-void func_8010E170(StgRec *rec) {
+/* State 3 of the foe's close-range mode: f395 -= 8 each frame; once f395 is below 0x21, state = 4 (Stg_actor_close_end) and fCA mask 2 cleared.
+ * The Stg_actor_close_ramp_down family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_down(StgRec *rec) {
     rec->f395 -= 8;
     if (rec->f395 < 0x21) {
         rec->state = 4;

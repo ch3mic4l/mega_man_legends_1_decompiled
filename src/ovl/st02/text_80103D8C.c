@@ -105,7 +105,7 @@ void St02_scene_step_drifting_actor(StgRec *arg0);
 void func_80102244(StgRec *arg0);
 void func_80102270(StgRec *arg0);
 extern u32 D_801074CC[];
-void func_80102278(StgRec *arg0);
+void Stg_scene_actor_run_states_round_pos(StgRec *arg0);
 void St02_init_turning_actor(StgRec *arg0);
 void func_801022F0(StgRec *arg0);
 void func_80102330(StgRec *arg0);
@@ -865,9 +865,9 @@ void func_80104F9C(StgRec *rec) {
     StgFx_step_growing_fade(rec);
 }
 
-/* Advances byte f08 for the kind-6 source handled by func_801051EC.
- * Its tiny body has unrelated family copies, so it keeps its address name. */
-void func_80104FE4(u8 *record) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(u8 *record) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record[8]++;
 }
@@ -953,7 +953,7 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
 void func_801051EC(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
-            func_80104FE4((u8 *)rec);
+            Stg_advance_record_state((u8 *)rec);
         }
         StgFx_spawn_sprite_pair(rec);
         return;

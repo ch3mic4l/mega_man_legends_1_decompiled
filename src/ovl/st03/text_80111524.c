@@ -207,7 +207,7 @@ extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void func_8010A8D4(StgRec *rec);
-void func_8010A8F4(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
@@ -241,7 +241,7 @@ void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 void func_8010C934(StgRec *rec);
-void func_8010C954(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8010D020(StgRec *rec);
@@ -254,7 +254,7 @@ void func_8010D968(ObjHdr *h);
 extern u32 D_8011714C[];
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
 void func_8010DC34(StgRec *rec);
-void func_8010DC54(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec);
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
@@ -687,11 +687,11 @@ void St03_eighth_scale_actor_run(ObjHdr *obj) {
 
 extern u8 D_80117424[];
 extern u8 D_80117430[];
-void func_80112190(StgRec *rec);
+void Stg_floater_mode_step(StgRec *rec);
 
 /* Sets up a stage object as it is spawned (the twin of Stg_route_actor_init): the position (+0x14) is copied to +0xAC, the angles, speeds and offsets are cleared, f00 gets
  * mask 0x06, the matrix at +0x8C is built from the angles with a scale of 0x200, and the tables D_80117424 (+0x78) and D_80117430 (+0x10) are set, with step 1,
- * the colour 0x808080, before the object runs func_80112190 once. */
+ * the colour 0x808080, before the object runs Stg_floater_mode_step once. */
 void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     s32 scale[3];
 
@@ -719,13 +719,15 @@ void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     obj->fB4 = 0x808080;
-    func_80112190(obj);
+    Stg_floater_mode_step(obj);
 }
 
 extern u32 D_80117420[];
 
-/* Calls the handler D_80117420[f09] with the record, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of the halfword at fBC is set, f09 = 0, the state halfword = 0 and that bit is cleared. */
-void func_80112190(StgRec *rec) {
+/* Entry 1 of the floater's state table D_80117414 (same asm as the st05 and st0e copies). Calls the mode handler D_80117420[f09]
+ * with the record, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of the halfword at fBC is set, f09 = 0, the state halfword = 0
+ * and that bit is cleared. */
+void Stg_floater_mode_step(StgRec *rec) {
     PS1_FN(StgFn, D_80117420[rec->f09])(rec);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     if (*(u16 *)&rec->fBC & 1) {

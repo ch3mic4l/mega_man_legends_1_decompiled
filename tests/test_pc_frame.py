@@ -19,6 +19,10 @@ import redux_frame as rf  # noqa: E402
 import redux_otmap  # noqa: E402
 import smoke  # noqa: E402
 
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); its pc_game tests share build/pc/padtest-work (the press files, the Jev logs and FIFOs; three parameter cases write one bad-route-test.txt), so the tests of this file share
+# one xdist_group and run on one worker, one after another, as they did serially.
+pytestmark = pytest.mark.xdist_group("pc_frame_padtest_work")
+
 W, H = 8, 4
 
 

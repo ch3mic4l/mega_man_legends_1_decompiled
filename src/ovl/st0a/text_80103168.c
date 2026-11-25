@@ -53,13 +53,13 @@ void func_801006DC(StgRec *arg0);
 void func_801006E4(StgRec *arg0);
 void func_801006EC(StgRec *arg0);
 extern u8 D_80114EC8[];
-void func_801006F4(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AF4_0(StgRec *arg0);
 extern u8 D_80114ED0[];
-void func_80100740(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AF8_0(StgRec *arg0);
 extern u8 D_80114ED8[];
-void func_8010078C(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
 extern u8 D_80114EE0[];
-void func_801007D8(StgRec *arg0);
+void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
 void func_80100824(StgRec *arg0);
 s32 Cd_is_reading(void);
@@ -845,8 +845,9 @@ void func_801043B8(u8 *rec) {
     func_80031824(rec);
 }
 
-/* When state is 0: state++ and fAC = 0. */
-void func_801043D8(StgRec *r) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family: ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC(StgRec *r) {
     if (r->state == 0) {
         r->state++;
         r->fAC = 0;

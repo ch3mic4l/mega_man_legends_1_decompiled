@@ -1,6 +1,6 @@
-/* DATA-OK: synthetic records and table bytes only. m7-sceneuse1 r3 (the d16sweep8 item): st06 func_80119514 and
+/* DATA-OK: synthetic records and table bytes only. m7-sceneuse1 r3 (the d16sweep8 item): st06 St06_init_city_hall_linked_slots and
  * St06_place_city_hall_linked_slots, the seven-record spawn and its re-placement.
- * ASM func_80119514: switch on +9. Case 0: +9 += 1; then for i = 0..6 take a record o from func_80031418 and, if one
+ * ASM St06_init_city_hall_linked_slots: switch on +9. Case 0: +9 += 1; then for i = 0..6 take a record o from func_80031418 and, if one
  * comes, with e = D_80125924 + i * 0x10: D_8012BAAC[i] = o's PS1 address, o +0/+2/+4/+3 = e bytes +0..+3, the word
  * o +8 = 0 (the D16 site: STG_SET_BYTE_QUAD over f08/f09/state/f0B), the word o +0xC = e word +4, o +0xC |= 0x10,
  * o +0x14/+0x16/+0x18 = e halfwords +8/+0xA/+0xC, the words o +0x1C/+0x20/+0x24 = those (signed) << 16, o +0x54 = 0,
@@ -16,7 +16,7 @@
  * must models that store only the byte or the halfword +0xC of the e word +4 (the PS1_SET_BYTE_QUAD_WORD site, sceneuse1 r5)
  * or only the halfword +0x328 of its word (the pair macro sites).
  * Saved and put back: the record windows, both tables, D_8012BAA0/A4/A8/AC and the byte D_800C4C48.
- * Two registry rows (sceneuse1 r5): st06_func_80119514 and st06_St06_place_city_hall_linked_slots, one per FAKEMATCH function. */
+ * Two registry rows (sceneuse1 r5): st06_St06_init_city_hall_linked_slots and st06_St06_place_city_hall_linked_slots, one per FAKEMATCH function. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -25,7 +25,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_80119514(StgRec *);
+void st06__St06_init_city_hall_linked_slots(StgRec *);
 void st06__St06_place_city_hall_linked_slots(StgRec *);
 extern u8 D_800C4C48[];
 extern u16 D_8012BAA0;
@@ -100,7 +100,7 @@ static void q_controls(unsigned k, unsigned *lo8, unsigned *lo16) {
     FT_CHECK(memcmp(ps1ram + Q_REC, alt, sizeof alt) != 0); q_part[2]++;
 }
 
-void functest_st06_func_80119514(void) {
+void functest_st06_St06_init_city_hall_linked_slots(void) {
     static const u32 masks[] = {0x7F, 0x00, 0x55, 0x2A, 0x5D, 0x20, 0x02};
     static const u8 f09s[] = {0, 1, 2, 3, 0xFF};
     static u8 save_rec[Q_N * Q_WIN];
@@ -117,7 +117,7 @@ void functest_st06_func_80119514(void) {
     memcpy(save_ac, D_8012BAAC, sizeof save_ac);
     ft_hook_st08_hit = q_hook;
 
-    /* func_80119514, every +9 case, the scene byte zero and nonzero, records given by mask in case 0 */
+    /* St06_init_city_hall_linked_slots, every +9 case, the scene byte zero and nonzero, records given by mask in case 0 */
     for (f = 0; f < sizeof f09s; f++)
     for (sc = 0; sc < 2; sc++)
     for (m = 0; m < (f09s[f] == 0 ? sizeof masks / sizeof masks[0] : 1u); m++) {
@@ -145,7 +145,7 @@ void functest_st06_func_80119514(void) {
             if (!sc) { want_self[9] = 0; wr16(want_self, 0xA, 0); want_self[8]++; }
         }
         q_alloc = q_bad = 0;
-        st06__func_80119514((StgRec *)self);
+        st06__St06_init_city_hall_linked_slots((StgRec *)self);
         FT_CHECK(q_bad == 0 && q_alloc == (f09s[f] == 0 ? Q_N : 0u));
         FT_CHECK(memcmp(self, want_self, Q_SELFWIN) == 0);
         FT_CHECK(memcmp(ps1ram + Q_REC, q_want, sizeof q_want) == 0);

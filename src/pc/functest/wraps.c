@@ -2536,7 +2536,7 @@ _Static_assert(FT_SAME_TYPE(st19__Stg_step_model_row_script_pair_2A_40, Stg_step
 
 int ft_solsw100_entry_wrap;
 void __real_Table_lookup_entry_alt(u8 *, u8 *);
-/* shared by st06 Stg_step_actor_motion_snapshot's test (own hook) and st0b func_80104364's (flag + generic hook) */
+/* shared by st06 Stg_step_actor_motion_snapshot's test (own hook) and st0b St0b_start_animation_0_script_row_0's (flag + generic hook) */
 void __wrap_Table_lookup_entry_alt(u8 *a, u8 *b) {
     if (ft_hook_st06_Stg_step_actor_motion_snapshot) ft_hook_st06_Stg_step_actor_motion_snapshot(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_hook_st17_ftcov1n) ft_hook_st17_ftcov1n(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
@@ -2893,7 +2893,7 @@ FTG_V(FTG_ST14_F888_FORWARD, __real_st14__St14_boss_enter_state_1, (StgRec *a), 
 /* st14_func_8010EB70.c: its damage, height and six-row update calls. */
 FTG_D(FTG_ST14_ED0C, st14__St14_boss_apply_hits, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_EE98, st14__St14_boss_update_near_slots, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST14_EFF8, st14__func_8010EFF8, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_EFF8, st14__St14_boss_update_contact_flags, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)

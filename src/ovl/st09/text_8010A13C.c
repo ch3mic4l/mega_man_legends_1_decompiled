@@ -52,7 +52,7 @@ extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_8010071C(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
 void func_8010074C(StgRec *arg0);
 void func_80100AF8(void);
@@ -1304,23 +1304,26 @@ void Stg_actor_close_face_player(StgRec *r) {
     }
 }
 
-/* fA6 == 2 sets state = 2. */
-void func_8010C6DC(StgRec *r) {
+/* State 1 of the foe's close-range mode: when the animation event fA6 is 2, state = 2 (the ramp-up).
+ * The Stg_actor_close_wait_event family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_wait_event(StgRec *r) {
     if (r->fA6 == 2) {
         r->state = 2;
     }
 }
 
-/* f395 += 8; fA6 == 1 sets state = 3. */
-void func_8010C6F8(StgRec *r) {
+/* State 2 of the foe's close-range mode: f395 += 8 each frame; when the animation event fA6 is 1, state = 3 (the ramp-down).
+ * The Stg_actor_close_ramp_up family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_up(StgRec *r) {
     r->f395 += 8;
     if (r->fA6 == 1) {
         r->state = 3;
     }
 }
 
-/* f395 -= 8; when f395 < 0x21: state = 4, fCA &= 0xFD. */
-void func_8010C720(StgRec *r) {
+/* State 3 of the foe's close-range mode: f395 -= 8 each frame; once f395 is below 0x21, state = 4 (Stg_actor_close_end) and fCA mask 2 cleared.
+ * The Stg_actor_close_ramp_down family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_down(StgRec *r) {
     r->f395 -= 8;
     if (r->f395 < 0x21) {
         r->state = 4;

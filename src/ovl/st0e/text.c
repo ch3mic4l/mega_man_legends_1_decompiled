@@ -126,35 +126,35 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
 }
 
 /* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
-void func_80100474(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }
 }
 
 /* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
-void func_801004A4(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }
 }
 
 /* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
-void func_801004D4(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_3(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }
 }
 
 /* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
-void func_80100504(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }
 }
 
 /* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
-void func_80100534(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_5(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }

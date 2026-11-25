@@ -60,15 +60,15 @@ void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
-void func_80100954(StgRec *arg0);
+void St19_spawn_list_set_FF_6BC0_2(StgRec *arg0);
 extern u8 D_80117188[];
-void func_801009A0(StgRec *arg0);
+void St19_spawn_list_set_FF_6BC0_3(StgRec *arg0);
 extern u8 D_801171B0[];
-void func_801009EC(StgRec *arg0);
+void St19_spawn_list_set_FF_6BD0_2(StgRec *arg0);
 extern u8 D_80117190[];
-void func_80100A38(StgRec *arg0);
+void St19_spawn_list_set_FF_6BD0_3(StgRec *arg0);
 extern u8 D_801171B8[];
-void func_80100A84(StgRec *arg0);
+void St19_spawn_list_set_FF_6BE0_2(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
 void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
@@ -78,9 +78,9 @@ extern u8 D_801171C0[];
 void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
-void func_80100DDC(StgRec *arg0);
+void St19_spawn_list_set_FF_6C00_2(StgRec *arg0);
 extern u8 D_801171A0[];
-void func_80100E28(StgRec *arg0);
+void St19_spawn_list_set_FF_6C00_3(StgRec *arg0);
 extern u32 D_80117794[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -192,7 +192,7 @@ void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
-void func_80105154(ObjHdr *h);
+void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
@@ -212,7 +212,7 @@ void func_8005D6E8(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
-void func_801073CC(ObjHdr *h);
+void Stg_actor_phase_update_b(ObjHdr *h);
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
@@ -869,13 +869,13 @@ void St19_start_cd_scene(StgRec *r) {
     func_8001F070();
 }
 
-/* Runs the stage wait callback unless f08 is 0xFF. An immediate or
- * completed wait calls func_80017C30, clears f05 and advances f04.
- * Both paths finish with func_8001EC0C and func_8001F070. */
-/* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
+/* The scene-script step of an st19 stage record (st0b's Stg_run_scene_script with one code): unless f08 is 0xFF it runs the
+ * handler at fA4[1]; with f08 0xFF, or once func_8001DE84() is non-zero or state is 1, it calls func_80017C30(0xA), clears
+ * f05 and advances the phase f04. Every path ends with func_8001EC0C and func_8001F070. */
+/* Equivalence test: st19_St19_run_scene_script. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
  * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
-void func_80110630(StgRec *rec) {
+void St19_run_scene_script(StgRec *rec) {
     s32 code;
 
     if (rec->f08 == 0xFF) {

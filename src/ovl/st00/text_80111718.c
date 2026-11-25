@@ -1031,7 +1031,7 @@ void Stg_tile_trigger_close(StgRec *door) {
 
 /* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (Stg_tile_trigger_init) and returns the door to its
  * state 0. */
-void func_80112968(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1080,7 +1080,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_scaling_object_ini
 #endif
 
 /* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
-void func_80112AB4(StgRec *obj) {
+void St00_scaling_object_take_queued_substate(StgRec *obj) {
     obj->f09 = obj->f0C;
 }
 
@@ -2776,8 +2776,9 @@ void func_80115DF4(StgRec *obj) {
     *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
 }
 
-/* Increments the byte at +8 of the record. */
-void func_80115E34(StgRec *h) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;
@@ -3158,13 +3159,15 @@ void St00_step_colour_fade_out(StgRec *obj) {
     }
 }
 
-/* f08++. */
-void func_80116A54(StgRec *obj) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its b copy in st00 by the suffix rule): eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state_b(StgRec *obj) {
     obj->f08++;
 }
 
-/* f08++. */
-void func_80116A68(StgRec *obj) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its c copy in st00 by the suffix rule): eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state_c(StgRec *obj) {
     obj->f08++;
 }
 
@@ -3934,8 +3937,9 @@ void func_80118264(StgRec *rec) {
     StgFx_step_growing_fade((StgFx *)rec); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
-/* Increments the byte at record_bytes + 8. */
-void func_801182AC(u8 *record_bytes) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its d copy in st00 by the suffix rule): eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state_d(u8 *record_bytes) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;
 }
@@ -4019,7 +4023,7 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
 void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
-            func_801182AC((u8 *)fx);
+            Stg_advance_record_state_d((u8 *)fx);
         }
         StgFx_spawn_sprite_pair((StgRec *)fx);
         return;
