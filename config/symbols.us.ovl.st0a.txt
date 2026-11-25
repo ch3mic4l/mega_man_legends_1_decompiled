@@ -69,6 +69,7 @@ Stg_near_actor_release = 0x80104DD0; // type:func
 Stg_woods_boss_step = 0x8010C0A0; // type:func
 Stg_woods_boss_step_spread_attack = 0x8010D6C0; // type:func
 Stg_woods_boss_step_defeat = 0x8010E254; // type:func
+St0a_woods_boss_set_anim_A = 0x8010E584; // type:func
 Stg_woods_boss_step_wait_for_parts = 0x8010E590; // type:func
 Stg_step_timed_scene_actor = 0x8010F1F0; // type:func
 Stg_step_scene_actor_reply = 0x8010F774; // type:func

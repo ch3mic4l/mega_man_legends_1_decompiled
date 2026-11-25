@@ -3225,8 +3225,9 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
     boss->fF6 = (boss->fF6 + 1) & 0xF;
 }
 
-/* Sets fAC = 0xA. */
-void func_8010E584(StgRec *r) {
+/* St0a_woods_boss_set_anim_A, entry 9 of the woods boss table D_80116218 (the row before
+ * Stg_woods_boss_step_wait_for_parts): sets the animation fAC = 0xA. */
+void St0a_woods_boss_set_anim_A(StgRec *r) {
     r->fAC = 0xA;
 }
 

@@ -277,7 +277,7 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_8010CBB4(StgRec *arg0);
-void func_8010E584(StgRec *arg0);
+void St0a_woods_boss_set_anim_A(StgRec *arg0);
 extern s16 D_800B5206[];
 extern s8 D_800B5226;
 extern s32 D_800B5270;
