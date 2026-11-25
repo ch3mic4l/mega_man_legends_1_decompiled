@@ -847,9 +847,11 @@ void func_8011661C(StgRec *r) {
  * 0, func_8011600C and return; else it is decremented, and with f09 == 2 func_801160BC runs. */
 void func_801166C4(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
+    s32 tilt;
 
-    if (r->f54 != 0) {
-        if (r->f54 >= 0x800) {
+    tilt = r->f54;
+    if (tilt != 0) {
+        if (tilt >= 0x800) {
             r->f54 += 0x20;
         } else {
             r->f54 -= 0x20;

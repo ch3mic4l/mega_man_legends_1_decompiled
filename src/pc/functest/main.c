@@ -1160,6 +1160,7 @@ static const struct {
     {"st09_Stg_leaper_turn_back_start", functest_st09_Stg_leaper_turn_back_start},
     {"st09_Stg_leaper_leap_start", functest_st09_Stg_leaper_leap_start},
     {"st09_Stg_leaper_leap_air", functest_st09_Stg_leaper_leap_air},
+    {"st09_func_801166C4", functest_st09_func_801166C4},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 
