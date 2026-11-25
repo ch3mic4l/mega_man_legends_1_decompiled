@@ -5788,8 +5788,7 @@ extern StgSparkRowB D_8011BE0C[];
  * function as st0e's Stg_fx_spawn_radial_burst; see Stg_fx_spawn_arc_burst below for what each spark takes from the rows. The first
  * rand() is drawn also when count <= 0; count 0 divides by zero (the asm traps). One row pointer over the union, set in both arms,
  * as in Stg_fx_spawn_arc_burst (only idx * 0x14 stays hoisted). */
-/* FAKEMATCH(ps1-split, edited body): the spark's halfwords at +0x28/+0x2A and +0x2C/+0x2E go into the StgFx words f28 and f2C through
- * PS1_SET_WORD_HALF (cast stores over other fields, refused 2026-11-04; R1, user 2026-11-19); functest st0b_Stg_fx_spawn_radial_burst */
+/* FAKEMATCH(ps1-split, edited body): the spark's halfwords at +0x28/+0x2A and +0x2C/+0x2E go into the StgFx words f28 and f2C through PS1_SET_WORD_HALF (cast stores over other fields, refused 2026-11-04; R1, user 2026-11-19); functest st0b_Stg_fx_spawn_radial_burst */
 void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
     s16 *origin = (s16 *)pos;
     s32 angle = rand() & 0xFFF;
