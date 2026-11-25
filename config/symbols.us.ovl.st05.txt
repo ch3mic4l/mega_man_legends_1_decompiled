@@ -499,3 +499,5 @@ St05_set_state_and_dispatch_f03 = 0x801146EC; // type:func
 St05_set_state_and_dispatch_f03_b = 0x8011472C; // type:func
 St05_spawn_area_list_09_once = 0x8010711C; // type:func
 St05_spawn_area_list_09_once_b = 0x801071DC; // type:func
+St05_spawn_area_list_0A_once = 0x801072A4; // type:func
+St05_spawn_area_list_0A_once_b = 0x80107364; // type:func
