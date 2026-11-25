@@ -3967,17 +3967,13 @@ void Hit_queue_target(u8 *rec) {
     *((u16 *)(rec + 0x7C)) = 0; /* PS1-layout: the target's hit result */
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: instruction-derived queue fixture in src/pc/functest/Contact_run_queue.c. */
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
-/* Runs the queued tests (the 12-byte records from D_800BC058 to D_80098894) against every queued target (the words from D_800BC360 to D_80098898):
- * a record about the target itself is skipped; kinds 0 and 2 call Contact_move_target (mode 0 / 1) and 1 and 3 Contact_test_object (flag 0 / 1) on the record,
- * kinds 4..7 first copy the object's three halfwords (+0x38..+0x3C) and two words (+0x14, +0x44) into the work block D_8009A784 (each halfword
- * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 Contact_move_target with -1 and mode 1; kinds 5, 7
- * Contact_test_object with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
- * same target is tested again, up to nine times, then the next one. Last empties both queues. */
+/* Runs the queued tests (12-byte records D_800BC058..D_80098894) against every queued target (D_800BC360..D_80098898): skips self-hits,
+ * dispatches kinds 0..3 directly to Contact_move_target/Contact_test_object and kinds 4..7 via the copied coordinate work block D_8009A784,
+ * stores the first nonzero hit in target+0x7C and retests up to 9 times before advancing; clears both queues at the end.
+ * Equivalence test: src/pc/functest/Contact_run_queue.c. */
 /* Complete contact work block, including the two coordinate copies and vectors. */
 typedef struct {
     u16 position[3], reserved06;
@@ -3990,52 +3986,58 @@ typedef struct {
 } ContactQueueWork;
 PS1_LAYOUT(ContactQueueWork, 0x78);
 void Contact_run_queue(void) {
+    s32 n = 0;
     u32 *tgt = (u32 *)D_800BC360; /* PS1-layout */
     HitRec *rec;
     ContactQueueWork *w;
-    u8 *o;
-    s32 n = 0;
     s32 hit;
     u32 a, b, c;
 
     if (tgt != PS1_P(u32, D_80098898[0])) {
+        w = (ContactQueueWork *)D_8009A784;
         do {
             hit = 0;
             rec = (HitRec *)D_800BC058;
             if (rec != PS1_P(HitRec, D_80098894[0])) {
                 do {
                     hit = 0;
-                    if (rec->obj != *tgt) {
-                        switch ((u32)rec->kind) {
+                    if (rec->obj == *tgt) {
+                        rec++;
+                        continue;
+                    }
+                    {
+                        s32 kind = rec->kind;
+                        s32 arg = rec->arg;
+                        u32 val = rec->val;
+
+                        switch ((u32)kind) {
                         case 0:
-                            hit = Contact_move_target(rec->obj, *tgt, rec->arg, 0);
+                            hit = Contact_move_target(rec->obj, *tgt, arg, 0);
                             break;
                         case 1:
-                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 0);
+                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, arg, val, 0);
                             break;
                         case 2:
-                            hit = Contact_move_target(rec->obj, *tgt, rec->arg, 1);
+                            hit = Contact_move_target(rec->obj, *tgt, arg, 1);
                             break;
                         case 3:
-                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 1);
+                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, arg, val, 1);
                             break;
                         case 4:
-                        case 5:
                         case 6:
-                        case 7:
-                            w = (ContactQueueWork *)D_8009A784;
-                            o = PS1_P(u8, rec->obj);
-                            a = *(u16 *)(o + 0x38);
+                            a = *(u16 *)(PS1_P(u8, rec->obj) + 0x38); /* PS1-layout */
                             w->position2[0] = a;
                             w->position[0] = a;
-                            b = *(u16 *)(o + 0x3A);
+                            b = *(u16 *)(PS1_P(u8, rec->obj) + 0x3A); /* PS1-layout */
                             w->position2[1] = b;
                             w->position[1] = b;
-                            c = *(u16 *)(o + 0x3C);
-                            w->fixed2[0] = a << 16;
-                            w->fixed[0] = a << 16;
-                            w->fixed2[1] = b << 16;
-                            w->fixed[1] = b << 16;
+                            c = *(u16 *)(PS1_P(u8, rec->obj) + 0x3C); /* PS1-layout */
+                            a <<= 16;
+                            b <<= 16;
+                            w->fixed2[0] = a;
+                            w->fixed[0] = a;
+                            w->fixed2[1] = b;
+                            w->fixed[1] = b;
                             w->zero40[0] = 0;
                             w->zero40[1] = 0;
                             w->zero40[2] = 0;
@@ -4044,16 +4046,44 @@ void Contact_run_queue(void) {
                             w->zero30[2] = 0;
                             w->position2[2] = c;
                             w->position[2] = c;
-                            w->fixed2[2] = c << 16;
-                            w->fixed[2] = c << 16;
+                            c <<= 16;
+                            w->fixed2[2] = c;
+                            w->fixed[2] = c;
                             /* PS1-layout: source words +0x14 and +0x44, after all coordinate stores. */
-                            w->word74 = *(u32 *)(o + 0x14);
-                            w->word64 = *(u32 *)(o + 0x44);
-                            if ((rec->kind & 1) == 0) {
-                                hit = Contact_move_target(PS1_A(w) - 0x14, *tgt, -1, 1);
-                            } else {
-                                hit = Contact_test_object(PS1_A(w) - 0x14, *tgt, rec->obj, -1, rec->val, 1);
-                            }
+                            w->word74 = *(u32 *)(PS1_P(u8, rec->obj) + 0x14);
+                            w->word64 = *(u32 *)(PS1_P(u8, rec->obj) + 0x44);
+                            hit = Contact_move_target(PS1_A(w) - 0x14, *tgt, -1, 1);
+                            break;
+                        case 5:
+                        case 7:
+                            a = *(u16 *)(PS1_P(u8, rec->obj) + 0x38); /* PS1-layout */
+                            w->position2[0] = a;
+                            w->position[0] = a;
+                            b = *(u16 *)(PS1_P(u8, rec->obj) + 0x3A); /* PS1-layout */
+                            w->position2[1] = b;
+                            w->position[1] = b;
+                            c = *(u16 *)(PS1_P(u8, rec->obj) + 0x3C); /* PS1-layout */
+                            a <<= 16;
+                            b <<= 16;
+                            w->fixed2[0] = a;
+                            w->fixed[0] = a;
+                            w->fixed2[1] = b;
+                            w->fixed[1] = b;
+                            w->zero40[0] = 0;
+                            w->zero40[1] = 0;
+                            w->zero40[2] = 0;
+                            w->zero30[0] = 0;
+                            w->zero30[1] = 0;
+                            w->zero30[2] = 0;
+                            w->position2[2] = c;
+                            w->position[2] = c;
+                            c <<= 16;
+                            w->fixed2[2] = c;
+                            w->fixed[2] = c;
+                            /* PS1-layout: source words +0x14 and +0x44, after all coordinate stores. */
+                            w->word74 = *(u32 *)(PS1_P(u8, rec->obj) + 0x14);
+                            w->word64 = *(u32 *)(PS1_P(u8, rec->obj) + 0x44);
+                            hit = Contact_test_object(PS1_A(w) - 0x14, *tgt, rec->obj, -1, val, 1);
                             break;
                         }
                     }
@@ -4077,9 +4107,6 @@ void Contact_run_queue(void) {
     D_80098894[0] = PS1_A(D_800BC058);
     D_80098898[0] = PS1_A(D_800BC360);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_run_queue);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_test_object.c (pc_functest: recording doubles for the six callees that are asm or in another
