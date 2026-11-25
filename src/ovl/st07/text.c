@@ -1932,9 +1932,9 @@ typedef struct {
 } SceneEnt;
 
 /* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with func_801031F0(r). */
-/* Proposed Stg_select_scene_tracks. Matches scene key and counter against two six-byte schedules, selects
- * track scripts and advances both timed tracks. */
-void func_80103318(StgRec *r) {
+/* The trigger of the vertex scripts for model entries 0x0F..0x12 (restarts func_80103138 / func_80103194), as st15's
+ * St15_trigger_vertex_scripts_0F_12; then steps them (func_801031F0). */
+void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
     u8 *scene;
     SceneEnt *e;
 
@@ -2058,10 +2058,10 @@ void Stg_start_animation_6_scheduled(StgRec *r) {
     }
 }
 
-void func_80103318(StgRec *);
+void St07_trigger_vertex_scripts_0F_12(StgRec *);
 extern u32 D_801068E8[];
 
-/* Calls the handler D_801068E8[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with func_80103318(actor). */
+/* Calls the handler D_801068E8[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with St07_trigger_vertex_scripts_0F_12(actor). */
 /* Dispatches D_801068E8 by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the scene-
  * track selector. */
 void Stg_step_scheduled_actor(StgRec *actor) {
@@ -2070,7 +2070,7 @@ void Stg_step_scheduled_actor(StgRec *actor) {
     if (actor->f0C == 0) {
         func_80032488(actor);
     }
-    func_80103318(actor);
+    St07_trigger_vertex_scripts_0F_12(actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -2286,10 +2286,10 @@ void func_80103C6C(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
 extern u32 D_80108C38, D_80108C3C;
 
-/* Same walk as func_80103318 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with func_80103C6C(r). */
-/* Proposed Stg_select_scene_tracks. Selects D_80106A38 and D_80106AC8 scripts from scene-key/counter
- * schedules and advances the timed tracks. */
-void func_80103D94(StgRec *r) {
+/* Same walk as St07_trigger_vertex_scripts_0F_12 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with func_80103C6C(r). */
+/* The trigger of the vertex scripts for model entries 0x10..0x13 (restarts func_80103BB4 / func_80103C10), as st15's
+ * St15_trigger_vertex_scripts_10_13; then steps them (func_80103C6C). */
+void St07_trigger_vertex_scripts_10_13(StgRec *r) {
     u8 *scene;
     SceneEnt *e;
 
@@ -2457,10 +2457,10 @@ void Stg_start_animation_6_scheduled_alt(StgRec *r) {
     }
 }
 
-void func_80103D94(StgRec *);
+void St07_trigger_vertex_scripts_10_13(StgRec *);
 extern u32 D_80106BCC[];
 
-/* Calls the handler D_80106BCC[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with func_80103D94(actor). */
+/* Calls the handler D_80106BCC[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with St07_trigger_vertex_scripts_10_13(actor). */
 /* Dispatches D_80106BCC by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the alternate
  * scene-track selector. */
 void Stg_step_scheduled_actor_alt(StgRec *actor) {
@@ -2469,7 +2469,7 @@ void Stg_step_scheduled_actor_alt(StgRec *actor) {
     if (actor->f0C == 0) {
         func_80032488(actor);
     }
-    func_80103D94(actor);
+    St07_trigger_vertex_scripts_10_13(actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

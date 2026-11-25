@@ -11771,3 +11771,18 @@ copy re-read (body, callers, callees, table slot from the unit's data).
   - Superseded: m7-solsw89 r1's `Stg_dispatch_effect_variant` for st07. It is honest, but it describes the shape all eight copies share,
     and the family names each copy by its effect. Stgname11's "every copy" scope also covered st06's second copy and st07, whose tables
     are not the puff's.
+- **Family 89** (328 B, ten copies, the vertex-script triggers) and **family 91** (296 B, ten copies, the steps they end with): the
+  st07 pair needed a ruling. Its callees drive model entries 0x0F..0x12 (`func_8002D404(byte, 0x33, 0x37, 5)`) and 0x10..0x13 (`0x2A,
+  0x40, 6`), the same as st15's `St15_apply_vertex_pair_0F_10` / `_11_12` and `_10_11` / `_12_13`, not st18's slot5/slot6 helpers.
+  So st07 takes st15's names, with st07's prefix.
+  - Family 89: applied. st07 `St07_trigger_vertex_scripts_0F_12` / `_10_13` (new); st1b and st1e `Stg_trigger_slot5_vertex_scripts` /
+    `slot6` (new for these copies: the names of st18's applied pair, whose helpers st1b and st1e share by name). m7-solsw89 r1's
+    `Stg_select_scene_tracks` is superseded: one name for two functions of one unit.
+  - Family 91: decided, not applied. The names are st07 `St07_step_vertex_scripts_0F_12` / `_10_13` (new), st15
+    `St15_step_vertex_scripts_0F_12` / `_10_13` (m7-stgname15 r1, kept), and st18, st1b, st1e `Stg_step_slot5_vertex_scripts` / `slot6`
+    (m7-stgname15 r1 and m7-solsw90 r1, kept). m7-solsw89 r1's `Stg_step_timed_tracks` is superseded (one name for two st07 functions),
+    and so is m7-solsw90 r1's earlier `Stg_step_timed_vertex_scripts` (replaced in its own section by the slot names).
+  - Family 91 held: eight of its ten copies carry an inherited extentlint finding at BASE. Each declares its script and counter globals
+    as scalar externs (`extern u32 D_80108C10;`, `extern s16 D_80108C14;`, ...) and passes their addresses: "is one scalar but its
+    address is used" (refused R3 `scalar-extern`). The st1b pair is clean. A rename would bring the finding into its range, so the
+    family stays a proposal until a repair task declares those globals as arrays.

@@ -1296,7 +1296,7 @@ void func_80102818(StgRec *arg0);
 
 /* Fires the entry the first cursor (D_801098F8) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_801098FC) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_8010200C. */
-void func_80102134(StgRec *rec) {
+void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
 
@@ -1470,14 +1470,14 @@ extern u32 D_80104E1C[];
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1e copies (the suffix rule, docs/naming.md). */
 /* Calls the handler at D_80104E1C[f09] with the record. When f0D is 0 it then runs func_80030150
  * on the three words from 0x1C and pos, then func_80032488. Regardless, it finishes with
- * func_80102134(rec). */
+ * Stg_trigger_slot5_vertex_scripts(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, D_80104E1C[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)rec);
     }
-    func_80102134(rec);
+    Stg_trigger_slot5_vertex_scripts(rec);
 }
 
 void Stg_init_vertex_schedules_a(StgRec *);
@@ -1560,7 +1560,7 @@ void func_80102818(StgRec *r) {
 
 /* Fires the entry the first cursor (D_80109910) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_80109914) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80102818. */
-void func_80102940(StgRec *rec) {
+void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
 
