@@ -2368,7 +2368,7 @@ _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_play
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
 
 /* st05_func_80119188: the five helpers of the phase object's per-frame handler live in its own translation unit (text_80116F7C.c);
- * the functest-only overlay copy weakens them. NULL runs production code. func_801193C8's production parameters are the unit's
+ * the functest-only overlay copy weakens them. NULL runs production code. St05_apply_hit_damage's production parameters are the unit's
  * file-local record types (St05Hit, St05HitSub), so the double takes them as byte pointers, as its own test declares it. */
 FtGenHook *ft_hook_st05_phase_obj;
 #define FT_ST05_PHASE_DOUBLE(KIND, NAME, T1, T2)                                                   \
@@ -2378,11 +2378,11 @@ FtGenHook *ft_hook_st05_phase_obj;
         else __real_st05__##NAME(r, s);                                                            \
     }                                                                                              \
     _Static_assert(FT_SAME_TYPE(__real_st05__##NAME, st05__##NAME), "st05 " #NAME " double signature");
-FT_ST05_PHASE_DOUBLE(FTG_ST05_93C8, func_801193C8, u8, u8)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_93C8, St05_apply_hit_damage, u8, u8)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_948C, func_8011948C, u8, u16)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_9718, func_80119718, u8, u16)
-FT_ST05_PHASE_DOUBLE(FTG_ST05_9A90, func_80119A90, u8, u16)
-FT_ST05_PHASE_DOUBLE(FTG_ST05_9BE0, func_80119BE0, u8, u16)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_9A90, St05_turn_tilt_or_sway, u8, u16)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_9BE0, St05_ease_height_to_selected_level, u8, u16)
 #undef FT_ST05_PHASE_DOUBLE
 
 /* st03_Stg_near_mode2_pick (idle-choice families): the speed, walk-kind and idle-kind
