@@ -2098,12 +2098,13 @@ void Stg_actor_spark_attack_run(StgRec *record) {
  * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then func_80032488 and func_8002FEA4(rec, f44,
  * f46, f48). */
 void func_801172D8(StgRec *rec) {
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF);
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 5, 0);
-        rec->state = (u8)(rec->state + 1);
+        rec->state++;
         return;
     }
+    /* matching form: `rec->fA4` read 3 times (cached in a local: 6 differing lines, 216 -> 212 B) */
     if (rec->fA4 == 3) {
         rec->f44 = -0x600;
     }
