@@ -3993,71 +3993,86 @@ void Stg_route_walk_to_point(StgRec *r) {
     }
 }
 
-#ifdef NON_MATCHING
-/* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, Stg_route_point_event.
- * Then f44 -= or += f4C, func_8002FEA4, Stg_route_actor_hit_on_contact, and the halfword at +0xE4 = Bearing_between_svec(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
-void Stg_route_turn_advance(StgRec *rec) {
-    u8 *r = (u8 *)rec + 0xCC /* PS1-layout */;
-    s16 f56 = rec->f56;
-    s16 target = *(s16 *)((u8 *)rec + 0xE4 /* PS1-layout */);
-    s32 diff = f56 - target;
+/* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
+typedef struct {
+    s32 f00;       /* 0x00 (StgRec +0xCC) */
+    s32 f04;       /* 0x04 (+0xD0) */
+    s16 f08;       /* 0x08 (+0xD4) */
+    s16 f0A;       /* 0x0A (+0xD6) */
+    u8 f0C;        /* 0x0C (+0xD8) */
+    u8 f0D;        /* 0x0D (+0xD9) */
+    u8 f0E;        /* 0x0E (+0xDA) */
+    u8 f0F;        /* 0x0F (+0xDB) */
+    s16 f10;       /* 0x10 (+0xDC) */
+    s16 f12;       /* 0x12 (+0xDE) */
+    s16 f14;       /* 0x14 (+0xE0) */
+    s16 f16;       /* 0x16 (+0xE2) */
+    s16 heading;   /* 0x18 (+0xE4) */
+    s16 turn_rem;  /* 0x1A (+0xE6) */
+    s16 turn_half; /* 0x1C (+0xE8) */
+    u8 pad1E[2];
+    u8 point;      /* 0x20 (+0xEC) */
+    u8 pad21[3];
+} St06RouteCC;
+PS1_LAYOUT(St06RouteCC, 0x24);
 
-    if (diff < 0) {
-        diff = -diff;
-    }
-    if (diff >= 0x800) {
-        if (target < f56) {
-            rec->f56 = (f56 + 0x14) & 0xFFF;
-            target = *(s16 *)((u8 *)rec + 0xE4 /* PS1-layout */);
-            f56 = rec->f56;
-            diff = f56 - target;
-            if (diff < 0) {
-                diff = -diff;
-            }
-            if (diff >= 0x800 || f56 < target) {
-                goto move;
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    St06RouteCC route; /* 0xCC..0xEF */
+} St06RouteRec;
+PS1_LAYOUT(St06RouteRec, 0xF0);
+
+/* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= or += f4C (by turn_rem vs turn_half),
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against D_8012B884[point]. */
+void Stg_route_turn_advance(StgRec *rec) {
+    St06RouteCC *route = &((St06RouteRec *)rec)->route;
+    s32 diff;
+
+    diff = rec->f56 - ((St06RouteRec *)rec)->route.heading;
+    if (abs(diff) >= 0x800) {
+        if (((St06RouteRec *)rec)->route.heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            if (abs(rec->f56 - ((St06RouteRec *)rec)->route.heading) < 0x800 && rec->f56 >= ((St06RouteRec *)rec)->route.heading) {
+                rec->f56 = ((St06RouteRec *)rec)->route.heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
             }
         } else {
-            rec->f56 = (f56 - 0x14) & 0xFFF;
-            target = *(s16 *)((u8 *)rec + 0xE4 /* PS1-layout */);
-            f56 = rec->f56;
-            diff = f56 - target;
-            if (diff < 0) {
-                diff = -diff;
-            }
-            if (diff >= 0x800 || target < f56) {
-                goto move;
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            if (abs(rec->f56 - ((St06RouteRec *)rec)->route.heading) < 0x800 && rec->f56 <= ((St06RouteRec *)rec)->route.heading) {
+                rec->f56 = ((St06RouteRec *)rec)->route.heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
             }
         }
-    } else if (target < f56) {
-        rec->f56 = (f56 - 0x14) & 0xFFF;
-        target = *(s16 *)((u8 *)rec + 0xE4 /* PS1-layout */);
-        if (target < rec->f56) {
-            goto move;
+    } else if (((St06RouteRec *)rec)->route.heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (rec->f56 <= ((St06RouteRec *)rec)->route.heading) {
+            rec->f56 = ((St06RouteRec *)rec)->route.heading;
+            rec->f09 = 3;
+            Stg_route_point_event(rec);
         }
     } else {
-        rec->f56 = (f56 + 0x14) & 0xFFF;
-        target = *(s16 *)((u8 *)rec + 0xE4 /* PS1-layout */);
-        if (rec->f56 < target) {
-            goto move;
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (rec->f56 >= ((St06RouteRec *)rec)->route.heading) {
+            rec->f56 = ((St06RouteRec *)rec)->route.heading;
+            rec->f09 = 3;
+            Stg_route_point_event(rec);
         }
     }
-    rec->f56 = target;
-    rec->f09 = 3;
-    Stg_route_point_event(rec);
-move:
-    if (*(s16 *)(r + 0x1C /* PS1-layout */) < *(s16 *)(r + 0x1A /* PS1-layout */)) {
+    if (route->turn_rem > route->turn_half) {
         rec->f44 = rec->f44 - rec->f4C;
     } else {
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    *(s16 *)(r + 0x18 /* PS1-layout */) = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */,
-                                                          (SVECTOR *)(D_8012B884 + r[0x20] /* PS1-layout */ * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */,
+                                          (SVECTOR *)(D_8012B884 + route->point * 8)) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_turn_advance);
-#endif
 
 INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/text_80117290", D_80100474);

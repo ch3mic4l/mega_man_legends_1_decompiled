@@ -2161,56 +2161,80 @@ void Stg_route_walk_to_point(StgRec *r) {
     }
 }
 
-#ifdef NON_MATCHING
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+/* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
 typedef struct {
-    u8 pad0[0x18];
-    s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
-    u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into D_80114034 (8 B each) */
-} St08Route;
-PS1_LAYOUT(St08Route, 0x22);
+    s32 f00;       /* 0x00 (StgRec +0xCC) */
+    s32 f04;       /* 0x04 (+0xD0) */
+    s16 f08;       /* 0x08 (+0xD4) */
+    s16 f0A;       /* 0x0A (+0xD6) */
+    u8 f0C;        /* 0x0C (+0xD8) */
+    u8 f0D;        /* 0x0D (+0xD9) */
+    u8 f0E;        /* 0x0E (+0xDA) */
+    u8 f0F;        /* 0x0F (+0xDB) */
+    s16 f10;       /* 0x10 (+0xDC) */
+    s16 f12;       /* 0x12 (+0xDE) */
+    s16 f14;       /* 0x14 (+0xE0) */
+    s16 f16;       /* 0x16 (+0xE2) */
+    s16 heading;   /* 0x18 (+0xE4) */
+    s16 turn_rem;  /* 0x1A (+0xE6) */
+    s16 turn_half; /* 0x1C (+0xE8) */
+    u8 pad1E[2];
+    u8 point;      /* 0x20 (+0xEC) */
+    u8 pad21[3];
+} St08RouteCC;
+PS1_LAYOUT(St08RouteCC, 0x24);
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    St08RouteCC route; /* 0xCC..0xEF */
+} St08RouteRec;
+PS1_LAYOUT(St08RouteRec, 0xF0);
 
 void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
- * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= or += f4C (by turn_rem vs turn_half),
  * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point D_80114034[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
-    St08Route *route = (St08Route *)((u8 *)rec + 0xCC); /* PS1-layout */
-    s32 diff = rec->f56 - route->heading;
+    St08RouteCC *route = &((St08RouteRec *)rec)->route;
+    s32 diff;
 
-    if ((diff < 0 ? -diff : diff) >= 0x800) {
-        if (route->heading < rec->f56) {
+    diff = rec->f56 - ((St08RouteRec *)rec)->route.heading;
+    if (abs(diff) >= 0x800) {
+        if (((St08RouteRec *)rec)->route.heading < rec->f56) {
             rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
-                goto snap;
+            if (abs(rec->f56 - ((St08RouteRec *)rec)->route.heading) < 0x800 && rec->f56 >= ((St08RouteRec *)rec)->route.heading) {
+                rec->f56 = ((St08RouteRec *)rec)->route.heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
             }
         } else {
             rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
-                goto snap;
+            if (abs(rec->f56 - ((St08RouteRec *)rec)->route.heading) < 0x800 && rec->f56 <= ((St08RouteRec *)rec)->route.heading) {
+                rec->f56 = ((St08RouteRec *)rec)->route.heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
             }
         }
-    } else if (route->heading < rec->f56) {
+    } else if (((St08RouteRec *)rec)->route.heading < rec->f56) {
         rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-        if (!(route->heading < rec->f56)) {
-            goto snap;
+        if (rec->f56 <= ((St08RouteRec *)rec)->route.heading) {
+            rec->f56 = ((St08RouteRec *)rec)->route.heading;
+            rec->f09 = 3;
+            Stg_route_point_event(rec);
         }
     } else {
         rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-        if (!(rec->f56 < route->heading)) {
-snap:
-            rec->f56 = route->heading;
+        if (rec->f56 >= ((St08RouteRec *)rec)->route.heading) {
+            rec->f56 = ((St08RouteRec *)rec)->route.heading;
             rec->f09 = 3;
             Stg_route_point_event(rec);
         }
     }
-    if (route->f1C < route->f1A) {
+    if (route->turn_rem > route->turn_half) {
         rec->f44 = rec->f44 - rec->f4C;
     } else {
         rec->f44 = rec->f44 + rec->f4C;
@@ -2219,6 +2243,3 @@ snap:
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + route->point * 8)) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_turn_advance);
-#endif
