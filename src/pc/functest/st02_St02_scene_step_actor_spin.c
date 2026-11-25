@@ -6,7 +6,7 @@
 void st02__St02_scene_step_actor_spin(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static void setup(void) {
-    static const unsigned words[] = {0, 0xFFFFFFFFu, 0x0017DDDDu, 0x80000000u, 0x7FFFFFFFu, 0xFFEEEEEFu, 0x12345678u, 1};
+    static const unsigned words[] = {0, 0xFFFFFFFFu, 0x0017DDDDu, 1u << 31 /* the sign bit alone (a data value, not an address) */, 0x7FFFFFFFu, 0xFFEEEEEFu, 0x12345678u, 1};
     unsigned char *r = ps1ram + FC_REC;
     if ((fc_case & 3) == 1) r[0xC] = 1;
     else if ((fc_case & 3) == 2) r[0xC] = 0;
