@@ -238,7 +238,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8001F158(void);
-void func_8010D020(StgRec *rec);
+void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
 extern u8 D_800C4C51;
 
@@ -252,7 +252,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
 
     switch (((StgRec *)rec)->f08) {
     case 0:
-        func_8010D020((StgRec *)rec);
+        St03_init_forest_dialog_lead((StgRec *)rec);
         func_800322A8(rec, 1, 0);
         ((StgRec *)rec)->f09 = 0;
         ((StgRec *)rec)->state = 0x46;
@@ -343,8 +343,9 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x40, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
- * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_8010D020(StgRec *rec) {
+ * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. The set-up of the forest dialog lead
+ * (case 0 of Stg_step_forest_dialog_lead, its only caller). */
+void St03_init_forest_dialog_lead(StgRec *rec) {
     s32 new_y;
 
     rec->f64 = 0x40;

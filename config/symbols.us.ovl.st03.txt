@@ -295,3 +295,4 @@ Stg_route_actor_hit_on_contact = 0x80111A50; // type:func
 Stg_run_queued_obj_handlers = 0x80103BA0; // type:func
 Stg_cue_player_run = 0x80104A74; // type:func
 Stg_cue_player_run_b = 0x80104EBC; // type:func
+St03_init_forest_dialog_lead = 0x8010D020; // type:func
