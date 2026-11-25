@@ -548,6 +548,7 @@ void functest_st12_Stg_walker_turn_back_after_hits(void);
 void functest_st1b_Stg_walker_turn_back_after_hits(void);
 void functest_st03_Stg_route_walk_to_point(void);
 void functest_st05_Stg_route_walk_to_point(void);
+void functest_st08_Stg_route_walk_to_point(void);
 void functest_func_8005382C(void);
 void functest_Card_choose_card(void);
 void functest_Card_load_slots(void);

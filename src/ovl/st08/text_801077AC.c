@@ -2120,16 +2120,19 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * Slot 1 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
     s32 new_bearing;
+    /* NEEDED (formlint): local `move`: s16 -> s32: 12 differing lines. */
     s16 move;
-    s16 turn;
+    s32 turn;
     s32 dist;
     s32 delta;
     u8 *cur_pos;
+    /* NEEDED (formlint): local `wp`: u8 -> u32: 6 differing lines, size 352 -> 348 B. */
+    /* NEEDED (formlint): local `wp`: u8 -> s32: 6 differing lines, size 352 -> 348 B. */
     u8 wp;
 
     move = r->f44;
     if (move != *(s16 *)((u8 *)r + 0xEA) /* PS1-layout */) {
-        r->f44 = (s16) (move + (u16) r->f4C);
+        r->f44 = move + (u16) r->f4C;
     }
     func_8002FEA4((u8 *)r, (s32) r->f44, 0, 0);
     func_8010B774((StgMove *) r);
@@ -2150,12 +2153,12 @@ void Stg_route_walk_to_point(StgRec *r) {
         new_bearing = func_80031198((SVECTOR *) cur_pos, (SVECTOR *) (D_80114034 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = new_bearing;
         delta = r->f56 - new_bearing;
-        turn = (s16) ((delta < 0 ? -delta : delta) & 0xFFF);
+        turn = (delta < 0 ? -delta : delta) & 0xFFF;
         *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = turn;
         if (turn >= 0x800) {
-            *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = (s16) (0x1000 - turn);
+            *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = 0x1000 - turn;
         }
-        *(s16 *)((u8 *)r + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)r + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
