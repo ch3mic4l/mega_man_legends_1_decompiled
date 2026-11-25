@@ -278,7 +278,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -383,7 +383,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
  * state when each countdown expires. */
 #ifdef NON_MATCHING

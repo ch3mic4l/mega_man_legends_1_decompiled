@@ -280,7 +280,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -385,7 +385,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -667,7 +667,7 @@ s32 Math_heading_xz(s32, s32, s32, s32);
 extern u32 D_80132288[];
 void Stg_hoverer_step(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
-void func_80124E28(u8 *arg0, s16 arg1);
+void St05_build_scaled_rotation_matrix(u8 *arg0, s16 arg1);
 void St05_init_actor_at_floor(StgRec *arg0);
 void St05_step_slot_actor_tumble(StgRec *arg0);
 extern u32 D_801322A0[];
@@ -1259,8 +1259,9 @@ void func_8012C9B0(StgRec *obj) {
 void Moji_set_timer_value(s32);
 extern u32 D_80137A98[];
 
-/* Calls the function in D_80137A98 at index f09 with the record, then Moji_set_timer_value with the word at f48. */
-void func_8012C9EC(StgRec *obj) {
+/* St05_update_timed_trial, entry 1 of D_80137AA4: runs the trial's step D_80137A98[f09] (St05_step_timed_trial_setup,
+ * St05_step_timed_trial, ...) and shows the word at f48 as the timer value (Moji_set_timer_value). */
+void St05_update_timed_trial(StgRec *obj) {
     PS1_FN(StgFn, D_80137A98[obj->f09])(obj);
     Moji_set_timer_value(*(s32 *)&obj->f48); /* PS1-layout */
 }
@@ -1313,8 +1314,9 @@ typedef struct {
 
 extern u32 D_80137AA4[];
 
-/* Calls the function in D_80137AA4 at index f08 with the record, then copies 8 bytes from D_800B51DC to offset 0x14 of the record. */
-void func_8012CBA8(ObjHdr *h) {
+/* St05_update_timed_trial_object, slot 50 of the object call table D_8012DC30: the timed trial's per-frame step. It runs
+ * the mode handler D_80137AA4[f08] (St05_update_timed_trial is entry 1) and keeps the player's pos2 at +0x14. */
+void St05_update_timed_trial_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80137AA4[obj->f08])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */

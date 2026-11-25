@@ -285,7 +285,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -391,7 +391,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -6238,8 +6238,9 @@ void Stg_hoverer_run(ObjHdr *h) {
     }
 }
 
-/* Builds the matrix at +0x8C of the record with RotMatrixYXZ from the angles at +0x54, then scales it by scale on all three axes. */
-void func_80124E28(u8 *record_bytes, s16 scale) {
+/* St05_build_scaled_rotation_matrix: builds the matrix at +0x8C of the record with RotMatrixYXZ from the angles at +0x54,
+ * then scales it by scale on all three axes (callers: St05_init_actor_at_floor, St05_step_slot_actor_tumble, ...). */
+void St05_build_scaled_rotation_matrix(u8 *record_bytes, s16 scale) {
     VECTOR sc;
 
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -6281,7 +6282,7 @@ void St05_init_actor_at_floor(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
-    func_80124E28((u8 *)rec, 0x200);
+    St05_build_scaled_rotation_matrix((u8 *)rec, 0x200);
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: byte view beginning at record offset +0x03 */
     rec->fB4 = 0x808080;
     rec->f08 = rec->f08 + 1;
@@ -6356,7 +6357,7 @@ void St05_step_slot_actor_tumble(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     ((StgMove *)rec)->rot.x = ((StgMove *)rec)->rot.x + 0x200;
     ((StgMove *)rec)->rot.y = ((StgMove *)rec)->rot.y + 0x100;
-    func_80124E28((u8 *)rec, 0x200);
+    St05_build_scaled_rotation_matrix((u8 *)rec, 0x200);
     /* Caching rec->f46: formlint 12 differing lines, size 344 -> 340 B. */
     rec->f46 = rec->f46 + rec->f4E;
     ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix.x + (s32)((u32)rec->f44 << 12);
@@ -6425,7 +6426,7 @@ void St05_init_actor_at_player_position(StgRec *actor) {
     movement->fix.y = movement->fix2.y;
     movement->fix2.z = (u32)(s32)movement->pos.z << 16;
     movement->fix.z = movement->fix2.z;
-    func_80124E28((u8 *)actor, 0x100);
+    St05_build_scaled_rotation_matrix((u8 *)actor, 0x100);
     actor->f02 = 4;
     func_8002F9C4((u8 *)actor, (u8 *)actor + 3); /* PS1-layout */
     actor->f02 = 0x1F;
@@ -6433,7 +6434,7 @@ void St05_init_actor_at_player_position(StgRec *actor) {
     actor->f08 += 1;
 }
 
-/* Copies the player's rotation and position to the record, calls func_80124E28(rec, 0x100), sets both fixed-point positions from pos shifted
+/* Copies the player's rotation and position to the record, calls St05_build_scaled_rotation_matrix(rec, 0x100), sets both fixed-point positions from pos shifted
  * left by 16, copies pos to +0xAC and calls func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8012551C(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
@@ -6442,7 +6443,7 @@ void func_8012551C(StgRec *rec) {
 
     m->rot = pl->rot;
     m->pos = pl->pos;
-    func_80124E28(record_bytes, 0x100);
+    St05_build_scaled_rotation_matrix(record_bytes, 0x100);
     m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 16;
     m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 16;
     m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 16;
