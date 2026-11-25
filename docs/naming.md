@@ -9248,6 +9248,11 @@ The lint-blocked proposals of m7-stgapply62 r1 (its section above; its review ap
 |---|---|---|---|
 | `st00 0x80102018`, `st01 0x8010045C`, `st02 0x80101C80`, `st03 0x80104B40`, `st03 0x80104FB4`, `st05 0x801013E0`, `st05 0x80101BE4`, `st06 0x801033F8`, `st06 0x80105CE0`, `st06 0x80107B54`, `st07 0x801013F0`, `st07 0x80101DE0`, `st0b 0x80118D00`, `st10 0x80101178`, `st12 0x80100D48`, `st13 0x801139A8`, `st15 0x80100AF4`, `st16 0x80100668`, `st16 0x80100C44`, `st19 0x80112CC0`, `st1b 0x80101C70`, `st1b 0x80102294`, `st1e 0x80101118` | `Stg_run_row_handler` (the lowest copy of each unit), `_b`, `_c`, `_d` by address order over all of the unit's copies (st00 `_b`; st03 plain, `_b`; st05 plain, `_b`; st06 plain, `_b`, `_d`; st07 plain, `_b`; st16 plain, `_b`; st1b `_b`, `_c`; the rest plain; was `func_<address>`) | func | m7-maincopy3 r1 (23 copies, 64 B each, 1,472 B; one `[sym]` commit and a declarations commit): verbatim copies of main `Scene_run_takeoff_handler` (unless byte +0x08 is 0xFF, call word 1 of the handler row at +0xA4 with the record), named by m7-maincopy1 r1's choice and suffix plan (`docs/naming-log.md`, "m7-maincopy1 r1"). Skipped, staying `func_`: st00 `0x8010190C` (would be the plain name), st05 `0x801068F4` (`_d`), st06 `0x80108170` (`_e`), st0c `0x80101968` (plain): hunks next to lines that live claims name (`docs/naming-log.md`, "m7-maincopy3 r1") |
 
+### m7-promo3 r1: one more overlay copy of main `Scene_run_takeoff_handler` (item 3; the user 2026-11-24 10:30 copy rule, "Rules")
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st06 0x80108170` | `Stg_run_row_handler_e` (was `func_80108170`) | func (family) | m7-maincopy1 r1's address-order suffix plan (st06 has plain 0x801033F8, `_b` 0x80105CE0, `_c` 0x8010687C, `_d` 0x80107B54 below it). Same masked asm as main `Scene_run_takeoff_handler` (64 B). Reverted in m7-promo2 r1 (`35b2216f90`, branchclash CONFLICT with lane6 m7-stgapply64 r1, since merged); applied now with `git merge-tree` clean against every open branch. The st0c copy `func_80101968` stays a proposal: CONFLICT with lane3 (`src/ovl/st0c/text.c`, `include/ovl/st0c_decls.h`). |
+
 ### m7-stgfamsw2 r1: 4+-copy stage families, smallest first, continued (ruling 23, live claims only)
 
 | Address | Name | Kind | Source |
