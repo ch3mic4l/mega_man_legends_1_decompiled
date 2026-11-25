@@ -275,7 +275,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];

@@ -270,7 +270,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -1406,7 +1406,7 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
 
 /* State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: state = 2, and (state 2 as well) when the word at +0xC of the record at f33C,
  * masked with 0x420000, is not 0x20000: f308 |= 1. */
-void func_80115DD8(StgRec *r) {
+void St05_step_actor_halt_then_wait_companion(StgRec *r) {
     u32 countdown;
     s32 state;
     u8 *sub_bytes;

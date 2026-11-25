@@ -277,7 +277,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -428,7 +428,7 @@ void func_8011472C(StgRec *arg0);
 extern u16 D_8013179C[];
 void func_80114B8C(StgRec *arg0);
 void func_80114CA0(StgRec *arg0);
-void func_80115DD8(StgRec *r);
+void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -462,7 +462,7 @@ void St05_run_paprika_scene(StgRec *arg0);
 void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80118D1C(StgRec *arg0);
+void St05_play_paprika_animation_11(StgRec *arg0);
 extern u32 D_801318F4[];
 s32 func_8004B414(u8 *);
 typedef void St05ObjFn(u8 *, u8 *);
@@ -6734,7 +6734,7 @@ void St05_step_actor_waypoint_approach(StgRec *actor) {
 
 /* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (D_801322E4[state] byte 3). When func_80031BEC
  * returns 0 the state goes up by 1 (back to 0 once it reaches 0xE) and f09 becomes 1. */
-void func_80125E58(StgRec *obj) {
+void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
     SVECTOR sp;
     u8 *route_entry;
     s32 turn_step;

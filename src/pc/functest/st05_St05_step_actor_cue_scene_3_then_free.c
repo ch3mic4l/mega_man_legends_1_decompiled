@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st05 func_8010BAD0 (240 B asm, MATCHING; m7-stgapply65 r1): switch on lbu +9.
+/* DATA-OK: synthetic fixtures. st05 St05_step_actor_cue_scene_3_then_free (240 B asm, MATCHING; m7-stgapply65 r1): switch on lbu +9.
  * 0: func_800322A8(rec, 0x2A, 7), then lbu +0xC (after the call), +1, sb +0xC; when that byte as signed is 3 the byte
  * D_800C4C4F = 3; then lb +0xC again: when it is 0xF, lbu +9, +1, sb +9. 1: func_800322A8(rec, 0xE, 0), then lbu +9
  * (after the call), +1, sb +9. 2: lb +0xA7; when it is -1, func_80031824(rec); then always func_80032488(rec).
@@ -7,7 +7,7 @@
  * every call (order, arguments, record at the call) and every RAM and scratch byte (D_800C4C4F included) compared. */
 #include "ftcov1d_fixture.h"
 #define FT_31824 4001
-void st05__func_8010BAD0(StgRec *);
+void st05__St05_step_actor_cue_scene_3_then_free(StgRec *);
 static void setup(void) {
     static const unsigned char state[] = {0, 1, 2, 3, 0xFF};
     ps1ram[FC_REC + 9] = state[fc_case % 5];
@@ -43,10 +43,10 @@ static void model(unsigned char *im) {
 }
 static void step(void) {
     ft_hook_func_80031824 = hook_31824;
-    st05__func_8010BAD0((StgRec *)(ps1ram + FC_REC));
+    st05__St05_step_actor_cue_scene_3_then_free((StgRec *)(ps1ram + FC_REC));
     ft_hook_func_80031824 = NULL;
 }
-void functest_st05_func_8010BAD0(void) {
+void functest_st05_St05_step_actor_cue_scene_3_then_free(void) {
     (void)fc_w32; /* the fixture's word writer: this function stores bytes only */
     fc_setup = setup;
     fc_callee_write = callee_write;

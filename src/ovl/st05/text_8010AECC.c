@@ -649,7 +649,7 @@ extern u8 D_800C4C4F;
 
 
 /* Switch on f09. 0: func_800322A8(rec, 0x2A, 7), f0C++; when f0C == 3, D_800C4C4F = 3; when f0C == 0xF, f09++. 1: func_800322A8(rec, 0xE, 0), f09++. 2: func_80031824 when fA7 == -1, then func_80032488. */
-void func_8010BAD0(StgRec *obj) {
+void St05_step_actor_cue_scene_3_then_free(StgRec *obj) {
     /* NEEDED (formlint): local `counter`: u8 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `counter`: u8 -> s32: 1 differing line. */
     u8 counter;

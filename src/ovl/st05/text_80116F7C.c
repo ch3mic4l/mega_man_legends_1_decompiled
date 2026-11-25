@@ -271,7 +271,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -421,7 +421,7 @@ void func_8011472C(StgRec *arg0);
 extern u16 D_8013179C[];
 void func_80114B8C(StgRec *arg0);
 void func_80114CA0(StgRec *arg0);
-void func_80115DD8(StgRec *r);
+void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -1417,7 +1417,7 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
 void func_80032488(void *rec);
 
 /* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
-void func_80118D1C(StgRec *obj) {
+void St05_play_paprika_animation_11(StgRec *obj) {
     if (obj->f09 == 0) {
         func_800322A8((u8 *)obj, 0x11, 0);
         obj->f09 = obj->f09 + 1;

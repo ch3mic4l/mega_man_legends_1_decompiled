@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st05 func_80125E58 (220 B asm, MATCHING; m7-stgapply65 r1): the entry D_801322E4 +
+/* DATA-OK: synthetic fixtures. st05 St05_step_actor_turn_to_next_waypoint (220 B asm, MATCHING; m7-stgapply65 r1): the entry D_801322E4 +
  * lbu +0xA * 4, its byte 3 = k; the stack target (vx, vy, vz) = (D_801322CC[k * 2] << 8, lhu +0x16, D_801322CD[k * 2] << 8)
  * as halfwords; func_80031BEC(rec + 0x14, &target, lh +0x56, lh +0x64) = t; then lhu +0x56, + t, & 0xFFF, sh +0x56; when
  * t is 0 (the whole word): lbu +0xA, +1, sb; when that byte is 0xE or more, sb 0 to +0xA; then sb 1 to +9.
@@ -7,7 +7,7 @@
  * at the call (all three halfwords); every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"
 #define FT_TURN65 4002
-void st05__func_80125E58(StgRec *);
+void st05__St05_step_actor_turn_to_next_waypoint(StgRec *);
 static unsigned turn_n;
 static void setup(void) {
     unsigned i;
@@ -41,9 +41,9 @@ static void model(unsigned char *im) {
 }
 static void step(void) {
     ft_hook_func_80031BEC = hook_turn;
-    st05__func_80125E58((StgRec *)(ps1ram + FC_REC));
+    st05__St05_step_actor_turn_to_next_waypoint((StgRec *)(ps1ram + FC_REC));
 }
-void functest_st05_func_80125E58(void) {
+void functest_st05_St05_step_actor_turn_to_next_waypoint(void) {
     (void)fc_w32; /* the fixture's word writer: this function stores bytes and a halfword only */
     fc_setup = setup;
     fc_run(model, step);
