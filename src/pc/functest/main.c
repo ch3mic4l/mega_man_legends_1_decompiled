@@ -504,6 +504,7 @@ static const struct {
     {"st05_Stg_route_walk_to_point", functest_st05_Stg_route_walk_to_point},
     {"st08_Stg_route_walk_to_point", functest_st08_Stg_route_walk_to_point},
     {"st12_Stg_route_walk_to_point", functest_st12_Stg_route_walk_to_point},
+    {"st19_Stg_route_walk_to_point", functest_st19_Stg_route_walk_to_point},
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
