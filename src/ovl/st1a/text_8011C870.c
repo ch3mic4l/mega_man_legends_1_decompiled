@@ -1684,9 +1684,9 @@ void func_8011FA80(ObjHdr *hdr) {
  * value at D_800B51C4 minus pos.x, the value at D_800B51C8 minus pos.z). */
 void func_8011FABC(StgRec *rec) {
     StgMove *m;
-    u16 y;
-    u16 z;
-    u16 x;
+    u32 y;
+    u32 z;
+    u32 x;
 
     m = (StgMove *)rec;
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
