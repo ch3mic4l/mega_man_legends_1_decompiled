@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 806 (328 B, MATCHING, two copies: st0d func_801036E0, st1a func_80114B70; the
+/* DATA-OK: synthetic fixtures. Family 806 (328 B, MATCHING, two copies: st0d Stg_step_model_row_script_pair_3F, st1a Stg_step_model_row_script_pair_3F; the
  * st1a body changed in m7-stgunblock4 r1's formlint repair). The model is written from the st1a asm with the cursor's
  * asm offsets (PS1-layout), never from the C. For each of the two cursors (script word +0x04, index +0x0E, current
  * +0x0C, last +0x0D, id 0x110010; then script word +0x08, index +0x11, current +0x0F, last +0x10, id 0x130012):
@@ -13,8 +13,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0d__func_801036E0(StgRec *, StgInitA *);
-void st1a__func_80114B70(StgRec *, void *);
+void st0d__Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
+void st1a__Stg_step_model_row_script_pair_3F(StgRec *, void *);
 
 #define SP3_CUR 0x150000u
 #define SP3_REC 0x150100u
@@ -100,9 +100,9 @@ static void run(int which) {
         model();
         sp3_ram = ps1ram; sp3_log = sp3_got; sp3_n = &sp3_n_got;
         if (which == 0) {
-            st0d__func_801036E0((StgRec *)(ps1ram + SP3_REC), (StgInitA *)(ps1ram + SP3_CUR));
+            st0d__Stg_step_model_row_script_pair_3F((StgRec *)(ps1ram + SP3_REC), (StgInitA *)(ps1ram + SP3_CUR));
         } else {
-            st1a__func_80114B70((StgRec *)(ps1ram + SP3_REC), ps1ram + SP3_CUR);
+            st1a__Stg_step_model_row_script_pair_3F((StgRec *)(ps1ram + SP3_REC), ps1ram + SP3_CUR);
         }
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
         FT_CHECK(sp3_n_got == sp3_n_want);
@@ -113,7 +113,7 @@ static void run(int which) {
     free(want);
 }
 
-void functest_st1a_func_80114B70(void) {
+void functest_st1a_Stg_step_model_row_script_pair_3F(void) {
     FtAnimHook *old = ft_hook_anim;
     ft_hook_anim = sp3_hook;
     run(0);

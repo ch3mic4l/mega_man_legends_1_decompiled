@@ -723,7 +723,7 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
     case 7:
         break;
     }
-    func_80114B70(actor, script);
+    Stg_step_model_row_script_pair_3F(actor, script);
     animation = actor->fAC;
     if (animation != actor->fAD) {
         func_800322A8((u8 *)actor, (s32)animation, (s32)script->f02);
@@ -770,7 +770,7 @@ void func_80114B48(void *unused, StgInitB *cursor, s32 script_index) {
 /* Steps the two script cursors of cur like func_801144C8, but the stop byte is 0x3F instead of
  * 0x7E (0x7F still wraps to 0) and func_8002D404 gets (byte, 0x33, 0x37, 5). A changed byte calls
  * func_8002D320(rec's f88, 0x110010 / 0x130012, ...). */
-void func_80114B70(StgRec *rec, void *cur) {
+void Stg_step_model_row_script_pair_3F(StgRec *rec, void *cur) {
     s8 idx;
     s32 next;
     u32 b;

@@ -868,7 +868,7 @@ void MainGate_step_player_script_cursors(u8 *, void *);
 void MainGate_init_timed_actor(StgRec *, void *);
 void func_80114B20(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80114B48(void *arg0, StgInitB *arg1, s32 arg2);
-void func_80114B70(StgRec *, void *);
+void Stg_step_model_row_script_pair_3F(StgRec *, void *);
 void func_801157D8(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80115800(void *arg0, StgInitB *arg1, s32 arg2);
 void MainGate_step_kind_0B_actor(ObjHdr *h);

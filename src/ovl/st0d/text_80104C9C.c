@@ -165,7 +165,7 @@ void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
 void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
-void func_801036E0(StgRec *, StgInitA *);
+void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
 extern u32 D_8010D5D8[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void St0d_run_boat_shop_script_actor(ObjHdr *h);

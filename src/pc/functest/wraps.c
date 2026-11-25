@@ -2825,7 +2825,7 @@ FTG_D(FTG_ST1A_77CC, st1a__Stg_actor_enter_phase2_clip_01, (StgRec *a), (a), a,0
 
 FTG_D(FTG_ST1A_76FC, st1a__func_801176FC, (StgRec *a, s32 b), (a,b), a,b,0)
 
-FTG_D(FTG_ST1A_4B70, st1a__func_80114B70, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST1A_4B70, st1a__Stg_step_model_row_script_pair_3F, (void *a, void *b), (a,b), a,b,0)
 
 /* The initializer is also tested directly: only its state-handler fixture replaces it. */
 FtGenHook *ft_hook_solsw111_146D8;
