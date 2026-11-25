@@ -1956,7 +1956,7 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
     if (step != 0 && (flags & 0x38000000)) {
         u32 left;
         rec->f354.w = (u16)rec->f354.w + step;
-        rec->fB2 = (u16)rec->f6E;
+        rec->fB2 = rec->f6E;
         left = (u16)rec->f6E - step;
         rec->f6E = left;
         if ((s16)left < 0) {
