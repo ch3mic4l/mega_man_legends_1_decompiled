@@ -1658,7 +1658,7 @@ void func_8011948C(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
 void func_80119A90(u8 *, u16 *);
-void func_80119BE0(u8 *, u16 *);
+void St05_ease_height_to_selected_level(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
@@ -1676,7 +1676,7 @@ void func_80119188(u8 *rec, u8 *sub) {
     if (!(*s & 0x200)) {
         func_80119718(rec, s);
         func_80119A90(rec, s);
-        func_80119BE0(rec, s);
+        St05_ease_height_to_selected_level(rec, s);
     }
     switch (rec[0xAC]) {
     case 0:
@@ -2027,7 +2027,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes the yaw as a word (the asm passes yaw + 0x80 without narrowing it) and halfword offsets (Offset_rotate_y narrows them itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
-void func_80119BE0(u8 *rec, u16 *s) {
+void St05_ease_height_to_selected_level(u8 *rec, u16 *s) {
     s32 off[4];
     s16 pos[4];
     s16 lim; /* a halfword: as an s32 the function differs in 7 lines, size 432 -> 428 B (formlint) */

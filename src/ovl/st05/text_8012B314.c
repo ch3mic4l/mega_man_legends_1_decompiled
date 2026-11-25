@@ -601,7 +601,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; Offset_rotate_y narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
-void func_80119BE0(u8 *rec, u16 *s);
+void St05_ease_height_to_selected_level(u8 *rec, u16 *s);
 #undef SW
 extern s16 D_800BBCF8[];
 /* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
@@ -613,7 +613,7 @@ void func_8011B094(StgRec *arg0);
 void func_8011B52C(StgRec *arg0);
 void func_8011B8F0(StgRec *arg0);
 void Stg_spawn_downtown_actor_shot(StgRec *);
-s32 func_8011D0E8(StgRec *, s32, s32);
+s32 St05_turn_by_direction_test(StgRec *, s32, s32);
 void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
 void St05_step_ground_wave_states(StgRec *arg0);

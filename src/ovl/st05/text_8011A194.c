@@ -608,7 +608,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; Offset_rotate_y narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
-void func_80119BE0(u8 *rec, u16 *s);
+void St05_ease_height_to_selected_level(u8 *rec, u16 *s);
 #undef SW
 extern s16 D_800BBCF8[];
 /* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
@@ -1444,7 +1444,7 @@ void Stg_step_targeted_jump(StgRec *actor) {
 }
 
 void Stg_spawn_downtown_actor_shot(StgRec *);
-s32 func_8011D0E8(StgRec *, s32, s32);
+s32 St05_turn_by_direction_test(StgRec *, s32, s32);
 
 /* Selects the windup, burst or finish animation and keeps turning.
  * The sub-record and actor flags select the shot count and firing mode.
@@ -1527,7 +1527,7 @@ void Stg_step_downtown_burst_fire(StgRec *obj) {
     if (!(*(u16 *)burst & 0x400)) {
         step_size = 8;
     }
-    func_8011D0E8(obj, 2, step_size);
+    St05_turn_by_direction_test(obj, 2, step_size);
 }
 
 void St05_step_ground_wave(StgRec *);
@@ -1535,7 +1535,7 @@ void St05_step_ground_wave(StgRec *);
 /* A state handler of a stage object (PS1-layout: flags in the halfword at +0x440, a halfword counter at +0x444). The first call of a state sets the animation fAC to 8 for state 0, 0xA for
  * state 0xFF, else 9 (state 1 also plays sound 0xCF at the position). In state 0, once fA7 is -1, it moves on, clears the counter and sets the flag 0x40. In state 0xFF it sets the flag 1 when fA7
  * is -1. In other states it moves the state up by 1 and counts the counter up; when the count is even it calls St05_step_ground_wave(rec) and, if the flag 0x40 is clear, sets the state to 0xFF and f0B to 0.
- * Last it calls func_8011D0E8(rec, 2, 6), or 2 when the flag 0x400 is clear. */
+ * Last it calls St05_turn_by_direction_test(rec, 2, 6), or 2 when the flag 0x400 is clear. */
 void St05_step_ground_wave_states(StgRec *obj) {
     u16 *sub_words;
     s32 step_size;
@@ -1600,7 +1600,7 @@ void St05_step_ground_wave_states(StgRec *obj) {
     if (!(sub_words[0] & 0x400)) {
         step_size = 2;
     }
-    func_8011D0E8(obj, 2, step_size);
+    St05_turn_by_direction_test(obj, 2, step_size);
 }
 
 void Stg_spawn_player_orbit_shot(StgRec *);
@@ -1650,15 +1650,15 @@ void Stg_run_periodic_spawn(StgRec *rec) {
     if (!(cycle->flags & 0x400)) {
         mode = 4;
     }
-    func_8011D0E8(rec, 2, mode);
+    St05_turn_by_direction_test(rec, 2, mode);
 }
 
 /* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with flags +0, a halfword +2, a counter +4, mode bytes +0xE8/+0xE9, and the halfword spin f52). The first call of
  * a state sets the animation fAC to 2, 3 (with sound 0xCC) or 4 for state 0, 1 or 3. State 0, once fA7 is -1, sets the counter to 0x3C (0x78 when the flag 0x400 is set), clears the spin and
  * goes to state 1. State 1 runs the counter down (calling St05_spawn_kind3_fx_at_four_points on odd values) and at 0 goes to state 2 with the counter 0x70 or 0x90 by the mode byte (the low bit of the halfword +2);
- * it calls func_8011D0E8(rec, 2, 0x10 or 8) and, when that returns the mask 2 and the byte +0xE9 is 0, goes to state 4 with the counter 0x40. State 2 runs the counter down, plays sound 0xCD every 10th
+ * it calls St05_turn_by_direction_test(rec, 2, 0x10 or 8) and, when that returns the mask 2 and the byte +0xE9 is 0, goes to state 4 with the counter 0x40. State 2 runs the counter down, plays sound 0xCD every 10th
  * count, ramps the spin up (by 4 to 0x80, or by 2 to 0x40), then sets f44 from the halfword +2 (masked 0x3FF or 0x1FF) unless the flag 0x200 is set, may call Stg_spawn_downtown_actor_shot late in the count, adds the spin to the heading
- * f56 and moves with func_8002FEA4(rec, f44, 0, 0); at the end it clears f44 and the spin and goes to state 3. State 3 sets the flag 1 when fA7 is -1. State 4 calls func_8011D0E8(rec, 2, 0x20 or 0x10), counts
+ * f56 and moves with func_8002FEA4(rec, f44, 0, 0); at the end it clears f44 and the spin and goes to state 3. State 3 sets the flag 1 when fA7 is -1. State 4 calls St05_turn_by_direction_test(rec, 2, 0x20 or 0x10), counts
  * down, calls Stg_spawn_downtown_actor_shot every fourth count and at the end clears f44 and the spin and returns to state 3. */
 /* Wind up the spinning attack, increase turn speed and move during the timed spin.
  * Switch to the alternate timed effect on its mode cue, then wait for the final animation. */
@@ -1726,7 +1726,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
             if (!(*(u16 *)work & 0x400)) {
                 step_size = 8;
             }
-            if ((func_8011D0E8(actor, 2, step_size) & 2) && (work[0xE9] == 0)) { /* PS1-layout */
+            if ((St05_turn_by_direction_test(actor, 2, step_size) & 2) && (work[0xE9] == 0)) { /* PS1-layout */
                 *(u16 *)(work + 4) = 0x40; /* PS1-layout */
                 work[0xE8] = 0; /* PS1-layout */
                 actor->state = 4;
@@ -1799,7 +1799,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
             if (!(*(u16 *)work & 0x400)) {
                 step_size = 0x10;
             }
-            func_8011D0E8(actor, 2, step_size);
+            St05_turn_by_direction_test(actor, 2, step_size);
             count = *(u16 *)(work + 4); /* PS1-layout */
             next_spin = count - 1;
             *(u16 *)(work + 4) = next_spin; /* PS1-layout */
@@ -2178,8 +2178,8 @@ extern u8 D_800B5558[];
 /* Adjusts the record's heading by the answer of Actor_probe_target_direction (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
  * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls Actor_probe_target_direction with the record, the player record, the halfwords at +0x508
  * and the words at +0x510. Unless bit 1 of its result is set, the heading f56 (12 bits) goes down by turn_step when bit 0 is set and up otherwise (kept to 12 bits). Returns the result. What
- * Actor_probe_target_direction computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
-s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
+ * Actor_probe_target_direction computes is not known, so the name says only that the record turns by the test's answer; query_value is only known to be passed through. */
+s32 St05_turn_by_direction_test(StgRec *obj, s32 query_value, s32 turn_step) {
     s32 result;
 
     D_800B5274 = *(StgPos *)D_800B5558;
@@ -2373,7 +2373,7 @@ void St05_step_actor_response_transition(StgRec *obj) {
     } else {
         obj->f09 = (action_row = D_80131A34[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-        if (obj->f09 != 9 && !(func_8011D0E8(obj, 9, 0) & 2)) {
+        if (obj->f09 != 9 && !(St05_turn_by_direction_test(obj, 9, 0) & 2)) {
             *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos; /* PS1-layout */
             *(StgPos *)(actor_bytes + 0x500) = D_80131A14[((u8 *)obj)[0x52E]]; /* PS1-layout */
             *(s16 *)((u8 *)obj + 0x506) = func_80031198((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&player->pos); /* PS1-layout */

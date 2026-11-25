@@ -529,3 +529,5 @@ St05_step_actor_cue_scene_3_then_free = 0x8010BAD0; // type:func
 St05_step_actor_turn_to_next_waypoint = 0x80125E58; // type:func
 St05_step_actor_halt_then_wait_companion = 0x80115DD8; // type:func
 St05_play_paprika_animation_11 = 0x80118D1C; // type:func
+St05_ease_height_to_selected_level = 0x80119BE0; // type:func
+St05_turn_by_direction_test = 0x8011D0E8; // type:func
