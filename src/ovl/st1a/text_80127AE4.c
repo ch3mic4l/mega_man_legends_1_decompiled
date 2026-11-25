@@ -792,7 +792,7 @@ void Stg_spark_wander_step(StgRec *h) {
 /* obj = func_80036294((s8)f0C); obj->f0C is decremented; func_80031988(rec). */
 void func_80128D9C(StgRec *rec) {
     StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
-    obj->f0C = (u8)(obj->f0C - 1);
+    obj->f0C = obj->f0C - 1;
     func_80031988((u8 *)rec);
 }
 
