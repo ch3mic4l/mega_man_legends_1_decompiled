@@ -387,9 +387,13 @@ The pool (the census's FUNCTIONAL rows of 29-60 lines) and the figures are in [t
 | `main:func_8002C8CC` | 324 | FUNCTIONAL | 47 lines; register allocation, four earlier attempts; not retried |
 | `main:Nearobj_collide_pairs` | 416 | FUNCTIONAL | 51 lines; reads the caller's frame residue (UB) |
 | `main:Stage_idx_apply_choices` | 1,068 | FUNCTIONAL | 60 lines; R3 halfword read over two byte globals (refused) |
+| `main:Mesh_draw_gouraud_tris` | 436 | FUNCTIONAL | 38 lines (was 49); the quads' stride-cursor cause |
+| `main:Start_strip_digits_draw` | 240 | FUNCTIONAL | 42 lines with a goto loop (was 60; not committed); the target's loop hoists the division magic only |
+| `main:Actor_pools_update_distances` | 552 | FUNCTIONAL | 58 lines; frame 0x10 against 8 (frc4); not retried |
+| `st1a:Stg_place_owner_orbit_sprite` | 536 | FUNCTIONAL | 60 lines; frame 0x28 against 0x20, table reads (ovlretry2); not retried |
 
 Excluded, `branch-changed` (23 rows, 13,804 B; the branches in brackets: `st06:Stg_route_turn_advance` (lane4), `st19:St19_step_point_fx_then_flag` (lane3), `main:Stage_pickup_spray` (decomp), `st0e:St0e_step_hit_swing_decay` (lane3,lane4), `st11:Stg_track_player_pitch` (lane4), `st00:Stg_step_sprite_sequences` (lane3), `st00:Stg_step_sprite_sequences_alt` (lane3), `st03:St03_step_area_2_scene_select` (lane4,lane6), `st00:Stg_step_sequences_ab` (lane3), `st08:Stg_route_turn_advance` (lane3,lane4), `st00:Stg_interactive_object_state` (lane3), `st09:Stg_interactive_object_state` (lane4,lane6), `st1a:Stg_interactive_object_state` (lane4), `main:Pool_flush_pending_frees` (lane4), `main:StgFx_step_effect` (decomp), `st05:Stg_route_turn_advance` (lane3,lane4,lane6), `st1a:Stg_init_scaled_motion` (lane4), `st1d:St1d_step_burst_then_fade` (lane4), `st05:St05_test_gate_crossed` (lane3,lane4,lane6), `st1a:Stg_step_scaled_motion` (lane4), `st05:Stg_route_update_speed` (lane3,lane4,lane6), `st06:Stg_route_update_speed` (lane4), `st08:Stg_route_update_speed` (lane3,lane4)).
 
 Resumed (2026-11-25 05:04), `branch-changed` at that test: `main:Map_trigger_lookup`, `main:Moji_cmd_CE_name_entry`, `main:Moji_build_window_prims`, `main:Map_edge_move`, `main:Map_ground_height` (decomp, `src/main/game_800485E4.c`), `st06:St06_step_intro` (lane3).
 
-Not reached in the time box (4 rows, 1,764 B; census lines in brackets): `main:Mesh_draw_gouraud_tris` (49), `main:Actor_pools_update_distances` (58), `main:Start_strip_digits_draw` (60), `st1a:Stg_place_owner_orbit_sprite` (60).
+All the pool's rows not `branch-changed` were examined (the last four in the resumed pass's last half hour).

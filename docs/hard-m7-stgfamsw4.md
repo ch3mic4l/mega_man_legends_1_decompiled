@@ -35,6 +35,11 @@ measured figure of the census row.
 | `main:func_8002C8CC` | 324 | 47 | not re-measured | 47 | register allocation; four earlier attempts (mainretry3, retry4a, solsw20, solsw26: typed queue and byte-offset forms); not retried in the time left |
 | `main:Nearobj_collide_pairs` | 416 | 51 | not re-measured | 51 | the PS1 callee reads frame residue the caller leaves (UB: an unset local); `docs/hard-m7-mainretry7.md` |
 | `main:Stage_idx_apply_choices` | 1,068 | 60 | not re-measured | 60 | the target's `lhu` reads two independent byte globals as one halfword: R3 (refused; ruling 17 covers stores only); over 1,000 B |
+| `main:Mesh_draw_gouraud_tris` | 436 | 49 | 49 (416 / 436 B) | 38 (424 / 436 B): the quads form (`p` set before the loop and after `rec++`, the tag through `PSX_TAG_WORD`); the moved `p` alone 39 | the same three 0x54-stride cursors as the quads (stride arithmetic, refused); not committed |
+| `main:Start_strip_digits_draw` | 240 | 60 | 60 (252 / 240 B) | 42 (248 / 240 B): the loop written with `goto` (no loop notes, so cc1 keeps the packet constants inside the loop as the target does), `xy + i * 7` stepped by hand, the tag through `catPrimLen`, the two flag masks in locals; `catPrimLen` in the `for` loop 64 (score 3495 -> 2760) | the target is a real loop: it hoists the `0x66666667` magic and the flag masks but not the store constants; the goto loop reloads the magic each pass. Not committed: a goto loop the target does not have is no better a form |
+| `main:Start_pair_digits_draw` (again) | 236 | 53 | 53 | 42 (244 / 236 B) with the `Start_strip_digits_draw` goto body (the same code, other constants) | as `Start_strip_digits_draw`; not committed |
+| `main:Actor_pools_update_distances` | 552 | 58 | not re-measured | 58 | the original's frame is 0x10 against 8, 8 bytes no local explains (`docs/hard-m7-frc4.md`); farm permuter best 2405 (`docs/hard-m7-mainretry7.md`); not retried in the time left |
+| `st1a:Stg_place_owner_orbit_sprite` | 536 | 60 | not re-measured | 60 | frame 0x28 against 0x20 and the table reads off (`docs/hard-m7-ovlretry2.md`, sceneuse1 r5); farm permuter best 2630; not retried in the time left |
 
 ## Sound_init
 
@@ -56,5 +61,4 @@ branch-change test, run again before each file: `src/main/game_800485E4.c` is no
 `src/ovl/st06/text_80103438.c` by lane3 (`St06_step_intro`: `branch-changed`). Promoted: st1d `Stg_interactive_object_state` (FAKEMATCH)
 and st1a `Stg_intro_effect_step` (MATCHING); kept with figures above: `Mesh_draw_gouraud_quads`, `Start_pair_digits_draw`, and four
 rows with a known refused cause (`Actor_test_pool_room`, `func_8002C8CC`, `Nearobj_collide_pairs`, `Stage_idx_apply_choices`).
-Not reached in the time box: `main:Mesh_draw_gouraud_tris` (49; the quads analysis applies: the same three cursors),
-`main:Actor_pools_update_distances` (58), `main:Start_strip_digits_draw` (60), `st1a:Stg_place_owner_orbit_sprite` (60).
+In the last half hour the four rows not yet reached got a look: `main:Mesh_draw_gouraud_tris` 38 and `main:Start_strip_digits_draw` 42 (figures above, not committed); `main:Actor_pools_update_distances` and `st1a:Stg_place_owner_orbit_sprite` keep their known frame-size causes (not retried).
