@@ -1626,7 +1626,7 @@ void Flutter_step_group_actor_vertical_drop(StgRec *actor) {
 
 /* Calls D_8010E6F8[f09](record). Then when f0D is 0: func_80030150(the three words at +0x1C, pos)
  * and func_80032488(record). */
-void func_80105290(StgRec *obj) {
+void Stg_actor_run_step_and_animate_a(StgRec *obj) {
     PS1_FN(StgFn, D_8010E6F8[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
@@ -1639,7 +1639,7 @@ void func_801052F8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_model_anim_0_a((StgRec *)h);
     }
-    func_80105290((StgRec *)h);
+    Stg_actor_run_step_and_animate_a((StgRec *)h);
 }
 
 /* Copies pos, fix and rot of the motion block to pos2, fix2 and rot2 and calls

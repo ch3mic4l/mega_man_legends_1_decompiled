@@ -1151,7 +1151,7 @@ The report lists every other family copy and all dispositions.
 | `func_80103230` | `Stg_scene_advance_until_frame_18` (proposed) | D_80107710 state advances fixed Z and advances state on animation frame 0x18.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80103274` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_8010327C` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_80107710[state]. |
-| `func_801032B8` | `Stg_scene_dispatch_sequence_actor_ab` (proposed) | Actor update dispatches D_80107720[f09] and converts/moves the actor only when f0D is zero. |
+| `func_801032B8` | `Stg_scene_dispatch_sequence_actor_ab` (proposed; superseded: m7-stgapply69 r1 applied the family name `Stg_actor_run_step_and_animate`, `docs/naming.md`) | Actor update dispatches D_80107720[f09] and converts/moves the actor only when f0D is zero. |
 | `func_80103320` | `Stg_scene_update_actor` (proposed) | Actor entry initializes A/B sequences on f08 zero, otherwise runs func_801032B8. |
 | `func_80103360` | `Stg_scene_step_sequence_actor_ab` (proposed) | Actor entry with f03 zero updates its animation and A/B sequence triggers. |
 | `func_801033A4` | `Stg_start_sequence_c` (renamed) | Trigger func_801035F4 selects D_8010781C[index], resets its tick and starts channels 0x10/0x11 with parameters 0x33,0x37,5. |

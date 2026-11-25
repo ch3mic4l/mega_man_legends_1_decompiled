@@ -1932,8 +1932,8 @@ void func_8010327C(StgRec *rec) {
 extern u32 D_80107720[];
 
 /* Calls the handler D_80107720[f09] with the record. When f0D == 0: func_80030150(rec + 0x1C, rec + 0x14) and func_80032488(rec). */
-/* Proposed: Stg_scene_dispatch_sequence_actor_ab. */
-void func_801032B8(StgRec *rec) {
+/* One copy of the family Stg_actor_run_step_and_animate (st1e; st15 and st1b as _a, _b, _c): identical asm (tools/families.py). */
+void Stg_actor_run_step_and_animate(StgRec *rec) {
     PS1_FN(StgFn, D_80107720[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
@@ -1942,13 +1942,13 @@ void func_801032B8(StgRec *rec) {
 }
 
 /* The A/B sequence actor's update (called by St02_step_sequence_actor_ab for subtype 0): the first frame (f08 0) runs the init
- * St02_init_object_anim_10_and_trigger_cursors, later frames the step func_801032B8. Same family as St02_scene_update_actor_a and _c. */
+ * St02_init_object_anim_10_and_trigger_cursors, later frames the step Stg_actor_run_step_and_animate. Same family as St02_scene_update_actor_a and _c. */
 void St02_scene_update_actor_b(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         St02_init_object_anim_10_and_trigger_cursors((StgRec *)obj);
         return;
     }
-    func_801032B8((StgRec *)obj);
+    Stg_actor_run_step_and_animate((StgRec *)obj);
 }
 
 void Stg_step_sequence_triggers_ab(StgRec *a);
