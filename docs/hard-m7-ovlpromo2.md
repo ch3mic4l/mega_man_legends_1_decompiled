@@ -72,8 +72,8 @@ st0e and st14 landed.
 
 | Function | Bytes | Before -> after | Commit | Form |
 |---|---:|---|---|---|
-| st0e, st14 `Stg_fx_sparks_update` | 2 x 864 | FUNCTIONAL (census `--measure` at BASE: st0e 103, st14 96 lines; in place `103 lines (build failed)`) -> MATCHING, diff.py MATCH x2 | `4d01bd3cdd` | The m7-ovlpromo1 form (farm permuter `w9zdgj84` plus the `s16 bright` local), with the four spark entries through the per-kind view `StgSparksRec` (form 2; region `STG_REC_010_TO_027`, `a16c438777`) instead of `(u8 *)effect + 0x28`, `yaw` a `u32` (extentlint: no signed shift) loaded before the rsin/rcos calls and shifted after the first pair (measured: the shift in the initializer gives 3 differing lines, a separate statement after the calls 8); the SVECTOR pads first left unwritten, then (fix round m7-ovlpromo2fix r1, `c0362bf295`) MATCHING -> FAKEMATCH(ps1-split, edited body): each pad through `PS1_RESIDUE` (the unwritten-pad exception of 2026-11-16 covers only an aggregate passed by address; plain `pad = 0` measured 7 differing lines, 872 vs 864 B, in both copies), diff.py MATCH x2 |
-| st0e, st14 `Stg_fx_spark_line` | 2 x 248 | MATCHING -> FAKEMATCH(ps1-split, edited body), diff.py MATCH x2 | `4d01bd3cdd` | `(SVECTOR end, SVECTOR start, u8 bright)`, each vx/vy pair through `PS1_GET_HALF_PAIR_WORD`; the slot as u32 words (typed `StgSparkLine` member stores: 7 differing lines in every copy) |
+| st0e, st14 `Stg_fx_sparks_update` | 2 x 864 | FUNCTIONAL (census `--measure` at BASE: st0e 103, st14 96 lines; in place `103 lines (build failed)`) -> MATCHING, diff.py MATCH x2 | `4d01bd3cdd` | The m7-ovlpromo1 form (farm permuter `w9zdgj84` plus the `s16 bright` local), with the four spark entries through the per-kind view `StgSparksRec` (form 2; region `STG_REC_010_TO_027`, `a16c438777`) instead of `(u8 *)effect + 0x28`, `yaw` a `u32` (extentlint: no signed shift) loaded before the rsin/rcos calls and shifted after the first pair (measured: the shift in the initializer gives 3 differing lines, a separate statement after the calls 8); the SVECTOR pads unwritten. **Reverted in the fix round** (m7-ovlpromo2fix r1, `84a9d97af1`): back to FUNCTIONAL, see "Fix round" below |
+| st0e, st14 `Stg_fx_spark_line` | 2 x 248 | MATCHING -> FAKEMATCH(ps1-split, edited body), diff.py MATCH x2 | `4d01bd3cdd`; **reverted** to MATCHING plain (`StgSparkPt`) in `84a9d97af1` | `(SVECTOR end, SVECTOR start, u8 bright)`, each vx/vy pair through `PS1_GET_HALF_PAIR_WORD`; the slot as u32 words (typed `StgSparkLine` member stores: 7 differing lines in every copy) |
 
 Not landed: st1a `Stg_fx_sparks_update` (864 B, stays FUNCTIONAL) and st1a `Stg_fx_spark_line` (248 B, stays MATCHING with
 `StgSparkPt`). Measured on the scratch branch, the st1a copies take the same form (diff.py MATCH for both, `make check` green)
@@ -83,9 +83,27 @@ reads (diff.py MATCH; a new functest `st1a_func_80128E1C`, six model-only contro
 `st14_Stg_fx_sparks_update`). The diff is kept as `.team/m7-ovlpromo2-r1-st1a-sparks.patch` in the lane6 worktree (gitignored;
 source only) for a follow-up once lane3's st1a commits are in master.
 
-Fix round m7-ovlpromo2fix r1: the saved patch now takes the same caller form (`PS1_RESIDUE` on both pads, the caller marker
-`FAKEMATCH(ps1-split, edited body)` naming `st14_Stg_fx_sparks_update`); applied to the fix round's tree for st1a's files, it
-gives diff.py MATCH for `Stg_fx_sparks_update`, `Stg_fx_spark_line` and `func_80128E1C`, and it still applies to `a16c438777`.
+## Fix round (m7-ovlpromo2fix r1)
 
-Tier totals of m7-ovlpromo2 with its fix round: FUNCTIONAL -1,728 B, MATCHING -496 B, FAKEMATCH +2,224 B (the fix round
-alone: MATCHING -1,728 B, FAKEMATCH +1,728 B).
+The review's finding 1 (P2 rule): the unwritten-pad exception of 2026-11-16 covers only an aggregate passed by address to a
+callee that block-copies it; these callers pass `p0`/`p1` by value. The brief's options, in order, measured on st0e and st14:
+
+| Option | Form | Result |
+|---|---|---|
+| (a) | `p0.pad = 0; p1.pad = 0;` before the call, MATCHING | diff.py 7 differing lines, 872 vs 864 B, in both copies: refused |
+| (b) | `PS1_RESIDUE(p0.pad); PS1_RESIDUE(p1.pad);`, caller `FAKEMATCH(ps1-split, edited body)` naming `st14_Stg_fx_sparks_update` | diff.py MATCH x2, `make check` green, functest PASS (committed `c0362bf295`); but `devicelint --range` gives 6 D17 findings: the by-value `p0`/`p1` are whole reads no whole set covers (member stores and a member initializer macro do not count as one), and `*(u16 *)MEMMAP_PTR(SCRATCHPAD(2))` is a hand cast a split body may not hold: refused |
+| (c) | both callers back to FUNCTIONAL; with no caller needing it, the callee back to MATCHING plain (`StgSparkPt`) | `84a9d97af1` (reverts `c0362bf295` and the code of `4d01bd3cdd`: the five files are their `4d01bd3cdd^` text). diff.py `Stg_fx_spark_line` MATCH x2, callers `--nonmatching` 103 / 96 lines (the census figures); `make check` green |
+
+The commit message of `84a9d97af1` misstates its tier line; the right figures relative to its parent are FUNCTIONAL
++1,728 B, MATCHING +496 B, FAKEMATCH -2,224 B. Tier totals of m7-ovlpromo2 with its fix round: 0 B in every tier (the
+family is as at m7-ovlpromo2's BASE). The record-region macro `STG_REC_010_TO_027` (`a16c438777`) stays (`STG_REC_010_B`
+uses it).
+
+The saved st1a patch (`.team/m7-ovlpromo2-r1-st1a-sparks.patch`, gitignored) takes form (c) too: st1a's caller stays
+FUNCTIONAL and its callee MATCHING with `StgSparkPt`, so the patch now holds only the parts that do not depend on the
+refused form: the typed extern `Stg5A64Row D_80138D08[]` (in place of `D_80138D08/0A/0C`), `func_80128E1C`'s three reads as
+its rows, the FUNCTIONAL caller's three reseed reads as the same rows, and the functest `st1a_func_80128E1C`. Made against
+`84a9d97af1` and checked there: diff.py `func_80128E1C` MATCH, `Stg_fx_spark_line` MATCH, `Stg_fx_sparks_update`
+`--nonmatching` 103 lines (FUNCTIONAL), `make check` green; functests `st1a_func_80128E1C` PASS (96 checks),
+`st14_Stg_fx_sparks_update` PASS (3481), `st14_Stg_fx_spark_line` PASS (6026). The form-(b) version is kept beside it as
+`.team/m7-ovlpromo2fix-r1-st1a-sparks-refused-b.patch` (reference only).
