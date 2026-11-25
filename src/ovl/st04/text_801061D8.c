@@ -223,7 +223,7 @@ void St04_init_north_gate_camera_actor(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
@@ -349,7 +349,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     case 29:
         if (func_8003A13C() == 0) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             func_80042314((u8 *)player);
             player->f00 |= 2;
             func_80031824((u8 *)actor);

@@ -162,7 +162,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80042314(D_800B51B0);
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         /* Matching form: the f03 and f08 pairs are chained assignments (both object pointers are loaded before the stores) */
         PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
         PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
@@ -202,7 +202,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f24));
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             rec->f04 += 1;
             (*mode)++;
         }
@@ -274,7 +274,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         PS1_P(StgRec, rec->f24)->pos.x = 0x6F;
         PS1_P(StgRec, rec->f24)->pos.y = -1;
         PS1_P(StgRec, rec->f24)->pos.z = -0x65;

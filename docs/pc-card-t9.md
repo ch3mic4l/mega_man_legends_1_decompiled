@@ -1148,7 +1148,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 **The second-door route [M].** After `func_80048A40` was C, coder2's route (`door2c.sh`: the same presses, the teleport to (-256, -1, 6560) at call 6,000 of `Game_play_state`, god mode) ran the full 20,000 frames on the lane3 `pc_game` with no `pc_missing` line, the player staying at (-256, -1, 6560) (`F6=00`).
 
-**Plumbing.** `func_80039820` is wrapped in the functest build (`FTG_39820` in `wraps.h` / `wraps.c`, the name added to `FUNCTEST_GEN_WRAPS` in `tools/pc/configure_pc.py`: one line of `tools/pc/`, the only one). The PC lint list `config/pc_lint_acknowledged.yaml` gained the `0xFFFFFF` damage and colour masks of `func_8011DA0C` (3 sites), its test (1) and `Hud_draw_sprite_coloured` (1, in its own commit `136e9cc7`: the check after `35a0d4d4` had been run before that function existed).
+**Plumbing.** `Camera_reset_to_player` is wrapped in the functest build (`FTG_39820` in `wraps.h` / `wraps.c`, the name added to `FUNCTEST_GEN_WRAPS` in `tools/pc/configure_pc.py`: one line of `tools/pc/`, the only one). The PC lint list `config/pc_lint_acknowledged.yaml` gained the `0xFFFFFF` damage and colour masks of `func_8011DA0C` (3 sites), its test (1) and `Hud_draw_sprite_coloured` (1, in its own commit `136e9cc7`: the check after `35a0d4d4` had been run before that function existed).
 
 **Next stop.** `main:func_800302E4` (144 B, `game_8002D004.c`), then whatever follows on the poke pair's chain through `func_8011CC64`.
 

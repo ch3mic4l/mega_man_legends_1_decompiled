@@ -210,7 +210,7 @@ void Scene_door_phase1(u8 *rec) {
 
 extern u8 D_800A395C[]; /* outside the gp window; [] keeps absolute addressing */
 void func_80042314(u8 *);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 
 /* Finishes the door transition after the destination fade. Resets the
  * player action and camera, clears scene flag 0x7B3 and releases
@@ -222,7 +222,7 @@ void Scene_door_phase2(u8 *scene) {
     func_80042314(D_800B51B0);
     PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
-    func_80039820();
+    Camera_reset_to_player();
     func_8001DCD0(0x7B3);
     scene[0] = 0; /* PS1-layout */
 }

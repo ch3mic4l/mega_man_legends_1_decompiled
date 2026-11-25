@@ -479,7 +479,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void Thread_request_reopen(void (*)(void));
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -532,7 +532,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             D_80098AA8 = 0;
             D_800C1B92[0] &= 0x7F;
             Thread_request_reopen(Title_run_task);

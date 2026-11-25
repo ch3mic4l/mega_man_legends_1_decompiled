@@ -23,8 +23,8 @@
  * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls Stg_run_row_handler_d(r),
  * Camera_step_scene_script() only when f07 is nonzero, and Scene_step_script_record(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
- * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
- * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
+ * D_800A395C to 1, calls Camera_reset_to_player(), f04++, func_80031824 on the address held at f24 + f06 *
+ * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and Camera_reset_to_player() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
 void St06_step_scene_selection_script(StgRec *r) {
     PL_WORK *pl;
@@ -80,12 +80,12 @@ void St06_step_scene_selection_script(StgRec *r) {
             func_8001DCD0(0x245);
             func_80017C30(1);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             r->f04 += 1;
             func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + r->f06 * 4))); /* PS1-layout: the address table f24.. of the record, indexed by f06 */
             func_8002EE90(0x56, 0xA);
             St06_apply_scene_palette_fade_steps(r);
-            func_80039820();
+            Camera_reset_to_player();
         }
         return;
     case 5:
@@ -232,7 +232,7 @@ void Stg_run_row_handler_e(StgHdlRec *h) {
  * Stg_cue_player_run_b(D_800B51B0), Camera_step_scene_script(), Scene_step_script_record(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
- * func_80042314(D_800B51B0), D_800A395C = 1, func_80039820(), f00 = 0, the byte D_800989FC = 0. */
+ * func_80042314(D_800B51B0), D_800A395C = 1, Camera_reset_to_player(), f00 = 0, the byte D_800989FC = 0. */
 void St06_step_scene_actors_script(StgHdlRec *h) {
     switch (((StgRec *)h)->f04) {
     case 0:
@@ -274,7 +274,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
         func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         ((StgRec *)h)->f00 = 0;
         *(s8 *)&D_800989FC = 0;
         break;

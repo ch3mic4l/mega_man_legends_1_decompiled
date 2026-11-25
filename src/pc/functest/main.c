@@ -189,7 +189,7 @@ static const struct {
     {"Pool_take_class40_actor", functest_Pool_take_class40_actor},
     {"func_80031618", functest_func_80031618},
     {"func_8001DCD0", functest_func_8001DCD0},
-    {"func_80039820", functest_func_80039820},
+    {"Camera_reset_to_player", functest_Camera_reset_to_player},
     {"st00_Stg_spawn_effect_rows", functest_st00_Stg_spawn_effect_rows},
     {"Pool_flush_pending_frees", functest_Pool_flush_pending_frees},
     {"func_80031D5C", functest_func_80031D5C},

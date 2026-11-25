@@ -923,7 +923,7 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
 }
 FTG_V(FTG_43340, Player_change_life, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, Player_refill_selected_weapon, (void), (), 0, 0, 0)
-FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
+FTG_V(FTG_39820, Camera_reset_to_player, (void), (), 0, 0, 0)
 /* Stage_idx_damage.c: the two routines it hands a record number to: Stage_idx_break_record and Stage_idx_push_break_cell (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
 FTG_D(FTG_37818, Stage_idx_break_record, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, Stage_idx_push_break_cell, (u16 rec), (rec), rec, 0, 0)

@@ -1047,7 +1047,7 @@ extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 extern s8 D_800A395C;
 
 /* Sets the player's initial pose and starts the screen effect before entering the playable battle.
@@ -1079,7 +1079,7 @@ void St17_start_playable_scene(StgRec *scene) {
             Cd_enqueue_2(0, 1, 0);
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             scene->f05 += 1;
         }
         break;
@@ -1723,7 +1723,7 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
             player->fBD |= 0x10;
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             Cd_enqueue_2(0, 1, 0);
             if (scene->state & 2) {
                 Cd_enqueue_6(0xB0);
@@ -2298,7 +2298,7 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
             player->fBD |= 0x10;
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             Cd_enqueue_2(0, 1, 0);
             if (scene->state & 2) {
                 Cd_enqueue_6(0xB1);

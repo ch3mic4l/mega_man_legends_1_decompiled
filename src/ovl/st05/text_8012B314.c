@@ -697,7 +697,7 @@ void St05_dispatch_f0C_handler_b(StgRec *arg0);
 void func_80126034(StgRec *arg0);
 void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
 void func_80042314(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);

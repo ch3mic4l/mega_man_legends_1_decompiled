@@ -31,7 +31,7 @@ void func_8010012C(StgRec *rec) {
 void func_8001F158(void);
 void func_8001E6C0(s32, s32, s32);
 u8 *func_80031418(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
 extern u8 D_800A395C;
 extern u16 D_800C0F96;
@@ -67,7 +67,7 @@ extern StgSpawnInit D_8010BEDC[4];
 
 /* Step machine on the byte f05 (cases 0..11), then always Camera_step_scene_script() and Scene_step_script_record().
  * Afterwards, when func_8001DE84() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
- * at D_801129A0), func_80053AA4(0), D_800A395C = 1, func_80039820(), f04 = 2, f05 = 0. Case 0 sets
+ * at D_801129A0), func_80053AA4(0), D_800A395C = 1, Camera_reset_to_player(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
  * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
  * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
@@ -172,7 +172,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             func_80053A08(0, 9);
             controller->f05 = controller->f05 + 1;
         }
@@ -269,7 +269,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
         func_80053AA4(0);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         controller->f04 = 2;
         controller->f05 = 0;
     }

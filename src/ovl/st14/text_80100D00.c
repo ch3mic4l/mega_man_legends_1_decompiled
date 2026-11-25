@@ -138,7 +138,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void Pool_defer_class40_free(u8 *);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 void St14_spawn_scene_hud_actor(void);
 extern u8 D_800A395C;
@@ -155,7 +155,7 @@ void St14_finish_lake_scene_and_restore_player(StgRec *controller) {
     ((PL_WORK *)D_800B51B0)->f00 |= 3;
     Fog_first_setup();
     D_800A395C = 1;
-    func_80039820();
+    Camera_reset_to_player();
     func_8001A008((s16)0x28, 0, 0);
     controller->f00 = 0;
 }

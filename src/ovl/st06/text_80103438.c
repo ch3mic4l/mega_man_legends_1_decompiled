@@ -71,7 +71,7 @@ void St06_step_intro(StgRec *rec) {
     case 5:
         if (!D_80098A72 && !D_80098788) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             rec->f04++;
             if (!Sce_flag_test(0x629)) Scene_add_fade_step(0x12);
         }
@@ -80,7 +80,7 @@ void St06_step_intro(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             Cd_enqueue_2(0, 1, 0);
             player->f09++;
-            func_80039820();
+            Camera_reset_to_player();
             func_8002EE90(0x56, 0x80);
             D_800C356C = -1;
             D_800C356E = 6;
@@ -188,7 +188,7 @@ skip_reset:
 }
 
 /* While D_80098A72 is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
- * Fog_first_setup(), D_800A395C = 1, func_80039820(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
+ * Fog_first_setup(), D_800A395C = 1, Camera_reset_to_player(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
  * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls Camera_step_scene_script()
  * and Scene_step_script_record(). */
 void St06_finish_cd_scene(StgRec *r) {
@@ -202,7 +202,7 @@ void St06_finish_cd_scene(StgRec *r) {
             func_8002EE90(0x7E, 0x80);
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             St06_set_stage_6_entry_request(2);
             D_800C356C = 2;
             r->f05 = r->f05 + 1;

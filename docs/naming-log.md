@@ -11956,3 +11956,7 @@ Main naming pass under ruling 23 (live claims only), BASE `841666be20` (the Step
   same-file sibling whose asm frame (0x30, saves at sp+40/44) leaves sp+16..39 untouched and so covers their unused sp+16..31.
   Prep `de2ab252f2` (byte-identical) keeps one declaration in st08 `text_8010B248.c`, st0d `text_80104C9C.c` and st19
   `text_8010B7F4.c` (extentlint "declared 2 times" once the rename brings them into range).
+- `func_80039820` -> `Camera_reset_to_player` (`game_80037534.c`): the behaviour row `0x80039820` in `docs/naming.md` (puts the camera
+  back behind the player). Branchclash OK at BASE. Its D5 finding was st04 `Stg_step_north_gate_camera`'s frame-slot comment (it named
+  `Stg_award_a_give`, which has no slot device); prep `1cf7a10b25` (comment only) cites the same-file `Stg_tile_cube_flatten` (frame 0x30,
+  sp+0x10..0x27 untouched), and prep `cd6dea5d98` keeps one declaration in st03 `text.c` (extentlint).

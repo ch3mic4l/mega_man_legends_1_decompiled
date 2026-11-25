@@ -6895,13 +6895,13 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
     St05_spawn_timed_offset_effect(obj, 1);
 }
 
-void func_80039820(void);
+void Camera_reset_to_player(void);
 
-/* When the byte at the address fB8 is 0 it sets D_800A395C to 1, calls func_80039820 and adds 1 to f0B. */
+/* When the byte at the address fB8 is 0 it sets D_800A395C to 1, calls Camera_reset_to_player and adds 1 to f0B. */
 void St05_wait_burst_effect_free(StgRec *obj) {
     if (*PS1_P(s8, obj->fB8) == 0) {
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         obj->f0B = obj->f0B + 1;
     }
 }

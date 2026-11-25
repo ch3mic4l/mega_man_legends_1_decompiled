@@ -664,7 +664,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         }
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         if (D_80139710 != 0) {
             func_80017C30(0);
         }

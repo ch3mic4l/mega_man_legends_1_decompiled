@@ -195,7 +195,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
 void Chase_init(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 s32 Stage_idx_swap_node(s32 slot, s32 key);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);

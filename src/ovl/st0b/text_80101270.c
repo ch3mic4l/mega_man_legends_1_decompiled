@@ -68,7 +68,7 @@ void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern s16 D_80098A72;
@@ -230,7 +230,7 @@ void St0b_finish_lake_boat_arrival(StgRec *scene) {
         case 1:
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             func_80042314(D_800B51B0);
             scene->f05 = scene->f05 + 1;
             break;
@@ -814,7 +814,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
             func_8001F158();
             func_80042314(D_800B51B0);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             Cd_enqueue_2(0, 1, 0);
             scene->f05 = scene->f05 + 1;
             return;

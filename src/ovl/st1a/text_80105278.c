@@ -144,7 +144,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
             D_800B5319 = 0;
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             Cd_enqueue_2(0, 1, 0);
             D_800AD144[0] = 0x7F;
             event->f05 = event->f05 + 1;

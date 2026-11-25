@@ -420,7 +420,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
             player->fBD |= 0x10;
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             Cd_enqueue_2(0, 1, 0);
             if (scene->state & 1) {
                 PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b = D_801396F8; /* PS1-layout */
@@ -1868,7 +1868,7 @@ void MainGate_step_arena_start(StgRec *scene) {
         }
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         if (D_801396FC != 0) {
             func_80017C30(0);
         }

@@ -866,7 +866,7 @@ void St08_set_message_value_by_count(void) {
 }
 
 void func_8001E6C0(s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *arg0);
 s32 func_80042238(u8 *);
 extern s16 D_80098A72;
@@ -997,7 +997,7 @@ void Stg_update_score_scene(void *record) {
         if (D_800C356C == 2) {
             func_8001D854(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
             func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
-            func_80039820(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, D_800C1B64[0]);
+            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, D_800C1B64[0]);
             controller->f00 = 0;
         }
         break;
@@ -1110,7 +1110,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
             Fog_first_setup();
             func_80042314((u8 *)player);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             scene->f05 = scene->f05 + 1;
         }
         break;
