@@ -33,6 +33,7 @@ repo, and records the source of every name. No name goes into the symbol files w
   context or main's own data rather than the body (main `Scene_run_takeoff_handler`'s "takeoff"), the copy gets a behaviour name in
   its namespace. Same-unit copies (two in one overlay, or a second copy inside main) follow the suffix rule above. A reviewed name
   never changes.
+  LOGO copies of SDK functions take `Logo_` plus the SDK name without its leading underscore(s) (user 2026-11-24 13:45, m7-maincopy1 r1 question 3): `_SsVmKeyOffNow` -> `Logo_SsVmKeyOffNow`, `SpuGetVoiceEnvelope` -> `Logo_SpuGetVoiceEnvelope`.
 
 ## The naming pass: every finished function (user decision 2026-10-12)
 A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalence test. Each finished function gets, in its own
