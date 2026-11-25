@@ -11773,3 +11773,14 @@ the st02 files, is done and in master; the one live row on these files, decomp's
 - `st05:Stg_route_update_speed`, `st05:Stg_route_turn_advance` (`src/ovl/st05/text_8011A194.c`): promoted FUNCTIONAL -> MATCHING (720 B + 424 B) with the m7-neonpromo1 r1 st06/st08 forms; the per-kind record types `St05RouteRec` / `St05RouteCC` (form 2, the st06 layout) replace the PS1-layout `StgSubCC` view and the local `St05Route` pad view; locals `obj`, `route`, `flags`, `target_speed`, `accel_limit`, `distance_sum`, `braking_distance`, `row_mode`, `route_mode`, `base` (update_speed) and `route`, `diff` (turn_advance) as in st06; the turn comment now names `turn_rem` / `turn_half` (was `f1A` / `f1C`). No function or global rename (both already named).
 - `st0e:St0e_step_hit_swing_decay` (`src/ovl/st0e/text_8010148C.c`): promoted FUNCTIONAL -> MATCHING (300 B); the per-kind record `St0eSwingRec` with its +0xCC block `St0eSwingCC` (form 2) names the +0xF4 halfword `last_step` (the step last stored) and the +0xFA byte `swing_dir` (the swing direction the step flips); local `swing`; a short comment replaces the FUNCTIONAL note. Function name kept.
 - `st1a:Stg_homing_trail_step` (`src/ovl/st1a/text_8011C870.c`): promoted FUNCTIONAL -> FAKEMATCH(ps1-split) (832 B); the parameter `obj` is now `shot` (the homing shot the handler steers); the per-kind record `St1aHomingRec` (form 2) names the motion block (`fix`, `pos2`, `fix2`), the mirrored position `origin` at +0xAC (also the spawned trail's origin) and the flight direction `dir` at +0xCC; the comment says why the steering arm moves the shot itself.
+
+## m7-stgapply73 r1
+- Scope: the single-copy `func_` functions of shl_02-shl_0d and support (ruling 23, live claims only). Nine `func_` definitions
+  were left there at BASE: two named here, one left a proposal, six empty 8 B hooks (multi-copy trivial bodies, family work).
+- Renamed: shl_07 `func_800D8840` -> `Shl07_initialize_attraction` (the m7-solsw92 r1 proposal; FAKEMATCH(frame-pad), identifier
+  only; its functest moved with the name); support `func_801DBD78` -> `Support_roll_splash_mine_step` (new: screen handler 5 starts
+  `SUPPORT_TEXT` entry 0x1E, which `docs/pc-playthrough.md` decodes as Roll's Splash Mine development, and stores weapon slot 11).
+- Still a proposal: support `func_801D816C` (`Support_step_screen`): its call is inside main's `Support_screen_state`
+  (`src/main/game_800155A4.c`), where decomp's live m7-mainname32 r1 has two call-line hunks.
+- Kept (empty hooks, multi-copy): shl_04 `func_800D8ADC`, shl_06 `func_800D8CB8`, shl_07 `func_800D8C20`, support `func_801D86BC`,
+  `func_801D881C`, `func_801D9524`.
