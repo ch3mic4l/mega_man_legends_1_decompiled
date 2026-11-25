@@ -38,7 +38,7 @@ void Stg_spark_entry_step_and_draw(u8 *arg0, s32 arg1, s32 arg2);
 /* Update six groups from the low three masks of object bytes +0x0C and +0x0D.
  * Advance active groups through Stg_spark_entry_step_and_draw; clear eight entries when a group turns off.
  * The groups retain their table and offset names because their purpose is unknown. */
-void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
     u8 *record_bytes = (u8 *)rec;
     u8 *group_bytes = (u8 *)tab;
     u8 i; /* matching: byte-sized i, j and n, like Stg_spark_groups_step_six_always; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */

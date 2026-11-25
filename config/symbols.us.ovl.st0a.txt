@@ -260,3 +260,6 @@ St0a_spawn_list_set_FF_4AF8_0 = 0x80100740; // type:func
 St0a_spawn_list_set_FF_4AFC_0 = 0x8010078C; // type:func
 St0a_spawn_list_set_FF_4B00_0 = 0x801007D8; // type:func
 Stg_advance_from_state_0_clear_fAC = 0x801043D8; // type:func
+Stg_spark_groups_step_six = 0x80108794; // type:func
+Stg_set_slot2_flag = 0x80107ECC; // type:func
+Stg_set_slot01_flags = 0x80107EEC; // type:func

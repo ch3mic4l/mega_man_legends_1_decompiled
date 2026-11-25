@@ -2254,7 +2254,7 @@ void Stg_spark_groups_step_by_health(StgRec *rec, s32 *sub) {
  * is below 0x40. Otherwise, when the counter is >= 8, it is set to 7 and bytes 4 and 5 and the
  * halfword at 6 of each of the 8 entries (0x10 bytes apart) of the row at sub + (i << 7) +
  * 0x14 are cleared. */
-void func_801088C8(StgRec *rec, s32 *sub) {
+void Stg_spark_groups_step_six(StgRec *rec, s32 *sub) {
     s32 bit;
     u8 i; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
@@ -2330,7 +2330,7 @@ void func_801088C8(StgRec *rec, s32 *sub) {
     } while (i < 6U);
 }
 
-/* Like func_801088C8 but loops i while i < sub->f03 (nothing when f03 == 0), the test mask is
+/* Like Stg_spark_groups_step_six but loops i while i < sub->f03 (nothing when f03 == 0), the test mask is
  * (1 << i) of f0C in every iteration, and f00 is not set. */
 void func_80108A8C(StgRec *rec, s32 *sub) {
     s32 bit;

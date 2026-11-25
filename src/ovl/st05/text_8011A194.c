@@ -412,8 +412,8 @@ void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80111430(u8 *arg0, u8 arg1);
-void func_80111450(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
@@ -9321,7 +9321,7 @@ void func_8012A83C(StgRec *obj) {
 extern u32 D_80137754[];
 
 /* Calls the handler that D_80137754 holds at f08 with the record, then clears the word at f48. */
-void func_8012A920(ObjHdr *h) {
+void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_80137754[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);

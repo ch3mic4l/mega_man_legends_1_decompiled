@@ -3269,6 +3269,7 @@ void func_80105D08(void) {
             switch (kind) {
             case 0x20: {
                 obj->f08 = 2;
+                /* codegen: obj->f02 is read in each arm; one local of its own type read once gives 37 differing lines, 292 -> 308 B */
                 PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[obj->f02]))[obj->f04])((ObjHdr *)obj);
                 break;
             }
