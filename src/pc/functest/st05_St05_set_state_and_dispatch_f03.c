@@ -43,13 +43,14 @@ static SdLog sd_got;
 
 static void sd_handler(int id, StgRec *o) {
     u8 *r = (u8 *)o;
+    /* PS1-layout: the record by the asm's byte offsets, +0xA (state) and +0x10 (a byte the handler flips) */
     if (sd_got.n < 2) {
         sd_got.id[sd_got.n] = id;
         sd_got.rec[sd_got.n] = (u32)(r - ps1ram);
-        sd_got.state[sd_got.n] = r[0xA];
+        sd_got.state[sd_got.n] = r[0xA]; /* PS1-layout */
     }
     sd_got.n++;
-    r[0x10] ^= 0xA5;
+    r[0x10] ^= 0xA5; /* PS1-layout */
 }
 static void sd_h0(StgRec *o) { sd_handler(0, o); }
 static void sd_h1(StgRec *o) { sd_handler(1, o); }
@@ -71,6 +72,7 @@ static u8 sd_index(unsigned cs) {
 /* the expected image and call log; wrong selects a model-only mutant (0: the asm) */
 static void sd_model(u8 *im, unsigned cs, int wrong, SdLog *want) {
     u8 *r = im + SD_OBJ;
+    /* PS1-layout: the record by the asm's byte offsets, +3 (f03), +0xA (state) and +0x10 (flipped by the handler) */
     u8 idx = r[3];
     int k = wrong == 3 ? (int)(s8)idx : wrong == 4 ? idx + 1 : idx;
     int id = k >= 0 && k < 0x100 ? (k + (int)cs) % SD_NH : -1; /* outside the 256 filled entries: not one of the handlers */
