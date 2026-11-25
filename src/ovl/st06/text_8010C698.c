@@ -249,15 +249,14 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 turn_flags) {
     *(s16 *)((u8 *)tail + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */
 }
 
-s32 func_80030254(u8 *, StgRec *);
-/* Picks the mode f08 (+0x08) from the distance func_80030254(Player_work, record). Under 0x190: mode 4. From 0x190 to
+/* Picks the mode f08 (+0x08) from the distance Actor_position_distance(Player_work, record). Under 0x190: mode 4. From 0x190 to
  * under 0x258: mode 3, entered once with func_800322A8(record, 2, 0), Stg_set_slot01_flags(record, 0) and Stg_set_slot2_flag(record, 1).
  * 0x258 or more: mode 1 unless already 1 or 2, entered once with func_800322A8(record, 1, 0) and the same two calls.
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, r);
+    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (r->f08 != 4) {

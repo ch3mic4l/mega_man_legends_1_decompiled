@@ -892,7 +892,6 @@ void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 s32 func_8004B414(u8 *);
-s32 func_80030254(u8 *, StgRec *);
 
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when mask 0x20000000
  * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
@@ -921,7 +920,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254(D_800B51B0, obj);
+    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -1010,12 +1009,12 @@ void Stg_walker_step(StgRec *obj) {
     }
 }
 
-/* Per-frame: the distance func_80030254(Player_work, rec) is stored at +0x350. f09 == 0: below 0x12C it calls func_800322A8(rec, 4, 0), clears f0B and f09++. f09 == 1: once the signed byte fA7 is negative it calls func_800322A8(rec, 0, 0) and sets f08 = 1, f09 = 0, f0B = 0. */
+/* Per-frame: the distance Actor_position_distance(Player_work, rec) is stored at +0x350. f09 == 0: below 0x12C it calls func_800322A8(rec, 4, 0), clears f0B and f09++. f09 == 1: once the signed byte fA7 is negative it calls func_800322A8(rec, 0, 0) and sets f08 = 1, f09 = 0, f0B = 0. */
 void Stg_walker_wake_when_near(StgRec *r) {
     u32 dist;
     u32 state;
 
-    dist = func_80030254(D_800B51B0, r);
+    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
     state = r->f09;
     *(u32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
     switch (state) {

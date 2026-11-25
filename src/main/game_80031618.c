@@ -390,8 +390,8 @@ s32 func_80031EF0(SVECTOR *from, s32 first_center, s32 first_half_width, SVECTOR
  * the shared prototype is `s32 flag` in 20 declarations: open question in docs/hard-m7-retry10d.md. */
 /* Returns a bearing rotated by its sector and encodes the sector in bits 16–17. The reference angle centers the sectors.
  * A zero low halfword in quadrants selects two sectors. Other values select four. The low bit of to->pad selects the supplied position pair,
- * with the fallback bearing taken from to to D_80097CF4. Stage 5 actor turn code calls both modes. Proposed name: Bearing_turn_quadrant. */
-extern u8 D_80097CF4[]; /* not $gp in the asm: size over 32 or unsized */
+ * with the fallback bearing taken from to to Bearing_default_target. Stage 5 actor turn code calls both modes. Proposed name: Bearing_turn_quadrant. */
+extern u8 Bearing_default_target[]; /* not $gp in the asm: size over 32 or unsized */
 
 s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     s32 result = 0;
@@ -400,7 +400,7 @@ s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     if (to->pad & 1) {
         target_bearing = func_80031198(from, to);
     } else {
-        target_bearing = func_80031198(to, (SVECTOR *)D_80097CF4);
+        target_bearing = func_80031198(to, (SVECTOR *)Bearing_default_target);
     }
     if ((quadrants & 0xFFFF) == 0) {
         s32 bearing = (s16)target_bearing;
