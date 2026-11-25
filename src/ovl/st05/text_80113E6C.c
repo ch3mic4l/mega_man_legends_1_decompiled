@@ -632,7 +632,7 @@ extern u32 D_80131424[];
 
 /* state = f03; calls D_80131424[f03]. */
 void func_801146EC(StgRec *obj) {
-    u8 idx;
+    u32 idx;
 
     idx = obj->f03;
     obj->state = idx;
@@ -643,7 +643,7 @@ extern u32 D_80131430[];
 
 /* state = f03; calls D_80131430[f03]. */
 void func_8011472C(StgRec *obj) {
-    u8 idx;
+    u32 idx;
 
     idx = obj->f03;
     obj->state = idx;
