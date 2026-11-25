@@ -593,7 +593,7 @@ void func_80032488(void *);
 void Actor_pose_build_yaw(u8 *);
 void func_80033A28(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
 void Fog_first_setup(void);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
