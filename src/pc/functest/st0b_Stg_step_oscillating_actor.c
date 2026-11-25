@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 828 (288 B, MATCHING, two copies: st0b func_8010AF98, st0d func_80109714; both
+/* DATA-OK: synthetic fixtures. Family 828 (288 B, MATCHING, two copies: st0b Stg_step_oscillating_actor, st0d Stg_step_oscillating_actor; both
  * bodies changed in m7-stgunblock4 r1's formlint repair). The model is written from the st0b asm with the record's and
  * the table entry's asm offsets (PS1-layout), never from the C:
  *   func_8002FEA4(r, lh h+0, 0, 0); sh (lhu r+0x56 + lhu h+6) & 0xFFF at r+0x56.
@@ -12,8 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_8010AF98(StgRec *, StgTabRec *);
-void st0d__func_80109714(StgRec *, StgTabRec *);
+void st0b__Stg_step_oscillating_actor(StgRec *, StgTabRec *);
+void st0d__Stg_step_oscillating_actor(StgRec *, StgTabRec *);
 
 #define OS_REC 0x150000u
 #define OS_TAB 0x150200u
@@ -98,10 +98,10 @@ static void run(void (*fn)(StgRec *, StgTabRec *)) {
     free(want);
 }
 
-void functest_st0b_func_8010AF98(void) {
+void functest_st0b_Stg_step_oscillating_actor(void) {
     FtMove *old = ft_hook_func_8002FEA4;
     ft_hook_func_8002FEA4 = os_move;
-    run(st0b__func_8010AF98);
-    run(st0d__func_80109714);
+    run(st0b__Stg_step_oscillating_actor);
+    run(st0d__Stg_step_oscillating_actor);
     ft_hook_func_8002FEA4 = old;
 }

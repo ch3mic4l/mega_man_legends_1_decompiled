@@ -1114,7 +1114,7 @@ void functest_st15_St15_init_actor_model_b(void);
 void functest_stg_ground_obj_mode_starts(void);
 void functest_st09_Stg_ground_obj_mode6_set_walk_frames(void);
 void functest_st1a_Stg_step_model_row_script_pair_3F(void);
-void functest_st0b_func_8010AF98(void);
+void functest_st0b_Stg_step_oscillating_actor(void);
 void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_Stg_ground_obj_mode6_walk(void);
 void functest_st13_Stg_ground_obj_mode6_walk(void);
