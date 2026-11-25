@@ -79,7 +79,7 @@ void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st13's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list and with the sound
- * request func_8001DCD0(0x642) for the entries from 10 on, which clear D_800B55FE where the lower ones set it): the entry's rectangle (include/ovl/stgrect.h)
+ * request Sce_flag_clear(0x642) for the entries from 10 on, which clear D_800B55FE where the lower ones set it): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; then the spawn list (func_8002EA50),
  * the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_apply_scene_area_locks follow. */
 void Stg_entry_setup(void) {
@@ -105,7 +105,7 @@ void Stg_entry_setup(void) {
         D_800B55FE[0] = 1;
     } else {
         D_800B55FE[0] = 0;
-        func_8001DCD0(0x642);
+        Sce_flag_clear(0x642);
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80116F78[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_80116AF0[D_800C1B61[0]]), D_800C356D[0]);
@@ -293,7 +293,7 @@ s32 Stg_flag_1FF_set(TitleCtl *h) {
     return 0;
 }
 
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 
 /* Clears scene flags 0x621 through 0x63A inclusive. */
 void St13_clear_scene_flags_621_to_63A(void) {
@@ -301,7 +301,7 @@ void St13_clear_scene_flags_621_to_63A(void) {
 
     flag = 0x621;
     do {
-        func_8001DCD0(flag & 0xFFFF);
+        Sce_flag_clear(flag & 0xFFFF);
         flag += 1;
     } while ((u32) (flag & 0xFFFF) < 0x63BU);
 }
@@ -312,7 +312,7 @@ extern u8 D_801174FC[];
 
 /* sel = Sce_flag_test(0x23B) * 2 | Sce_flag_test(0x23A). Switch on sel: for 0, 1 and 2, when the u16 timer
  * D_800C1B72 has reached 0xB, 0x15 and 0x1F respectively, the timer is reset to 0 after calls on flags 0x23A and
- * 0x23B: func_8001DA8C, func_8001DCD0 (sel 0); func_8001DCD0, func_8001DA8C (sel 1); func_8001DA8C on both (sel 2).
+ * 0x23B: func_8001DA8C, Sce_flag_clear (sel 0); Sce_flag_clear, func_8001DA8C (sel 1); func_8001DA8C on both (sel 2).
  * sel 3 does nothing. Then reads the count byte D_801174FC[sel] (when D_800C1B61[0] is 0xD, base 9) or
  * D_801174F8[sel] (base 1) and calls Scene_spawn_preserving_slot(D_8011738C + (base + i) * 0x14) for i = 0 up to that count. */
 void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
@@ -330,7 +330,7 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
         u16 *t = D_800C1B72;
         if (*t >= 0xBU) {
             func_8001DA8C(0x23AU);
-            func_8001DCD0(0x23BU);
+            Sce_flag_clear(0x23BU);
             *t = 0;
         }
         break;
@@ -338,7 +338,7 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     case 1: {
         u16 *t = D_800C1B72;
         if (*t >= 0x15U) {
-            func_8001DCD0(0x23AU);
+            Sce_flag_clear(0x23AU);
             func_8001DA8C(0x23BU);
             *t = 0;
         }

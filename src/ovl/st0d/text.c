@@ -181,7 +181,7 @@ void St0d_spawn_list_and_set_flags_7E1_7E3_C324(StgRec *rec) {
     }
 }
 
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 void St0d_set_stage_entry_request(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
@@ -198,7 +198,7 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x606) != 0) {
-            func_8001DCD0(0x606);
+            Sce_flag_clear(0x606);
             St0d_set_stage_entry_request(0xD, 4);
             scene->f04++;
         }
@@ -881,7 +881,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         } else {
             rec->f0B = 1;
         }
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         func_8001EAE8(D_8010CF60);
         St0d_load_boat_shop_stage_request(5);
         rec->f05 = rec->f05 + 1;

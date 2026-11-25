@@ -203,7 +203,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             if ((s8)ST(1) == 6) {
-                func_8001DCD0(*(u16 *)&ST(0xC)); /* PS1-layout */
+                Sce_flag_clear(*(u16 *)&ST(0xC)); /* PS1-layout */
             }
             D_80098A58 &= ~0x4000;
             ST(1) = 2;
@@ -1084,7 +1084,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Sound_key_off_voices_15_to_23();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
-                func_8001DCD0(0x1FE);
+                Sce_flag_clear(0x1FE);
                 D_80098AA8.state_sub = 1;
                 Thread_request_reopen(Title_run_task);
             }

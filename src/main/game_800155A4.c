@@ -815,7 +815,7 @@ wait:
         }
         break;
     case 6:
-        func_8001DCD0(0x1FE);
+        Sce_flag_clear(0x1FE);
         D_80098AA8.state_sub = 1;
         Thread_request_reopen(Title_run_task);
         break;
@@ -885,7 +885,7 @@ wait:
         }
         break;
     case 6:
-        func_8001DCD0(0x1FE);
+        Sce_flag_clear(0x1FE);
         D_80098AA8.state_sub = 1;
         Thread_request_reopen(Title_run_task);
         break;
@@ -927,7 +927,7 @@ void Game_check_soft_reset(void) {
                 Cd_enqueue_2(0, 1, 0);
                 D_80098A70[0] = 0;
                 Fade_start_task(8);
-                func_8001DCD0(0x1FE);
+                Sce_flag_clear(0x1FE);
                 D_80098AA8.state_sub = 1;
                 Thread_request_reopen(Title_run_task);
             }

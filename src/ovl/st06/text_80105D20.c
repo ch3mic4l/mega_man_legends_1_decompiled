@@ -194,7 +194,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
         func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         func_8001DA8C(0x2C);
-        func_8001DCD0(0x7E0);
+        Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
         return;
@@ -280,7 +280,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f30));
             func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
             func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
-            func_8001DCD0(0x7E0);
+            Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
         return;
@@ -319,7 +319,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        func_8001DCD0(0x7E0);
+        Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
         return;

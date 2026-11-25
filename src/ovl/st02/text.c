@@ -1278,8 +1278,8 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            func_8001DCD0(0x600);
-            func_8001DCD0(0);
+            Sce_flag_clear(0x600);
+            Sce_flag_clear(0);
             ((StgRec *)scene)->f00 = 0;
             /* +0xC is not consumed for routine 1: Cd_state_dispatch -> Cd_fade_pause_for_reseek. */
             Cd_enqueue_2(0, 1, cd_extra);

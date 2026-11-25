@@ -542,11 +542,11 @@ void func_801074F0(StgRec *obj) {
     PS1_FN(StgFn, D_801245F0[obj->f04])(obj);
 }
 
-/* At f10 (+0x10) == 0: func_8001DCD0(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
+/* At f10 (+0x10) == 0: Sce_flag_clear(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
  * Fade_start_task(9), clears the state byte (+0x0A) and calls func_8001F158(). */
 void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_8001DCD0(((StgRec *)h)->f06 + 0x243);
+        Sce_flag_clear(((StgRec *)h)->f06 + 0x243);
         func_80053A08(0, 0x49);
     }
     if (!(D_80098A58 & 0x08000000)) {
@@ -643,7 +643,7 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
  * func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
  * tables at D_801245FC..D_80124608 as in func_801075A0; calls func_8001F1DC(), func_8001E6C0(0, 0, 0), sets
  * D_800BC7F0 = D_801247D8[f06], Fade_start_task(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
- * func_8001DCD0(f06 + 0x243). */
+ * Sce_flag_clear(f06 + 0x243). */
 void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
     u32 sel;
 
@@ -668,7 +668,7 @@ void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
         ((StgRec *)h)->f10 = 0;
         ((StgRec *)h)->f09 = 0;
         ((StgHdlRec *)h)->fA4 = PS1_A(D_801247F4);
-        func_8001DCD0(((StgRec *)h)->f06 + 0x243);
+        Sce_flag_clear(((StgRec *)h)->f06 + 0x243);
     }
 }
 

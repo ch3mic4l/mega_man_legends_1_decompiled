@@ -168,9 +168,9 @@ PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
 extern u32 D_8012F458[];
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
- * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
+ * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
@@ -307,8 +307,8 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
         request_mode = &D_800C356C; /* the request mode through a pointer: read and written as D_800C356C it is addressed absolutely twice (6 differing lines) */
         if (*request_mode == 2) {
             (*request_mode)++;
-            func_8001DCD0(0x7E0);
-            func_8001DCD0(0x208);
+            Sce_flag_clear(0x7E0);
+            Sce_flag_clear(0x208);
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
@@ -446,7 +446,7 @@ void func_8010689C(void) {}
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 
-/* Sets the table pointer at fA4 to D_801307FC, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then func_8002EE90(0x56, 5) and func_8001DCD0(0x246). */
+/* Sets the table pointer at fA4 to D_801307FC, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). */
 void func_801068A4(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     *(u32 *)((u8 *)obj + 0xA4) = PS1_A(&D_801307FC);
@@ -460,7 +460,7 @@ void func_801068A4(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     ((u8 *)obj)[0xA] = 0;
     func_8002EE90(0x56, 5);
-    func_8001DCD0(0x246U);
+    Sce_flag_clear(0x246U);
 }
 
 /* As Stg_run_row_handler_c: when f08 != 0xFF, calls the code address in word 1 of the table at fA4. */
@@ -1110,8 +1110,8 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
                 return 1;
             }
             if ((D_80098A58 & 0xFF) == 0) {
-                func_8001DCD0(0x7E0);
-                func_8001DCD0(0x235);
+                Sce_flag_clear(0x7E0);
+                Sce_flag_clear(0x235);
                 func_8001DA8C(0x24A);
                 func_8001DA8C(0x213);
                 func_8001DA8C(0x214);
@@ -1121,7 +1121,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
                 title->state = 0xFE;
                 goto done; /* Matching form: the shared return of case 0xFE (a second `return 1` hoists the constant 1 into another register) */
             }
-            func_8001DCD0(0x679);
+            Sce_flag_clear(0x679);
             return 1;
         }
         if (Sce_flag_test(0x213) != 0) {

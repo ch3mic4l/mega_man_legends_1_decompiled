@@ -3583,15 +3583,15 @@ void func_8001DA8C(u32 n) {
                 func_8001DA8C(0x5C2);
             }
             if (n == 0x53A) {
-                func_8001DCD0(0x5BA);
+                Sce_flag_clear(0x5BA);
                 func_8001DA8C(0x5BB);
             }
             if (n == 0x53B) {
-                func_8001DCD0(0x5BB);
+                Sce_flag_clear(0x5BB);
                 func_8001DA8C(0x5BC);
             }
             if (n == 0x53C) {
-                func_8001DCD0(0x5BC);
+                Sce_flag_clear(0x5BC);
             }
             return;
         } else if ((n - 0x540) < 4) {
@@ -3620,8 +3620,8 @@ extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
 /* Clears scenario flag id; for the flags 0x500..0x51F it also removes its entry (id - 0x4FF) from the two lists at D_800B5604
  * (0x20 bytes) and D_800B5600 (3 bytes). */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 7 differing lines): the flag byte's address formed as the base first, then the byte index added (`flag += id >> 3`;
- * `&Sce_flag[id >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/func_8001DCD0.c (kept). */
-void func_8001DCD0(u32 id) {
+ * `&Sce_flag[id >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/Sce_flag_clear.c (kept). */
+void Sce_flag_clear(u32 id) {
     u8 *flag = Sce_flag;
     s32 i = 0x80;
 

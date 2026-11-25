@@ -635,7 +635,7 @@ s32 Flutter_check_entry_7_story(StgRec *entry) {
 s32 Flutter_check_entry_8_story(StgRec *entry) {
     if (entry->f04 == 0) {
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
-            func_8001DCD0(0x22D);
+            Sce_flag_clear(0x22D);
         } else if (Sce_flag_test(0x239U) != 0) {
             Stg_advance_flags_23A_23B_by_timer_and_spawn();
         }
@@ -668,7 +668,7 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
         u16 *t = D_800C1B72;
         if (*t >= 0xBU) {
             func_8001DA8C(0x23AU);
-            func_8001DCD0(0x23BU);
+            Sce_flag_clear(0x23BU);
             *t = 0;
         }
         break;
@@ -676,7 +676,7 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     case 1: {
         u16 *t = D_800C1B72;
         if (*t >= 0x15U) {
-            func_8001DCD0(0x23AU);
+            Sce_flag_clear(0x23AU);
             func_8001DA8C(0x23BU);
             *t = 0;
         }

@@ -719,7 +719,7 @@ s32 __real_Cd_is_reading(void);
 s32 __wrap_Cd_is_reading(void) {
     return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_Cd_is_reading();
 }
-FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
+FTG_V(FTG_DCD0, Sce_flag_clear, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */

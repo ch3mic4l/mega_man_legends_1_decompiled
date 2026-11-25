@@ -129,7 +129,7 @@ void Fade_start_task(u32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_8001DE84(void);
-void func_8001DCD0(u32);
+void Sce_flag_clear(u32);
 void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
@@ -222,7 +222,7 @@ void func_801010C4(TitleCtl *ctl) {
             D_800C356D[0] = 0;
             D_800C3571[0] = 0xFF;
             D_800C3570[0] = 2;
-            func_8001DCD0(0x604);
+            Sce_flag_clear(0x604);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
             ctl->f00 = 0;
@@ -569,7 +569,7 @@ void Stg_run_row_handler(TitleCtl *c) {
  * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
  * which runs Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record; if the state is 7 by then and
- * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
+ * D_80098A72 == 0 it sets the D_800C3560 work block, calls Sce_flag_clear(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
 void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
     switch (ctl->state) {
@@ -629,7 +629,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
             D_800C356D[0] = 0;
             D_800C3571[0] = 0xFF;
             *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (12 differing lines) */
-            func_8001DCD0(0x605);
+            Sce_flag_clear(0x605);
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
@@ -838,7 +838,7 @@ void Player_refill_life(void);
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
  * Fade_start_task(10), and falls into state 6, which runs Stg_run_row_handler_b, Camera_step_scene_script and
  * Scene_step_script_record; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
- * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
+ * D_800C3560 work block, calls Sce_flag_clear(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
 void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
     switch (ctl->state) {
@@ -890,7 +890,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
             D_800C356D[0] = 0;
             D_800C3571[0] = 0xFF;
             *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (11 differing lines) */
-            func_8001DCD0(0x606);
+            Sce_flag_clear(0x606);
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;

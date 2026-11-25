@@ -46,7 +46,7 @@ extern s8 D_800C1B61[];
 extern u32 D_8010C3FC[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 void Scene_spawn_list(void *);
 void Stg_configure_boat_shop_tile(s32);
 void St0d_set_stage_entry_request(s8, s8);

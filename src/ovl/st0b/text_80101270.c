@@ -836,7 +836,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
         D_800C1B93[0] = 0;
         player = (PL_WORK *)D_800B51B0;
         player->f00 |= 3;
-        func_8001DCD0(0x1F);
+        Sce_flag_clear(0x1F);
         scene->f00 = 0;
         break;
     }

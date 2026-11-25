@@ -108,7 +108,7 @@ void Support_main_menu_step(void) {
     if (*step == 0) {
         if (Sce_flag_test(0x24) != 0) {
             *(s32 *)Support_state_block = 5; /* PS1-layout: the index and the step bytes as one word */
-            func_8001DCD0(0x24);
+            Sce_flag_clear(0x24);
             goto end;
         }
         *step += 1;
@@ -1810,7 +1810,7 @@ PS1_LAYOUT(SupFlagRec, 8);
 extern SupFlagRec Support_develop_recipes[];
 
 /* Roll's item development: for each record of Support_develop_recipes whose part flags (0x500 + byte) are all set
- * (Sce_flag_test), clears them (func_8001DCD0) and sets the record's flag word + 0x2F4 (func_8001DA8C; Roll's message
+ * (Sce_flag_test), clears them (Sce_flag_clear) and sets the record's flag word + 0x2F4 (func_8001DA8C; Roll's message
  * file turns it into the item, docs/pc-playthrough.md). Plays sound 0x8A if any record fired, else 0x8B; returns 1 or 0.
  * Run by Support_roll_item_ok. */
 s32 Support_develop_items(void) {
@@ -1837,11 +1837,11 @@ s32 Support_develop_items(void) {
         if (Sce_flag_test(flag[0] | 0x500) == 0 || Sce_flag_test(flag[1] | 0x500) == 0 || Sce_flag_test(flag[2] | 0x500) == 0) {
             continue;
         }
-        func_8001DCD0(flag[2] | 0x500);
+        Sce_flag_clear(flag[2] | 0x500);
     clear1:
-        func_8001DCD0(flag[1] | 0x500);
+        Sce_flag_clear(flag[1] | 0x500);
     clear0:
-        func_8001DCD0(flag[0] | 0x500);
+        Sce_flag_clear(flag[0] | 0x500);
         got = 1;
         func_8001DA8C(Support_develop_recipes[i].other + 0x2F4);
     }
@@ -1867,7 +1867,7 @@ void Support_roll_car_menu(void) {
         func_8001DA8C(0x318);
         func_8001DA8C(0x319);
         func_8001DA8C(0x31A);
-        func_8001DCD0(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+        Sce_flag_clear(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
         func_8005382C(0, SUPPORT_TEXT, 0x19);
         Support_model_b_anim_request = 8;
         *sub_step += 1;

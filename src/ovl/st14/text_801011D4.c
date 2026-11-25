@@ -66,7 +66,7 @@ void Stg_watch_update(StgRec *arg0);
 /* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's Stg_watch_init and its five siblings, whose watch-list form
  * is in include/ovl/stgwatch.h): marks the record in use (f00 = 1), clears its two key bytes at +0x1C / +0x1D to -1, loads its first word from the per-stage
  * table D_80115420[Game_stage] indexed by the entry-point byte D_800C1B61, clears the next word, empties the list at D_80116260 and starts the stage's
- * sound/event request through func_8001DCD0 (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
+ * sound/event request through Sce_flag_clear (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
 void Stg_watch_init(StgRec *rec) {
     u32 first;
 
@@ -82,25 +82,25 @@ void Stg_watch_init(StgRec *rec) {
     D_80116261 = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
-        func_8001DCD0(0x630);
+        Sce_flag_clear(0x630);
         break;
     case STAGE_RUINS: /* cases 9 and 14 keep separate identical bodies: grouping the labels changes the switch code and table */
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CARDON_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CLOZER_RUINS:
-        func_8001DCD0(0x620);
+        Sce_flag_clear(0x620);
         break;
     case STAGE_LAKE_RUINS:
-        func_8001DCD0(0x609);
+        Sce_flag_clear(0x609);
         break;
     case STAGE_MAIN_GATE:
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
         break;
     case STAGE_SUB_CITY:
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         break;
     }
     rec->f08 = 1;
@@ -1363,8 +1363,8 @@ void Stg_hit_switch_press(StgRec *rec) {
     rec->f0B = 0x80;
 }
 
-void func_8001DCD0(u32 arg0);
-/* If f0B != 0: f0B--, return. Otherwise word +0x2C = 0x1000, f09 = 0, then func_8001DCD0(0x605) if f05 == 0, 0x606 if f05 == 1, 0x604 if f05 == 2. */
+void Sce_flag_clear(u32 arg0);
+/* If f0B != 0: f0B--, return. Otherwise word +0x2C = 0x1000, f09 = 0, then Sce_flag_clear(0x605) if f05 == 0, 0x606 if f05 == 1, 0x604 if f05 == 2. */
 void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
 
@@ -1376,11 +1376,11 @@ void Stg_hit_switch_hold_release(StgRec *r) {
     *(s32 *)((u8 *)r + 0x2C) = 0x1000; /* PS1-layout */
     r->f09 = 0;
     if (t == 0) {
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
     } else if (t == 1) {
-        func_8001DCD0(0x606);
+        Sce_flag_clear(0x606);
     } else if (t == 2) {
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
     }
 }
 
@@ -1514,17 +1514,17 @@ void func_80103B10(u8 *rec_raw) {
             player->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                func_8001DCD0(0x608);
+                Sce_flag_clear(0x608);
             } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-                func_8001DCD0(0x605);
+                Sce_flag_clear(0x605);
             }
         } else {
             player->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                func_8001DCD0(0x608);
+                Sce_flag_clear(0x608);
             } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-                func_8001DCD0(0x605);
+                Sce_flag_clear(0x605);
             }
         }
     }
@@ -1658,7 +1658,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                 continue;
             }
             if (Sce_flag_test(0x60C) != 0) {
-                func_8001DCD0(0x60C);
+                Sce_flag_clear(0x60C);
             }
             obj = (StgRowObj *)func_80031418();
             if (obj != NULL) {
@@ -1930,7 +1930,7 @@ void func_80104808(StgRec *rec) {
     }
 }
 
-/* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
+/* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -1947,12 +1947,12 @@ void Stg_obj_squash_x_hide(StgRec *door) {
         door->f08 += 1;
         door->f00 &= 0xFD;
         func_8001A008(0x185, 0, 0);
-        func_8001DCD0(0x7B2);
+        Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
 }
 
-/* If Sce_flag_test(0x7B0) != 0 and Sce_flag_test(0x7B1) == 0, or if it is 0 and the word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10; matrix at +0x18 = diagonal 0x1000 with the halfword +0x18 = 0 and words 0x1C, 0x24 = 0; f08++; RotMatrixY(f0C << 10, matrix); f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
+/* If Sce_flag_test(0x7B0) != 0 and Sce_flag_test(0x7B1) == 0, or if it is 0 and the word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10; matrix at +0x18 = diagonal 0x1000 with the halfword +0x18 = 0 and words 0x1C, 0x24 = 0; f08++; RotMatrixY(f0C << 10, matrix); f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
 void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1994,17 +1994,17 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
-        func_8001DCD0(0x7B1U);
+        Sce_flag_clear(0x7B1U);
     }
 }
 
-/* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Always sets the matrix at +0x18 to diagonal 0x1000 (words 0x1C, 0x24 = 0), halfword +0x18 = (0x10 - f0B) << 8, then RotMatrixY(f0C << 10, matrix). */
+/* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). Always sets the matrix at +0x18 to diagonal 0x1000 (words 0x1C, 0x24 = 0), halfword +0x18 = (0x10 - f0B) << 8, then RotMatrixY(f0C << 10, matrix). */
 void Stg_obj_regrow_x(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     if (rec->f0B == 0) {
         rec->f08++;
         func_8001A008(0x186, 0, 0);
-        func_8001DCD0(0x7B2U);
+        Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);

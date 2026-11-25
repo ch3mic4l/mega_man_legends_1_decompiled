@@ -173,7 +173,7 @@ s32 Stage_enter_selected_area(void) {
     Debug_menu_clear_root_word();
     Fade_build_darkened_palettes();
     work->b7E = 0;
-    func_8001DCD0(0x1FF);
+    Sce_flag_clear(0x1FF);
     return 0;
 }
 
