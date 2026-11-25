@@ -1719,11 +1719,12 @@ PS1_LAYOUT(St0bPos354Arr, 0x35C);
 STATIC_ASSERT(STG_OFF(St0bPos354Arr, pos354) == 0x354, st0bpos354arr_pos354);
 #endif
 
-/* Init of a stage object: scale 0x200 and colour 0x4210, clears sub; copies fix to D_80120350 and
- * pos to f354, then calls func_8002FFC4(&f354, D_80120350, f56, 0x100, 0, 0). Clears the angles
- * and the motion fields, sets f08 = 1, f09 = 0, then calls func_800322A8 and func_8010CD90 (its
- * next step). Object kind unknown, so func_ stays. */
-void func_8010CC94(StgRec *rec) {
+/* Entry 0 of D_8011B42C, the mode table of kind 0x31 (D_801190DC[0x31]): the companion record that
+ * Stg_init_lake_multipart_actor takes and places at its own pos/fix/rot. Scale 0x200 and colour 0x4210,
+ * clears sub; copies fix to D_80120350 and pos to f354, then calls func_8002FFC4(&f354, D_80120350, f56,
+ * 0x100, 0, 0). Clears the angles and the motion fields, sets f08 = 1, f09 = 0, then calls func_800322A8
+ * and func_8010CD90 (its next step). */
+void St0b_init_lake_multipart_companion(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);

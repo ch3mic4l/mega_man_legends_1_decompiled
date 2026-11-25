@@ -2010,12 +2010,13 @@ void func_801036E0(StgRec *rec, StgInitA *cur) {
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 
-/* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
+/* The handler at D_8010BC94 (the one-cursor twin of St0d_run_boat_shop_script_actor at D_8010BC90).
+ * Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
  * Stg_step_scene_animation(rec, the address of D_800C4C48, the sub-record at +0x4E0) and St0d_step_model_row_script_7E(rec,
  * that sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, 0) and returns;
  * otherwise calls func_80032488(obj).
  */
-void func_80103828(ObjHdr *obj) {
+void St0d_run_scene_animation_actor(ObjHdr *obj) {
     u32 animation;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
