@@ -628,7 +628,7 @@ void func_8010B8D0(ObjHdr *h) {
     ((StgRec *)raw)->f40 = ((StgRec *)raw)->f28;
     *(Bytes8U *)&raw[0x5C] = *(Bytes8U *)&raw[0x54]; /* PS1-layout: an unaligned 8-byte copy from +0x54 to +0x5C (see the comment above the function) */
     ((StgRec *)raw)->f15E = 0x4210;
-    ((StgRec *)raw)->f3B2 = (s16)rand();
+    ((StgRec *)raw)->f3B2 = rand();
     PS1_FN(StgFn, D_80114DC0[((StgRec *)raw)->f08])((StgRec *)raw);
     *(u32 *)&raw[0x350] = 0; /* PS1-layout: a word over f350 and f352 */
 }

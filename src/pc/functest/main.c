@@ -1080,6 +1080,7 @@ static const struct {
     {"st05_Stg_route_member_check_stop", functest_st05_Stg_route_member_check_stop},
     {"st13_Stg_actor_spark_attack_backstep", functest_st13_Stg_actor_spark_attack_backstep},
     {"st13_Stg_spark_emitter_init", functest_st13_Stg_spark_emitter_init},
+    {"st1a_func_8010FFD8", functest_st1a_func_8010FFD8},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},
