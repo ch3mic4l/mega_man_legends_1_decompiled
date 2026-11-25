@@ -254,7 +254,7 @@ enum {
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
     /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper Support_weapon_list_frame_2 (C, FTG_D) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
-    /* st05_St05_init_mode_object.c (a stage object's init): the object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D) */
+    /* the init St05_init_mode_object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D); its test (st05_func_8010FE4C.c) was removed by eaa2f76679 when the init became MATCHING, and no test calls this hook now */
     FTG_ST05_FF58,
     /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
