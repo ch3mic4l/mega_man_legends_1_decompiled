@@ -365,9 +365,9 @@ def test_a_row_naming_only_the_category_still_fails_with_a_hint(tmp_path, monkey
 
 # --- m7-retrotool1fix r1: the review's findings ----------------------------------------------------------------------
 
-def lane3_work(repo, base, tmp_path, old, new, state="running"):
-    """lane3's task m7-other r1: its Step 0 master merge, then one commit replacing OLD by NEW in CALLER; its report names
-    that range."""
+def lane3_work(repo, base, tmp_path, old, new, state="running", path=CALLER):
+    """lane3's task m7-other r1: its Step 0 master merge, then one commit replacing OLD by NEW in PATH (CALLER); its report
+    names that range."""
     git(repo, "checkout", "-q", "-b", "lane3", base)
     git(repo, "checkout", "-q", "master")
     write(repo, "README", "m\n")
@@ -375,7 +375,7 @@ def lane3_work(repo, base, tmp_path, old, new, state="running"):
     git(repo, "checkout", "-q", "lane3")
     git(repo, "merge", "-q", "--no-edit", "master")
     step0 = git(repo, "rev-parse", "HEAD")
-    p = repo / CALLER
+    p = repo / path
     assert old in p.read_text()
     p.write_text(p.read_text().replace(old, new))
     tip = commit(repo, "[st05] the task's own work")
@@ -566,24 +566,27 @@ def test_finding3_pipeline_proof_reads_only_the_pipeline_definitions():
 
 def test_finding4_a_base_formlint_setup_failure_is_unresolved(tmp_path, monkeypatch, capsys):
     """Review P2 #4 failing control: the real formlint_runs in a tree without a build (no objdiff.json): the BASE job is an
-    `error:`, so eligibility is unresolved (B2, exit 1), never yes or OK."""
+    `error:`, so eligibility is UNRESOLVED with formlint's status 2 (B2, exit 3), never yes or OK."""
     repo, base = make_repo(tmp_path)
     own_claim(repo, ALL_FILES)
     rename(repo)
     code, out = manifest(repo, base, "--formlint", monkeypatch=monkeypatch, capsys=capsys)
     row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
     cells = [c.strip() for c in row.strip("|").split("|")]
-    assert cells[3].startswith("error:") and cells[8] == "unresolved (BASE formlint not measured)", row
+    assert cells[3].startswith("UNRESOLVED (status 2: error:") and "objdiff.json" in cells[3], row
+    assert cells[8].startswith("UNRESOLVED (BASE formlint status 2: error:"), row
     assert any(l.startswith("namepreflight: [B2]") for l in out.splitlines())
     last = out.strip().splitlines()[-1]
-    assert "finding(s) not acknowledged (B2 1)" in last and " OK " not in last, last
-    assert code == 1, out
+    assert ": UNRESOLVED 1 function(s)" in last and "(B2 1)" in last and " OK " not in last, last
+    assert code == 3, out
 
 
 def test_finding4_errors_and_skips_never_read_as_eligible(tmp_path, monkeypatch, capsys):
-    """Review P2 #4: a BASE compilation-context error and a skip are unresolved; clean at BASE is the passing control."""
-    for base_res, verdict, want in (("error: BASE compilation context: no link unit", "unresolved (BASE formlint not measured)", 1),
-                                    ("skipped: not MATCHING", "unresolved (BASE formlint not measured)", 1),
+    """Review P2 #4: a BASE compilation-context error (status 2) and a skip (formlint's status 0, no measurement) are
+    UNRESOLVED (exit 3); clean at BASE is the passing control."""
+    for base_res, verdict, want in (("error: BASE compilation context: no link unit",
+                                     "UNRESOLVED (BASE formlint status 2: error: BASE compilation context: no link unit)", 3),
+                                    ("skipped: not MATCHING", "UNRESOLVED (BASE formlint status 0: skipped: not MATCHING)", 3),
                                     ("clean", "yes", 0)):
         tmp = tmp_path / base_res.split(":")[0]
         tmp.mkdir()
@@ -596,3 +599,132 @@ def test_finding4_errors_and_skips_never_read_as_eligible(tmp_path, monkeypatch,
         row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
         assert row.endswith(f"| {verdict} |"), row
         assert code == want and (("[B2]" in out) == bool(want)), out
+
+
+# --- m7-retrotool3: the gaps the retrotool1 fix left (retro 2026-11-25 #1) ----------------------------------------------
+
+FIXTURE = ("void functest_func_80031734(void) {\n    func_80031734();\n}\n\n"
+           "static void fixture_helper(void) {\n    return;\n}\n")
+
+
+def fixture_setup(tmp_path, edit, fixture=FIXTURE, move=True):
+    """A PC functest fixture FIX_OLD that calls the renamed function; lane3's LIVE row claims the fixture and its task makes
+    EDIT there; this lane renames the function and (MOVE) the fixture with it."""
+    repo, base = make_repo(tmp_path, rows=[("lane3", f"m7-other r1: `{FIX_OLD}`", "in progress (lane3)")])
+    write(repo, FIX_OLD, fixture)
+    base = commit(repo, "the fixture")
+    task = lane3_work(repo, base, tmp_path, *edit, path=FIX_OLD)
+    own_claim(repo, ALL_FILES + ", `src/pc/functest/Pool_take_object.c`")
+    rename(repo, move_test=move)
+    return repo, base, task
+
+
+def test_item2_fixture_caller_changed_by_a_live_task_is_c1(tmp_path, monkeypatch, capsys):
+    """Item 2 failing control: the fixture's caller is in the manifest, and the LIVE task's edit of its body (at the
+    fixture's BASE path, before this lane moved it) is C1 under the fixture function's TIP name."""
+    repo, base, task = fixture_setup(tmp_path, ("    func_80031734();\n", "    func_80031734(); /* x */\n"))
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    mrow = next(l for l in out.splitlines() if l.startswith("| main | 80031734 |"))
+    assert "src/pc/functest/Pool_take_object.c:functest_Pool_take_object" in mrow, mrow
+    row = next(l for l in out.splitlines() if l.startswith("| `src/pc/functest/Pool_take_object.c` |"))
+    assert "pc functest_Pool_take_object" in row and row.endswith("| competing, LIVE (counted) |"), row
+    assert any(l.startswith("namepreflight: [C1]") for l in out.splitlines()) and code == 1, out
+
+
+def test_item2_fixture_other_function_passes(tmp_path, monkeypatch, capsys):
+    """Item 2 passing control: the LIVE task edits the fixture's helper, not the function that calls the rename."""
+    repo, base, task = fixture_setup(tmp_path, ("    return;\n", "    return; /* x */\n"))
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith("| `src/pc/functest/Pool_take_object.c` |"))
+    assert row.endswith("| none | changes no manifest caller |"), row
+    assert "[C1]" not in out and code == 0, out
+
+
+def test_item2_fixture_naming_it_outside_a_body_is_a_whole_file_caller(tmp_path, monkeypatch, capsys):
+    """Item 2: a fixture that names the function only in a `#define` (the DG_SYM form) is a caller as a whole file, so any
+    edit of the file by a LIVE task competes; the fixture is not moved here (its BASE and TIP paths agree)."""
+    fx = "#define DG_SYM func_80031734\n#define DG_N 1\n"
+    repo, base, task = fixture_setup(tmp_path, ("#define DG_N 1", "#define DG_N 2"), fixture=fx, move=False)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    mrow = next(l for l in out.splitlines() if l.startswith("| main | 80031734 |"))
+    assert f"{FIX_OLD}:(file)" in mrow, mrow
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{FIX_OLD}` |"))
+    assert "pc (file)" in row and row.endswith("| competing, LIVE (counted) |"), row
+    assert code == 1, out
+
+
+def eligible_row(out):
+    row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
+    return [c.strip() for c in row.strip("|").split("|")]
+
+
+def plain_rename(tmp_path):
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    return repo, base
+
+
+def test_item4_devicelint_raising_at_base_is_unresolved(tmp_path, monkeypatch, capsys):
+    """Item 4 failing control: devicelint raises on the BASE text (the tip measures): the BASE devicelint cell and the
+    verdict are UNRESOLVED with status 2, [B2], exit 3; the passing control is test_a_clean_base_body_is_eligible."""
+    import devicelint
+    real = devicelint.lint_source
+
+    def boom(path, text, *rest, **kw):
+        if "func_80031734(void)" in text:
+            raise RuntimeError("boom")
+        return real(path, text, *rest, **kw)
+    repo, base = plain_rename(tmp_path)
+    monkeypatch.setattr(devicelint, "lint_source", boom)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    cells = eligible_row(out)
+    assert cells[0] and cells[1] == "UNRESOLVED (status 2: raised RuntimeError: boom)", cells
+    assert cells[2] == "clean" and cells[4] == "clean", cells
+    assert cells[8] == "UNRESOLVED (BASE devicelint status 2: raised RuntimeError: boom)", cells
+    assert any(l.startswith("namepreflight: [B2]") and "BASE devicelint did not measure" in l for l in out.splitlines())
+    assert ": UNRESOLVED 1 function(s)" in out.strip().splitlines()[-1] and code == 3, out
+
+
+def test_item4_fakematch_raising_at_the_tip_is_unresolved(tmp_path, monkeypatch, capsys):
+    """Item 4: a tip-side failure (fakematch raises on the TIP text) also leaves eligibility UNRESOLVED, exit 3."""
+    import fakematch
+    real = fakematch.marker_problems
+
+    def boom(text, *rest, **kw):
+        if "Pool_take_object(void)" in text:
+            raise OSError("no marker list")
+        return real(text, *rest, **kw)
+    repo, base = plain_rename(tmp_path)
+    monkeypatch.setattr(fakematch, "marker_problems", boom)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    cells = eligible_row(out)
+    assert cells[2] == "clean" and cells[5] == "UNRESOLVED (status 2: raised OSError: no marker list)", cells
+    assert cells[8] == "UNRESOLVED (tip fakematch status 2: raised OSError: no marker list)" and code == 3, out
+
+
+def test_item4_tip_formlint_error_is_unresolved_and_clean_passes(tmp_path, monkeypatch, capsys):
+    """Item 4: a tip formlint error (BASE clean) is UNRESOLVED, exit 3; both sides clean is yes, exit 0."""
+    for tip_res, verdict, want in (("error: compile failed", "UNRESOLVED (tip formlint status 2: error: compile failed)", 3),
+                                   ("clean", "yes", 0)):
+        tmp = tmp_path / tip_res.split(":")[0]
+        tmp.mkdir()
+        repo, base = plain_rename(tmp)
+        monkeypatch.setattr(namepreflight, "formlint_runs", lambda repo, root, jobs, nproc, work=None, r=tip_res:
+                            {j[0]: (r if j[0][2] == "tip" else "clean") for j in jobs})
+        code, out = manifest(repo, base, "--formlint", monkeypatch=monkeypatch, capsys=capsys)
+        cells = eligible_row(out)
+        assert cells[3] == "clean" and cells[8] == verdict, cells
+        assert code == want and (("[B2]" in out) == bool(want - 0)), out
+
+
+def test_item4_an_ack_cannot_dispose_of_an_unresolved_result(tmp_path, monkeypatch, capsys):
+    """Item 4: an ack line for [B2] is refused (an ack problem) and the run still exits 3."""
+    repo, base = plain_rename(tmp_path)
+    monkeypatch.setattr(namepreflight, "formlint_runs", lambda repo, root, jobs, nproc, work=None:
+                        {j[0]: ("error: no objdiff unit" if j[0][2] == "BASE" else "clean") for j in jobs})
+    report = tmp_path / "report.md"
+    report.write_text("- namepreflight ack [B2] `main 80031734 func_80031734`: the build was down today\n")
+    code, out = manifest(repo, base, "--formlint", "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
+    assert any("ack [B2] refused" in l for l in out.splitlines()), out
+    assert "ACKNOWLEDGED" not in out and code == 3, out

@@ -89,13 +89,33 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
 void Shl_spawn_shell_burst(StgRec *shell);
 extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
 
+/* The ballistic shell's record (PS1-layout): the generic head, then the shell's own copies of the last frame's position at +0x2C
+ * and of its 16.16 position words at +0x34 (f1C, f20, f24, f28), and the display position at +0x90 whose two bytes take the
+ * frame's pair from D_800D8F40. A kind type (docs/record-kinds.md, form 2): Shl_update_ballistic_shell casts at each access. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_B
+    StgPos previous_pos;    /* 0x2C */
+    StgPos32 previous_fix;  /* 0x34 */
+    s16 f44;                /* 0x44: the speed x, y, z (f44, f46, f48) */
+    s16 f46;
+    STG_REC_048_GENERIC
+    s16 f4C;
+    STG_REC_04E_TO_090
+    StgPosUV display_pos;   /* 0x90 */
+} Shl0aShellRec;
+PS1_LAYOUT(Shl0aShellRec, 0x98);
+STATIC_ASSERT(STG_OFF(Shl0aShellRec, previous_pos) == 0x2C, shl0a_shell_off_2c);
+STATIC_ASSERT(STG_OFF(Shl0aShellRec, previous_fix) == 0x34, shl0a_shell_off_34);
+STATIC_ASSERT(STG_OFF(Shl0aShellRec, f4E) == 0x4E, shl0a_shell_off_4e);
+STATIC_ASSERT(STG_OFF(Shl0aShellRec, display_pos) == 0x90, shl0a_shell_off_90);
+
 /* Per-frame step of the shell: a hit (Contact_probe_and_damage with flag 0x40) or a run-out timer (f7C) ends it (the burst of Shl_spawn_shell_burst, the sound 0x130 at its
  * position, release by Pool_defer_child_effect_free); else the previous fixed-point position and the position are saved at +0x34 and +0x2C, the vertical speed f46 gains
  * f4E, the 16.16 position advances by the speed (f44, f46, f48) << 8, its high halfwords become the position (and its copy at +0x90), and the frame
- * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of Shl_update_shell_contact.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+ * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of Shl_update_shell_contact. */
+/* FAKEMATCH(frame-pad, D12, ps1-split, edited body): v, dir and out are unused frame locals for the original's 0x20 bytes at sp+16..47 (D5, refused 2026-11-01 / 11-07: its frame sibling shl_06 func_800D8A6C is in another overlay, refused 2026-11-04); the hit arms are two identical if/else arms (F2/D12, refused 2026-11-02, FAKEMATCH by the 2026-11-18 ruling); the high halfwords of the 16.16 words are read through PS1_GET_WORD_HI_U16 (cast-read, R1, user 2026-11-19); the shell's own fields through the Shl0aShellRec kind type (form 2). Functest shl_0a_Shl_update_ballistic_shell stays registered. */
 void Shl_update_ballistic_shell(StgHdlRec *header) {
     StgRec *shell = (StgRec *)header;
     s32 x;
@@ -124,33 +144,30 @@ void Shl_update_ballistic_shell(StgHdlRec *header) {
         }
         return;
     }
-    shell->f34 = shell->f1C;
-    *(u32 *)((u8 *)shell + 0x38) = shell->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)shell + 0x3C) = shell->f24; /* PS1-layout */
-    shell->f40 = shell->f28;
-    *(StgPos *)((u8 *)shell + 0x2C) = shell->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((Shl0aShellRec *)shell)->previous_fix.x = shell->f1C;
+    ((Shl0aShellRec *)shell)->previous_fix.y = shell->f20;
+    ((Shl0aShellRec *)shell)->previous_fix.z = shell->f24;
+    ((Shl0aShellRec *)shell)->previous_fix.w = shell->f28;
+    ((Shl0aShellRec *)shell)->previous_pos = shell->pos;
     shell->f46 += shell->f4E; /* f46 is read back below after this store (the original reloads it): caching it in a local changes 34 lines and grows the function from 352 to 356 bytes */
     shell->f1C += (u32)(s32)shell->f44 << 8;
     shell->f24 += (u32)(s32)shell->f48 << 8;
     shell->f20 += (u32)(s32)shell->f46 << 8;
-    x = *(u16 *)((u8 *)shell + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)shell + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)shell + 0x26); /* PS1-layout */
+    x = PS1_GET_WORD_HI_U16(shell->f1C); /* the high halfwords of the 16.16 words */
+    y = PS1_GET_WORD_HI_U16(shell->f20);
+    z = PS1_GET_WORD_HI_U16(shell->f24);
     shell->pos.x = x;
-    *(u16 *)((u8 *)shell + 0x90) = x; /* PS1-layout: f90/f94 as halfwords */
+    ((Shl0aShellRec *)shell)->display_pos.x = x;
     shell->pos.z = z;
-    *(u16 *)((u8 *)shell + 0x94) = z; /* PS1-layout */
+    ((Shl0aShellRec *)shell)->display_pos.z = z;
     shell->pos.y = y;
-    *(u16 *)((u8 *)shell + 0x92) = y; /* PS1-layout */
+    ((Shl0aShellRec *)shell)->display_pos.y = y;
     shell->f0B++;
     idx = (shell->f0B & 7) * 2;
-    *(u8 *)((u8 *)shell + 0x96) = D_800D8F40[idx]; /* PS1-layout */
-    *(u8 *)((u8 *)shell + 0x97) = D_800D8F40[idx + 1]; /* PS1-layout */
+    ((Shl0aShellRec *)shell)->display_pos.u = D_800D8F40[idx];
+    ((Shl0aShellRec *)shell)->display_pos.v = D_800D8F40[idx + 1];
     Shl_update_shell_contact(shell);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_0a/nonmatchings/text", Shl_update_ballistic_shell);
-#endif
 
 extern s8 D_800B56F4;
 
