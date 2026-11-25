@@ -3306,7 +3306,7 @@ void func_8011E2D8(StgRec *rec) {
 /* state 0: state = 1, the halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, then as state 1. State 1: the halfword at +0xC0 -= 1; when it goes negative, the halfword at +0xBC |= 1. */
 void func_8011E2F8(StgRec *r) {
     u16 *p = (u16 *)((u8 *)r + 0xBC); /* PS1-layout */
-    u16 n;
+    u32 n;
 
     switch (r->state) {
     case 0:

@@ -1086,6 +1086,7 @@ static const struct {
     {"st14_Stg_actor_hit_hop_start", functest_st14_Stg_actor_hit_hop_start},
     {"st0b_Stg_cue_player_walk_neg_z_30_ticks", functest_st0b_Stg_cue_player_walk_neg_z_30_ticks},
     {"st0b_Stg_cue_player_walk_pos_z", functest_st0b_Stg_cue_player_walk_pos_z},
+    {"st04_func_80107F80", functest_st04_func_80107F80},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},

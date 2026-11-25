@@ -1130,6 +1130,7 @@ void functest_st0b_Stg_follow_slot0_jitter_step(void);
 void functest_st14_Stg_actor_hit_hop_start(void);
 void functest_st0b_Stg_cue_player_walk_neg_z_30_ticks(void);
 void functest_st0b_Stg_cue_player_walk_pos_z(void);
+void functest_st04_func_80107F80(void);
 void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_Stg_ground_obj_mode6_walk(void);
 void functest_st13_Stg_ground_obj_mode6_walk(void);
