@@ -416,6 +416,7 @@ static const struct {
     {"st17_St17_cursor_effect_start", functest_st17_St17_cursor_effect_start},
     {"st17_St17_step_cursor_effect_group", functest_st17_St17_step_cursor_effect_group},
     {"st17_St17_emit_sparks_below", functest_st17_St17_emit_sparks_below},
+    {"st17_func_80105CF8", functest_st17_func_80105CF8},
     {"st17_St17_step_actor_script_pair", functest_st17_St17_step_actor_script_pair},
     {"st00_Stg_timed_turn_to_player", functest_st00_Stg_timed_turn_to_player},
     {"st0b_St0b_step_turret_sweep_fire", functest_st0b_St0b_step_turret_sweep_fire},
