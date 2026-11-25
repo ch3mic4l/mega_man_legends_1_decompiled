@@ -3932,12 +3932,13 @@ PS1_LAYOUT(StgQuad, 0x10);
 void func_80111884(StgRec *rec) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     u8 *s = (u8 *)src;
-    u16 v;
+    u32 v;
 
     ((StgMove *)rec)->pos = src->pos;
     *(StgQuad *)((u8 *)rec + 0x1C) = *(StgQuad *)((u8 *)s + 0x1C); /* PS1-layout */
-    rec->f0C = (s8)((u8)rec->f0C ^ 1);
+    rec->f0C = (u8)rec->f0C ^ 1;
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
+    /* matching form: `rec->f0C` read twice (cached in a local: 13 differing lines, 176 -> 168 B) */
     if (rec->f0C & 1) {
         v = *(u16 *)((u8 *)rec + 0xAC) /* PS1-layout */ + 8;
     } else {

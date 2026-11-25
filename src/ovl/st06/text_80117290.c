@@ -3774,12 +3774,13 @@ void Stg_follow_slot0_step(StgRec *r) {
 void func_8011F454(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     u8 *s = (u8 *)src;
-    u16 v;
+    u32 v;
 
     ((StgMove *)r)->pos = src->pos;
     *(StgQuad *)((u8 *)r + 0x1C) = *(StgQuad *)((u8 *)s + 0x1C); /* PS1-layout */
-    r->f0C = (s8)((u8)r->f0C ^ 1);
+    r->f0C = (u8)r->f0C ^ 1;
     *(StgPos *)((u8 *)r + 0xAC) = ((StgMove *)r)->pos; /* PS1-layout */
+    /* matching form: `r->f0C` read twice (cached in a local: 13 differing lines, 176 -> 168 B) */
     if (r->f0C & 1) {
         v = *(u16 *)((u8 *)r + 0xAC) /* PS1-layout */ + 8;
     } else {
