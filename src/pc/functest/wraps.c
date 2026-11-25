@@ -1942,13 +1942,13 @@ FTG_D(FTG_ST16_2190, st16__Stg_select_flight_model_B_clip, (u8 * a), (a), a, 0, 
 FTG_D(FTG_ST16_1264, st16__func_80101264, (void *a), (a), a, 0, 0)
 FTG_D(FTG_ST16_14A4, st16__func_801014A4, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_14CC, st16__func_801014CC, (void *a, void *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST16_14F4, st16__func_801014F4, (u8 * a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST16_14F4, st16__Stg_step_model_row_script_pair_33_37_a, (u8 * a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST16_1CE8, st16__func_80101CE8, (void *a), (a), a, 0, 0)
 FTG_D(FTG_ST16_1F34, st16__func_80101F34, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_1F5C, st16__func_80101F5C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_1F84, st16__func_80101F84, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_1FAC, st16__func_80101FAC, (void *a, void *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST16_1FD4, st16__func_80101FD4, (u8 * a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST16_1FD4, st16__Stg_step_model_row_script_pair_33_37_b, (u8 * a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST07_SCHED, st07__Stg_step_scheduled_actor, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_SCHEDALT, st07__Stg_step_scheduled_actor_alt, (StgRec * a), (a), a, 0, 0)
 /* st07_Stg_step_scripted_actor.c: the byte-script pair behind the record (the sub-record is StgSeq in st07's text.c) */
@@ -2774,7 +2774,7 @@ FTG_D(FTG_ST17_72E0, st17__func_801072E0, (StgRec *a, void *b, s32 c), (a, b, c)
 
 FTG_D(FTG_ST17_7308, st17__func_80107308, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
-FTG_D(FTG_ST17_7330, st17__func_80107330, (void *a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_7330, st17__Stg_step_model_row_script_pair_33_37_b, (void *a, void *b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_7478, st17__St17_text_pair_select_first, (void *a, s32 b), (a, b), a, b, 0)
 
@@ -3079,7 +3079,7 @@ FTG_N(FTG_ST17_976C, st17__Stg_step_model_row_script_pair_2A_40_b, (u8 *a, StgTa
 
 FTG_N(FTG_ST17_98F4, st17__St17_group_0B_step_text_cursors, (void *a, void *b), (a, b), a, b, 0)
 
-FTG_N(FTG_ST17_6EE4, st17__func_80106EE4, (u8 *a, void *b), (a, b), a, b, 0)
+FTG_N(FTG_ST17_6EE4, st17__Stg_step_model_row_script_pair_33_37_a, (u8 *a, void *b), (a, b), a, b, 0)
 
 FTG_N(FTG_ST17_98B4, st17__St17_text_pair_select_first_c, (u8 *a, s32 b), (a, b), a, b, 0)
 

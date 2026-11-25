@@ -175,7 +175,7 @@ extern u8 D_800C4C52;
 
 void func_801014A4(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2);
-void func_801014F4(u8 *rec, void *cur);
+void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur);
 extern u8 D_800C4C50;
 extern u8 D_800C4C51;
 /* Saves the actor pose and steps the first pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0xA, 0x32 and 0x3C. */
@@ -227,7 +227,7 @@ init_second: /* shared with the 0xA arm, which jumps here */
             break;
         }
 run_script:
-        func_801014F4((u8 *)header, cursor);
+        Stg_step_model_row_script_pair_33_37_a((u8 *)header, cursor);
         cursor->f00 = (u16)cursor->f00 + 1; /* the increment reads the counter as unsigned (lhu) where the compares read it signed (lh) */
     }
 }
@@ -276,11 +276,9 @@ PS1_LAYOUT(StgScriptCur, 0x14);
  * index is stored as the shown byte and, when it differs (as s8) from the last byte,
  * func_8002D320(rec f88, 0x110010 for the first cursor or 0x130012 for the second,
  * func_8002D404(byte, 0x33, 0x37, 5)) is called; the last byte is then set to the shown byte. */
-/* Proposed Stg_step_vertex_A_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
- * updating vertex pairs 0x110010/0x130012 on a value change. Other overlay copies defer the family
- * rename.
- */
-void func_801014F4(u8 *rec, void *cur) {
+/* The script pair of the vertex A actor: one copy of the family Stg_step_model_row_script_pair_33_37
+ * (st16 and st17, _a / _b by address; identical asm, tools/families.py). */
+void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur) {
     StgRec *r = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
     s8 idx; /* NEEDED: widening to s32 changes 16 listing lines. */
@@ -542,7 +540,7 @@ void func_80101F34(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80101F5C(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2);
-void func_80101FD4(u8 *rec, void *cur);
+void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 
 /* Saves the actor pose and steps the second pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0x28, 0x78, 0xAA and 0xDC. */
 void Stg_step_vertex_B_actor(ObjHdr *header) {
@@ -594,7 +592,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
             }
             break;
         }
-        func_80101FD4((u8 *)actor, cursor);
+        Stg_step_model_row_script_pair_33_37_b((u8 *)actor, cursor);
         cursor->f00 = cursor->f00 + 1;
     }
 }
@@ -647,14 +645,12 @@ void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
     init->f08 = D_80103C54[idx];
 }
 
-/* Same body as func_801014F4: steps the two byte-script cursors (f04/fE/fC/fD and f08/f11/fF/f10),
+/* Same body as Stg_step_model_row_script_pair_33_37_a: steps the two byte-script cursors (f04/fE/fC/fD and f08/f11/fF/f10),
  * calling func_8002D320(rec f88, 0x110010 or 0x130012, func_8002D404(byte, 0x33, 0x37, 5)) when a
  * shown byte differs from the last one. */
-/* Proposed Stg_step_vertex_B_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
- * updating vertex pairs 0x110010/0x130012 on a value change. Other overlay copies defer the family
- * rename.
- */
-void func_80101FD4(u8 *rec, void *cur) {
+/* The script pair of the vertex B actor: one copy of the family Stg_step_model_row_script_pair_33_37
+ * (st16 and st17, _a / _b by address; identical asm, tools/families.py). */
+void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur) {
     StgRec *r = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
     s8 idx; /* NEEDED: widening to s32 changes 16 listing lines. */
