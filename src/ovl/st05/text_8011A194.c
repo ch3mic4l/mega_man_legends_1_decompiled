@@ -7811,7 +7811,7 @@ extern u8 D_80137674[];
  * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
 void Stg_event_object_init(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions Stg_step_aimed_companion_release, Stg_step_targeted_jump, Stg_award_a_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling function Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+40/44, unused local area sp+16..39, which covers this function's unused sp+16..31 at the same offsets; this function saves registers at sp+32/36/40/44) */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 
