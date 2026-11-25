@@ -679,8 +679,11 @@ extern s16 D_800B55F0;
 extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 
-/* Sets D_800B51B8 = 3 and D_800B51B9 = 1, stores arg0..arg2 in the halfwords D_800B55E8/EA/EC and (<< 16) in the words D_800B55D8/DC/E0, D_800B55F2 = arg3, clears D_800B55F0, D_800B55F4 and D_800B55F8, and ORs mask 0x10 into D_800B526D. */
-void func_80101478(s32 x, s32 y, s32 z, s32 heading) {
+/* Places the player (Player_work) at a pose: its kind byte D_800B51B8 = 3 and f09 D_800B51B9 = 1, the point x, y, z
+ * into the saved position halfwords D_800B55E8/EA/EC and, shifted left 16, the fixed position D_800B55D8/DC/E0,
+ * the heading into D_800B55F2; D_800B55F0/F4/F8 cleared and mask 0x10 set in D_800B526D. Caller:
+ * Stg_spawn_score_scene_objects (0, -1, -0xE0, heading 0x800). Copy: St08_place_player_at_saved_pose_b. */
+void St08_place_player_at_saved_pose(s32 x, s32 y, s32 z, s32 heading) {
     D_800B51B8 = 3;
     D_800B51B9 = 1;
     D_800B55E8 = x;
@@ -804,7 +807,7 @@ void Stg_step_score_round(StgRec *controller) {
 }
 
 u8 *func_80031518(void);
-void func_80101478(s32, s32, s32, s32);
+void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 
 /* Sets up the scene objects on entry and restart: two indexed type-8 objects and
  * one each of types 0x21 and 0x1F. Finishes with the same scene setup call on either path. */
@@ -833,7 +836,7 @@ void Stg_spawn_score_scene_objects(void) {
         aux_object->f2 = 0x1F;
         aux_object->f3 = 1;
     }
-    func_80101478(0, -1, -0xE0, 0x800);
+    St08_place_player_at_saved_pose(0, -1, -0xE0, 0x800);
 }
 
 void Moji_set_price(s32 value);
