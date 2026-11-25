@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 898 (156 B, MATCHING, two copies: st13 Stg_spark_emitter_init, st1a Stg_spark_emitter_init; the st1a
+/* DATA-OK: synthetic fixtures. Family 898 (212 B, MATCHING, two copies: st13 Stg_spark_emitter_init, st1a Stg_spark_emitter_init; the st1a
  * body changed in m7-stgunblock5 r1's formlint repair: the locals y, z and x u16 -> u32, the st13 copy's form). The model
  * is written from the st13 asm with the record's asm offsets (PS1-layout), never from the C:
  *   x, y, z = lhu +0x1E, +0x22, +0x26; sb 1 at +0x08, 0 at +0x09..+0x0D, 0x18 at +0x0E; sh x at +0x14 and +0x90, y at
