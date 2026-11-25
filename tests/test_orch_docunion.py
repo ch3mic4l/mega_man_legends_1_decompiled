@@ -5,7 +5,9 @@ copied naming-log.md sections. Unit cases on texts (the m7-uniondup1 r1 review's
 the two historical false refusals from their real blobs (read from this repo's objects), and tmp repos with fake build tools
 (configure.py, ninja and make are no-ops) for mergetip. m7-uniondup3: `--resolve` keeps OURS' copy of a moved section (t393, t400,
 t402, finished by hand: their real stages resolve to the committed file, or to master's layout), and mergetip resolves every other
-conflicted file before it stops, listing the refused ones in one line. Nothing here needs game data."""
+conflicted file before it stops, listing the refused ones in one line. m7-uniondup4: a heading path held more often than either side,
+over text that is no side's unit at that path, is refused (bbc2c7eafe, a clean `merge=union` naming-log.md merge, synthetic and from
+its real blobs), and mergetip checks clean claims.md merges with docunion too. Nothing here needs game data."""
 import os
 import shutil
 import subprocess
@@ -37,11 +39,12 @@ def run_tool(tmp_path, base, ours, theirs, union, *more):
     return subprocess.run([sys.executable, str(TOOL), *paths[:4], *paths[4:]], text=True, capture_output=True)
 
 
-def union_of(tmp_path, base, ours, theirs):
+def union_of(tmp_path, base, ours, theirs, algorithm=None):
     (tmp_path / "b").write_text(base)
     (tmp_path / "o").write_text(ours)
     (tmp_path / "t").write_text(theirs)
-    subprocess.run(["git", "merge-file", "--union", str(tmp_path / "o"), str(tmp_path / "b"), str(tmp_path / "t")], check=True)
+    how = [f"--diff-algorithm={algorithm}"] if algorithm else []
+    subprocess.run(["git", "merge-file", "--union", *how, str(tmp_path / "o"), str(tmp_path / "b"), str(tmp_path / "t")], check=True)
     return (tmp_path / "o").read_text()
 
 
@@ -359,6 +362,54 @@ def test_344f697a76_reconstructed_is_refused(tmp_path):
     assert stages[3] == committed("344f697a76", "docs/naming-log.md")
     assert docunion.excess(*stages) == [("moved", "## m7-fnname10 r1", "## m7-mainname14 r1")]
 
+
+
+# --- a stray heading over no side's text (m7-uniondup4) ------------------------------------------------------------------------
+
+def stray_heading_stages(head=HEAD):
+    """bbc2c7eafe's shape, synthetic (shrunk from its real stages with every line renamed, then given readable names): BASE has
+    `## m7-s r1` and `## m7-x r1` with a block W after x's line; OURS (master) moved x above s and gave W a heading of its own,
+    `## m7-y r1` (a double blank line under it, as the real file had); THEIRS (the lane) still has W under x, with a stray heading
+    `## m7-z r1` alone above x (an earlier merge's leftover, like stgapply68's). Git's union (histogram diff, as merge-ort uses)
+    keeps x at OURS' place, leaves y and z as headings alone and puts W under a second `## m7-x r1`: a version of THEIRS' x, so
+    neither the cluster count nor the moved-body check sees it."""
+    s = "## m7-s r1\nS line 1.\nS line 2.\nS line 3.\n\n"
+    x = "## m7-x r1\n\nX line 1.\n\n"
+    return (head + s + x + "W line 1.\n", head + x + s + "## m7-y r1\n\n\nW line 1.\n",
+            head + s + "## m7-z r1\n" + x + "W line 1.\n")
+
+
+def test_a_stray_heading_over_no_sides_text_is_refused(tmp_path):
+    base, ours, theirs = stray_heading_stages()
+    union = union_of(tmp_path, base, ours, theirs, "histogram")
+    assert union == HEAD + "## m7-x r1\n\nX line 1.\n\n## m7-s r1\nS line 1.\nS line 2.\nS line 3.\n\n" \
+        "## m7-y r1\n## m7-z r1\n## m7-x r1\n\n\nW line 1.\n"
+    assert docunion.excess(base, ours, theirs, union) == [("heading", "## m7-x r1", 2, 1)]
+    text, notes, refusals = docunion.resolve(ours, theirs, union)
+    assert text is None and refusals == [
+        "docunion: cannot resolve the moved section ## m7-x r1: 1 THEIRS line(s) not in OURS' copy, first: W line 1."]
+    res = run_tool(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 1 and res.stdout.splitlines()[0] == (
+        "docunion: heading (its path) 2 times in the union, at most 1 allowed: ## m7-x r1")
+
+
+def test_one_boilerplate_heading_from_both_sides_under_one_parent_passes():
+    """The heading-path count's passing control: each side adds its own `### Notes` under one task; each merged unit is a side's."""
+    task = "## m7-a r1\n\nAlpha.\n\n"
+    a, b = "### Notes\n\nOne note.\n\n", "### Notes\n\nAnother note.\n\n"
+    assert docunion.excess(HEAD + task, HEAD + task + a, HEAD + task + b, HEAD + task + a + b) == []
+
+
+def test_bbc2c7eafe_reconstructed_is_refused():
+    """bbc2c7eafe (decomp mainname29, 2026-11-25; one merge base 8aa9f0d982): Git's clean `merge=union` merge of naming-log.md,
+    the committed file byte for byte, kept a stray second `## m7-stgapply65 r1` over stgapply68's body; docunion passed it until
+    m7-uniondup4. --resolve refuses it (stgapply68's lines are not in OURS' stgapply65)."""
+    base, ours, theirs, merged = (committed(r, "docs/naming-log.md") for r in ("8aa9f0d982", "bbc2c7eafe^1", "bbc2c7eafe^2",
+                                                                                 "bbc2c7eafe"))
+    assert docunion.excess(base, ours, theirs, merged) == [("heading", "## m7-stgapply65 r1", 2, 1)]
+    text, _, refusals = docunion.resolve(ours, theirs, merged)
+    assert text is None and len(refusals) == 1 and refusals[0].startswith(
+        "docunion: cannot resolve the moved section ## m7-stgapply65 r1: 45 THEIRS line(s) not in OURS' copy")
 
 # --- --resolve: a moved section (m7-uniondup3) ----------------------------------------------------------------------------------
 
