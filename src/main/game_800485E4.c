@@ -8206,16 +8206,18 @@ void Moji_sub_00_frame_unfold(MojiSlot *m) {
  * set to the margin outside the window (its size in 12-pixel cells) on every side. At 2: bit 0x10000000 is set and the bits 0x06000000
  * are cleared. Otherwise nothing. */
 void Moji_sub_03_frame_place(MojiSlot *slot) {
-    s32 m;
+    s32 margin;
 
     switch (slot->b7D) {
     case 0:
         slot->flags |= 0x06000000;
         slot->b7D += 2;
-        m = PS1_P(u8, slot->w6C)[2];
-        slot->hB4 = slot->hB6 = m;
+        margin = PS1_P(u8, slot->w6C)[2];
+        slot->hB4 = slot->hB6 = margin;
         slot->w6C += 3;
         D_80098A58 |= 0x200000;
+        /* NEEDED: the asm rereads hB4, hB6, wcells and hcells from the slot for each corner; a local of the field's type for one of them
+         * gives 35 (wcells) to 53 (hB4) differing lines, 304 -> 288 B (formlint). */
         slot->quad[0] = -slot->hB4;
         slot->quad[1] = -slot->hB6;
         slot->quad[2] = slot->hB4 + slot->wcells * 12;
