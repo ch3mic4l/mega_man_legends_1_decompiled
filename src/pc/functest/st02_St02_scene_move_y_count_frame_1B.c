@@ -2,6 +2,7 @@
  * Cases: the frame pointer +0x98 aims at a table byte or at the record's own bytes (+0xA, +0xC, the low byte of +0x20), equal to 0x1B before or only after the add; +0xB is 3 on half the cases (so the increment reaches 4, and a reload is needed), 4 on others; the callee writes +0xA and +0xB, so the state reload after the call shows.
  * Every RAM and scratch byte compared, and the call (arguments, record at the call). */
 #include "ftcov1d_fixture.h"
+#include "memmap.h"
 void st02__St02_scene_move_y_count_frame_1B(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static unsigned char frame_byte(unsigned char *im) {
@@ -10,7 +11,7 @@ static unsigned char frame_byte(unsigned char *im) {
 static void setup(void) {
     static const unsigned tgt[] = {FC_TABLE + 5, FC_REC + 0xC, FC_REC + 0xA, FC_TABLE + 9, FC_REC + 0x20, FC_TABLE + 0x21};
     unsigned t = tgt[fc_case % 6];
-    fc_w32(ps1ram + FC_REC + 0x98, 0x80000000u | t);
+    fc_w32(ps1ram + FC_REC + 0x98, PS1_KSEG0_BASE | t);
     if (fc_case & 0x10) ps1ram[t] = 0x1B;
     else if (fc_case & 0x20) ps1ram[t] = (unsigned char)(0x1B - 0x33); /* equal only after the store */
     ps1ram[FC_REC + 0xB] = fc_case & 0x40 ? 3 : fc_case & 0x80 ? 4 : fc_case;

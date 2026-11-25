@@ -5,6 +5,7 @@
  * Cases: +0xA runs 0..3 and 0xFF; +0x30C is 0, 1, 0x8000, 0x8001 or other (the s16 sign of the decremented value);
  * the pointed word is 0x20000, 0x420000, 0x400000, 0 or 0x20000 with other bits; every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"
+#include "memmap.h"
 void st05__St05_step_actor_halt_then_wait_companion(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static void setup(void) {
@@ -14,7 +15,7 @@ static void setup(void) {
     ps1ram[FC_REC + 0xA] = state[fc_case % 5];
     fc_w16(ps1ram + FC_REC + 0x30C, cnt[(fc_case / 5) % 6]);
     fc_w16(ps1ram + FC_REC + 0x308, 0xFFFF ^ (fc_case * 0x0101u));
-    fc_w32(ps1ram + FC_REC + 0x33C, 0x80000000u | FC_SUB);
+    fc_w32(ps1ram + FC_REC + 0x33C, PS1_KSEG0_BASE | FC_SUB);
     fc_w32(ps1ram + FC_SUB + 0xC, word[(fc_case / 30) % 5]);
 }
 static void model(unsigned char *im) {

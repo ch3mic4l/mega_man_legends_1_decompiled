@@ -2,6 +2,7 @@
  * Cases: the frame pointer aims at a table byte or at the record's own +0xC (which the decrement changes), +0xA or another byte, equal to 0x1C before or only after the decrement.
  * Every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"
+#include "memmap.h"
 void st02__St02_scene_wait_animation_frame_1C(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static unsigned char frame_byte(unsigned char *im) {
@@ -10,7 +11,7 @@ static unsigned char frame_byte(unsigned char *im) {
 static void setup(void) {
     static const unsigned tgt[] = {FC_TABLE + 5, FC_REC + 0xC, FC_REC + 0xA, FC_TABLE + 9, FC_REC + 0x20, FC_TABLE + 0x21};
     unsigned t = tgt[fc_case % 6];
-    fc_w32(ps1ram + FC_REC + 0x98, 0x80000000u | t);
+    fc_w32(ps1ram + FC_REC + 0x98, PS1_KSEG0_BASE | t);
     if (fc_case & 0x10) ps1ram[t] = 0x1C;
     else if (fc_case & 0x20) ps1ram[t] = (unsigned char)(0x1C - (unsigned char)-1); /* equal only after the store */
 }

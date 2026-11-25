@@ -10,8 +10,8 @@
 void st05__St05_apply_hit_damage(u8 *, u8 *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static void setup(void) {
-    static const unsigned kind[] = {0x08000000, 0x10000000, 0x18000000, 0x20000000, 0xE7000000, 0x80000000};
-    static const unsigned amount[] = {0, 1, 5, 0x30, 0x7FFF, 0x8000, 0x12345, 0xFFFFFF};
+    static const unsigned kind[] = {0x08000000, 0x10000000, 0x18000000, 0x20000000, 0xE7000000, 1u << 31};
+    static const unsigned amount[] = {0, 1, 5, 0x30, 0x7FFF, 0x8000, 0x12345, (1u << 24) - 1};
     static const unsigned hp[] = {0x30, 0x2F, 0x31, 0, 0x8000, 0x7FFF, 0xFFFF, 5};
     fc_w32(ps1ram + FC_SUB + 0x20, kind[fc_case % 6] | amount[(fc_case / 6) % 8]);
     fc_w16(ps1ram + FC_REC + 0x6E, hp[(fc_case / 48) % 8]);
@@ -22,7 +22,7 @@ static void callee_write(int kind) {
 static void hook_sound(s16 id, void *pos) { fc_event(FT_SOUND65, id, fc_ptr((intptr_t)pos), 0, 0); }
 static void model(unsigned char *im) {
     unsigned char *r = im + FC_REC, *s = im + FC_SUB;
-    unsigned w = fc_r32(s + 0x20), amount = w & 0xFFFFFF;
+    unsigned w = fc_r32(s + 0x20), amount = w & ((1u << 24) - 1);
     if (amount == 0) {
         fc_w16(s, fc_r16(s) & 0xFFFB);
         return;
