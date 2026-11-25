@@ -3784,7 +3784,7 @@ s32 func_8010C46C(StgRec *);
  * f08 = 1. After the switch it always calls func_80051B68(obj, 1, 0, 0) and
  * func_800341BC(&pos, 0x28, 0, 0x8000, f01, ...) and clears the word at +0x320. The body is st0e's copy (the same asm), which needs
  * no frame pad (m7-stgapply63 r1: the pad local of the earlier form was devicelint D5). */
-void func_8010BB8C(StgRec *obj) {
+void Stg_interactive_object_state(StgRec *obj) {
     u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 nextState; /* a byte (or s16): as an s32, 11 differing lines */

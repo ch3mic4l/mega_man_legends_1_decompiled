@@ -89,8 +89,8 @@ void Stg_interactive_object_setup(StgRec *);
 s32 func_80108B24(StgRec *);
 s32 func_80108B70(StgRec *arg0);
 
-/* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st0e, st1a, st1d and st13
- * func_8010BB8C (still address-named). st14's copy, with its own callees and handler table.
+/* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st0e, st13, st1a and st1d.
+ * st14's copy, with its own callees and handler table.
  * The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8. */
 void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table passes a second argument */ {
     PL_WORK *pl; /* assigned after st, see below */

@@ -1023,7 +1023,7 @@ static const struct {
     {"st1b_Stg_walker_appear_at_player", functest_st1b_Stg_walker_appear_at_player},
     {"st1b_Stg_tile_script_event_run", functest_st1b_Stg_tile_script_event_run},
     {"st09_func_80117248", functest_st09_func_80117248},
-    {"st13_func_8010BB8C", functest_st13_func_8010BB8C},
+    {"st13_Stg_interactive_object_state", functest_st13_Stg_interactive_object_state},
     {"st0e_Stg_interactive_object_state", functest_st0e_Stg_interactive_object_state},
     {"st14_Stg_interactive_object_state", functest_st14_Stg_interactive_object_state},
     {"st05_func_801068A4", functest_st05_func_801068A4},

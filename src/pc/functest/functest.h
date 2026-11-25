@@ -1057,7 +1057,7 @@ void functest_st13_Stg_tile_script_event_run(void);
 void functest_st1b_Stg_walker_appear_at_player(void);
 void functest_st1b_Stg_tile_script_event_run(void);
 void functest_st09_func_80117248(void);
-void functest_st13_func_8010BB8C(void);
+void functest_st13_Stg_interactive_object_state(void);
 void functest_st0e_Stg_interactive_object_state(void);
 void functest_st14_Stg_interactive_object_state(void);
 void functest_st05_func_801068A4(void);
