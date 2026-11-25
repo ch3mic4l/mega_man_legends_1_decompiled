@@ -538,6 +538,7 @@ void functest_st00_Stg_take_hit_stagger_or_defeat(void);
 void functest_st00_Stg_actor_wait_or_wake(void);
 void functest_st00_Stg_actor_wander_walk(void);
 void functest_st00_Stg_actor_charge_at_player(void);
+void functest_st1a_func_80107D68(void);
 void functest_func_8005382C(void);
 void functest_Card_choose_card(void);
 void functest_Card_load_slots(void);

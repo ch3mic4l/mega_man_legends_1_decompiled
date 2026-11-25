@@ -39,17 +39,24 @@
 #include "wraps.h"
 #include "ovl/stgrec.h"
 
+/* The handler under test: st00's by default; st1a's copy (the same asm, st1a_func_80107D68.c) defines CP_TARGET, CP_TEST and
+ * CP_LABEL, declares its function and includes this file, so one asm model checks both. */
+#ifndef CP_TARGET
+#define CP_TARGET st00__Stg_actor_charge_at_player
+#define CP_TEST functest_st00_Stg_actor_charge_at_player
+#define CP_LABEL "st00 Stg_actor_charge_at_player"
 /* the shared declaration of the handler (include/ovl/st00_handlers.h), under the PC build's overlay prefix */
 #define Stg_actor_charge_at_player st00__Stg_actor_charge_at_player
 #include "ovl/st00_handlers.h"
 #undef Stg_actor_charge_at_player
+#endif
 
 #include <stdlib.h>
 
 /* CS() gives the defaults of a row and the row's own designators override them (the later designator wins) */
 #pragma GCC diagnostic ignored "-Woverride-init"
 
-_Static_assert(FT_SAME_TYPE(st00__Stg_actor_charge_at_player, StgFn), "Stg_actor_charge_at_player is a stage-object handler (StgFn)");
+_Static_assert(FT_SAME_TYPE(CP_TARGET, StgFn), "Stg_actor_charge_at_player is a stage-object handler (StgFn)");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "the turn hook has the declaration of func_80031BEC");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook has the declaration of func_80031824");
 
@@ -114,7 +121,7 @@ static const Case *g_c;
 static int g_hook_rec_ok;
 static unsigned g_hook_bad;
 
-#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 Stg_actor_charge_at_player (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, CP_LABEL " (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
 
 static u32 desc_off(u8 f02) { return DB + 0x100u * (f02 % 4u) + 0x80u; }
 
@@ -645,11 +652,11 @@ static void run_case(const Case *c, const char *what) {
     sf_to_ram(&pre);
     g_log.n = 0;
     g_hook_rec_ok = 1;
-    st00__Stg_actor_charge_at_player((StgRec *)(ps1ram + REC));
+    CP_TARGET((StgRec *)(ps1ram + REC));
     mdl = want;
     d = sf_diff(&mdl);
     if (d != 0) {
-        fprintf(stderr, "st00 Stg_actor_charge_at_player: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, CP_LABEL ": %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     FT_CHECK(d == 0);
     FT_CHECK(g_hook_rec_ok && g_hook_bad == 0);
@@ -694,7 +701,7 @@ static void run_case(const Case *c, const char *what) {
     }
 }
 
-void functest_st00_Stg_actor_charge_at_player(void) {
+void CP_TEST(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     Case c;
     unsigned i, w, flawed;
@@ -744,7 +751,7 @@ void functest_st00_Stg_actor_charge_at_player(void) {
         }
         g_wrong = 0;
         if (flawed == 0) {
-            fprintf(stderr, "st00 Stg_actor_charge_at_player: flawed model %u was not rejected by any literal row\n", w);
+            fprintf(stderr, CP_LABEL ": flawed model %u was not rejected by any literal row\n", w);
         }
         FT_CHECK(flawed > 0);
     }
@@ -809,7 +816,7 @@ void functest_st00_Stg_actor_charge_at_player(void) {
         run_case(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "st00 Stg_actor_charge_at_player: state>=6 %u, 0..5: %u %u %u %u %u %u, height block %u, restore %u, free %u, sound %u, stop %u, placements %u (%u %u %u %u %u), g48 %u\n", c_paths[P_GE6], c_paths[P_S0],
+        fprintf(stderr, CP_LABEL ": state>=6 %u, 0..5: %u %u %u %u %u %u, height block %u, restore %u, free %u, sound %u, stop %u, placements %u (%u %u %u %u %u), g48 %u\n", c_paths[P_GE6], c_paths[P_S0],
                 c_paths[P_S1], c_paths[P_S2], c_paths[P_S3], c_paths[P_S4], c_paths[P_S5], c_paths[P_HEIGHT], c_paths[P_RESTORE], c_paths[P_FREE], c_paths[P_SOUND], c_paths[P_STOP], c_paths[P_OV], g_ov_used[1],
                 g_ov_used[2], g_ov_used[3], g_ov_used[4], g_ov_used[5], c_paths[P_G48]);
     }

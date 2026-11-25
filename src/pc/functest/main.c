@@ -492,6 +492,7 @@ static const struct {
     {"st00_Stg_actor_wait_or_wake", functest_st00_Stg_actor_wait_or_wake},
     {"st00_Stg_actor_wander_walk", functest_st00_Stg_actor_wander_walk},
     {"st00_Stg_actor_charge_at_player", functest_st00_Stg_actor_charge_at_player},
+    {"st1a_func_80107D68", functest_st1a_func_80107D68},
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},

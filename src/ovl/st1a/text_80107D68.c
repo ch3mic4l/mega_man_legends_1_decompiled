@@ -31,6 +31,7 @@ void func_80107D68(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 t;
     s32 d;
+    s32 y;
 
     if (rec->f33C & 0x02000000) {
         rec->f330 = 0;
@@ -97,8 +98,9 @@ void func_80107D68(StgRec *rec) {
             t = func_80048E6C((u8 *)rec);
             rec->pos.y = t;
             rec->f20 = (u32)t << 16;
-            d = rec->pos.y - ((StgMove *)rec)->pos2.y;
-            if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            y = rec->pos.y;
+            d = y - ((StgMove *)rec)->pos2.y;
+            if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
                 rec->f09 = 8;
                 ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: clears state and f0B */
                 rec->f03 |= 0x40;
