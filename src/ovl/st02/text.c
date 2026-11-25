@@ -1195,8 +1195,8 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Cd_enqueue_2(s32, s32, s32);
 extern s16 D_80098A72;
 extern s32 D_800BC7D0;
@@ -1250,7 +1250,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         /* fallthrough */
     case 6:
         Stg_run_row_handler(scene);
-        func_8001EC0C();
+        Camera_step_scene_script();
         if (D_8010A5E4 != 0) {
             Stg_draw_color_overlay(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
             cd_extra = PSX_TAG_ADDR_MASK;
@@ -1266,7 +1266,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             D_800BC7D0 = D_801074BC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
             break;
         }
-        func_8001F070();
+        Scene_step_script_record();
         if (((StgRec *)scene)->f04 == 6 && D_80098A72 == 0) {
             D_800C356E = 3;
             D_800C356F = 1;
@@ -1860,9 +1860,8 @@ void Stg_scene_start_animation_15(StgRec *rec) {
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0x16, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_16. */
-void func_80103088(StgRec *rec) {
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_80107720 slot 5. */
+void Stg_scene_start_animation_16(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->state++;

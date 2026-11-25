@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_80115F34(ObjHdr *);
+void st06__St06_table_cue_actor_update(ObjHdr *);
 extern u32 D_801255A0[];
 static u8 *active;
 static u8 initial[sizeof(StgRec)], after_handler[sizeof(StgRec)], before_final[sizeof(StgRec)];
@@ -54,7 +54,7 @@ static void final_step(void *rec, void *sub) {
     active[0x4E2] = 0x72;
     phase = 3;
 }
-void functest_st06_func_80115F34(void) {
+void functest_st06_St06_table_cue_actor_update(void) {
     static const unsigned offsets[] = {0x170000, 0x184000};
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
     u32 oldtable[4];
@@ -89,7 +89,7 @@ void functest_st06_func_80115F34(void) {
             expected[0x4E2] = 0x72;
             memcpy(active, initial, sizeof initial);
             phase = 0;
-            st06__func_80115F34((ObjHdr *)active);
+            st06__St06_table_cue_actor_update((ObjHdr *)active);
             FT_CHECK(phase == 3);
             FT_CHECK(memcmp(active, expected, sizeof expected) == 0);
         }

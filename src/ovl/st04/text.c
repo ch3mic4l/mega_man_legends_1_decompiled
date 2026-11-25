@@ -18,8 +18,8 @@
 
 void Stg_spawn_list_by_index(s32 arg0);
 
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -335,8 +335,9 @@ void St04_spawn_area_list_0D(StgRec *area) {
     }
 }
 
-/* when f04 == 0: sets f04 to 0xFF (no other effect). */
-void func_80100AE0(StgRec *obj) {
+/* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: D_8010ADCC slot 2. */
+void Stg_area_step_mark_done(StgRec *obj) {
     if (obj->f04 == 0) {
         obj->f04 = 0xFF;
     }
@@ -1014,10 +1015,10 @@ void func_80101C1C(StgRec *rec) {
     }
 }
 
-/* Calls func_8001EC0C(), then func_8001F070(). */
+/* Calls Camera_step_scene_script(), then Scene_step_script_record(). */
 void func_80101E40(void) {
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern StgEnt8 D_8010C010[];
