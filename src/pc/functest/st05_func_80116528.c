@@ -21,7 +21,8 @@ static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static u8 *at(u8 *e, u32 a) { return e + (a - PS1_KSEG0_BASE - REC); }
 /* the asm, in its order (PS1-layout record offsets) */
 static void model(u8 *e) {
-    u32 d340 = r32(e + 0x340), d344 = r32(e + 0x344), first344 = r32(e + 0x344), re340, re344; /* PS1-layout */
+    /* PS1-layout: the descriptor words at +0x340 and +0x344 */
+    u32 d340 = r32(e + 0x340), d344 = r32(e + 0x344), first344 = r32(e + 0x344), re340, re344;
     unsigned h2, h3, b;
     e[0x351] = (u8)r16(at(e, d340)); /* PS1-layout */
     h2 = r16(at(e, d344) + 4);
