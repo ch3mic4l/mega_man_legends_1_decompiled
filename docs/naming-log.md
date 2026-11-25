@@ -11958,3 +11958,35 @@ not yet in master).
 Skipped in m7-stgapply51 r1 (reasons; figures in the task report): a piece family in `tools/dupes.py --list` (st0e `func_801005A0`),
 lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint scalar externs, "declared 2 times"), 16 B pool rows with
 multi-copy names (the family lane's), and functions whose object or global is not identified (st02 `func_801009D4`).
+
+## m7-stgapply58 r1
+
+Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-24: 27 functions, 9,876 B. Names applied (old -> new; the
+proposal pass is in each `docs/naming.md` row):
+- st02 `St02_flight_scene_3_9_set_backdrop_x_step` (was `func_801009D4`, 32 B; a new name, item 3).
+- st06 `Stg_city_hall_step_sprite_dialogue` (was `func_80101470`, 1,480 B) and `Stg_city_hall_start_selected_scene` (was
+  `func_80107908`, 480 B; the step (3, 1) entry of the scene script `D_801247F4`).
+- st05 `St05_step_scene_670` (was `func_8012AB24`, 1,148 B; its functest moves with it), `Stg_step_raid_deploy_actor_2` (was
+  `func_80104250`), `Stg_step_raid_dialogue_actor_3` (was `func_80104FFC`), `St05_step_high_hop` (was `func_8010CFC4`),
+  `St05_step_low_hop` (was `func_8010C6D0`), `St05_step_message_38_exit_to_stage8` (was `func_8012CA40`),
+  `St05_spawn_timed_offset_effect` (was `func_801267B0`), `St05_update_mode_object` (was `func_8010FF58`),
+  `St05_update_support_choice_actor` (was `func_80116B70`), `St05_init_placed_model_actor` (was `func_80125724`),
+  `St05_step_damage_limit_reaction` (was `func_8011C5D8`), `St05_update_timed_trial_object` (was `func_8012CBA8`),
+  `St05_update_timed_trial` (was `func_8012C9EC`), `St05_build_scaled_rotation_matrix` (was `func_80124E28`),
+  `St05_update_animation_block_actor` (was `func_8011EBAC`), `St05_start_animation_2_once` (was `func_8011E704`),
+  `St05_free_actor_and_companion` (was `func_80112230`), `Title_cue_actor_state_3` (was `func_80102150`).
+- st0a `Stg_woods_boss_step_single_attack` (was `func_8010D2F4`, 972 B), `St0a_woods_boss_damage_take` (was `func_8010EBE8`,
+  424 B), `St0a_woods_boss_set_anim_A` (was `func_8010E584`, 12 B).
+- st07 `St07_step_spinning_transform` (was `func_80104520`, 28 B).
+- st0b `Stg_lake_finish_spawn_waves` (was `func_801170A8`, 376 B; its functest moves with it) and `St0b_set_bob_height_from_counter`
+  (was `func_8010BE88`, 80 B).
+
+Applied, then reverted in this task (they stay proposals; their `docs/naming.md` rows say why): st09 `func_80100788` (a branchclash
+CONFLICT with decomp on the comment lines above it), st05 `func_8011953C` (4 inherited "declared 2 times" findings brought into the
+range), st05 `func_80111F80` (its functest's 21 inherited PS1-layout findings), st05 `func_801100FC` and `func_8010BFA4` (declaration
+lines next to declarations master renamed after the base: a branchclash CONFLICT with master).
+
+Skipped (reasons; the lists are in the task report): names that are not honest (directions, rising objects, missing evidence), two
+proposals naming one address differently, a review fault, a tool allowlist key, the st00 holds, prospective branch conflicts (hunks
+next to another lane's), and lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint, scalar externs,
+"declared 2 times", D16).
