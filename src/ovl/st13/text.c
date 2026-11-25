@@ -616,7 +616,7 @@ void Stg_actor_idle_until_hit(StgRec *r) {
 }
 
 /* The hit reaction's second state (after Stg_actor_idle_until_hit, mode 0): ticks the animation (func_80032488) until the
- * tick it ends (fA7 set), then goes back to the chase (Stg_actor_return_to_chase, the proposed Stg_actor_return_to_chase). The plain copy of a
+ * tick it ends (fA7 set), then goes back to the chase (Stg_actor_return_to_chase). The plain copy of a
  * family of four, two per unit in st13 and st1a (tools/families.py --extent); the _b copy ends the spark attack. */
 void Stg_actor_anim_then_return_to_chase(StgRec *rec) {
     if (rec->fA7 != 0) {
@@ -823,7 +823,7 @@ void Stg_actor_spark_attack_backstep(StgRec *rec) {
 }
 
 /* State 2 of Stg_actor_spark_attack_run: ticks the animation (func_80032488) until the tick it ends (fA7 set), then goes
- * back to the chase (Stg_actor_return_to_chase, the proposed Stg_actor_return_to_chase). The _b copy (suffix rule) of
+ * back to the chase (Stg_actor_return_to_chase). The _b copy (suffix rule) of
  * Stg_actor_anim_then_return_to_chase, the same body; two copies per unit in st13 and st1a. */
 void Stg_actor_anim_then_return_to_chase_b(StgRec *rec) {
     if (rec->fA7 != 0) {
