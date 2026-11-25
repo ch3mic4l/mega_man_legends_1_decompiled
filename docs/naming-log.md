@@ -11731,3 +11731,7 @@ the st02 files, is done and in master; the one live row on these files, decomp's
   `func_80102BEC`): effect handlers that for the source record (f0D == 0) run a first-frame init (`StgFx_init_particle_emitter` /
   the f08 step) and then the source step (the orbiting step / `StgFx_spawn_sprite_pair`), and for a child (f0D != 0) the family 264
   step. m7-solsw88 r1's st02 proposal `Stg_fx_source_child_update` named both st02 functions with one name; superseded.
+## m7-neonpromo1 r1
+
+- `st06:Stg_route_turn_advance` (`src/ovl/st06/text_80117290.c`), `st08:Stg_route_turn_advance` (`src/ovl/st08/text_801077AC.c`): promoted FUNCTIONAL -> MATCHING (424 B each, 848 B total) using `abs()` and per-kind record casts `St06RouteRec`/`St06RouteCC`, `St08RouteRec`/`St08RouteCC` (form 2); locals `route`, `diff`; `rec->f4C` reread NEEDED comment added.
+- `st06:Stg_route_update_speed` (`src/ovl/st06/text_80117290.c`), `st08:Stg_route_update_speed` (`src/ovl/st08/text_801077AC.c`): promoted FUNCTIONAL -> MATCHING (720 B each, 1,440 B total) using `abs()`, reused `braking_distance`, and typed `route` pointer via `St06RouteRec`/`St08RouteRec` (D7 R1, leaf function); locals `obj`, `route`, `flags`, `target_speed`, `accel_limit`, `distance_sum`, `braking_distance`, `row_mode`, `route_mode`, `base`; `flags`/`row_mode` widened to `u32` (formlint PLAIN MATCHES) and `distance_sum` `s16` NEEDED comment added.
