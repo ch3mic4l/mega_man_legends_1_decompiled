@@ -1125,6 +1125,7 @@ void functest_st05_Stg_route_member_check_stop(void);
 void functest_st13_Stg_actor_spark_attack_backstep(void);
 void functest_st13_Stg_spark_emitter_init(void);
 void functest_st1a_Stg_gunner_run(void);
+void functest_st06_func_801046DC(void);
 void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_Stg_ground_obj_mode6_walk(void);
 void functest_st13_Stg_ground_obj_mode6_walk(void);

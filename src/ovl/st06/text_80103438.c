@@ -698,7 +698,7 @@ void func_801046DC(StgHdlRec *h) {
 
     if (((StgRec *)h)->f10 == 1) {
         obj = PS1_P(StgRec, ((StgRec *)h)->f24);
-        obj->f00 = (u8) (obj->f00 | 2);
+        obj->f00 = obj->f00 | 2;
     }
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 8;
@@ -1114,7 +1114,7 @@ void func_801055D0(StgHdlRec *h) {
 
     if (((StgRec *)h)->f10 == 1) {
         obj = PS1_P(StgRec, ((StgRec *)h)->f24);
-        obj->f00 = (u8) (obj->f00 | 2);
+        obj->f00 = obj->f00 | 2;
     }
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 8;

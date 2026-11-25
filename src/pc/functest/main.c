@@ -1081,6 +1081,7 @@ static const struct {
     {"st13_Stg_actor_spark_attack_backstep", functest_st13_Stg_actor_spark_attack_backstep},
     {"st13_Stg_spark_emitter_init", functest_st13_Stg_spark_emitter_init},
     {"st1a_Stg_gunner_run", functest_st1a_Stg_gunner_run},
+    {"st06_func_801046DC", functest_st06_func_801046DC},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},
