@@ -1405,9 +1405,9 @@ void func_801022F0(StgRec *rec) {
     n = rec->f0C - 1;
     rec->f0C = n;
     if (((u32)n << 0x18) == 0) {
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
-    rec->f56 = (s16) (rec->f56 + 5);
+    rec->f56 = rec->f56 + 5;
 }
 
 /* Empty: the body does nothing. */

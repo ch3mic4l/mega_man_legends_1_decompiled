@@ -1130,6 +1130,7 @@ static const struct {
     {"st06_St06_setup_city_hall_intro", functest_st06_St06_setup_city_hall_intro},
     {"st06_St06_setup_scene_with_cd_loads", functest_st06_St06_setup_scene_with_cd_loads},
     {"st02_func_80104AB8", functest_st02_func_80104AB8},
+    {"st02_func_801022F0", functest_st02_func_801022F0},
     {"st06_St06_init_city_hall_linked_slots", functest_st06_St06_init_city_hall_linked_slots},
     {"st06_St06_place_city_hall_linked_slots", functest_st06_St06_place_city_hall_linked_slots},
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
