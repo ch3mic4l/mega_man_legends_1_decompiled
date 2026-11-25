@@ -2332,7 +2332,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *sub) {
 
 /* Like Stg_spark_groups_step_six but loops i while i < sub->f03 (nothing when f03 == 0), the test mask is
  * (1 << i) of f0C in every iteration, and f00 is not set. */
-void func_80108A8C(StgRec *rec, s32 *sub) {
+void Stg_spark_groups_step(StgRec *rec, s32 *sub) {
     s32 bit;
     u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */

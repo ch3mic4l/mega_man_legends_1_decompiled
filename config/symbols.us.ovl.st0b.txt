@@ -358,4 +358,7 @@ Stg_spark_groups_step_six = 0x8010A110; // type:func
 Stg_turn_z_step = 0x80118580; // type:func
 St0b_step_lake_sway_phase_0 = 0x8010E5F0; // type:func
 Stg_cue_player_run = 0x80118854; // type:func
+Stg_start_animation_2 = 0x8010B288; // type:func
+Stg_puff_fx_step = 0x80113A60; // type:func
+Stg_spark_groups_step = 0x8010A2D4; // type:func
 Stg_stage_start_setup_cue_script = 0x80118C34; // type:func

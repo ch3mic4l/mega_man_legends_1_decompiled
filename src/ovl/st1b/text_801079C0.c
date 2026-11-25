@@ -568,7 +568,7 @@ void func_8010887C(void *h) {
 }
 
 /* Two 6-byte entry lists, read through the addresses in D_80113EA4 and D_80113EA8; scene = D_800C4C48. For the entry e at D_80113EA4: if its first byte != 0xFF, its halfword f0 == the scene halfword at +8 and its f2 == D_800C4C64: D_80113E94 = D_8010E864[e f4], Stg_apply_slot5_vertex_pair_10(rec), D_80113EA4 += 6. For the entry at D_80113EA8: the same test against the scene halfword at +8 and the scene word at +0x1C: D_80113E9C = D_8010E870[e f4], Stg_apply_slot5_vertex_pair_12(rec), D_80113EA8 += 6. Then func_8010887C(obj_bytes). */
-void func_801089A4(void *obj_bytes) {
+void Stg_trigger_slot5_vertex_scripts(void *obj_bytes) {
     SceneEnt *e;
     u8 *scene;
 
@@ -648,14 +648,14 @@ void Stg_start_animation_13(StgRec *obj) {
 }
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1b copies (the suffix rule, docs/naming.md). */
-/* Calls D_8010E8E0[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then func_801089A4(rec). */
+/* Calls D_8010E8E0[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then Stg_trigger_slot5_vertex_scripts(rec). */
 void Stg_step_scheduled_animation(StgRec *obj) {
     PS1_FN(StgFn, D_8010E8E0[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(obj);
     }
-    func_801089A4(obj);
+    Stg_trigger_slot5_vertex_scripts(obj);
 }
 
 /* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then Stg_step_scheduled_animation(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
@@ -954,7 +954,7 @@ void func_801094D8(StgRec *obj) {
 }
 
 /* Two 6-byte entry lists, read through the addresses in D_80113EBC and D_80113EC0. For each: if the entry byte at +0 != 0xFF, its halfword at +0 == the halfword at +8 of D_800C4C48 and its halfword at +2 == D_800C4C64 (the word at +0x1C): D_80113EAC (list 1) or D_80113EB4 (list 2) = D_8010E990[f4] or D_8010E9A0[f4]; calls Stg_apply_slot6_vertex_pair_10(rec) (list 1) or Stg_apply_slot6_vertex_pair_12(rec) (list 2); the list address += 6. Then func_801094D8(rec). */
-void func_80109600(StgRec *obj) {
+void Stg_trigger_slot6_vertex_scripts(StgRec *obj) {
     SceneEnt *e;
     u8 *scene;
 

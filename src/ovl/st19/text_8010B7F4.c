@@ -2211,8 +2211,9 @@ void func_8010ED08(StgRec *rec) {
 extern u32 D_80118328[];
 extern u32 D_80118338[];
 
-/* If f0D == 0, calls D_80118328[f03](rec); else calls D_80118338[f03](rec). */
-void func_8010ED28(ObjHdr *h) {
+/* If f0D == 0, calls D_80118328[f03](rec); else calls D_80118338[f03](rec).
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_80118328[((StgRec *)h)->f03])((StgRec *)h);
     } else {

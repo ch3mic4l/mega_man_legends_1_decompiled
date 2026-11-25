@@ -282,7 +282,7 @@ void Stg_colour_pulse_step(StgRec *arg0);
 void func_8010ED08(StgRec *h);
 extern u32 D_80118328[];
 extern u32 D_80118338[];
-void func_8010ED28(ObjHdr *h);
+void Stg_puff_fx_step(ObjHdr *h);
 extern u32 D_80118348[];
 void func_8010F5EC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);

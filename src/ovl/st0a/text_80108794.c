@@ -332,7 +332,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
 /* For each i below byte 3 of tbl: on = bit i of byte +0xC of r (for i 0..5; a later i keeps the last value). When on: calls
  * Stg_spark_entry_step_and_draw(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is below 0x40. When off and that
  * byte is 8 or more: sets it to 7 and clears bytes 4, 5 and halfword 6 of the eight 0x10-byte entries at tbl + 0x14 + i * 0x80. */
-void func_80108958(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
     u8 on = 0;
     u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
