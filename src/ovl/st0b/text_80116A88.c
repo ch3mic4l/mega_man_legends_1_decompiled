@@ -1355,15 +1355,15 @@ void func_801184B8(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0x64, f09++. */
 void func_801184C0(StgRec *r) {
-    u16 new_x;
-    s16 new_y;
+    /* the asm's widths (formlint NEEDED): new_y as s32 is 6 differing lines, size 68 -> 56 B; new_x as u32 or s32
+     * 10 differing lines */
+    u16 new_x = r->f38.x - 2;
+    s16 new_y = r->f38.y + 1;
 
-    new_x = (u16) (r->f38.x - 2);
-    new_y = (s16) (r->f38.y + 1);
     r->f38.y = new_y;
-    r->f38.x = (s16) new_x;
+    r->f38.x = new_x;
     if (new_y == 0x64) {
-        r->f09 = (u8) (r->f09 + 1);
+        r->f09++;
     }
 }
 

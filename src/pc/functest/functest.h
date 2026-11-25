@@ -1275,3 +1275,4 @@ void functest_st1a_Stg_actor_take_hit(void);
 void functest_st1d_Stg_actor_take_hit(void);
 void functest_st0b_Stg_effect_rise_to_apex(void);
 void functest_st05_Stg_floater_collect(void);
+void functest_st0b_func_801184C0(void);
