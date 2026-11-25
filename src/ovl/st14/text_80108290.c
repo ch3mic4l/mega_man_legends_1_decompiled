@@ -2329,7 +2329,7 @@ void Stg_actor_dash_recover_wait(StgRec *rec) {
  * func_80031BEC(&pos, &pl->pos, f56, 0x80)) & 0xFFF and func_8002FEA4(rec, f44, f46, f48). */
 void func_8010C2BC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 left;
+    u16 left; /* left stays u16 (the asm's width): u32 changes 8 differing lines, size 160 -> 156 B (formlint NEEDED) */
 
     if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 5) {
         rec->f44 = 0;
