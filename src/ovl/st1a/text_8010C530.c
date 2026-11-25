@@ -1942,30 +1942,30 @@ extern u32 D_80098844;
  * after them (D7). */
 s32 Stg_enemy_hit_step(StgRec *rec) {
     StgSubTail *tail;
-    u32 flags;
-    u32 step;
+    u32 hit_word;
+    u32 damage;
     s32 hit;
-    s32 lim; /* int, not u8: the compare below is signed (slt) */
+    s32 limit; /* int, not u8: the compare below is signed (slt) */
     s8 ret; /* the callers test the signed byte */
 
     ret = 0;
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */
-    flags = PS1_GET_HALF_BYTE_BYTE_WORD(rec->f368, rec->f36A, rec->f36B);
-    step = flags & 0x00FFFFFF; /* the low 24 bits of the hit word: the damage */
-    lim = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
-    if (step != 0 && (flags & 0x38000000)) {
-        u32 left;
-        rec->f354.w = (u16)rec->f354.w + step;
+    hit_word = PS1_GET_HALF_BYTE_BYTE_WORD(rec->f368, rec->f36A, rec->f36B);
+    damage = hit_word & 0x00FFFFFF; /* the low 24 bits of the hit word */
+    limit = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
+    if (damage != 0 && (hit_word & 0x38000000)) {
+        u32 life_left;
+        rec->f354.w = (u16)rec->f354.w + damage;
         rec->fB2 = rec->f6E;
-        left = (u16)rec->f6E - step;
-        rec->f6E = left;
-        if ((s16)left < 0) {
+        life_left = (u16)rec->f6E - damage;
+        rec->f6E = life_left;
+        if ((s16)life_left < 0) {
             rec->f6E = 0;
         }
         hit = func_80031F84(&rec->pos, (u8 *)&rec->f370, rec->f56, 0);
         STG_SET_HALF_PAIR_WORD(rec->f354.x, rec->f354.y, hit);
         rec->f15E = 0x7FFF;
-        if (lim < (s32)(u16)rec->f354.w || (ret = 1, rec->f6E == 0)) {
+        if (limit < (s32)(u16)rec->f354.w || (ret = 1, rec->f6E == 0)) {
             ret = -1;
             rec->f354.w = 0;
             func_8001A050(0xA2, &rec->pos);
@@ -2024,17 +2024,13 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
     return result;
 }
 
-/* Switches on f08. Case 0 sets mask 0x02 of f00, takes f03 and f02 from D_80131EFD / D_80131EFC
- * at f0C * 3, calls func_8002F9C4(rec, rec + 3), sets f02 = 0x49, zeroes rot.x, ang.x, ang.y,
- * f70 and the words at +0x64 and +0x74, sets f158 and the word at +0x15C, makes fix and fix2
- * from pos << 16, calls func_800322A8(rec, 0, 0), then sets f08 = 2 with f0D = 0x40 when f0C is
- * 4, else increments f08. Case 1 refreshes fix and fix2 from pos, then calls func_80032488 and
- * func_8002C8CC(rec, D_80131EFE[f0C * 3], 0x200, 0). Case 2 decrements f0D, calls
- * func_8002FEA4(rec, 0x20, 0, 0), sets f08 = 1 when f0D reaches 0, then makes the same
- * func_80032488 and func_8002C8CC calls. */
-void St1a_step_table_object(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    StgMove *m = (StgMove *)obj;
+/* The step of a stage object placed from a three-byte row of D_80131EFC (row f0C), by state f08: state 0 takes its kind (f02, f03)
+ * from the row, sets the scale, the angles and the fixed-point position, and goes to state 1 (row 4: state 2 with the countdown
+ * f0D = 0x40); state 1 refreshes the fixed-point position from pos; state 2 counts f0D down (func_8002FEA4 each frame) back to
+ * state 1. States 1 and 2 end with func_80032488 and func_8002C8CC(rec, the row's third byte, 0x200, 0). */
+void St1a_step_table_object(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    StgMove *move = (StgMove *)obj;
 
     switch (obj->f08) {
     case 0:
@@ -2043,18 +2039,18 @@ void St1a_step_table_object(ObjHdr *h) {
         obj->f02 = D_80131EFC[obj->f0C * 3];
         func_8002F9C4((u8 *)obj, &obj->f03);
         obj->f02 = 0x49;
-        m->rot.x = 0;
+        move->rot.x = 0;
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-        m->ang.x = 0;
-        m->ang.y = 0;
+        move->ang.x = 0;
+        move->ang.y = 0;
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* stored a second time, as the original does */
         STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
         STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
         obj->f158 = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-        m->fix.x = m->fix2.x = (s32)((u32)m->pos.x << 16);
-        m->fix.z = m->fix2.z = (s32)((u32)m->pos.z << 16);
-        m->fix.y = m->fix2.y = (s32)((u32)m->pos.y << 16);
+        move->fix.x = move->fix2.x = (s32)((u32)move->pos.x << 16);
+        move->fix.z = move->fix2.z = (s32)((u32)move->pos.z << 16);
+        move->fix.y = move->fix2.y = (s32)((u32)move->pos.y << 16);
         func_800322A8((u8 *)obj, 0, 0);
         if (obj->f0C == 4) {
             obj->f0D = 0x40;
@@ -2064,10 +2060,10 @@ void St1a_step_table_object(ObjHdr *h) {
         obj->f08 = obj->f08 + 1;
         return;
     case 1:
-        m->fix.x = m->fix2.x = (s32)((u32)m->pos.x << 16);
+        move->fix.x = move->fix2.x = (s32)((u32)move->pos.x << 16);
         /* z before y: the order the original loads and stores them in */
-        m->fix.z = m->fix2.z = (s32)((u32)m->pos.z << 16);
-        m->fix.y = m->fix2.y = (s32)((u32)m->pos.y << 16);
+        move->fix.z = move->fix2.z = (s32)((u32)move->pos.z << 16);
+        move->fix.y = move->fix2.y = (s32)((u32)move->pos.y << 16);
         func_80032488(obj);
         func_8002C8CC((u8 *)obj, D_80131EFE[obj->f0C * 3], 0x200, 0);
         return;
