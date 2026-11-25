@@ -26,7 +26,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010CB1C(StgRec *arg0);
+void St0a_woods_boss_release(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -2410,9 +2410,10 @@ typedef struct {
 } StgLinks440;
 PS1_LAYOUT(StgLinks440, 0xF0);
 
-/* Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
+/* Mode 2 of D_80116208, the Woods boss's modes (St0a_woods_boss_init is mode 0): releases the boss and what it owns.
+ * Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
  * func_800318D8 pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
-void func_8010CB1C(StgRec *rec) {
+void St0a_woods_boss_release(StgRec *rec) {
     StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
 
@@ -3612,9 +3613,9 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
     return 1;
 }
 
-/* Calls func_8010CB1C(record_bytes). */
+/* Calls St0a_woods_boss_release(record_bytes). */
 void func_8010F0D4(void *record_bytes) {
-    func_8010CB1C(record_bytes);
+    St0a_woods_boss_release(record_bytes);
 }
 
 extern u32 D_801162B0[];

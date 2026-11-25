@@ -448,7 +448,7 @@ static const struct {
     {"stagefam8_200", functest_stagefam8_200},
     {"stagefam8_236", functest_stagefam8_236},
     {"stagefam8_340", functest_stagefam8_340},
-    {"st0a_func_8010CB1C", functest_st0a_func_8010CB1C},
+    {"st0a_St0a_woods_boss_release", functest_st0a_St0a_woods_boss_release},
     {"st0a_Stg_timed_retreat_step", functest_st0a_Stg_timed_retreat_step},
     {"st0a_Stg_launch_from_third_point", functest_st0a_Stg_launch_from_third_point},
     {"st11_Stg_launch_from_third_point", functest_st11_Stg_launch_from_third_point},
