@@ -379,10 +379,10 @@ The pool (the census's FUNCTIONAL rows of 29-60 lines) and the figures are in [t
 | `main:func_8005D6E8` | 216 | FUNCTIONAL | 48 lines; word view of the row through `D_800BBD78` |
 | `main:Sound_mixer_step` | 1,024 | FUNCTIONAL | 13 lines (was 19); mode/seq pointer strength reduction |
 | `main:Map_probe_trigger_part` | 696 | FUNCTIONAL | 49 lines; the permuter's match is the refused `do { } while (0)` |
-| `st1d:Stg_interactive_object_state` | 1,080 | FAKEMATCH | carry-temp, edited body (`4ec62933c4`): the split `n * 10 / 10` of the family's MATCHING copies; was 41 lines |
+| `st1d:Stg_interactive_object_state` | 1,080 | FUNCTIONAL | 41 lines; MATCH only with the split `n * 10 / 10` (cancelling arithmetic, no class) plus carry-temp: promoted in `4ec62933c4`, back to FUNCTIONAL in `fcd54784e2` (m7-stgfamsw4fix r1) |
 | `st1a:Stg_intro_effect_step` | 876 | MATCHING | `s16 effectPos`, the pose stored position first (`5ca72ec722`); was 46 lines |
 | `main:Mesh_draw_gouraud_quads` | 484 | FUNCTIONAL | 19 lines (was 31); three 0x54-stride cursors need stride arithmetic (refused) |
-| `main:Start_pair_digits_draw` | 236 | FUNCTIONAL | 53 lines; `catPrimLen` 66 (constants hoisted, the target keeps them in the loop) |
+| `main:Start_pair_digits_draw` | 236 | FUNCTIONAL | 42 lines (was 53) with the `Start_strip_digits_draw` goto body (not committed: a goto loop the target does not have); `catPrimLen` in the loop 66 (constants hoisted, the target keeps them in the loop) |
 | `main:Actor_test_pool_room` | 244 | FUNCTIONAL | 43 lines; R3 (refused 2026-11-19) |
 | `main:func_8002C8CC` | 324 | FUNCTIONAL | 47 lines; register allocation, four earlier attempts; not retried |
 | `main:Nearobj_collide_pairs` | 416 | FUNCTIONAL | 51 lines; reads the caller's frame residue (UB) |
