@@ -630,7 +630,7 @@ void func_8011FEC8(StgRec *arg0, void *arg1);
 void St05_step_scene_actor_exit_animation(StgRec *arg0, void *arg1);
 extern u32 D_80131C64[];
 extern u32 D_80131C80[];
-void func_801200DC(u8 *arg0, s32 arg1);
+void St05_init_halfword_table_pair(u8 *arg0, s32 arg1);
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
 void St05_spawn_eight_effects(StgRec *arg0);

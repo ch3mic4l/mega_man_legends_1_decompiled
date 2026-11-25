@@ -3437,7 +3437,7 @@ extern u8 D_800C4C4D;
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 extern u8 D_80131BBC[];
-void func_801200DC(u8 *, s32);
+void St05_init_halfword_table_pair(u8 *, s32);
 void St05_spawn_eight_effects(StgRec *);
 void St05_spawn_eight_effects_above(StgRec *);
 
@@ -3462,7 +3462,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             obj->pos.y = height;
             obj->f20 = (u32)height << 0x10;
             sub[0x15] = 0; /* PS1-layout */
-            func_801200DC(sub, 0);
+            St05_init_halfword_table_pair(sub, 0);
             func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
             St05_spawn_eight_effects(obj);
             obj->state = obj->state + 1;
@@ -3517,8 +3517,8 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
 void St05_spawn_effect_at_fixed_y(StgRec *);
 
 /* A handler of the table D_80131B9C with the block at +0x4E0 as the second argument. When f09 is 0 it clears the block's bytes +0x15 and
- * +0x14, calls func_801200DC(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
- * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls func_801200DC(sub, 1) and
+ * +0x14, calls St05_init_halfword_table_pair(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
+ * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls St05_init_halfword_table_pair(sub, 1) and
  * St05_spawn_effect_at_fixed_y(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     u8 *scene = D_800C4C48;
@@ -3528,7 +3528,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
         *((u8 *)sub_record + 0x15) = 0;
         /* PS1-layout: record views use the explicit byte offsets below. */
         *((u8 *)sub_record + 0x14) = 0;
-        func_801200DC(sub_record, 0);
+        St05_init_halfword_table_pair(sub_record, 0);
         St05_spawn_eight_effects_above(obj);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
@@ -3536,18 +3536,18 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
         func_80032488(obj);
     }
     if ((scene[9] == 0) && ((*(s32 *)&scene[0x10] == 0xE) || (*(s32 *)&scene[0x10] == 0x18) || (*(s32 *)&scene[0x10] == 0x28))) {
-        func_801200DC(sub_record, 1);
+        St05_init_halfword_table_pair(sub_record, 1);
         St05_spawn_effect_at_fixed_y(obj);
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
-/* A handler of the table D_80131B9C. When f09 is 0 it calls func_801200DC(sub, 5), starts the animation D_80131BBC[f08], clears the
- * block's byte +0x16 and adds 1 to f09. Otherwise it switches on that byte: 0x14, 0x50 and 0x5 call func_801200DC(sub, 2); 0x87, 0x46
- * and 0xA call func_801200DC(sub, 5); then it calls func_80032488 and adds 1 to the byte. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
+/* A handler of the table D_80131B9C. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 5), starts the animation D_80131BBC[f08], clears the
+ * block's byte +0x16 and adds 1 to f09. Otherwise it switches on that byte: 0x14, 0x50 and 0x5 call St05_init_halfword_table_pair(sub, 2); 0x87, 0x46
+ * and 0xA call St05_init_halfword_table_pair(sub, 5); then it calls func_80032488 and adds 1 to the byte. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8011FA7C(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
-        func_801200DC(sub_record, 5);
+        St05_init_halfword_table_pair(sub_record, 5);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         *((u8 *)sub_record + 0x16) = 0; /* PS1-layout */
         obj->f09 = obj->f09 + 1;
@@ -3556,12 +3556,12 @@ void func_8011FA7C(StgRec *obj, void *sub_record) {
         case 0x14:
         case 0x50:
         case 0x5:
-            func_801200DC(sub_record, 2);
+            St05_init_halfword_table_pair(sub_record, 2);
             break;
         case 0x87:
         case 0x46:
         case 0xA:
-            func_801200DC(sub_record, 5);
+            St05_init_halfword_table_pair(sub_record, 5);
             break;
         }
         func_80032488(obj);
@@ -3571,7 +3571,7 @@ void func_8011FA7C(StgRec *obj, void *sub_record) {
 }
 
 /* A handler of the table D_80131B9C. When the byte D_800C4C4F is 3, adds 1 to f09 and to that byte. When f09 is 0 it calls
- * func_801200DC(sub, 3) and starts the animation D_80131BBC[f08]; otherwise, when fA7 is -1, it clears f09, adds 0x80 to f56 and adds 1 to
+ * St05_init_halfword_table_pair(sub, 3) and starts the animation D_80131BBC[f08]; otherwise, when fA7 is -1, it clears f09, adds 0x80 to f56 and adds 1 to
  * f08, then calls func_80032488. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8011FBA4(StgRec *obj, void *sub_record) {
     if (D_800C4C4F == 3) {
@@ -3581,7 +3581,7 @@ void func_8011FBA4(StgRec *obj, void *sub_record) {
         D_800C4C4F += 1;
     }
     if (obj->f09 == 0) {
-        func_801200DC(sub_record, 3);
+        St05_init_halfword_table_pair(sub_record, 3);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
     } else {
         if (obj->fA7 == -1) {
@@ -3667,9 +3667,9 @@ void func_8011FD90(StgRec *obj, void *sub_record) {
     }
 }
 
-/* A handler of the table D_80131B9C. When f09 is 0 it adds 0x200 to f56, calls func_801200DC(sub, 6), starts the animation
+/* A handler of the table D_80131B9C. When f09 is 0 it adds 0x200 to f56, calls St05_init_halfword_table_pair(sub, 6), starts the animation
  * D_80131BBC[f08], clears the block's bytes +0x15 and +0x16, adds 1 to f09 and returns. Otherwise, when fA7 is -1 it clears f09 and adds
- * 1 to f08; it switches on the byte +0x16 (0x41, 0xAA and 0 call func_801200DC(sub, 4); 0xFF, 0xA5 and 0x3C call func_801200DC(sub, 6))
+ * 1 to f08; it switches on the byte +0x16 (0x41, 0xAA and 0 call St05_init_halfword_table_pair(sub, 4); 0xFF, 0xA5 and 0x3C call St05_init_halfword_table_pair(sub, 6))
  * and adds 1 to it. When the byte +0x15 is below 0xAA and fA4 is 0xE it restarts the animation D_80131BBC[f08] from frame 0xE, adds 1
  * to the byte +0x15 and returns; else it calls func_80032488. */
 void func_8011FEC8(StgRec *obj, void *sub_record) {
@@ -3678,7 +3678,7 @@ void func_8011FEC8(StgRec *obj, void *sub_record) {
 
     if (obj->f09 == 0) {
         *(u16 *)&obj->f56 += 0x200;
-        func_801200DC(sub_record, 6);
+        St05_init_halfword_table_pair(sub_record, 6);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         /* PS1-layout: record views use the explicit byte offsets below. */
         *((u8 *)sub_record + 0x15) = 0;
@@ -3698,13 +3698,13 @@ void func_8011FEC8(StgRec *obj, void *sub_record) {
     case 0xAA:
     case 0x0:
         table_index = 4;
-        func_801200DC(sub_record, table_index);
+        St05_init_halfword_table_pair(sub_record, table_index);
         break;
     case 0xFF:
     case 0xA5:
     case 0x3C:
         table_index = 6;
-        func_801200DC(sub_record, table_index);
+        St05_init_halfword_table_pair(sub_record, table_index);
         break;
     }
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -3722,11 +3722,11 @@ void func_8011FEC8(StgRec *obj, void *sub_record) {
 extern u8 D_80131BBC[];
 
 /* Entry 7 of D_80131B9C (the scene actor's modes): selects the final cue tables, plays the slot's last animation and, at its
- * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls func_801200DC(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
+ * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
  * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then func_80032488. */
 void St05_step_scene_actor_exit_animation(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
-        func_801200DC(sub_record, 3);
+        St05_init_halfword_table_pair(sub_record, 3);
         func_800322A8((u8 *)obj, D_80131BBC[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
         return;
@@ -3741,7 +3741,7 @@ extern u32 D_80131C64[];
 extern u32 D_80131C80[];
 
 /* Clears the six halfwords at +0 to +0xA of the block and sets its words +0xC and +0x10 from D_80131C64[arg1] and D_80131C80[arg1]. */
-void func_801200DC(u8 *block, s32 table_index) {
+void St05_init_halfword_table_pair(u8 *block, s32 table_index) {
     StgTabRec *tab = (StgTabRec *)block;
 
     tab->f04 = 0;

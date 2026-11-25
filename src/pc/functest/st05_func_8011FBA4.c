@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic PS1-layout records, no game data.
  * st05 func_8011FBA4 (228 B asm, MATCHING; m7-stgapply70 r1): a handler of D_80131B9C (obj a0, block a1). lbu D_800C4C4F == 3:
- * lbu +9 + 1, sb; lbu D_800C4C4F + 1, sb. Then lbu +9 == 0: func_801200DC(block, 3); lbu +8 (after the call) indexes D_80131BBC (lbu)
+ * lbu +9 + 1, sb; lbu D_800C4C4F + 1, sb. Then lbu +9 == 0: St05_init_halfword_table_pair(block, 3); lbu +8 (after the call) indexes D_80131BBC (lbu)
  * for func_800322A8(obj, it, 0). Else lb +0xA7 == -1: lbu +8, lhu +0x56; sb 0 +9; sh +0x56 + 0x80; sb +8 + 1; then (either way)
  * func_80032488(obj). Last func_8002C8CC(obj, 0x30, 0x200, 0).
  * Every callee goes through ft_gen_hook (FTG_ST05_200DC, FTG_22A8, FTG_2488, FTG_C8CC): the hook checks the arguments and the window,

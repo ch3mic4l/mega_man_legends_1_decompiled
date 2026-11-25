@@ -570,3 +570,4 @@ St05_swap_route_descriptors = 0x80116528; // type:func
 St05_tick_timer_and_test_walk_bounds = 0x8011948C; // type:func
 St05_is_outside_walk_bounds = 0x8011953C; // type:func
 St05_step_halfword_table_pair = 0x80120120; // type:func
+St05_init_halfword_table_pair = 0x801200DC; // type:func
