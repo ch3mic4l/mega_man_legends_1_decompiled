@@ -1621,7 +1621,7 @@ void func_80102914(StgRec *rec) {
         func_8002F9C4((u8 *)rec, (u8 *)rec + 0xC);
         func_800322A8((u8 *)rec, 0, 0);
     }
-    rec->f0D = (s8)(u8)rec->f0C;
+    rec->f0D = rec->f0C;
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

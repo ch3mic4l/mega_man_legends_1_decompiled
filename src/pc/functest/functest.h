@@ -1222,6 +1222,7 @@ void functest_st02_St02_scene_start_animation_07_set_timer_5A(void);
 void functest_st02_St02_scene_wait_animation_frame_1C(void);
 void functest_st02_St02_advance_linked_phase_on_timer(void);
 void functest_st02_St02_scene_start_animation_04_at_frame_22(void);
+void functest_st02_func_80102914(void);
 void functest_st02_St02_scene_start_animation_03_at_frame_00(void);
 void functest_st02_St02_scene_start_animation_01_at_frame_00(void);
 void functest_st02_St02_scene_move_z_until_frame_17(void);
