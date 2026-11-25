@@ -502,6 +502,7 @@ void functest_st05_func_80111F80(void);
 void functest_st05_St05_set_state_and_dispatch_f03(void);
 void functest_st19_St19_turn_start_animation_1_then_unpack_pose(void);
 void functest_st19_St19_turn_start_animation_1_then_unpack_pose_b(void);
+void functest_st09_func_8011650C(void);
 void functest_st0a_St0a_woods_boss_step_pick_side_anim(void);
 void functest_st0a_Stg_step_angle_away(void);
 void functest_st0a_St0a_woods_boss_release(void);
