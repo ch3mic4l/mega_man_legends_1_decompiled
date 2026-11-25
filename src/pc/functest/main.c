@@ -25,6 +25,7 @@ void functest_st13_Stg_step_launched_object_blink_out(void);
 void functest_st05_Stg_near_mode2_walk(void);
 void functest_st05_Stg_award_a_turn(void);
 void functest_st13_Stg_throwable_fly(void);
+void functest_st13_func_801011FC(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_Stg_spawn_player_orbit_shot(void);
@@ -109,6 +110,7 @@ static const struct {
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_Stg_route_group_unpack_slots", functest_st08_Stg_route_group_unpack_slots},
     {"st13_Stg_throwable_fly", functest_st13_Stg_throwable_fly},
+    {"st13_func_801011FC", functest_st13_func_801011FC},
     {"st08_func_80102A24", functest_st08_func_80102A24},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},

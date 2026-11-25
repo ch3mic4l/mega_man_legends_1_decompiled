@@ -618,7 +618,7 @@ void Stg_actor_idle_until_hit(StgRec *r) {
 /* When fA7 is nonzero: func_80101BD8(rec) and return. Otherwise func_80032488(rec). */
 void func_801011FC(StgRec *rec) {
     if (rec->fA7 != 0) {
-        func_80101BD8(&rec->f00);
+        func_80101BD8((u8 *)rec);
         return;
     }
     func_80032488(rec);
@@ -823,7 +823,7 @@ void func_80101704(StgRec *rec) {
 /* When fA7 is nonzero: func_80101BD8(rec) and return. Otherwise func_80032488(rec). */
 void func_801017DC(StgRec *rec) {
     if (rec->fA7 != 0) {
-        func_80101BD8(&rec->f00);
+        func_80101BD8((u8 *)rec);
         return;
     }
     func_80032488(rec);
