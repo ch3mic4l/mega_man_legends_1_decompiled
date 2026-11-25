@@ -481,3 +481,5 @@ St06_init_city_hall_linked_slots = 0x80119514; // type:func
 St06_init_grounded_scene_actor = 0x80113DE4; // type:func
 St06_init_grounded_scene_actor_b = 0x801141EC; // type:func
 Stg_city_hall_step_sprite_dialogue = 0x80101470; // type:func
+Stg_advance_record_state = 0x80114AE8; // type:func
+Stg_advance_from_state_0_clear_fAC = 0x801121C8; // type:func

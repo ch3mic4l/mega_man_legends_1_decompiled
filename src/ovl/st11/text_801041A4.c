@@ -497,12 +497,12 @@ s32 func_8001A050(s32 arg0, StgPos *arg1);
  * Slot 0 of the rise-away actor's two-entry state table D_8010A3FC (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 new_y;
-    u8 next_state;
+    u8 next_state; /* u8: a u32 or s32 local changes 8 lines (tools/formlint.py) */
 
     Stg_talk_npc_setup((StgRec *)obj);
-    func_800322A8(&obj->f00, 3, rand() & 3);
-    func_801048BC(&obj->f00, 1U);
-    func_8010489C(&obj->f00, 0U);
+    func_800322A8((u8 *)obj, 3, rand() & 3);
+    func_801048BC((u8 *)obj, 1U);
+    func_8010489C((u8 *)obj, 0U);
     next_state = obj->f08 + 1;
     obj->f46 = -0x10;
     obj->f74 = 1;
@@ -1895,16 +1895,16 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->f20 = obj->pos.z;
 }
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 D_8010A490[];
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_8010A490[f08](rec), then func_80051BAC(rec). */
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
+ * Calls D_8010A490[f08](rec), then Hit_queue_target(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgFn, D_8010A490[r->f08])(r);
-    func_80051BAC((u8 *)r);
+    Hit_queue_target((u8 *)r);
 }
 
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode);

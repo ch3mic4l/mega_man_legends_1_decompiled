@@ -18,6 +18,10 @@ import gtemat_check as gc  # noqa: E402
 import redux_gtemat as rg  # noqa: E402
 import smoke  # noqa: E402
 
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); its runner tests share build/pc/gtemat-work (each removes it when empty), so the tests of this file share
+# one xdist_group and run on one worker, one after another, as they did serially.
+pytestmark = pytest.mark.xdist_group("redux_gtemat_work")
+
 I32_MIN, I32_MAX = -0x80000000, 0x7FFFFFFF
 
 TITLE_RUNG = ["SetBackColor", "SetFarColor", "SetColorMatrix", "SetLightMatrix", "SetFogNear", "RotMatrix", "RotMatrixYXZ", "RotMatrixY",

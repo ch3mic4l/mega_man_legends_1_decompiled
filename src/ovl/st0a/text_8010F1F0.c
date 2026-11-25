@@ -60,16 +60,16 @@ void func_801006DC(StgRec *arg0);
 void func_801006E4(StgRec *arg0);
 void func_801006EC(StgRec *arg0);
 extern u8 D_80114EC8[];
-void func_801006F4(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AF4_0(StgRec *arg0);
 extern u8 D_80114ED0[];
-void func_80100740(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AF8_0(StgRec *arg0);
 extern u8 D_80114ED8[];
-void func_8010078C(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
 extern u8 D_80114EE0[];
-void func_801007D8(StgRec *arg0);
+void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
 void func_80100824(StgRec *arg0);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -172,7 +172,7 @@ void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
-void func_801043D8(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 extern u32 D_80115EF0[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -1316,11 +1316,11 @@ void Stg_step_woods_homing_object(StgRec *obj) {
     }
 }
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 
 /* Projectile step: adds f44/f46/f48 shifted left 8 to f1C/f20/f24, stores the high halfwords of those into pos and the halfwords at
  * +0xAC/+0xAE/+0xB0, adds f4C/f4E/f50 to f44/f46/f48 and caps f46 at 0x3200. Counts
- * f0B down; at 0 it calls St0a_spawn_kind_5_fx_at_actor and releases the record (func_800318D8), otherwise sets state 3 and calls func_80051BAC.
+ * f0B down; at 0 it calls St0a_spawn_kind_5_fx_at_actor and releases the record (func_800318D8), otherwise sets state 3 and calls Hit_queue_target.
  * Functest st0a_St0a_step_homing_object_fall. */
 /* FAKEMATCH(ps1-split, parked-const, edited body): the high halves of f1C/f20/f24 through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the f46 cap parked in a local with no loop (D4, refused 2026-11-04) */
 void St0a_step_homing_object_fall(StgRec *rec) {
@@ -1356,7 +1356,7 @@ void St0a_step_homing_object_fall(StgRec *rec) {
         return;
     }
     rec->state = 3;
-    func_80051BAC((u8 *)rec);
+    Hit_queue_target((u8 *)rec);
 }
 
 /* If (fC4 & 0x1A000000) is nonzero, Contact_probe_actor(rec) != 0 or f7C != 0: St0a_spawn_kind_5_fx_at_actor(rec),
@@ -1403,7 +1403,7 @@ void St0a_spawn_kind_5_fx_at_actor(StgRec *r) {
 
 extern u32 D_80116530[];
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_80116530 by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
- * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC.
+ * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then func_8002C8CC.
  * The same function as st00's Stg_throwable_run (identical asm: tools/families.py).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_80116530 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
@@ -1427,7 +1427,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)at, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         }
-        func_80051BAC((u8 *)r);
+        Hit_queue_target((u8 *)r);
     }
     func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
 }
@@ -2131,10 +2131,10 @@ void Stg_enemy_shot_release(StgRec *rec) {
 
 extern u32 D_8011656C[];
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C. */
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_8011656C[((StgRec *)h)->f08])((StgRec *)h);
-    func_80051BAC((u8 *)(StgRec *)h);
+    Hit_queue_target((u8 *)(StgRec *)h);
 }
 
 extern u8 D_80116560[];

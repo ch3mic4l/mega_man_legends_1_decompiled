@@ -305,8 +305,9 @@ void func_8010A8D4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When state is 0: state = 1 and fAC = 0. */
-void func_8010A8F4(StgRec *rec) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family: ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->fAC = 0;

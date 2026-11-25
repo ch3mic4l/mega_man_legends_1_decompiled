@@ -41,7 +41,7 @@ void St06_step_intro(StgRec *rec) {
         }
         break;
     case 2:
-        if (func_8001D878()) {
+        if (Cd_is_reading()) {
             rec->state |= 1;
             Hud_rows_clear();
             *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ = 0;
@@ -115,7 +115,7 @@ extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 
 /* Four-step sequence on f05: step 0 initialises (func_8001E6C0, func_8001EAE8, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
- * D_80098A72 are 0); step 3 waits for func_8001D878, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
+ * D_80098A72 are 0); step 3 waits for Cd_is_reading, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
  * sets state mask 0x01 when func_8001DE84 is not 0 and calls func_8001EC0C and func_8001F070. */
 void St06_setup_scene_with_cd_loads(StgRec *r) {
     StgHdlRec *h = (StgHdlRec *)r;
@@ -146,7 +146,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
         }
         break;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80123A80);
             next = r->f04 + 1; /* read before the fA4 store, as the original does; the plain increment after the stores loads f04 later (3 lines differ) */

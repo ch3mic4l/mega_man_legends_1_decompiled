@@ -625,7 +625,7 @@ PS1_LAYOUT(StgRecRay, 0x4C4);
 
 /* Unless the halfword at 0x4C2 is set: copy the record's position and fixed-point pair into the ray block at 0x478/0x480, step it by 0x800 along
  * hand them to func_8002FFC4 with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
- * func_80037BB4 of it is positive, else 0. */
+ * Stage_idx_hit_mask_hp of it is positive, else 0. */
 s32 St06_test_heading_ray_hit(StgRec *rec) {
     s32 hit;
 
@@ -637,7 +637,7 @@ s32 St06_test_heading_ray_hit(StgRec *rec) {
     func_8002FFC4((s16 *)&((StgRecRay *)rec)->f478, (s32 *)&((StgRecRay *)rec)->f480, rec->f56, 0x800, 0, 0);
     hit = func_80049C54((u8 *)&((StgRecRay *)rec)->f478, (u8 *)&rec->pos, PS1_P(s32, (u32)rec->f78), rec->f01);
     ((StgRecRay *)rec)->f4BC = hit;
-    if (hit != 0 && func_80037BB4(hit) > 0) {
+    if (hit != 0 && Stage_idx_hit_mask_hp(hit) > 0) {
         return 1;
     }
     return 0;
@@ -1851,7 +1851,7 @@ void func_8011AFD0(ObjHdr *h) {
     PS1_FN(StgFn, D_80125A74[stg->f08])(stg);
 }
 
-/* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at D_8012BB20[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, D_8012BB3C[i] = func_80037C14(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
+/* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at D_8012BB20[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, D_8012BB3C[i] = Stage_idx_record_hp(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
 void St06_init_city_hall_map_slots(StgRec *r) {
     u8 *rec;
     StgFx *fx;
@@ -1900,7 +1900,7 @@ void St06_init_city_hall_map_slots(StgRec *r) {
         dist = D_8012BB3C;
         pos = D_80125A80;
         do {
-            *dist = func_80037C14(Map_cell_tile(pos));
+            *dist = Stage_idx_record_hp(Map_cell_tile(pos));
             dist++;
             i++;
             pos += 4;
@@ -1979,7 +1979,7 @@ void St06_release_raid_progress_effects(StgRec *h) {
     func_800319F4((u8 *)h);
 }
 
-/* best = 0xBB. For i = 0..6, d = func_80037C14(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)); when d is below both the previous D_8012BB3C[i] and best, best = d; D_8012BB3C[i] = d. Returns best. */
+/* best = 0xBB. For i = 0..6, d = Stage_idx_record_hp(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)); when d is below both the previous D_8012BB3C[i] and best, best = d; D_8012BB3C[i] = d. Returns best. */
 s32 St06_sample_raid_tile_progress(void) {
     s32 i = 0;
     s32 best = 0xBB;
@@ -1988,7 +1988,7 @@ s32 St06_sample_raid_tile_progress(void) {
     s16 *pos = D_80125A80;
 
     do {
-        d = func_80037C14(Map_cell_tile(pos));
+        d = Stage_idx_record_hp(Map_cell_tile(pos));
         if ((d < *last) && (d < best)) {
             best = d;
         }
@@ -2780,7 +2780,7 @@ void Stg_cell_select_next(StgRec *rec) {
 
 
 
-/* Calls the handler D_8012B6C0[f08](r). When f03 has mask 1 clear, f0F += 1; f0F wraps to 0 at 6. halves = the halfwords at +0x90, +0x92, +0x94. When f03 has mask 1 clear: func_800341BC(halves, 0x20, 0, 0x4000 when state is nonzero or else 0x8000, f01, the buffer at +0x9C, 0x08000000, 0, 0x80), then func_80051BAC(r). Finally func_8002C8CC(r, 0x3C, 0x200, 0).
+/* Calls the handler D_8012B6C0[f08](r). When f03 has mask 1 clear, f0F += 1; f0F wraps to 0 at 6. halves = the halfwords at +0x90, +0x92, +0x94. When f03 has mask 1 clear: func_800341BC(halves, 0x20, 0, 0x4000 when state is nonzero or else 0x8000, f01, the buffer at +0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(r). Finally func_8002C8CC(r, 0x3C, 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_8012B6C0 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
@@ -2804,7 +2804,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)halves, 0x20, 0, 0x8000, stg->f01, (u8 *)stg + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
         }
-        func_80051BAC((u8 *)stg);
+        Hit_queue_target((u8 *)stg);
     }
     func_8002C8CC((u8 *)stg, 0x3C, 0x200, 0);
 }

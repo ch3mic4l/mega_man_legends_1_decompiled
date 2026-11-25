@@ -457,7 +457,7 @@ void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_8010CB40), f04 = 0xFF. */
-void func_80100F58(StgRec *rec) {
+void St0c_spawn_list_set_FF_C7A8_0(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB40);
         rec->f04 = 0xFF;
@@ -467,7 +467,7 @@ void func_80100F58(StgRec *rec) {
 void func_80100FA4(StgRec *rec) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100FAC(StgRec *obj) {
+void St0c_spawn_list_set_FF_C7B8_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_8010CB40);
         obj->f04 = 0xFF;
@@ -836,7 +836,7 @@ void func_80101968(StgHdlRec *rec) {
 }
 
 /* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
- * func_80042238 lets the player be set, calls func_8001D854 (0x10) and func_8001B314 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for func_8001D878 and loads the
+ * func_80042238 lets the player be set, calls func_8001D854 (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
  * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs func_8001EC0C and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
@@ -848,7 +848,7 @@ void func_801019A8(StgHdlRec *hdl) {
     case 0:
         if (func_80042238((u8 *)D_800B51B0) != 0) {
             func_8001D854(0x10U);
-            func_8001B314();
+            Sound_key_off_voices_15_to_23();
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 Cd_enqueue_4_id(0x20010013);
             } else {
@@ -858,7 +858,7 @@ void func_801019A8(StgHdlRec *hdl) {
         }
         return;
     case 1:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             *(s32 *)((u8 *)hdl + 0xC) = 0x17; /* PS1-layout */
             ((StgRec *)hdl)->f04 += 1;
         }
@@ -884,16 +884,10 @@ void func_801019A8(StgHdlRec *hdl) {
         func_801014BC((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
-            /* s32 temporaries: a direct s16 -> s16 copy compiles to lhu, the original loads these three with lh.
-             * Carry Q2 (user 2026-11-10): sy and sz are read through the player-work pointer D_800B51B0 before the
-             * stores to the globals D_800C3560/D_800C3562, which may alias it; the temp-free three-store form
-             * measured 3 differing lines (m7-pcplay55), so no temp-free order matches. */
-            s32 sx = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.x)[1]; /* PS1-layout: upper halfword of the 16.16 x */
-            s32 sy = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.y)[1]; /* PS1-layout: upper halfword */
-            s32 sz = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.z)[1]; /* PS1-layout: upper halfword */
-            D_800C3560 = sx;
-            D_800C3562 = sy;
-            D_800C3564 = sz;
+            /* the upper halves of the player's 16.16 savedFix words (the st0b copy func_80118D40's form) */
+            D_800C3560 = ((PL_WORK *)D_800B51B0)->savedFix.x >> 16;
+            D_800C3562 = ((PL_WORK *)D_800B51B0)->savedFix.y >> 16;
+            D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
             D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
         }
         func_8001EC0C();
@@ -1064,7 +1058,7 @@ void func_80102114(u8 *rec) {
  * nonzero mask 0x00FFFFFF, sets mask 0x01 in the sub flags. */
 void func_80102134(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u8 state = obj->state;
+    u8 state = obj->state; /* u8: a u32 or s32 local changes 4 lines, 108 -> 104 B (tools/formlint.py) */
 
     switch (state) {
     case 0:

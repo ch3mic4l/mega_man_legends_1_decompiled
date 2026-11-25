@@ -189,7 +189,7 @@ void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
@@ -2210,8 +2210,9 @@ void func_801100BC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When state == 0: state += 1 and fAC = 0. */
-void func_801100DC(StgRec *obj) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family: ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC(StgRec *obj) {
     if (obj->state == 0) {
         obj->state++;
         obj->fAC = 0;

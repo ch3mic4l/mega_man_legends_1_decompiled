@@ -60,7 +60,7 @@ void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_80119890[];
-void func_801007BC(StgRec *arg0);
+void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
 extern u32 D_801198A0[];
 void func_80100808(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
@@ -174,7 +174,7 @@ void St0b_start_animation_0_script_row_0(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
 void func_80104404(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_801053E4(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St0b_spawn_burst_at_sub_point(StgRec *arg0);
 void St0b_on_part_4_destroyed(StgRec *arg0);
 void func_801070B0(void *arg0);
@@ -1785,8 +1785,9 @@ void func_8010CEA0(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When state is 0: state++, fAC = 0. */
-void func_8010CEC0(StgRec *rec) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family (its b copy in st0b by the suffix rule): ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->fAC = 0;
@@ -3413,12 +3414,12 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_ring_rows_emit_fad
 
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80051BAC(u8 *);
+void Hit_queue_target(u8 *);
 extern u32 D_8011B758[];
 
 /* Calls D_8011B758[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
  * With f03 mask 0x01 clear: func_800341BC(the halfwords at +0x90, +0x92, +0x94, 0x20, 0, 0x4000
- * if state != 0 else 0x8000, f01, rec + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec).
+ * if state != 0 else 0x8000, f01, rec + 0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(rec).
  * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011B758 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
@@ -3427,6 +3428,8 @@ void Stg_throwable_run(ObjHdr *h) {
 
     PS1_FN(StgFn, D_8011B758[rec->f08])(rec);
     if (!(rec->f03 & 1)) {
+        /* NEEDED (formlint): reread `rec->f0F` x2 cached in a new local of the field's own type: 10 differing
+         * lines, size 296 -> 292 B. */
         rec->f0F = rec->f0F + 1;
     }
     if ((s8)rec->f0F == 6) {
@@ -3442,7 +3445,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)pos, 0x20, 0, 0x8000, rec->f01, (u8 *)rec + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         }
-        func_80051BAC((u8 *)rec);
+        Hit_queue_target((u8 *)rec);
     }
     func_8002C8CC((u8 *)rec, 0x3C, 0x200, 0);
 }

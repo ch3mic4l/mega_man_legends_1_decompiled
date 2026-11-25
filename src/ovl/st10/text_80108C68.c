@@ -50,16 +50,16 @@ void St10_spawn_list_0084_once(TitleCtl *h);
 void St10_spawn_list_0054_once(TitleCtl *h);
 void func_8010093C(TitleCtl *h);
 extern u8 D_80110064[];
-void func_80100944(TitleCtl *h);
+void St10_spawn_list_set_FF_F98C_0(TitleCtl *h);
 extern u8 D_8011008C[];
-void func_80100990(TitleCtl *h);
+void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
 extern u8 D_8011006C[];
-void func_801009DC(TitleCtl *h);
+void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
 void func_80100A28(TitleCtl *h);
 extern u8 D_80110074[];
-void func_80100A44(TitleCtl *h);
+void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
 extern u8 D_8011007C[];
-void func_80100A90(TitleCtl *h);
+void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
@@ -1279,15 +1279,15 @@ void Stg_emit_yass_timed_effect(StgRec *actor) {
 
 extern u32 D_801148E0[];
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_801148E0[f08](r), then func_80051BAC(r). */
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
+ * Calls D_801148E0[f08](r), then Hit_queue_target(r). */
 void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgFn, D_801148E0[r->f08])(r);
-    func_80051BAC((u8 *)r);
+    Hit_queue_target((u8 *)r);
 }
 
 extern u8 D_801148D4[];

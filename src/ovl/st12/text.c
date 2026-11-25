@@ -443,9 +443,9 @@ void func_80100D48(StgHdlRec *obj) {
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void func_80017C30(u32);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 void func_8001B33C(void);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -475,13 +475,13 @@ void St12_step_entry_scene(TitleCtl *scene) {
 
     case 1:
         func_8001B33C();
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         Cd_enqueue_4_id(0x20010015);
         scene->state++;
         break;
 
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             scene->f0C = 5;
             scene->state++;
         }

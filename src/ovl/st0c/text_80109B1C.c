@@ -207,7 +207,7 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-/* When Contact_probe_actor(rec) returns non-zero: func_80037BB4(rec), Stage_idx_damage_hit_mask(result, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
+/* When Contact_probe_actor(rec) returns non-zero: Stage_idx_hit_mask_hp(rec), Stage_idx_damage_hit_mask(result, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
 void func_8010A048(StgRec *rec) {
     s32 hit;
 
@@ -215,7 +215,7 @@ void func_8010A048(StgRec *rec) {
 
     hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
-        func_80037BB4(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
@@ -365,10 +365,10 @@ void func_8010A570(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C. */
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_8010D7D0[((StgRec *)h)->f08])((StgRec *)h);
-    func_80051BAC((u8 *)(StgRec *)h);
+    Hit_queue_target((u8 *)(StgRec *)h);
 }
 
 extern u8 D_8010D7C4[];

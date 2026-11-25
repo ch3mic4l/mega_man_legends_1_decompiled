@@ -122,7 +122,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -341,9 +341,9 @@ void Stg_start_animation_0_a(StgRec *rec);
 void Stg_start_animation_13(StgRec *rec);
 void Stg_start_animation_0_b(StgRec *rec);
 extern u32 D_8011C84C[];
-void func_80051BAC(u8 *);
+void Hit_queue_target(u8 *);
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
- * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC. */
+ * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then func_8002C8CC. */
 void Stg_throwable_run(ObjHdr *h);
 extern u16 D_8011C81C[], D_8011C81E[], D_8011C834[], D_8011C836[];
 s32 Stg_throwable_hit_bounce(StgRec *);
@@ -591,10 +591,10 @@ void func_80115A4C(ObjHdr *hdr);
 void St00_init_object_unless_flag_607(StgRec *rec);
 void St00_wait_flag_607_swap_idx_node(StgRec *obj);
 void St00_wait_player_near_set_flag_607(StgRec *rec);
-void func_80115E34(StgRec *h);
+void Stg_advance_record_state(StgRec *h);
 void func_80115E50(StgRec *rec);
-void func_80116A54(StgRec *obj);
-void func_80116A68(StgRec *obj);
+void Stg_advance_record_state_b(StgRec *obj);
+void Stg_advance_record_state_c(StgRec *obj);
 void func_80116A7C(StgRec *obj);
 void Stg_particle_start(StgRec *rec);
 void func_80116B5C(StgRec *rec);
@@ -624,7 +624,7 @@ void func_80117720(StgFx *h);
 void func_80117B68(u8 *rec);
 void func_80117CCC(StgRec *rec);
 void func_80118264(StgRec *rec);
-void func_801182AC(u8 *record_bytes);
+void Stg_advance_record_state_d(u8 *record_bytes);
 void func_80118520(StgFx *arg0);
 void func_80118AA0(ObjHdr *h);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag

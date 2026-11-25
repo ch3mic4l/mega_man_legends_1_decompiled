@@ -42,8 +42,8 @@ extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_801004B4(StgRec *arg0);
-void func_801004E4(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
 void func_80100C94(StgHdlRec *h);
@@ -92,9 +92,9 @@ void func_80109F60(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
 void func_8010A74C(StgRec *arg0);
-void func_8010A830(StgRec *arg0);
-void func_8010A84C(StgRec *arg0);
-void func_8010A874(StgRec *arg0);
+void Stg_actor_close_wait_event(StgRec *arg0);
+void Stg_actor_close_ramp_up(StgRec *arg0);
+void Stg_actor_close_ramp_down(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80115BD4[];
@@ -1080,9 +1080,11 @@ void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 extern u32 D_80115D9C[];
 
-/* Calls D_80115D9C[f09](rec); then pos2, fix2 and rot2 = pos, fix and rot. When f0D == 0:
- * func_80032488(rec); else func_80033A28(rec) and func_8003346C(rec). */
-void func_8010E728(ObjHdr *h) {
+/* The step entry of the actor table D_801144EC (its only slot). Runs the phase handler D_80115D9C[f09],
+ * then saves pos, fix and rot into pos2, fix2 and rot2. When f0D == 0 it ticks the animation
+ * (func_80032488), else func_80033A28 and func_8003346C. Same asm as st19 Stg_actor_phase_update
+ * and Stg_actor_phase_update_b (other phase tables). */
+void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80115D9C[((StgRec *)h)->f09])((StgRec *)h);
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -1095,7 +1097,7 @@ void func_8010E728(ObjHdr *h) {
     }
 }
 
-/* Slot 0 of the phase table D_80115D9C (run by func_8010E728), once, when state == 0: f00
+/* Slot 0 of the phase table D_80115D9C (run by Stg_actor_phase_update), once, when state == 0: f00
  * mask 0x02, func_8002F9C4(rec, &f03), scale 0x200 on all three axes, colour 0x4210, f56 = 0x800, clip 0
  * started (func_800322A8(rec, 0, 0)), then f0D, f0E and state each advance by 1. */
 void St14_init_phase_actor_play_clip_0(StgRec *rec) {
@@ -1287,7 +1289,7 @@ s32 func_800302E4(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St14_boss_apply_hits(StgRec *);
 void St14_boss_update_near_slots(StgRec *);
-void func_8010EFF8(StgRec *);
+void St14_boss_update_contact_flags(StgRec *);
 extern u32 D_80115DC8[];
 extern u32 D_80115DE4[];
 
@@ -1320,7 +1322,7 @@ void St14_boss_step_combat(StgRec *boss) {
         } else {
             func_80032488(boss);
         }
-        func_8010EFF8(boss);
+        St14_boss_update_contact_flags(boss);
         St14_boss_update_near_slots(boss);
         if (boss->f00 & 2) {
             func_8002C8CC((u8 *)boss, 0x138, 0x200, 0);
@@ -1417,11 +1419,11 @@ void St14_boss_update_near_slots(StgRec *boss) {
     } while (i < 6U);
 }
 
-/* Records the boss's collision and ground results in work.flags.
- * When the ground check runs, copies the measured height or restores
- * the saved position if the height differs and restoration is enabled. */
+/* Called by St14_boss_step_combat each frame: rebuilds the boss's contact flags in work.flags. Mask 0x01: a wall contact
+ * (func_8004B414, x/z mask 0xF00). Unless f74 is set, the ground check (func_80048E6C) sets mask 0x02 and either takes the
+ * height when it equals pos2.y, or, unless f75 is set, restores pos/fix from pos2/fix2 and sets mask 0x04. */
 /* FAKEMATCH(D7, edited body): the boss flags address is held across calls (2026-11-18 F3 ruling). */
-void func_8010EFF8(StgRec *rec) {
+void St14_boss_update_contact_flags(StgRec *rec) {
     u32 *flags = &((St14BossRec *)rec)->work.flags;
     s32 h;
 
@@ -1795,13 +1797,13 @@ void St14_boss_finish_and_set_flag_50(StgRec *boss) {
     }
 }
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 D_80115E60[];
 
 /* Calls D_80115E60[f08](rec). When f03 has mask 0x01 clear: f0F += 1. When (s8)f0F == 6: f0F = 0.
  * A local pos is built from the halfwords at +0x90, +0x92 and +0x94 (its w is never written). When
  * f03 has mask 0x01 clear: func_800341BC(&pos, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec
- * + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec). Always last: func_8002C8CC(rec, 0x3C,
+ * + 0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(rec). Always last: func_8002C8CC(rec, 0x3C,
  * 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_80115E60 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
@@ -1810,6 +1812,7 @@ void Stg_throwable_run(ObjHdr *h) {
 
     PS1_FN(StgFn, D_80115E60[r->f08])(r);
     if (!(r->f03 & 1)) {
+        /* NEEDED (formlint): reread `r->f0F` x2 cached in a new local of the field's own type: 13 differing lines. */
         r->f0F = r->f0F + 1;
     }
     if (*(s8 *)&r->f0F == 6) {
@@ -1826,7 +1829,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)&pos, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
         }
-        func_80051BAC((u8 *)r);
+        Hit_queue_target((u8 *)r);
     }
     func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
 }

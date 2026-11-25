@@ -8,16 +8,16 @@
 #include "stgqueue.h"
 #include "psyq/libc.h"
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 Shl06_state_handlers[];
 
-/* Calls the handler whose address is Shl06_state_handlers[f08] with the record, then func_80051BAC(rec). */
+/* Calls the handler whose address is Shl06_state_handlers[f08] with the record, then Hit_queue_target(rec). */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Family name; the main and stage copies keep their address names (other lanes). */
 void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
     PS1_FN(StgHdlFn, Shl06_state_handlers[rec->f08])(rec);
-    func_80051BAC((u8 *)rec);
+    Hit_queue_target((u8 *)rec);
 }
 
 /* The effect record Shl06_copy_shot copies (PS1-layout: offsets in the comments; StgPos and StgPos32 as the stage records have them). */

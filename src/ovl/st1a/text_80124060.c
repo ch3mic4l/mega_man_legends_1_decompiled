@@ -1071,7 +1071,7 @@ void Stg_obj_regrow_x(StgRec *record) {
 
 /* The node of the STAGE_IDX record indexed by the word at +0x44 is set to the word at +0x2C; f08 =
  * 0. */
-void func_80125E54(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1858,7 +1858,7 @@ void MainGate_shade_tile_companion(StgRec *record) {
     record->f40 = 0x808080;
 }
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
  * Calls D_8013366C[f08](rec), then MainGate_set_effect_variant_matrix(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     StgRec *record = (StgRec *)h;

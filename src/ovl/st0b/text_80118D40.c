@@ -57,7 +57,7 @@ void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_80119890[];
-void func_801007BC(StgRec *arg0);
+void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
 extern u32 D_801198A0[];
 void func_80100808(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
@@ -171,7 +171,7 @@ void St0b_start_animation_0_script_row_0(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
 void func_80104404(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_801053E4(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St0b_spawn_burst_at_sub_point(StgRec *arg0);
 void St0b_on_part_4_destroyed(StgRec *arg0);
 void func_801070B0(void *arg0);
@@ -298,7 +298,7 @@ void St0b_init_lake_multipart_companion(StgRec *arg0);
 extern u32 D_8011B438[];
 void func_8010CD90(StgRec *arg0);
 void func_8010CEA0(StgRec *arg0);
-void func_8010CEC0(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_8011B43C[];
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
@@ -421,8 +421,8 @@ void func_8011853C(StgRec *arg0);
 void func_80118578(void);
 void func_80118D00(StgHdlRec *arg0);
 void Cd_enqueue_4_id(u32);
-void func_8001B314(void);
-s32 func_8001D878(void);
+void Sound_key_off_voices_15_to_23(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 s32 func_80042238(u8 *);
 void func_80118854(u8 *);
@@ -430,8 +430,8 @@ void func_80118C34(StgHdlRec *);
 extern u8 D_80098788;
 extern s8 Game_stage[];
 
-/* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: func_8001D854(0x10), func_8001B314(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
- * 0x2000000E. 1: when func_8001D878() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: func_80118C34(rec), f04++, then 4 runs in the same pass. 4: when D_80098A72 is 0 and byte
+/* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: func_8001D854(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
+ * 0x2000000E. 1: when Cd_is_reading() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: func_80118C34(rec), f04++, then 4 runs in the same pass. 4: when D_80098A72 is 0 and byte
  * *fA4 is 0xFF or func_8001DE84() is not 0: func_80017C30(0xA), f04++; then 5 runs in the same pass in any case. 5: func_80118D00(rec), func_80118854(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
  * of the player's savedFix and D_800C356A its savedRot.y; func_8001EC0C(), func_8001F070(). When still in step 5 with D_80098A72 and D_80098788 both 0, D_800C356C = 2
  * and D_800C356E, D_800C3560/62/64, D_800C356A are set (Game_stage 0xB: 0x14, (0x100, -1, -0x7300), 0; else 0xE, (-0xC6B, -0x181, 0xB00), 0x400), D_800C356F = 0,
@@ -442,7 +442,7 @@ void func_80118D40(StgHdlRec *rec) {
     case 0:
         if (func_80042238((u8 *)D_800B51B0) != 0) {
             func_8001D854(0x10U);
-            func_8001B314();
+            Sound_key_off_voices_15_to_23();
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 Cd_enqueue_4_id(0x20010013);
             } else {
@@ -452,7 +452,7 @@ void func_80118D40(StgHdlRec *rec) {
         }
         return;
     case 1:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             *(s32 *)((u8 *)rec + 0xC) = 0x17; /* PS1-layout */
             ((StgRec *)rec)->f04 += 1;
         }

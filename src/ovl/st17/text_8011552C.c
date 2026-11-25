@@ -907,7 +907,7 @@ extern u16 D_800B55F2;
 void St17_copy_title_record_entry(s32 selection_index, s32 entry_index);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_8012123C[];
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32 a, s32 b);
 void func_8001EC0C(void);
@@ -936,7 +936,7 @@ extern u8 D_801218E0[];
 
 /* The step of the stage sequence in its phase before Stg_run_scene_script (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
  * D_8012123C calls, the tables D_80121318/D_801218D0), 1 waits for func_80042238 on the player, then resets the player and camera words and
- * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for func_8001D878, switches to the tables
+ * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for Cd_is_reading, switches to the tables
  * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. func_8001DE84 sets bit 0 of the state byte. */
 void St17_start_cd_scene(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -987,7 +987,7 @@ void St17_start_cd_scene(StgRec *rec) {
         }
         break;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80121368);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218E0);
@@ -1647,7 +1647,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
     switch (controller->f05) {
     case 0:
         func_8001EC0C();
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80121B18);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_80121F08);
@@ -1945,7 +1945,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
         }
         break;
     case 4:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001A008(0x182, 0, 0);
             func_8001A008(0x184, 0, 0);
             scene->f06 = 0;
@@ -2231,7 +2231,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
     switch (controller->f05) {
     case 0:
         func_8001EC0C();
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801220E4);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_80122628);

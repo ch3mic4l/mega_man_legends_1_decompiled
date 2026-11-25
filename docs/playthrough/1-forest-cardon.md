@@ -1285,7 +1285,7 @@ an equivalence result.
 **A measured obstruction.** Passive PC call and hardware-write traces on
 the original ground inputs finish at10345, zero probe errors, HP64.
 At `frame_calls`10331, `func_80051BE4` writes shot slot1's `+0x7C` hit
-word2052 (0x0804); `func_80051BAC` subsequently clears it. The queued
+word2052 (0x0804); `Hit_queue_target` subsequently clears it. The queued
 contact is kind1, part0, object0x800C3B24, value0x01000004. That object is
 the main boss's kind1/selector0 record, not the vulnerable carrier.
 `func_80043A8C` terminates this shot on its nonzero hit word before the

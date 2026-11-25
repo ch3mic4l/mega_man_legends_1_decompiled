@@ -969,6 +969,9 @@ def stop_runner(runner, ready, log):
     log.unlink(missing_ok=True)
 
 
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); both parameter cases write build/pc/test_game_run_interrupt.log, so the cases share
+# one xdist_group and run on one worker, one after another, as they did serially.
+@pytest.mark.xdist_group("closure_interrupt_log")
 @pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGINT])
 def test_an_interrupted_runner_stops_the_whole_group_and_exits_128_plus_n(tmp_path, sig):
     ready = tmp_path / "ready"
