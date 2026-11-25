@@ -2384,6 +2384,13 @@ FT_ST05_PHASE_DOUBLE(FTG_ST05_9718, func_80119718, u8, u16)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_9A90, St05_turn_tilt_or_sway, u8, u16)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_9BE0, St05_ease_height_to_selected_level, u8, u16)
 #undef FT_ST05_PHASE_DOUBLE
+/* st05_func_8011948C: its same-file callee, the walk-box test (x, z, quarter): the hook gets the arguments and answers for it. */
+s32 __real_st05__func_8011953C(s16, s16, u32);
+s32 st05__func_8011953C(s16 x, s16 z, u32 d) {
+    if (ft_hook_st05_phase_obj) return (s32)ft_hook_st05_phase_obj(FTG_ST05_953C, x, z, d);
+    return __real_st05__func_8011953C(x, z, d);
+}
+_Static_assert(FT_SAME_TYPE(__real_st05__func_8011953C, st05__func_8011953C), "st05 func_8011953C double signature");
 
 /* st03_Stg_near_mode2_pick (idle-choice families): the speed, walk-kind and idle-kind
  * helpers of each copy run for real; with the private hook set the call is also

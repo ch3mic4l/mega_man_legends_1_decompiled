@@ -1773,9 +1773,9 @@ void St05_apply_hit_damage(St05Hit *o, St05HitSub *s) {
  * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, func_8011953C is asked about the position (x +0x14, z +0x18) and the
  * facing ((angle +0x56 + 0x200) & 0xFFF in quarters), and a non-zero answer clears the bit. */
 void func_8011948C(u8 *rec, u16 *s) {
-    u16 f = s[0];
+    u32 f = s[0];
     s32 a;
-    s16 c;
+    s16 c; /* the counter's own s16 type: an s32 local changes 14 lines (176 -> 172 B) */
 
     if (f & 0x10) {
         c = s[3];

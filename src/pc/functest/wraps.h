@@ -198,7 +198,7 @@ extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
 /* st05_func_80119188.c: private hook for the five same-file helpers func_80119188 calls (FUNCTEST_OVL_DOUBLES; b = the record, c = the sub-block); NULL runs production code. */
 extern FtGenHook *ft_hook_st05_phase_obj;
-enum { FTG_ST05_93C8 = 5311, FTG_ST05_948C, FTG_ST05_9718, FTG_ST05_9A90, FTG_ST05_9BE0 };
+enum { FTG_ST05_93C8 = 5311, FTG_ST05_948C, FTG_ST05_9718, FTG_ST05_9A90, FTG_ST05_9BE0, FTG_ST05_953C };
 /* st03_Stg_near_mode2_pick families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
