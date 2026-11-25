@@ -14,17 +14,35 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-/* The request record at D_800C3558 (PS1-layout, the same bytes as main's Stg_req in game_800485E4.c); the bytes this handler sets. */
+/* The request record at D_800C3558 (PS1-layout, the same fields as main's Stg_req in game_800485E4.c). */
 typedef struct {
-    u8 pad00[0x15];
+    s16 pos[4];  /* 0x00, D_800C3558 */
+    s16 dst[4];  /* 0x08, D_800C3560 */
+    u16 h10;     /* 0x10, D_800C3568 */
+    u16 ang;     /* 0x12, D_800C356A */
+    s8 mode;     /* 0x14, D_800C356C */
     s8 b15;      /* 0x15, D_800C356D */
-    u8 pad16[0x2];
+    u8 b16;      /* 0x16, D_800C356E */
+    u8 b17;      /* 0x17, D_800C356F */
     u8 b18;      /* 0x18, D_800C3570 */
     u8 b19;      /* 0x19, D_800C3571 */
 } St06Req;
 PS1_LAYOUT(St06Req, 0x1A);
 
 extern St06Req D_800C3558[]; /* unsized: out of the gp window, as in main */
+
+/* The record of St06_cutscene_stage_step's kind (PS1-layout): the generic head with the six scene objects' addresses at f24, f28,
+ * f2C, f30, f34 and f38, where StgRec has the halfwords of a position at 0x38. A kind type (docs/record-kinds.md, form 2). */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_B
+    STG_REC_02C_GENERIC
+    u32 f38;     /* 0x38, address of an object (a StgRec) */
+} St06CutsceneRec;
+PS1_LAYOUT(St06CutsceneRec, 0x3C);
+STATIC_ASSERT(STG_OFF(St06CutsceneRec, f34) == 0x34, st06_cutscene_off_34);
+STATIC_ASSERT(STG_OFF(St06CutsceneRec, f38) == 0x38, st06_cutscene_off_38);
 
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
  * saved position), 4 to 9 wait for the pad words and call the record's own handler through Stg_run_row_handler_b (the common tail of those states runs
