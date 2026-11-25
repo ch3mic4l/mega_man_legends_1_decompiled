@@ -105,7 +105,7 @@ extern u8 D_80119DDC[];
 extern u8 D_80119E2C[];
 extern u8 D_8011A238[];
 extern u8 D_8011A248[];
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001F1DC(void);
@@ -120,7 +120,7 @@ s32 func_80042238(u8 *);
  * func_80042238(player) to be nonzero, then sets the player kind to 3, f09 to 0, clears mask 0x03
  * of its f00 and sets mask 0x10 of fBD. Case 2 increments the player f09. Case 3 waits for
  * Cd_is_busy() to be 0, calls func_8001EAE8 on three entries of D_80119D14 (+0, +0x14, +0x28) and
- * Cd_enqueue_4_id(0x2000000C). Case 4 waits for func_8001D878() to be nonzero, calls
+ * Cd_enqueue_4_id(0x2000000C). Case 4 waits for Cd_is_reading() to be nonzero, calls
  * func_80017C30(2) and func_8001F1DC() and re-points D_800BC7F0 and fA4 at D_80119E2C and
  * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for D_80098A72 to be 0, then
  * clears f05, f06 and f07, masks state with 1 and increments f04. After the switch it sets mask
@@ -164,7 +164,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
         }
         break;
     case 4:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_80017C30(2);
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80119E2C);
@@ -439,7 +439,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
         }
         break;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             if (r->f10 == 0x14) {
                 for (i = 0; i < 4; i++) {
                     func_8001EAE8(D_80119D64 + i * 0x14);

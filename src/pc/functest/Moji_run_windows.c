@@ -7,7 +7,7 @@
  *   - For each slot i = 0..4 (R = Moji_work + i * 0xC4):
  *       flags (lw) >= 0: D_80098A58 &= ~(0x10000 >> (lh R+6)).
  *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := D_800C0C26, hBA := D_800C0C2A, else both 0.
- *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: func_8001D878() (bit 0x20 of D_80098AB8) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
+ *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: Cd_is_reading() (bit 0x20 of D_80098AB8) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
  *         The parse loop: c = the byte at R+0x6C. c >= 0x84: the handler D_8008A91C[c] (a word per opcode, from 0x84 entries below the table's first handler) with R; nonzero
  *         loops, zero leaves. c < 0x84: the halfword +4 lowered by 1; when it is <= 0 (signed): +4 := speed (+0x3F) >> 1 when flags & 0x8000000 is clear, hB8 & 0x1000 and flags
  *         & 0x40000 clear (the flags reloaded), else speed; +0x6C += 1; flags (reloaded) & 0x60000000 clear: func_8001A008(0x84, 0, 0x64) when flags & 0x40000 is clear, then
@@ -23,7 +23,7 @@
  *
  * The handlers are recording doubles behind a private R4 table (fake addresses, pc_r4_install): eight command handlers, eight draw handlers and four end handlers, a fixed
  * behaviour each (`cmd_k`, `draw_k`, `end_k`); opcode c reaches the doubles numbered (c - 0x84) & 7 in both tables, so a wrong index calls a different double. Each call is logged
- * with the five slots, D_80098A58, D_80098B2C and P as they are at the call (Cd_enqueue_2 and func_8001A008 through the generic hook, with their arguments). func_8001D878 runs
+ * with the five slots, D_80098A58, D_80098B2C and P as they are at the call (Cd_enqueue_2 and func_8001A008 through the generic hook, with their arguments). Cd_is_reading runs
  * for real (MATCHING; the test sets the status byte). SetDrawArea, SetDrawMode and GetTPage are the PC library's (src/pc/psyq/libgpu.c), called by the model as by the C.
  *
  * Expectations: (1) the literal rows, written down by hand from the list above (the bytes that change and the calls); (2) `model()`, the asm above over ps1ram with the same
@@ -63,7 +63,7 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define B2C 0x00098B2Cu   /* D_80098B2C */
 #define W960 0x00098960u  /* D_80098960 */
 #define DBP 0x00098934u   /* D_80098934: the display buffer's address */
-#define CDST 0x00098AB8u  /* D_80098AB8: the drive status byte func_8001D878 tests */
+#define CDST 0x00098AB8u  /* D_80098AB8: the drive status byte Cd_is_reading tests */
 #define PAD26 0x000C0C26u /* D_800C0C26 */
 #define PAD2A 0x000C0C2Au /* D_800C0C2A */
 #define TCMD 0x0008A91Cu  /* D_8008A91C: command handlers, by opcode */
@@ -451,7 +451,7 @@ static void model(void) {
             }
             f = rd32(o);
             if ((f & 0x8000000u) == 0 && (rd16(o + F_B8) & (W(19) ? 0x100u : 0x1000u)) != 0 && (f & 0x40000u) != 0) {
-                if (rd8(CDST) & 0x20u) { /* func_8001D878 */
+                if (rd8(CDST) & 0x20u) { /* Cd_is_reading */
                     SEEN(6);
                     wr32(o, rd32(o) & ~0x40000u);
                     gen(FTG_ENQ2, 0, 1, 0);

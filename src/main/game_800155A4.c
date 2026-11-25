@@ -97,7 +97,7 @@ extern u8 D_800C3570;
 void Thread_yield_with_value(s16 value);
 s32 func_800665FC(s32);
 void Game_step_frame(void);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 void Game_advance_step_after_fade(u8 *task);
 extern u16 D_800C0C2A;
 
@@ -561,7 +561,7 @@ void Support_screen_state(GameRec *rec) {
     case 2:
         if (D_80098788 == 0) {
             func_8001B33C();
-            func_8001B314();
+            Sound_key_off_voices_15_to_23();
             Moji_work_stop_all();
             Screen_fx_clear_slots();
             file = 0xCF;
@@ -783,7 +783,7 @@ void Game_over_state(GameRec *game) {
         Screen_fx_clear_slots();
         Cd_enqueue_2(0, 1, 0);
         func_8001B33C();
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         Cd_enqueue_6(0x19);
         Cd_wait_idle();
         *(u16 *)(rec + 6) = 0x96;
@@ -853,7 +853,7 @@ void Game_over_alt_state(GameRec *game) {
         Screen_fx_clear_slots();
         Cd_enqueue_2(0, 1, 0);
         func_8001B33C();
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         Cd_enqueue_6(0x19);
         Cd_wait_idle();
         *(u16 *)(game_bytes + 6) = 0x96; /* PS1-layout */
@@ -922,7 +922,7 @@ void Game_check_soft_reset(void) {
                 Player_clear_request();
                 Screen_fx_clear_slots();
                 Card_clear_screen_work();
-                func_8001B314();
+                Sound_key_off_voices_15_to_23();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
                 D_80098A70[0] = 0;
@@ -962,7 +962,7 @@ void Sound_wait_for_fade_and_key_off(void) {
     while (D_80098788 != 0) {
         Thread_yield_with_value(1);
     }
-    func_8001B314();
+    Sound_key_off_voices_15_to_23();
 }
 
 typedef struct {

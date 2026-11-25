@@ -3584,17 +3584,17 @@ body:
 }
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 func_80037BB4(s32);
+s32 Stage_idx_hit_mask_hp(s32);
 s32 Contact_probe_actor(u8 *);
 
-/* Calls Contact_probe_actor(rec); when the result is nonzero calls func_80037BB4 with the record and
+/* Calls Contact_probe_actor(rec); when the result is nonzero calls Stage_idx_hit_mask_hp with the record and
  * Stage_idx_damage_hit_mask(result, 0x8000). */
 void St19_damage_probed_hit_8000(StgMove *rec) {
     s32 hit;
 
     hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
-        func_80037BB4(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
     }
 }

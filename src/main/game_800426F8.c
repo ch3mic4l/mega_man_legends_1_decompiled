@@ -542,13 +542,13 @@ void Weapon_kick_spawn_hit_effect(u8 *kick) {
 }
 
 extern u32 Projectile_homing_handlers[]; /* PS1 code addresses */
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 
 /* Dispatch the homing projectile by phase. The phase table selects its
  * setup or moving collision step. Then update contact for the record. */
 void Projectile_dispatch_homing(u8 *projectile) {
     PS1_FN(ObjFn, Projectile_homing_handlers[projectile[8]])(projectile); /* PS1-layout: byte 8 of the record */
-    func_80051BAC(projectile);
+    Hit_queue_target(projectile);
 }
 
 extern u8 Projectile_homing_radius_table[], Projectile_homing_speed_table[];

@@ -1279,15 +1279,15 @@ void Stg_emit_yass_timed_effect(StgRec *actor) {
 
 extern u32 D_801148E0[];
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_801148E0[f08](r), then func_80051BAC(r). */
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
+ * Calls D_801148E0[f08](r), then Hit_queue_target(r). */
 void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgFn, D_801148E0[r->f08])(r);
-    func_80051BAC((u8 *)r);
+    Hit_queue_target((u8 *)r);
 }
 
 extern u8 D_801148D4[];

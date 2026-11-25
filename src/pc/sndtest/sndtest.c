@@ -792,7 +792,7 @@ static void test_spu_field_mask(void) {
     SpuSetKey(2, 1u << 5);             /* [M] (R2 r2_ks) neither ON nor OFF: ignored */
     EQ(SpuGetKeyStatus(1 << 5), 3);
     EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_ATTACK);
-    SpuSetKey(0, ALL_VOICES);          /* func_8001B314's call shape (here all voices) */
+    SpuSetKey(0, ALL_VOICES);          /* Sound_key_off_voices_15_to_23's call shape (here all voices) */
     EQ(pc_snd_spu_key_shadow(), 0);
     EQ(pc_spu_voice_state(20).phase, PC_SPU_PHASE_RELEASE);
 }

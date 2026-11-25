@@ -1191,7 +1191,7 @@ void func_80101C80(StgHdlRec *scene) {
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -1224,7 +1224,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         return;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             *(s32 *)((u8 *)scene + 0xC) = 0x14; /* PS1-layout */
             ((StgRec *)scene)->f04 += 1;
         }

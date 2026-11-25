@@ -48,7 +48,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         }
         break;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_80130674);
             controller->cb = PS1_A(D_80131270);
@@ -568,7 +568,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
         }
         break;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             rec->f05 = 2;
             rec->f06 = 0;
             func_8001F158();

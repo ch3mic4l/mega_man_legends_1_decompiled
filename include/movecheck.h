@@ -14,6 +14,6 @@ s32 Contact_probe_actor(u8 *rec);
 
 /* Main's hit-word reader (src/main/game_80037534.c, asm): the low 16 bits of the word func_80049C54 returned index the 12-byte tile rows, the 0xF0000 bits select the part;
  * it returns -1, 0 or the row's value & 0xFFF. The overlays' stage-object wrappers call it with the record in a0 (PS1_A) and drop the result. */
-s32 func_80037BB4(s32 hit);
+s32 Stage_idx_hit_mask_hp(s32 hit);
 
 #endif

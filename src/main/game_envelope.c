@@ -620,7 +620,7 @@ void Scene_idle_takeoff_hook(void) {
 extern s16 D_80098A72[]; /* the fade-in countdown; extent unknown, an incomplete array preserves absolute addressing */
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void Sce_flag_select_in_group(u32 which);
 void func_8001EC0C(void);
@@ -629,7 +629,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
 /* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for func_80042238 on the player's record D_800B51B0 and queues the read of the
- * chunk 0x2001000B (clearing the player's low two flag bits); step 1 waits for func_8001D878 and sets the counter at +0xC to 0x1E; step 2 counts it down; step 3 starts the scene script
+ * chunk 0x2001000B (clearing the player's low two flag bits); step 1 waits for Cd_is_reading and sets the counter at +0xC to 0x1E; step 2 counts it down; step 3 starts the scene script
  * (Scene_start_takeoff_script) and falls into step 4, which waits for the fade D_80098A72 and the script's cursor byte (the first byte of the record at +0xA4 being 0xFF, or func_8001DE84); step 5 runs the
  * script record's handler (Scene_run_takeoff_handler), the fade colour of the bytes +0x68, +0x6C, +0x70 and the word +0x74 (when the word at +0x64 is set), the two per-frame helpers and, at the word +0x14 =
  * 0x4680, the empty handler; when the step is 5 and the fade is over, it prepares the next scene's request block (D_800C3560..D_800C3571), clears the byte +0, queues the read with Cd_enqueue_2,
@@ -645,7 +645,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         }
         return;
     case 1:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             *(s32 *)(rec + 0xC) = 0x1E; /* PS1-layout */
             rec[4]++; /* PS1-layout */
         }

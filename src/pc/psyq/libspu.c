@@ -89,7 +89,7 @@ void SpuSetEnv(void *env) {
     pc_snd_note(PC_SND_SpuSetEnv, 0, 0, 0);
 }
 
-/* [R] the game's one caller is func_8001B314: SpuSetKey(0, 0xFF8000), the direct-effect voices 15..23 off. on_off 1 keys the mask
+/* [R] the game's one caller is Sound_key_off_voices_15_to_23: SpuSetKey(0, 0xFF8000), the direct-effect voices 15..23 off. on_off 1 keys the mask
  * on, 0 keys it off (SPU_ON / SPU_OFF), both written at once (psx-spx KON/KOFF) [M] (S19, R2 r2_ks: the key write in the frame of the
  * call, the status 3 (on, ENVX 0) or 2 (off, releasing) at once). [M] (R2 r2_ks) any other on_off is ignored: SpuSetKey(2, m) wrote
  * no key and left the status 1. The shadow follows. [M] (R2 r2_pair) libsnd's queue is not touched: a SsUtKeyOnV queued before
