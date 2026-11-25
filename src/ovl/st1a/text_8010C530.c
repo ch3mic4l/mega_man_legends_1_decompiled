@@ -2067,7 +2067,7 @@ void St1a_step_table_object(ObjHdr *h) {
             obj->f08 = 2;
             return;
         }
-        obj->f08 = (u8)(obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
         return;
     case 1:
         m->fix.x = m->fix2.x = (s32)((u32)m->pos.x << 16);
@@ -2078,7 +2078,7 @@ void St1a_step_table_object(ObjHdr *h) {
         func_8002C8CC((u8 *)obj, D_80131EFE[obj->f0C * 3], 0x200, 0);
         return;
     case 2:
-        obj->f0D = (s8)(obj->f0D - 1);
+        obj->f0D = obj->f0D - 1;
         func_8002FEA4((u8 *)obj, 0x20, 0, 0);
         if (obj->f0D == 0) {
             obj->f08 = 1;
