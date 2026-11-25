@@ -1,8 +1,8 @@
-/* DATA-OK: synthetic fixtures. st02 func_80103C58 (64 B asm, MATCHING; m7-stgapply65 r1): lw +0x24 and lw +0x98 first, sw +0x24 += 0x2C0000; then lbu of the byte at +0x98's address (after the store): when it is 0x17, lbu +0xA, +1, sb +0xA. No call.
+/* DATA-OK: synthetic fixtures. st02 St02_scene_move_z_until_frame_17 (64 B asm, MATCHING; m7-stgapply65 r1): lw +0x24 and lw +0x98 first, sw +0x24 += 0x2C0000; then lbu of the byte at +0x98's address (after the store): when it is 0x17, lbu +0xA, +1, sb +0xA. No call.
  * Cases: the frame pointer aims at a table byte or at the record's own bytes (+0xA, +0xC, the third byte of +0x24, which the add changes), equal to 0x17 before or only after the add.
  * Every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"
-void st02__func_80103C58(StgRec *);
+void st02__St02_scene_move_z_until_frame_17(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static unsigned char frame_byte(unsigned char *im) {
     return im[(fc_r32(im + FC_REC + 0x98) & 0x1FFFFFu)];
@@ -19,8 +19,8 @@ static void model(unsigned char *im) {
     fc_w32(r + 0x24, fc_r32(r + 0x24) + 0x2C0000u);
     if (frame_byte(im) == 0x17) r[0xa] = (unsigned char)(r[0xa] + 1);
 }
-static void step(void) { st02__func_80103C58((StgRec *)(ps1ram + FC_REC)); }
-void functest_st02_func_80103C58(void) {
+static void step(void) { st02__St02_scene_move_z_until_frame_17((StgRec *)(ps1ram + FC_REC)); }
+void functest_st02_St02_scene_move_z_until_frame_17(void) {
     fc_setup = setup;
     fc_run(model, step);
     fc_setup = NULL;

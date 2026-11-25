@@ -2177,8 +2177,7 @@ void func_80103990(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(rec, 3, 0) and state++. */
-/* Proposed: Stg_scene_start_animation_03_at_frame_00. */
-void func_801039CC(StgRec *rec) {
+void St02_scene_start_animation_03_at_frame_00(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 3, 0);
         rec->state = rec->state + 1;
@@ -2186,8 +2185,7 @@ void func_801039CC(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(rec, 1, 0) and state++. */
-/* Proposed: Stg_scene_start_animation_01_at_frame_00. */
-void func_80103A20(StgRec *rec) {
+void St02_scene_start_animation_01_at_frame_00(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state = rec->state + 1;
@@ -2262,8 +2260,7 @@ void St02_scene_wait_animation_frame_12(StgRec *rec) {
 }
 
 /* f24 += 0x2C0000. When the byte at the address in f98 is 0x17: state++. */
-/* Proposed: Stg_scene_advance_until_frame_17. */
-void func_80103C58(StgRec *rec) {
+void St02_scene_move_z_until_frame_17(StgRec *rec) {
     u8 *b;
 
     rec->f24 += 0x2C0000;

@@ -1,8 +1,8 @@
-/* DATA-OK: synthetic fixtures. st02 func_80103A20 (84 B asm, MATCHING; m7-stgapply65 r1): lw +0x98, lbu of the byte at that address: when it is 0, func_800322A8(rec, 1, 0), then lbu +0xA (after the call), +1, sb +0xA.
+/* DATA-OK: synthetic fixtures. st02 St02_scene_start_animation_01_at_frame_00 (84 B asm, MATCHING; m7-stgapply65 r1): lw +0x98, lbu of the byte at that address: when it is 0, func_800322A8(rec, 1, 0), then lbu +0xA (after the call), +1, sb +0xA.
  * Cases: the frame pointer aims at a table byte or at the record's own bytes, 0 on part of the cases; the callee writes +0xA, so the reload after the call shows.
  * Every RAM and scratch byte compared, and the call (arguments, record at the call). */
 #include "ftcov1d_fixture.h"
-void st02__func_80103A20(StgRec *);
+void st02__St02_scene_start_animation_01_at_frame_00(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static unsigned char frame_byte(unsigned char *im) {
     return im[(fc_r32(im + FC_REC + 0x98) & 0x1FFFFFu)];
@@ -24,8 +24,8 @@ static void model(unsigned char *im) {
         r[0xa] = (unsigned char)(r[0xa] + 1);
     }
 }
-static void step(void) { st02__func_80103A20((StgRec *)(ps1ram + FC_REC)); }
-void functest_st02_func_80103A20(void) {
+static void step(void) { st02__St02_scene_start_animation_01_at_frame_00((StgRec *)(ps1ram + FC_REC)); }
+void functest_st02_St02_scene_start_animation_01_at_frame_00(void) {
     fc_setup = setup;
     fc_callee_write = callee_write;
     fc_run(model, step);
