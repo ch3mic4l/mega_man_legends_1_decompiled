@@ -38,9 +38,18 @@ the cleanup). A unit already
 repeated on a side keeps that count (a copy a lane's own merge made is the cleanup's business, not this merge's). BASE (and any
 further merge base) is read but not used: a section's count in the merged file is held to the larger side alone.
 
+A **heading path** the merged file holds more often than max(OURS, THEIRS, 1) is refused too (kind "heading", m7-uniondup4) when
+the merged units at that path are not all, repeats counted, units of OURS or THEIRS at that path (a stray heading over text that is
+no side's copy of that section). bbc2c7eafe (a clean naming-log.md merge: .gitattributes merges the file with `merge=union`) kept
+`## m7-stgapply65 r1` once as OURS' unit and once as a stray heading over stgapply68's body and THEIRS' text, with stgapply68's
+heading alone; that copy was a version of THEIRS' bloated stgapply65 (already holding a third mainname27 copy), so neither the
+cluster count nor the moved-body check saw it. Two sides that each add the same boilerplate heading under one parent keep their own
+units and pass. Only the outermost such path is named, and none already named by another kind. Replayed over the 2,528 file-merges
+of the three files in this repo's history that changed a parent's text (2026-11-25), it finds bbc2c7eafe alone.
+
 mergetip.sh runs it twice: on the union of a conflicted file (stage 1 is BASE), and on the staged result of every merge that changed
-either file, conflicted or clean (a clean three-way merge copied the naming-log.md sections: m7-uniondup1 measured 23 such merges),
-with every merge base.
+docs/naming.md, docs/naming-log.md or (since m7-uniondup4) docs/claims.md, conflicted or clean (a clean three-way merge copied the
+naming-log.md sections: m7-uniondup1 measured 23 such merges), with every merge base.
 
 `--resolve OUT` (m7-uniondup3) writes the file to stage to OUT and exits 0 when it is ok as is, or when it is ok after one fix: a
 **moved section** (t393, t400, t402: earlier union merges placed one section differently on master and on the lane, so the merge kept
@@ -206,7 +215,9 @@ def excess(base, ours, theirs, union, *more_bases):
     """[(kind, unit's first line, count, allowed)] for every unit the union holds more often than max(OURS, THEIRS, 1) (kind
     "section", the unit counted), and every cluster of versions of one section (same heading path) whose members the union holds
     more often than OURS or THEIRS does (kind "versions", the members counted; m7-uniondup1fix2 r1); then ("moved", heading
-    line, the side's heading line) for every body put under another heading (see moved)."""
+    line, the side's heading line) for every body put under another heading (see moved); then ("heading", heading line, count,
+    allowed) for every heading path held more often than max(OURS, THEIRS, 1) whose merged units are not all side units at that
+    path (m7-uniondup4; the outermost such path, and none named above)."""
     mo, mt, mu = marked(ours), marked(theirs), marked(union)
     o, t, u = (Counter(x for _, x in m) for m in (mo, mt, mu))
     out = []
@@ -219,6 +230,18 @@ def excess(base, ours, theirs, union, *more_bases):
             out.append(("versions", path.rsplit(" > ", 1)[-1], n, allowed))
     for head, src in moved(mo, mt, mu):
         out.append(("moved", head, src))
+    po, pt, pu = (Counter(p for p, _ in m if p != PREAMBLE) for m in (mo, mt, mu))
+    named = {h for _, h, *_ in out}
+    stray = []
+    for path, n in pu.items():
+        allowed = max(po[path], pt[path], 1)
+        if n <= allowed or any(path.startswith(q + " > ") for q in stray):
+            continue
+        given = Counter(x for p, x in mo + mt if p == path)
+        if Counter(x for p, x in mu if p == path) - given:
+            stray.append(path)
+            if path.rsplit(" > ", 1)[-1] not in named:
+                out.append(("heading", path.rsplit(" > ", 1)[-1], n, allowed))
     return out
 
 
@@ -319,7 +342,8 @@ def report(bad):
         if kind == "moved":
             out.append(f"docunion: a section's body under another heading: {head[:120]} holds the body of {rest[0][:120]}")
             continue
-        what = "section" if kind == "section" else "versions of one section (members of its cluster)"
+        what = {"section": "section", "versions": "versions of one section (members of its cluster)",
+                "heading": "heading (its path)"}[kind]
         out.append(f"docunion: {what} {rest[0]} times in the union, at most {rest[1]} allowed: {head[:160]}")
     return out
 

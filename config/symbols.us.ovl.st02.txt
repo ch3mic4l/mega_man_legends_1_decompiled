@@ -165,3 +165,7 @@ St02_scene_start_animation_09 = 0x80103BE8; // type:func
 St02_scene_step_actor_spin = 0x801023F4; // type:func
 St02_scene_start_animation_02_at_frame_00 = 0x801038E0; // type:func
 St02_scene_advance_actor_state = 0x80102244; // type:func
+StgFx_child_step_radial = 0x80104A04; // type:func
+StgFx_child_step_growing_fade = 0x80104F9C; // type:func
+StgFx_particle_source_or_radial_child_update = 0x80104CCC; // type:func
+StgFx_sprite_pair_source_or_fading_child_update = 0x801051EC; // type:func

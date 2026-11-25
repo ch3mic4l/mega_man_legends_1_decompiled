@@ -3572,47 +3572,67 @@ void Stg_reset_cardon_spinning_object(StgRec *object) {
     }
 }
 
-void St0e_step_hit_swing_decay(StgRec *arg0);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: f0A = state, f54/f5C = angles, f4C = target step; toggles fFA and compares f4C with fF4 (|d| >= 3 stores it), else ends. */
+/* The swinging hit actor's state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xF3). */
+typedef struct {
+    s32 f00;        /* 0x00 (StgRec +0xCC) */
+    s32 f04;        /* 0x04 (+0xD0) */
+    s16 f08;        /* 0x08 (+0xD4) */
+    s16 f0A;        /* 0x0A (+0xD6) */
+    u8 f0C;         /* 0x0C (+0xD8) */
+    u8 f0D;         /* 0x0D (+0xD9) */
+    u8 f0E;         /* 0x0E (+0xDA) */
+    u8 f0F;         /* 0x0F (+0xDB) */
+    s16 f10;        /* 0x10 (+0xDC) */
+    s16 f12;        /* 0x12 (+0xDE) */
+    s16 f14;        /* 0x14 (+0xE0) */
+    s16 f16;        /* 0x16 (+0xE2) */
+    u32 f18;        /* 0x18 (+0xE4) */
+    u32 f1C;        /* 0x1C (+0xE8) */
+    u32 f20;        /* 0x20 (+0xEC) */
+    u32 f24;        /* 0x24 (+0xF0) */
+    s16 last_step;  /* 0x28 (+0xF4) */
+    s16 f2A;        /* 0x2A (+0xF6) */
+    s16 f2C;        /* 0x2C (+0xF8) */
+    u8 swing_dir;   /* 0x2E (+0xFA) */
+    u8 f2F;         /* 0x2F (+0xFB) */
+} St0eSwingCC;
+PS1_LAYOUT(St0eSwingCC, 0x30);
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    St0eSwingCC swing; /* 0xCC..0xFB */
+} St0eSwingRec;
+PS1_LAYOUT(St0eSwingRec, 0xFC);
+
+/* Swing step of the hit actor: in state 0 at rest (f54 == 0), or in a later state once f5C and f54 are 0x801 or more apart, flips
+ * swing_dir and ends the swing (f54 = 0, f09 = 0) when the step f4C is within 2 of last_step, else stores it; then f4C -= or += 1
+ * by swing_dir, f5C = f54 and f54 -= f4C (mask 0xFFF). */
 void St0e_step_hit_swing_decay(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
-    s32 d;
+    St0eSwingCC *swing = &((St0eSwingRec *)rec)->swing;
 
     if (rec->state == 0) {
         if (rec->f54 == 0) {
-            *((u8 *)rec + 0xFA) ^= 1; /* PS1-layout */
-            d = rec->f4C - *(s16 *)&rec->fF4;
-            if (d < 0) {
-                d = -d;
-            }
-            if (d < 3) {
+            swing->swing_dir ^= 1;
+            if (abs(rec->f4C - swing->last_step) < 3) {
                 rec->f54 = 0;
                 rec->f09 = 0;
                 return;
             }
-            *(s16 *)&rec->fF4 = rec->f4C;
+            swing->last_step = rec->f4C;
         }
-    } else {
-        d = rec->f5C - rec->f54;
-        if (d < 0) {
-            d = -d;
+    } else if (abs(rec->f5C - rec->f54) >= 0x801) {
+        swing->swing_dir ^= 1;
+        if (abs(rec->f4C - swing->last_step) < 3) {
+            rec->f54 = 0;
+            rec->f09 = 0;
+            return;
         }
-        if (d >= 0x801) {
-            *((u8 *)rec + 0xFA) ^= 1; /* PS1-layout */
-            d = rec->f4C - *(s16 *)&rec->fF4;
-            if (d < 0) {
-                d = -d;
-            }
-            if (d < 3) {
-                rec->f54 = 0;
-                rec->f09 = 0;
-                return;
-            }
-            *(s16 *)&rec->fF4 = rec->f4C;
-        }
+        swing->last_step = rec->f4C;
     }
-    if (*(u8 *)(sub + 0x2E)) { /* PS1-layout */
+    if (swing->swing_dir) {
         rec->f4C = rec->f4C - 1;
     } else {
         rec->f4C = rec->f4C + 1;
@@ -3620,9 +3640,6 @@ void St0e_step_hit_swing_decay(StgRec *rec) {
     rec->f5C = rec->f54;
     rec->f54 = (rec->f54 - rec->f4C) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", St0e_step_hit_swing_decay);
-#endif
 
 /* Calls D_801104EC[f08](rec); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */
 void St0e_step_and_build_rotation(StgRec *rec) {
