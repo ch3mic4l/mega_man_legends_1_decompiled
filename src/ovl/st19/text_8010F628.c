@@ -869,13 +869,13 @@ void St19_start_cd_scene(StgRec *r) {
     func_8001F070();
 }
 
-/* Runs the stage wait callback unless f08 is 0xFF. An immediate or
- * completed wait calls func_80017C30, clears f05 and advances f04.
- * Both paths finish with func_8001EC0C and func_8001F070. */
-/* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
+/* The scene-script step of an st19 stage record (st0b's Stg_run_scene_script with one code): unless f08 is 0xFF it runs the
+ * handler at fA4[1]; with f08 0xFF, or once func_8001DE84() is non-zero or state is 1, it calls func_80017C30(0xA), clears
+ * f05 and advances the phase f04. Every path ends with func_8001EC0C and func_8001F070. */
+/* Equivalence test: st19_St19_run_scene_script. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
  * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
-void func_80110630(StgRec *rec) {
+void St19_run_scene_script(StgRec *rec) {
     s32 code;
 
     if (rec->f08 == 0xFF) {
