@@ -777,3 +777,57 @@ def test_mergetip_merges_a_clean_merge_of_different_sections(repo):
     res = merge(r, fake, path, HEAD + a + b, HEAD + a + x + b, HEAD + a + b + y)
     assert res.returncode == 0, res.stdout + res.stderr
     assert (r / path).read_text() == HEAD + a + x + b + y
+
+
+# --- mergetip.sh: clean `merge=union` merges (m7-uniondup4) --------------------------------------------------------------------
+
+CLAIMS_HEAD = "# Claims\n\nWho works on what.\n\n| lane | scope | state |\n|---|---|---|\n| decomp | a | done |\n\n"
+
+
+def union_attributes(r):
+    """The repo's own .gitattributes lines: Git merges naming-log.md and claims.md as a union, so their clean merges copy too."""
+    (r / ".gitattributes").write_text("docs/claims.md merge=union\ndocs/naming-log.md merge=union\n")
+    git(r, "add", ".gitattributes")
+    git(r, "commit", "-qm", "attributes")
+
+
+@pytest.mark.parametrize("path,head", [("docs/naming-log.md", HEAD), ("docs/claims.md", CLAIMS_HEAD)])
+def test_mergetip_refuses_a_clean_union_merge_with_a_stray_heading(repo, path, head):
+    """bbc2c7eafe's shape through Git's own clean merge: no conflict, the stray `## m7-x r1` refused and the merge left staged."""
+    r, fake = repo
+    union_attributes(r)
+    res = merge(r, fake, path, *stray_heading_stages(head))
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert (f"MERGE CONFLICT in lane: {path} (the merge copies a section or a row: tools/orch/docunion.py; see " in res.stdout
+            and "merge left staged for the orchestrator)" in res.stdout)
+    assert (r / ".git/MERGE_HEAD").exists() and not git(r, "ls-files", "-u", path)
+    assert (r / path).read_text().count("## m7-x r1") == 2
+    assert git(r, "log", "-1", "--format=%s") == "master"
+    assert "docunion: heading (its path) 2 times in the union, at most 1 allowed: ## m7-x r1" in (
+        r / ".team/orch/mergetip.log").read_text()
+
+
+def test_mergetip_resolves_a_clean_claims_merge_that_copies_a_moved_section(repo):
+    """claims.md gets docunion on a clean merge too: the same text section at two places is resolved to OURS' copy at OURS' place,
+    the resolved table passes claimslint, and the merge commits."""
+    r, fake = repo
+    union_attributes(r)
+    path = "docs/claims.md"
+    a, b = "## Notes a\n\nAlpha.\n\n", "## Notes b\n\nB one.\nB two.\nB three.\n\n"
+    x = "## Notes x\n\nX one.\n\n"
+    res = merge(r, fake, path, CLAIMS_HEAD + a + b, CLAIMS_HEAD + a + x + b, CLAIMS_HEAD + a + b + x)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert (r / path).read_text() == CLAIMS_HEAD + a + x + b
+    assert f"{path}: moved section(s) resolved to master's copy at master's place" in git(r, "log", "-1", "--format=%b")
+
+
+def test_mergetip_merges_a_clean_claims_merge_of_new_rows(repo):
+    """Passing control: each side adds its own row (the union keeps both, no section copied)."""
+    r, fake = repo
+    union_attributes(r)
+    path = "docs/claims.md"
+    tail = "\nNotes after the table.\n"
+    base = CLAIMS_HEAD.rstrip("\n") + "\n"
+    res = merge(r, fake, path, base + tail, base + "| lane4 | b | open |\n" + tail, base + "| lane6 | c | open |\n" + tail)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert (r / path).read_text() == base + "| lane4 | b | open |\n| lane6 | c | open |\n" + tail
