@@ -71,6 +71,7 @@ Stg_lake_step_encounter_branch = 0x80117300; // type:func
 Stg_update_multi_part_actor = 0x801048FC; // type:func
 Stg_waypoint_component_step = 0x801058E4; // type:func
 Stg_step_lake_actor_dash = 0x8010BBA0; // type:func
+St0b_set_bob_height_from_counter = 0x8010BE88; // type:func
 Stg_step_lake_scene_sway = 0x8010E36C; // type:func
 Stg_init_lake_scene_sway = 0x8010E574; // type:func
 Stg_init_lake_cued_actor = 0x801035D0; // type:func

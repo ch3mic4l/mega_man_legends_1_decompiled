@@ -1238,9 +1238,11 @@ void Stg_step_lake_actor_dash(StgRec *actor, StgDash *dash) {
     }
 }
 
-/* y = ((D_800BBCF8[halfword at sub+0x26 & 0x3F] * 5) >> 0xC) - 1 (kept as s16); pos.y = y, f20 =
+/* St0b_set_bob_height_from_counter, used by the D_8011B410 state handlers: a sine-table bob of the height (pos.y),
+ * one table step a call from the counter at sub+0x26.
+ * y = ((D_800BBCF8[halfword at sub+0x26 & 0x3F] * 5) >> 0xC) - 1 (kept as s16); pos.y = y, f20 =
  * y << 16 (sign-extended), and the halfword at sub+0x26 is incremented. */
-void func_8010BE88(StgRec *obj, s32 *sub) {
+void St0b_set_bob_height_from_counter(StgRec *obj, s32 *sub) {
     s32 y = ((s32)(D_800BBCF8[*(u16 *)((u8 *)sub + 0x26) & 0x3F] * 5) >> 0xC) - 1; /* PS1-layout */
 
     obj->pos.y = y;
@@ -1304,7 +1306,7 @@ void St0b_step_lake_actor_rise_through_y0(StgRec *rec, s32 *blk) {
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 
-/* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88: in state 0 it clears the
+/* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper St0b_set_bob_height_from_counter: in state 0 it clears the
  * halfword sub+0x18, stores the record's heading f56 plus 0x800 (mod 0x1000) at sub+0x1A and goes to state 1. Then, unless the flag bit 0x800 of
  * the halfword sub+0x14 is set, it works on the chase record at sub+0x3C. With flag bit 8 set it clears the chase record's state byte (sub+0x43) with Chase_reset and counts the halfword
  * sub+0x24 down; at zero or below it clears sub+0x18 and the bit. Otherwise a type-0 record (byte +3) advances the chase record with Chase_step_toward_player_with_yaw
@@ -1318,7 +1320,7 @@ void St0b_step_lake_actor_chase(StgRec *obj, s32 *sub) {
     u8 *chase;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    func_8010BE88(obj, sub);
+    St0b_set_bob_height_from_counter(obj, sub);
     if (obj->state == 0) {
         u32 heading = (u16)obj->f56; /* the (u16) cast is needed: without it 1 differing line (formlint) */
         *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
@@ -1372,10 +1374,10 @@ void func_8010C264(StgRec *obj, StgChase *sub);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 
 /* State 2 of the lake actor (D_8011B410[2], run by St0b_step_lake_actor_states; StgFn2: the record and its group at +0x308, `sub`). After the asm helper
- * func_8010BE88 a type-0 record (byte +3) advances the chase record at sub+0x3C with Chase_step_toward_player_with_yaw (heading sub+0x1A) and fires
+ * St0b_set_bob_height_from_counter a type-0 record (byte +3) advances the chase record at sub+0x3C with Chase_step_toward_player_with_yaw (heading sub+0x1A) and fires
  * through Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and fires through func_8010C264 (the two-effect paired shot). */
 void St0b_step_lake_actor_shoot(StgRec *obj, s32 *sub) {
-    func_8010BE88(obj, sub);
+    St0b_set_bob_height_from_counter(obj, sub);
     if (obj->f03 == 0) {
         Chase_step_toward_player_with_yaw((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
         Stg_step_lake_actor_sweeping_shot((u8 *)obj, (u8 *)sub);
