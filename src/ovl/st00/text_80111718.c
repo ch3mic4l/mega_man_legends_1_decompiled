@@ -1862,12 +1862,12 @@ void Stg_shootable_object_init(StgRec *obj) {
     Stg_shootable_object_frame_update(obj);
 }
 
-s32 func_80114370(StgRec *);
+s32 Stg_shootable_object_take_hit(StgRec *);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011CAF0[], D_8011CAF8[], D_8011CB00[];
 
 /* The per-frame step of that record (row 1 of D_8011CAE4): flag bit 3 of +0x2C resets the colour to grey; a random halfword goes to +0x2E; flag bit 1 takes the
- * damage (func_80114370); the state handler D_8011CAF0[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
+ * damage (Stg_shootable_object_take_hit); the state handler D_8011CAF0[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
  * -1, and flag bit 2 of +0x2C starts the glow effect func_800341BC on the point lifted by 0x80, the high nibble of +3 picking its two table words D_8011CB00 and
  * D_8011CAF8. */
 void Stg_shootable_object_frame_update(StgRec *obj) {
@@ -1876,7 +1876,7 @@ void Stg_shootable_object_frame_update(StgRec *obj) {
     }
     ((u16 *)&obj->f2C)[1] = rand();
     if (*(u16 *)&obj->f2C & 2) {
-        func_80114370(obj);
+        Stg_shootable_object_take_hit(obj);
     }
     PS1_FN(StgFn, D_8011CAF0[obj->f09])(obj); /* NEEDED: obj->f09 is read again after this call; the value cached in a local is 19 differing lines */
     if (obj->f00 & 1) {
@@ -1897,7 +1897,7 @@ void func_80114148(StgRec *obj) {
     func_80031A4C((u8 *)obj);
 }
 
-/* State 0 of D_8011CAF0, the live state: nothing to do (func_80114370 sends the record to state 1 when its hit points run out). */
+/* State 0 of D_8011CAF0, the live state: nothing to do (Stg_shootable_object_take_hit sends the record to state 1 when its hit points run out). */
 void func_80114168(StgRec *obj) {
 }
 
@@ -1965,7 +1965,7 @@ void Stg_shootable_object_die(StgRec *obj) {
 /* The damage taken by that record (called from Stg_shootable_object_frame_update when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
  * and the source (mask 0x1C000000). No damage: nothing happens; damage from another source: sound 0xA3; else the hit points +0x44 go down by it, at or below 0 the
  * record goes to state 1 (the dying state), clears flag bit 1 and plays 0xA2 (otherwise 0xA0), and the colour +0x40 flashes white. */
-s32 func_80114370(StgRec *obj) {
+s32 Stg_shootable_object_take_hit(StgRec *obj) {
     u32 hit;
     s32 amount;
     s16 hp; /* hp stays s16 (the asm's width): s32 changes 7 differing lines, size 180 -> 176 B (formlint NEEDED) */

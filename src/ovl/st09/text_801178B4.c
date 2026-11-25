@@ -848,12 +848,12 @@ void Stg_shootable_object_init(StgRec *r) {
     Stg_shootable_object_frame_update(r);
 }
 
-s32 func_80118FC0(StgRec *);
+s32 Stg_shootable_object_take_hit(StgRec *);
 extern u32 D_8011E4E4[];
 extern s32 D_8011E4EC[];
 extern s32 D_8011E4F4[];
 
-/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls func_80118FC0. Dispatches D_8011E4E4[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
+/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches D_8011E4E4[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
 void Stg_shootable_object_frame_update(StgRec *r) {
     u16 *flags = (u16 *)((u8 *)r + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
@@ -861,7 +861,7 @@ void Stg_shootable_object_frame_update(StgRec *r) {
     }
     flags[1] = rand();
     if (flags[0] & 2) {
-        func_80118FC0(r);
+        Stg_shootable_object_take_hit(r);
     }
     PS1_FN(StgFn, D_8011E4E4[r->f09])(r);
     if (r->f00 & 1) {
@@ -956,7 +956,7 @@ void Stg_shootable_object_die(StgRec *rec) {
  * damage; at f44 <= 0 sets f09 = 1, zeroes the halfword over state and f0B, clears mask 0x0002 of
  * the halfword at f2C and calls func_8001A050(0xA2, &f38), else func_8001A050(0xA0, &f38); then
  * f40 = 0x00FFFFFF in both cases. Without that mask: func_8001A050(0xA3, &f38). */
-s32 func_80118FC0(StgRec *r) {
+s32 Stg_shootable_object_take_hit(StgRec *r) {
     s32 hit = r->f30;
     s32 dmg = hit & 0x00FFFFFF;
     if (dmg != 0) {

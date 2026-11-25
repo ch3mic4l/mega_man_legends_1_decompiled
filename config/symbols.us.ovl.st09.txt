@@ -283,3 +283,4 @@ Stg_leaper_start_approach = 0x801160BC; // type:func
 Stg_leaper_pick_action = 0x8011600C; // type:func
 Stg_run_queued_obj_handlers = 0x80100BF0; // type:func
 Stg_actor_hop_airborne = 0x8010CCE0; // type:func
+Stg_shootable_object_take_hit = 0x80118FC0; // type:func

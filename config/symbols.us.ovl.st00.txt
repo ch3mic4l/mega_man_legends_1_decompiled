@@ -401,3 +401,4 @@ Title_cue_reset_actor_state_c = 0x80101F44; // type:func
 Stg_interactive_object_facing_test = 0x801073F0; // type:func
 Stg_interactive_object_available = 0x801073A4; // type:func
 Stg_actor4e0_pick_wander = 0x8010C294; // type:func
+Stg_shootable_object_take_hit = 0x80114370; // type:func
