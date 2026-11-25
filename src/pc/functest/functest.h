@@ -1226,6 +1226,7 @@ void functest_st02_func_80102914(void);
 void functest_st02_func_80103BE8(void);
 void functest_st02_func_801023F4(void);
 void functest_st02_func_801038E0(void);
+void functest_st02_func_80102244(void);
 void functest_st02_St02_scene_start_animation_03_at_frame_00(void);
 void functest_st02_St02_scene_start_animation_01_at_frame_00(void);
 void functest_st02_St02_scene_move_z_until_frame_17(void);

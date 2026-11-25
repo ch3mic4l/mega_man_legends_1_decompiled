@@ -1365,7 +1365,7 @@ void St02_scene_step_drifting_actor(StgRec *rec) {
 /* state++. */
 /* Proposed: Stg_advance_actor_state. */
 void func_80102244(StgRec *rec) {
-    rec->state = (u8) (rec->state + 1);
+    rec->state = rec->state + 1;
 }
 
 /* State handler D_801074CC[1]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
