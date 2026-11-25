@@ -902,7 +902,7 @@ void func_8010B5C4(StgRec *r) {
 void func_8010B608(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
-void func_8010B610(StgRec *rec) {
+void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
     rec->f38.x += 2;
     rec->f38.y -= 1;
     if (rec->f38.x == 0) {

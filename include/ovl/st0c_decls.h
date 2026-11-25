@@ -382,7 +382,7 @@ void func_8010B580(StgRec *arg0);
 void func_8010B5BC(StgRec *arg0);
 void func_8010B5C4(StgRec *r);
 void func_8010B608(StgRec *arg0);
-void func_8010B610(StgRec *arg0);
+void Stg_turn_z_offset_return_xplus_up(StgRec *arg0);
 void func_8010B640(StgRec *arg0);
 void func_8010B67C(void);
 void Stg_turn_z_step(StgRec *arg0);

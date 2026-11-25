@@ -193,3 +193,4 @@ Stg_turn_z_offset_slide_xplus_up = 0x8010B508; // type:func
 Stg_turn_z_offset_return_xminus_down = 0x8010B554; // type:func
 Stg_cue_player_idle = 0x80101398; // type:func
 Stg_cue_player_clear_script_bytes = 0x8010148C; // type:func
+Stg_turn_z_offset_return_xplus_up = 0x8010B610; // type:func

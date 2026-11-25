@@ -1373,7 +1373,7 @@ void func_801184C0(StgRec *r) {
 void func_80118504(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
-void func_8011850C(StgRec *rec) {
+void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
     rec->f38.x = (u16)rec->f38.x + 2;
     rec->f38.y = (u16)rec->f38.y - 1;
     if (rec->f38.x == 0) {

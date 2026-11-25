@@ -508,7 +508,7 @@ void functest_st14_Stg_actor_start_turn_around(void);
 void functest_st1a_Stg_actor_start_turn_around(void);
 void functest_st0b_Stg_cue_player_idle(void);
 void functest_st0b_Stg_cue_player_clear_script_bytes(void);
-void functest_st0b_func_8011850C(void);
+void functest_st0b_Stg_turn_z_offset_return_xplus_up(void);
 void functest_st09_Stg_leaper_leap_start(void);
 void functest_st09_Stg_leaper_leap_air(void);
 void functest_st09_Stg_leaper_wait_step(void);
