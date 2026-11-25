@@ -1492,11 +1492,11 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 void func_8010288C(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *scripts = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* NEEDED: s32 gives 16 differing lines (formlint) */
+    s8 idx2; /* NEEDED: s32 gives 18 differing lines, 328 -> 320 B (formlint) */
 
     idx = scripts->fE;
-    if (PS1_P(s8, scripts->f04)[idx + 1] != 0x7E) {
+    if (PS1_P(s8, scripts->f04)[idx + 1] != 0x7E) { /* NEEDED: the scripts->f04 rereads (one cached local: 8 differing lines, 328 -> 324 B) */
         if (PS1_P(s8, scripts->f04)[idx + 1] == 0x7F) {
             scripts->fE = 0;
         } else {
@@ -1509,7 +1509,7 @@ void func_8010288C(u8 *rec, void *cur) {
     }
     scripts->fD = scripts->fC;
     idx2 = scripts->f11;
-    if (PS1_P(s8, scripts->f08)[idx2 + 1] != 0x7E) {
+    if (PS1_P(s8, scripts->f08)[idx2 + 1] != 0x7E) { /* NEEDED: the scripts->f08 rereads (one cached local: 7 differing lines, 328 -> 324 B) */
         if (PS1_P(s8, scripts->f08)[idx2 + 1] == 0x7F) {
             scripts->f11 = 0;
         } else {
@@ -1523,18 +1523,18 @@ void func_8010288C(u8 *rec, void *cur) {
     scripts->f10 = scripts->fF;
 }
 
-void func_801036E0(StgRec *, StgInitA *);
+void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
 extern u32 D_8010D5D8[];
 
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls the
- * handler D_8010D5D8[f03](rec, D_800C4C48, the sub-record at +0x4E0) and func_801036E0(rec, that
+ * handler D_8010D5D8[f03](rec, D_800C4C48, the sub-record at +0x4E0) and Stg_step_model_row_script_pair_3F(rec, that
  * sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at
  * +0x4E2, StgInitA f02) and returns; otherwise calls func_80032488(h). */
 void St0d_run_boat_shop_script_actor(ObjHdr *h) {
     u32 animation;
-    StgInitA *init; /* the two-cursor sub-record f4E0, passed unchanged to the handler and to func_801036E0 (2026-11-08 ruling) */
+    StgInitA *init; /* the two-cursor sub-record f4E0, passed unchanged to the handler and to Stg_step_model_row_script_pair_3F (2026-11-08 ruling) */
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -1542,7 +1542,7 @@ void St0d_run_boat_shop_script_actor(ObjHdr *h) {
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     init = (StgInitA *)((StgRec *)h)->f4E0;
     PS1_FN(StgFn3, D_8010D5D8[((StgRec *)h)->f03])((StgRec *)h, (s32 *)D_800C4C48, init);
-    func_801036E0((StgRec *)h, init);
+    Stg_step_model_row_script_pair_3F((StgRec *)h, init);
     animation = (u8)((StgRec *)h)->fAC; /* matching form: the `(u8)` cast (without it: 1 differing line) */
     if (animation != ((StgRec *)h)->fAD) {
         func_800322A8((u8 *)h, (s32)animation, init->f02);
@@ -1964,7 +1964,7 @@ void func_801036B8(void *unused, StgInitA *init, s32 index) {
  * fD is then set to (s8)fC in every case. The second cursor does the same with the script at f08,
  * index f11, current byte fF, last byte f10 and the id 0x130012, with the same func_8002D404
  * arguments (0x33, 0x37, 5). */
-void func_801036E0(StgRec *rec, StgInitA *cur) {
+void Stg_step_model_row_script_pair_3F(StgRec *rec, StgInitA *cur) {
     s8 idx; /* narrow: the asm sign-extends the index (s32: 12 differing lines) */
     s32 next;
     u32 b;

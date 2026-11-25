@@ -102,7 +102,7 @@ void St02_init_drift_actor_angles(StgRec *r);
 void func_801021D0(StgRec *arg0);
 extern u32 D_801074C0[];
 void St02_scene_step_drifting_actor(StgRec *arg0);
-void func_80102244(StgRec *arg0);
+void St02_scene_advance_actor_state(StgRec *arg0);
 void func_80102270(StgRec *arg0);
 extern u32 D_801074CC[];
 void Stg_scene_actor_run_states_round_pos(StgRec *arg0);
@@ -113,7 +113,7 @@ extern u32 D_801074D8[];
 void St02_scene_step_turning_actor(StgRec *arg0);
 void St02_init_spin_actor_angles(StgRec *arg0);
 void St02_scene_arm_spin_countdown(StgRec *arg0);
-void func_801023F4(StgRec *arg0);
+void St02_scene_step_actor_spin(StgRec *arg0);
 void func_80102450(StgRec *);
 void St02_init_actor_half_turn_y(StgRec *arg0);
 void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
@@ -126,7 +126,7 @@ s32 rsin(s32);
 void St02_scene_step_actor_bob(StgRec *arg0);
 extern u32 D_80107504[];
 void St02_scene_step_actor_by_mode_and_pose(StgRec *arg0);
-void func_80102914(StgRec *arg0);
+void St02_scene_reload_entry_on_key_change(StgRec *arg0);
 void func_80102970(StgRec *h);
 extern u32 D_80107520[];
 void Stg_animated_actor_frame_update(ObjHdr *h);
@@ -162,7 +162,7 @@ void St02_scene_wait_animation_frame_1C(StgRec *arg0);
 void St02_advance_linked_phase_on_timer(StgRec *arg0);
 void func_8010388C(StgRec *);
 void Stg_start_animation_7(StgRec *arg0);
-void func_801038E0(StgRec *arg0);
+void St02_scene_start_animation_02_at_frame_00(StgRec *arg0);
 void St02_scene_start_animation_04_at_frame_22(StgRec *arg0);
 void func_80103988(StgRec *arg0);
 extern u32 D_80107994[];
@@ -175,7 +175,7 @@ void Stg_start_animation_5(StgRec *arg0);
 void Stg_start_animation_6(StgRec *arg0);
 void Stg_start_animation_7_b(StgRec *arg0);
 void Stg_start_animation_8(StgRec *arg0);
-void func_80103BE8(StgRec *h);
+void St02_scene_start_animation_09(StgRec *h);
 void St02_scene_wait_animation_frame_12(StgRec *arg0);
 void St02_scene_move_z_until_frame_17(StgRec *arg0);
 void func_80103C98(StgRec *arg0);
@@ -1263,12 +1263,32 @@ void Stg_burst_spawn(s16 x, s16 y, s16 aux_value) {
 
 void func_8002CA10(void *, s32, s32, s32);
 
+/* The record St02_step_tumbling_arc_fx steps (a class-E0 pool object with the StgFx head; PS1-layout): its yaw and roll
+ * halfwords, the scaled rotation matrix it builds each frame, the position the ground follow moves and a 16.16 vertical
+ * speed. A kind type (docs/record-kinds.md, form 2): the function casts at each access. */
+typedef struct {
+    u8 kind;       /* 0x00: mask 6 set at the start */
+    u8 pad01[7];
+    u8 f08;        /* 0x08: the step counter */
+    u8 pad09[5];
+    s16 yaw;       /* 0x0E */
+    s16 roll;      /* 0x10 */
+    u8 pad12[6];
+    MATRIX matrix; /* 0x18 */
+    StgPos pos;    /* 0x38 */
+    u32 f40;       /* 0x40 */
+    s32 fall;      /* 0x44: the 16.16 vertical speed */
+} St02TumbleFx;
+PS1_LAYOUT(St02TumbleFx, 0x48);
+STATIC_ASSERT(STG_OFF(St02TumbleFx, yaw) == 0x0E, st02_tumble_fx_off_0e);
+STATIC_ASSERT(STG_OFF(St02TumbleFx, matrix) == 0x18, st02_tumble_fx_off_18);
+STATIC_ASSERT(STG_OFF(St02TumbleFx, pos) == 0x38, st02_tumble_fx_off_38);
+STATIC_ASSERT(STG_OFF(St02TumbleFx, fall) == 0x44, st02_tumble_fx_off_44);
+
 /* Effect update: initializes yaw and downward velocity, builds a rotated half-scale
  * matrix, integrates its signed motion and angles, then follows the ground.
  * The effect kind and the meaning of its auxiliary initialization byte are unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: unused frame locals remain D5. The new fixture checks 801 assertions
- * in a bounded, non-overflowing motion domain; removing the pads differs 27 lines. */
+/* FAKEMATCH(frame-pad, ps1-split, edited body): padA and padB are unused frame locals for the original's 0x48 bytes of extra frame (D5/D6, refused 2026-11-01 / 11-07: no same-file sibling); the rotation part is stored as the original's five words through PS1_SET_MATRIX_ROT_WORDS (wide-store and matrix-padding, R1, user 2026-11-19); the fields through the St02TumbleFx kind type (form 2). Functest st02_St02_step_tumbling_arc_fx. */
 void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     VECTOR scale;
     s32 padA[2]; /* unused frame local, see padB */
@@ -1277,44 +1297,35 @@ void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     u8 aux_byte;
     s32 angle_fixed; /* the new 16.16 angle, loaded and stored once as the original does */
 
-    if (((StgFx *)fx)->f08 == 0) {
-        ((StgFx *)fx)->kind |= 6;
+    if (((St02TumbleFx *)fx)->f08 == 0) {
+        ((St02TumbleFx *)fx)->kind |= 6;
         aux_byte = 0;
         func_8002F9C4((u8 *)fx, &aux_byte);
-        *(s16 *)((u8 *)fx + 0xE) = 0x800; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x10) = 0; /* PS1-layout */
-        *(s32 *)((u8 *)fx + 0x44) = -0x100000; /* PS1-layout */
-        ((StgFx *)fx)->f08 = ((StgFx *)fx)->f08 + 1;
+        ((St02TumbleFx *)fx)->yaw = 0x800;
+        ((St02TumbleFx *)fx)->roll = 0;
+        ((St02TumbleFx *)fx)->fall = -0x100000;
+        ((St02TumbleFx *)fx)->f08 = ((St02TumbleFx *)fx)->f08 + 1;
     }
-    /* matching form: the matrix is initialised with word stores (halfword stores, padding included, change the code) */
-    *(s32 *)&matrix = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)&matrix + 0x4) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)&matrix + 0x8) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)&matrix + 0xC) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)&matrix + 0x10) = 0x1000; /* PS1-layout */
+    PS1_SET_MATRIX_ROT_WORDS(matrix, 0x1000, 0, 0x1000, 0, 0x1000);
     matrix.t[0] = 0;
     matrix.t[1] = 0;
     matrix.t[2] = 0;
-    RotMatrixZ(*(s16 *)((u8 *)fx + 0x10), &matrix); /* PS1-layout */
-    RotMatrixY(*(s16 *)((u8 *)fx + 0xE), &matrix); /* PS1-layout */
-    /* matching form: the scale is stored z, y, x (x, y, z order changes the code) */
+    RotMatrixZ(((St02TumbleFx *)fx)->roll, &matrix);
+    RotMatrixY(((St02TumbleFx *)fx)->yaw, &matrix);
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix(&matrix, &scale);
-    *(MATRIX *)((u8 *)fx + 0x18) = matrix; /* PS1-layout */
-    angle_fixed = *(s32 *)((u8 *)fx + 0x44) + 0x53A0; /* PS1-layout */
-    *(s32 *)((u8 *)fx + 0x44) = angle_fixed; /* PS1-layout */
-    ((StgFx *)fx)->f38.x = ((StgFx *)fx)->f38.x - 0x17;
-    ((StgFx *)fx)->f38.y = ((StgFx *)fx)->f38.y + (angle_fixed >> 16);
-    ((StgFx *)fx)->f38.z = ((StgFx *)fx)->f38.z - 0x34;
-    *(s16 *)((u8 *)fx + 0xE) = *(u16 *)((u8 *)fx + 0xE) + 0x40; /* PS1-layout */
-    *(s16 *)((u8 *)fx + 0x10) = *(u16 *)((u8 *)fx + 0x10) - 0x28; /* PS1-layout */
-    func_8002CA10(&((StgFx *)fx)->f38, 0x1F4, 0x200, 0);
+    ((St02TumbleFx *)fx)->matrix = matrix;
+    angle_fixed = ((St02TumbleFx *)fx)->fall + 0x53A0;
+    ((St02TumbleFx *)fx)->fall = angle_fixed;
+    ((St02TumbleFx *)fx)->pos.x = ((St02TumbleFx *)fx)->pos.x - 0x17;
+    ((St02TumbleFx *)fx)->pos.y = ((St02TumbleFx *)fx)->pos.y + (angle_fixed >> 16);
+    ((St02TumbleFx *)fx)->pos.z = ((St02TumbleFx *)fx)->pos.z - 0x34;
+    ((St02TumbleFx *)fx)->yaw = ((St02TumbleFx *)fx)->yaw + 0x40;
+    ((St02TumbleFx *)fx)->roll = ((St02TumbleFx *)fx)->roll - 0x28;
+    func_8002CA10(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", St02_step_tumbling_arc_fx);
-#endif
 
 u8 *Pool_take_classE0_object(void);
 

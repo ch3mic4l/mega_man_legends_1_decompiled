@@ -19,6 +19,7 @@
 #include "movecheck.h"
 #include "ovl/stganim.h"
 #include "ovl/st1a_decls.h"
+#include "ovl/stgsparkline.h"
 
 u32 *Effect_take_sprite_primitive(void);
 
@@ -733,11 +734,11 @@ typedef struct {
     u16 f1A;         /* 0x42 */
 } StgFxSparkTail;
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
-/* The same function as st13's func_80104C9C (identical asm: tools/families.py). */
+/* The same function as st13's Stg_spark_wander_step (identical asm: tools/families.py). */
 /* Updates the effect shade, texture frame and oscillating position while
  * collision and flag checks allow. Clamps height through func_80048EA4,
  * calls func_800341BC and advances f08 on expiry or collision. */
-void func_80128B28(StgRec *h) {
+void Stg_spark_wander_step(StgRec *h) {
     StgFxSpark *effect_record = (StgFxSpark *)h;
     StgFxSparkTail *tail = (StgFxSparkTail *)((u8 *)effect_record + 0x28 /* PS1-layout */);
     StgPos ground_probe; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
@@ -790,9 +791,9 @@ void func_80128B28(StgRec *h) {
 }
 
 /* obj = func_80036294((s8)f0C); obj->f0C is decremented; func_80031988(rec). */
-void func_80128D9C(StgRec *rec) {
+void Stg_spark_release_from_emitter(StgRec *rec) {
     StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
-    obj->f0C = (u8)(obj->f0C - 1);
+    obj->f0C = obj->f0C - 1;
     func_80031988((u8 *)rec);
 }
 
@@ -827,7 +828,7 @@ void func_80128E1C(StgRec *record) {
     }
 }
 
-void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
@@ -852,10 +853,13 @@ void Stg_fx_sparks_update(StgRec *effect) {
             p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
             p1.vy = owner->f38.y + height;
             brightness = ents[i].h6 >= 24 ? 16 : ents[i].h6 - 8;
-            /* The target passes the unwritten pads as the z words' upper halves; the
-             * callee consumes only each low half. */
-            Stg_fx_spark_line((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
-                          (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
+            {
+                /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
+                 * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
+                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
+                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
+                Stg_fx_spark_line(end, start, brightness);
+            }
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].b4 != 2)
                 ents[i].b4--;
             ents[i].h6 -= ents[i].b4;
@@ -882,45 +886,23 @@ void func_8012928C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-#ifdef NON_MATCHING
-/* A 0x20-byte slot of the line buffer Effect_take_line_primitive hands out: a shaded 3D line (LINE_G2 code 0x52), as in shl_08 (PS1-layout, 0x20 bytes). */
-typedef struct {
-    u32 xy0;   /* 0x00 */
-    u32 rgb0;  /* 0x04, colour | code 0x52 */
-    u32 xy1;   /* 0x08 */
-    u32 rgb1;  /* 0x0C */
-    u32 z;     /* 0x10, (z0 << 16) + z1 */
-    u32 f14;   /* 0x14 */
-    u32 tpage; /* 0x18 */
-    u32 f1C;   /* 0x1C */
-} St1aSparkLine;
-PS1_LAYOUT(St1aSparkLine, 0x20);
-
-u32 *Effect_take_line_primitive(void);
-
-/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
- * each colour channel a random 6..13 times `bright`. */
-void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
-    St1aSparkLine *line;
+/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start to end (each an x/y word and a
+ * depth), each colour channel a random 6..13 times `bright`; called by Stg_fx_sparks_update for each live spark. */
+void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
+    StgSparkLine *line;
     u32 red, green, blue;
 
-    red = (rand() & 7) + 6;
-    red = red * bright;
-    green = (rand() & 7) + 6;
-    green = green * bright;
-    blue = (rand() & 7) + 6;
-    blue = blue * bright;
-    line = (St1aSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
-    line->xy0 = start_xy;
+    red = ((rand() & 7) + 6) * bright;
+    green = ((rand() & 7) + 6) * bright;
+    blue = ((rand() & 7) + 6) * bright;
+    line = (StgSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
+    line->xy0 = start.xy;
+    line->xy1 = end.xy;
+    line->rgb0 = 0x52000000 | ((red & 0xFF) << 16) | ((green & 0xFF) << 8) | (blue & 0xFF);
     line->rgb1 = 0x10101;
-    line->xy1 = end_xy;
-    line->rgb0 = ((red & 0xFF) << 16) | (((green & 0xFF) << 8) | 0x52000000) | (blue & 0xFF);
+    line->z = ((u32)start.z << 16) + (u16)end.z;
     line->tpage = 0xE1000020;
-    line->z = ((u32)(s32)start_z << 16) + end_z;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_fx_spark_line);
-#endif
 
 
 /* Calls D_80138D74[f3](fx). */

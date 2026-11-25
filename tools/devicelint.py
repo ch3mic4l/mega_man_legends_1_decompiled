@@ -2967,9 +2967,11 @@ def _field_setter_count(name):
     return 0
 
 
-# A split macro whose first argument is a whole object and which sets only one named part of it (m7-ps1split2fix r1):
-# PS1_SET_MATRIX_PAD_WORD(mat, w) sets mat.m[2][2] (and the padding after it, which no C names).
-PART_SETTERS = {"PS1_SET_MATRIX_PAD_WORD": ".m[2][2]"}
+# A split macro whose first argument is a whole object and which sets only the named parts of it (m7-ps1split2fix r1):
+# PS1_SET_MATRIX_PAD_WORD(mat, w) sets mat.m[2][2] (and the padding after it, which no C names); PS1_SET_MATRIX_ROT_WORDS(mat,
+# w0, .., w4) sets the nine rotation halfwords m[0][0]..m[2][2] (and the padding), never t (m7-promo4 r1).
+PART_SETTERS = {"PS1_SET_MATRIX_PAD_WORD": (".m[2][2]",),
+                "PS1_SET_MATRIX_ROT_WORDS": tuple(f".m[{r}][{c}]" for r in range(3) for c in range(3))}
 
 
 def _macro_call_end(text, pos):
@@ -3145,7 +3147,8 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
             args = _macro_args(body, m.end() - 1)
             if args and args[0]:
                 st = _macro_arg_starts(body, m.end() - 1)[0]
-                init_sets.append((st, _macro_call_end(body, m.end() - 1), _norm_parts(args[0]) + PART_SETTERS[m.group(1)]))
+                for part in PART_SETTERS[m.group(1)]:
+                    init_sets.append((st, _macro_call_end(body, m.end() - 1), _norm_parts(args[0]) + part))
     msg = "an unset local goes through a split macro that initializes it (PS1 leaves the store out, PC sets the value)"
     for lc in fn.locals:
         s0, _, t0 = fn.stmts[lc.stmt_idx]

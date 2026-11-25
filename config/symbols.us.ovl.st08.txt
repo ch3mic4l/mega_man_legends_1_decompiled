@@ -279,3 +279,4 @@ Stg_route_actor_hit_on_contact = 0x8010B774; // type:func
 Stg_scene_run_until_fade_done = 0x80102158; // type:func
 Stg_event_object_run = 0x8010D474; // type:func
 Stg_puff_fx_step = 0x80110D44; // type:func
+St08_flag_1FF_set_with_flag_7E6 = 0x80101280; // type:func

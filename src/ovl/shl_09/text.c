@@ -304,11 +304,31 @@ extern ShlScaleRow Shl09_attachment_scales[8];
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
  * Called at initialization and each attached-effect frame. */
+/* The attached and flying effects' record (PS1-layout): the generic StgRec fields with the effect MATRIX at 0x8C in place of f8C..fA8
+ * (RotMatrixYXZ / ScaleMatrix build it there; the transient kind uses 0x8C..0x9B otherwise). A kind type (docs/record-kinds.md, form 2). */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_A
+    STG_REC_048_GENERIC
+    s16 f4C;
+    STG_REC_04E_TO_064
+    s16 f64;
+    s16 f66;
+    STG_REC_068_TO_08C
+    MATRIX matrix;  /* 0x8C */
+    STG_REC_0AC_GENERIC
+} Shl09MatrixRec;
+PS1_LAYOUT(Shl09MatrixRec, 0xC4);
+STATIC_ASSERT(STG_OFF(Shl09MatrixRec, matrix) == 0x8C, shl09_matrix_off_8c);
+STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fAC) == 0xAC, shl09_matrix_off_ac);
+STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
+
 #ifdef NON_MATCHING
-/* FUNCTIONAL (m7-ps1split2fix2 r1, review finding 1): the identity words go over a MATRIX view at record +0x8C, which overlaps the declared fields
- * f8C..fA8 (include/ovl/stgrec.h; the matrix padding at +0x9E lies inside f9C); an overlapping view stays FUNCTIONAL (R3) until this kind has a real
- * record layout with a declared matrix at +0x8C. The body built byte-identical with the ps1-split devices marked at 91bcde7ce; the PS1 build is
- * INCLUDE_ASM. functest shl_09_Shl09_update_attachment_matrix */
+/* FUNCTIONAL: MATCH as written (linked, m7-promo5 r1) with the ps1-split macros PS1_RESIDUE, PS1_GET_S8_SCALAR and PS1_SET_MATRIX_PAD_WORD and the matrix as
+ * the Shl09MatrixRec kind type's declared field at 0x8C (form 2, no longer a view over f8C..fA8). Held on one question, as shl_05 Shl05_initialize_shot: the
+ * signed player byte +0x53C indexes the three 8-row tables, and no write path proves it 0..7. The PS1 build is INCLUDE_ASM; functest
+ * shl_09_Shl09_update_attachment_matrix. */
 void Shl09_update_attachment_matrix(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
@@ -326,7 +346,7 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
     player_matrix = ((PL_WORK *)D_800B51B0)->f248;
     attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;
-    effect_matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    effect_matrix = &((Shl09MatrixRec *)rec)->matrix;
     /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
     STG_SET_HALF_PAIR(effect_matrix->m[0][0], effect_matrix->m[0][1], 0x1000, 0);
     STG_SET_HALF_PAIR(effect_matrix->m[0][2], effect_matrix->m[1][0], 0, 0);
@@ -359,7 +379,7 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     vector.vz = Shl09_attachment_scales[level].xz + 0x1000;
     vector.vy = Shl09_attachment_scales[level].y + 0x1000;
     ScaleMatrix(effect_matrix, &vector);
-    Nearobj_append_pair((u8 *)&offset, Shl09_attachment_radii[level], (u8 *)&rec->pos, Shl09_attachment_radii[level], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout: the callee writes its results from here (fBC..fC3) */, contact_value | 0x28000000, 0, 0x80);
+    Nearobj_append_pair((u8 *)&offset, Shl09_attachment_radii[level], (u8 *)&rec->pos, Shl09_attachment_radii[level], 0x200, 0x4000, rec->f01, (u8 *)&rec->fBC /* the callee writes its results from here (fBC..fC3) */, contact_value | 0x28000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
 }

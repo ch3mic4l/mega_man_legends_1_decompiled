@@ -675,10 +675,10 @@ void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
 }
 
 void St0b_init_oscillating_actor(StgRec *arg0, StgTabRec *arg1);
-void func_8010AF98(StgRec *r, StgTabRec *h);
+void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h);
 
 /* Copies pos, fix, rot to pos2, fix2, rot2. When f08 is 0: St0b_init_oscillating_actor(rec, the record at
- * +0x348), func_800322A8(rec, 0, 0), f08++. Otherwise: func_8010AF98(rec, the record at +0x348),
+ * +0x348), func_800322A8(rec, 0, 0), f08++. Otherwise: Stg_step_oscillating_actor(rec, the record at +0x348),
  * then func_80032488(rec). */
 void Stg_oscillating_actor_frame_update(ObjHdr *header) {
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
@@ -690,7 +690,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *header) {
         ((StgRec *)header)->f08 += 1;
         return;
     }
-    func_8010AF98((StgRec *)header, (StgTabRec *)((u8 *)header + 0x348)); /* PS1-layout */
+    Stg_step_oscillating_actor((StgRec *)header, (StgTabRec *)((u8 *)header + 0x348)); /* PS1-layout */
     func_80032488(header);
 }
 
@@ -732,17 +732,17 @@ extern s16 D_800BBCF8[];
 /* func_8002FEA4(r, h->f00, 0, 0); f56 = (f56 + h->f06) & 0xFFF. When h->f04 > 0: pos.y = h->f0A
  * + ((h->f02 * D_800BBCF8[h->f08 * 64 / h->f04]) >> 0xC), f20 = pos.y << 16, and h->f08 =
  * (h->f08 + 1) % h->f04. */
-void func_8010AF98(StgRec *r, StgTabRec *h) {
+void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h) {
     s16 v;
-    s16 next;
+    s16 next; /* NEEDED: s32 gives 8 differing lines (formlint) */
 
     func_8002FEA4((u8 *)r, h->f00, 0, 0);
-    r->f56 = (u16)((r->f56 + h->f06) & 0xFFF);
-    if (h->f04 > 0) {
-        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)h->f08 * 64) / h->f04]) >> 0xC);
+    r->f56 = (r->f56 + h->f06) & 0xFFF;
+    if (h->f04 > 0) { /* NEEDED: the h->f04 rereads (one cached local: 12 differing lines) */
+        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)h->f08 * 64) / h->f04]) >> 0xC); /* NEEDED: the h->f08 rereads (one cached local: 21 differing lines, 288 -> 284 B) */
         r->pos.y = v;
         r->f20 = (u32)v << 0x10;
-        next = (s16)((u16)h->f08 + 1);
+        next = (u16)h->f08 + 1;
         h->f08 = next;
         h->f08 = next % h->f04;
     }

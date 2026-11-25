@@ -2156,6 +2156,17 @@ def test_d17_matrix_pad_word_sets_only_m22():
     assert any("reads `m.m[1][1]`" in h[3] for h in hits), hits
 
 
+def test_d17_matrix_rot_words_sets_the_rotation_part_only():
+    # PS1_SET_MATRIX_ROT_WORDS (m7-promo4 r1) takes the whole MATRIX and sets its nine rotation halfwords, never t
+    body = ("    MATRIX m;\n\n    PS1_SET_MATRIX_ROT_WORDS(m, 0x1000, 0, 0x1000, 0, 0x1000);\n    m.t[0] = 0;\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[0][0] + m.m[1][2] + m.m[2][2] + m.t[0];")
+    assert [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"] == []
+    body = ("    MATRIX m;\n\n    PS1_SET_MATRIX_ROT_WORDS(m, 0x1000, 0, 0x1000, 0, 0x1000);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.t[1];")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `m.t[1]`" in h[3] for h in hits), hits
+
+
 def test_d7_a_call_in_an_arm_that_returns_still_flags():
     """m7-linttool1fix2 (orchestrator 2026-11-22 11:50): no general relaxation of D7. The Stg_chase_player_timed shape (the calls before
     the one read sit in an arm that returns) flags as before linttool1, under `#if` or not; only the exact findings listed in

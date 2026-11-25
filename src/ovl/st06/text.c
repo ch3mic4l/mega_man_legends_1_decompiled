@@ -225,10 +225,8 @@ void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
     }
 }
 
-extern u8 D_80123F4C[];
-
 /* Slot 1 of the area handler table D_80122520 (slot 4 is the copy St06_start_scene_1A_or_spawn_pair_once_b, identical asm). */
-/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
+/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123EFC + 0x50), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -239,7 +237,7 @@ void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
                 Scene_start_transition(0x1A);
             } else {
                 if (Sce_flag_test(0x2CU) != 0) {
-                    func_801010E4(D_80123F4C);
+                    func_801010E4(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
                 } else {
                     goto title_default;
                 }
@@ -253,7 +251,7 @@ title_default:
 }
 
 /* Slot 4 of the area handler table D_80122520 (slot 1 is St06_start_scene_1A_or_spawn_pair_once_a). */
-/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
+/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123EFC + 0x50), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -264,7 +262,7 @@ void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
                 Scene_start_transition(0x1A);
             } else {
                 if (Sce_flag_test(0x2CU) != 0) {
-                    func_801010E4(D_80123F4C);
+                    func_801010E4(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
                 } else {
                     goto title_default;
                 }

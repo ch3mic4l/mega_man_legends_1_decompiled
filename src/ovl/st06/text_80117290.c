@@ -3247,7 +3247,7 @@ void Stg_waypoint_actor_run(ObjHdr *obj) {
 }
 
 /* Init: +0xAC = the 8 bytes at +0x14; the words at +0x54, +0x58, +0x44, +0x48, +0x64, +0x70, +0x74 = 0, then the halfwords at +0x54 and +0x58 = 0; f00 |= 4; the halfword at +0x56 = (f0C << 9) & 0xE00; func_8002F9C4(r, NULL); the halfword at +0xBC and the word at +0xC0 = 0; RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); the halfword at +0x6E = 0x400; f78 = the address of D_8012B6E8; the word at +0x10 = 0, f08 = 1, f09 = 0, the halfword at +0x0A = 0, the word at +0xB4 = 0x808080. */
-void func_8011E128(StgRec *rec) {
+void Stg_waypoint_actor_init(StgRec *rec) {
     u8 *raw = (u8 *)rec;
     VECTOR scale;
     MATRIX *mtx;
