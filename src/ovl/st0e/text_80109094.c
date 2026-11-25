@@ -2608,6 +2608,7 @@ void func_8010DE44(StgRec *rec) {
 void Stg_fx_spark_line(SVECTOR end, SVECTOR start, u8 bright);
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
+/* FAKEMATCH(ps1-split, edited body): p0.pad and p1.pad, passed by value and never set, through PS1_RESIDUE (R2, user 2026-11-19; the unwritten-pad exception of 2026-11-16 covers only an aggregate passed by address). Functest st14_Stg_fx_sparks_update. */
 void Stg_fx_sparks_update(StgRec *effect) {
     s16 bright;
     Stg5898Ent *ents = ((StgSparksRec *)effect)->sparks;
@@ -2634,8 +2635,10 @@ void Stg_fx_sparks_update(StgRec *effect) {
             p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial1) >> 12);
             p1.vy = owner->f38.y + height1;
             bright = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
-            /* p0.pad and p1.pad stay unwritten: the SVECTORs go by value, and Stg_fx_spark_line reads only vx, vy and vz of each
-             * (the pad halves of its a1/a3 words are never read; unwritten pad, user 2026-11-16). */
+            /* The pads go by value in the a1/a3 upper halves, never written (stack residue on the PS1; zero on the host, R2):
+             * Stg_fx_spark_line reads only vx, vy and vz. Plain `pad = 0` measured: 7 differing lines, 872 vs 864 B. */
+            PS1_RESIDUE(p0.pad);
+            PS1_RESIDUE(p1.pad);
             Stg_fx_spark_line(p0, p1, bright);
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
                 ents[i].f4--;
