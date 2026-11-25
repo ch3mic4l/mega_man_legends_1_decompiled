@@ -103,7 +103,7 @@ static s32 asm_model(u8 *img, s32 slot, s32 key, int flaw) {
         s1 = rd32(img, a);
     }
     if (flaw == F_STRAY) {
-        img[0x1F0000] ^= 1;
+        img[0x1F0000] ^= 1; /* PS1-layout: a stray byte of the RAM image, outside the IDX and HED records */
     }
     return (s32)(flaw == F_NEW_RETURNED ? v0 : s1);
 }
