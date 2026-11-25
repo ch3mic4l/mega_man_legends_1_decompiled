@@ -1037,8 +1037,8 @@ extern u8 D_8011C1D0[];
  * of the four weights D_8011C1D0: the pick 0 sets the turn +0x66 to 0 (state 2), 1 sets it to 6, 2 to -6, and 3 or none sends the record to state 1 instead. */
 s32 func_8010C294(StgRec *obj) {
     u8 *weight = D_8011C1D0;
-    s16 sum = 0;
-    s16 pick = 0;
+    s16 sum = 0; /* sum stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 188 B (formlint NEEDED) */
+    s16 pick = 0; /* pick stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 184 B (formlint NEEDED) */
     s32 roll = *(u16 *)((u8 *)obj + 0x4E2) & 0xF; /* PS1-layout */
 
     while (1) {
