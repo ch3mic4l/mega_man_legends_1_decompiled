@@ -52,7 +52,7 @@ void func_8010C37C(StgRec *obj);
 void St05_actor_shadow_step(StgRec *obj);
 /* The sub-record routine St05_actor_shadow_step runs when the flags +0x348 have bits 2 and 8 set (src/ovl/st05/text_8010AECC.c, C); it takes the object, and always returns 1. */
 s32 Stg_actor_shadow_take_hit(StgRec *obj);
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 /* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in D_8012F454; the stage-start code calls it for slots 3, 4 and 5. */
 void Stg_run_queued_obj_slot_b(s8 slot);
 /* Its byte-identical twin just before it (src/ovl/st05/text.c), called by the stage scripts of text_801060D4.c and by text.c. */

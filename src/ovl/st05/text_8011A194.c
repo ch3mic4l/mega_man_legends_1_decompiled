@@ -197,7 +197,7 @@ s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
