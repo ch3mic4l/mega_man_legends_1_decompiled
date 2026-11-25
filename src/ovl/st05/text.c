@@ -398,7 +398,7 @@ extern s16 D_800B5206[];
 extern s16 D_800AD146;
 extern u8 D_80098788;
 void func_80101330(StgRec *);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 void func_80053AA4(s32);
 s32 Camera_move_end_scene_restore(void);
 void Camera_set_move_start(VECTOR *, s32, s32, s32);
@@ -445,7 +445,7 @@ void func_80101420(StgRec *rec) {
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         rec->f04++;
         break;
     case 4:
@@ -711,7 +711,7 @@ extern s16 D_80098A72;
 extern u8 D_8012EDE0[];
 
 /* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
- * sound 10 and func_8001D854(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
+ * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
  * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
  * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls func_8001A008(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
@@ -726,7 +726,7 @@ void Title_step_place_player_after_load(StgRec *record) {
             if (record->f07 == 0) {
                 record->f07 = 1;
                 func_80017C30(0xA);
-                func_8001D854(0x40);
+                Sound_request_mix_fade(0x40);
             }
             if (D_80098A72 != 0) {
                 return;
@@ -2889,7 +2889,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         if (func_80042238((u8 *)player) == 0) {
             break;
         }
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130194);
@@ -2993,7 +2993,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
                 Stg_run_queued_obj_handlers();
                 Stg_spawn_list_by_index(1);
                 func_8001DA8C(5);
-                func_8001D854(0x20);
+                Sound_request_mix_fade(0x20);
                 D_800AD146 = 0x7F;
             }
         }

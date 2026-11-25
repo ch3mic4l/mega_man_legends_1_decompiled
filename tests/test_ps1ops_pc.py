@@ -279,3 +279,42 @@ def test_matrix_pad_word_pc_arm_stores_the_ps1_bytes(tmp_path, arm):
                    "high aa aa 65 87 dc fe aa aa aa aa",      # 0xFEDC8765
                    "ident aa aa 00 10 00 00 aa aa aa aa",     # 0x00001000
                    "calls 1"]
+
+
+ROT_PROGRAM = r"""
+#include <stdio.h>
+#include <string.h>
+#include "common.h"
+#include "ps1ptr.h"
+#include "ps1ops.h"
+#include "psyq/libgte.h"
+
+static int calls;
+static u32 next(void) { calls++; return 0xFEDC8765u; }
+
+int main(void) {
+    MATRIX a;
+    const u8 *b = (const u8 *)&a;
+    int i;
+    memset(&a, 0xAA, sizeof a);
+    PS1_SET_MATRIX_ROT_WORDS(a, 0x11112222u, 0x33334444u, 0x55556666u, 0x77778888u, next());
+    for (i = 0; i < 0x18; i++)                          /* the rotation part, the padding, t[0] */
+        printf("%s%02x", i ? " " : "", b[i]);
+    printf("\ncalls %d\n", calls);
+    return 0;
+}
+"""
+
+
+def test_matrix_rot_words_pc_arm_stores_the_ps1_bytes(tmp_path):
+    """PS1_SET_MATRIX_ROT_WORDS (m7-promo4 r1): the PC arm leaves the bytes the PS1's five little-endian word stores at +0..+0x13
+    leave (the low half of each word in the lower field, word 4 over m[2][2] and the padding), evaluates each word once and leaves
+    t[0] untouched."""
+    src = tmp_path / "t.c"
+    src.write_text(ROT_PROGRAM)
+    exe = tmp_path / "t"
+    r = subprocess.run([CC, "-m64", "-std=gnu17", "-Wall", "-Werror", "-DVERSION_PC", "-I", str(ROOT / "include"),
+                        "-o", str(exe), str(src)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
+    assert out == ["22 22 11 11 44 44 33 33 66 66 55 55 88 88 77 77 65 87 dc fe aa aa aa aa", "calls 1"]

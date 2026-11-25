@@ -643,8 +643,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_reset);
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern s8 D_800B55FD[];
-extern u8 D_80097D5C[], D_80097D60[];
-extern s16 D_80098660, D_80098662, D_80098664;
+extern u8 D_80097D5C[];
+extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
+extern s16 D_80098660, D_80098662, D_80098664; /* three small objects, not one point: the asm stores D_80098662/64 gp-relative, which aspsx 2.56 gives an extern only without an offset */
 void Camera_build_eye(void);
 void Camera_run_queued_command(void);
 void Camera_step_behind_player(void);
@@ -772,7 +773,7 @@ void Camera_scene_step(void) {
                     D_80098660 = cam->f98;
                     D_80098662 = cam->f9C;
                     D_80098664 = cam->fA0;
-                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, (s32 *)D_80097D60, 0xFFFF) == 0) {
+                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
                         D_80097D48 = 0x3C;
                         D_80097D2C += 0xA;
                     } else if (D_80097D48 == 0) {

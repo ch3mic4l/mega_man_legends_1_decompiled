@@ -837,7 +837,7 @@ void func_80101968(StgHdlRec *rec) {
 }
 
 /* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
- * func_80042238 lets the player be set, calls func_8001D854 (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
+ * func_80042238 lets the player be set, calls Sound_request_mix_fade (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs Stg_stage_start_setup_cue_script on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
  * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), Stg_cue_player_run on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_step_scene_script and Scene_step_script_record and, in step 5 with D_80098A72 and D_80098788 clear,
@@ -848,7 +848,7 @@ void func_801019A8(StgHdlRec *hdl) {
     switch (((StgRec *)hdl)->f04) {
     case 0:
         if (func_80042238((u8 *)D_800B51B0) != 0) {
-            func_8001D854(0x10U);
+            Sound_request_mix_fade(0x10U);
             Sound_key_off_voices_15_to_23();
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 Cd_enqueue_4_id(0x20010013);

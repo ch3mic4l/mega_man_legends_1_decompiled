@@ -18,7 +18,7 @@
 #include "gamehelpers.h"
 
 void func_80105250(StgRec *);
-void func_80104F9C(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 
 void StgFx_step_growing_fade(StgRec *);
 
@@ -1362,10 +1362,10 @@ void St02_scene_step_drifting_actor(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
-/* state++. */
-/* Proposed: Stg_advance_actor_state. */
-void func_80102244(StgRec *rec) {
-    rec->state = (u8) (rec->state + 1);
+/* State 0 of D_801074CC (the table of Stg_scene_actor_run_states_round_pos): state++ only, so the slide of
+ * Stg_scene_actor_slide_neg_z (state 1) starts on the next call. */
+void St02_scene_advance_actor_state(StgRec *rec) {
+    rec->state = rec->state + 1;
 }
 
 /* State handler D_801074CC[1]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
@@ -1441,17 +1441,18 @@ void St02_scene_arm_spin_countdown(StgRec *rec) {
     }
 }
 
-/* f0C-- (a byte); when it reaches 0: f0C = 0x2D and state++. Always: the word at 0x48 += 0xFFE82223, the word at 0x4C += 0x111111. */
-/* Proposed: Stg_scene_step_actor_spin. */
+/* State 2 of D_801074E4 (Stg_scene_step_spinning_actor): turns the actor each call, the 16.16 angle word at +0x48 by
+ * -0x17.DDDD and the one at +0x4C by +0x11.1111 (their high halves are f4A and f4E, which the caller copies to the
+ * rotation). The byte countdown f0C, armed by St02_scene_arm_spin_countdown, reloads 0x2D and steps state when it expires. */
 /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
-void func_801023F4(StgRec *rec) {
-    u8 timer;
+void St02_scene_step_actor_spin(StgRec *rec) {
+    u32 timer;
 
     timer = ((u8 *)rec)[0xC] - 1;
     ((u8 *)rec)[0xC] = timer;
     if (((u32)timer << 0x18) == 0) {
         ((u8 *)rec)[0xC] = 0x2D;
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
     }
     *(s32 *)((u8 *)rec + 0x48) = *(s32 *)((u8 *)rec + 0x48) + 0xFFE82223;
     *(s32 *)((u8 *)rec + 0x4C) = *(s32 *)((u8 *)rec + 0x4C) + 0x111111;
@@ -1596,10 +1597,10 @@ void St02_scene_update_actor_a(ObjHdr *obj) {
     St02_scene_step_actor_by_mode_and_pose((StgRec *)obj);
 }
 
-void func_80102914(StgRec *arg0);
+void St02_scene_reload_entry_on_key_change(StgRec *rec);
 
 /* Init step: clears the rotation (f54, f56, f58), sets scale (f158, scale z 0x200) and colour 0x4210,
- * steps f08 and runs func_80102914 on the record. */
+ * steps f08 and runs St02_scene_reload_entry_on_key_change on the record. */
 void St02_init_actor_rotation_and_scale(StgRec *rec) {
     rec->f58 = 0; /* matching: the rotation stores in the order z, x, y (coordinate order changes three listing lines) */
     rec->f54 = 0;
@@ -1607,21 +1608,22 @@ void St02_init_actor_rotation_and_scale(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f08 += 1;
-    func_80102914(rec);
+    St02_scene_reload_entry_on_key_change(rec);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* When f0C != f0D: func_8002F9C4(rec, rec + 0xC) and func_800322A8(rec, 0, 0). Always f0D = f0C. */
-/* Proposed: Stg_scene_apply_actor_animation. */
+/* State 1 of D_80107520 (Stg_animated_actor_frame_update), also run by St02_init_actor_rotation_and_scale: when the key
+ * byte f0C differs from the last one seen (f0D), looks its entry up again (func_8002F9C4(rec, &f0C)) and restarts
+ * animation 0 (func_800322A8(rec, 0, 0)); then f0D = f0C. */
 /* PS1-layout: key bytes at +0x0C. */
-void func_80102914(StgRec *rec) {
+void St02_scene_reload_entry_on_key_change(StgRec *rec) {
     if (rec->f0C != rec->f0D) {
         func_8002F9C4((u8 *)rec, (u8 *)rec + 0xC);
         func_800322A8((u8 *)rec, 0, 0);
     }
-    rec->f0D = (s8)(u8)rec->f0C;
+    rec->f0D = rec->f0C;
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -2147,12 +2149,12 @@ void Stg_start_animation_7(StgRec *rec) {
     }
 }
 
-/* When the byte at the address in f98 is 0: func_800322A8(rec, 2, 0) and state++. */
-/* Proposed: Stg_scene_start_animation_02_at_frame_00. */
-void func_801038E0(StgRec *rec) {
+/* Scene actor state: when the animation frame byte (the address in f98) is 0, starts animation 2
+ * (func_800322A8(rec, 2, 0)) and steps state. */
+void St02_scene_start_animation_02_at_frame_00(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 2, 0);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
@@ -2239,13 +2241,13 @@ void Stg_start_animation_8(StgRec *rec) {
     }
 }
 
-/* func_800322A8(rec, 9, 0), then the byte at offset 0xA (state) is incremented. */
-/* Proposed: Stg_scene_start_animation_09. */
+/* State 0 of D_801079AC: starts animation 9 (func_800322A8(rec, 9, 0)) and steps state (the byte at +0xA), with no
+ * test first; St02_scene_wait_animation_frame_12 (state 1) then waits on its frame. */
 /* PS1-layout: state byte at +0x0A. */
-void func_80103BE8(StgRec *rec) {
+void St02_scene_start_animation_09(StgRec *rec) {
     u8 *rec_bytes = (u8 *)rec;
     func_800322A8(rec_bytes, 9, 0);
-    rec_bytes[0xA] = (u8) (rec_bytes[0xA] + 1);
+    rec_bytes[0xA] = rec_bytes[0xA] + 1; /* PS1-layout */
 }
 
 /* When the byte at the address in f98 is 0x12: state++. */

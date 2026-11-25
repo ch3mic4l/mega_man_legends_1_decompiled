@@ -520,3 +520,4 @@ St06_step_message_38_actor_cue_a = 0x801046DC; // type:func
 St06_step_message_38_actor_cue_b = 0x801055D0; // type:func
 Stg_follow_slot0_jitter_step = 0x8011F454; // type:func
 Stg_route_phase_pause = 0x8011E2F8; // type:func
+D_80123EFC = 0x80123EFC; // size:0x78 // six 0x14-byte spawn records (St06_cutscene_stage_step and St06_step_intro pass them from this one base, records 3 to 5 at +0x3C, +0x50 and +0x64)

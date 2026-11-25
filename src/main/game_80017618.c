@@ -1425,7 +1425,7 @@ void Music_request_area_sequence_change(void) {
         }
     }
     if (change_needed) {
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         D_80098958 |= 0x800;
     }
 }
@@ -2455,69 +2455,74 @@ void Cd_state_dispatch(void) {
  * Setloc and ReadS, 3 waits for the drive's "reading" status bit and then ends the request; the states fall through into the next one. A
  * drive that does not report reading within 0x96 polls sets error flag 0x10. D_800988C0 is the flag the CD callbacks set (volatile). */
 void Cd_state_read_range(void) {
-    u8 filter[2];
     u8 pos[8];
-    s32 i;
+    u8 filter[2];
+    s16 i;
+    s32 state = Cd_state;
 
-    switch (Cd_state) {
-    case 0:
-        if (D_80098964 == 0) {
-            Cd_pause_drive();
-        }
-        D_800988D0 = 2;
-        Cd_state += 1;
-        /* fall through */
-    case 1:
-        if (D_80098964 == 0) {
-            return;
-        }
-        D_800AD14E[0] = 0x7F;
-        Cd_set_mode(0xC8);
-        Cd_state += 1;
-        /* fall through */
-    case 2:
-        if (D_80098828 != 0) {
-            D_80098828 -= 1;
-            return;
-        }
-        D_800988C0 = 0;
-        D_80098964 = D_800988C0;
-        Cd_error_flags = 0;
-        if (D_80098B42 != 2) {
-            CdRequest *req = CD_CUR();
-            s32 lba = Cd_file_table[req->file].lba;
-
-            filter[0] = 1;
-            filter[1] = (req->arg8 >> 24) & 0x1F; /* the 5-bit filter: byte +0xB */
-            /* the offsets are the low 24 bits of +8 and +C: masked, so never negative */
-            D_800989B0 = lba + (req->argC & 0xFFFFFF);
-            CdIntToPos(lba + (req->arg8 & 0xFFFFFF), pos);
-            Cd_control_b_retry(0xD, filter, D_80098A98);
-            Cd_control_b_retry(2, pos, D_80098A98);
-            Cd_control_b_retry(0x1B, NULL, D_80098A98);
-            D_80098828 = 0;
-            D_80098AB8[0] = D_80098A98[0];
-        }
-        Cd_state += 1;
-        /* fall through */
-    case 3:
-        if (!(D_80098AB8[0] & 0x20)) {
-            D_80098828 += 1;
-            if ((u32)D_80098828 >= 0x96) {
-                Cd_error_flags |= 0x10;
-            }
-            return;
-        }
-        for (i = 0; i < 0x7F; i++) {
-            Cd_set_mix_volume(i);
-        }
-        D_80098B42 = 0;
-        D_800AD142[0] &= 0x7FFF;
-        Cd_request_finish();
-        break;
-    default:
-        break;
+    if (state == 1) {
+        goto c1;
     }
+    if (state == 0) {
+        goto c0;
+    }
+    if (state == 2) {
+        goto c2;
+    }
+    if (state == 3) {
+        goto c3;
+    }
+    return;
+c0:
+    if (D_80098964 == 0) {
+        Cd_pause_drive();
+    }
+    D_800988D0 = 2;
+    Cd_state += 1;
+c1:
+    if (D_80098964 == 0) {
+        return;
+    }
+    D_800AD14E[0] = 0x7F;
+    Cd_set_mode(0xC8);
+    Cd_state += 1;
+c2:
+    if (D_80098828 != 0) {
+        D_80098828 -= 1;
+        return;
+    }
+    D_800988C0 = 0;
+    D_80098964 = D_800988C0;
+    Cd_error_flags = 0;
+    if (D_80098B42 != 2) {
+        CdRequest *req = CD_CUR();
+
+        filter[0] = 1;
+        filter[1] = ((u32)req->arg8 >> 24) & 0x1F; /* the 5-bit filter: byte +0xB */
+        /* the offsets are the low 24 bits of +8 and +C: masked, so never negative */
+        D_800989B0 = Cd_file_table[req->file].lba + (req->argC & 0xFFFFFF);
+        CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), pos);
+        Cd_control_b_retry(0xD, filter, D_80098A98);
+        Cd_control_b_retry(2, pos, D_80098A98);
+        Cd_control_b_retry(0x1B, NULL, D_80098A98);
+        D_80098828 = 0;
+        D_80098AB8[0] = D_80098A98[0];
+    }
+    Cd_state += 1;
+c3:
+    if (!(D_80098AB8[0] & 0x20)) {
+        D_80098828 += 1;
+        if ((u32)D_80098828 >= 0x96) {
+            Cd_error_flags |= 0x10;
+        }
+        return;
+    }
+    for (i = 0; i < 0x7F; i++) {
+        Cd_set_mix_volume(i);
+    }
+    D_80098B42 = 0;
+    D_800AD142[0] &= 0x7FFF;
+    Cd_request_finish();
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
@@ -3410,7 +3415,7 @@ s32 Cd_is_busy(void) {
 /* Queue four two-bit fade directions for Sound_mixer_step when no fade is
  * pending. 0x10 lowers sequence volume; 0x40 lowers serial/CD volume and
  * queues command 2 when the fade reaches zero. */
-void func_8001D854(u8 directions) {
+void Sound_request_mix_fade(u8 directions) {
     if (D_80098788 == 0) {
         D_80098788 = directions;
     }

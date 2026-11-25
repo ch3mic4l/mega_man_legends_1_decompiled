@@ -379,7 +379,7 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Sound_key_off_voice(s16 arg0);
 void Sound_key_off_voices_15_to_23(void);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
 void Game_advance_pending_chapter(void);
 s32 Sce_flag_test(u32 arg0);

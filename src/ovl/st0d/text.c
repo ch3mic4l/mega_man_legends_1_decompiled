@@ -463,7 +463,7 @@ void func_80100DB4(StgRec *obj) {
 }
 
 void Cd_enqueue_4_id(u32);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 void func_8001E6C0(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -478,7 +478,7 @@ u8 *func_8001EAE8(u8 *arg0);
 
 /* Switch on f05. Case 0 calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_8010C8B0
  * and fA4 to the address of D_8010C8FC, clears the word at +0x0C, calls func_8001EAE8(D_8010C84C)
- * and func_8001EAE8(D_8010C84C + 0x14), calls func_8001D854(0x10), does f05 += 1 and falls into
+ * and func_8001EAE8(D_8010C84C + 0x14), calls Sound_request_mix_fade(0x10), does f05 += 1 and falls into
  * case 1. Case 1, when func_80042238(D_800B51B0) is nonzero, sets D_800B51B8 to 3, D_800B51B9 to
  * 0, clears mask 0x02 of the first byte of D_800B51B0, clears state, calls
  * Cd_enqueue_4_id(0x20000012), sets f05 to 0 and does f04 += 1. After the switch, on every call,
@@ -495,7 +495,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         func_8001EAE8(D_8010C84C);
         func_8001EAE8(D_8010C84C + 0x14);
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 1:
@@ -862,7 +862,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
     pl = (PL_WORK *)D_800B51B0;
     switch (rec->f05) {
     case 0:
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 1:

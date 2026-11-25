@@ -39,6 +39,20 @@ static inline void ps1_set_matrix_pad_word_(MATRIX *mat, u32 word) {
     ((u8 *)mat)[PS1_MATRIX_PAD_OFF_] = (u8)(word >> 16);
     ((u8 *)mat)[PS1_MATRIX_PAD_OFF_ + 1] = (u8)(word >> 24);
 }
+/* The PC arm of include/ps1ops.h's PS1_SET_MATRIX_ROT_WORDS: words 0..3 give their halves (low half first, the PS1's
+ * little-endian order) to the halfword pairs m[0][0]/m[0][1], m[0][2]/m[1][0], m[1][1]/m[1][2] and m[2][0]/m[2][1]; word 4
+ * goes to m[2][2] and the padding through ps1_set_matrix_pad_word_. Every word is evaluated once, before the first store. */
+static inline void ps1_set_matrix_rot_words_(MATRIX *mat, u32 w0, u32 w1, u32 w2, u32 w3, u32 w4) {
+    mat->m[0][0] = (s16)(u16)w0;
+    mat->m[0][1] = (s16)(u16)(w0 >> 16);
+    mat->m[0][2] = (s16)(u16)w1;
+    mat->m[1][0] = (s16)(u16)(w1 >> 16);
+    mat->m[1][1] = (s16)(u16)w2;
+    mat->m[1][2] = (s16)(u16)(w2 >> 16);
+    mat->m[2][0] = (s16)(u16)w3;
+    mat->m[2][1] = (s16)(u16)(w3 >> 16);
+    ps1_set_matrix_pad_word_(mat, w4);
+}
 #endif
 
 /* a colour with its code byte */

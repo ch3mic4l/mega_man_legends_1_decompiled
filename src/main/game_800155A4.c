@@ -546,7 +546,7 @@ void Support_screen_state(GameRec *rec) {
             }
             Cd_enqueue_7_file(file);
             func_80017C30(0x17);
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             rec->sub = (u8)rec->sub + 1;
         }
         Game_step_frame();
@@ -601,7 +601,7 @@ void Support_screen_state(GameRec *rec) {
                 if (dest > 0) {
                     Cd_enqueue_7_file(0x17);
                     Game_request_flutter_takeoff(dest);
-                    func_8001D854(0x10);
+                    Sound_request_mix_fade(0x10);
                     func_80017C30(0x15);
                     rec->sub = (u8)rec->sub + 1;
                 } else {
@@ -803,7 +803,7 @@ void Game_over_state(GameRec *game) {
         Game_over_draw();
         if ((D_800C0C2A & 8) || Sound_seq_slot_is_playing(0) == 0) {
             rec[1]++;
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             func_80017C30(0xA);
         }
         break;
@@ -873,7 +873,7 @@ void Game_over_alt_state(GameRec *game) {
         Game_over_draw();
         if ((D_800C0C2A & 8) || Sound_seq_slot_is_playing(0) == 0) {
             game_bytes[1]++; /* PS1-layout */
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             func_80017C30(0xA);
         }
         break;

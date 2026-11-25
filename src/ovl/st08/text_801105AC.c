@@ -75,7 +75,7 @@ s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *Scene_spawn_preserving_slot(u8 *);
-s32 func_80101280(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_7E6(StgRec *arg0);
 void Scene_add_fade_step(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
@@ -324,7 +324,7 @@ void St08_init_static_model_once(StgFx *h);
 extern u32 D_80114224[];
 void func_80110084(ObjHdr *arg0);
 void func_8001A008(u16, s32, s32);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 void St08_place_player_at_saved_pose_b(s32, s32, s32, s32);
 void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
@@ -361,7 +361,7 @@ void Stg_step_timed_trial(StgRec *trial) {
     switch (trial->f09) {
     case 0:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             func_80053A08(0, D_800C1C60[0] + 0x16);
             trial->f09 = trial->f09 + 1;
         }
@@ -392,7 +392,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         player = (PL_WORK *)D_800B51B0;
         if (func_80042238((u8 *)player) != 0) {
             func_8001A050(0x16D, &player->pos);
-            func_8001D854(0x40);
+            Sound_request_mix_fade(0x40);
             func_80053AA4(2);
             func_80053AA4(3);
             /* two calls: the original sets the message number in each arm and shares one jal */

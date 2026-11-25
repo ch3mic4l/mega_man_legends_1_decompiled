@@ -1044,7 +1044,7 @@ in chapter 8. The one 10 -> 11 writer is the arena win:
 | Front half | stage 26 areas 0 -> 5 -> 4 -> 3 -> 1 -> 2 | doors 0x8001 / 0x8003 / 0x8002; area 1's key shutters | the keys 0x537..0x539 (flags 0x5A..0x5C at the shutters, segroute15) |
 | Intro | area 2's wall object at (479, -817) -> areas 14, 10, 13, 15 | `func_80127AE4` | flag 0x57, scene 0x44 |
 | Phase 1 | area 15, the boss | the boss's death sets 0x58 (`text_80117BCC.c`, actor f04 0x3F); area 15's `MainGate_step_area_15_boss_progress` case 1 | 0x58 set: `func_8001DA8C(0x58)` sets it again (it stays set), scene 0x45 |
-| Phase 2 | area 15 again (boss life 16384) | `MainGate_step_area_15_boss_progress` case 2 | 0x6C set: `func_8001DA8C(0x6C)` sets it again (it stays set), `func_8001D854(0x10)`, scene 0x46 |
+| Phase 2 | area 15 again (boss life 16384) | `MainGate_step_area_15_boss_progress` case 2 | 0x6C set: `func_8001DA8C(0x6C)` sets it again (it stays set), `Sound_request_mix_fade(0x10)`, scene 0x46 |
 | 10 -> 11 | area 15 | `MainGate_finish_finale_scene` (`D_80130514[2]`) | waits for `D_80098A72 == 0`, then `Game_advance_pending_chapter`: pending 11; transfer to stage 27 / area 1 |
 
 `func_8001DA8C` sets a flag (`Sce_flag[n >> 3] |= 0x80 >> (n & 7)`; `src/main/game_80017618.c`); neither case clears one. The phase is chosen by `MainGate_step_area_15_boss_progress` case 0 on each entry to area 15: 0x58 clear -> case 1 (phase 1); 0x58 set and 0x6C clear -> case 2 (phase 2); both set -> nothing (0xFF). So 0x58, set by the boss's first death and kept set, is what sends the next entry to phase 2. (segroute41 review fix: an earlier version said these cases clear the flags.)
@@ -1392,7 +1392,7 @@ its pitch (about -40). Then hold R2 + TRIANGLE, the special weapon's beam, 6 pas
 - At pitch 0 the beam passes under the body, so these all fail: segroute49's KITE, the plain beam, and L1 + R2 + TRIANGLE.
 
 **After the win** (gdb on `st19__func_80100B2C`, area 0's chapter-9 handler). Its step f04 goes 1 -> 2 when 0x52 is set. Step 2
-requests fade 0xD and `func_8001D854(0x10)`. Step 3 waits for the fade and the sound fade, then starts scene 0x42.
+requests fade 0xD and `Sound_request_mix_fade(0x10)`. Step 3 waits for the fade and the sound fade, then starts scene 0x42.
 - Unskipped, the scene runs until about pass 32000 (Scene_work +8 steps 1..0x11, then 0xFF) and leaves the player in st19 area 3 at
   (0, 0).
 - START at cd:56+666 skips it to the same place by pass ~29180.
