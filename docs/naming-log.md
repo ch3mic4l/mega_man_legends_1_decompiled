@@ -11377,3 +11377,21 @@ not yet in master).
 Skipped in m7-stgapply51 r1 (reasons; figures in the task report): a piece family in `tools/dupes.py --list` (st0e `func_801005A0`),
 lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint scalar externs, "declared 2 times"), 16 B pool rows with
 multi-copy names (the family lane's), and functions whose object or global is not identified (st02 `func_801009D4`).
+## m7-stgapply56 r1
+Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **No renames: the pool is still exhausted.**
+- **BASE:** `1f468589fa` (the Step 0 `git merge --no-edit master` was a no-op: master `1ebfa2751c` was already in).
+- **Method:** each ELF symbol extent masked with `dupes.mask_function` and hashed, for the 10,020 function symbols above 16 B in
+  `build/us/ovl/*.elf` and `build/us/main.elf`, then the same for the symbols of 16 B or less. 30 MATCHING / FAKEMATCH C functions in
+  st10-st1f still called `func_` have a hash of their own (with the two FUNCTIONAL st13 / st14 `func_8010D9F8` tails, out of
+  scope), the list m7-stgapply52 r1 left. Proposal rows were read in both row forms (`st1x 0xADDR` and `st1x:func_ADDR`).
+- **Blockers re-checked at BASE, all still standing:** devicelint D16 `cast-wide-store` at st10 `text.c:379` / `:391`
+  (0x80100C10); D5 at st18 `text.c:1133` (0x80101CE8); extentlint scalar-extern-by-address for st17 0x80114DD0 (`D_800989FC`)
+  and st19 0x80113548 (`D_800C4C58`); formlint PLAIN MATCHES at st17 `text_8010702C.c:471` (0x80107AEC) and st19
+  `text_80112D00.c:707` (0x80113548). st19 0x80113930 and st1d 0x80101DFC keep their fakematch range-check refusal (bodies
+  unchanged since m7-stgapply52 r1). The conflicting, family-lane, cross-unit and faulted rows of m7-stgapply52 r1 are unchanged.
+- **Added to the record:** st16 0x801003D8 also has the m7-stgsingle15 r1 row `st16:func_801003D8` ->
+  `Stg_cue_start_linked_flight_phase`, so besides the dishonest `Stg_cue_clear_two_flight_links` it has conflicting proposals
+  (left). st17 `func_80105CF8` (12 B, the one single copy of 16 B or less) stays unnamed: no caller, and the record behind the
+  +0x94 halfword is unknown (as m7-stgprop1 r1 found).
+- **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
+  (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.
