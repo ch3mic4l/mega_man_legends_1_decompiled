@@ -57,7 +57,7 @@ static int model(u8 *im, unsigned flaw, s32 *margs, s16 *tbase) {
     int calls = 1, sign_ok, two;
 
     margs[0] = (s16)get16(im + 0x44); margs[1] = (s16)f46; margs[2] = 0; /* PS1-layout */
-    put16(im + 0x46, scr46); put16(im + 0x4E, scr4E); /* PS1-layout; the move double */
+    put16(im + 0x46, scr46); /* PS1-layout */ put16(im + 0x4E, scr4E); /* PS1-layout; the move double */
     if (flaw != 1) { f46 = get16(im + 0x46); f4E = get16(im + 0x4E); } /* PS1-layout */
     sum = (u32)f46 + f4E;
     put16(im + 0x46, (u16)sum); /* PS1-layout */
