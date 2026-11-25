@@ -2,7 +2,7 @@
 """Check summaries from retained run records (retro 2026-11-24 #2): one canonical result line per required check, read from the
 run outputs a task keeps, so a report pastes results instead of retyping them.
 
-  .venv/bin/python tools/checksummary.py run --task ID --check NAME [--label base|tip] [--tree DIR] -- COMMAND ARGS...
+  .venv/bin/python tools/checksummary.py run --task ID --check NAME [--label base|tip] [--mem-max SIZE] [--tree DIR] -- COMMAND ARGS...
   .venv/bin/python tools/checksummary.py summary --task ID [--tree DIR] [--brief BRIEF] [--report REPORT] [--range BASE..TIP]
 
 `run` runs COMMAND in the tree (stdout and stderr together, in order) and retains its output as `.team/<task>-<check>[-<label>].txt`
@@ -10,6 +10,13 @@ under a record header: the check, label, command, cwd, the revision it checked (
 (`--range A [B]` or a positional `A..B` in the command, B defaulting to that revision), the lane refs (master and every branch a
 worktree has checked out, read when the run starts), the uncommitted file count (untracked files too; `.team/` is ignored), the exit status and the seconds. It prints the canonical line and exits with
 the command's status. A second run of the same check and label replaces the file (the file is always one run).
+
+m7-retrotool4 (retro 2026-11-25 #3): check names are canonical (CHECK_ALIASES: `pc-san-test-farm`, `farm-test`, `make pc-test-farm`
+... are all `farm`; the quick farm run is `make pc-test-quick-farm`; `pc-check` is `make pc-check`), the same when recording, when
+reading a hand-written header and when reading the brief. A farm run's identity is its tested `rev` and group(s) from the farm
+line (one run retained twice prints once). `--mem-max SIZE` runs COMMAND under a memory cap (tools/orch/mergetests.py's systemd
+scope or prlimit); when no cap can be set the command is not started and the record says `failed closed` (exit 2). A mergetests
+output whose worker line says it ran without its cap (not the explicit MERGETESTS_MEMMAX=0) is failed closed too, exit 0 or not.
 
 `summary` reads every retained output of the task: `.team/<task>-*.txt|log|out` in the tree, plus each `.team/...` file the report
 names. A recorded output gives every field from its header; an older file without one gives what its text and name hold (the
@@ -20,8 +27,9 @@ retained output is printed as MISSING. Each line:
 
   - KIND: `<the tool's summary line>`[ at BASE|at tip] (exit N; `COMMAND`; range A..B at REV; lane refs: L1 SHA, ...; output `PATH`)
 
-Last line `checksummary: N required check(s): M retained, K missing; R output(s) read`. Exit 0 when nothing required is missing,
-1 when something is, 2 usage. tools/reportlint.py reads the same records ([K1]-[K3]: lane refs of one run, BASE and tip counts,
+Last line `checksummary: N required check(s): M retained, K missing; R output(s) read; F failed (non-zero exit or failed closed),
+U with no recorded exit status` (each required check's exit status counts on its own, with or without a count). Exit 0 when
+nothing required is missing or failed, 1 when something is, 2 usage. tools/reportlint.py reads the same records ([K1]-[K3]: lane refs of one run, BASE and tip counts,
 a stated count or exit status against its retained output). Tests: tests/test_checksummary.py.
 """
 import argparse
@@ -56,7 +64,8 @@ SUMMARY_PATTERNS = [
     ("branchclash", re.compile(r"^branchclash: (?:OK \((\d+) file\(s\)|CONFLICT)"), 1),
     ("make check", re.compile(r"^make check: all (\d+) files byte-identical"), 1),
     ("make pc-check", re.compile(r"^pc-check: (?:(\d+) files compile clean|lint only|FAIL)"), 1),
-    ("farm", re.compile(r"pc-functest FARM(?: QUICK)?: (?:PASS|FAIL) \((\d+) checks"), 1),
+    ("make pc-test-quick-farm", re.compile(r"pc-functest FARM QUICK: (?:(?:PASS|FAIL) \((\d+) checks|NO VERDICT)"), 1),
+    ("farm", re.compile(r"pc-functest FARM: (?:(?:PASS|FAIL) \((\d+) checks|NO VERDICT)"), 1),
     ("make mergetests-range", re.compile(r"^mergetests: (\d+) test files passed"), 1),
     ("pytest", re.compile(r"^=*\s*(?:\d+ failed, )?(\d+) passed\b"), 1),
 ]
@@ -87,6 +96,73 @@ def farm_command(text):
     return "pc-test-farm" in text or "pc-san-test-farm" in text
 
 
+# m7-retrotool4 r1 (retro 2026-11-25 #3, retrotool2 review P2 #2): one name per check, however a `--check` value, a record
+# header, a brief or a command spells it, so a required check is never MISSING (or printed twice) by spelling alone. The
+# farm's spellings are all `farm` (the quick farm run is its own check); the record headers lanes wrote by hand
+# (m7-stgfamsw1 r1: `pc-check`, `hygiene`, `diff-check`, `mergetests-range` beside `make pc-check`, ...) name the make
+# target or the git command.
+CHECK_ALIASES = {
+    "farm": "farm", "pc-test-farm": "farm", "pc-san-test-farm": "farm", "farm test": "farm", "farm-test": "farm",
+    "farmtest": "farm", "pc-functest farm": "farm", "pc-functest-farm": "farm", "functest_farm": "farm",
+    "functest-farm": "farm", "pc-san-farm": "farm", "san-farm": "farm",
+    "pc-test-quick-farm": "make pc-test-quick-farm", "quick-farm": "make pc-test-quick-farm",
+    "farm-quick": "make pc-test-quick-farm",
+    "check": "make check", "make-check": "make check", "pc-check": "make pc-check", "make-pc-check": "make pc-check",
+    "hygiene": "make hygiene", "make-hygiene": "make hygiene", "diff-check": "git diff --check",
+    "git-diff-check": "git diff --check", "diff --check": "git diff --check", "mergetests": "make mergetests-range",
+    "mergetests-range": "make mergetests-range", "make-mergetests-range": "make mergetests-range",
+}
+
+
+def check_name(name):
+    """The one name of the check NAME spells (`--check pc-san-test-farm`, a header's `check: pc-check`, `make pc-test-farm`):
+    `farm`, `make pc-check`, ...; any other name as it is (whitespace folded). None stays None."""
+    if not name:
+        return name
+    n = " ".join(str(name).split())
+    low = n.lower()
+    bare = low[5:] if low.startswith("make ") else low
+    if low in CHECK_ALIASES or bare in CHECK_ALIASES:
+        return CHECK_ALIASES.get(low) or CHECK_ALIASES[bare]
+    if low.startswith(("make ", "git ", "nice ", "servbot ")) or "/" in low:
+        try:
+            return kind_of_command(n) or n
+        except ValueError:
+            return n
+    return n
+
+
+FARM_GROUPS_RE = re.compile(r"\bin group\(s\) ([\w,-]+)|\bgroups? ([a-z0-9]{6,}(?:,[a-z0-9]{6,})*)\b")
+FARM_REV_RE = re.compile(r"\brev ([0-9a-f]{7,40})(\+dirty)?")
+
+
+def farm_identity(line):
+    """(rev, groups, dirty) a farm line names (`pc-functest FARM: PASS (...; J job(s) in group(s) G1,G2, ..., rev SHA12)`);
+    (None, (), False) for a line without them. The same identity is read from a retained output and from a report's `Tested:`
+    line, so one farm run is one row however it was recorded."""
+    m = FARM_REV_RE.search(line or "")
+    g = FARM_GROUPS_RE.search(line or "")
+    groups = tuple(x for x in (g.group(1) or g.group(2)).split(",") if x) if g else ()
+    return (m.group(1) if m else None), groups, bool(m and m.group(2))
+
+
+# m7-retrotool4 r1 (retro 2026-11-25 #3, m7-parpytest1 review P2 #2): a run that asked for a memory cap and could not get one
+# failed closed, whatever its exit status: mergetests' SETUP FAILED line, or (before m7-parpytest1fix) a worker line that
+# names no cap and no explicit `MERGETESTS_MEMMAX=0` opt-out.
+MEMCAP_FAILED_RE = re.compile(r"^mergetests: (?:SETUP FAILED: (no memory cap[^\n]*)|\d+ xdist workers \([^)]*\), "
+                              r"(?!memory cap \d)(?!no memory cap \(MERGETESTS_MEMMAX=0\))(?!no memory cap$)([^\n]*))$", re.M)
+
+
+def failed_closed(fields, body):
+    """Why the run failed closed (its record's `failed closed` field, or a memory cap the output says was not set); None."""
+    if fields.get("failed closed"):
+        return fields["failed closed"]
+    m = MEMCAP_FAILED_RE.search(body)
+    if m:
+        return f"memory cap not established ({(m.group(1) or m.group(2) or '').strip()[:160]})"
+    return None
+
+
 def kind_of_command(cmd):
     """The check a command line runs, by the same name the brief and the retained output use: `make check`, `git diff --check`,
     `formlint`, `namepreflight --evidence`, `pytest test_a test_b`, ...; None for an empty command."""
@@ -97,6 +173,8 @@ def kind_of_command(cmd):
         return None
     if words[0] == "make" and len(words) > 1:
         return "farm" if farm_command(words[1]) else f"make {words[1]}"
+    if Path(words[0]).name == "servbot" and "farmtest" in words:
+        return "farm"                    # `servbot job launch --kind command --type farmtest ...` runs pc-check,pc-test-farm
     if words[0] == "git" and len(words) > 1:
         return "git diff --check" if words[1] == "diff" and "--check" in words else f"git {words[1]}"
     if words[0] == "pytest" or words[0].endswith("/pytest"):
@@ -110,7 +188,7 @@ def kind_of_command(cmd):
     if stem == "pc_check":
         return "make pc-check"
     if stem in ("functest_farm",):
-        return "farm"
+        return "make pc-test-quick-farm" if "--quick" in words else "farm"
     if stem == "mergetests":
         return "make mergetests-range"           # the target runs tools/orch/mergetests.py: one check
     return stem
@@ -136,8 +214,14 @@ def brief_required(brief_text):
                 except ValueError:
                     continue
             if k and not re.fullmatch(r"[A-Z_]+|\.\.\.", k):
-                out.append((k, cmd))
+                out.append((check_name(k), cmd))
         bare = re.sub(r"`[^`]*`", " ", line)
+        # a farm run the brief names outside backticks (`one make pc-test-farm on the final tip`, `a farm test`), never a
+        # negated one (`No farm test unless ...`): the same `farm` check (m7-retrotool4 r1)
+        if re.search(r"(?<![\w-])(?:make )?pc-(?:san-)?test-farm\b", bare) or re.search(
+                r"(?<!no )\b(?:one|a|the)\s+(?:final[- ]tip\s+)?farm\s+(?:test|run|check)\b", bare, re.I):
+            if not re.search(r"\bno\s+(?:\w+\s+)?farm\b", bare, re.I):
+                out.append(("farm", "farm"))
         for name in KNOWN_LINTS:
             if re.search(rf"(?<![\w/.-]){name}(?![\w-])", bare):
                 out.append((name, name))
@@ -203,7 +287,7 @@ def parse_output(path, text, tree=None, rng=None):
     count, recorded, runs, notes}. A field the file does not record is None (printed `unrecorded`)."""
     fields, body = read_header(text)
     name = Path(path).name
-    kind = fields.get("check") or None
+    kind = check_name(fields.get("check")) or None
     found = summary_lines(body, None)
     if kind:
         own = [f for f in found if kind_matches(f[0], kind)]
@@ -215,7 +299,7 @@ def parse_output(path, text, tree=None, rng=None):
     if kind == "namepreflight" and re.search(r"^## namepreflight \S+ \(lane [^)]*\) -- advisory evidence", body, re.M):
         kind = "namepreflight --evidence"
     if fields.get("command") and not fields.get("check"):
-        kind = kind_of_command(fields["command"]) or kind
+        kind = check_name(kind_of_command(fields["command"])) or kind
     notes = []
     distinct = list(dict.fromkeys(line for _k, line, _n in own))
     if len(distinct) > 1:
@@ -237,10 +321,15 @@ def parse_output(path, text, tree=None, rng=None):
             if resolve(tree, s) or not tree:
                 rev, rev_from = s, "file name"
                 break
-    if not rev and kind == "farm" and line:
-        fm = re.search(r"\brev ([0-9a-f]{7,40})", line)
-        if fm:
-            rev, rev_from = fm.group(1), "farm line"
+    farm_rev, groups, farm_dirty = farm_identity(line) if kind in ("farm", "make pc-test-quick-farm") else (None, (), False)
+    if farm_rev:
+        # the farm's identity is the revision it tested (its line's `rev`), not the worktree HEAD the run was started at
+        if rev and not same(tree, rev, farm_rev):
+            notes.append(f"the farm tested rev {farm_rev}, not the recorded HEAD {rev[:10]}")
+        if not rev or not same(tree, rev, farm_rev):
+            rev, rev_from = (resolve(tree, farm_rev) or farm_rev), "farm line"
+        if farm_dirty:
+            notes.append("the farm tested a dirty tree (+dirty): evidence for no commit")
     if not rev and nrange:
         rev, rev_from = nrange[1], "namepreflight heading"
     rec_range = fields.get("range") or None
@@ -258,7 +347,16 @@ def parse_output(path, text, tree=None, rng=None):
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
         "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(), "last": last,
+        "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body),
     }
+
+
+def passed(o):
+    """True when the run passed on its own exit status (0, and not failed closed), False when it did not, None when the
+    output records no exit status (an older plain output: unchecked, never a pass)."""
+    if o.get("failed_closed"):
+        return False
+    return None if o.get("exit") is None else o["exit"] == 0
 
 
 def same(tree, a, b):
@@ -326,6 +424,10 @@ def canonical(o, tree):
     extra = "".join(f"; NOTE: {n}" for n in o["notes"])
     if o.get("dirty") not in (None, "0"):
         extra += f"; NOTE: {o['dirty']} uncommitted file(s) when it ran"
+    if o.get("failed_closed"):
+        extra += f"; NOTE: FAILED CLOSED: {o['failed_closed']}"
+    elif o.get("exit") not in (None, 0):
+        extra += "; NOTE: FAILED (non-zero exit status)"
     return (f"- {o['kind'] or 'unknown'}: {result}{lab} (exit {show(o['exit'])}; {cmd}; range {span} at {at}; "
             f"lane refs: {refs}; output `{rel(tree, o['path'])}`{extra})")
 
@@ -367,7 +469,7 @@ def cmd_run(a):
     if not words:
         print("checksummary: run: no command after --", file=sys.stderr)
         return 2
-    check = a.check or kind_of_command(words)
+    check = check_name(a.check or kind_of_command(words))
     head = git(tree, "rev-parse", "HEAD")
     rev = head
     if "--head" in words and words.index("--head") + 1 < len(words):
@@ -378,29 +480,58 @@ def cmd_run(a):
     refs = lane_refs_now(tree)
     dirty = len([x for x in (git(tree, "status", "--porcelain") or "").splitlines() if x.strip()])
     t0 = time.time()
-    try:
-        r = subprocess.run(words, cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
-        output, status = r.stdout.decode("utf-8", errors="replace"), r.returncode
-    except OSError as e:
-        output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
+    cap_lines, closed = [], None
+    prefix, xenv = [], {}
+    if a.mem_max is not None:
+        # m7-retrotool4 r1 (retro 2026-11-25 #3): a run asked to be capped runs capped or not at all (fail closed), by
+        # mergetests' own mechanism (a systemd user scope, else prlimit --as)
+        prefix, xenv, why = mem_cap(a.mem_max)
+        if prefix is None:
+            closed = f"no memory cap of {a.mem_max} could be set ({why}); the command was not started"
+        cap_lines = [f"# memory cap: {why if prefix is not None else 'none (failed closed)'}"]
+    if closed:
+        output, status = f"checksummary: FAILED CLOSED: {closed}\n", 2
+    else:
+        try:
+            r = subprocess.run([*prefix, *words], cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               stdin=subprocess.DEVNULL, env={**os.environ, **xenv} if xenv else None)
+            output, status = r.stdout.decode("utf-8", errors="replace"), r.returncode
+        except OSError as e:
+            output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
     secs = time.time() - t0
     label = f"-{a.label}" if a.label else ""
     out = tree / ".team" / f"{task_stem(a.task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}{label}.txt"
     out.parent.mkdir(exist_ok=True)
     head_lines = [HEADER, f"# check: {check}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
                   f"# head: {head or ''}", f"# rev: {rev or ''}", f"# range: {'..'.join(span) if span else ''}",
-                  f"# lane refs: {refs}", f"# dirty: {dirty}", f"# exit: {status}", f"# seconds: {secs:.1f}", HEADER_END]
+                  f"# lane refs: {refs}", f"# dirty: {dirty}", f"# exit: {status}", f"# seconds: {secs:.1f}", *cap_lines,
+                  *([f"# failed closed: {closed}"] if closed else []), HEADER_END]
     tmp = out.with_suffix(".tmp")
     tmp.write_text("\n".join(head_lines) + "\n" + output)
     os.replace(tmp, out)
     o = parse_output(out, out.read_text(errors="replace"), tree, span)
     print(canonical(o, tree))
-    return status
+    return status if status or not o["failed_closed"] else 1     # a run that failed closed is no pass, exit 0 or not
+
+
+def mem_cap(size):
+    """(prefix, env, description) of a memory cap of SIZE (`16G`, bytes) by tools/orch/mergetests.py's mem_prefix; prefix None
+    when no cap could be set (or SIZE is no size). SIZE 0/none is no cap, asked for explicitly."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "orch"))
+    try:
+        import mergetests
+    except ImportError as e:                                   # the mechanism itself is missing: fail closed
+        return None, {}, f"cannot load tools/orch/mergetests.py: {e}"
+    limit = mergetests.mem_bytes(str(size))
+    if limit is None:
+        return None, {}, f"{size!r} is no size (16G, 8192M, bytes, 0 or none)"
+    return mergetests.mem_prefix(limit)
 
 
 def covers(kind, okind):
     """True when an output of check OKIND answers the required check KIND: the same check, or a pytest run whose test files
     include every file KIND names (one run of three test files answers `pytest test_a`)."""
+    kind, okind = check_name(kind), check_name(okind)
     if kind == okind:
         return True
     if kind.startswith("pytest") and (okind or "").split()[:1] == ["pytest"]:
@@ -442,7 +573,17 @@ def cmd_summary(a):
     required = brief_required(brief_text) if brief_text is not None else []
     print(f"checksummary: {stem} in {tree} (HEAD {(git(tree, 'rev-parse', 'HEAD') or '?')[:10]}); review range "
           f"{'..'.join(x[:10] for x in rng) if rng else 'not given'}; brief {brief or 'none'}")
-    missing, shown = 0, set()
+    missing, failed, unknown, shown = 0, 0, 0, set()
+    # one farm run retained under two names (or named by the report and kept by the task) is one row (m7-retrotool4 r1)
+    ident = {}
+    for o in outs:
+        if o["kind"] == "farm" and o["rev"] and o["groups"]:
+            key = ((resolve(tree, o["rev"]) or o["rev"])[:12], o["groups"], o["line"])
+            if key in ident:
+                shown.add(o["path"])
+                ident[key]["notes"].append(f"the same farm run is retained as `{rel(tree, o['path'])}` too")
+            else:
+                ident[key] = o
     for kind, as_written in required:
         mine = [o for o in outs if covers(kind, o["kind"])]
         if not mine:
@@ -453,6 +594,15 @@ def cmd_summary(a):
             print(f"- {kind}: MISSING (no retained output of this task: `.team/{stem}-*`; the brief writes `{as_written}`{where}; "
                   f"retain it with `tools/checksummary.py run --task {stem} --check '{kind}' -- COMMAND`)")
             continue
+        # m7-retrotool4 r1 (retrotool2 review P2 #1): each required check's recorded exit status counts on its own, with or
+        # without a count: it passed when a run of it (BASE runs aside) exited 0 and did not fail closed
+        verdicts = [passed(o) for o in mine if o["label"] != "base"] or [passed(o) for o in mine]
+        if True in verdicts:
+            pass
+        elif False in verdicts:
+            failed += 1
+        else:
+            unknown += 1
         for o in mine:
             if o["path"] not in shown:          # one pytest run answers several required test files: printed once
                 shown.add(o["path"])
@@ -465,8 +615,8 @@ def cmd_summary(a):
     if not outs and brief_text is None:
         print(f"- no retained output of this task (`.team/{stem}-*`) and no brief: nothing to summarize")
     print(f"checksummary: {len(required)} required check(s): {len(required) - missing} retained, {missing} missing; "
-          f"{len(outs)} output(s) read")
-    return 1 if missing or (brief_text is None and not outs) else 0
+          f"{len(outs)} output(s) read; {failed} failed (non-zero exit or failed closed), {unknown} with no recorded exit status")
+    return 1 if missing or failed or (brief_text is None and not outs) else 0
 
 
 def main(argv=None):
@@ -477,6 +627,8 @@ def main(argv=None):
     r.add_argument("--check", help="the check's name (default: from the command)")
     r.add_argument("--label", choices=("base", "tip"))
     r.add_argument("--tree", default=".")
+    r.add_argument("--mem-max", metavar="SIZE", help="run the command under a memory cap of SIZE (16G, bytes); when no cap can "
+                   "be set the command is not started and the run is recorded as failed closed (exit 2)")
     r.add_argument("command", nargs=argparse.REMAINDER)
     s = sub.add_parser("summary", help="one canonical line per required check, from the retained outputs")
     s.add_argument("--task", required=True)

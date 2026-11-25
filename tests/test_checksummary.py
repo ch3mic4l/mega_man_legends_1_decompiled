@@ -61,7 +61,7 @@ def test_run_retains_a_record_and_prints_its_line(tree):
     assert fields["exit"] == "1" and fields["rev"] == head and fields["range"] == f"{base}..{head}"
     assert fields["lane refs"] == f"master {head[:10]}" and body.splitlines() == ["noise", "formlint: 2 functions in the range: findings"]
     assert out == [f"- formlint: `formlint: 2 functions in the range: findings` at tip (exit 1; `{cs.shlex.join(cmd)}`; range "
-                   f"{base[:10]}..{head[:10]} at {head[:10]}; lane refs: master {head[:10]}; output `.team/m7-x-r1-formlint.txt`)"]
+                   f"{base[:10]}..{head[:10]} at {head[:10]}; lane refs: master {head[:10]}; output `.team/m7-x-r1-formlint.txt`; NOTE: FAILED (non-zero exit status))"]
 
 
 def test_summary_marks_missing_and_reads_older_outputs(tree):
@@ -83,7 +83,7 @@ def test_summary_marks_missing_and_reads_older_outputs(tree):
                                   f"range unrecorded at {base[:10]} (file name); lane refs: unrecorded; output "
                                   f"`.team/m7-x-r1-devicelint-head-{base[:10]}.txt`)")
     assert all("MISSING" in by[k] for k in ("- fakematch", "- pytest test_a", "- farm", "- reportlint"))
-    assert out[-1] == "checksummary: 7 required check(s): 2 retained, 5 missing; 2 output(s) read"
+    assert out[-1] == "checksummary: 7 required check(s): 2 retained, 5 missing; 2 output(s) read; 0 failed (non-zero exit or failed closed), 1 with no recorded exit status"
 
 
 def test_two_runs_in_one_file_are_named(tree):
@@ -109,7 +109,7 @@ def test_usage_errors(tree):
 def test_no_brief_and_nothing_retained(tree):
     (tree / ".team/m7-x-r1-task.md").unlink()
     code, out = run(["summary", "--task", "m7-y-r1", "--tree", str(tree)])
-    assert code == 1 and out[-1] == "checksummary: 0 required check(s): 0 retained, 0 missing; 0 output(s) read"
+    assert code == 1 and out[-1] == "checksummary: 0 required check(s): 0 retained, 0 missing; 0 output(s) read; 0 failed (non-zero exit or failed closed), 0 with no recorded exit status"
 
 
 def test_git_diff_range_and_an_empty_output(tree):
@@ -180,3 +180,144 @@ def test_a_farm_make_target_runs_the_farm_check(tree, target):
     by = {x.split(":", 1)[0]: x for x in out if x.startswith("- ")}
     assert "MISSING" not in by["- farm"] and "pc-functest FARM: PASS (12 checks" in by["- farm"], out
     assert "MISSING" in by["- reportlint"] and code == 1, out             # the report's own last check is still missing
+
+
+# --- m7-retrotool4 r1 (retro 2026-11-25 #3): exits on their own, one farm identity, memory cap fail-closed -------------------
+
+
+def hrec(tree, name, check, body, exit=0, rev="", label="", extra=""):
+    """A retained output under the record header `checksummary run` writes."""
+    (tree / ".team" / name).write_text(f"{cs.HEADER}\n# check: {check}\n# label: {label}\n# command: x\n# rev: {rev}\n# range: \n"
+                                       f"# lane refs: master 1111111111\n# dirty: 0\n# exit: {exit}\n{extra}{cs.HEADER_END}\n{body}\n")
+
+
+def summary(tree, brief):
+    (tree / ".team/m7-x-r1-task.md").write_text(brief)
+    return run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
+
+
+@pytest.mark.parametrize("exit,failed", [(0, 0), (1, 1)])
+def test_retrotool4_item1_a_required_checks_exit_counts_on_its_own(tree, exit, failed):
+    """Item 1: `make hygiene` has no count; its recorded exit status alone decides. Passing control: exit 0, the summary exits 0.
+    Failing control: exit 1, the line carries `NOTE: FAILED` and the summary counts one failed check and exits 1."""
+    head = git(tree, "rev-parse", "HEAD")
+    hrec(tree, "m7-x-r1-make-hygiene.txt", "make hygiene", "chain_table: ok", exit=exit, rev=head)
+    code, out = summary(tree, "Checks: `make hygiene`.\n")
+    line = next(x for x in out if x.startswith("- make hygiene:"))
+    assert ("NOTE: FAILED (non-zero exit status)" in line) == bool(failed), line
+    assert f"; {failed} failed (non-zero exit or failed closed)" in out[-1] and "1 missing" in out[-1]   # reportlint: missing
+    hrec(tree, "m7-x-r1-reportlint.txt", "reportlint", "reportlint: 0 findings", rev=head)
+    code, out = summary(tree, "Checks: `make hygiene`.\n")
+    assert code == failed and out[-1].endswith(f"0 missing; 2 output(s) read; {failed} failed (non-zero exit or failed closed), "
+                                               "0 with no recorded exit status"), out[-1]
+
+
+def test_retrotool4_item1_an_unrecorded_exit_is_no_pass(tree):
+    """An older plain output answers the check but records no exit status: counted apart, never as passed."""
+    (tree / ".team/m7-x-r1-devicelint.txt").write_text("devicelint --range: 0 finding(s)\n")
+    code, out = summary(tree, "Checks: devicelint.\n")
+    assert "0 failed (non-zero exit or failed closed), 1 with no recorded exit status" in out[-1], out[-1]
+
+
+@pytest.mark.parametrize("spelling", ["pc-san-test-farm", "make pc-test-farm", "farm-test", "farmtest", "pc-test-farm"])
+def test_retrotool4_item2_every_farm_spelling_is_the_farm_check(tree, spelling):
+    """Item 2: a run recorded under any farm spelling (`--check`, a hand-written header) answers the brief's farm check; the
+    quick farm run is its own check and does not."""
+    head = git(tree, "rev-parse", "HEAD")
+    assert cs.check_name(spelling) == "farm"
+    line = f"pc-functest FARM: PASS (12 checks, 3 function(s); 1 job(s) in group(s) abc123de, 5 s wall, peak 9 MB, rev {head[:12]})"
+    hrec(tree, "m7-x-r1-farm-run.txt", spelling, line, rev=head)
+    code, out = summary(tree, "Checks: one `make pc-san-test-farm` on the final tip.\n")
+    farm = [x for x in out if x.startswith("- farm:")]
+    assert len(farm) == 1 and "MISSING" not in farm[0] and "not a check the brief names" not in farm[0], out
+    assert cs.check_name("make pc-test-quick-farm") == cs.check_name("pc-test-quick-farm") == "make pc-test-quick-farm"
+    quick = line.replace("FARM:", "FARM QUICK:")
+    hrec(tree, "m7-x-r1-farm-run.txt", "pc-test-quick-farm", quick, rev=head)
+    code, out = summary(tree, "Checks: one `make pc-san-test-farm` on the final tip.\n")
+    assert any(x.startswith("- farm: MISSING") for x in out), out
+
+
+def test_retrotool4_item2_one_farm_run_kept_twice_is_one_row(tree):
+    """The same farm run (tested rev and group) retained under two names is printed once, with a note; two runs (two groups) are
+    two rows."""
+    head = git(tree, "rev-parse", "HEAD")
+    line = "pc-functest FARM: PASS (12 checks, 3 function(s); 1 job(s) in group(s) {g}, 5 s wall, peak 9 MB, rev " + head[:12] + ")"
+    hrec(tree, "m7-x-r1-farm.txt", "farm", line.format(g="abc123de"), rev=head)
+    hrec(tree, "m7-x-r1-pc-san-test-farm.txt", "pc-san-test-farm", line.format(g="abc123de"), rev=head)
+    code, out = summary(tree, "Checks: `make pc-test-farm`.\n")
+    farm = [x for x in out if x.startswith("- farm:")]
+    assert len(farm) == 1 and "the same farm run is retained as `.team/m7-x-r1-pc-san-test-farm.txt` too" in farm[0], out
+    hrec(tree, "m7-x-r1-pc-san-test-farm.txt", "pc-san-test-farm", line.format(g="fff999aa"), rev=head)
+    code, out = summary(tree, "Checks: `make pc-test-farm`.\n")
+    assert len([x for x in out if x.startswith("- farm:")]) == 2, out
+
+
+def test_retrotool4_item2_the_farm_identity_is_its_tested_rev(tree):
+    """The farm line's `rev` is the run's revision (the record's HEAD may differ); `+dirty` is noted."""
+    head = git(tree, "rev-parse", "HEAD")
+    base = git(tree, "rev-parse", "HEAD~1")
+    line = f"pc-functest FARM: PASS (1 checks, 1 function(s); 1 job(s) in group(s) g1abcdef, 1 s wall, peak 1 MB, rev {base[:12]}+dirty)"
+    o = cs.parse_output("x-farm.txt", f"{cs.HEADER}\n# check: farm\n# rev: {head}\n# exit: 0\n{cs.HEADER_END}\n{line}\n", tree)
+    assert o["rev"] == base and o["groups"] == ("g1abcdef",) and o["farm_dirty"], o
+    assert any("not the recorded HEAD" in n for n in o["notes"]) and any("+dirty" in n for n in o["notes"])
+
+
+@pytest.mark.parametrize("brief,farm", [("Checks: one make pc-test-farm on the final tip.\n", True),
+                                         ("Checks: `make check`; one farm test on the final tip.\n", True),
+                                         ("Checks: `make check`. No farm test unless a game or PC source file changed.\n", False)])
+def test_retrotool4_item2_a_farm_check_outside_backticks(brief, farm):
+    assert any(k == "farm" for k, _c in cs.brief_required(brief)) == farm
+
+
+@pytest.mark.parametrize("spelling,kind", [("pc-check", "make pc-check"), ("hygiene", "make hygiene"),
+                                           ("diff-check", "git diff --check"), ("mergetests-range", "make mergetests-range")])
+def test_retrotool4_item2_hand_written_check_names(tree, spelling, kind):
+    """The m7-stgfamsw1 r1 headers (`check: pc-check` beside `check: make pc-check`): one check, not one missing and one extra."""
+    head = git(tree, "rev-parse", "HEAD")
+    hrec(tree, "m7-x-r1-one.txt", spelling, "x", rev=head)
+    code, out = summary(tree, f"Checks: `{kind} BASE`.\n" if kind.startswith("make m") else f"Checks: `{kind}`.\n")
+    assert any(x.startswith(f"- {kind}: ") and "MISSING" not in x for x in out), out
+
+
+MEMCAP_LINES = [("mergetests: 8 xdist workers (-n 8 --dist loadgroup), memory cap 16384 MiB (systemd user scope, MemoryMax)", None),
+                ("mergetests: 8 xdist workers (-n 8 --dist loadgroup), no memory cap (MERGETESTS_MEMMAX=0)", None),
+                ("mergetests: 8 xdist workers (-n 8 --dist loadgroup), no memory cap (neither systemd-run --user --scope nor "
+                 "prlimit works)", "memory cap not established"),
+                ("mergetests: SETUP FAILED: no memory cap of 16384 MiB could be set (prlimit --as: probe exit 1); pytest not started",
+                 "memory cap not established")]
+
+
+@pytest.mark.parametrize("line,closed", MEMCAP_LINES, ids=["capped", "explicit-0", "uncapped", "setup-failed"])
+def test_retrotool4_item5_an_unset_memory_cap_fails_closed(tree, line, closed):
+    """Item 5 (the m7-parpytest1 case): a mergetests run whose asked-for cap was not set failed closed, exit 0 or not; a capped
+    run and the explicit MERGETESTS_MEMMAX=0 opt-out pass."""
+    head = git(tree, "rev-parse", "HEAD")
+    hrec(tree, "m7-x-r1-mergetests.txt", "make mergetests-range", f"{line}\nmergetests: 3 test files passed (12 s)", rev=head)
+    o = cs.parse_output(tree / ".team/m7-x-r1-mergetests.txt", (tree / ".team/m7-x-r1-mergetests.txt").read_text(), tree)
+    assert (o["failed_closed"] or "").startswith(closed or "@") if closed else o["failed_closed"] is None, o
+    assert cs.passed(o) is (closed is None)
+    code, out = summary(tree, "Checks: `make mergetests-range BASE=x`.\n")
+    assert ("NOTE: FAILED CLOSED" in next(x for x in out if x.startswith("- make mergetests-range:"))) == bool(closed)
+
+
+@pytest.mark.parametrize("cap", [None, ([], {}, "memory cap 1 MiB (test)")], ids=["no-mechanism", "capped"])
+def test_retrotool4_item5_run_mem_max_fails_closed(tree, monkeypatch, cap):
+    """`run --mem-max`: with no cap mechanism the command is not started, the record says `failed closed` and the run exits 2;
+    with one it runs and passes."""
+    monkeypatch.setattr(cs, "mem_cap", lambda size: cap if cap else (None, {}, "systemd-run: not found; prlimit: not found"))
+    marker = tree / "started"
+    cmd = [sys.executable, "-c", f"open({str(marker)!r}, 'w'); print('pc-check: 3 files compile clean')"]
+    code, out = run(["run", "--task", "mml-m7-x-r1", "--check", "make pc-check", "--mem-max", "1M", "--tree", str(tree), "--", *cmd])
+    fields, body = cs.read_header((tree / ".team/m7-x-r1-make-pc-check.txt").read_text())
+    if cap:
+        assert code == 0 and marker.exists() and fields["memory cap"] == "memory cap 1 MiB (test)" and "failed closed" not in fields
+    else:
+        assert code == 2 and not marker.exists() and fields["exit"] == "2" and "not started" in fields["failed closed"]
+        assert "NOTE: FAILED CLOSED" in out[0], out
+
+
+def test_retrotool4_run_a_failed_closed_output_exits_nonzero(tree):
+    """A command that exits 0 but prints an uncapped worker line is recorded as failed closed: `run` exits 1."""
+    cmd = [sys.executable, "-c", f"print({MEMCAP_LINES[2][0]!r}); print('mergetests: 3 test files passed (1 s)')"]
+    code, out = run(["run", "--task", "mml-m7-x-r1", "--check", "mergetests", "--tree", str(tree), "--", *cmd])
+    assert code == 1 and out[0].startswith("- make mergetests-range: `mergetests: 3 test files passed") and "FAILED CLOSED" in out[0]
