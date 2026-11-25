@@ -438,7 +438,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
@@ -454,7 +454,7 @@ extern s32 D_80131894[];
 void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
-void func_801187DC(StgRec *arg0);
+void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
@@ -834,7 +834,7 @@ void func_8012A920(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
-void func_8012B298(StgRec *arg0);
+void St05_wait_object_interaction_target(StgRec *arg0);
 /* Switch on f09 (+9), pl = D_800B51B0 as PL_WORK. Case 0, when func_80042238(pl) is nonzero, pl
  * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and

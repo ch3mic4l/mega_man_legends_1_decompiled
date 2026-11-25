@@ -436,7 +436,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
@@ -452,7 +452,7 @@ extern s32 D_80131894[];
 void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
-void func_801187DC(StgRec *arg0);
+void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
@@ -1125,10 +1125,11 @@ void func_8012B15C(StgRec *obj) {
 }
 
 
-/* When D_800B5334 equals the record's own address: sets f09 = 0 and adds 1 to f08. In either
+/* Mode 2 of D_801378A0: waits until the player's interaction target D_800B5334 is this record, then goes on to the next mode.
+ * When D_800B5334 equals the record's own address: sets f09 = 0 and adds 1 to f08. In either
  * case, then calls func_800341BC on the position at +0x38 and the word at +0x48 with fixed
  * arguments, and sets the word at +0x48 to 0. */
-void func_8012B298(StgRec *obj) {
+void St05_wait_object_interaction_target(StgRec *obj) {
     if (D_800B5334 == PS1_A(obj)) {
         obj->f09 = 0;
         obj->f08 = obj->f08 + 1;

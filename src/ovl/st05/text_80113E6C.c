@@ -782,9 +782,10 @@ chase:
     }
 }
 
-/* State step: on entry (state 0) it arms the timer and the half angle from the per-kind table; then counts the timer down
+/* Mode 5 of D_801313F8 (the modes of St05_step_chase_approach / St05_step_chase_retreat): a timed wait between moves.
+ * State step: on entry (state 0) it arms the timer and the half angle from the per-kind table; then counts the timer down
  * and, when it runs out, sets flag bit 0 and moves to mode 4. */
-void func_80114AE0(StgRec *obj) {
+void St05_step_chase_timed_wait(StgRec *obj) {
     /* NEEDED (formlint): local `timer`: s16 -> s32: 5 differing lines, size 172 -> 164 B. */
     s16 timer; /* s16: the timer is a halfword; s32 changes 5 lines and shrinks the function from 172 to 164 bytes */
     /* NEEDED (formlint): local `ang`: s16 -> s32: 3 differing lines, size 172 -> 168 B. */

@@ -438,12 +438,12 @@ s32 Stg_talk_npc_wait_select_b(StgRec *);
 extern u8 D_800987B5;
 
 void St05_init_talk_npc_on_ground(StgRec *rec);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 
 /* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when Stg_talk_npc_wait_select_b(rec) is
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
- * 0, func_80117300()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
+ * 0, St05_select_talk_message()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
  * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also func_8001DCD0(0x546),
  * func_8001DCD0(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
  * func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
@@ -468,7 +468,7 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 436 -> 432 B. */
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, func_80117300());
+                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, St05_select_talk_message());
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
                 obj->f08 = obj->f08 + 1;
@@ -559,9 +559,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     return 0;
 }
 
-/* Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
+/* Picks the talk message St05_step_talk_npc_turn_and_talk passes to func_80063BC8, by story flags.
+ * Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
  * nonzero, else 0x46. */
-s32 func_80117300(void) {
+s32 St05_select_talk_message(void) {
     s32 selection;
 
     if (Sce_flag_test(0x679) == 0) {
@@ -1243,11 +1244,13 @@ void St05_step_actor_at_fixed_pose(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
+/* Mode 6 of D_80131868 (St05_step_downtown_contact_actor's sub-state table): animation 0x14, turns f56 by -0x80 a frame
+ * down to 0, then moves along z (f24 += -0x719 << 8 each frame).
+ * Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
  * 1: func_80032488(rec); the halfword f56 += the halfword at +0xB4; when the new f56 is <= 0 as
  * an s16: f56 = 0, f48 = -0x719, f09++. Case 2: func_80032488(rec); f24 += f48 << 8;
  * func_80030150(&f1C, &pos). */
-void func_801187DC(StgRec *rec) {
+void St05_step_actor_turn_and_advance_z(StgRec *rec) {
     s32 yaw_sum;
     s32 phase;
 

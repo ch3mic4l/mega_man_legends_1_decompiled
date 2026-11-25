@@ -443,7 +443,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
@@ -459,7 +459,7 @@ extern s32 D_80131894[];
 void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
-void func_801187DC(StgRec *arg0);
+void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
@@ -1959,7 +1959,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
 
 void Math_aim_at_target(u8 *, u8 *, s32, s32);
 void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
-void func_8011D044(StgRec *arg0, s32 arg1);
+void St05_spawn_shot_effect(StgRec *arg0, s32 arg1);
 
 /* Allocates a kind-3 shot and places it along the actor's heading
  * with the selected spread. Uses the player's height to place the aim
@@ -2019,7 +2019,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
             Effect_set_velocity_toward_point((u8 *)shot, &player->fC4, (flags[0xE8] & 2) ? 0x80 : 0x60); /* PS1-layout */
             func_8001A050(0xE3, &rec->pos);
         }
-        func_8011D044(shot, flags[0xE8] & 1); /* PS1-layout */
+        St05_spawn_shot_effect(shot, flags[0xE8] & 1); /* PS1-layout */
     }
 }
 
@@ -2148,10 +2148,11 @@ void St05_spawn_kind3_fx_at_four_points(StgRec *obj) {
     }
 }
 
-/* Makes an effect record (func_80031618; nothing happens when the pool is full) with kind 1. When the low byte of variant is 0 it
+/* The shot's effect, from Stg_spawn_downtown_actor_shot for each new shot (variant: mask 0x01 of the shooter's +0xE8 flags).
+ * Makes an effect record (func_80031618; nothing happens when the pool is full) with kind 1. When the low byte of variant is 0 it
  * gets f2 0x84, f3 1 and f0C 0x20, else f2 0x83 and f3 3; the byte at +4 is cleared in both. Its f1C, f1E and f20
  * halfwords are the x, y and z halfwords of the record's position. */
-void func_8011D044(StgRec *obj, s32 variant) {
+void St05_spawn_shot_effect(StgRec *obj, s32 variant) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
