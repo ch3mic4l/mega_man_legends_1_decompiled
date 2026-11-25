@@ -1485,7 +1485,7 @@ block_7:
 
 /* When fA7 is negative and f350 is 0: takes a pool slot with func_80031518 and, if it is non-
  * NULL, sets its flag = 1, kind = 9, byte 3 = 3, copies f180[1] to its pos, sets its fix to pos
- * << 16, calls func_8002FFC4 with f56 & 0xFFF, 0x800, 0x140, 0, and stores f56 in the halfword
+ * << 16, calls Position_add_rotated_offset with f56 & 0xFFF, 0x800, 0x140, 0, and stores f56 in the halfword
  * at +0x64. Then, null or not, sets f350 = 0xF, fAC = 4 and increments f09. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
     u8 *spawned;
@@ -1503,7 +1503,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
             /* Caching both f56 reads gives 41 differing lines (260 B either way). */
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
+            Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
             *(u16 *)(spawned + 0x64) = rec->f56; /* PS1-layout */
         }
         rec->f350 = 0xF;
@@ -2749,7 +2749,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
             o->fix.x = (u32)o->pos.x << 16;
             o->fix.y = (u32)o->pos.y << 16;
             o->fix.z = (u32)o->pos.z << 16;
-            func_8002FFC4((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
+            Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
             pl->fC4.x = (u16)o->pos.x + ((sinv * len) >> 12);
             if ((flags & 0xFF) == 0) {
                 pl->fC4.y = pl->f3AA + ((sub->f6A & 0x3F) + 0xFFE0);
@@ -2766,7 +2766,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
         o->fix.x = (u32)o->pos.x << 16;
         o->fix.y = (u32)o->pos.y << 16;
         o->fix.z = (u32)o->pos.z << 16;
-        func_8002FFC4((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
+        Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
         pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
         pl->fC4.y = o->pos.y;
         pl->fC4.z = (u16)o->pos.z + ((value * ((sub->f6A & 0x3FF) + 0x80)) >> 12);

@@ -2618,7 +2618,7 @@ void func_80104D48(ObjHdr *hdr) {
 extern u8 D_80114670[];
 void Stg_watcher_frame_update(StgRec *arg0);
 /* Set-up of the watcher kind (slot 0 of its kind table D_8011465C): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
- * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (func_8002FFC4); f10 = D_80114670, mode 1, the
+ * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = D_80114670, mode 1, the
  * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st04's Stg_watcher_init
  * (relocation-masked match). */
 void Stg_watcher_init(StgRec *obj) {
@@ -2639,7 +2639,7 @@ void Stg_watcher_init(StgRec *obj) {
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
-    func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;

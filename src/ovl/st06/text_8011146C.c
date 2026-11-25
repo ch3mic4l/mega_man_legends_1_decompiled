@@ -393,7 +393,7 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_8012BA50 = ((StgMove *)rec)->fix;
     rec->f354 = rec->pos;
-    func_8002FFC4((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->f56, 0x100, 0, 0);
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;

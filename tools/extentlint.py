@@ -1485,7 +1485,7 @@ def player_decls(text):
 # asserted one (STATIC_ASSERT(sizeof(T) == N, ...), PS1_LAYOUT(T, N)) when there is one. Not a C parser: a type it cannot lay out has no size.
 CALLEE_NEED = {
     # callee: {argument index (0-based): (bytes the callee touches through it, source of the fact)}
-    "func_8002FFC4": {0: (6, "game_8001F23C.c: func_80030150(fix, pos) writes pos[0..2] (m7-swarm14 r1a 2, r1a 3)"),
+    "Position_add_rotated_offset": {0: (6, "game_8001F23C.c: func_80030150(fix, pos) writes pos[0..2] (m7-swarm14 r1a 2, r1a 3)"),
                       1: (12, "game_8001F23C.c: fix[0..2] += off[0..2], then func_80030150 reads them (m7-swarm14 r1a 2, r1a 3)")},
     "func_80030150": {0: (12, "game_8001F23C.c: reads arg0[0..2], three words (m7-swarm13 r1b 3)"),
                       1: (6, "game_8001F23C.c: writes arg1[0..2], three halfwords (m7-swarm13 r1b 3)")},
@@ -1494,7 +1494,7 @@ CALLEE_NEED = {
                       5: (8, "nearobj_table.c: reads and writes the word at f + 4 (m7-swarm13 r1b 1)")},
     "Nearobj_append_pair": {0: (8, "nearobj_table.c: two-record variant, the 8 bytes at a"), 2: (8, "nearobj_table.c: the 8 bytes at a2"),
                       7: (8, "nearobj_table.c: reads and writes the word at f + 4 (as func_800341BC)")},
-    "Offset_rotate_y": {0: (16, "game_8001F23C.c: `*(VECTOR *)out = r`, four words (m7-swarm14 r1a 2: the VECTOR out of func_8002FFC4)")},
+    "Offset_rotate_y": {0: (16, "game_8001F23C.c: `*(VECTOR *)out = r`, four words (m7-swarm14 r1a 2: the VECTOR out of Position_add_rotated_offset)")},
     "Math_rotate_point_about_pivot": {1: (12, "game_8001F23C.c: reads and writes a->vx, vy, vz"), 2: (12, "game_8001F23C.c: reads b->vx, vy, vz")},
 }
 _SCALAR_ALIGN = {1: 1, 2: 2, 4: 4}
@@ -2071,7 +2071,7 @@ typedef struct { u8 pad0[0x18]; } Spawn;
 PS1_LAYOUT(Spawn, 0x18);
 void func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_80030150(s32 *, s16 *);
-void func_8002FFC4(s16 *, s32 *);
+void Position_add_rotated_offset(s16 *, s32 *);
 s32 func_80031F84(StgPos *, u8 *, s16, s32);
 """
 
@@ -2089,8 +2089,8 @@ SELFTEST_CASES = [
      "void f(Mv *m) { func_80030150(&m->fix.x, &m->pos.x); }", 2),
     ("w14 st17 (Cursor *)arg0->f4E0 over a 0x14 array",
      "void f(Rec *arg0) { Cursor *c = (Cursor *)arg0->f4E0; c->f22 = 0; }", 1),
-    ("w14 st17 &sp18.x and &sp20.x (func_8002FFC4 arguments)",
-     "void f(void) { StgPos sp18; StgPos32 sp20; func_8002FFC4(&sp18.x, &sp20.x); }", 2),
+    ("w14 st17 &sp18.x and &sp20.x (Position_add_rotated_offset arguments)",
+     "void f(void) { StgPos sp18; StgPos32 sp20; Position_add_rotated_offset(&sp18.x, &sp20.x); }", 2),
     ("w14 st10 (u8 *)t + 0x1C as func_80031F84 arg 1 over a 0x20 view",
      "void f(Rec *arg0, StgPos *p) { Sub *t = (Sub *)((u8 *)arg0 + 0x348); func_80031F84(p, (u8 *)t + 0x3E, 0, 0); }", 1),
     # the fixed forms: no hit

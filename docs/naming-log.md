@@ -11763,3 +11763,8 @@ Main naming pass under ruling 23 (live claims only), BASE `3157ac3fff` (the Step
   branchclash is OK and devicelint 0; formlint left only the `Stg_actor_take_hit` copies (st1a `67b07e2ca0`, st1d `eca6b786bc`: the five
   PLAIN MATCHES each and the NEEDED comment on the `grp->f00` reread). One hunk is a call line inside `func_80031EF0` (swfix's fnname5-9
   rows are done in Servbot, historical under ruling 23; its own name is left to swfix).
+- **Named after byte-identical caller repairs:** `func_8002FFC4` -> `Position_add_rotated_offset` (`game_8002D004.c`, 148 B): branchclash OK
+  and devicelint 0 after the second master merge; formlint left st03 `Stg_follow_waypoint_route` (`t->w`, `t->h` cached in new u32 locals,
+  the NEEDED comments on the `rec->f0F` and `rec->f4C` rereads) and extentlint one untagged byte view in st19
+  `St19_step_move_reverse_heading` (the `/* PS1-layout */` comment above the call). The `Stg_turning_actor_recoil` copies that blocked
+  it in m7-mainname17 r1 no longer show a finding.
