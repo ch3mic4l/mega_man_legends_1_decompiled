@@ -661,7 +661,7 @@ extern u32 D_8010CE3C[];
 
 /* Player work: calls the handler D_8010CE3C[f0C (s8)] with it, then func_80030150 on (savedFix,
  * savedPos) and on (fix, pos). */
-void Stg_cue_player_run(u8 *work) {
+void func_801014BC(u8 *work) {
     PL_WORK *pl = (PL_WORK *)work;
 
     PS1_FN(StgFn, D_8010CE3C[*(s8 *)&pl->f0C])((StgRec *)pl);
@@ -838,7 +838,7 @@ void func_80101968(StgHdlRec *rec) {
 /* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls func_8001D854 (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
- * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), Stg_cue_player_run on the player, copies the player's saved
+ * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs func_8001EC0C and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
@@ -881,7 +881,7 @@ void func_801019A8(StgHdlRec *hdl) {
         /* fallthrough */
     case 5:
         func_80101968(hdl);
-        Stg_cue_player_run((u8 *)D_800B51B0);
+        func_801014BC((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
             /* the upper halves of the player's 16.16 savedFix words (the st0b copy func_80118D40's form) */

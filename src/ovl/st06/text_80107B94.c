@@ -194,12 +194,12 @@ void St06_step_player_message_13_cue(StgRec *player) {
 
 extern u32 D_80124954[];
 
-/* Calls the handler D_80124954[f0C] with player, then func_80030150 on (player + 0x428, player + 0x438), then
+/* Calls the handler D_80124954[f0C] with h, then func_80030150 on (h + 0x428, h + 0x438), then
  * func_80030150 on (&fix, &pos). */
-void Stg_cue_player_run_b(u8 *player) {
-    PS1_FN(StgFn, D_80124954[((StgRec *)player)->f0C])((StgRec *)player);
-    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
-    func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
+void func_80108074(u8 *h) {
+    PS1_FN(StgFn, D_80124954[((StgRec *)h)->f0C])((StgRec *)h);
+    func_80030150(((PlSavedMotionArr *)h)->savedFix.values, ((PlSavedMotionArr *)h)->savedPos.values);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
 }
 
 /* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
@@ -229,7 +229,7 @@ void func_80108170(StgHdlRec *h) {
 /* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
  * func_8001EC0C(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
  * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
- * Stg_cue_player_run_b(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
+ * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
  * func_80042314(D_800B51B0), D_800A395C = 1, func_80039820(), f00 = 0, the byte D_800989FC = 0. */
@@ -253,7 +253,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
         /* fallthrough */
     case 2:
         func_80108170(h);
-        Stg_cue_player_run_b(D_800B51B0);
+        func_80108074(D_800B51B0);
         func_8001EC0C();
         func_8001F070();
         if (((StgRec *)h)->f04 == 2) {

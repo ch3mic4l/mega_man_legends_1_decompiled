@@ -491,5 +491,3 @@ Stg_run_state_clear_f35C = 0x80108348; // type:func
 St06_init_city_hall_linked_slots = 0x80119514; // type:func
 Stg_hopper_hop_back = 0x80108A00; // type:func
 Stg_route_actor_hit_on_contact = 0x80120368; // type:func
-Stg_cue_player_run = 0x80106720; // type:func
-Stg_cue_player_run_b = 0x80108074; // type:func

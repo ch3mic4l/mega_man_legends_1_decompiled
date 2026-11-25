@@ -1528,11 +1528,11 @@ void func_80118824(StgRec *rec) {
 
 extern u32 D_80120314[];
 
-/* Calls the handler D_80120314[f0C](player), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
-void Stg_cue_player_run(u8 *player) {
-    PS1_FN(StgFn, D_80120314[((StgRec *)player)->f0C])((StgRec *)player);
-    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
-    func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
+/* Calls the handler D_80120314[f0C](record_bytes), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
+void func_80118854(u8 *record_bytes) {
+    PS1_FN(StgFn, D_80120314[((StgRec *)record_bytes)->f0C])((StgRec *)record_bytes);
+    func_80030150(((PlSavedMotionArr *)record_bytes)->savedFix.values, ((PlSavedMotionArr *)record_bytes)->savedPos.values);
+    func_80030150(((StgMotionArr *)record_bytes)->fix.values, ((StgMotionArr *)record_bytes)->pos.values);
 }
 
 /* When f10 is 0, calls Stg_request_entry_in_current_stage(2) if *Game_stage is 0xB and Stg_request_entry_in_current_stage(0) otherwise, and sets the player's savedFix and savedRot.y = 0x800:
