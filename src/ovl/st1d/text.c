@@ -171,81 +171,70 @@ void St1d_actor_and_child_run(ObjHdr *h) {
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u32 D_8009884C;
 
-/* Initialises record h. f54 = f58 = 0, f00 |= 2, func_8002F9C4(h, NULL), f158 = 0x02000200,
- * f15C = 0x200 with f15E = 0 (one word store), f08 = 1, fAC = 0, func_800322A8(h, 0, 0), then
- * f15E = 0x4210 and f78 = 0. m = (byte 8 of the descriptor at word f02 of the table D_8009884C) << 6,
- * plus (byte 8 of the descriptor at word 0x48 of D_80098844) << 7, goes to f6E, fB0 and fB2;
- * byte +0x73 = byte 0xA of the first descriptor. Then f0C |= 2, f0D = f0E = -1, halfword
- * +0x42E = 0x3C, byte +0x43A = 0xFF, byte +0x43C = 7, f44 = 0xC, halfwords +0x42C and +0x422 =
- * 0, halfword +0x42A = 0xA00, bytes +0x43B and +0x438 = 0, f64 = 0. child = func_80031418();
- * when non-NULL: byte +0x439 = child->f01, child f00 = 1, f02 = 0x59, f03..f05 = 0, f56 =
- * h->f56, f0C = h->f01, f0D..f0F = 0, pos = h->pos, f1C/f20/f24 = pos x/y/z << 16. Finally
- * Hud_row_take(h, 0, 0, 0x51, 0x2C580048) and the words at +0x3F8, +0x400, +0x408, +0x410 = 0. */
-#ifdef NON_MATCHING
-void St1d_init_actor_and_child(StgRec *h) {
-    s32 m;
-    u32 tab; /* the table pointer is read once for both lookups (without the local the global is loaded twice) */
+/* Sets up a stage actor and its child: scale, state 1, the life (f6E, fB0, fB2) from byte 8 of its kind descriptor << 6 plus byte 8
+ * of descriptor 0x48 of D_80098844 << 7, its St1dFx3E0 effect fields, a class-0x59 child (func_80031418) placed at its position
+ * and turn, and a HUD row (Hud_row_take). */
+void St1d_init_actor_and_child(StgRec *actor) {
+    s32 life;
+    u32 kinds; /* D_8009884C, the kind descriptor table, read once for both lookups */
     StgRec *child;
 
-    h->f54 = 0;
-    h->f58 = 0;
-    h->f00 |= 2;
-    func_8002F9C4((u8 *)h, NULL);
-    h->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(h, 0x200, 0); /* f15E is set again below */
-    h->f08 = 1;
-    h->fAC = 0;
-    func_800322A8((u8 *)h, 0, 0);
-    h->f15E = 0x4210;
-    h->f78 = 0;
-    tab = D_8009884C;
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
+    actor->f08 = 1;
+    actor->fAC = 0;
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f15E = 0x4210;
+    actor->f78 = 0;
+    kinds = D_8009884C;
     /* f02 is read again for the +0x73 lookup below: caching it in one local changes 16 lines and shrinks the function from 512 to 500 bytes */
-    m = ((u32)PS1_P(u8, PS1_P(u32, tab)[h->f02])[8] << 6) + ((u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x48])[8] << 7); /* PS1-layout: descriptor bytes */
-    h->f6E = m;
-    h->fB0 = m;
-    h->fB2 = m;
-    *((u8 *)h + 0x73) = PS1_P(u8, PS1_P(u32, tab)[h->f02])[0xA]; /* f02 is read again here: caching it in a local changes 16 lines and shrinks the function from 512 to 500 bytes */ /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
-    h->f0C |= 2;
-    h->f0D = -1;
-    *(s8 *)&h->f0E = -1; /* signed store: shares the -1 register with f0D */
-    *(s16 *)&((u8 *)h)[0x42E] = 0x3C; /* PS1-layout: record +0x42E (pad3B4) */
-    ((u8 *)h)[0x43A] = 0xFF; /* PS1-layout: record +0x43A (pad3B4) */
-    ((u8 *)h)[0x43C] = 7; /* PS1-layout: record +0x43C (pad3B4) */
-    h->f44 = 0xC;
-    *(s16 *)&((u8 *)h)[0x42C] = 0; /* PS1-layout: record +0x42C (pad3B4) */
-    ((u8 *)h)[0x43B] = 0; /* PS1-layout */
-    *(s16 *)&((u8 *)h)[0x422] = 0; /* PS1-layout */
-    ((u8 *)h)[0x438] = 0; /* PS1-layout */
-    *(s16 *)&((u8 *)h)[0x42A] = 0xA00; /* PS1-layout */
-    ((u8 *)h)[0x438] = 0; /* PS1-layout */
-    h->f64 = 0;
+    life = ((u32)PS1_P(u8, PS1_P(u32, kinds)[actor->f02])[8] << 6) + ((u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x48])[8] << 7); /* PS1-layout: descriptor bytes */
+    actor->f6E = life;
+    actor->fB0 = life;
+    actor->fB2 = life;
+    actor->f73 = PS1_P(u8, PS1_P(u32, kinds)[actor->f02])[0xA]; /* f02 is read again here: caching it in a local changes 16 lines and shrinks the function from 512 to 500 bytes */ /* PS1-layout: descriptor byte 0xA */
+    actor->f0C |= 2;
+    actor->f0D = -1;
+    actor->f0E = actor->f0D; /* f0E takes f0D's value: 0xFF */
+    actor->st1dFx.f42E = 0x3C;
+    actor->st1dFx.f5A = 0xFF;
+    actor->st1dFx.f5C = 7;
+    actor->f44 = 0xC;
+    actor->st1dFx.f42C = 0;
+    actor->st1dFx.f5B = 0;
+    actor->st1dFx.f422 = 0;
+    actor->st1dFx.f58 = 0;
+    actor->st1dFx.f42A = 0xA00;
+    actor->st1dFx.f58 = 0;
+    actor->f64 = 0;
     child = (StgRec *)func_80031418();
     if (child != NULL) {
-        ((u8 *)h)[0x439] = child->f01; /* PS1-layout */
+        actor->st1dFx.f59 = child->f01;
         child->f00 = 1;
         child->f02 = 0x59;
         child->f03 = 0;
         child->f04 = 0;
         child->f05 = 0;
-        child->f56 = h->f56;
-        child->f0C = h->f01;
+        child->f56 = actor->f56;
+        child->f0C = actor->f01;
         child->f0D = 0;
         child->f0E = 0;
         child->f0F = 0;
-        child->pos = h->pos;
+        child->pos = actor->pos;
         child->f1C = (u32)(s32)child->pos.x << 16;
         child->f20 = (u32)(s32)child->pos.y << 16;
         child->f24 = (u32)(s32)child->pos.z << 16;
     }
-    Hud_row_take((u8 *)h, 0, 0, 0x51, 0x2C580048);
-    *(u32 *)&((u8 *)h)[0x3F8] = 0; /* PS1-layout */
-    *(u32 *)&((u8 *)h)[0x400] = 0; /* PS1-layout */
-    *(u32 *)&((u8 *)h)[0x408] = 0; /* PS1-layout */
-    *(u32 *)&((u8 *)h)[0x410] = 0; /* PS1-layout */
+    Hud_row_take((u8 *)actor, 0, 0, 0x51, 0x2C580048);
+    actor->st1dFx.eff18.word = 0;
+    actor->st1dFx.eff20.word = 0;
+    actor->st1dFx.eff28.word = 0;
+    actor->st1dFx.eff30.word = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_init_actor_and_child);
-#endif
 
 #ifdef NON_MATCHING
 extern u32 D_80114A74[];

@@ -537,6 +537,7 @@ St05_spawn_area_list_0D_once = 0x8010742C; // type:func
 St05_spawn_area_list_0D_once_b = 0x801074F4; // type:func
 Stg_floater_hop_to_floor = 0x80122FE4; // type:func
 Stg_hopper_hop_back = 0x8010AECC; // type:func
+Stg_run_row_handler_d = 0x801068F4; // type:func
 St05_step_actor_cue_scene_3_then_free = 0x8010BAD0; // type:func
 Stg_route_actor_hit_on_contact = 0x80123F4C; // type:func
 Stg_run_queued_obj_handlers = 0x80105D08; // type:func
