@@ -11876,3 +11876,24 @@ functions and checked against the live claim rows), then formlint on its MATCHIN
 ## m7-promo2 r1
 - Item 3, the four `Scene_run_takeoff_handler` copies left since m7-maincopy3 r1: renamed (st00 `func_8010190C` -> `Stg_run_row_handler`, st05 `func_801068F4` -> `Stg_run_row_handler_d`, st06 `func_80108170` -> `Stg_run_row_handler_e`, st0c `func_80101968` -> `Stg_run_row_handler`) with `tools/rename.py func`, plus the two declarations it does not rewrite (`include/ovl/st06_decls.h`, `include/ovl/st0c_decls.h`, as m7-maincopy3's 22b79a76a9). Blocker gone: decomp m7-mainname27 r1 (tip `5e4e74387d`) is an ancestor of master (merge `af841b0e9f`), and decomp m7-mainname28 r1's live row says "left to lane4: ... the four takeoff copies". make check and make pc-check green, no function's bytes changed.
 - branchclash after cf720cb082: `CONFLICT src/ovl/st06/text_80107B94.c with lane6; src/ovl/st0c/text.c with lane6; src/pc/functest/st0c_func_801019A8.c with lane6; src/pc/functest/wraps.h with lane6`. The st06 and st0c renames were reverted (the skip rule; lane6 m7-stgapply64 r1 is running); st00 and st05 stay. Their names stay proposals for a later pass once lane6's task is in master.
+
+## m7-stgapply69 r1
+
+The three repairs m7-stgapply67 r1 asked for (its held families; numbers as there, 0-based indexes of `tools/families.py --min-copies
+4 --extent --json` at 5b13ea35e8), then the renames they unblock.
+
+- **Family 155** (104 B, eight copies): applied as decided (`Stg_actor_run_step_and_animate`, `_a` / `_b` / `_c` in st15 and st1b).
+  First st1e `text_80102AFC.c` lost its second `func_80101C0C` declaration (the file does not call it; one declaration is kept).
+- **Family 366** (328 B, four copies): applied as decided (`Stg_step_model_row_script_pair_33_37_a` / `_b` per unit). First
+  st17 `St17_step_multi_phase_scene_actor` lost its `pad[4]` and its counter locals: cases 3 and 6 now count with plain
+  `cursor->f00++` stores (byte-identical; the 48 B frame needs no pad then), so its frame-slot comment, which named the st17 copies
+  and drew the D5 finding, is gone. New functest `st17_St17_step_multi_phase_scene_actor`, read from the asm, every jump-table case.
+- **Family 91** (296 B, ten copies): still held. The repair (the scalar externs as arrays) is not byte-identical, so it stays out:
+  - `extern u32 D_x[1];` with `D_x[0]` uses: each array reference is MEM_IN_STRUCT for cc1 2.x, so the `D += 4` after the counter
+    store is no longer folded into the base register and the global is reloaded. The steppers grow from 296 to 320 B (22 / 29
+    differing lines), the triggers differ in 18 / 24 lines, and the st15 / st18 / st1e payloads outgrow their chunks by 0x30 bytes
+    (`build_arc` fails).
+  - `(*D_x)` uses instead: st07 `func_801031F0` differs in 43 lines (244 B).
+  - The globals are real scalars (a u32 script cursor and an s16 counter whose addresses the read-modify-write helpers take), so
+    the open question is whether extentlint's scalar-extern check should accept them; until then the family keeps its proposals.
+- **Families 15 and 17**: unchanged (no single honest name, as m7-stgapply67 r1 decided). The st17 repair removes their lint hold.
