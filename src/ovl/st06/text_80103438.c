@@ -624,7 +624,7 @@ void func_801043FC(StgHdlRec *h) {
         pl->savedRot.y = 0x800;
         pl->f448 = 0x30;
         func_8001EAE8(D_80123EFC);
-        PS1_P(StgRec, r->f24)->f03 = 0;
+        PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 38 lines, 432 -> 364 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->pos.x = 0x51;
         PS1_P(StgRec, r->f24)->pos.y = -1;
         PS1_P(StgRec, r->f24)->pos.z = -0x51;
@@ -638,11 +638,11 @@ void func_801043FC(StgHdlRec *h) {
         func_8001EAE8(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
         func_8001EAE8(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
         func_8001EAE8(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
-        PS1_P(StgRec, r->f28)->f56 = 0;
+        PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f28)->f44 = 0;
-        PS1_P(StgRec, r->f2C)->f56 = 0;
+        PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f2C)->f44 = 0;
-        PS1_P(StgRec, r->f30)->f56 = 0x800;
+        PS1_P(StgRec, r->f30)->f56 = 0x800; /* likewise r->f30: 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f30)->f44 = 0;
     }
 }
@@ -1040,7 +1040,7 @@ void func_801052F0(StgHdlRec *h) {
         pl->savedRot.y = 0x800;
         pl->f448 = 0x30;
         func_8001EAE8(D_80123EFC);
-        PS1_P(StgRec, r->f24)->f03 = 0;
+        PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 38 lines, 432 -> 364 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->pos.x = 0x51;
         PS1_P(StgRec, r->f24)->pos.y = -1;
         PS1_P(StgRec, r->f24)->pos.z = -0x51;
@@ -1054,11 +1054,11 @@ void func_801052F0(StgHdlRec *h) {
         func_8001EAE8(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
         func_8001EAE8(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
         func_8001EAE8(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
-        PS1_P(StgRec, r->f28)->f56 = 0;
+        PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f28)->f44 = 0;
-        PS1_P(StgRec, r->f2C)->f56 = 0;
+        PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f2C)->f44 = 0;
-        PS1_P(StgRec, r->f30)->f56 = 0x800;
+        PS1_P(StgRec, r->f30)->f56 = 0x800; /* likewise r->f30: 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f30)->f44 = 0;
     }
 }
