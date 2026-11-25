@@ -1216,6 +1216,8 @@ void Stg_follow_waypoint_route(StgRec *rec) {
     u32 ex;
     u32 ez;
     s32 turn;
+    u32 w;
+    u32 h;
     s16 i; /* halfword loop index: the original sign-extends it (sll/sra 16) at each use */
     s16 dx; /* matching: dx and dy stay halfword temporaries (widening just one changes 19 or 21 listing lines and shrinks the function by 8 bytes) */
     s16 dy; /* matching: dx and dy stay halfword temporaries (widening just one changes 19 or 21 listing lines and shrinks the function by 8 bytes) */
@@ -1226,6 +1228,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
         rec->state = 1;
         *(s16 *)((u8 *)rec + 0xC0) = 0x1E; /* PS1-layout */
         rec->f00 |= 2;
+        /* NEEDED (formlint): rec->f0F is read again in case 1; one local for both reads changes 34 lines (1008 -> 1000 B). */
         if (rec->f0F & 0x40) {
             rec->f44 = 0;
             D_8011CB28 = 4;
@@ -1250,10 +1253,12 @@ void Stg_follow_waypoint_route(StgRec *rec) {
         rec->f58 = ((u32)turn << 0x13) >> 0x14;
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
+        w = t->w;
+        h = t->h;
         /* Both offsets are computed before the first test (one basic block): as part of the && operands cc1 places the second one after the branch. */
-        ex = rec->pos.x - (t->x - ((s16)t->w >> 1));
-        ez = rec->pos.z - (t->z - ((s16)t->h >> 1));
-        if (ex < (u32)(s16)t->w && ez < (u32)(s16)t->h) {
+        ex = rec->pos.x - (t->x - ((s16)w >> 1));
+        ez = rec->pos.z - (t->z - ((s16)h >> 1));
+        if (ex < (u32)(s16)w && ez < (u32)(s16)h) {
             if (cnt->f8 == D_8011CB28) {
                 cnt->f0 |= 1;
                 rec->f44 = 0;
@@ -1269,6 +1274,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
         dy = D_8011CB18[0].vz - rec->pos.z;
         D_8011CB18[0].vz = dy;
         if (dx * dx + dy * dy >= 0x4001) {
+            /* NEEDED (formlint): rec->f4C is read in both branches; one local for the two reads changes 19 lines (1008 -> 996 B). */
             if (rec->f44 < 0x320) {
                 rec->f44 = rec->f44 + rec->f4C;
             }
