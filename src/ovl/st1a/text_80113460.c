@@ -2218,10 +2218,10 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     func_80032488(rec);
 }
 
-/* When fA7 != 0: f56 -= 0x400 (s16), Stg_actor_return_to_chase(rec), return. Otherwise func_80032488(rec). */
+/* When fA7 != 0: f56 -= 0x400, Stg_actor_return_to_chase(rec), return. Otherwise func_80032488(rec). */
 void func_801176B0(StgRec *rec) {
     if (rec->fA7 != 0) {
-        rec->f56 = (s16) (rec->f56 - 0x400);
+        rec->f56 -= 0x400;
         Stg_actor_return_to_chase((u8 *) rec);
         return;
     }

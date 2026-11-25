@@ -1081,6 +1081,7 @@ static const struct {
     {"st13_Stg_actor_spark_attack_backstep", functest_st13_Stg_actor_spark_attack_backstep},
     {"st13_Stg_spark_emitter_init", functest_st13_Stg_spark_emitter_init},
     {"st1a_Stg_gunner_run", functest_st1a_Stg_gunner_run},
+    {"st1a_func_801176B0", functest_st1a_func_801176B0},
     {"st06_St06_step_message_38_actor_cue_a", functest_st06_St06_step_message_38_actor_cue_a},
     {"st0b_Stg_follow_slot0_jitter_step", functest_st0b_Stg_follow_slot0_jitter_step},
     {"st14_Stg_actor_hit_hop_start", functest_st14_Stg_actor_hit_hop_start},

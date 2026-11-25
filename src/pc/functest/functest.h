@@ -1125,6 +1125,7 @@ void functest_st05_Stg_route_member_check_stop(void);
 void functest_st13_Stg_actor_spark_attack_backstep(void);
 void functest_st13_Stg_spark_emitter_init(void);
 void functest_st1a_Stg_gunner_run(void);
+void functest_st1a_func_801176B0(void);
 void functest_st06_St06_step_message_38_actor_cue_a(void);
 void functest_st0b_Stg_follow_slot0_jitter_step(void);
 void functest_st14_Stg_actor_hit_hop_start(void);
