@@ -316,6 +316,7 @@ void func_8010089C(TitleCtl *c) {
 /* When c->f10 is 0: sets f09 and state of the record c->obj to 0. */
 void func_801008A4(TitleCtl *c) {
     if (c->f10 == 0) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 0;
         PS1_P(StgRec, c->obj)->state = 0;
     }
@@ -549,6 +550,7 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
 /* Same as func_801008A4: when c->f10 is 0, sets f09 and state of the record c->obj to 0. */
 void func_80100E9C(TitleCtl *c) {
     if (c->f10 == 0) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 0;
         PS1_P(StgRec, c->obj)->state = 0;
     }
