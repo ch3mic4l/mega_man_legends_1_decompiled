@@ -481,8 +481,8 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
 void Thread_request_reopen(void (*)(void));
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Title_run_task(void);
 extern s32 D_80098AA8;
 extern u8 D_800A395C;
@@ -524,8 +524,8 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
     case 4:
     case 5:
         Stg_run_row_handler((StgHdlRec *)scene);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (scene->state == 5 && D_80098A72 == 0) {
             Cd_enqueue_2(0, 1, 0);
             scene->f00 = 0;

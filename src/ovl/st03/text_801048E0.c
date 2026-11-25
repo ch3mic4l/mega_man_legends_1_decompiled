@@ -21,8 +21,8 @@ s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -190,7 +190,7 @@ extern s8 D_800C1B91;
 /* Per frame: a switch on f04. Case 0 calls St03_init_scene_camera_and_player_mode and adds 1 to f04 once
  * func_80042238(D_800B51B0) is nonzero. Case 1 adds 1 to f04 when the byte at fA4's target is
  * 0xFF, then sets f04 = 0xA when func_8001DE84() is nonzero, and falls into case 2. Case 2 calls
- * Stg_run_row_handler(rec), func_80104A74(D_800B51B0), func_8001EC0C() and func_8001F070(), then sets
+ * Stg_run_row_handler(rec), func_80104A74(D_800B51B0), Camera_step_scene_script() and Scene_step_script_record(), then sets
  * f04 = 0xB if f04 is still 2. Case 10 calls func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * Fog_first_setup(), sets D_800A395C = 1, calls func_80039820(), clears mask 0x01 of f06 in the
  * record at f24 and adds 1 to f04. Case 11 calls func_80042314(D_800B51B0), sets D_800C1B91 = 1
@@ -215,8 +215,8 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
     case 2:
         Stg_run_row_handler(scene);
         func_80104A74((StgRec *)D_800B51B0);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (((StgRec *)scene)->f04 == 2) {
             ((StgRec *)scene)->f04 = 0xB;
         }
@@ -343,9 +343,9 @@ void Stg_run_row_handler_b(StgHdlRec *scene) {
 void Camera_reset_behind_player(void);
 
 /* Step of the title controller of the st03 screen (a switch on the state byte f04): state 0 waits for func_80042238, runs
- * St03_init_skip_52A_scene_scripts_and_actors and func_8001EC0C and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
+ * St03_init_skip_52A_scene_scripts_and_actors and Camera_step_scene_script and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
  * when func_8001DE84 reports an input, and falls into state 2, which runs Stg_run_row_handler_b, func_80104EBC for the player,
- * func_8001EC0C and func_8001F070 and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
+ * Camera_step_scene_script and Scene_step_script_record and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
  * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
  * state 11 hands the player back (func_80042314), runs Camera_reset_behind_player and clears f00. */
 void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
@@ -355,7 +355,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St03_init_skip_52A_scene_scripts_and_actors(ctl);
-            func_8001EC0C();
+            Camera_step_scene_script();
             ((StgRec *)ctl)->f04++;
         }
         break;
@@ -370,8 +370,8 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
     case 2:
         Stg_run_row_handler_b(ctl);
         func_80104EBC((StgRec *)D_800B51B0);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (((StgRec *)ctl)->f04 == 2) {
             ((StgRec *)ctl)->f04 = 0xB;
         }
@@ -448,7 +448,7 @@ void Stg_roamer_frame(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 /* Mode slot 0 (init) of the roaming actor (st03 D_80116864): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
  * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
@@ -474,7 +474,7 @@ void Stg_roamer_init(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
-    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     sub->f34 = 0x7FFFFFFF;
     {
         s32 entry8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];

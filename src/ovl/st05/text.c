@@ -35,8 +35,8 @@ void Stg_spawn_list_by_index(s32 arg0);
 
 s32 func_8003648C(void *, u8 *);
 
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 
 void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
@@ -435,8 +435,8 @@ void func_80101420(StgRec *rec) {
                 break;
             }
             Stg_run_row_handler((StgHdlRec *)rec);
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
             return;
         }
         rec->f04++;
@@ -572,8 +572,8 @@ void Title_step_disc_loader(StgRec *loader) {
             STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
         }
         Stg_run_row_handler_b((StgHdlRec *)loader);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         return;
     case 2:
         if (Cd_is_busy() != 0) {
@@ -600,7 +600,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
             }
             Stg_run_row_handler_b((StgHdlRec *)loader);
-            func_8001EC0C();
+            Camera_step_scene_script();
             if (*(u8 *)&D_80137DBC != 0) {
                 func_80102944();
             }
@@ -612,7 +612,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 D_800BC7D4 = (u32)D_8012EF00[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10;
                 break;
             }
-            func_8001F070();
+            Scene_step_script_record();
             return;
         }
         break;
@@ -748,8 +748,8 @@ void func_80101C24(StgRec *record) {
     case 1:
         func_8002EE90(0x156, 0x80);
         D_800BC7F0 = PS1_A(D_8012EDE0);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         pl->savedPos.x = 0x400;
         pl->savedPos.y = -1;
         pl->savedPos.z = 0x1BE0;
@@ -1383,8 +1383,8 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
             ctl->f05 = 0;
             ctl->f07 = 0;
             ctl->f04 += 1;
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
         }
         return;
     }
@@ -1477,11 +1477,11 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         }
         break;
     default:
-        func_8001F070();
+        Scene_step_script_record();
         return;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern u8 D_800B51B9;
@@ -3222,10 +3222,10 @@ void St05_step_flag_609(StgHdlRec *h) {
     }
 }
 
-/* Calls func_8001EC0C and func_8001F070; the argument is unused. */
+/* Calls Camera_step_scene_script and Scene_step_script_record; the argument is unused. */
 void func_80105BF0(TitleCtl *ctl) {
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern StgEnt8 D_80130668[];

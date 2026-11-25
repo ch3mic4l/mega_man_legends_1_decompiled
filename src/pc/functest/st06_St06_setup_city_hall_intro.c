@@ -1,14 +1,14 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the set-up
  * step of three scene handlers, each run once from that step:
  * - st06 St06_setup_city_hall_intro, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_801231F4, +0xA4 = &D_80123240; the clear;
- *   state = 0; f05++; falls into step 1: func_80042238(player) (0 here: the player is not touched); func_8001EC0C(),
- *   func_8001F070().
+ *   state = 0; f05++; falls into step 1: func_80042238(player) (0 here: the player is not touched); Camera_step_scene_script(),
+ *   Scene_step_script_record().
  * - st06 St06_setup_scene_with_cd_loads, f05 0: func_8001E6C0(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &D_80123A30, +0xA4 =
  *   &D_80123E70; func_8001EAE8(D_801239F4); D_800BBA90[0] = D_80123EF0[0], the halfwords D_800BBAB0/D_800BBAB2 =
- *   D_80123EF0 +2/+4; f05++; func_8001DE84() (0 here), func_8001EC0C(), func_8001F070().
+ *   D_80123EF0 +2/+4; f05++; func_8001DE84() (0 here), Camera_step_scene_script(), Scene_step_script_record().
  * - st0e func_801005A0, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5),
  *   func_8002EE90(0x28, 0x80), func_8001E6C0(0, 0, 0); state = 2; the clear; D_800BC7F0[0] = &D_8010FF78, +0xA4 =
- *   &D_80110118; func_8001EAE8(D_8010FF50), func_8001EAE8(D_8010FF50 + 0x14); func_8001EC0C(), func_8001F070(); f05++;
+ *   &D_80110118; func_8001EAE8(D_8010FF50), func_8001EAE8(D_8010FF50 + 0x14); Camera_step_scene_script(), Scene_step_script_record(); f05++;
  *   func_8001DE84() (0 here).
  * The callees run through the generic hook (ft_st1a_wrap on); the test checks their order and arguments, the four
  * cleared bytes at the first call after the clear (their neighbours +0xB and +0x10 unchanged), and the record window,
