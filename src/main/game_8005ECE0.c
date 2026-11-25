@@ -1573,53 +1573,53 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_bar_draw);
  * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. The START-DOWN step's cells (Start_buster_bars_blend: x 0xA4, rows 0x9E ... 0xC6, the width
  * and the flag from the cell bytes); which screen part they are is not identified. The sprite takes a quad's room in the chain (linked 0x28 on). */
 void Start_buster_bar_draw(s32 x, s32 y, s32 width, s32 flag) {
-    Ft4H *p = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     u32 *start;
     DispBuf *ot;
 
-    catPrimLen(p, p + 1, 9);
-    p->x0 = p->x2 = x;
-    p->uv0 = 0x9048;
-    p->uv1 = 0x9049;
-    p->uv2 = 0x9848;
-    p->rgb = 0x2C808080;
-    p->x1 = p->x3 = x + width;
-    p->y0 = p->y1 = y;
-    p->y2 = p->y3 = y + 8;
-    p->tpage = 0xC;
-    p->clut = 0x3E83;
-    p->uv3 = 0x9849;
-    start = (u32 *)p;
-    p++;
-    catPrimLen(p, p + 1, 9);
-    p->uv0 = 0x904C;
-    p->uv1 = 0x9050;
-    p->uv2 = 0x984C;
-    p->rgb = 0x2C808080;
-    p->x0 = p->x2 = x + width;
-    p->x1 = p->x3 = x + width + 4;
-    p->y0 = p->y1 = y;
-    p->y2 = p->y3 = y + 8;
-    p->tpage = 0xC;
-    p->clut = 0x3E83;
-    p->uv3 = 0x9850;
-    p++;
+    catPrimLen(prim, prim + 1, 9);
+    prim->x0 = prim->x2 = x;
+    prim->uv0 = 0x9048;
+    prim->uv1 = 0x9049;
+    prim->uv2 = 0x9848;
+    prim->rgb = 0x2C808080;
+    prim->x1 = prim->x3 = x + width;
+    prim->y0 = prim->y1 = y;
+    prim->y2 = prim->y3 = y + 8;
+    prim->tpage = 0xC;
+    prim->clut = 0x3E83;
+    prim->uv3 = 0x9849;
+    start = (u32 *)prim;
+    prim++;
+    catPrimLen(prim, prim + 1, 9);
+    prim->uv0 = 0x904C;
+    prim->uv1 = 0x9050;
+    prim->uv2 = 0x984C;
+    prim->rgb = 0x2C808080;
+    prim->x0 = prim->x2 = x + width;
+    prim->x1 = prim->x3 = x + width + 4;
+    prim->y0 = prim->y1 = y;
+    prim->y2 = prim->y3 = y + 8;
+    prim->tpage = 0xC;
+    prim->clut = 0x3E83;
+    prim->uv3 = 0x9850;
+    prim++;
     if (flag != 0) {
         if (width == 0x58) {
-            SprtW *s = (SprtW *)p;
+            SprtW *sprite = (SprtW *)prim;
 
-            catPrimLen(s, p + 1, 4);
-            s->rgb = 0x64808080;
-            s->x0 = x + 0x18;
-            s->y0 = y;
-            s->uvclut = 0x3E82F828;
-            s->wh = 0x80028;
-            p++;
+            catPrimLen(sprite, prim + 1, 4);
+            sprite->rgb = 0x64808080;
+            sprite->x0 = x + 0x18;
+            sprite->y0 = y;
+            sprite->uvclut = 0x3E82F828;
+            sprite->wh = 0x80028;
+            prim++;
         }
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = PS1_P(DispBuf, D_80098934[0]);
-    addPrims(&ot->ot, start, p - 1);
+    addPrims(&ot->ot, start, prim - 1);
 }
 
 
