@@ -229,8 +229,7 @@ extern s16 D_80098A72;
  * clears bit 7 of +0xA and goes to sub-state 1; 1 with no callback (+8 is 0xFF) plays sound 0x14, goes to state 2 and sets bit 7, else
  * runs the per-frame code and, once bit 0 (and not bit 7) of +0xA is set, plays sound 0xA and goes to state 2. Every frame ends as
  * Title_step_intro_load's does. */
-/* Proposed Title_wait_intro_confirm. Runs the title callback while waiting for fade completion and confirmation, then selects state 2. */
-void func_80100598(TitleCtl *c) {
+void Title_wait_intro_confirm(TitleCtl *c) {
     switch (c->sub) {
     case 0:
         PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);

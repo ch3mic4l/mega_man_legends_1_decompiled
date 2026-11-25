@@ -109,3 +109,4 @@ Stg_step_actor_animation_b = 0x80103080; // type:func
 Stg_request_stage_7_entry = 0x80100CD4; // type:func
 Stg_request_stage_7_entry_b = 0x80100D38; // type:func
 Stg_request_stage_7_entry_c = 0x80101678; // type:func
+Title_wait_intro_confirm = 0x80100598; // type:func
