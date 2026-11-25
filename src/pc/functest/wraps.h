@@ -343,7 +343,7 @@ enum {
     FTG_51BAC,
     /* st13_Stg_actor_chaser_frame_update.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
     FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
-    /* st13_Stg_actor_anim_then_return_to_chase.c (family 426, st13's two copies): the overlay's func_80101BD8 (C, FTG_D) */
+    /* st13_Stg_actor_anim_then_return_to_chase.c (family 426, st13's two copies): the overlay's Stg_actor_return_to_chase (C, FTG_D) */
     FTG_ST13_1BD8,
     /* st1d_Stg_interactive_object_talk.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,

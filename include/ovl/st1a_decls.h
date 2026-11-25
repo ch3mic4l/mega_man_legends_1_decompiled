@@ -889,7 +889,7 @@ void Stg_actor_turn_until_anim_end(StgRec *r);
 void func_8011750C(StgRec *arg0);
 void Stg_actor_set_anim_keep_frame(StgRec *rec, s32 anim_id);
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void func_801177AC(u8 *arg0);
+void Stg_actor_return_to_chase(u8 *arg0);
 void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
 void Stg_actor_start_spark_attack(StgRec *arg0);
 void Stg_actor_start_charge(StgRec *r);
