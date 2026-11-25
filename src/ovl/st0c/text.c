@@ -1141,7 +1141,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
     }
 }
 
-/* The one-shot step handler of a stage object that hops (the same handler as st05 func_8010C8A0; which object it is was not seen), on the state byte f0A with the
+/* The one-shot step handler of a stage object that hops (the same handler as st05 St05_step_one_shot_hop; which object it is was not seen), on the state byte f0A with the
  * countdown sub->f4: 0 sets animation 0x25 and the velocity pair f44/f46 and falls into 1, which counts 4 frames down, moving the record each frame (func_8002FEA4,
  * func_8004B414); 2 (animation 0x26, 12 frames) is the arc: the vertical speed f46 grows by 8 a frame, a hit mask with bits 0xF00 (a wall) zeroes the horizontal speed f44,
  * and bit 0x1000 (the ground) once the countdown has run out starts state 3 (animation 0x27, 39 frames); 3 then 4 (animation 0x28, 18 frames) are plain waits, after which
@@ -2526,7 +2526,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * sub f4 = f56; sub f2 = fAC; D_800B51B9 = 0x10; D_800B51BA = 0; mask 0x02 cleared in the player's
- * f00. Calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&copy of pos, &player pos),
+ * f00. Calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&copy of pos, &player pos),
  * D_800A396C + 0x6C) with v = {pos.x, pos.y - 0x30, pos.z, v[3] left unset}. Then fAC =
  * func_80105580(f02); sub f6 = the absolute value of the (s16) bearing func_80031BEC(&pos, &player
  * pos, f56, 0x800), shifted right by 3; sub cnt += 1. */
@@ -2546,7 +2546,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_80105580(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

@@ -469,10 +469,10 @@ typedef void St05ObjFn(u8 *, u8 *);
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
  * starts the effect func_800341BC on +0x180. FUNCTIONAL: 14 lines differ from the target (the argument set-up of the last call is scheduled
  * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:
- * src/pc/functest/st05_func_80118DE0.c. */
-void func_80118DE0(ObjHdr *h);
+ * src/pc/functest/st05_St05_step_phase_object_frame.c. */
+void St05_step_phase_object_frame(ObjHdr *h);
 extern u8 D_80131920[];
-/* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 typedef struct {
@@ -535,7 +535,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
-/* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
+/* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
@@ -1120,7 +1120,7 @@ extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr a
 
 /* Frees every live record of the 0x50-byte pool D_800BF118 (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
  * address is handed to func_80052528, then the pool's release function runs on it. */
-void func_8012BB3C(void) {
+void St05_free_pool_kinds_0E_18_19_21(void) {
     u8 *rec = D_800BF118;
     u32 bits = D_800989CC;
     s32 i;
@@ -1143,27 +1143,27 @@ void func_8012BB3C(void) {
 }
 
 void func_8001D854(u8);
-void func_8012BB3C(void);
+void St05_free_pool_kinds_0E_18_19_21(void);
 extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
 
-/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and func_8012BB3C(),
+/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
  * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
  * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls func_8001A008(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
  * f0E = 0 and f09 = 0 and does f08++. */
-void func_8012BBF8(StgRec *obj) {
+void St05_step_timed_trial_opening(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         func_8001D854(0x10);
         func_8001DA8C(0x7E0);
-        func_8012BB3C();
-        obj->f09 = (u8) (obj->f09 + 1);
+        St05_free_pool_kinds_0E_18_19_21();
+        obj->f09 = obj->f09 + 1;
         return;
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
-            obj->f09 = (u8) (obj->f09 + 1);
+            obj->f09 = obj->f09 + 1;
         }
         return;
     case 2:
@@ -1171,14 +1171,14 @@ void func_8012BBF8(StgRec *obj) {
             D_800AD146 = 0x50;
             func_8001A008(0x1D, 1, 0);
             func_80053A08(0, 0x2F);
-            obj->f09 = (u8) (obj->f09 + 1);
+            obj->f09 = obj->f09 + 1;
         }
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             obj->f0E = 0;
             obj->f09 = 0;
-            obj->f08 = (u8) (obj->f08 + 1);
+            obj->f08 = obj->f08 + 1;
         }
         return;
     }

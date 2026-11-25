@@ -864,7 +864,7 @@ void Stg_walk_chase_player(StgRec *r) {
                     PS1_P(u8, g->f54)[3] = 0;
                     *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = r->pos; /* PS1-layout */
                     ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)r)->fix;
-                    func_8002FFC4((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (r->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                    Position_add_rotated_offset((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (r->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                     PS1_P(StgRec, g->f54)->f64 = r->f56;
                     g->f34 = 0x3C;
                     PS1_P(StgRec, g->f40)->f0F |= 1;
@@ -1540,7 +1540,7 @@ snap_back:
                         PS1_P(u8, g->f54)[3] = 0;
                         *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = r->pos; /* PS1-layout */
                         ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)r)->fix;
-                        func_8002FFC4((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (r->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                        Position_add_rotated_offset((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (r->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                         PS1_P(StgRec, g->f54)->f64 = r->f56;
                         PS1_P(StgRec, g->f40)->f0F |= 1;
                         PS1_P(StgRec, g->f44)->f09 = 0;
@@ -1684,7 +1684,7 @@ s32 Stg_branch_pick_weighted(StgRec *r) {
 extern u8 D_8011DE34[];
 
 /* The hit check of the linked-object actor, run by Stg_obj_links_step_head_track and Stg_obj_links_step_spin on group flag 2
- * (same asm as the st1d copy). Takes the count in f33C & PSX_TAG_ADDR_MASK (stored at +0x374); if nonzero and mask 0x38000000 of f33C is set: saves f6E in fB2, subtracts the count from f6E (when f6E <= 0 sets mask 0x820 and clears mask 2 of the group flags, count = byte +9 of the descriptor D_80098844[f02]), and if mask 0x20 is set adds the count to f332 and, when mask 0x20000000 is set or f332 has reached byte +9 of the descriptor, plays func_8001A050(0xA2), turns the record toward the source (func_80031198, f09 = 6 or 7, f56 set from the bearing) and clears the halfwords at +0xA and +0x332; otherwise plays 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF whether or not mask 0x20 was set. If the count is nonzero but mask 0x38000000 is clear it plays 0xA3; with a zero count nothing happens. Returns 1. */
+ * (same asm as the st1d copy). Takes the count in f33C & PSX_TAG_ADDR_MASK (stored at +0x374); if nonzero and mask 0x38000000 of f33C is set: saves f6E in fB2, subtracts the count from f6E (when f6E <= 0 sets mask 0x820 and clears mask 2 of the group flags, count = byte +9 of the descriptor D_80098844[f02]), and if mask 0x20 is set adds the count to f332 and, when mask 0x20000000 is set or f332 has reached byte +9 of the descriptor, plays func_8001A050(0xA2), turns the record toward the source (Bearing_between_svec, f09 = 6 or 7, f56 set from the bearing) and clears the halfwords at +0xA and +0x332; otherwise plays 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF whether or not mask 0x20 was set. If the count is nonzero but mask 0x38000000 is clear it plays 0xA3; with a zero count nothing happens. Returns 1. */
 s32 Stg_obj_links_check_hit(StgRec *r) {
     u8 *group = (u8 *)r + 0x328; /* PS1-layout */
     s32 id;
@@ -1705,7 +1705,7 @@ s32 Stg_obj_links_check_hit(StgRec *r) {
                 if ((r->f33C & 0x20000000) || !(r->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
                     func_8001A050(0xA2, &r->pos);
                     if (*(u16 *)(group + 0x22) & 1) { /* PS1-layout */
-                        r->f64 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
+                        r->f64 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
                         if ((((r->f56 - r->f64) + 0x400) & 0xFFF) < 0x800) {
                             r->f09 = 6;
                             r->f56 = r->f64;
@@ -1714,7 +1714,7 @@ s32 Stg_obj_links_check_hit(StgRec *r) {
                             r->f56 = ((u16)r->f64 + 0x800) & 0xFFF;
                         }
                     } else {
-                        r->f64 = func_80031198((SVECTOR *)D_8011DE34, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
+                        r->f64 = Bearing_between_svec((SVECTOR *)D_8011DE34, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
                         if ((((r->f64 - r->f56) + 0x400) & 0xFFF) < 0x800) {
                             r->f09 = 7;
                             r->f56 = r->f64;

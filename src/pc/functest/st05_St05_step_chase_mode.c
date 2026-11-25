@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Test of the selection of the sub-states of the sub-state table D_80131398 of a stage object with the sub-record at +0x328 (src/ovl/st05/text_80111F80.c; the C symbols of the PC build are
- * st05__func_80111F80 and st05__St05_step_attack_mode_reset): the mode table D_80131380 entry 1 (func_80111F80, which hands the sub-state over) and entry 5 (St05_step_attack_mode_reset, which always goes back to
+ * st05__St05_step_chase_mode and st05__St05_step_attack_mode_reset): the mode table D_80131380 entry 1 (St05_step_chase_mode, which hands the sub-state over) and entry 5 (St05_step_attack_mode_reset, which always goes back to
  * sub-state 1). The sub-states 2 (Stg_step_companion_throw), 6 (Stg_step_tracking_fire) and, in the overlay's C, 7 and 8 (func_80113100, Stg_step_aimed_companion_release) are reached by no run of the game the T9z cases drive, so
- * this test sets the object state by hand and checks which handler is selected and what the dispatcher does with the sub-record afterwards. The asm is func_80111F80.s and St05_step_attack_mode_reset.s of
+ * this test sets the object state by hand and checks which handler is selected and what the dispatcher does with the sub-record afterwards. The asm is St05_step_chase_mode.s and St05_step_attack_mode_reset.s of
  * the matching build's split (the jump table jtbl_80100434):
  *
  *   - Both: r = Chase_step_toward_player_with_yaw(O + 0x34C, O, the signed halfword O+0x56); the halfword at S+0 (S = O + 0x328) gets bit 0x100 when r != 0, else loses it. Then the handler D_80131398[the byte O+9 at
  *     that moment] runs with O; the byte is read again afterwards (the handler may change it).
  *   - St05_step_attack_mode_reset: when bit 0 of the halfword S+0 is set after the handler: the byte O+9 = 1, the halfword O+0xA = 0, bit 0 of S+0 cleared.
- *   - func_80111F80: when bit 0 is set after the handler, by the byte O+9 now (the jump table 0, 1, 2, 3, 4, 5, 6, 7, 8 -> A, B, C, B, C, C, A, D, A; 9 and up -> C): A: c = bit 0 of the byte O+0xE
+ *   - St05_step_chase_mode: when bit 0 is set after the handler, by the byte O+9 now (the jump table 0, 1, 2, 3, 4, 5, 6, 7, 8 -> A, B, C, B, C, C, A, D, A; 9 and up -> C): A: c = bit 0 of the byte O+0xE
  *     or bit 8 of S+0 or bit 0 of the byte O+0xF; c: O+9 = 6 and O+0xF &= 0xFE, else O+9 = 0. B: c: O+9 = 3, else 1, and O+0xF &= 0xFE either way. D (7): D_80138078 = 0 and D_80138080 = 0xF0, then
  *     as A. C: nothing. All: then the halfword O+0xA = 0 and bit 0 of S+0 cleared.
  *   - Both, always: the halfwords S+0xA and S+0x38 count down to 0 (signed, a nonzero one loses 1).
@@ -36,13 +36,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st05__func_80111F80(StgRec *obj);
+void st05__St05_step_chase_mode(StgRec *obj);
 void st05__St05_step_attack_mode_reset(StgRec *obj);
 
 /* the targets have the production types (ovl/st05obj.h) and the dispatch type of the mode table D_80131380 */
-_Static_assert(FT_SAME_TYPE(st05__func_80111F80, func_80111F80), "st05__func_80111F80 vs func_80111F80");
+_Static_assert(FT_SAME_TYPE(st05__St05_step_chase_mode, St05_step_chase_mode), "st05__St05_step_chase_mode vs St05_step_chase_mode");
 _Static_assert(FT_SAME_TYPE(st05__St05_step_attack_mode_reset, St05_step_attack_mode_reset), "st05__St05_step_attack_mode_reset vs St05_step_attack_mode_reset");
-_Static_assert(FT_SAME_TYPE(st05__func_80111F80, StgFn), "st05__func_80111F80 vs StgFn");
+_Static_assert(FT_SAME_TYPE(st05__St05_step_chase_mode, StgFn), "st05__St05_step_chase_mode vs StgFn");
 _Static_assert(FT_SAME_TYPE(st05__St05_step_attack_mode_reset, StgFn), "st05__St05_step_attack_mode_reset vs StgFn");
 
 #define O_OBJ 0x001F0000u
@@ -102,11 +102,11 @@ static s32 blk_test(u8 *blk, u8 *obj, s32 arg2) {
 
 /* the handler doubles */
 static void handler(int n, u8 *o) {
-    log_ev(100 + n, (u32)(o - ps1ram), o[9], rd16(o + SUB));
+    log_ev(100 + n, (u32)(o - ps1ram), o[9], rd16(o + SUB)); /* PS1-layout */
     g_hcalls[n]++;
-    o[9] = cur->post_f09;
-    o[0xE] = cur->post_f0E;
-    o[0xF] = cur->post_f0F;
+    o[9] = cur->post_f09; /* PS1-layout */
+    o[0xE] = cur->post_f0E; /* PS1-layout */
+    o[0xF] = cur->post_f0F; /* PS1-layout */
     wr16(o + SUB, (u16)((rd16(o + SUB) & ~1u) | cur->done));
 }
 static void h0(StgRec *o) { handler(0, (u8 *)o); }
@@ -146,9 +146,9 @@ static void fill(const Case *c) {
     cur = c;
     for (k = 0; k < OBJLEN; k++)
         o[k] = sentinel(c->tag * 7u + k);
-    o[9] = c->f09;
-    wr16(o + 0xA, c->w0A);
-    wr16(o + 0x56, (u16)c->f56);
+    o[9] = c->f09; /* PS1-layout */
+    wr16(o + 0xA, c->w0A); /* PS1-layout */
+    wr16(o + 0x56, (u16)c->f56); /* PS1-layout */
     wr16(o + SUB, c->flags);
     wr16(o + SUB + 0xA, (u16)c->fA);
     wr16(o + SUB + 0x38, (u16)c->f38);
@@ -162,7 +162,7 @@ static void fill(const Case *c) {
     memset(g_hcalls, 0, sizeof(g_hcalls));
 }
 
-/* ---- the asm, transcribed (mode 0 = func_80111F80, 1 = St05_step_attack_mode_reset) ---- */
+/* ---- the asm, transcribed (mode 0 = St05_step_chase_mode, 1 = St05_step_attack_mode_reset) ---- */
 static void model(const Case *c, int mode) {
     u8 *o = ps1ram + O_OBJ;
     u16 fl;
@@ -172,20 +172,20 @@ static void model(const Case *c, int mode) {
 
     cur = c;
     fill(c);
-    (void)blk_test(o + 0x34C, o, g_wrong == 9 ? (s32)(u16)rd16(o + 0x56) : (s32)(s16)rd16(o + 0x56));
+    (void)blk_test(o + 0x34C /* PS1-layout */, o, g_wrong == 9 ? (s32)(u16)rd16(o + 0x56) : (s32)(s16)rd16(o + 0x56)); /* PS1-layout */
     fl = rd16(o + SUB);
     if (g_wrong == 8 ? !c->r : c->r)
         fl |= 0x100;
     else
         fl &= 0xFEFF;
     wr16(o + SUB, fl);
-    entry = o[9];
+    entry = o[9]; /* PS1-layout */
     hfn[g_wrong == 1 ? (entry + 1) % NH : entry]((StgRec *)o);
     fl = rd16(o + SUB);
     if (fl & 1) {
-        e = g_wrong == 2 ? entry : o[9];
+        e = g_wrong == 2 ? entry : o[9]; /* PS1-layout */
         if (g_wrong == 3 ? mode == 0 : (g_wrong == 4 ? 0 : mode == 1)) {
-            o[9] = 1;
+            o[9] = 1; /* PS1-layout */
         } else if (e > 8 || e == 2 || e == 4 || e == 5) {
             ;
         } else {
@@ -193,19 +193,19 @@ static void model(const Case *c, int mode) {
                 wr32(ps1ram + O_D78, 0);
                 wr32(ps1ram + O_D80, 0xF0);
             }
-            cond = (o[0xE] & 1) || (g_wrong == 10 ? 0 : (rd16(o + SUB) & 0x100) != 0) || (g_wrong == 6 ? 0 : (o[0xF] & 1));
+            cond = (o[0xE] & 1) || (g_wrong == 10 ? 0 : (rd16(o + SUB) & 0x100) != 0) || (g_wrong == 6 ? 0 : (o[0xF] & 1)); /* PS1-layout */
             if (e == 1 || e == 3) {
-                o[9] = (u8)(cond ? 3 : 1);
+                o[9] = (u8)(cond ? 3 : 1); /* PS1-layout */
                 if (g_wrong != 7)
-                    o[0xF] &= 0xFE;
+                    o[0xF] &= 0xFE; /* PS1-layout */
             } else if (cond) {
-                o[9] = 6;
-                o[0xF] &= 0xFE;
+                o[9] = 6; /* PS1-layout */
+                o[0xF] &= 0xFE; /* PS1-layout */
             } else {
-                o[9] = 0;
+                o[9] = 0; /* PS1-layout */
             }
         }
-        wr16(o + 0xA, 0);
+        wr16(o + 0xA, 0); /* PS1-layout */
         wr16(o + SUB, (u16)(rd16(o + SUB) & 0xFFFE));
     }
     v = (s16)rd16(o + SUB + 0xA);
@@ -238,7 +238,7 @@ static int run_case(const Case *c, int mode, int quiet) {
 
     fill(c);
     ft_gen_hook = gen_hook;
-    (mode ? st05__St05_step_attack_mode_reset : st05__func_80111F80)((StgRec *)(ps1ram + O_OBJ));
+    (mode ? st05__St05_step_attack_mode_reset : st05__St05_step_chase_mode)((StgRec *)(ps1ram + O_OBJ));
     ft_gen_hook = NULL;
 
     if (memcmp(ps1ram, img_model, PS1_RAM_SIZE) != 0) {
@@ -254,7 +254,7 @@ static int run_case(const Case *c, int mode, int quiet) {
         ok = 0;
     nrun++;
     if (!ok && !quiet)
-        fprintf(stderr, "st05 func_80111F80: case %u mode %d f09 %u: RAM differs at 0x%X (got 0x%02X want 0x%02X), calls %d want %d\n", c->tag, mode, c->f09, bad, ps1ram[bad], img_model[bad], nev, nev_model);
+        fprintf(stderr, "st05 St05_step_chase_mode: case %u mode %d f09 %u: RAM differs at 0x%X (got 0x%02X want 0x%02X), calls %d want %d\n", c->tag, mode, c->f09, bad, ps1ram[bad], img_model[bad], nev, nev_model);
     return ok;
 }
 
@@ -294,7 +294,7 @@ static void run_lit(const Lit *l, int wrong_entry) {
     c.d80 = 0xBEEF;
     fill(&c);
     ft_gen_hook = gen_hook;
-    (l->mode ? st05__St05_step_attack_mode_reset : st05__func_80111F80)((StgRec *)o);
+    (l->mode ? st05__St05_step_attack_mode_reset : st05__St05_step_chase_mode)((StgRec *)o);
     ft_gen_hook = NULL;
 
     /* exactly one handler ran, the one of the entry (wrong_entry: the control expects the next entry) */
@@ -302,17 +302,17 @@ static void run_lit(const Lit *l, int wrong_entry) {
         unsigned want = n == (wrong_entry ? (l->f09 + 1u) % NH : l->f09) ? 1u : 0u;
         LCHK(g_hcalls[n] == want);
     }
-    LCHK(o[9] == l->want_f09);
-    LCHK((o[0xF] & 1) == (l->want_f0F & 1));
+    LCHK(o[9] == l->want_f09); /* PS1-layout */
+    LCHK((o[0xF] & 1) == (l->want_f0F & 1)); /* PS1-layout */
     LCHK(rd16(o + SUB) == (u16)((0x2 | (l->r ? 0x100 : 0)) & 0xFFFE));
-    LCHK(rd16(o + 0xA) == (l->done ? 0 : 0x1234));
+    LCHK(rd16(o + 0xA) == (l->done ? 0 : 0x1234)); /* PS1-layout */
     LCHK(rd16(o + SUB + 0x38) == 0);
     LCHK(rd32(ps1ram + O_D78) == (l->want_d78 ? 0u : 0xCAFEu));
     LCHK(rd32(ps1ram + O_D80) == (l->want_d78 ? 0xF0u : 0xBEEFu));
     LCHK(nev == 2 && ev[0].kind == 1 && ev[0].a == O_OBJ + 0x34C && ev[0].b == O_OBJ && ev[0].c == (u32)-3);
 }
 
-/* the rows of func_80111F80: [entry][condition: none, f0E bit 0, hook result, f0F bit 0] -> (next f09, f0F bit 0 left) */
+/* the rows of St05_step_chase_mode: [entry][condition: none, f0E bit 0, hook result, f0F bit 0] -> (next f09, f0F bit 0 left) */
 static const struct {
     u8 next_none;  /* no condition */
     u8 next_cond;  /* with a condition */
@@ -382,7 +382,7 @@ static void gen_case(Case *c, u32 tag) {
 
 #define NCASE 4000
 
-void functest_st05_func_80111F80(void) {
+void functest_st05_St05_step_chase_mode(void) {
     u8 *old_obj = malloc(OBJLEN);
     u8 old_tab[4 * NH], old_d[8], old_sp[PS1_SCRATCH_SIZE];
     unsigned i, w, per[NH][2] = {{0}};
@@ -437,7 +437,7 @@ void functest_st05_func_80111F80(void) {
             rejected += run_case(&c, (int)(i & 1), 1) ? 0u : 1u;
         }
         if (rejected == 0)
-            fprintf(stderr, "st05 func_80111F80: the wrong model %u is not rejected by any case\n", w);
+            fprintf(stderr, "st05 St05_step_chase_mode: the wrong model %u is not rejected by any case\n", w);
         FT_CHECK(rejected > 0);
     }
     g_wrong = 0;

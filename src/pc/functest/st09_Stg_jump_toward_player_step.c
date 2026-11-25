@@ -4,7 +4,7 @@
  * The asm (Stg_jump_toward_player_step.s of the matching build's split, 0x344 bytes), in order, s0 = the record, pl = Player_work (0x800B51B0), tail = the sub-record at +0xBC:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, 2 runs the third, any other value returns at once;
  *   - first block: byte +0xA = 1; 8 bytes pl+0x14 -> G0 (D_8011E9A0), 16 bytes at D_800B51CC (pl+0x1C) -> G1 (D_8011E9A8); rot = lhu D_800B5206; halfwords +0x54 = 0, +0x58 = 0xC00;
- *     D_800B5206 = func_80031198(pl+0x14, rec+0x14); func_8002FEA4(pl, 0, 0, byte +0xE bit 6 ? 0x800 : -0x800); halfword +0x56 = func_80031198(rec+0x14, pl+0x14);
+ *     D_800B5206 = Bearing_between_svec(pl+0x14, rec+0x14); func_8002FEA4(pl, 0, 0, byte +0xE bit 6 ? 0x800 : -0x800); halfword +0x56 = Bearing_between_svec(rec+0x14, pl+0x14);
  *     halfword +0x44 = (pl.x - rec.x) / 32 and +0x48 = (pl.z - rec.z) / 32 (signed, rounded towards zero; the halfwords +0x14, +0x18 of both positions);
  *     then 8 bytes G0 -> pl+0x14, 16 bytes G1 -> pl+0x1C, halfword D_800B5206 = rot; tail: halfword +0xC0 = 0x15, byte +0xC4 = 0, halfword +0xBC = (it & 0xFFEF) | 0x40;
  *   - second block: t = (lhu tail+4) - 1 stored as a halfword; halfword +0x46 = (0x10 - t) * 2; the halfwords +0x14, +0x16, +0x18 += +0x44, +0x46, +0x48;
@@ -13,7 +13,7 @@
  *   - third block: e = func_80031618(); when e is not 0: e[0] = 7, e[2] = 0x80, e[3] = 0, func_8002FEA4(rec, 0x1000, 0, 0), 8 bytes rec+0x14 -> e+0x38 (after the call);
  *     always: byte +0 &= 0xFD, byte +0xE |= 1, halfword +0xBC = (it | 1) & 0xFFA1.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the four callees as **recording doubles** (wraps.h: ft_hook_func_80031198, ft_hook_func_8002FEA4,
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the four callees as **recording doubles** (wraps.h: ft_hook_Bearing_between_svec, ft_hook_func_8002FEA4,
  * ft_hook_func_8004B414 and ft_hook_debris for the allocator; test doubles of pc_functest only): one log record per call (arguments as RAM offsets and values, a snapshot of the record, the player,
  * G0/G1 and the effect record at the call); the bearing doubles return the case's values, the move double may overwrite the player's position, fix and rot.y and the record's x (to show the
  * saved copies are restored and the copy to the effect record comes after the call), the probe double may overwrite the word +0xD0 (to show it is read after the call). The C's call log and the
@@ -299,12 +299,12 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
 
     clog.n = 0;
     bear_calls = 0;
-    ft_hook_func_80031198 = h_bear;
+    ft_hook_Bearing_between_svec = h_bear;
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_debris = h_alloc;
     st09__Stg_jump_toward_player_step((StgRec *)(ps1ram + REC));
-    ft_hook_func_80031198 = NULL;
+    ft_hook_Bearing_between_svec = NULL;
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_debris = NULL;

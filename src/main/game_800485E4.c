@@ -5792,12 +5792,12 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
         if (D_800C4C48[0] == 0) {
             /* Keep each zero extension: removing one changes the distance, turn, or tilt instructions in this branch. */
             s32 hold_distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
-            yaw = func_80031198(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            yaw = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
             Camera_move_start_scene_hold(look, hold_distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         } else {
             /* The scene-move branch also needs each mask for the original code generation. */
             s32 move_distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
-            yaw = func_80031198(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            yaw = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
             /* Keep the tilt mask here. Removing it shortens the function by one instruction. */
             Camera_move_start(look, move_distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         }

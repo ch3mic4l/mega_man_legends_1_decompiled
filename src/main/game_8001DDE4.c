@@ -77,18 +77,20 @@ void Scene_idle_handler(TitleCtl *ctl) {
 }
 
 extern s32 Scene_spawned_actor_mask;
-extern s32 Scene_spawned_actor_last_address;
+/* The actor address of each of the 32 tracked slots (0x800ACD40..0x800ACDBF). Slot 31's word also carries its own linked label,
+ * Scene_spawned_actor_last_address (0x800ACDBC), where the clear below starts. */
+extern u32 Scene_spawned_actor_addresses[32];
 
 /* Clears the scene's tracked-slot mask and 32 saved actor addresses.
  * Stage setup calls this before applying the area lock flags.
- * Walk backward from the final linked address, translating each store. */
+ * Walk backward from slot 31's word, translating each store. */
 void Scene_clear_spawned_actor_tracking(void) {
     u32 slot_address;
     s32 slot_index;
 
     Scene_spawned_actor_mask = 0;
     slot_index = 0x1F;
-    slot_address = PS1_A(&Scene_spawned_actor_last_address);
+    slot_address = PS1_A(&Scene_spawned_actor_addresses[0x1F]);
     do {
         *PS1_P(s32, slot_address) = 0;
         slot_index--;
@@ -97,10 +99,9 @@ void Scene_clear_spawned_actor_tracking(void) {
 }
 
 extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
- * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
+ * byte 0 picks the slot) from D_800C4C6C to Scene_spawned_actor_addresses, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void Scene_spawn_list(void *data) {
     u32 *list = data;
@@ -118,7 +119,7 @@ void Scene_spawn_list(void *data) {
             slot = rec[0]; /* PS1-layout */
             func_8001EAE8(rec);
             i++;
-            word = D_800ACD40[slot] = D_800C4C6C[slot];
+            word = Scene_spawned_actor_addresses[slot] = D_800C4C6C[slot];
             PS1_P(u8, word)[6] &= 0xDF;
             Scene_spawned_actor_mask |= (1U << 31) >> slot;
         } while ((u32)i < list[zero = 0]);
@@ -135,7 +136,7 @@ void Scene_spawn_list_entry(u32 *list, s32 index) {
     func_8001EAE8(records + index * 0x14);
     actor_addr = D_800C4C6C[slot];
     Scene_spawned_actor_mask |= (1U << 31) >> slot;
-    D_800ACD40[slot] = actor_addr;
+    Scene_spawned_actor_addresses[slot] = actor_addr;
 }
 
 /* Flutter calls this before installing the next scene actors. In st19 it
@@ -148,7 +149,7 @@ void Scene_release_spawned_actors(void) {
     if (Scene_spawned_actor_mask != 0) {
         do {
             if (Scene_spawned_actor_mask & ((1U << 31) >> slot_index)) {
-                ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot_index]);
+                ObjHdr *actor = PS1_P(ObjHdr, Scene_spawned_actor_addresses[slot_index]);
                 u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
                 s32 actor_class = func_8002FE74(actor_bytes[1]); /* PS1-layout */
 
@@ -186,7 +187,7 @@ void Scene_release_spawned_actors(void) {
 void Scene_release_spawned_actor(s32 slot_index) {
     s8 slot = slot_index; /* the asm narrows the argument to a byte (sll/sra 24) */
     if (Scene_spawned_actor_mask & ((1U << 31) >> slot)) {
-        ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
+        ObjHdr *actor = PS1_P(ObjHdr, Scene_spawned_actor_addresses[slot]);
         u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
 
         switch (func_8002FE74(actor_bytes[1])) { /* PS1-layout */

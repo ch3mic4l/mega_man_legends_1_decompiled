@@ -5,10 +5,10 @@
  *     is reversed (f56 > tgt: + 0x14, else - 0x14); after the step it is "done" when the distance is < 0x800 again and f56 has reached tgt on the stepping side (f56 >= tgt when it stepped
  *     up, tgt >= f56 when it stepped down); in the short-way case (f56 > tgt: - 0x14, else + 0x14) it is done when the step passed tgt. Done: f56 = tgt, byte 9 = 3, Stg_route_point_event(rec).
  *   - the speed: halfword 0x1C(s1) < halfword 0x1A(s1) (rec + 0xE8 < rec + 0xE6): f44 -= f4C, else f44 += f4C (halfwords 0x44, 0x4C), stored back as a halfword;
- *   - func_8002FEA4(rec, f44, 0, 0), Stg_route_actor_hit_on_contact(rec), then the halfword 0x18(s1) (rec + 0xE4, the target itself) = func_80031198(rec + 0x14, D_801181A0 + 8 * byte 0x20(s1)) & 0xFFF.
+ *   - func_8002FEA4(rec, f44, 0, 0), Stg_route_actor_hit_on_contact(rec), then the halfword 0x18(s1) (rec + 0xE4, the target itself) = Bearing_between_svec(rec + 0x14, D_801181A0 + 8 * byte 0x20(s1)) & 0xFFF.
  *
  * Expectations. `model()` replays that on an image of ps1ram: the halfword/byte stores into the image and a log of the four callee calls, which are **recording doubles** (wraps.h: the generic hook
- * `ft_gen_hook` for Stg_route_point_event and Stg_route_actor_hit_on_contact, the per-function hooks for func_8002FEA4 and func_80031198; test doubles of pc_functest only) with, for Stg_route_point_event, a snapshot of
+ * `ft_gen_hook` for Stg_route_point_event and Stg_route_actor_hit_on_contact, the per-function hooks for func_8002FEA4 and Bearing_between_svec; test doubles of pc_functest only) with, for Stg_route_point_event, a snapshot of
  * f56 and byte 9 at the call. The C's call log and the whole of ps1ram must equal the model's. Model-only controls (each must differ from the asm model on at least three cases): the long-way
  * step direction wrong, the short-way direction wrong, the step 0x15, the 0x800 threshold 0x801, no & 0xFFF, byte 9 = 2, f56 = tgt omitted, the done test ">" for ">=", f44 sign swapped, the speed
  * compare swapped, func_8002FEA4 given the old f44, Stg_route_actor_hit_on_contact before func_8002FEA4, the 0xE4 store omitted, no & 0xFFF on the bearing, the table index 4 * instead of 8 *, Stg_route_point_event not called. */
@@ -202,7 +202,7 @@ void functest_st19_Stg_route_turn_advance(void) {
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     ft_gen_hook = gen;
     ft_hook_func_8002FEA4 = h_fea4;
-    ft_hook_func_80031198 = h_3119;
+    ft_hook_Bearing_between_svec = h_3119;
 
     for (c = 0; c < 700; c++) {
         Log lg, ml, cl;
@@ -283,7 +283,7 @@ void functest_st19_Stg_route_turn_advance(void) {
     }
     ft_gen_hook = NULL;
     ft_hook_func_8002FEA4 = NULL;
-    ft_hook_func_80031198 = NULL;
+    ft_hook_Bearing_between_svec = NULL;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     free(saved);
     free(exp);

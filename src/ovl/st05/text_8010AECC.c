@@ -732,7 +732,7 @@ STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, offset_position) == 0x374, st05_kind0sub
 
 extern u8 D_80130B18[];
 void St05_offset_actor_frame_update(StgRec *arg0);
-/* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by func_8002FFC4 (distance 0x100, direction f56);
+/* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by Position_add_rotated_offset (distance 0x100, direction f56);
  * f6E = fB0 = fB2 = 0x80; f78 = D_80130B18; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); St05_offset_actor_frame_update(rec). */
 void St05_init_offset_actor(StgRec *obj) {
     StgPos32Arr fix;
@@ -746,7 +746,7 @@ void St05_init_offset_actor(StgRec *obj) {
     PS1_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix = ((St05Kind0Sub5Rec *)obj)->fix;
     ((St05Kind0Sub5Rec *)obj)->offset_position.point = ((St05Kind0Sub5Rec *)obj)->pos;
-    func_8002FFC4(((St05Kind0Sub5Rec *)obj)->offset_position.values, fix.values, ((St05Kind0Sub5Rec *)obj)->rot.y, 0x100, 0, 0);
+    Position_add_rotated_offset(((St05Kind0Sub5Rec *)obj)->offset_position.values, fix.values, ((St05Kind0Sub5Rec *)obj)->rot.y, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
@@ -934,7 +934,7 @@ void Chase_init(u8 *, u8, u32);
 
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f54 = f58 = 0; words at +0x64, +0x44, +0x48 cleared; sub flags = 0xE; words at +0x34C, +0x350, +0x35C, +0x360 cleared;
  * halfword at +0x37C = 0; Chase_init(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
- * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then func_8010C37C(rec). */
+ * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then St05_hopper_b_shadow_step(rec). */
 void func_8010C1F4(StgRec *obj) {
     s32 descriptor_value;
 
@@ -987,7 +987,7 @@ void func_8010C1F4(StgRec *obj) {
         func_800322A8((u8 *)obj, 0x21, 0);
         break;
     }
-    func_8010C37C(obj);
+    St05_hopper_b_shadow_step(obj);
 }
 
 s32 Stg_actor_shadow_take_hit_b(StgRec *);
@@ -1000,7 +1000,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
  * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init func_8010C1F4
  * and through the state table D_80130B3C. */
-void func_8010C37C(StgRec *obj) {
+void St05_hopper_b_shadow_step(StgRec *obj) {
     StgTail348 *tail;
     StgPos *shadow_pos;
     u8 anim; /* NEEDED (formlint): as s32 or u32, 2 differing lines */
@@ -1084,7 +1084,7 @@ void Stg_hopper_wait_hit_b(StgRec *obj) {
     }
 }
 
-/* St05_step_low_hop, entry 1 of the handler table D_80130B48 (run by func_8010C37C): the low hop, St05_step_high_hop's shape
+/* St05_step_low_hop, entry 1 of the handler table D_80130B48 (run by St05_hopper_b_shadow_step): the low hop, St05_step_high_hop's shape
  * with f44 = 0xD and f46 = -0x18 (a smaller rise; negative Y is up) and no landing sound. */
 /* Switch on state, with t = the group at +0x348 (state 0 falls into state 1, and state 1 into state 2 once its count is below 0, in the same call). State 0: fAC = 0x21, f44 = 0xD, f46 = -0x18, f110 = 7, t f4 = 4, f350 = 0, t flags &= 0xFFF7, state 1. State 1: count t f4 down; while >= 0 and < 2,
  * func_8002FEA4(rec, f44, f46, 0) and func_8004B414; below 0: t f4 = 7, fAC = 0x22, state 2. State 2: t f4 counts down, f46 = (4 - t f4) * 8, func_8002FEA4(rec, f44 * 0x10, ...); func_8004B414 hit mask:

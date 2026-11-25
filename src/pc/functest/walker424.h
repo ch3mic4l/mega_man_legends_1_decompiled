@@ -6,9 +6,9 @@
  *   near: if h < a: n = (a - 0x14) & 0xFFF, snap when !(h < n); else n = (a + 0x14) & 0xFFF, snap when !(n < h); +0x56 = n.
  *   snap: +0x56 = h; byte +9 = 3; the snap callee(rec).
  *   then: if (s16)+0xE8 < (s16)+0xE6: +0x44 = +0x44 - +0x4C, else +0x44 + +0x4C (halfword stores); func_8002FEA4(rec, (s16)+0x44, 0, 0); the step callee(rec);
- *   +0xE4 = func_80031198(rec + 0x14, the route table (WK_TAB) + byte(+0xEC) * 8) & 0xFFF.
+ *   +0xE4 = Bearing_between_svec(rec + 0x14, the route table (WK_TAB) + byte(+0xEC) * 8) & 0xFFF.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_func_8002FEA4, ft_hook_func_80031198, and
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_func_8002FEA4, ft_hook_Bearing_between_svec, and
  * ft_gen_hook for the snap callee and the step callee): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at the call). The C's call
  * log and the whole of ps1ram afterwards equal the model's. (2) By construction (independent of the model): the calls and their order, the heading the function ends with, the
  * snapped fields. Model-only controls (each must differ from the asm model on at least three cases): step 0x15; mask 0xFFFF; far threshold 0x7FF; the far directions swapped;
@@ -209,7 +209,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     clog.n = 0;
     curlog = &clog;
     ft_hook_func_8002FEA4 = h_move;
-    ft_hook_func_80031198 = h_bear;
+    ft_hook_Bearing_between_svec = h_bear;
     ft_gen_hook = h_gen;
 #ifdef WK_LOCAL_BEARING
     ft_st0c_walker_wrap = 1;
@@ -219,7 +219,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     ft_st0c_walker_wrap = 0;
 #endif
     ft_hook_func_8002FEA4 = NULL;
-    ft_hook_func_80031198 = NULL;
+    ft_hook_Bearing_between_svec = NULL;
     ft_gen_hook = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
@@ -297,7 +297,7 @@ void WK_ENTRY(void) {
             fprintf(stderr, WK_NAME ": the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    FT_CHECK(ft_hook_func_8002FEA4 == NULL && ft_hook_func_80031198 == NULL && ft_gen_hook == NULL);
+    FT_CHECK(ft_hook_func_8002FEA4 == NULL && ft_hook_Bearing_between_svec == NULL && ft_gen_hook == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);

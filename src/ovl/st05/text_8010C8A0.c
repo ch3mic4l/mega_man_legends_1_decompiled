@@ -297,7 +297,7 @@ void func_8010C644(StgRec *h);
  * sub+4 = 0x26, fAC = 0x27, state += 1 and return. Case 3: decrements the halfword at sub+4; when it goes
  * negative: sub+4 = 0x11, fAC = 0x28, state += 1 and falls into case 4. Case 4: decrements the halfword at sub+4;
  * when it goes negative: sets mask 0x0009 in the halfword at sub+0 and f110 = 6. */
-void func_8010C8A0(StgRec *h) {
+void St05_step_one_shot_hop(StgRec *h) {
     StgTail348 *sub = (StgTail348 *)((u8 *)h + 0x348) /* PS1-layout */;
     s32 vertical_step;
     s32 hit_flags;
@@ -318,10 +318,10 @@ void func_8010C8A0(StgRec *h) {
         h->f44 = -0xB;
         h->f46 = -0x18;
         h->f110 = 7;
-        h->state = (u8)(h->state + 1);
+        h->state = h->state + 1;
         sub->f4 = 4;
         ((StgSubTail *)sub)->f8 = 0;
-        sub->flags = (u16)(sub->flags & 0xFFF7);
+        sub->flags = sub->flags & 0xFFF7;
         /* fallthrough */
     case 1:
         initial_countdown = sub->f4 - 1;
@@ -337,13 +337,13 @@ void func_8010C8A0(StgRec *h) {
         } else {
             sub->f4 = 0xB;
             h->fAC = 0x26;
-            h->state = (u8)(h->state + 1);
+            h->state = h->state + 1;
         case 2:
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
             move_countdown = (u16)sub->f4 - 1;
             vertical_step = 8 - move_countdown;
             sub->f4 = move_countdown;
-            h->f46 = (s16)(vertical_step * 8);
+            h->f46 = vertical_step * 8;
             func_8002FEA4((u8 *)h, h->f44 * 0x10, (s32)((u32)vertical_step << 0x13) >> 0xC, 0);
             hit_flags = func_8004B414((u8 *)h);
             if (hit_flags != 0) {
@@ -353,7 +353,7 @@ void func_8010C8A0(StgRec *h) {
                 if ((hit_flags & 0x1000) && ((s16)sub->f4 <= 0)) {
                     sub->f4 = 0x26;
                     h->fAC = 0x27;
-                    h->state = (u8)(h->state + 1);
+                    h->state = h->state + 1;
                     return;
                 }
             } else {
@@ -369,13 +369,13 @@ void func_8010C8A0(StgRec *h) {
         if ((s16)landing_countdown < 0) {
             sub->f4 = 0x11;
             h->fAC = 0x28;
-            h->state = (u8)(h->state + 1);
+            h->state = h->state + 1;
         case 4:
             final_countdown = sub->f4 - 1;
             sub->f4 = final_countdown;
             /* NEEDED (formlint): cast `(s16)` removed (expression): 11 differing lines, size 504 -> 468 B. */
             if ((s16)final_countdown < 0) {
-                sub->flags = (u16)(sub->flags | 9);
+                sub->flags = sub->flags | 9;
                 h->f110 = 6;
             }
         }
@@ -534,10 +534,10 @@ void St05_steer_with_ground_limit(StgRec *rec) {
     }
 }
 
-/* St05_step_high_hop, entry 5 of the handler table D_80130B48 (run by func_8010C37C): a hop that rises (f46 = -0x40 and a
+/* St05_step_high_hop, entry 5 of the handler table D_80130B48 (run by St05_hopper_b_shadow_step): a hop that rises (f46 = -0x40 and a
  * step that starts negative: negative Y is up), falls as the step grows and lands on the floor with animation 0x23 and sound 0xD8;
  * St05_step_low_hop is the same hop with a smaller rise. */
-/* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
+/* A four-state attack handler of the st05 boss (the twin of St05_step_one_shot_hop with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
  * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two
  * ticks, then reloads it with 12 and goes to animation 0x22; state 2 moves it with a step that grows as the countdown runs (f46 = (4 - f4) * 8), zeroes f44 on
  * a wall hit (bits 0xF00) and, on a floor hit (bit 0x1000) once the countdown is spent, reloads it with 0x12, goes to animation 0x23 and plays sound 0xD8;
@@ -1826,7 +1826,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * sub.f4 = f56; sub.f2 = fAC; D_800B51B9 = 0x10; D_800B51BA = 0; clears mask 0x02 of the player's f00. Builds v =
- * (pos.x, pos.y - 0x30, pos.z, 0 on the host) and calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&pos
+ * (pos.x, pos.y - 0x30, pos.z, 0 on the host) and calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&pos
  * copy, player pos), D_800A396C + 0x6C). Then fAC = func_8010FCC8(f02), sub.f6 = |turn| >> 3 where turn =
  * (s16)func_80031BEC(&pos, player pos, f56, 0x800), and sub.cnt += 1. */
 void Stg_near_mode7_camera_begin(StgRec *obj) {
@@ -1845,7 +1845,7 @@ void Stg_near_mode7_camera_begin(StgRec *obj) {
     v[1] = obj->pos.y - 0x30;
     v[2] = obj->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     obj->fAC = func_8010FCC8(obj->f02);
     sub = &obj->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -2105,7 +2105,7 @@ void func_8010FE10(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80131320[obj->f08])(obj);
 }
 
-/* The sub-record at +0x368 of the object func_8010FE4C starts (PS1-layout; the same layout as its twin Stg_init_support_choice_actor's at +0x348): a flag
+/* The sub-record at +0x368 of the object St05_init_mode_object starts (PS1-layout; the same layout as its twin Stg_init_support_choice_actor's at +0x348): a flag
  * halfword, two halfwords cleared together (+4 is the step countdown Stg_run_turn_countdown reads), a halfword at +0xA and a position at +0xC. */
 typedef struct {
     u16 flags;      /* 0x0 (StgRec 0x368) */
@@ -2122,7 +2122,7 @@ PS1_LAYOUT(St05Sub368, 0x14);
  * (func_8002F9C4, key f03 when nonzero), sets scale 0x200 and colour 0x4210, clears sub-record +0x368 (its position set to
  * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs St05_update_mode_object. Object kind unknown.
  * codegen: the dead copy of fix into a local is the original's (without it 29 lines, 268 -> 236 B). */
-void func_8010FE4C(StgRec *obj) {
+void St05_init_mode_object(StgRec *obj) {
     St05Sub368 *sub = (St05Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
     StgPos32 unused_fix;
 
@@ -2165,7 +2165,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 
 /* St05_update_mode_object, the per-frame step of this stage object (entry 1 of D_80131320, run by func_8010FE10 after the
- * init func_8010FE4C, which also runs it once): saves the motion, runs the mode handler D_8013132C[f09], releases the record
+ * init St05_init_mode_object, which also runs it once): saves the motion, runs the mode handler D_8013132C[f09], releases the record
  * when the handler asks, then runs the animation and the calls func_8003346C,
  * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as St05_offset_actor_frame_update); f15E = 0x4210; the

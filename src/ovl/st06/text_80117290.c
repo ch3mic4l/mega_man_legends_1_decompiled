@@ -30,7 +30,7 @@ s32 St06_check_outside_area(StgRec *);
 s32 St06_apply_hit_damage_mode_4(StgRec *arg0);
 extern u32 D_80125890[];
 
-/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: Pool_defer_class40_free(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and Actor_pose_build_yaw(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
+/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: Pool_defer_class40_free(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = Bearing_between_svec(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and Actor_pose_build_yaw(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
 /* Update the flyer through the state table at D_80125890.
  * Handle mode changes and tail timers, then update animation and motion.
  * Refresh the active contact points and the environment flags. */
@@ -76,7 +76,7 @@ void Stg_update_flyer(u8 *record) {
                 target_pos->vx = -0xB39;
                 target_pos->vy = -1;
                 target_pos->vz = -0x198A;
-                spawned_actor->f56 = func_80031198((SVECTOR *)&actor->pos, target_pos);
+                spawned_actor->f56 = Bearing_between_svec((SVECTOR *)&actor->pos, target_pos);
             }
             break;
         case 6:
@@ -199,7 +199,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         /* PS1-layout: the player's position copied to +0x38 of the tail, then its three fixed-point words to +0x40 */
         *(StgPos *)((u8 *)tail + 0x38) = player->pos;
         *(StgPos32 *)((u8 *)tail + 0x40) = player->fix;
-        func_8002FFC4((s16 *)((u8 *)tail + 0x38), (s32 *)((u8 *)tail + 0x40), func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos) & 0xFFF, 0x1100, 0, 0);
+        Position_add_rotated_offset((s16 *)((u8 *)tail + 0x38), (s32 *)((u8 *)tail + 0x40), Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos) & 0xFFF, 0x1100, 0, 0);
         approach_speed = Math_horizontal_distance((s16 *)&actor->pos, (s16 *)((u8 *)tail + 0x38)) / (tail->f04 + 1);
         actor->f4C = approach_speed;
         clamped_speed = approach_speed;
@@ -624,7 +624,7 @@ typedef struct {
 PS1_LAYOUT(StgRecRay, 0x4C4);
 
 /* Unless the halfword at 0x4C2 is set: copy the record's position and fixed-point pair into the ray block at 0x478/0x480, step it by 0x800 along
- * hand them to func_8002FFC4 with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
+ * hand them to Position_add_rotated_offset with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
  * Stage_idx_hit_mask_hp of it is positive, else 0. */
 s32 St06_test_heading_ray_hit(StgRec *rec) {
     s32 hit;
@@ -634,7 +634,7 @@ s32 St06_test_heading_ray_hit(StgRec *rec) {
     }
     ((StgRecRay *)rec)->f478 = ((StgMove *)rec)->pos; /* PS1-layout */
     ((StgRecRay *)rec)->f480 = ((StgMove *)rec)->fix; /* PS1-layout */
-    func_8002FFC4((s16 *)&((StgRecRay *)rec)->f478, (s32 *)&((StgRecRay *)rec)->f480, rec->f56, 0x800, 0, 0);
+    Position_add_rotated_offset((s16 *)&((StgRecRay *)rec)->f478, (s32 *)&((StgRecRay *)rec)->f480, rec->f56, 0x800, 0, 0);
     hit = func_80049C54((u8 *)&((StgRecRay *)rec)->f478, (u8 *)&rec->pos, PS1_P(s32, (u32)rec->f78), rec->f01);
     ((StgRecRay *)rec)->f4BC = hit;
     if (hit != 0 && Stage_idx_hit_mask_hp(hit) > 0) {
@@ -3417,7 +3417,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
             D_8012BB78[0] = r->pos;
             D_8012BB60[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
-            func_8002FFC4((s16 *)&D_8012BB78[0], (s32 *)D_8012BB60, r->f56, D_8012B74C[var][i].a, D_8012B74C[var][i].b, D_8012B74C[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
+            Position_add_rotated_offset((s16 *)&D_8012BB78[0], (s32 *)D_8012BB60, r->f56, D_8012B74C[var][i].a, D_8012B74C[var][i].b, D_8012B74C[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
             *(u16 *)(p + 0x1C) = D_8012BB78[0].x; /* PS1-layout: the position written back */
             *(u16 *)(p + 0x1E) = D_8012BB78[0].y; /* PS1-layout */
             i++; /* between the second and third store, as in the original */
@@ -3929,13 +3929,13 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
     }
 }
 
-/* f56 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC].
+/* f56 = Bearing_between_svec(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC].
  * Slot 0 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 byte_off;
     s32 retval;
 
-    r->f56 = func_80031198((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_8012B884 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    r->f56 = Bearing_between_svec((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_8012B884 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     r->f09 = 1;
     byte_off = *((u8 *)r + 0xEC) * 8; /* PS1-layout: the byte at the start of fEC */
     retval = func_800302E4(D_8012B884 + byte_off - 8, D_8012B884 + byte_off);
@@ -3945,7 +3945,7 @@ void Stg_route_aim_point(StgRec *r) {
 
 /* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), Stg_route_actor_hit_on_contact(r); +0xE0 = old +0xDC,
    +0xDC = func_800302E4(+0x14, D_8012B884 + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
-   func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = func_80031198(+0x14, D_8012B884 + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
+   func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = Bearing_between_svec(+0x14, D_8012B884 + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
    (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
  * Slot 1 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
@@ -3981,7 +3981,7 @@ void Stg_route_walk_to_point(StgRec *r) {
             return;
         }
         r->f09 = 2;
-        ang12 = func_80031198((SVECTOR *) pos_ptr, (SVECTOR *) (D_8012B884 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        ang12 = Bearing_between_svec((SVECTOR *) pos_ptr, (SVECTOR *) (D_8012B884 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = ang12;
         delta = r->f56 - ang12;
         adiff = (delta < 0 ? -delta : delta) & 0xFFF;
@@ -3995,7 +3995,7 @@ void Stg_route_walk_to_point(StgRec *r) {
 
 #ifdef NON_MATCHING
 /* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, Stg_route_point_event.
- * Then f44 -= or += f4C, func_8002FEA4, Stg_route_actor_hit_on_contact, and the halfword at +0xE4 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
+ * Then f44 -= or += f4C, func_8002FEA4, Stg_route_actor_hit_on_contact, and the halfword at +0xE4 = Bearing_between_svec(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
 void Stg_route_turn_advance(StgRec *rec) {
     u8 *r = (u8 *)rec + 0xCC /* PS1-layout */;
     s16 f56 = rec->f56;
@@ -4053,7 +4053,7 @@ move:
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    *(s16 *)(r + 0x18 /* PS1-layout */) = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */,
+    *(s16 *)(r + 0x18 /* PS1-layout */) = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */,
                                                           (SVECTOR *)(D_8012B884 + r[0x20] /* PS1-layout */ * 8)) & 0xFFF;
 }
 #else

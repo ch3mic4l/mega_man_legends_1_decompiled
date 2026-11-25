@@ -2622,7 +2622,7 @@ s32 Stg_roamer_check_hit(StgRec *obj) {
                     || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[9]
                     || obj->pos.y != func_80048E6C((u8 *)obj)) {
                     if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
-                        bearing = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 7 differing lines, size 524 -> 520
                          * B. */
@@ -2634,7 +2634,7 @@ s32 Stg_roamer_check_hit(StgRec *obj) {
                             obj->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = func_80031198(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing = Bearing_between_svec(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 524 -> 520
                          * B. */

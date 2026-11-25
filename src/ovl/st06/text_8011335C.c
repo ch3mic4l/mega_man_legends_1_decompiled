@@ -91,7 +91,7 @@ extern s32 D_8012BA78[4];
 /* State 1 of St06_step_talk_npc_message_13: Stg_talk_npc_wait_select with fBD bit 0x80 (not 0x40); St06_talk_npc_14_wait_select is the same function. */
 /* Returns 1 when D_800B5334 equals this record's address, else 0. On a hit: f64 = |func_80031BEC(pos, Player_work pos, f56, 0x800)| >> 3,
  * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, D_8012BA78 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
- * Camera_move_start_scene_hold(D_8012BA78, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C). */
+ * Camera_move_start_scene_hold(D_8012BA78, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_13_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -113,7 +113,7 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
         D_8012BA78[0] = r->f180[0].vx;
         D_8012BA78[1] = r->f180[0].vy - 0x20;
         D_8012BA78[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA78, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8012BA78, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -190,8 +190,8 @@ void St06_init_moving_talk_npc(StgRec *r) {
 }
 
 /* When D_800B5334 equals this record's address: D_800B5334 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, builds the vector
- * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, func_80031198(Player_work pos, pos) + 0x800,
- * D_800A396C), func_800322A8(record, 1, 0), D_8012BA88 = func_80031198(pos, Player_work pos), f08 = 2. Else when f0D is 0:
+ * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800,
+ * D_800A396C), func_800322A8(record, 1, 0), D_8012BA88 = Bearing_between_svec(pos, Player_work pos), f08 = 2. Else when f0D is 0:
  * func_80032488(record); else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void Stg_talker_wait_select_5418(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -208,9 +208,9 @@ void Stg_talker_wait_select_5418(StgRec *r) {
         v[0] = *(s16 *)&r->f180[0].vx;
         v[1] = *(s16 *)&r->f180[0].vy - 0x20;
         v[2] = *(s16 *)&r->f180[0].vz;
-        Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA88 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
+        D_8012BA88 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }
@@ -277,8 +277,8 @@ void St06_init_facing_talk_npc(StgRec *r) {
 
 /* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
  * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
-void func_80113B34(StgRec *r) {
-    s16 delta;
+void St06_turn_to_player_then_post_request(StgRec *r) {
+    s32 delta;
 
     delta = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);
     r->f56 = ((u16) r->f56 + delta) & 0xFFF;
