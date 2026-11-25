@@ -393,7 +393,7 @@ void func_80100B88(StgHdlRec *h) {
 
     switch (rec->f10) {
     case 0x5:
-        obj = PS1_P(StgRec, rec->f24);
+        obj = PS1_P(StgRec, rec->f24); /* rec->f24 is read 4 times, as the asm loads it: one cached local changes 20 differing lines, size 268 -> 264 B (formlint NEEDED) */
         obj->f09 = 1;
         obj->state = 0;
         return;
