@@ -12033,3 +12033,44 @@ The three repairs m7-stgapply67 r1 asked for (its held families; numbers as ther
 
 - `st06:Stg_route_turn_advance` (`src/ovl/st06/text_80117290.c`), `st08:Stg_route_turn_advance` (`src/ovl/st08/text_801077AC.c`): promoted FUNCTIONAL -> MATCHING (424 B each, 848 B total) using `abs()` and per-kind record casts `St06RouteRec`/`St06RouteCC`, `St08RouteRec`/`St08RouteCC` (form 2); locals `route`, `diff`; `rec->f4C` reread NEEDED comment added.
 - `st06:Stg_route_update_speed` (`src/ovl/st06/text_80117290.c`), `st08:Stg_route_update_speed` (`src/ovl/st08/text_801077AC.c`): promoted FUNCTIONAL -> MATCHING (720 B each, 1,440 B total) using `abs()`, reused `braking_distance`, and typed `route` pointer via `St06RouteRec`/`St08RouteRec` (D7 R1, leaf function); locals `obj`, `route`, `flags`, `target_speed`, `accel_limit`, `distance_sum`, `braking_distance`, `row_mode`, `route_mode`, `base`; `flags`/`row_mode` widened to `u32` (formlint PLAIN MATCHES) and `distance_sum` `s16` NEEDED comment added.
+
+## m7-mainname31 r1
+Main naming pass under ruling 23 (live claims only), BASE `9608482b16` (the Step 0 master merge). Each rename was probed alone in a
+scratch worktree at BASE (the rename as a temporary commit there; `tools/branchclash.py` on it, then a section check of its hunks
+against the functions the live rows of other lanes name, then devicelint / extentlint, and fakematch against its BASE output).
+- `func_8001D854` -> `Sound_request_mix_fade` (`game_80017618.c`, 36 B): the m7-mainname25 r1 proposal. Its earlier blockers (formlint
+  in st05 `func_8012BBF8`, branchclash) are gone at BASE: branchclash OK, no hunk inside a live-claimed function, devicelint 0,
+  extentlint 0, xdeclcheck clean, tablecheck clean, formlint (49 functions) clean, fakematch the same 57 lines as at BASE.
+- The 13 branchclash-held rows of m7-mainname30 r1, re-probed:
+  - still branchclash CONFLICT: `Scene_spawn_record` (lane4 st06 `text_80105D20.c`), `Pool_release_small_effect` (swfix st00
+    `text_80111718.c`, st16 `text_80100F68.c`), `Pool_take_small_effect` (lane3 st13 `text_80104F90.c`), `Sce_flag_set` (master and
+    lane4 st06 `text.c`, `text_80105D20.c`), `Sce_flag_clear` (master and lane4 st06 `text_80105D20.c`), `Bearing_step_yaw` (farmhits
+    st05 `text_80111F80.c`, st09 `text_801059D4.c`);
+  - branchclash OK, but a hunk inside a function a live row claims: `Nearobj_append_single` (st05 `Stg_hit_spin_step`, lane6
+    m7-ovlpromo2), `Bearing_in_opposed_windows_vec` (st05 `Stg_update_paired_actor`, lane6 m7-ovlpromo2), `Scene_advance_script_record`
+    (st06 `func_801046DC`, `func_801055D0`, lane3 m7-stgunblock5), `Actor_end_check` and `Fade_start_task` (st06 `St06_step_intro`,
+    swfix m7-swpromo1);
+  - branchclash and section clean, devicelint held: `Actor_work_clear` and `Camera_init_scene_motion` (the countdown word store
+    `*(s32 *)((u8 *)rec + 0xC)` over f0C..f0F in st04 `func_80101C1C` and st10 `func_80100C10`, D16, a read-modify-write no plain-C
+    macro covers; `Camera_init_scene_motion` also D5 in st02 `Stg_scene_init_script` and st05 `func_80101330`).
+- The 5 devicelint-held rows: `Pool_take_class60_actor` (now branchclash CONFLICT, swfix st1a `text_8011C870.c`), `Pool_record_of_id`
+  (now CONFLICT, lane6 st0e `text_80109094.c`, st14 `text_801011D4.c`); `Actor_anim_unpack_pose` (D5 in `func_80032538`),
+  `Pool_defer_classC0_free` (D5 in st18 `func_80101CE8`) and `Pool_take_class20_actor` (D16 in st06 `func_801010E4` / `func_801011D8`:
+  the word copy over f0C..f0F fits only the ps1-split macro `PS1_SET_BYTE_QUAD_WORD`, which would make both MATCHING callers FAKEMATCH)
+  keep their findings: no byte-identical plain caller repair.
+- `func_80042044` (the `Actor_aim_turn_step` twin of the walk, steer and stick actions; m7-mainname15 r1 proposed
+  `Actor_turn_accel_from_input`): measured as `Actor_turn_step` in the working tree, not committed. Its call in `func_8003D6DC` brings
+  that function's same-statement if/else (the small-Q3 ruling of 2026-11-11 allows it as plain C) into devicelint's range, and D12
+  (the F2 ruling of 2026-11-18) asks for a FAKEMATCH(D12) marker on it. Both rulings name the form; the question is in the report.
+- Re-probed older proposals, still held: `Backdrop_load_layers` (fakematch: the st0a `Stg_entry_setup` FAKEMATCH finding through
+  `include/actorhelpers.h` changes), `Contact_clear_carry_links` (extentlint check 10 on st0e `func_801021D4`'s ruled empty-paren
+  declaration), `Math_distance_3d` (extentlint: two untagged st19 byte views and a doubled `__real_` declaration in `wraps.c`; and the
+  fakematch history ruling), `Camera_set_shake_from_distance` (D5 in shl_03 `Shl03_update_shot`), `Stage_pickup_drop_row` (D16 in st0c
+  `func_80102568`, st10 `Stg_hopper_bounce_drop`), `Hud_draw_sprite` (D16 in itself), `Card_screen_step` (D15 in itself),
+  `Record_height_probe` (CONFLICT master, farmhits st09, lane4 `game_8003BE40.c`; a hunk inside lane4's `Actor_try_ledge_step`),
+  `Model_rows_copy_with_delta` (CONFLICT farmhits st17; hunks inside lane3's st0d `func_8010288C`, st1a `func_801144C8`),
+  `Stage_hed_find_node` (D16 in st0e `func_8010BFB4`).
+- No honest name (comments already present): thirteen main functions of 8 or 12 bytes, empty, `return 0` or one store (`func_80020A40`, the
+  `func_8005D96C` / `func_8005D974` / `func_8004E488` / `func_80048BE4` / `func_8003BE38` / `func_800394A4` / `func_8003949C` /
+  `func_800358E8` / `func_8002D318` / `func_8002AB68` / `func_8002A158` / `func_800272C8` stubs), `func_80039CA0` (two inputs'
+  roles unresolved), `func_8003D6DC` (its action-table slot is not confirmed).
