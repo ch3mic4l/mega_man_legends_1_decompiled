@@ -144,7 +144,7 @@ extern u32 D_80116790[];
 
 /* Calls the handler D_80116790[f0C](rec), then func_80030150 on the words at +0x428 and +0x438,
  * and again on the word at +0x1C and pos. */
-void func_80104A74(StgRec *rec) {
+void Stg_cue_player_run(StgRec *rec) {
     PS1_FN(StgFn, D_80116790[rec->f0C])(rec);
     func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
@@ -190,7 +190,7 @@ extern s8 D_800C1B91;
 /* Per frame: a switch on f04. Case 0 calls St03_init_scene_camera_and_player_mode and adds 1 to f04 once
  * func_80042238(D_800B51B0) is nonzero. Case 1 adds 1 to f04 when the byte at fA4's target is
  * 0xFF, then sets f04 = 0xA when func_8001DE84() is nonzero, and falls into case 2. Case 2 calls
- * Stg_run_row_handler(rec), func_80104A74(D_800B51B0), func_8001EC0C() and func_8001F070(), then sets
+ * Stg_run_row_handler(rec), Stg_cue_player_run(D_800B51B0), func_8001EC0C() and func_8001F070(), then sets
  * f04 = 0xB if f04 is still 2. Case 10 calls func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * Fog_first_setup(), sets D_800A395C = 1, calls func_80039820(), clears mask 0x01 of f06 in the
  * record at f24 and adds 1 to f04. Case 11 calls func_80042314(D_800B51B0), sets D_800C1B91 = 1
@@ -214,7 +214,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
         /* fallthrough */
     case 2:
         Stg_run_row_handler(scene);
-        func_80104A74((StgRec *)D_800B51B0);
+        Stg_cue_player_run((StgRec *)D_800B51B0);
         func_8001EC0C();
         func_8001F070();
         if (((StgRec *)scene)->f04 == 2) {
@@ -304,7 +304,7 @@ extern u32 D_80116860[];
 
 /* Calls the handler D_80116860[f0C](rec), then func_80030150 on the words at +0x428 and +0x438,
  * and again on the word at +0x1C and pos. */
-void func_80104EBC(StgRec *rec) {
+void Stg_cue_player_run_b(StgRec *rec) {
     PS1_FN(StgFn, D_80116860[rec->f0C])(rec);
     func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
@@ -344,7 +344,7 @@ void Camera_reset_behind_player(void);
 
 /* Step of the title controller of the st03 screen (a switch on the state byte f04): state 0 waits for func_80042238, runs
  * St03_init_skip_52A_scene_scripts_and_actors and func_8001EC0C and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
- * when func_8001DE84 reports an input, and falls into state 2, which runs Stg_run_row_handler_b, func_80104EBC for the player,
+ * when func_8001DE84 reports an input, and falls into state 2, which runs Stg_run_row_handler_b, Stg_cue_player_run_b for the player,
  * func_8001EC0C and func_8001F070 and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
  * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
  * state 11 hands the player back (func_80042314), runs Camera_reset_behind_player and clears f00. */
@@ -369,7 +369,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         /* fallthrough */
     case 2:
         Stg_run_row_handler_b(ctl);
-        func_80104EBC((StgRec *)D_800B51B0);
+        Stg_cue_player_run_b((StgRec *)D_800B51B0);
         func_8001EC0C();
         func_8001F070();
         if (((StgRec *)ctl)->f04 == 2) {

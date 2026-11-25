@@ -425,14 +425,14 @@ void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 s32 func_80042238(u8 *);
-void func_80118854(u8 *);
+void Stg_cue_player_run(u8 *);
 void func_80118C34(StgHdlRec *);
 extern u8 D_80098788;
 extern s8 Game_stage[];
 
 /* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: func_8001D854(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
  * 0x2000000E. 1: when Cd_is_reading() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: func_80118C34(rec), f04++, then 4 runs in the same pass. 4: when D_80098A72 is 0 and byte
- * *fA4 is 0xFF or func_8001DE84() is not 0: func_80017C30(0xA), f04++; then 5 runs in the same pass in any case. 5: Stg_run_row_handler(rec), func_80118854(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
+ * *fA4 is 0xFF or func_8001DE84() is not 0: func_80017C30(0xA), f04++; then 5 runs in the same pass in any case. 5: Stg_run_row_handler(rec), Stg_cue_player_run(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
  * of the player's savedFix and D_800C356A its savedRot.y; func_8001EC0C(), func_8001F070(). When still in step 5 with D_80098A72 and D_80098788 both 0, D_800C356C = 2
  * and D_800C356E, D_800C3560/62/64, D_800C356A are set (Game_stage 0xB: 0x14, (0x100, -1, -0x7300), 0; else 0xE, (-0xC6B, -0x181, 0xB00), 0x400), D_800C356F = 0,
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; then f00 = 0, Cd_enqueue_2(0, 1, 0), mask 1 of the player's f00 set and func_80042314(player). */
@@ -475,7 +475,7 @@ void func_80118D40(StgHdlRec *rec) {
         /* fallthrough */
     case 5:
         Stg_run_row_handler(rec);
-        func_80118854((u8 *)D_800B51B0);
+        Stg_cue_player_run((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
             /* Whole-unit part of the 16.16 saved position. */
