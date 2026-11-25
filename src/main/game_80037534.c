@@ -1446,6 +1446,11 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch) {
 
 extern s8 D_800A3962[]; /* extent unknown; incomplete array preserves absolute addressing */
 
+/* Returns 1 while the camera's blend counter (`ticks`, CameraWork +0xA, D_800A3962) is 0 or more, else 0. The camera starts set it to
+ * 0x40; in its follow state 0, Camera_scene_step adds the step `transition` each frame (clamped at 0) and stores -1 on the frame after it
+ * is 0; Camera_reset_follow_state and Camera_distances_reset store -1.
+ * Stage and scene handlers wait for 0 before their next step. Proposed name `Camera_is_blending`, not applied: callers in other lanes'
+ * live functions and their devicelint findings (docs/naming-log.md, m7-mainname25 r1). */
 u32 func_8003A13C(void) {
     return (u32) ~D_800A3962[0] >> 31;
 }
