@@ -938,7 +938,7 @@ void func_80116928(StgRec *r) {
 
 /* The word at +0xEC with mask 1 -> f44 = 0. When (s8)f74 is 0: the halfword at +0xD0 = 0x1E, the halfword at +0x108 = 0, f09 = 3, state = 0, return. When fF8 has mask 0x02000000: the halfword at +0x108 = 0, f56 = (f56 + 0x800) & 0xFFF, state is incremented, return. Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
 void func_80116968(StgRec *r) {
-    if (*(u32 *)((u8 *)r + 0xEC) & 1) { /* PS1-layout */
+    if (r->fEC & 1) {
         r->f44 = 0;
     }
     if ((s8) r->f74 == 0) {
@@ -949,14 +949,15 @@ void func_80116968(StgRec *r) {
         return;
     }
     if (r->fF8 & 0x02000000) {
+        /* matching form: u8 `st` (as u32 or s32: 6 differing lines, same size) */
         u8 st = r->state + 1;
         *(u16 *)((u8 *)r + 0x108) = 0; /* PS1-layout */
-        r->f56 = ((u16) r->f56 + 0x800) & 0xFFF;
+        r->f56 = (r->f56 + 0x800) & 0xFFF;
         r->state = st;
         return;
     }
     func_8002FEA4((u8 *)r, (s32) r->f44, (s32) r->f46, (s32) r->f48);
-    r->f46 = (u16) r->f46 + (u16) r->f4E;
+    r->f46 += r->f4E;
 }
 
 /* The word at +0xEC with mask 1 -> f44 = 0. When (s8)f74 is 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0, return. Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
