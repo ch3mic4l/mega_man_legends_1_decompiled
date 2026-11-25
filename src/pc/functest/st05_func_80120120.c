@@ -31,7 +31,8 @@ static long long answer(unsigned n) { return n & 1 ? -(long long)(n + 3) : (long
 /* a call's side effects (PS1-layout: obj +0x88, block +6 and +0xA, the second half's value and index) */
 static void effects(u8 *e, unsigned n) {
     if (mode == 0) return;
-    p32(e + 0x88, g32(e + 0x88) ^ (0x01020304u * (n + 1))); /* PS1-layout */
+    /* PS1-layout: obj +0x88 */
+    p32(e + 0x88, g32(e + 0x88) ^ (0x01020304u * (n + 1)));
     if (mode == 2) {
         p16(e + T + 6, g16(e + T + 6) ^ 0x8001u); /* PS1-layout */
         p16(e + T + 0xA, (n * 5 + 3) % 20); /* PS1-layout */
