@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record, no game data.
- * st05 func_80116528 (80 B asm, MATCHING; m7-stgapply70 r1): swaps the route descriptors f340 and f344. The asm, in order:
+ * st05 St05_swap_route_descriptors (80 B asm, MATCHING; m7-stgapply70 r1): swaps the route descriptors f340 and f344. The asm, in order:
  * lw +0x340, lw +0x344 (twice); lhu old340[0] -> sb +0x351; lhu old344[2]; lw +0x340 again; sh it to +0x348; lw +0x344 again;
  * sh 0 +0x34A; lhu (that f344)[3]; lbu +0x352; sw the first f344 to +0x340, the reloaded f340 to +0x344; sb (+0x352 + 2) & 3;
  * sh the [3] halfword to +0x34C. Descriptors outside the record and inside it (at +0x340..+0x34C, so the stores to +0x348, +0x34A
@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_80116528(u8 *rec);
+void st05__St05_swap_route_descriptors(u8 *rec);
 #define REC 0x140000u
 #define WIN 0x400
 static u8 expected[WIN];
@@ -37,7 +37,7 @@ static void model(u8 *e) {
     e[0x352] = (u8)((b + 2) & 3); /* PS1-layout */
     w16(e + 0x34C, h3); /* PS1-layout */
 }
-void functest_st05_func_80116528(void) {
+void functest_st05_St05_swap_route_descriptors(void) {
     /* descriptor offsets in the window: outside the record's tail, and inside it over +0x340..+0x351 */
     static const u32 offs[] = {0x380, 0x3A0, 0x3C8, 0x340, 0x342, 0x344, 0x346, 0x348, 0x34A, 0x34C};
     enum { NOFF = sizeof(offs) / sizeof(offs[0]) };
@@ -51,7 +51,7 @@ void functest_st05_func_80116528(void) {
         expected[0x352] = (u8)(k * 0x35 + 1); /* PS1-layout: the step byte, every residue mod 4 and high bits */
         memcpy(active, expected, WIN);
         model(expected);
-        st05__func_80116528(active);
+        st05__St05_swap_route_descriptors(active);
         FT_CHECK(memcmp(active, expected, WIN) == 0);
     }
     memcpy(active, saved, WIN);

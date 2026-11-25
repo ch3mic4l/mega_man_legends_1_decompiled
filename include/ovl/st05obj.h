@@ -11,7 +11,7 @@ void St05_init_mode_object(StgRec *obj);
 void St05_update_mode_object(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
 void Stg_update_paired_actor(StgRec *obj);
-void func_80116528(StgRec *obj);
+void St05_swap_route_descriptors(StgRec *obj);
 void St05_step_route_walk_and_retreat_0(StgRec *obj);
 void St05_step_route_walk_and_retreat_2(StgRec *obj);
 /* A word return (prototypes follow the callers' asm): the route steppers St05_step_route_walk_and_retreat_0 / St05_step_route_walk_and_retreat_2 compare the returned register, sign-extended,
