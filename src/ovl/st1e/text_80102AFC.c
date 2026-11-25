@@ -69,7 +69,6 @@ void Ending_turn_and_move_actor(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void func_80032488(void *);
 extern u32 D_80104A24[];
-void func_80101C0C(StgRec *arg0);
 void func_80101C74(ObjHdr *h);
 void Ending_refresh_model_and_step_actor(StgRec *arg0);
 void Ending_init_entry_mode_actor(StgRec *arg0);
