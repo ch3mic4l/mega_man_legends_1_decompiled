@@ -67,7 +67,7 @@ main team come up regardless). Work for it goes through the work queue below.
 lane `neon`, the git worktree `~/MML1-neon` on branch `neon`) sits in the `MML Lane 6` tab. It is started **by hand**, not by `tools/team.sh`, so a
 team rebuild leaves it alone: `herdr agent start mml-neon --kind agy --pane P -- agy --settings FILE`, where FILE trusts the worktree
 (`trustedWorkspaces`) and holds the `permissions.allow` list (an untrusted folder shows a trust chooser that nothing answers). Servbot drives it as agent
-kind `agy` (`/clear`, then Enter on the slash menu; the queue config's `agy.fresh_screen` is the only reset evidence; reaped by its report's `STATUS:`
+kind `agy` (`/clear`, accepting a changed screen matching `agy.fresh_screen` directly or pressing Enter once if the slash menu opens; the queue config's `agy.fresh_screen` is the only reset evidence; reaped by its report's `STATUS:`
 line). `neon` is in `tools/branchclash.py` `OPEN_BRANCHES` and in `tools/reportlint.py`'s lane names (m7-agykind1 r1).
 A `SessionStart` hook runs
 `tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/reviewer/reviewer2/reviewer3 panes

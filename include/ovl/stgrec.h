@@ -169,13 +169,16 @@ PS1_LAYOUT(StgArea308, 0x8);
     s8 f0D;         /* 0x0D */ \
     u8 f0E;         /* 0x0E */
 
-/* StgRec 0x010..0x02B. */
-#define STG_REC_010_B \
+/* StgRec f10 up to f28: STG_REC_010_B without its last word. */
+#define STG_REC_010_TO_027 \
     s32 f10;        /* 0x10 */ \
     StgPos pos;     /* 0x14 */ \
     s32 f1C;        /* 0x1C */ \
     u32 f20;        /* 0x20 */ \
-    u32 f24;        /* 0x24, address of an object (a StgRec) */ \
+    u32 f24;        /* 0x24, address of an object (a StgRec) */
+/* StgRec 0x010..0x02B. */
+#define STG_REC_010_B \
+    STG_REC_010_TO_027 \
     u32 f28;        /* 0x28, address of an object (a StgRec) */
 /* StgRec 0x02C..0x037 in the generic layout. */
 #define STG_REC_02C_GENERIC \
