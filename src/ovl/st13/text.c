@@ -584,7 +584,7 @@ void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
 void func_80032488(void *rec);
 void func_80101BD8(u8 *arg0);
-void func_80101C4C(StgRec *arg0);
+void Stg_actor_start_spark_attack(StgRec *arg0);
 
 /* Calls Stg_actor_idle_until_hit(rec) when state is 0, otherwise Stg_actor_anim_then_return_to_chase(rec). */
 void func_80101134(StgRec *rec) {
@@ -658,7 +658,7 @@ void Stg_actor_start_charge(StgRec *r);
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
- * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or Stg_actor_start_charge);
+ * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (Stg_actor_start_spark_attack or Stg_actor_start_charge);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (Stg_actor_set_anim_keep_frame) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
@@ -691,7 +691,7 @@ void Stg_actor_chase_player(StgRec *rec) {
         tail->f36 = action_wait - 1;
     } else if ((tail->f38 >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (in_window != 0)) {
         if ((rand() & 0xF) < 7) {
-            func_80101C4C(rec);
+            Stg_actor_start_spark_attack(rec);
             return;
         }
         Stg_actor_start_charge(rec);
@@ -729,7 +729,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 }
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
- * mask 0x80: func_80101C4C if rand() & 1 (then return), else func_80101BD8 and func_8002FEA4 (then return).
+ * mask 0x80: Stg_actor_start_spark_attack if rand() & 1 (then return), else func_80101BD8 and func_8002FEA4 (then return).
  * Otherwise func_80032488, func_8002FEA4, and when fA4 is 5 or 0x13, func_8001A050(0x1B7, &pos). */
 void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 hit;
@@ -738,7 +738,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
     if ((*(u32 *)((u8 *)rec + 0x4F0) != 0) && (rec->f06 & 0x80)) { /* PS1-layout */
         if (rand() & 1) {
-            func_80101C4C(rec);
+            Stg_actor_start_spark_attack(rec);
             return;
         }
         func_80101BD8((u8 *)rec);
@@ -984,7 +984,7 @@ void Stg_actor_enter_phase2_clip_01(StgRec *rec) {
 void func_800322A8(u8 *, s32, s32);
 
 /* func_800322A8(rec, 6, 0); f44 = 0; f46 = 0; f4E = 0; f09 = 4; state = 0. */
-void func_80101C4C(StgRec *rec) {
+void Stg_actor_start_spark_attack(StgRec *rec) {
     func_800322A8((u8 *)rec, 6, 0);
     rec->f44 = 0;
     rec->f46 = 0;

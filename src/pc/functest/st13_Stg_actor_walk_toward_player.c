@@ -5,7 +5,7 @@
  *   lw +0x4F0 != 0 and lbu +0x06 & 0x80: rand() & 1 ? A(r) : (B(r), func_8002FEA4(r, lh +0x44, lh +0x46, lh +0x48));
  *   return. Else func_80032488(r); func_8002FEA4(r, lh +0x44, lh +0x46, lh +0x48); k = lbu +0xA4 (a reload);
  *   k == 5 or k == 0x13: func_8001A050(0x1B7, r+0x14).
- * A and B are the copies' own overlay routines (st13 func_80101C4C / func_80101BD8, st1a func_80117820 /
+ * A and B are the copies' own overlay routines (st13 Stg_actor_start_spark_attack / func_80101BD8, st1a Stg_actor_start_spark_attack /
  * func_801177AC), recording doubles (FTG_D). Every call rewrites +0x44..+0x49 and +0xA4, so the later reads must
  * reload them; +0x56 is left alone (the C reads it and calls func_80031BEC in one expression, and the real callee
  * never writes the record), so the stored angle stays observable. */

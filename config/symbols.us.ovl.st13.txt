@@ -324,3 +324,4 @@ Stg_spark_release_from_emitter = 0x80104F10; // type:func
 Stg_actor_set_anim_keep_frame = 0x80101B28; // type:func
 Stg_ground_obj_mode5_slide = 0x8010FD0C; // type:func
 Stg_actor_walk_toward_player = 0x8010150C; // type:func
+Stg_actor_start_spark_attack = 0x80101C4C; // type:func
