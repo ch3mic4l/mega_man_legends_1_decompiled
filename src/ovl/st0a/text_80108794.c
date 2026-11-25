@@ -2117,7 +2117,7 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor);
 
 void St0a_woods_boss_place_child_by_matrix(StgRec *, s32);
 s32 St0a_apply_woods_boss_damage(StgRec *arg0);
-s32 func_8010EBE8(StgRec *arg0);
+s32 St0a_woods_boss_damage_take(StgRec *arg0);
 extern u32 D_80116218[];
 extern SVECTOR D_80116260[];
 
@@ -2158,7 +2158,7 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
 /* Per-frame entry of the largest record of this unit (the group at 0x440 is read as v). In order: fAD = fAC; pos, fix and rot go to pos2, fix2 and rot2;
  * the 15 halfwords at 0x186 + 8 * k are set to 0x4210; v->f2 = rand(); Hud_life_gauge_blink_once(). With mask 0x400 of v->f0 the byte 0xB of the entry D_8009884C[f02]
  * is taken off f6E (the mask is cleared) when f6E stays above 0, else it goes into v->f14 together with the mask 0x10000000; mask 0x4000 does the same
- * with byte 0xF. Mask 0x1000 calls St0a_apply_woods_boss_damage and mask 0x04 func_8010EBE8; then the handler D_80116218[f09] runs. pos.y is set to -2 (-1 when mask 1
+ * with byte 0xF. Mask 0x1000 calls St0a_apply_woods_boss_damage and mask 0x04 St0a_woods_boss_damage_take; then the handler D_80116218[f09] runs. pos.y is set to -2 (-1 when mask 1
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
  * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: St0a_woods_boss_update_turn_from_player and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
  * St0a_woods_boss_update_turn_from_player and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then func_80032304(rec, fAC, 0) if
@@ -2217,7 +2217,7 @@ void Stg_woods_boss_step(StgRec *record) {
         St0a_apply_woods_boss_damage(record);
     }
     if (boss->f0 & 4) {
-        func_8010EBE8(record);
+        St0a_woods_boss_damage_take(record);
     }
     /* NEEDED (formlint): f09 read here and by the switch below; cached, 50 differing lines, size 2684 -> 2672 B. */
     PS1_FN(StgFn, D_80116218[record->f09])(record);
@@ -2690,7 +2690,7 @@ void St0a_shift_woods_model_parts(StgRec *arg0, s32 arg1);
  * f04 = 6, f03 = 0, f0C = f01 of this record, f0F = 1, pos and fix copied and moved by func_8002FFC4(.., f56, 0xD00, -0x2E20, 0); its f56 = this f56 + 0x800), and in any case goes to state 4
  * with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
  * f0F and of f0 cleared, f4 = 0xF; in every pass it calls St0a_shift_woods_model_parts(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
-void func_8010D2F4(StgRec *rec) {
+void Stg_woods_boss_step_single_attack(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
@@ -2793,7 +2793,7 @@ void func_8010D2F4(StgRec *rec) {
     }
 }
 
-/* State handler, a variant of func_8010D2F4 (same states 0, 1, 2, 5 and 6 and the same sounds 0xF7 and 0xF8) whose state 3 asks func_80031518 four times for a record
+/* State handler, a variant of Stg_woods_boss_step_single_attack (same states 0, 1, 2, 5 and 6 and the same sounds 0xF7 and 0xF8) whose state 3 asks func_80031518 four times for a record
  * instead of once with func_80031418 (each one it gets: f00 = 1, f02 = 3, pos = this pos moved by func_8002FFC4(.., f56, 0xD00, -0x3200, 0), f56 = this f56 + (rand() & 0x3FF) + 0x800 - 0x200), then
  * goes to state 4 with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down with no test of mask 2 of f0F, and state 5 does not clear f0F. */
 void Stg_woods_boss_step_spread_attack(StgRec *record) {
@@ -3225,8 +3225,9 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
     boss->fF6 = (boss->fF6 + 1) & 0xF;
 }
 
-/* Sets fAC = 0xA. */
-void func_8010E584(StgRec *r) {
+/* St0a_woods_boss_set_anim_A, entry 9 of the woods boss table D_80116218 (the row before
+ * Stg_woods_boss_step_wait_for_parts): sets the animation fAC = 0xA. */
+void St0a_woods_boss_set_anim_A(StgRec *r) {
     r->fAC = 0xA;
 }
 
@@ -3348,7 +3349,7 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
 }
 
 /* Picks the woods boss's next action (f0D; for Stg_woods_boss_choose_attack and Stg_woods_boss_step_circle): 4
- * (Stg_woods_boss_step_spread_attack) or 3 (func_8010D2F4) of D_80116218. When the player holds the boss (f76 != 0, fC0 its
+ * (Stg_woods_boss_step_spread_attack) or 3 (Stg_woods_boss_step_single_attack) of D_80116218. When the player holds the boss (f76 != 0, fC0 its
  * address): 4 if (the halfword at fC0 + 0x442 & 0xF) < 6; otherwise 4 if (its own +0x442 & 0xF) < 9; else 3. The second
  * parameter is unused. */
 s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
@@ -3444,12 +3445,16 @@ s32 Stg_spawn_woods_boss(void) {
 
 s32 Player_disable_hits_if_alive(void);
 
+/* St0a_woods_boss_damage_take: the woods boss's single-hit damage intake, which Stg_woods_boss_step calls while mask 4 of f0
+ * is set (St0a_apply_woods_boss_damage, the six-hit-row sum, runs under mask 0x1000). It takes the hit off
+ * the hit points f6E (held at 1 unless the hit may defeat it: then f09 = 8, Stg_woods_boss_step_defeat), builds the stun count at
+ * 0x44A with sounds 0xA2 / 0xA0, flashes the 15 brightness halfwords, and plays 0xA3 for a blocked hit. */
 /* Damage intake (the group at 0x440 is read as blk): dmg is the low 24 bits of the word at 0x454. When dmg is not 0 and mask 0x20000000 of that word is clear: with mask
  * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and dmg is taken off f6E; when the halfword f6E is then 0 or less (signed), f6E becomes 1 unless Player_disable_hits_if_alive() is not 0, in which case
  * f440 &= 0xFFF3, f6E = 0, f09 = 8, the halfword at 0x0A = 0 and dmg = byte 9 of the entry D_8009884C[f02]. Then, with mask 8 of f440 set, dmg is added to the halfword at
  * 0x44A and, when the mask 0x20000000 is set or the sum (as a signed halfword) reaches byte 9 of that entry, it is reset to 0 and sound 0xA2 plays; without the mask 8, sound 0xA0. The 15
  * halfwords at 0x186 + 8 * k are set to 0x7FFF and the halfword at 0x538 = f6E. Without the mask 0x18000000, sound 0xA3. Returns 1. */
-s32 func_8010EBE8(StgRec *r) {
+s32 St0a_woods_boss_damage_take(StgRec *r) {
     u8 *blk = (u8 *)r + 0x440; /* PS1-layout */
     u32 flags = *(u32 *)(blk + 0x14); /* PS1-layout */
     u32 dmg = flags & ((1u << 24) - 1);

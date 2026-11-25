@@ -468,8 +468,10 @@ void St02_step_flight_actor_modes_5_and_3(StgHdlRec *scene) {
 
 extern s16 D_800BBAB0;
 
-/* When f10 == 0: D_800BBAB0 = -0x50. */
-void func_801009D4(StgHdlRec *scene) {
+/* Scene 3 step 9 of the st02 step table D_8010738C (header 0x003C0903). On the step's first tick (f10 == 0) it sets
+ * D_800BBAB0, the x scroll step (+0x20) of backdrop layer 0 of D_800BBA90, to -0x50: Backdrop_draw_layers adds that
+ * step to the layer's x position every frame. Step 0xA (St02_cue_link28_actor_mode_5) sets it to 0x50. */
+void St02_flight_scene_3_9_set_backdrop_x_step(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     if (scene_rec->f10 == 0) {
         D_800BBAB0 = -0x50;

@@ -66,7 +66,7 @@ void St02_cue_link28_actor_modes_3_and_4(StgHdlRec *h);
 void St02_cue_link24_actor_mode_4(StgRec *arg0);
 extern s16 D_800BBAB0;
 void St02_step_flight_actor_modes_5_and_3(StgHdlRec *h);
-void func_801009D4(StgHdlRec *h);
+void St02_flight_scene_3_9_set_backdrop_x_step(StgHdlRec *h);
 void St02_cue_link28_actor_mode_5(StgHdlRec *h);
 void St02_flight_scene_8_face_link24_actor_mode_6(StgHdlRec *h);
 extern s8 D_800BBB38;

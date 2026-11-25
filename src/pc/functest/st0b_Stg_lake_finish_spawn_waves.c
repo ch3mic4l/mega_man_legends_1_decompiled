@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, flag words and event ids read by hand from the asm. */
-/* Test of st0b `func_801170A8` (src/ovl/st0b/text_80116A88.c, MATCHING; PC symbol st0b__func_801170A8), written for
+/* Test of st0b `Stg_lake_finish_spawn_waves` (src/ovl/st0b/text_80116A88.c, MATCHING; PC symbol st0b__Stg_lake_finish_spawn_waves), written for
  * m7-mainname15fix r1: it drives every state of the switch, whose `(u8)` casts on the state and fBD stores were dropped in
  * 5337884d39. Per state (pl the player):
  *   0: D_800C1B6C > 0 (st0b Stg_health_bar_lock_if_alive, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, func_80053A08(0, 2), f1C = 0,
@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0b__func_801170A8(StgRec *rec);
+void st0b__Stg_lake_finish_spawn_waves(StgRec *rec);
 extern u8 D_800B51B0[];
 extern s16 D_800C1B6C;
 extern u8 D_800C1C84[];
@@ -48,7 +48,7 @@ static int ev_is(unsigned i, int kind, long long a, long long b, long long c) {
     return i < g_nev && g_ev[i].kind == kind && g_ev[i].a == a && g_ev[i].b == b && g_ev[i].c == c;
 }
 
-void functest_st0b_func_801170A8(void) {
+void functest_st0b_Stg_lake_finish_spawn_waves(void) {
     static const u8 states[] = {0, 1, 2, 3, 4, 5, 6, 0x7F, 0xFF};
     u8 rec_saved[REC_LEN], pl_saved[sizeof(PL_WORK)];
     s16 b6c_saved = D_800C1B6C, a72_saved = D_80098A72;
@@ -84,7 +84,7 @@ void functest_st0b_func_801170A8(void) {
         memcpy(exp, ps1ram + REC, REC_LEN);
         memcpy(pexp, D_800B51B0, sizeof(PL_WORK));
         g_nev = 0;
-        st0b__func_801170A8(rec);
+        st0b__Stg_lake_finish_spawn_waves(rec);
         switch (st) {
         case 0:
             if (pass) {
