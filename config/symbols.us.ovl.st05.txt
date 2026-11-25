@@ -538,3 +538,4 @@ Stg_floater_hop_to_floor = 0x80122FE4; // type:func
 Stg_hopper_hop_back = 0x8010AECC; // type:func
 Stg_route_actor_hit_on_contact = 0x80123F4C; // type:func
 Stg_run_queued_obj_handlers = 0x80105D08; // type:func
+Stg_scene_slot_start = 0x8010602C; // type:func

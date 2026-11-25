@@ -504,3 +504,4 @@ St06_cue_spawn_and_face_actor_800_a = 0x8010400C; // type:func
 St06_cue_spawn_and_face_actor_800_b = 0x80104DF8; // type:func
 St06_start_scene_place_player_and_spawn_4_a = 0x801043FC; // type:func
 St06_start_scene_place_player_and_spawn_4_b = 0x801052F0; // type:func
+Stg_scene_slot_start = 0x80102388; // type:func

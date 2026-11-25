@@ -1946,7 +1946,7 @@ void Sound_key_off_voices_15_to_23(void);
  * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
  * record, and the bit is cleared. The loop ends when the mask is empty. */
 void Stg_run_queued_obj_handlers(void);
-void func_8010602C(s32, s32);
+void Stg_scene_slot_start(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 
@@ -1971,10 +1971,10 @@ void Stg_step_title_continue(TitleCtl *controller) {
             controller->cb = PS1_A(D_80130224);
             Stg_spawn_list_by_index(3);
             func_80106098();
-            func_8010602C(0, 4);
-            func_8010602C(1, 5);
-            func_8010602C(2, 6);
-            func_8010602C(3, 7);
+            Stg_scene_slot_start(0, 4);
+            Stg_scene_slot_start(1, 5);
+            Stg_scene_slot_start(2, 6);
+            Stg_scene_slot_start(3, 7);
             controller->f06++;
         }
         break;
@@ -1991,7 +1991,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
             func_80106074(1);
             func_80106074(2);
             func_80106074(3);
-            func_8010602C(0, 8);
+            Stg_scene_slot_start(0, 8);
             func_8001DCD0(0x60F);
             Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(4);
@@ -2113,7 +2113,7 @@ void Stg_step_raid_player_approach(StgHdlRec *handler) {
             if (sequence->timer == 0x1E) {
                 sequence->state += 1;
                 player->f448 = 0x30;
-                func_8010602C(1, 9);
+                Stg_scene_slot_start(1, 9);
                 return;
             }
             Player_move_saved_position(player, 0x50, 0, 0);
@@ -2158,7 +2158,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if ((s16)step_record->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
             func_8001F158();
-            func_8010602C(2, 0xA);
+            Stg_scene_slot_start(2, 0xA);
             step_record->step++;
         }
         break;
@@ -2222,7 +2222,7 @@ PS1_LAYOUT(StgWords4, 0x10);
 
 /* Per-frame function, switch on step (timer counts down); same shape as Stg_step_raid_deploy_actor_1 with the D_80138044 record as source and
    the D_8013803C record as target. 0: timer 0xF and falls into 1. 1: at 0 D_80138044 f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
-   func_8010602C(3, 0xB). 3: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), D_80138044 f0F |= 0x10, timer 0x10.
+   Stg_scene_slot_start(3, 0xB). 3: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), D_80138044 f0F |= 0x10, timer 0x10.
    4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y - 0x18C, raised (negative Y is up)
    (f20 follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
    0x08000000 of D_80098A58 is clear, func_8001F158 and func_8001DA8C(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
@@ -2255,7 +2255,7 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
         step_record->timer = t;
         if (((u32)t << 16) == 0) {
             func_8001F158();
-            func_8010602C(3, 0xB);
+            Stg_scene_slot_start(3, 0xB);
             step_record->step = step_record->step + 1;
         }
         break;
@@ -2401,7 +2401,7 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
     }
 }
 
-/* A handler of the table D_80130638 (index 4: the title controller's state 0 gives the slots 0..3 the handlers 4..7 through func_8010602C), so a per-frame step of a stage object slot; it is the
+/* A handler of the table D_80130638 (index 4: the title controller's state 0 gives the slots 0..3 the handlers 4..7 through Stg_scene_slot_start), so a per-frame step of a stage object slot; it is the
  * stop behind the SUPPORT screen's "Leave". A scripted scene of the player in sixteen steps (rec->state, with the halfword countdown rec->timer): steps 0 and 1 place him (kind 3, f09 1, the saved
  * position 0x1602, -1, 0xF9C1 as 16.16 words that func_80030150 converts to the saved pos, fBD |= 0x10, direction 0x800, pose f448 0x30); step 2 waits for the scene flag 0x60A, clears it and holds the pose 0xC for 12
  * frames; step 3 counts them down (calling the player's per-frame step Player_move_saved_position with 0x50 on every call, also on the last one), and when they run out sets the pose 0x30 and starts the text 8; step 4 sets the pose 0x32 whenever mask 0x200000 of D_80098A58 is set
@@ -2872,7 +2872,7 @@ extern u8 D_80130184[];
 extern u8 D_80130194[];
 
 /* A step handler of the title controller (f06 is the step): 0 waits for the player's record (func_80042238), sets the callback record D_80130184 and
- * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (func_8010602C 0..3), clears the flags
+ * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (Stg_scene_slot_start 0..3), clears the flags
  * 0x606..0x609 and loads a 30-frame count into f0C; 2 waits for D_800C1B11 to be 2 and falls into 3; 3 counts f0C down and when it is below 0 sets the flag 0x606 and starts the text 0xF; 4, 6, 8 and 9 each wait
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
  * D_80098788 to be 0 and the count to go below 0, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
@@ -2910,10 +2910,10 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         player->f448 = 0x30;
         Stg_spawn_list_by_index(0);
         func_80106098();
-        func_8010602C(0, 0);
-        func_8010602C(1, 1);
-        func_8010602C(2, 2);
-        func_8010602C(3, 3);
+        Stg_scene_slot_start(0, 0);
+        Stg_scene_slot_start(1, 1);
+        Stg_scene_slot_start(2, 2);
+        Stg_scene_slot_start(3, 3);
         func_8001DCD0(0x606);
         func_8001DCD0(0x607);
         func_8001DCD0(0x608);
@@ -3341,7 +3341,7 @@ extern u32 D_80130638[];
 
 /* Slot slot_index (low byte) of the 8-entry array D_80137E18: flags = 1, pad bytes 1 and 2 cleared (pad byte 0 kept), fn = D_80130638[handler_index
    (low byte)]. */
-void func_8010602C(s32 slot_index, s32 handler_index) {
+void Stg_scene_slot_start(s32 slot_index, s32 handler_index) {
     /* NEEDED (formlint): mask `& 0xFF` removed (expression): 4 differing lines, size 72 -> 68 B. */
     ObjSlot *slot = &D_80137E18[slot_index & 0xFF];
 

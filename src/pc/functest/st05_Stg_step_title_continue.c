@@ -117,7 +117,7 @@ enum {
     F_NONE, F_CACHE_INC, F_CACHE_TAIL, F_SWAP_602C, F_NO_A395C, F_F0C_NOSTORE, F_TAIL_LE5, F_TAIL2_LE3, F_CB_F08, F_CB_W8, F_STRAY, F_SWAP_30150, F_CB_AFTER, F_STORE16, F_F0C_1F,
     F_NO_F158, F_CD_ORDER, F_S7_ORDER, F_DA8C_FIRST, F_C1B11_GE, F_R42_LOW8, F_RDE_LOW8, F_Q_LOW8, F_NFLAW
 };
-static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for the increment", "cached state byte for the range tests", "func_8010602C arguments swapped",
+static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for the increment", "cached state byte for the range tests", "Stg_scene_slot_start arguments swapped",
                                                "D_800A395C store skipped", "f0C store skipped when nonzero", "range test < 6", "range test <= 3", "callback test on f08",
                                                "callback word at +8", "stray RAM store", "func_80030150 arguments swapped", "callback pointer stored after the call",
                                                "0x448 stored as a halfword", "f0C = 0x1F", "func_8001F158 skipped", "Moji_work_stop_all and Player_clear_request swapped",

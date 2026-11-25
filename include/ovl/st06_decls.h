@@ -477,7 +477,7 @@ void func_80102124(StgHdlRec *arg0);
 void St06_spawn_list_into_slots(s32);
 void St06_set_spawned_actors_state_2(void);
 void Stg_run_queued_obj_slot(s8 which);
-void func_80102388(s32 arg0, s32 arg1);
+void Stg_scene_slot_start(s32 arg0, s32 arg1);
 void func_801023D0(s32 arg0);
 void func_801023F4(void);
 void func_80102430(StgRec *arg0);

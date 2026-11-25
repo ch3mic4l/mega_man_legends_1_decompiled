@@ -243,7 +243,7 @@ void Stg_run_queued_obj_slot(s8 which) {
 
 /* Fills the 12-byte entry entry_idx (low byte) of the table D_8012B990: byte 0 = 1, bytes 2 and 3 = 0, word at +4 =
  * D_80123188[src_idx & 0xFF]. */
-void func_80102388(s32 entry_idx, s32 src_idx) {
+void Stg_scene_slot_start(s32 entry_idx, s32 src_idx) {
     u8 *ent = &D_8012B990[(entry_idx & 0xFF) * 0xC];
 
     ent[0] = 1;
