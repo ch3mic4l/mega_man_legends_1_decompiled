@@ -218,7 +218,7 @@ void Scene_add_fade_step(s32);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
 void func_80111474(StgRec *arg0, u32 arg1);
-s32 func_801114F0(StgRec *arg0);
+s32 Stg_walker_wait_select(StgRec *arg0);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_801115A8(StgRec *arg0, u32 arg1);
@@ -247,7 +247,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    if (func_801114F0(obj) != 0) {
+    if (Stg_walker_wait_select(obj) != 0) {
         obj->f08 = 4;
         obj->f09 = 0;
         return;
@@ -603,7 +603,7 @@ extern s32 D_80118D1C[4];
  * of pl->fBD, clears pl->f184, loads D_80118D1C with (f180 vx, f180 vy - 0x20, f180 vz) of that
  * record, calls Camera_move_start_scene_hold(D_80118D1C, 0x100, func_80031198(player pos, record
  * pos) + 0x800, D_800A396C) and returns 1. Otherwise returns 0. */
-s32 func_801114F0(StgRec *rec) {
+s32 Stg_walker_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
 

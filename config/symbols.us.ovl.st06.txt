@@ -487,4 +487,5 @@ Stg_run_row_handler = 0x801033F8; // type:func
 Stg_run_row_handler_b = 0x80105CE0; // type:func
 Stg_run_row_handler_d = 0x80107B54; // type:func
 Stg_city_hall_step_sprite_dialogue = 0x80101470; // type:func
+Stg_run_state_clear_f35C = 0x80108348; // type:func
 St06_init_city_hall_linked_slots = 0x80119514; // type:func

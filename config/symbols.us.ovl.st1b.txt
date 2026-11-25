@@ -247,3 +247,6 @@ Stg_run_row_handler_b = 0x80101C70; // type:func
 Stg_run_row_handler_c = 0x80102294; // type:func
 Stg_set_slot2_flag = 0x80105BD4; // type:func
 Stg_set_slot01_flags = 0x80105BF4; // type:func
+Stg_walker_wait_select = 0x801084A0; // type:func
+Stg_npc_rise_away_run = 0x80105E94; // type:func
+Stg_install_object_tables = 0x801007A8; // type:func

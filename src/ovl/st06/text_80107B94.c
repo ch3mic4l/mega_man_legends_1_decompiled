@@ -282,13 +282,13 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
 }
 
 /* Calls D_80124958[f08] with stg, then clears the word at +0x35C. */
-void func_80108348(ObjHdr *h) {
+void Stg_run_state_clear_f35C(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
     PS1_FN(StgFn, D_80124958[stg->f08])(stg);
     STG_SET_HALF_PAIR(stg->f35C, stg->f35E, 0, 0);
 }
 
-/* Mode 0 of D_80124958 (func_80108348 runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
+/* Mode 0 of D_80124958 (Stg_run_state_clear_f35C runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
  * motion and +0x348 group pairs cleared, group flags 0x10E, func_80036478 on +0x36C, f37E = 0x12C, f6E/fB0/fB2 from byte 0x18 of the
  * type's D_80098844 entry, f78 = D_80124978. f03 (0..2) picks f09 and starts animation 0; then Stg_actor_shadow_step. Same asm as st05
  * func_8010A860.

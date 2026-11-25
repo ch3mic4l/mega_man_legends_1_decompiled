@@ -496,4 +496,7 @@ St05_spawn_actor_list_15_0908_0 = 0x80107950; // type:func
 Stg_floater_mode_step = 0x80122BA4; // type:func
 Stg_run_row_handler = 0x801013E0; // type:func
 Stg_run_row_handler_b = 0x80101BE4; // type:func
+St05_scene_cue_actor_run = 0x8010B814; // type:func
+Stg_run_state_clear_f35C = 0x8010A814; // type:func
+Stg_run_state_clear_f35C_b = 0x8010C1A8; // type:func
 St05_step_scene_670 = 0x8012AB24; // type:func
