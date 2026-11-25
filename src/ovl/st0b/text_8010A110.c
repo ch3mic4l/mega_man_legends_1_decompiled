@@ -6086,39 +6086,59 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     } while (i < 6);
 }
 
-#ifdef NON_MATCHING
-/* Draws two packets for slot `slot` of the record at the angle angle (as a signed halfword), k = 30 * step: the first is at
- * (f1C + (rsin(angle) * k >> 12) + (rsin(a) * 100 >> 12), f1E + 4 * step, f20 + (rcos(angle) * k >> 12) + (rcos(a) * 100 >> 12))
- * with a = (angle + 0x400) & 0xFFF, the second has the angle (a - 0x800) & 0xFFF in place of a and the same y. Word 6 of both is
- * 0x80 - 4 * step. Like Stg_draw_slot_pair_spiral the asm builds word 4 from the stack vector's word, whose high half (sp+0x16) is never
- * written; this form stores 0 there. FUNCTIONAL, functest st0b_Stg_draw_slot_pair_spread; 118 differing lines, 484 B against 660 (docs/hard-m7-stageasm2.md). */
-void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 slot) {
-    s32 step = slot;
-    s32 ang = (s16)angle;
-    s32 a = (angle + 0x400) & 0xFFF;
-    s32 b;
-    u16 x, y, z;
+/* Draws two sprite packets for the slot: both at (f1C + (rsin(angle) * 30 * steps >> 12), f1E + 4 * steps, f20 + (rcos(angle) * 30 *
+ * steps >> 12)), moved 100 units along side1 = (angle + 0x400) & 0xFFF for the first and side2 = (side1 - 0x800) & 0xFFF for the
+ * second; constant words 0x2EF0A0A0, 0x3D484080, 0xE409F, 0x5F80, 0x5F9F, word 6 = 0x80 - 4 * steps. Functest st0b_Stg_draw_slot_pair_spread. */
+/* FAKEMATCH(ps1-split, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19), as in Stg_draw_slot_single */
+void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
+    StgFx *fx = (StgFx *)rec;
+    StgPos p;
+    s32 step;
+    s32 side1;
+    s32 side2;
     u32 *packet;
+    s32 sx;
+    s32 sz;
 
-    x = *(u16 *)((u8 *)rec + 0x1C) + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x20) + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x1E) + step * 4; /* PS1-layout */
-    x += (rsin(a) * 100) >> 12;
-    z += (rcos(a) * 100) >> 12;
-    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
+    sx = rsin((s16)angle) * 0x1E;
+    p.x = fx->f1C + ((sx * steps) >> 12);
+    sz = rcos((s16)angle) * 0x1E;
+    p.z = fx->f20 + ((sz * steps) >> 12);
+    step = steps * 4;
+    p.y = fx->f1E + step;
+    side1 = (angle + 0x400) & 0xFFF;
+    p.x += (rsin(side1) * 100) >> 12;
+    p.z += (rcos(side1) * 100) >> 12;
+    packet = Effect_take_sprite_primitive();
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0xE409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    packet[6] = 0x80 - step;
+    packet[8] = 0;
+    PS1_RESIDUE(p.w);
+    packet[2] = PS1_GET_HALF_PAIR_WORD(p.x, p.y);
+    packet[4] = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
 
-    b = (a - 0x800) & 0xFFF;
-    x = *(u16 *)((u8 *)rec + 0x1C) + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x20) + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
-    x += (rsin(b) * 100) >> 12;
-    z += (rcos(b) * 100) >> 12;
-    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
+    sx = rsin((s16)angle) * 0x1E;
+    p.x = fx->f1C + ((sx * steps) >> 12);
+    sz = rcos((s16)angle) * 0x1E;
+    p.z = fx->f20 + ((sz * steps) >> 12);
+    side2 = (side1 - 0x800) & 0xFFF;
+    p.x += (rsin(side2) * 100) >> 12;
+    p.z += (rcos(side2) * 100) >> 12;
+    packet = Effect_take_sprite_primitive();
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0xE409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    packet[6] = 0x80 - step;
+    packet[8] = 0;
+    packet[2] = PS1_GET_HALF_PAIR_WORD(p.x, p.y);
+    packet[4] = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_draw_slot_pair_spread);
-#endif
 
 extern u32 D_8011BE6C[];
 
