@@ -3311,42 +3311,45 @@ void Stg_row_prims_emit(u8 *obj) {
 
 extern s16 D_8011B668[][4];
 
-/* Emit packets for the active rows of the expanding ring. */
+/* Draws the expanding ring: for each of the 24 rows of D_8011B668 (start count, radius, angle, height) whose window
+ * start < fCC < start + 16 holds, one sprite packet (Effect_take_sprite_primitive) at pos plus the row's shrinking radius turned by
+ * its angle (rsin/rcos), brightening for 8 counts; when fCC reaches start + 16 the row ends: f0B counts down and the ring kind's
+ * halfword f98 grows by 8. Called by the ring's state step while f0B is non-zero; the z and count arguments are unused. */
 void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     u8 i; /* u8: the asm masks the counter with `andi 0xFF` at each row index and at the `sltiu 0x18` loop test */
 
     (void)unused_z;
     (void)unused_count;
     for (i = 0; i < 24; i++) {
-        s16 t = r->fCC; /* s16: the asm keeps t as a halfword (`sh`/`lhu` at sp+0x18, `sll`/`sra` 16); s32: 79 differing lines, 648 B */
+        s16 phase = r->fCC; /* s16: the asm keeps phase as a halfword (`sh`/`lhu` at sp+0x18, `sll`/`sra` 16); s32: 79 differing lines, 648 B */
 
-        if (D_8011B668[i][0] < t && t < D_8011B668[i][0] + 16) {
+        if (D_8011B668[i][0] < phase && phase < D_8011B668[i][0] + 16) {
             u32 *packet = Effect_take_sprite_primitive();
             s32 red, green, blue;
             s16 height; /* s16 each (s32: height 46 differing lines, radial 72 (664 B), angle 57): radial's `sll`/`sra` 16 before the mult */
             s16 radial;
             s16 angle;
-            SVECTOR v;
+            SVECTOR point;
 
-            t = r->fCC - D_8011B668[i][0];
-            angle = (D_8011B668[i][2] + t * 24) & 0xFFF;
-            height = D_8011B668[i][3] - t * (D_8011B668[i][3] / 16);
-            radial = D_8011B668[i][1] - t * (D_8011B668[i][1] / 16);
-            if (t < 8) {
-                red = (t + 1) * 12;
-                green = (t + 1) * 28;
+            phase = r->fCC - D_8011B668[i][0];
+            angle = (D_8011B668[i][2] + phase * 24) & 0xFFF;
+            height = D_8011B668[i][3] - phase * (D_8011B668[i][3] / 16);
+            radial = D_8011B668[i][1] - phase * (D_8011B668[i][1] / 16);
+            if (phase < 8) {
+                red = (phase + 1) * 12;
+                green = (phase + 1) * 28;
                 blue = red;
             } else {
                 red = 0x60;
                 green = 0xE0;
                 blue = 0x60;
             }
-            v.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
-            v.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
-            v.vy = r->pos.y + height;
+            point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
+            point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
+            point.vy = r->pos.y + height;
             packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
-            packet[2] = ((u32)(s32)v.vy << 16) + v.vx;
-            packet[4] = v.vz;
+            packet[2] = ((u32)(s32)point.vy << 16) + point.vx;
+            packet[4] = point.vz;
             packet[3] = 0x3d482040;
             packet[7] = 0x3f40;
             packet[9] = 0x3f5f;
@@ -3354,7 +3357,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
             packet[6] = 0x40;
             packet[8] = 0;
         }
-        if (t == D_8011B668[i][0] + 16) {
+        if (phase == D_8011B668[i][0] + 16) {
             r->f0B--;
             ((StgRingRec *)r)->f98 += 8;
         }
