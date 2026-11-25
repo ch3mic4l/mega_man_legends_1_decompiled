@@ -406,3 +406,5 @@ St00_start_anim_17_and_set_f108_f114 = 0x8010CF0C; // type:func
 Stg_shootable_object_take_hit = 0x80114370; // type:func
 StgFx_idle_source_or_child_update = 0x80118520; // type:func
 St00_step_piece_emitter_or_piece = 0x80118AA0; // type:func
+StgFx_child_step_radial = 0x80117CCC; // type:func
+StgFx_child_step_growing_fade = 0x80118264; // type:func

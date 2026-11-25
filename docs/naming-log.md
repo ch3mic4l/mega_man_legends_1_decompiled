@@ -11715,3 +11715,14 @@ The three repairs m7-stgapply67 r1 asked for (its held families; numbers as ther
   - The globals are real scalars (a u32 script cursor and an s16 counter whose addresses the read-modify-write helpers take), so
     the open question is whether extentlint's scalar-extern check should accept them; until then the family keeps its proposals.
 - **Families 15 and 17**: unchanged (no single honest name, as m7-stgapply67 r1 decided). The st17 repair removes their lint hold.
+
+## m7-stgfamsw5 r1
+
+Families 264 and 257 (m7-stgfamsw3 r1's "Item b" labels; 259 and 252 in m7-stgname15 r1's numbering), the m7-stgname15 r1
+proposals applied to all six copies of each, one `[sym]` commit per family (ruling 23: lane1's m7-stgapply65 r1, whose row held
+the st02 files, is done and in master; the one live row on these files, decomp's m7-mainname30 r1, names only
+`Pool_defer_classE0_free` lines in st00 `text_80111718.c`, all above line 3180). Each pair was re-read position by position.
+- **Family 264** (72 B x 6): `StgFx_child_step_radial` (st00 `func_80117CCC`, st02 `func_80104A04`, st16 `func_80102404`) and
+  `StgFx_child_step_growing_fade` (st00 `func_80118264`, st02 `func_80104F9C`, st16 `func_8010299C`): on a child's first frame
+  (f08 == 0) set mask 0x02 of f00 and f08 += 1, then always the step (`StgFx_step_radial_fall` / `StgFx_step_growing_fade`).
+  m7-solsw88 r1's st02 proposal `Stg_fx_child_update` named both st02 functions with one name; superseded.

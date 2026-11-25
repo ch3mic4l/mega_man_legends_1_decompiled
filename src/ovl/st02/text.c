@@ -18,7 +18,7 @@
 #include "gamehelpers.h"
 
 void func_80105250(StgRec *);
-void func_80104F9C(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 
 void StgFx_step_growing_fade(StgRec *);
 

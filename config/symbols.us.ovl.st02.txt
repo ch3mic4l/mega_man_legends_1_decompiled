@@ -160,3 +160,5 @@ St02_scene_start_animation_01_at_frame_00 = 0x80103A20; // type:func
 St02_scene_move_z_until_frame_17 = 0x80103C58; // type:func
 StgFx_idle_source_or_child_update = 0x80105258; // type:func
 Stg_actor_run_step_and_animate = 0x801032B8; // type:func
+StgFx_child_step_radial = 0x80104A04; // type:func
+StgFx_child_step_growing_fade = 0x80104F9C; // type:func

@@ -80,7 +80,7 @@ extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
-void func_80118264(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
@@ -621,7 +621,7 @@ void St00_spawn_effect_rows_twice_then_advance(StgFx *a);
 void St00_step_effect_motion_rows(StgFx *a);
 void func_80117720(StgFx *h);
 void func_80117B68(u8 *rec);
-void func_80117CCC(StgRec *rec);
+void StgFx_child_step_radial(StgRec *rec);
 void Stg_advance_record_state_d(u8 *record_bytes);
 void StgFx_idle_source_or_child_update(StgFx *arg0);
 void St00_step_piece_emitter_or_piece(ObjHdr *h);

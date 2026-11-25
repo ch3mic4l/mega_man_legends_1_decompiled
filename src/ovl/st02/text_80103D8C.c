@@ -14,7 +14,7 @@
 #include "actorhelpers.h"
 #include "stage_id.h"
 void func_80105250(StgRec *);
-void func_80104F9C(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
@@ -652,9 +652,10 @@ void StgFx_step_radial_fall(StgRec *rec) {
     fx->f20 = PS1_P(StgFx, rec->f28)->f20 + world_offset.vz;
 }
 
-/* Sets mask 0x02 on a detached kind-6 child once, then runs its orbit step.
- * Proposed name: Stg_fx_child_update; family copies outside the pool require coordinated naming. */
-void func_80104A04(StgRec *rec) {
+/* The step of a detached kind-6 child (f0D != 0, run by func_80104CCC): on its first frame (f08 == 0) sets mask 0x02 of
+ * f00 and f08 += 1, then always moves it with StgFx_step_radial_fall. Family 264 with StgFx_child_step_growing_fade:
+ * the same body in st00, st02 and st16. */
+void StgFx_child_step_radial(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
@@ -761,7 +762,7 @@ void func_80104CCC(StgRec *rec) {
         func_80104AB8((StgFx *)rec);
         return;
     }
-    func_80104A04(rec);
+    StgFx_child_step_radial(rec);
 }
 
 /* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
@@ -856,9 +857,10 @@ void StgFx_step_growing_fade(StgRec *rec) {
     }
 }
 
-/* Sets mask 0x02 once, then runs StgFx_step_growing_fade on a kind-6 expanding child.
- * Proposed name: Stg_fx_child_update; structurally equal orbit wrappers have different callees. */
-void func_80104F9C(StgRec *rec) {
+/* The step of a kind-6 fading sprite child (f0D != 0, run by func_801051EC and StgFx_idle_source_or_child_update): on its
+ * first frame (f08 == 0) sets mask 0x02 of f00 and f08 += 1, then always calls StgFx_step_growing_fade.
+ * StgFx_child_step_radial with the other step; copies in st00, st02 and st16. */
+void StgFx_child_step_growing_fade(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
@@ -959,7 +961,7 @@ void func_801051EC(StgRec *rec) {
         StgFx_spawn_sprite_pair(rec);
         return;
     }
-    func_80104F9C(rec);
+    StgFx_child_step_growing_fade(rec);
 }
 
 /* Empty source-state callback used by StgFx_idle_source_or_child_update. The subtype identity is unknown. */
@@ -972,7 +974,7 @@ void StgFx_idle_source_or_child_update(StgRec *rec) {
         func_80105250(rec);
         return;
     }
-    func_80104F9C(rec);
+    StgFx_child_step_growing_fade(rec);
 }
 
 extern u32 Stg_fx6_handlers[];
