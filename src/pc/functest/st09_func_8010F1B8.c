@@ -80,6 +80,7 @@ static void model(void) {
     {
         u8 *p = (u8 *)(intptr_t)ms_hook(FTG_31618, 0, 0, 0);
         if (p != NULL) {
+            /* PS1-layout: the effect record's asm offsets +0, +2, +3 and +0x38 */
             p[0] = 5;
             p[2] = 0x80;
             p[3] = 0x41;
