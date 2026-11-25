@@ -20,14 +20,14 @@ static long long turn_ret(void) {
     return ret[(fc_case >> 3) % 8];
 }
 static s32 hook_turn(SVECTOR *a, SVECTOR *b, s16 c, s32 d) {
-    fc_event(FT_TURN65, fc_ptr((intptr_t)a) | ((long long)(u16)b->vz << 32),
-             (u16)b->vx | ((long long)(u16)b->vy << 16), c, d);
+    unsigned long long vx = (u16)b->vx, vy = (u16)b->vy, vz = (u16)b->vz;
+    fc_event(FT_TURN65, fc_ptr((intptr_t)a) | (long long)(vz << 32), (long long)(vx | vy << 16), c, d);
     return (s32)turn_ret();
 }
 static void model(unsigned char *im) {
     unsigned char *r = im + FC_REC;
     unsigned k = im[0x1322E4 + r[0xa] * 4 + 3];
-    unsigned vx = (u16)(im[0x1322CC + k * 2] << 8), vz = (u16)(im[0x1322CD + k * 2] << 8), vy = fc_r16(r + 0x16);
+    unsigned vx = (unsigned)im[0x1322CC + k * 2] << 8, vz = (unsigned)im[0x1322CD + k * 2] << 8, vy = fc_r16(r + 0x16);
     s32 t;
     fc_event(FT_TURN65, (FC_REC + 0x14) | ((long long)vz << 32), vx | ((long long)vy << 16),
              (s16)fc_r16(r + 0x56), (s16)fc_r16(r + 0x64));
