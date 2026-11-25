@@ -573,3 +573,4 @@ Stg_interactive_object_available = 0x8010D468; // type:func
 Stg_actor_charge_at_player = 0x80107D68; // type:func
 Stg_spark_emitter_spawn_step = 0x8011FB90; // type:func
 Stg_actor_back_off_facing_player = 0x8010E390; // type:func
+Stg_actor_start_walk = 0x8010E5F8; // type:func

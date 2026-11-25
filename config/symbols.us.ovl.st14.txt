@@ -256,3 +256,4 @@ Stg_interactive_object_available = 0x80108B24; // type:func
 Stg_step_model_row_sequence_pair = 0x8010E5DC; // type:func
 Stg_cue_linked_actor_phases_1_to_3 = 0x80100B88; // type:func
 Stg_actor_back_off_facing_player = 0x8010C2BC; // type:func
+Stg_actor_start_walk = 0x8010C524; // type:func

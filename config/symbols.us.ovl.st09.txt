@@ -285,3 +285,4 @@ Stg_run_queued_obj_handlers = 0x80100BF0; // type:func
 Stg_actor_hop_airborne = 0x8010CCE0; // type:func
 Stg_shootable_object_take_hit = 0x80118FC0; // type:func
 Stg_actor_back_off_facing_player = 0x8010E168; // type:func
+Stg_actor_start_walk = 0x8010E3D0; // type:func
