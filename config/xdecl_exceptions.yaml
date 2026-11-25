@@ -147,3 +147,13 @@ exceptions:
       the -G0 unit game_8003B5B4.c (Stage_choice_setup, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
       lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (Game_restore_saved_work) and game_80037534.c need the
       unsized form for absolute addressing (the scalar is $gp-relative: 12 lines differ, 860 vs 864 B, and the link fails on R_MIPS_GPREL16)
+  - globals: [D_800C1B1C]
+    files:
+      - src/main/game_8005ECE0.c
+      - src/main/game_80064060.c
+      - src/main/game_800155A4.c
+    reason: >-
+      the frame counter (Game_work +0xC, 30 per second): the -G0 unit game_8005ECE0.c (Start_status_strip_draw) matches only with the u32 scalar, whose
+      two reads after calls are each their own lui (the [] form keeps the address in s0 across the calls: 32 lines differ, 548 vs 540 B); the -G32
+      unit game_80064060.c needs the unsized form for absolute addressing (the scalar is $gp-relative and the link fails on R_MIPS_GPREL16), and
+      the -G0 unit game_800155A4.c keeps its [] form (its MATCHING frame step was matched with it)
