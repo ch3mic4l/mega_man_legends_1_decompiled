@@ -59,7 +59,7 @@ Support_step_fn Support_roll_car_leave; /* step 2 of Support_roll_car_menu ("Sup
 #endif
 
 /* Main's globals the SUPPORT draw reads (sized to their real extent, main's game.c):
- * - D_800A4D40: the big ordering tables, two buffers of 0x1000 words (0x8000 bytes up to the next label D_800ACD40; the label
+ * - D_800A4D40: the big ordering tables, two buffers of 0x1000 words (0x8000 bytes up to the next label Scene_spawned_actor_addresses; the label
  *   D_800A4F50 at +0x210 is only an inner reference, slot 0x84, from func_80013FB8). Main clears each with ClearOTagR(.., 0x1000).
  *   The buffer index is the scratchpad byte 0, which only Game_system_init (= 0) and the two frame loops' `^= 1` write (and the
  *   LOGO program's twins): always 0 or 1.

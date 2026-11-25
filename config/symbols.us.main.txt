@@ -1259,3 +1259,6 @@ Actor_position_distance = 0x80030254; // type:func
 Bearing_default_target = 0x80097CF4;
 Debug_trap_enabled = 0x80097864;
 StgFx_cached_spray_phase = 0x800986D0;
+StgFx_animated_sprite_uvs = 0x8008A234;
+StgFx_scaled_sprite_uvs = 0x8008A26C;
+Scene_spawned_actor_addresses = 0x800ACD40;

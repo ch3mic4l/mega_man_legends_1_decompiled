@@ -11749,3 +11749,14 @@ Main naming pass under ruling 23 (live claims only), BASE `c104da9569` (the Step
     which nothing reads), the 8-byte empty stubs.
 - Comments and locals: every remaining plain-C main `func_` already has its comment and readable locals from earlier passes; none changed here.
 - The lane4 names (m7-promo2) and swfix's fnname5-9 rows (`func_80031EF0`) were not touched.
+
+## m7-mainname29 r1
+Main naming pass under ruling 23 (live claims only), BASE `3157ac3fff` (the Step 0 master merge): the m7-mainname28 r1 blockers.
+- **Data named after a byte-identical declaration** (the m7-mainname4 r1 proposals that needed a bounded declaration first):
+  `D_8008A234` -> `StgFx_animated_sprite_uvs` and `D_8008A26C` -> `StgFx_scaled_sprite_uvs` (`game_80043F34.c`): the kind 0x82 / 0x84
+  sprite inits and steps read six (U, V) byte pairs, one per frame, into +0x22/+0x23; the second labels `D_8008A235` / `D_8008A26D` were
+  only the +1 byte of each pair. Prep `48d294096c` declares each as one `u8 [][2]`, unsized because main is -G32 (a sized 12-byte extern
+  would go through `$gp`, the asm uses lui/%lo). `D_800ACD40` -> `Scene_spawned_actor_addresses` (`game_8001DDE4.c`): the 32 tracked
+  slots' actor address words that `Scene_spawn_list`, the release and the clear use; prep `88617aa25a` declares it `u32 [32]` (the unit
+  is -G0, so the sized extern stays absolute) and the clear starts at `[0x1F]` in place of the second extern of slot 31's own label
+  `Scene_spawned_actor_last_address`.
