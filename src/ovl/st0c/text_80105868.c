@@ -318,7 +318,7 @@ s32 Stg_talk_npc_wait_select(StgRec *rec) {
         D_801129B0[0] = rec->f180[0].vx;
         D_801129B0[1] = rec->f180[0].vy - 0x20;
         D_801129B0[2] = rec->f180[0].vz;
-        Camera_move_start_scene_hold(D_801129B0, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_801129B0, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -891,12 +891,12 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 shot->f1C = (u32)(s32)shot->pos.x << 16;
                 shot->f20 = (u32)(s32)shot->pos.y << 16;
                 shot->f24 = (u32)(s32)shot->pos.z << 16;
-                func_8002FFC4(((StgMotionArr *)shot)->pos.values, ((StgMotionArr *)shot)->fix.values, (actor->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
+                Position_add_rotated_offset(((StgMotionArr *)shot)->pos.values, ((StgMotionArr *)shot)->fix.values, (actor->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
                 pl->fC4 = shot->pos;
                 ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
                 ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
-                func_8002FFC4(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
@@ -954,7 +954,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
         } else {
             sub->sound_timer = timer - 1;
         }
-        func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
             height = func_80048E6C((u8 *)rec);
             rec->pos.y = height;
@@ -969,7 +969,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
 }
 
 /* Per frame: stores a zero byte at f330. Switch on state. 0 and 1: while the counter s->f4B (s =
- * the record at +0x2E8) is nonzero, it is decremented, func_8002FFC4(&pos, &fix, angle, f44, 0, 0)
+ * the record at +0x2E8) is nonzero, it is decremented, Position_add_rotated_offset(&pos, &fix, angle, f44, 0, 0)
  * is called with angle = f56 + 0x800 in state 0 and f56 in state 1, and f44 -= 0xA; when it is 0:
  * f09 = 1, a zero byte at f336 and at +0x33B, and s->f4A &= 0xFB. 2: when fAD differs from
  * (u8)fAC, Actor_anim_select_no_yaw_pose(rec, (u8)fAC, 0) and fAD = fAC; else when fA7 == -1: f09 = 1, zero bytes
@@ -987,7 +987,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     case 0:
         if (s->f4B != 0) {
             s->f4B--;
-            func_8002FFC4((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56 + 0x800, rec->f44, 0, 0);
             rec->f44 = rec->f44 - 0xA;
         } else {
             rec->f09 = 1;
@@ -999,7 +999,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     case 1:
         if (s->f4B != 0) {
             s->f4B--;
-            func_8002FFC4((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56, rec->f44, 0, 0);
+            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56, rec->f44, 0, 0);
             rec->f44 = rec->f44 - 0xA;
         } else {
             rec->f09 = 1;
@@ -1109,7 +1109,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
 
 /* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): `s[0x54]` is set when the actor's f80 is below
  * 0x200000, `s[0x4E]` bits 2 and 8 (0xA) enable the step, `s[0x50]` and `s[0x51]` count down two delays, and `s[0x4F]` counts the throws left.
- * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by func_8002FFC4 along the
+ * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by Position_add_rotated_offset along the
  * actor's heading, to one side or the other (the loop's two passes).
  * The same function as st0a's Stg_turning_actor_throw_fragments (identical asm: tools/families.py).
  * Called by Stg_turning_actor_check_attack: throws two fragments (pool objects kind 0x2E, sub-kind 0x42) to either side while its counters allow. */
@@ -1149,9 +1149,9 @@ void Stg_turning_actor_throw_fragments(StgRec *rec) {
                                 o->pos.y = y;
                                 o->f20 = (u32)(s32)y << 16;
                                 if (i != 0) {
-                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0x8F0);
+                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0x8F0);
                                 } else {
-                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0xFF710);
+                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0xFF710);
                                 }
                             } else {
                                 y = rec->f180[1].vy + 0x78;
@@ -1159,9 +1159,9 @@ void Stg_turning_actor_throw_fragments(StgRec *rec) {
                                 o->pos.y = y;
                                 o->f20 = (u32)(s32)y << 16;
                                 if (i != 0) {
-                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0x280);
+                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0x280);
                                 } else {
-                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0xFFD80);
+                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0xFFD80);
                                 }
                             }
                         }
@@ -2066,13 +2066,13 @@ void Stg_route_actor_request_stage_change(StgRec *rec) {
     }
 }
 
-/* idx = the byte at 0xEC. f56 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = func_800302E4(D_8010D738 + idx * 8 - 8, D_8010D738 + idx * 8).
+/* idx = the byte at 0xEC. f56 = Bearing_between_svec(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = func_800302E4(D_8010D738 + idx * 8 - 8, D_8010D738 + idx * 8).
  * Slot 0 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
 
-    rec->f56 = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + *((u8 *)rec + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    rec->f56 = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + *((u8 *)rec + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)rec + 0x9) /* PS1-layout */ = 1;
     off = *((u8 *)rec + 0xEC) /* PS1-layout */ * 8;
     d = func_800302E4(D_8010D738 + off - 8, D_8010D738 + off);
@@ -2082,7 +2082,7 @@ void Stg_route_aim_point(StgRec *rec) {
 
 /* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, D_8010D738 + idx * 8).
  * When the new word at 0xDC is larger than the word at 0xE0: idx++; at idx == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, the position at 0x14), return.
- * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
+ * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = Bearing_between_svec(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
  * Slot 1 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
@@ -2113,7 +2113,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
             return;
         }
         *((u8 *)rec + 0x9) /* PS1-layout */ = 2;
-        ang = func_80031198((SVECTOR *) p, (SVECTOR *) (D_8010D738 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        ang = Bearing_between_svec((SVECTOR *) p, (SVECTOR *) (D_8010D738 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)rec + 0xE4) /* PS1-layout */ = ang;
         delta = rec->f56 - ang;
         diff = (delta < 0 ? -delta : delta) & 0xFFF;
@@ -2183,7 +2183,7 @@ move:
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact(rec);
-    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + route->point * 8)) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", Stg_route_turn_advance);

@@ -6,6 +6,7 @@ void functest_st17_St17_group_06_step_scene_scripts(void);
 void functest_st1a_St1a_step_table_object(void);
 void functest_st17_St17_init_flyby_actor(void);
 void functest_st17_St17_step_actor_axis_motion(void);
+void functest_st17_St17_step_multi_phase_scene_actor(void);
 void functest_st17_St17_init_timed_model_animation(void);
 void functest_st17_St17_init_and_step_model_clip(void);
 void functest_st17_St17_step_type_1A_effect_group_setup(void);
@@ -78,6 +79,7 @@ static const struct {
 
     {"st17_St17_init_flyby_actor", functest_st17_St17_init_flyby_actor},
     {"st17_St17_step_actor_axis_motion", functest_st17_St17_step_actor_axis_motion},
+    {"st17_St17_step_multi_phase_scene_actor", functest_st17_St17_step_multi_phase_scene_actor},
     {"st17_St17_init_timed_model_animation", functest_st17_St17_init_timed_model_animation},
     {"st17_St17_init_and_step_model_clip", functest_st17_St17_init_and_step_model_clip},
     {"st17_St17_step_type_1A_effect_group_setup", functest_st17_St17_step_type_1A_effect_group_setup},
@@ -189,7 +191,7 @@ static const struct {
     {"Pool_take_class40_actor", functest_Pool_take_class40_actor},
     {"func_80031618", functest_func_80031618},
     {"func_8001DCD0", functest_func_8001DCD0},
-    {"func_80039820", functest_func_80039820},
+    {"Camera_reset_to_player", functest_Camera_reset_to_player},
     {"st00_Stg_spawn_effect_rows", functest_st00_Stg_spawn_effect_rows},
     {"Pool_flush_pending_frees", functest_Pool_flush_pending_frees},
     {"func_80031D5C", functest_func_80031D5C},
@@ -274,7 +276,7 @@ static const struct {
     {"Player_step_request", functest_Player_step_request},
     {"Actor_action_step", functest_Actor_action_step},
     {"func_800319F4", functest_func_800319F4},
-    {"func_80031A4C", functest_func_80031A4C},
+    {"Pool_defer_classE0_free", functest_Pool_defer_classE0_free},
     {"Model_draw_jointed_block", functest_Model_draw_jointed_block},
     {"Model_draw_block_bounded", functest_Model_draw_block_bounded},
     {"Model_draw_entry_mode0", functest_Model_draw_entry_mode0},
@@ -1143,6 +1145,13 @@ static const struct {
     {"st08_Stg_walker_appear_at_player", functest_st08_Stg_walker_appear_at_player},
     {"st05_St05_hold_player_when_free", functest_st05_St05_hold_player_when_free},
     {"st05_func_8011A194", functest_st05_func_8011A194},
+    {"st05_func_80119188", functest_st05_func_80119188},
+    {"st05_St05_swap_route_descriptors", functest_st05_St05_swap_route_descriptors},
+    {"st05_St05_tick_timer_and_test_walk_bounds", functest_st05_St05_tick_timer_and_test_walk_bounds},
+    {"st05_St05_step_halfword_table_pair", functest_st05_St05_step_halfword_table_pair},
+    {"st05_St05_step_scene_actor_timed_tables", functest_st05_St05_step_scene_actor_timed_tables},
+    {"st05_St05_step_scene_actor_turn_after_animation", functest_st05_St05_step_scene_actor_turn_after_animation},
+    {"st05_St05_step_timed_cue_animation", functest_st05_St05_step_timed_cue_animation},
     {"st09_func_80106904", functest_st09_func_80106904},
     {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
     {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},
@@ -1155,8 +1164,8 @@ static const struct {
     {"st06_St06_setup_city_hall_intro", functest_st06_St06_setup_city_hall_intro},
     {"st06_St06_setup_scene_with_cd_loads", functest_st06_St06_setup_scene_with_cd_loads},
     {"st02_func_80104AB8", functest_st02_func_80104AB8},
-    {"st05_func_801193C8", functest_st05_func_801193C8},
-    {"st05_func_80119A90", functest_st05_func_80119A90},
+    {"st05_St05_apply_hit_damage", functest_st05_St05_apply_hit_damage},
+    {"st05_St05_turn_tilt_or_sway", functest_st05_St05_turn_tilt_or_sway},
     {"st05_St05_play_paprika_animation_11", functest_st05_St05_play_paprika_animation_11},
     {"st05_St05_step_actor_cue_scene_3_then_free", functest_st05_St05_step_actor_cue_scene_3_then_free},
     {"st05_St05_step_actor_halt_then_wait_companion", functest_st05_St05_step_actor_halt_then_wait_companion},
@@ -1207,6 +1216,9 @@ static const struct {
     {"st09_Stg_leaper_leap_air", functest_st09_Stg_leaper_leap_air},
     {"st09_Stg_leaper_wait_step", functest_st09_Stg_leaper_wait_step},
     {"st14_Stg_actor_hop_airborne", functest_st14_Stg_actor_hop_airborne},
+    {"st03_Stg_follow_waypoint_route", functest_st03_Stg_follow_waypoint_route},
+    {"st1a_Stg_actor_take_hit", functest_st1a_Stg_actor_take_hit},
+    {"st1d_Stg_actor_take_hit", functest_st1d_Stg_actor_take_hit},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

@@ -344,7 +344,7 @@ void St0f_init_talk_npc(StgRec *r) {
 }
 
 extern s32 D_801061B0[4];
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The second copy in st0f (the suffix rule, docs/naming.md), with its own camera target D_801061B0. */
@@ -366,7 +366,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
         D_801061B0[0] = r->f180[0].vx;
         D_801061B0[1] = r->f180[0].vy - 0x20;
         D_801061B0[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_801061B0, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_801061B0, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

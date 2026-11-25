@@ -52,7 +52,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8002EE90(s32, s32);
 void Map_overlay_select_stage_row(s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80031824(u8 *);
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
@@ -243,7 +243,7 @@ void func_8010049C(TitleCtl *ctl) {
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             D_800C1B92[0] &= 0x7F;
             ctl->f00 = 0;
             D_80098AA9 = 0;

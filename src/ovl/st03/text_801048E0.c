@@ -180,7 +180,7 @@ void Stg_run_row_handler(StgHdlRec *scene) {
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001DE84(void);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80053AA4(s32 slot);
@@ -192,7 +192,7 @@ extern s8 D_800C1B91;
  * 0xFF, then sets f04 = 0xA when func_8001DE84() is nonzero, and falls into case 2. Case 2 calls
  * Stg_run_row_handler(rec), Stg_cue_player_run(D_800B51B0), Camera_step_scene_script() and Scene_step_script_record(), then sets
  * f04 = 0xB if f04 is still 2. Case 10 calls func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
- * Fog_first_setup(), sets D_800A395C = 1, calls func_80039820(), clears mask 0x01 of f06 in the
+ * Fog_first_setup(), sets D_800A395C = 1, calls Camera_reset_to_player(), clears mask 0x01 of f06 in the
  * record at f24 and adds 1 to f04. Case 11 calls func_80042314(D_800B51B0), sets D_800C1B91 = 1
  * and f00 = 0, and calls func_8001DA8C(0x45). */
 void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
@@ -226,7 +226,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
         Cd_enqueue_2(0, 1, 0);
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         PS1_P(StgRec, ((StgRec *)scene)->f24)->f06 &= 0xFE;
         ((StgRec *)scene)->f04++;
         break;
@@ -346,7 +346,7 @@ void Camera_reset_behind_player(void);
  * St03_init_skip_52A_scene_scripts_and_actors and Camera_step_scene_script and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
  * when func_8001DE84 reports an input, and falls into state 2, which runs Stg_run_row_handler_b, Stg_cue_player_run_b for the player,
  * Camera_step_scene_script and Scene_step_script_record and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
- * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
+ * Cd_enqueue_2, Camera_reset_to_player, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
  * state 11 hands the player back (func_80042314), runs Camera_reset_behind_player and clears f00. */
 void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
     u32 link; /* one local holds each linked object's address in turn (f28, then f24); two reads straight into the calls give 3 differing lines */
@@ -380,7 +380,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         func_80053AA4(0);
         Cd_enqueue_2(0, 1, 0);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         link = ((StgRec *)ctl)->f28;
         func_80031824(PS1_P(u8, link));
         link = ((StgRec *)ctl)->f24;
@@ -1775,7 +1775,7 @@ s32 Stg_drift_pick_weighted(StgRec *rec) {
 }
 
 extern SVECTOR D_80100244;
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
 /* Hit check of the roaming actor, run by Stg_roamer_step while group flag 0x04 is set; returns 1. On damage this frame (the low 24
  * bits of the +0x35C word, a kind in mask 0x38000000) with group flag 0x08 set it adds it to f352: a strong hit (0x20000000), f352
@@ -1804,7 +1804,7 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
                     || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]
                     || rec->pos.y != func_80048E6C((u8 *)rec)) {
                     if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
-                        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         if ((((rec->f56 - (s16)bearing) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xB;
@@ -1814,7 +1814,7 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
                             rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = func_80031198(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing = Bearing_between_svec(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         if (((((s16)bearing - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xA;
@@ -3017,7 +3017,7 @@ extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Saves f56 in sub.f4 and fAC in sub.f2, sets D_800B51B9 = 0x10, D_800B51BA = 0 and clears mask
  * 0x02 of PL_WORK f00. Builds a vector from pos (y minus 0x30) and calls
- * Camera_move_start_scene_hold(v, 0x100, func_80031198(pos, player pos), D_800A396C + 0x6C).
+ * Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(pos, player pos), D_800A396C + 0x6C).
  * Then sets fAC = func_8010A44C(f02), sub.f6 = the absolute value of the (s16) turn
  * func_80031BEC(pos, player pos, f56, 0x800) >> 3, and increments sub.cnt. */
 void Stg_near_mode7_camera_begin(StgRec *rec) {
@@ -3036,7 +3036,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_8010A44C(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

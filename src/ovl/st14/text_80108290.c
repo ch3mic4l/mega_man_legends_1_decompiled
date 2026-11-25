@@ -26,7 +26,7 @@ void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 extern u8 D_801144F4[];
 extern u8 D_80114634[];
 extern u8 D_80114694[];
@@ -1585,7 +1585,7 @@ void Stg_actor_hop_start(StgRec *rec) {
 
 /* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
  * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
- * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * negative Y is up), turns f56 toward the player (D_800B51C4) with nominal step 0x10 (func_80031BEC) when f1DC is 2, and clears
  * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
 void Stg_actor_hop_airborne(StgRec *rec) {
     s16 vel_y; /* s16 kept: s32 gives 7 differing lines, 156 -> 148 B */
@@ -1652,11 +1652,11 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 1:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 2:

@@ -101,14 +101,13 @@ void Stg_transition_step(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", Stg_transition_step);
 #endif
 
-/* Proposed Stage_intro_effect_step: initializes the saved player pose and
+/* The stage intro's step: initializes the saved player pose and
  * three linked effects, then advances the stage intro state. Frame events
  * emit bursts, advance a linked effect and release it at frame 90. Calls the
  * intro helpers; the scene and effect identities remain unconfirmed. */
-#ifdef NON_MATCHING
 void Stg_intro_effect_step(StgRec *obj) {
     PL_WORK *player;
-    u16 effectPos[3];
+    s16 effectPos[3]; /* signed: the asm reuses the -193 and 1500 of savedPos (an unsigned array zero-extends -193 and -150) */
     u32 frame;
 
     player = (PL_WORK *)D_800B51B0;
@@ -116,12 +115,12 @@ void Stg_intro_effect_step(StgRec *obj) {
     case 0:
         player->kind = 3;
         player->f09 = 1;
-        player->savedFix.x = 0;
-        player->savedFix.y = 0xFF3F0000;
-        player->savedFix.z = 0x05DC0000;
         player->savedPos.x = 0;
         player->savedPos.y = -193;
         player->savedPos.z = 1500;
+        player->savedFix.x = 0;
+        player->savedFix.y = 0xFF3F0000;
+        player->savedFix.z = 0x05DC0000;
         player->savedRot.x = 0;
         player->savedRot.y = 0x800;
         player->savedRot.z = 0;
@@ -133,17 +132,17 @@ void Stg_intro_effect_step(StgRec *obj) {
         Stg_sequence_pair_select_second_9714(0);
         Stg_sequence_pair_select_first_9714(0);
         effectPos[0] = 150;
-        effectPos[1] = (u16)-193;
+        effectPos[1] = -193;
         effectPos[2] = 1500;
-        obj->fA0 = PS1_A(MainGate_spawn_warmed_particle_emitter(effectPos, 10, 1, 20, -3, 1, 1));
+        obj->fA0 = PS1_A(MainGate_spawn_warmed_particle_emitter((u16 *)effectPos, 10, 1, 20, -3, 1, 1));
         effectPos[0] = 0;
-        effectPos[1] = (u16)-193;
+        effectPos[1] = -193;
         effectPos[2] = 2200;
-        obj->f9C = PS1_A(MainGate_spawn_warmed_particle_emitter(effectPos, 4, 2, 20, -3, 1, 0));
-        effectPos[0] = (u16)-150;
-        effectPos[1] = (u16)-193;
+        obj->f9C = PS1_A(MainGate_spawn_warmed_particle_emitter((u16 *)effectPos, 4, 2, 20, -3, 1, 0));
+        effectPos[0] = -150;
+        effectPos[1] = -193;
         effectPos[2] = 2400;
-        obj->f98 = PS1_A(MainGate_spawn_warmed_particle_emitter(effectPos, 10, 1, 20, -3, 1, 0));
+        obj->f98 = PS1_A(MainGate_spawn_warmed_particle_emitter((u16 *)effectPos, 10, 1, 20, -3, 1, 0));
         obj->f06++;
         break;
     case 1:
@@ -181,9 +180,6 @@ void Stg_intro_effect_step(StgRec *obj) {
         func_80031988(PS1_P(u8, obj->fA0));
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", Stg_intro_effect_step);
-#endif
 
 /* Starts both player script tracks on entry and changes one at
  * frame 15. Advances the cursors and updates the player each tick. */
@@ -397,7 +393,7 @@ void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
 
     switch (scene->f06) {
     case 0:
-        func_80031A4C(PS1_P(u8, scene->f28));
+        Pool_defer_classE0_free(PS1_P(u8, scene->f28));
         func_80031824(PS1_P(u8, scene->f24));
         func_8001EAE8(D_8012FFA0);
         scene->f06 = scene->f06 + 1;
@@ -664,7 +660,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         }
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         if (D_80139710 != 0) {
             func_80017C30(0);
         }

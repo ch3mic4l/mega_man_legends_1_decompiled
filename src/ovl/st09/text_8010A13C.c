@@ -34,7 +34,7 @@ void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -1527,7 +1527,7 @@ void Stg_actor_hop_start(StgRec *r) {
 
 /* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
  * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
- * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * negative Y is up), turns f56 toward the player (D_800B51C4) with nominal step 0x10 (func_80031BEC) when f1DC is 2, and clears
  * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
 void Stg_actor_hop_airborne(StgRec *r) {
     s16 vel_y; /* s16 kept: s32 gives 6 differing lines, 156 -> 148 B */
@@ -1559,7 +1559,7 @@ void Stg_actor_hop_end(StgRec *r) {
 }
 
 /* Per-frame step of a stage record (same code as st0e Stg_actor_knockback_step and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
- * colour bytes at +0x64 into f15E; switch on state moves it with func_8002FFC4 or plays animations when fA7 is -1, state 4 turns f56 toward
+ * colour bytes at +0x64 into f15E; switch on state moves it with Position_add_rotated_offset or plays animations when fA7 is -1, state 4 turns f56 toward
  * the player; then func_80032488, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *p348;
@@ -1591,11 +1591,11 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 1:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 2:
@@ -2635,7 +2635,7 @@ block_7:
     }
 }
 
-/* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, func_8002FFC4 (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
+/* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, Position_add_rotated_offset (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
     u8 *fx;
     StgMove *m;
@@ -2651,7 +2651,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0); /* r->f56 read twice: one cached local gives 41 differing lines */
+            Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0); /* r->f56 read twice: one cached local gives 41 differing lines */
             *(u16 *)(fx + 0x64) = r->f56; /* PS1-layout */
         }
         r->f350 = 0xF;

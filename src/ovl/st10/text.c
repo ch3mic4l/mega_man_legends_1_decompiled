@@ -543,7 +543,7 @@ void Stg_run_row_handler(StgHdlRec *obj) {
 
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001DE84(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
@@ -551,7 +551,7 @@ void func_80053AA4(s32);
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
  * nonzero; falls through to 2. 2: Stg_run_row_handler, Stg_cue_player_run(player), Camera_step_scene_script,
  * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
- * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
+ * D_800A395C = 1, Camera_reset_to_player, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
  * record's own f00 = 0. */
 void St10_step_yass_scene_controller(StgRec *r) {
@@ -584,7 +584,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         func_80053AA4(0);
         Cd_enqueue_2(0, 1, 0);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         func_800318D8(PS1_P(u8, r->f24));
         r->f04 += 1;
         break;
@@ -2337,12 +2337,12 @@ void Stg_near_mode7_run(StgRec *obj) {
 
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Sets sub f4 = f56, sub f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0 and clears mask 0x02 of the
  * player's f00. Calls Camera_move_start_scene_hold with (pos x, y - 0x30, z), 0x100,
- * func_80031198(pos, player pos) and D_800A396C + 0x6C. Then fAC = func_80104C00(f02), sub f6 =
+ * Bearing_between_svec(pos, player pos) and D_800A396C + 0x6C. Then fAC = func_80104C00(f02), sub f6 =
  * |func_80031BEC(pos, player pos, f56, 0x800)| >> 3 and sub cnt++. */
 void Stg_near_mode7_camera_begin(StgRec *obj) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
@@ -2360,7 +2360,7 @@ void Stg_near_mode7_camera_begin(StgRec *obj) {
     v[1] = obj->pos.y - 0x30;
     v[2] = obj->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     obj->fAC = func_80104C00(obj->f02);
     sub = &obj->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -2618,7 +2618,7 @@ void func_80104D48(ObjHdr *hdr) {
 extern u8 D_80114670[];
 void Stg_watcher_frame_update(StgRec *arg0);
 /* Set-up of the watcher kind (slot 0 of its kind table D_8011465C): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
- * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (func_8002FFC4); f10 = D_80114670, mode 1, the
+ * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = D_80114670, mode 1, the
  * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st04's Stg_watcher_init
  * (relocation-masked match). */
 void Stg_watcher_init(StgRec *obj) {
@@ -2639,7 +2639,7 @@ void Stg_watcher_init(StgRec *obj) {
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
-    func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;

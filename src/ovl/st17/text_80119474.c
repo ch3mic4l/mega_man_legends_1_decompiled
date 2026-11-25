@@ -797,7 +797,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8001DA8C(u32);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 
@@ -834,7 +834,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
             D_800A395C = 1;
             pl->f00 |= 3;
             pl->f170 = D_80122B9C;
-            func_80039820();
+            Camera_reset_to_player();
             D_800C356C[0] = D_800C356C[0] + 1;
             Game_advance_pending_chapter();
             func_8001DA8C(0x2A);

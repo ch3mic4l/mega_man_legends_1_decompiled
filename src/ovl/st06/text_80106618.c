@@ -163,7 +163,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         func_80053AA4(0);
         Cd_enqueue_2(0, 1, 0);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         func_8001DA8C(0x52BU);
         scene->pad0[4] += 1;
         break;
@@ -397,7 +397,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             player->savedFix.y = (u32)(s32)player->savedPos.y << 0x10;
             player->savedFix.z = (u32)(s32)player->savedPos.z << 0x10;
             player->savedRot.x = 0;
-            player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
+            player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
             player->savedRot.z = 0;
             player->f448 = 0x30;
             func_8001A008(0x18F, 1, 0);
@@ -530,7 +530,7 @@ void St06_step_scene_player_restore(StgRec *scene) {
             *transition = *transition + 1;
             func_80042314(D_800B51B0);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             scene->f00 = 0;
         }
         break;

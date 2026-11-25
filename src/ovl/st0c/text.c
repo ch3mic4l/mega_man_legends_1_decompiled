@@ -31,7 +31,7 @@ void func_8010012C(StgRec *rec) {
 void func_8001F158(void);
 void func_8001E6C0(s32, s32, s32);
 u8 *func_80031418(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
 extern u8 D_800A395C;
 extern u16 D_800C0F96;
@@ -67,7 +67,7 @@ extern StgSpawnInit D_8010BEDC[4];
 
 /* Step machine on the byte f05 (cases 0..11), then always Camera_step_scene_script() and Scene_step_script_record().
  * Afterwards, when func_8001DE84() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
- * at D_801129A0), func_80053AA4(0), D_800A395C = 1, func_80039820(), f04 = 2, f05 = 0. Case 0 sets
+ * at D_801129A0), func_80053AA4(0), D_800A395C = 1, Camera_reset_to_player(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
  * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
  * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
@@ -172,7 +172,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             func_80053A08(0, 9);
             controller->f05 = controller->f05 + 1;
         }
@@ -269,7 +269,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
         func_80053AA4(0);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         controller->f04 = 2;
         controller->f05 = 0;
     }
@@ -2526,7 +2526,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * sub f4 = f56; sub f2 = fAC; D_800B51B9 = 0x10; D_800B51BA = 0; mask 0x02 cleared in the player's
- * f00. Calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&copy of pos, &player pos),
+ * f00. Calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&copy of pos, &player pos),
  * D_800A396C + 0x6C) with v = {pos.x, pos.y - 0x30, pos.z, v[3] left unset}. Then fAC =
  * func_80105580(f02); sub f6 = the absolute value of the (s16) bearing func_80031BEC(&pos, &player
  * pos, f56, 0x800), shifted right by 3; sub cnt += 1. */
@@ -2546,7 +2546,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_80105580(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

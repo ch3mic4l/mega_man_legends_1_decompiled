@@ -144,7 +144,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
             D_800B5319 = 0;
             Fog_first_setup();
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             Cd_enqueue_2(0, 1, 0);
             D_800AD144[0] = 0x7F;
             event->f05 = event->f05 + 1;
@@ -516,7 +516,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
 
     if (rec->f10 == 0) {
         func_80031824(PS1_P(u8, rec->f24));
-        func_80031A4C(PS1_P(u8, rec->f28));
+        Pool_defer_classE0_free(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
         i = 4;
@@ -587,7 +587,7 @@ void MainGate_cue_15_reset_player_sequence(StgRec *scene) {
     switch (scene->f10) {
     case 1:
         scene->state &= 0x7F;
-        func_80031A4C(PS1_P(u8, scene->f24));
+        Pool_defer_classE0_free(PS1_P(u8, scene->f24));
         pl->kind = 3;
         pl->f09 = 1;
         pl->savedPos.x = 0x80;

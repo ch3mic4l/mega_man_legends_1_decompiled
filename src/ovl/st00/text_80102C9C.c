@@ -93,7 +93,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
@@ -681,10 +681,10 @@ void Stg_actor_hops_forward(StgRec *rec) {
 }
 
 extern s16 D_800B5206[];
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 
 /* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st00 D_8011BEA8): walks at the player and picks the attack. Every frame
- * f36E = the player-to-actor bearing less the player's yaw (func_80031198, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
+ * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
  * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
  * mode 0xA when the countdown +0x35E is 0 and f80 <= 0x11FFF, or mode 4 (Stg_actor_back_off_and_fire) when the countdown +0x35C
@@ -697,7 +697,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
     s32 y;
     u32 flags;
 
-    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, Bearing_between_svec((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -843,7 +843,7 @@ u8 *func_80031518(void);
  * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
  * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
- * func_8002FFC4 with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
+ * Position_add_rotated_offset with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
 void Stg_actor_spawn_shot(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     u8 *shot = func_80031518();
@@ -868,20 +868,19 @@ void Stg_actor_spawn_shot(StgRec *rec) {
         *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64) = rec->f56; /* PS1-layout */
         func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->pos.values); /* PS1-layout */
         /* PS1-layout: the object at grp + 0x4C, its +0x14, +0x1C and +0x64 */
-        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C), /* PS1-layout */
+        Position_add_rotated_offset((s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C), /* PS1-layout */
                       *(s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64), 0x6E0, 0, 0); /* PS1-layout */
     }
 }
 
 extern StgPos D_8011BF08;
-s32 func_80031198(SVECTOR *, SVECTOR *);
 
 /* The Stg_actor_take_hit family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by Stg_actor_mode_update when group flag bit 1 is set; always returns 1): the group
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
  * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
  * With group flag 8 the step counter +0xA runs up by the tick: below the length (and bit 0x20000000 clear) the sound is 0xA0 (the first descriptor sets the
- * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: func_80031198 gives the angle to the target (the position, or D_8011BF08 when group
+ * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: Bearing_between_svec gives the angle to the target (the position, or D_8011BF08 when group
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec) {
@@ -918,7 +917,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                 func_8001A050(0xA2, &rec->pos);
                 if (*(u16 *)(s + 0x22) & 1) {
                     /* PS1-layout: s16 at s + 0x44, SVECTOR at s + 0x1C */
-                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C));
+                    *(s16 *)(s + 0x44) = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C));
                     if ((((rec->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                         rec->f09 = 7;
                         rec->f56 = *(u16 *)(s + 0x44); /* PS1-layout */
@@ -927,7 +926,8 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                         rec->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF; /* PS1-layout */
                     }
                 } else {
-                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&D_8011BF08, (SVECTOR *)(s + 0x1C));
+                    /* PS1-layout: s16 at s + 0x44, SVECTOR at s + 0x1C */
+                    *(s16 *)(s + 0x44) = Bearing_between_svec((SVECTOR *)&D_8011BF08, (SVECTOR *)(s + 0x1C));
                     if ((((*(s16 *)(s + 0x44) - rec->f56) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                         rec->f09 = 8;
                         rec->f56 = *(u16 *)(s + 0x44); /* PS1-layout */

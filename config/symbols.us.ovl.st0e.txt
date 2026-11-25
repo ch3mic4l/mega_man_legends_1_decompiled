@@ -207,6 +207,6 @@ Stg_leaper_wait_step = 0x80106940; // type:func
 Stg_leaper_start_approach = 0x80106338; // type:func
 Stg_leaper_pick_action = 0x80106288; // type:func
 Stg_actor_hop_airborne = 0x80104518; // type:func
+St0e_setup_cutscene = 0x801005A0; // type:func
 Stg_step_model_row_sequence_pair = 0x801010D8; // type:func
 Stg_cue_linked_actor_phases_1_to_3 = 0x801009AC; // type:func
-St0e_setup_cutscene = 0x801005A0; // type:func

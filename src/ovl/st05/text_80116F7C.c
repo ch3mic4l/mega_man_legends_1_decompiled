@@ -31,7 +31,7 @@ void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -45,7 +45,7 @@ extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void Map_overlay_select_stage_row(s32);
-void func_80106B28(void);
+void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
@@ -86,7 +86,7 @@ typedef struct {
     s16 fA;         /* 0x0A */
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
-void func_801028D0(s32);
+void St05_set_stage_5_entry_request(s32);
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
@@ -95,7 +95,6 @@ extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void Title_cue_three_actors_state_2(TitleCtl *h);
-void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void Title_cue_actor_state_3(TitleCtl *h);
@@ -136,7 +135,7 @@ void func_80102944(void);
 extern u32 D_8012EF08[];
 void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
-void func_80103768(s32);
+void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
@@ -235,7 +234,7 @@ void St05_spawn_uptown_kind_32_pair(void);
 void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
-s32 func_80107D68(void);
+s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
@@ -551,7 +550,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         D_80137F68[0] = obj->f180[0].vx;
         D_80137F68[1] = obj->f180[0].vy - 0x20;
         D_80137F68[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80137F68, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80137F68, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -588,12 +587,12 @@ void St05_offset_actor_frame_update_b(StgRec *arg0);
 
 /* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
  * f15E = 0x4210, f368 = 0, the word at +0x36C = 0; copies pos to the StgPos at +0x374 and calls
- * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
+ * Position_add_rotated_offset on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then St05_offset_actor_frame_update_b(rec). */
 /* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and func_801175C8; dispatcher
  * func_80117344): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
- * hands to func_8002FFC4 as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
+ * hands to Position_add_rotated_offset as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
     STG_REC_HEAD
     STG_REC_350_GENERIC
@@ -601,7 +600,7 @@ typedef struct St05HomeRec {
     STG_REC_364_GENERIC
     STG_REC_36C_GENERIC
     u32 f370;       /* 0x370 */
-    StgPosArr home; /* 0x374, pos at init, moved by func_8002FFC4 (which indexes it [0..2]) */
+    StgPosArr home; /* 0x374, pos at init, moved by Position_add_rotated_offset (which indexes it [0..2]) */
 } St05HomeRec;
 PS1_LAYOUT(St05HomeRec, 0x37C);
 #ifndef VERSION_PC
@@ -623,7 +622,7 @@ void St05_init_offset_actor_b(StgRec *obj) {
     STG_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix.point = ((StgMove *)obj)->fix;
     ((St05HomeRec *)obj)->home.point = ((StgMove *)obj)->pos;
-    func_8002FFC4(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
+    Position_add_rotated_offset(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
@@ -1062,8 +1061,8 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
     look_at[0] = (obj->f180[0].vx + D_800B51C4[0]) >> 1;
     look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
     look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
-    bearing = func_80031198((SVECTOR *)&pl->pos, pos);
-    away_ang = func_80031198(pos, (SVECTOR *)&pl->pos);
+    bearing = Bearing_between_svec((SVECTOR *)&pl->pos, pos);
+    away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
     *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
@@ -1089,29 +1088,29 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         D_800B55F8 = 0x82;
         obj->f0F = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
-        D_800B55F2 = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        D_800B55F2 = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
         obj->f56 = D_800B55F2 - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
-        if (obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
-            if (((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
+        if (obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
+            if (((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
                 goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
             }
-        } else if (((obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
+        } else if (((obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
             goto track;
         }
         obj->f56 = *(u16 *)&obj->f56 + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
     } else {
 track:
-        obj->f56 = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
+        obj->f56 = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
     }
     if (Stg_distance_3s16(&player->pos, &obj->pos) < 0x80) {
         player->savedFix.x += (s32)((u32)D_80138098 << 8);
         player->savedFix.z += (s32)((u32)D_801380AC << 8);
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->f448 = 0xD;
-        player->savedRot.y = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
     }
 }
 
@@ -1631,7 +1630,7 @@ void func_80118FF8(u8 *rec, u8 *sub) {
 }
 
 extern u32 D_80131900[];
-/* The records func_801193C8 works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
+/* The records St05_apply_hit_damage works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
  * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */
 typedef struct {
     u8 pad00[0x14];
@@ -1650,12 +1649,12 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void func_801193C8(St05Hit *, St05HitSub *);
-void func_8011948C(u8 *, u16 *);
-s32 func_8011953C(s16, s16, u32);
+void St05_apply_hit_damage(St05Hit *, St05HitSub *);
+void St05_tick_timer_and_test_walk_bounds(u8 *, u16 *);
+s32 St05_is_outside_walk_bounds(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
-void func_80119A90(u8 *, u16 *);
-void func_80119BE0(u8 *, u16 *);
+void St05_turn_tilt_or_sway(u8 *, u16 *);
+void St05_ease_height_to_selected_level(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
@@ -1664,16 +1663,16 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void func_80119188(u8 *rec, u8 *sub) {
     u16 *s = (u16 *)sub;
-    u16 a;
+    u32 a;
 
     if (*s & 2) {
-        func_801193C8((St05Hit *)rec, (St05HitSub *)s);
+        St05_apply_hit_damage((St05Hit *)rec, (St05HitSub *)s);
     }
-    func_8011948C(rec, s);
+    St05_tick_timer_and_test_walk_bounds(rec, s);
     if (!(*s & 0x200)) {
         func_80119718(rec, s);
-        func_80119A90(rec, s);
-        func_80119BE0(rec, s);
+        St05_turn_tilt_or_sway(rec, s);
+        St05_ease_height_to_selected_level(rec, s);
     }
     switch (rec[0xAC]) {
     case 0:
@@ -1743,7 +1742,7 @@ s32 func_8001A050(s32, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
-void func_801193C8(St05Hit *o, St05HitSub *s) {
+void St05_apply_hit_damage(St05Hit *o, St05HitSub *s) {
     u32 w = s->f20;
     u32 amount = w & ((1U << 24) - 1); /* the low 24 bits */
     u32 f;
@@ -1768,12 +1767,12 @@ void func_801193C8(St05Hit *o, St05HitSub *s) {
 }
 
 /* A stage object's timer and turn test (PS1-layout: s the flag halfword of the sub-block, +6 a signed counter; bit 0x10 = counting down, 8 = waiting for the turn): while bit 0x10 is
- * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, func_8011953C is asked about the position (x +0x14, z +0x18) and the
+ * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, St05_is_outside_walk_bounds is asked about the position (x +0x14, z +0x18) and the
  * facing ((angle +0x56 + 0x200) & 0xFFF in quarters), and a non-zero answer clears the bit. */
-void func_8011948C(u8 *rec, u16 *s) {
-    u16 f = s[0];
+void St05_tick_timer_and_test_walk_bounds(u8 *rec, u16 *s) {
+    u32 f = s[0];
     s32 a;
-    s16 c;
+    s16 c; /* the counter's own s16 type: an s32 local changes 14 lines (176 -> 172 B) */
 
     if (f & 0x10) {
         c = s[3];
@@ -1785,16 +1784,16 @@ void func_8011948C(u8 *rec, u16 *s) {
     }
     if (s[0] & 8) {
         a = (((StgRec *)rec)->f56 + 0x200) & 0xFFF;
-        if (func_8011953C(((StgRec *)rec)->pos.x, ((StgRec *)rec)->pos.z, a / 0x400)) {
+        if (St05_is_outside_walk_bounds(((StgRec *)rec)->pos.x, ((StgRec *)rec)->pos.z, a / 0x400)) {
             s[0] &= 0xFFF7;
         }
     }
 }
 
-/* Is the point (x, z) outside the box the object may walk in when it faces the quarter d (0..3, from func_8011948C)? Returns 1 outside, 0 inside (and for any other d). The
+/* Is the point (x, z) outside the box the object may walk in when it faces the quarter d (0..3, from St05_tick_timer_and_test_walk_bounds)? Returns 1 outside, 0 inside (and for any other d). The
  * plane is cut at x = 0x200 and z = 0x1000 into three regions with their own limits (x -0x848 / 0x200..0x1A00, z 0x1000..0x20B4 / below -0x200); the quarters pick which limits
  * count. Matching: a switch per region, `if (a || b) return 1; break;` per case and one `return 0` at the end. */
-s32 func_8011953C(s16 x, s16 z, u32 d) {
+s32 St05_is_outside_walk_bounds(s16 x, s16 z, u32 d) {
     if (x < 0x200) {
         switch ((s16)d) {
         case 0:
@@ -1982,7 +1981,7 @@ extern s16 D_8013192C[36];
 /* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
  * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
-void func_80119A90(u8 *rec, u16 *s) {
+void St05_turn_tilt_or_sway(u8 *rec, u16 *s) {
     u32 f = s[0];
 
     if (f & 0x40) {
@@ -2024,7 +2023,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes the yaw as a word (the asm passes yaw + 0x80 without narrowing it) and halfword offsets (Offset_rotate_y narrows them itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
-void func_80119BE0(u8 *rec, u16 *s) {
+void St05_ease_height_to_selected_level(u8 *rec, u16 *s) {
     s32 off[4];
     s16 pos[4];
     s16 lim; /* a halfword: as an s32 the function differs in 7 lines, size 432 -> 428 B (formlint) */

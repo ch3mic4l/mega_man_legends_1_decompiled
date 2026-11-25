@@ -246,7 +246,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *);
 void Sce_flag_select_in_group(u32);
 void func_8001E6C0(s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
@@ -340,7 +340,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
             r->f04 = 0;
@@ -1258,7 +1258,7 @@ void func_80109370(StgRec *r, u32 flags) {
 }
 
 extern s32 D_80118528[4];
-/* Returns 1 when D_800B5334 is this record, else 0. In the 1 case: clears mask 2 of player f00, ORs mask 0x40 into player fBD, clears D_800B5334, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184 into D_80118528 and calls Camera_move_start_scene_hold(D_80118528, 0x100, func_80031198(player pos, rec pos) + 0x800, D_800A396C). */
+/* Returns 1 when D_800B5334 is this record, else 0. In the 1 case: clears mask 2 of player f00, ORs mask 0x40 into player fBD, clears D_800B5334, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184 into D_80118528 and calls Camera_move_start_scene_hold(D_80118528, 0x100, Bearing_between_svec(player pos, rec pos) + 0x800, D_800A396C). */
 s32 Stg_walker_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
@@ -1272,7 +1272,7 @@ s32 Stg_walker_wait_select(StgRec *r) {
         D_80118528[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_80118528[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_80118528[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_80118528, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80118528, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -1662,54 +1662,80 @@ void Stg_track_place_record(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_track_place_record);
 #endif
 
-/* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_update_speed.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
-#ifdef NON_MATCHING
+/* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
+typedef struct {
+    s32 f00;       /* 0x00 (StgRec +0xCC) */
+    s32 f04;       /* 0x04 (+0xD0) */
+    s16 f08;       /* 0x08 (+0xD4) */
+    s16 f0A;       /* 0x0A (+0xD6) */
+    u8 f0C;        /* 0x0C (+0xD8) */
+    u8 f0D;        /* 0x0D (+0xD9) */
+    u8 f0E;        /* 0x0E (+0xDA) */
+    u8 f0F;        /* 0x0F (+0xDB) */
+    s16 f10;       /* 0x10 (+0xDC) */
+    s16 f12;       /* 0x12 (+0xDE) */
+    s16 f14;       /* 0x14 (+0xE0) */
+    s16 f16;       /* 0x16 (+0xE2) */
+    s16 heading;   /* 0x18 (+0xE4) */
+    s16 turn_rem;  /* 0x1A (+0xE6) */
+    s16 turn_half; /* 0x1C (+0xE8) */
+    u8 pad1E[2];
+    u8 point;      /* 0x20 (+0xEC) */
+    u8 pad21[3];
+} St08RouteCC;
+PS1_LAYOUT(St08RouteCC, 0x24);
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    St08RouteCC route; /* 0xCC..0xEF */
+} St08RouteRec;
+PS1_LAYOUT(St08RouteRec, 0xF0);
+
+/* Updates route speed and acceleration toward target_speed (fDC): measures Manhattan distance to route entry fCC[fDA],
+ * writes distance + 0x1FF to fE0, sets braking flag mask 0x10 (mode != 0) or 0x01 (mode 0) when within braking distance,
+ * and steps f4C/f44 toward target_speed (clamped by accel_limit 8 or 0x20 when fDB has mask 0x04). */
 void Stg_route_update_speed(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
-    StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
-    u8 flags = obj->fDB;
+    St08RouteCC *route;
+    u32 flags = obj->fDB;
     s16 target_speed = obj->fDC;
     s32 accel_limit = 8;
-    u8 *row = PS1_P(u8, obj->fCC) + obj->fDA * 8;
-    s32 dx = ((row[0] - 0x40) * 512) - obj->pos.x; /* PS1-layout */
-    s32 dz = ((row[1] - 0x40) * 512) - obj->pos.z; /* PS1-layout */
-    s32 distance_sum;
+    s16 distance_sum; /* NEEDED: s16 -> s32 changes 85 lines, 720 -> 700 B */
     s32 braking_distance;
-    u32 route_mode = row[2] & 0xE0; /* PS1-layout */
+    u32 row_mode;
 
-    if (dx < 0) {
-        dx = -dx;
-    }
-    if (dz < 0) {
-        dz = -dz;
-    }
-    distance_sum = dx + dz;
+    distance_sum = abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8] - 0x40) * 512) - obj->pos.x);
+    distance_sum += abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8 + 1] - 0x40) * 512) - obj->pos.z);
+    row_mode = PS1_P(u8, obj->fCC)[obj->fDA * 8 + 2];
+    route = &((St08RouteRec *)obj)->route; /* early addiu t1, a2, 0xcc; leaf function, no call (D7 R1) */
     obj->fE0 = distance_sum + 0x1FF;
     if (flags & 4) {
         accel_limit = 0x20;
     }
     if ((flags & 0x11) == 0) {
+        u32 route_mode = row_mode & 0xE0;
         if (route_mode != 0) {
-            s32 speed_term = obj->f44;
+            s32 base;
 
-            s32 base = (speed_term * ((speed_term >> 4) + 6)) >> 4;
-
+            braking_distance = obj->f44;
+            base = (braking_distance * ((braking_distance >> 4) + 6)) >> 4;
             braking_distance = base + 0x180;
             if (route_mode == 0x40) {
                 braking_distance = base + 0x380;
             } else if (route_mode == 0x60) {
                 braking_distance = base + 0x580;
             }
-            if (braking_distance >= (s16)distance_sum) {
-                sub->f0F |= 0x10;
+            if (braking_distance >= distance_sum) {
+                route->f0F |= 0x10;
                 obj->f4C = 0;
             }
         } else {
-            s32 speed_term = obj->f44 - 0x140;
-
-            braking_distance = ((speed_term * speed_term) >> 7) - speed_term + 0x400;
-            if (braking_distance >= (s16)distance_sum) {
+            braking_distance = obj->f44 - 0x140;
+            braking_distance = (((braking_distance * braking_distance) >> 7) - braking_distance) + 0x400;
+            if (braking_distance >= distance_sum) {
                 obj->fDB = flags | 1;
                 if (obj->f4C > 0) {
                     obj->f4C = 0;
@@ -1721,7 +1747,7 @@ void Stg_route_update_speed(u8 *record_bytes) {
         if (obj->f4C < 0) {
             obj->f4C = 0;
         }
-        if (obj->f44 < target_speed - 0xD) {
+        if (obj->f44 < (target_speed - 0xD)) {
             if (obj->f4C < accel_limit) {
                 obj->f4C++;
             }
@@ -1740,7 +1766,7 @@ void Stg_route_update_speed(u8 *record_bytes) {
         if (obj->f4C > 0) {
             obj->f4C = 0;
         }
-        if (target_speed + 0xD < obj->f44) {
+        if ((target_speed + 0xD) < obj->f44) {
             if (-accel_limit < obj->f4C) {
                 obj->f4C--;
             }
@@ -1757,9 +1783,6 @@ void Stg_route_update_speed(u8 *record_bytes) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_update_speed);
-#endif
 
 /* Tilts the track actor to the ground slope: samples Map_ground_height step apart along x or z (f56 bit 10) around its position and
  * adds three times the height difference, signed by f56 bit 11, to the pitch f54, less the speed f4C (halved when positive, else
@@ -2096,15 +2119,15 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
     }
 }
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern u8 D_80114034[];
-/* Points f56 at waypoint D_80114034[+0xEC] (8-byte entries): func_80031198(&pos, that entry) & 0xFFF. Sets f09 = 1 and stores the func_800302E4 distance between the previous entry and this one in the words at +0xDC and +0xE0.
+/* Points f56 at waypoint D_80114034[+0xEC] (8-byte entries): Bearing_between_svec(&pos, that entry) & 0xFFF. Sets f09 = 1 and stores the func_800302E4 distance between the previous entry and this one in the words at +0xDC and +0xE0.
  * Slot 0 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 ofs;
     s32 dist;
 
-    r->f56 = func_80031198((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    r->f56 = Bearing_between_svec((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)r + 0x9) /* PS1-layout */ = 1;
     /* PS1-layout: +0xEC */
     ofs = *((u8 *)r + 0xEC) * 8;
@@ -2149,7 +2172,7 @@ void Stg_route_walk_to_point(StgRec *r) {
             return;
         }
         *((u8 *)r + 0x9) /* PS1-layout */ = 2;
-        new_bearing = func_80031198((SVECTOR *) cur_pos, (SVECTOR *) (D_80114034 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        new_bearing = Bearing_between_svec((SVECTOR *) cur_pos, (SVECTOR *) (D_80114034 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = new_bearing;
         delta = r->f56 - new_bearing;
         turn = (delta < 0 ? -delta : delta) & 0xFFF;
@@ -2161,64 +2184,53 @@ void Stg_route_walk_to_point(StgRec *r) {
     }
 }
 
-#ifdef NON_MATCHING
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
-typedef struct {
-    u8 pad0[0x18];
-    s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
-    u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into D_80114034 (8 B each) */
-} St08Route;
-PS1_LAYOUT(St08Route, 0x22);
-
 void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
- * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_80114034[point]. */
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= or += f4C (by turn_rem vs turn_half),
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point D_80114034[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
-    St08Route *route = (St08Route *)((u8 *)rec + 0xCC); /* PS1-layout */
-    s32 diff = rec->f56 - route->heading;
+    St08RouteCC *route = &((St08RouteRec *)rec)->route;
+    s32 diff;
 
-    if ((diff < 0 ? -diff : diff) >= 0x800) {
-        if (route->heading < rec->f56) {
+    diff = rec->f56 - ((St08RouteRec *)rec)->route.heading;
+    if (abs(diff) >= 0x800) {
+        if (((St08RouteRec *)rec)->route.heading < rec->f56) {
             rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
-                goto snap;
+            if (abs(rec->f56 - ((St08RouteRec *)rec)->route.heading) < 0x800 && rec->f56 >= ((St08RouteRec *)rec)->route.heading) {
+                rec->f56 = ((St08RouteRec *)rec)->route.heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
             }
         } else {
             rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
-                goto snap;
+            if (abs(rec->f56 - ((St08RouteRec *)rec)->route.heading) < 0x800 && rec->f56 <= ((St08RouteRec *)rec)->route.heading) {
+                rec->f56 = ((St08RouteRec *)rec)->route.heading;
+                rec->f09 = 3;
+                Stg_route_point_event(rec);
             }
         }
-    } else if (route->heading < rec->f56) {
+    } else if (((St08RouteRec *)rec)->route.heading < rec->f56) {
         rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-        if (!(route->heading < rec->f56)) {
-            goto snap;
+        if (rec->f56 <= ((St08RouteRec *)rec)->route.heading) {
+            rec->f56 = ((St08RouteRec *)rec)->route.heading;
+            rec->f09 = 3;
+            Stg_route_point_event(rec);
         }
     } else {
         rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-        if (!(rec->f56 < route->heading)) {
-snap:
-            rec->f56 = route->heading;
+        if (rec->f56 >= ((St08RouteRec *)rec)->route.heading) {
+            rec->f56 = ((St08RouteRec *)rec)->route.heading;
             rec->f09 = 3;
             Stg_route_point_event(rec);
         }
     }
-    if (route->f1C < route->f1A) {
-        rec->f44 = rec->f44 - rec->f4C;
+    if (route->turn_rem > route->turn_half) {
+        rec->f44 = rec->f44 - rec->f4C; /* NEEDED: caching rec->f4C in a local changes 7 lines, 424 -> 420 B */
     } else {
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + route->point * 8)) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_turn_advance);
-#endif

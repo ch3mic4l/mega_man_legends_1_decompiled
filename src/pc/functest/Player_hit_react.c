@@ -7,7 +7,7 @@
  *   - D == 0 and f & L == 0 ("small"): when rec[9] - 0xB (unsigned) >= 2, rec[0x73] -= 4 and a result with bit 7 set (a signed byte below 0) is set to 0; else
  *     nothing. Return.
  *   - otherwise dmg = D; when D != 0: dmg -= (D * (s8 rec[0x16C])) >> 2 (arithmetic), and a 0 becomes 1.
- *   - v = s8 rec[0x71]. v > 0: skip the next step. v == 0: the angle ang is func_80031198(rec + 0x190, rec + 0x14) when the halfword at +0x196 is not 0,
+ *   - v = s8 rec[0x71]. v > 0: skip the next step. v == 0: the angle ang is Bearing_between_svec(rec + 0x190, rec + 0x14) when the halfword at +0x196 is not 0,
  *     else ratan2(s16 at +0x190, s16 at +0x194) + 0x800; rec[0x71] = ((ang - s16 rec[0x56] + s16 rec[0x116] + 0x200) & 0xFFF) / 0x400 + 1 (1..4); v < 0 with
  *     v & 0x7F == 1: rec[0x116] += 0x800. For v <= 0 then: rec[0x71] & 0x7F == 2: rec[0x112] = (rec[0x112] + 1) & 3, rec[0x116] += 0x400; == 4: the same
  *     with -1 and -0x400.
@@ -31,10 +31,10 @@
  * Player_invulnerability_timer > 0, 1 when D_800BBD85 is neither 0 nor 3, else 0 for a == 0, else calls Hud_life_gauge_open and clears D_800BBD82, D_800BBD83 and D_800BBD90 and returns 1;
  * Hud_test_inhibit_after_cooldown returns D_800BBD87 unless Player_invulnerability_timer > 0; Hud_hold_life_gauge_open sets D_800BBD87 = 1 and calls Hud_life_gauge_open unless Player_invulnerability_timer > 0; Actor_hit_reaction_start(rec, f):
  * rec[9] = 0xC and rec[0xA] = 0 when rec[0x74] != 0 or f & 0x41000000 or s16 rec[0x6E] <= 0, else nothing when rec[9] == 0xB and rec[0xA] < 2, else rec[9] = 0xB, rec[0xA] = 0;
- * func_80031198: dz = (b.vz - a.vz) << 4, dx = (b.vx - a.vx) << 16, dz == 0: 0xC00 for dx >= 0, else 0x400; dz > 0: catan(dx / dz) + 0x800; dz < 0:
+ * Bearing_between_svec: dz = (b.vz - a.vz) << 4, dx = (b.vx - a.vx) << 16, dz == 0: 0xC00 for dx >= 0, else 0x400; dz > 0: catan(dx / dz) + 0x800; dz < 0:
  * (0x1000 - catan(-dx / dz)) & 0xFFF; the rows with dz != 0 use dx == 0 so that only catan(0) counts, whatever the table), every byte of the three windows not listed stays as it was:
  * model == literal image == C on the complete image. (2) `model()`, the asm with its registers over `ps1ram` (every load sees the stores before it, the real
- * callee chain: the production Hud_check_or_open_life_gauge, Hud_test_inhibit_after_cooldown, Hud_hold_life_gauge_open, Actor_hit_reaction_start, func_80031198, ratan2, rand and the library arctangent psyq_catan, whose HLE
+ * callee chain: the production Hud_check_or_open_life_gauge, Hud_test_inhibit_after_cooldown, Hud_hold_life_gauge_open, Actor_hit_reaction_start, Bearing_between_svec, ratan2, rand and the library arctangent psyq_catan, whose HLE
  * since m7-catan is the real one; it reads its arctangent table from ps1ram (D_80092B64), which is zero in the test's RAM: the test writes a table from the
  * formula round(4096 / (2 pi) * atan(2^-i)) there and restores it); on seeded random scenes the C and the model must agree on the image; path counters assert that the
  * scenes reach every path of the function and of its callee inputs (the model counts them); the record place B is a share of the scenes. The collateral-store control
@@ -59,7 +59,7 @@ void Player_hit_react(u8 *rec);
 s32 Hud_check_or_open_life_gauge(s32 arg0);
 s32 Hud_test_inhibit_after_cooldown(void);
 void Hud_hold_life_gauge_open(void);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void Actor_hit_reaction_start(u8 *rec, u32 flags);
 
 typedef unsigned long long U64;
@@ -186,8 +186,8 @@ static u32 sra(u32 x, int n) {
 
 extern s32 D_80092B64[12]; /* libgte's arctangent words: catan reads them, they are zero in the test's RAM until filled */
 
-/* the arctangent argument func_80031198 passes to the library's catan (the real psyq_catan runs, docs/pc-port.md "libgte set-up and libsys"): counted at the model's
- * call of func_80031198 from the same two vectors, so that the scenes are known to reach a nonzero argument */
+/* the arctangent argument Bearing_between_svec passes to the library's catan (the real psyq_catan runs, docs/pc-port.md "libgte set-up and libsys"): counted at the model's
+ * call of Bearing_between_svec from the same two vectors, so that the scenes are known to reach a nonzero argument */
 static unsigned catan_calls, catan_nonzero;
 static void count_catan(u32 a, u32 b) {
     s32 dz = (s32)((u32)(ld16s(b + 4) - ld16s(a + 4)) << 4), dx = (s32)((u32)(ld16s(b) - ld16s(a)) << 16);
@@ -269,7 +269,7 @@ L800417C4:
         goto L800417FC;
     cov[C_V_ZERO_P6]++;
     count_catan(a0, s0 + 0x14);
-    v0 = (u32)func_80031198(PS1_P(SVECTOR, a0), PS1_P(SVECTOR, s0 + 0x14));
+    v0 = (u32)Bearing_between_svec(PS1_P(SVECTOR, a0), PS1_P(SVECTOR, s0 + 0x14));
     a0 = v0;
     goto L80041810;
 L800417FC:

@@ -567,7 +567,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 
@@ -590,7 +590,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
         if (*phase_ptr == 2) {
             func_80042314(D_800B51B0);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             Game_advance_pending_chapter();
             scene->f00 = 0;
             (*phase_ptr)++;
@@ -1006,7 +1006,7 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         if (D_80098788 == 0 && D_80098A72 == 0) {
             func_80042314(D_800B51B0);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             rec->f05 = rec->f05 + 1;
         }
         break;

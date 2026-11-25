@@ -40,7 +40,7 @@ extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031824(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 extern u8 D_8011607C[];
@@ -646,9 +646,9 @@ void Stg_entry_object_step(StgRec *rec) {
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80105EF4(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 extern u32 D_80098A58;
@@ -999,9 +999,9 @@ void func_801069B8(StgRec *obj) {
     PS1_FN(StgFn, D_80117770[obj->f09])(obj);
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801069F4(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 extern s8 D_800B5226;
@@ -1214,9 +1214,9 @@ void func_801070D8(StgRec *rec) {
 void func_8010710C(StgRec *rec) {}
 
 /* State 2 of the player-contact object's table (slot 1 Stg_player_contact_state_run): the release.
- * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_player_contact_release(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* Does nothing (empty body). */
@@ -1284,9 +1284,9 @@ void Stg_hit_switch_step(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80107318(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* Does nothing (empty body). */
@@ -1505,9 +1505,9 @@ void func_80107640(u8 *header) {
 }
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
- * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_obj_child_release(u8 *rec) {
-    func_80031A4C(rec);
+    Pool_defer_classE0_free(rec);
 }
 
 extern u32 D_801177FC[];
@@ -1526,7 +1526,7 @@ void St13_find_player_area_trigger(StgRec *area) {
     switch (area->f09) {
     case 0:
         if (row == NULL) {
-            func_80031A4C((u8 *)area);
+            Pool_defer_classE0_free((u8 *)area);
             return;
         }
         area->f09 = area->f09 + 1;
@@ -1689,8 +1689,8 @@ extern u32 D_80117950[5];
 /* Picks flag numbers by Game_stage[0] (0xE, 0x14, else) and stores three of them in f2C/f30/f34.
  * If Sce_flag_test(a) is 0: counts how many of those three flags are set and calls func_8001DA8C
  * for the first 1/2/3 of e0..e2; for stage 0x13 and n == 1 may also set flag 0x4B
- * (func_80053A08(4, 0xE), f08++). Stage 0xE then calls Stg_row_spawn_walk + func_80031A4C, stage 0x14
- * calls Stg_row_spawn_walk_all once (f09 = 1). If flag a is set, only func_80031A4C(r). */
+ * (func_80053A08(4, 0xE), f08++). Stage 0xE then calls Stg_row_spawn_walk + Pool_defer_classE0_free, stage 0x14
+ * calls Stg_row_spawn_walk_all once (f09 = 1). If flag a is set, only Pool_defer_classE0_free(r). */
 void Stg_flag_tally_spawn_rows(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 *fl;
@@ -1765,7 +1765,7 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
             Stg_row_spawn_walk(rec, table);
-            func_80031A4C((u8 *)rec);
+            Pool_defer_classE0_free((u8 *)rec);
         } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
             if (rec->f09 == 0) {
                 Stg_row_spawn_walk_all(rec, table);
@@ -1773,7 +1773,7 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
             }
         }
     } else {
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
     }
 }
 
@@ -1967,7 +1967,7 @@ extern u32 D_80117C94[];
 
 /*
  * Per-frame step of a stage object (st13; the same code as st14 Stg_obj_squash_run) with a state table D_80117C94 (indexed by the byte at +0x08). When the byte at +0x03
- * is 0xFF it calls Stg_spawn_pass and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
+ * is 0xFF it calls Stg_spawn_pass and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
@@ -1987,7 +1987,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
 
     if (obj->f03 == 0xFF) {
         Stg_spawn_pass();
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
         return;
     }
     PS1_FN(StgFn, D_80117C94[obj->f08])(obj);
@@ -3433,11 +3433,11 @@ void Stg_near_mode7_run(StgRec *obj) {
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Copies f56 to sub.f4 and fAC to sub.f2, sets D_800B51B9 = 0x10, D_800B51BA = 0, clears mask 0x02
- * of the player byte f00, then calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&pos
+ * of the player byte f00, then calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&pos
  * copy, player pos), D_800A396C + 0x6C) with v = {pos.x, pos.y - 0x30, pos.z, host zero}. Then fAC
  * = func_8010B7DC(f02), sub.f6 = func_80031BEC(&pos, player pos, f56, 0x800) as s16 (negated and
  * >> 3 when negative, else >> 3) and sub.cnt++. */
@@ -3457,7 +3457,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_8010B7DC(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -5287,7 +5287,7 @@ void Stg_actor_hop_start(StgRec *rec) {
 
 /* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
  * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
- * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * negative Y is up), turns f56 toward the player (D_800B51C4) with nominal step 0x10 (func_80031BEC) when f1DC is 2, and clears
  * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
 void Stg_actor_hop_airborne(StgRec *rec) {
     s16 vel_y;
@@ -5357,12 +5357,12 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        func_8002FFC4((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 = rec->f46 + rec->f4E;
         break;
 
     case 1:
-        func_8002FFC4((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 = rec->f46 + rec->f4E;
         break;
 
@@ -5865,7 +5865,7 @@ block_7:
 }
 
 /* Only when fA7 < 0 and f350 == 0: func_80031518() gives a record; when it is non-NULL its bytes
- * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, func_8002FFC4(pos, fix, f56
+ * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, Position_add_rotated_offset(pos, fix, f56
  * & 0xFFF, 0x800, 0x140, 0) and the halfword at +0x64 = f56. Then, NULL or not: f350 = 0xF, fAC =
  * 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
@@ -5884,7 +5884,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
             /* matching form: `rec->f56` read twice (cached in a local: 41 differing lines, same size) */
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
+            Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
             *(u16 *)(obj + 0x64) = rec->f56; /* PS1-layout */
         }
         rec->f350 = 0xF;

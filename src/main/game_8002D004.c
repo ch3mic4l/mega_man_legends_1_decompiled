@@ -1039,7 +1039,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EA50);
 void Pool_defer_class40_free(u8 *rec);
 void func_800318D8(u8 *rec);
 void func_80031988(u8 *rec);
-void func_80031A4C(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
@@ -1152,7 +1152,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 0x100) {
         POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC[0], {
             func_80052528(PS1_A(rec));
-            func_80031A4C(rec);
+            Pool_defer_classE0_free(rec);
         });
     }
     if (pool_mask & 0x200) {
@@ -1344,7 +1344,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_selected_position(rec100, offset);
                     }
                 } else {
-                    func_80031A4C(rec100);
+                    Pool_defer_classE0_free(rec100);
                 }
             }
         }
@@ -1528,7 +1528,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x20; i++, rec += 0x50) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
-            func_80031A4C(rec);
+            Pool_defer_classE0_free(rec);
         }
     }
 }
@@ -1581,7 +1581,7 @@ void Player_move_saved_position(PL_WORK *player, s32 forward, s32 up, s32 side) 
 
 /* Rotate a local offset by heading and add it to the fixed-point
  * position. Refresh the 16-bit position from the updated coordinates. */
-void func_8002FFC4(s16 *pos, s32 *fixed_pos, s32 heading, s32 forward, s32 up, s32 side) {
+void Position_add_rotated_offset(s16 *pos, s32 *fixed_pos, s32 heading, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* A VECTOR: Offset_rotate_y writes all four words */
 
     Offset_rotate_y(offset, heading, (s16)forward, (s16)up, (s16)side);
@@ -2043,7 +2043,7 @@ void Effect_set_velocity_toward_point(u8 *effect, StgPos *target, s32 speed) {
     *(s16 *)(effect + 0x50) = 0; /* PS1-layout */
 }
 
-/* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: func_80031198's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
+/* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: Bearing_between_svec's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
  * is 0xC00 for dx >= 0, else 0x400). */
 s32 Bearing_between_vec(VECTOR *a, VECTOR *b) {
     s32 dz = (b->vz - a->vz) >> 12;
@@ -2063,7 +2063,7 @@ s32 Bearing_between_vec(VECTOR *a, VECTOR *b) {
 /* From the differences of a and b (dz = (vz difference) << 4, dx = (vx difference) << 16): dz > 0
  * returns catan(dx / dz) + 0x800; dz < 0 returns (0x1000 - catan(-dx / dz)) & 0xFFF; dz == 0
  * returns 0xC00 if dx >= 0, else 0x400. */
-s32 func_80031198(SVECTOR *a, SVECTOR *b) {
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b) {
     s32 dz = (s32)((u32)(b->vz - a->vz) << 4);
     s32 dx = (s32)((u32)(b->vx - a->vx) << 16);
     s32 result;

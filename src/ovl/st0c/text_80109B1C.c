@@ -175,7 +175,7 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 /* When f44 is not 0x140: f44 += the halfword f4C. When f56 is not 0x800: f56 -= 10, floored at 0x800.
- * func_8002FFC4(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8).
+ * Position_add_rotated_offset(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8).
  * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
@@ -192,7 +192,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact(r);
     v = func_800302E4((u8 *)&r->pos, D_8010D740 + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -1002,7 +1002,7 @@ extern u8 D_8010D8E0[][4];
 extern u8 D_8010D854[];
 
 /* Mask 2 of f00 is set. When f03 is 0: mask 6 set, func_8002F9C4(rec, &f03), the identity words (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) at 0x18 to 0x34, ScaleMatrix(0x300 on each axis),
- * RotMatrixX(0x400, the matrix at 0x18), f40 = 0x808080. Otherwise it searches D_8010D8C0 for the entry whose stage equals *Game_stage (a negative stage reached first: func_80031A4C(rec) and return),
+ * RotMatrixX(0x400, the matrix at 0x18), f40 = 0x808080. Otherwise it searches D_8010D8C0 for the entry whose stage equals *Game_stage (a negative stage reached first: Pool_defer_classE0_free(rec) and return),
  * sets mask 0x28 of f00, the bytes at 0x22 and 0x23 and the halfwords at 0x24 and 0x26 from D_8010D8E0[f03][0..3], the word at 0x18 = 0x808080, the halfwords at 0x1C, 0x1E and 0x20 = f38.x, y and z.
  * The word at 0x14: for f03 other than 3, ((f6 << 6 | f4 / 16) << 16) | (f1 << 7 | f2 << 5 | f3) of the found entry; for f03 3, (f1 << 7 | f2 << 5 | f3) | 0x3EC00000, and the halfword at 0x1E -= the halfword at 0x24.
  * Then f10 = D_8010D854, the words at 0x48 and 0x4C = 0, f08++. */
@@ -1034,7 +1034,7 @@ void Stg_hold_marker_init(StgRec *rec) {
         idx = 0;
         while (D_8010D8C0[idx].stage != Game_stage[0]) {
             if (D_8010D8C0[idx].stage < 0) {
-                func_80031A4C((u8 *)rec);
+                Pool_defer_classE0_free((u8 *)rec);
                 return;
             }
             idx++;

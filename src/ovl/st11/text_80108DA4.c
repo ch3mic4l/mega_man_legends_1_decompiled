@@ -150,7 +150,7 @@ extern u32 D_8010E1E0[];
 extern u32 D_8010E220[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 #define W18(r, off) (*(u32 *)((u8 *)(r) + (off))) /* PS1-layout: the matrix words at 0x18..0x34 */
 /*
  * Step table (f09) of a stage event that takes hold of the player: step 0 waits until the player can be taken over
@@ -241,7 +241,7 @@ void Stg_hold_marker_hold_player(StgRec *evt) {
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
-        func_80031A4C((u8 *)evt);
+        Pool_defer_classE0_free((u8 *)evt);
         break;
     }
 }

@@ -440,7 +440,7 @@ void Stg_route_point_event(StgRec *obj) {
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 extern u8 D_8011403C[];
-/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
+/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
  * Slot 4 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
@@ -456,7 +456,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_8011403C + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -736,7 +736,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
             }
         }
         D_800C4C53 = 0;
-        bearing = func_80031198((SVECTOR *)&((StgMove *)rec)->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+        bearing = Bearing_between_svec((SVECTOR *)&((StgMove *)rec)->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
         rec->f44 = (u32)(rsin(bearing) * 0x19) >> 0xB;
         rec->f46 = -0x10;
         rec->f48 = (u32)(rcos(bearing) * 0xF) >> 9;
@@ -942,12 +942,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     flags = *(u32 *)((u8 *)thrown + 0xBC); /* PS1-layout */
     if (flags & 0x20000000) {
         thrown->fCC = (rand() & 3) * 10 + 300;
-        bearing = func_80031198((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
         thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
     } else if (flags & 0x02000000) {
-        bearing = func_80031198((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
         thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
@@ -970,12 +970,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         thrown->f0D++;
         thrown->f0E = 1;
         thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
-        bearing = func_80031198((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
         thrown->f44 = (u32)(rsin(bearing + 0x400) * thrown->fCC) >> 12;
         thrown->f48 = (u32)(rcos(bearing + 0x400) * thrown->fCC) >> 12;
         Stg_spawn_trial_split_object(thrown, bearing);
     } else if (flags & 0x04000000) {
-        bearing = func_80031198((SVECTOR *)&thrown->pos, (SVECTOR *)((u8 *)thrown + 0xC4)); /* PS1-layout */
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)((u8 *)thrown + 0xC4)); /* PS1-layout */
         thrown->f44 = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->f48 = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
@@ -1275,10 +1275,10 @@ typedef struct {
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 D_80114144[];
-void func_80031A4C(u8 *arg0);
-/* Init: ORs mask 6 into f00, func_8002F9C4(rec, rec + 3), the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY((f03 & 3) << 10) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114144, f48 = f4C = 0, f09 = f0A = f0C = 0, f0F = 0x28, f08++. In stage 0x105, with t = f0D * 4: Sce_flag_test(t + 0x681) frees the record (func_80031A4C); else Sce_flag_test(t + 0x682) ORs 2 into f0C, adds 4 to f03 and repeats func_8002F9C4(rec, rec + 3); else Sce_flag_test(t + 0x683) ORs 1 into f0C. */
+void Pool_defer_classE0_free(u8 *arg0);
+/* Init: ORs mask 6 into f00, func_8002F9C4(rec, rec + 3), the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY((f03 & 3) << 10) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114144, f48 = f4C = 0, f09 = f0A = f0C = 0, f0F = 0x28, f08++. In stage 0x105, with t = f0D * 4: Sce_flag_test(t + 0x681) frees the record (Pool_defer_classE0_free); else Sce_flag_test(t + 0x682) ORs 2 into f0C, adds 4 to f03 and repeats func_8002F9C4(rec, rec + 3); else Sce_flag_test(t + 0x683) ORs 1 into f0C. */
 void Stg_event_object_init(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_walker_slide_on_player_heading, Stg_award_a_give, Stg_award_b_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling function Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+40/44, unused local area sp+16..39, which covers this function's unused sp+16..31 at the same offsets; this function saves registers at sp+32/36/40/44) */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 
@@ -1305,7 +1305,7 @@ void Stg_event_object_init(StgRec *rec) {
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
-            func_80031A4C((u8 *)ORB);
+            Pool_defer_classE0_free((u8 *)ORB);
             return;
         }
         if (Sce_flag_test(t + 0x682) != 0) {
@@ -1531,7 +1531,7 @@ void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
 /* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
  * Scene_add_fade_step(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
- * func_8005382C) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
+ * func_8005382C) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (Pool_defer_classE0_free).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
  * Slot 3 of the event object's four-entry handler table D_80114134. */
 void Stg_chance_event_step(StgRec *r) {
@@ -1716,7 +1716,7 @@ void Stg_chance_event_step(StgRec *r) {
         r->f09 = 0;
         r->state = 0;
         if (r->f0C & 4) {
-            func_80031A4C((u8 *)r);
+            Pool_defer_classE0_free((u8 *)r);
         }
         break;
     }
@@ -1728,7 +1728,7 @@ void Stg_chance_event_step(StgRec *r) {
         r->f09 = 0;
         r->state = 0;
         if (r->f0C & 4) {
-            func_80031A4C((u8 *)r);
+            Pool_defer_classE0_free((u8 *)r);
         }
     }
 }
@@ -1849,8 +1849,7 @@ void Stg_award_a_update(StgRec *rec) {
     }
 }
 
-void func_80031A4C(u8 *);
-/* Takes a record from func_80031618; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with func_80031A4C. */
+/* Takes a record from func_80031618; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with Pool_defer_classE0_free. */
 void Stg_award_a_end(StgRec *r) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -1860,7 +1859,7 @@ void Stg_award_a_end(StgRec *r) {
         p->f03 = 0x41;
         p->f38 = r->f38;
         p->f38.y = r->f38.y - 0x28;
-        func_80031A4C((u8 *)r);
+        Pool_defer_classE0_free((u8 *)r);
     }
 }
 
@@ -2065,7 +2064,7 @@ void Stg_award_a_part_pose(StgRec *r) {
 
 void Stg_award_a_burst_spawn(StgRec *arg0);
 
-/* The record whose address is the word at +0x44 is the child. f09 selects: 0: word +0x4C = 0x200000, f09 = 1, word +0x48 = f38.y << 16 (falls into 1). 1: when (child word +0xC & 0xFFFF00) is 0x100100, Stg_award_a_burst_spawn(child); f09 = 2 (falls into 2). 2: lim = child f38.y - 0x50; word +0x48 -= word +0x4C; f38.y = the halfword at +0x4A; word +0x4C -= 0x40000. When lim < f38.y the child gets f03 = 0, f08 = 1, f09 = 0, the words at +0x48 and +0x4C = 0, func_8002F9C4(child, child + 3), the identity in its words at +0x18 and RotMatrixX(0), RotMatrixY(child f0B << 6), RotMatrixZ(0); this record is freed with func_80031A4C. Otherwise this record's words at +0x18 are set to the identity, RotMatrixZ((s16)D_80114190[child f0B & 7]) and RotMatrixY((s8)f0F << 6) are applied, and child f0B++. */
+/* The record whose address is the word at +0x44 is the child. f09 selects: 0: word +0x4C = 0x200000, f09 = 1, word +0x48 = f38.y << 16 (falls into 1). 1: when (child word +0xC & 0xFFFF00) is 0x100100, Stg_award_a_burst_spawn(child); f09 = 2 (falls into 2). 2: lim = child f38.y - 0x50; word +0x48 -= word +0x4C; f38.y = the halfword at +0x4A; word +0x4C -= 0x40000. When lim < f38.y the child gets f03 = 0, f08 = 1, f09 = 0, the words at +0x48 and +0x4C = 0, func_8002F9C4(child, child + 3), the identity in its words at +0x18 and RotMatrixX(0), RotMatrixY(child f0B << 6), RotMatrixZ(0); this record is freed with Pool_defer_classE0_free. Otherwise this record's words at +0x18 are set to the identity, RotMatrixZ((s16)D_80114190[child f0B & 7]) and RotMatrixY((s8)f0F << 6) are applied, and child f0B++. */
 void Stg_award_a_part_move(StgRec *r) {
     StgRec *child;
     s32 lim;
@@ -2110,7 +2109,7 @@ void Stg_award_a_part_move(StgRec *r) {
             RotMatrixX(0, (MATRIX *)m);
             RotMatrixY((u32)child->f0B << 6, (MATRIX *)m);
             RotMatrixZ(0, (MATRIX *)m);
-            func_80031A4C((u8 *)r);
+            Pool_defer_classE0_free((u8 *)r);
             return;
         }
         /* matching form: the parent matrix is cleared with word stores too (halfword blocks change the code) */
@@ -2286,7 +2285,7 @@ void Stg_award_b_give(StgRec *r) {
     }
 }
 
-/* Takes a record from func_80031618; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with func_80031A4C. */
+/* Takes a record from func_80031618; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with Pool_defer_classE0_free. */
 void Stg_award_b_end(StgRec *r) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -2296,7 +2295,7 @@ void Stg_award_b_end(StgRec *r) {
         p->f03 = 0x41;
         p->f38 = r->f38;
         p->f38.y = r->f38.y - 0x28;
-        func_80031A4C((u8 *)r);
+        Pool_defer_classE0_free((u8 *)r);
     }
 }
 
@@ -2381,7 +2380,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         rec->f03 = 0xFF;
     }
     if (rec->f03 == 0xFF) {
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
         return;
     }
     for (index = 0; index < D_801141BC[rec->f03].count; index++) {
@@ -2411,14 +2410,14 @@ void Stg_route_group_step(StgRec *r) {
 
 extern u8 D_80118588[];
 
-/* For i below D_801141BC[f03].count: func_800318D8 on the record at the PS1 address D_80118548[i]. Then this record is freed with func_80031A4C. */
+/* For i below D_801141BC[f03].count: func_800318D8 on the record at the PS1 address D_80118548[i]. Then this record is freed with Pool_defer_classE0_free. */
 void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_801141BC[r->f03].count; i++) {
         func_800318D8(PS1_P(u8, D_80118548[i]));
     }
-    func_80031A4C((u8 *)r);
+    Pool_defer_classE0_free((u8 *)r);
 }
 
 /* Empty: the body does nothing. */
@@ -2758,7 +2757,7 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
     St08Parent *parent;
 
     if (PS1_P(St08Parent, *(u32 *)((u8 *)rec + 0x44))->f00 == 0) { /* PS1-layout */
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
         return;
     }
     switch (rec->f08) {
@@ -2790,7 +2789,7 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
 
 void func_8002F9C4(u8 *, u8 *);
 
-/* When SCENE_STATE_BYTE is 0xB, this record is freed with func_80031A4C. Otherwise, only when f08 is 0: f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x808080, RotMatrixYXZ with a zero rotation into +0x18, ScaleMatrix by (0x200, 0x200, 0x200), f38 = (0, -1, 0x200), f08++. */
+/* When SCENE_STATE_BYTE is 0xB, this record is freed with Pool_defer_classE0_free. Otherwise, only when f08 is 0: f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x808080, RotMatrixYXZ with a zero rotation into +0x18, ScaleMatrix by (0x200, 0x200, 0x200), f38 = (0, -1, 0x200), f08++. */
 void St08_init_static_model_once(StgFx *h) {
     StgRec *obj = (StgRec *)h;
     VECTOR scale;
@@ -2798,7 +2797,7 @@ void St08_init_static_model_once(StgFx *h) {
     u8 *mat;
 
     if (SCENE_STATE_BYTE == 0xB) {
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
         return;
     }
     if (obj->f08 == 0) {

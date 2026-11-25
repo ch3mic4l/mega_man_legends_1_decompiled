@@ -23,8 +23,8 @@
  * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls Stg_run_row_handler_d(r),
  * Camera_step_scene_script() only when f07 is nonzero, and Scene_step_script_record(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
- * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
- * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
+ * D_800A395C to 1, calls Camera_reset_to_player(), f04++, func_80031824 on the address held at f24 + f06 *
+ * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and Camera_reset_to_player() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
 void St06_step_scene_selection_script(StgRec *r) {
     PL_WORK *pl;
@@ -80,12 +80,12 @@ void St06_step_scene_selection_script(StgRec *r) {
             func_8001DCD0(0x245);
             func_80017C30(1);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             r->f04 += 1;
             func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + r->f06 * 4))); /* PS1-layout: the address table f24.. of the record, indexed by f06 */
             func_8002EE90(0x56, 0xA);
             St06_apply_scene_palette_fade_steps(r);
-            func_80039820();
+            Camera_reset_to_player();
         }
         return;
     case 5:
@@ -232,7 +232,7 @@ void Stg_run_row_handler_e(StgHdlRec *h) {
  * Stg_cue_player_run_b(D_800B51B0), Camera_step_scene_script(), Scene_step_script_record(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
- * func_80042314(D_800B51B0), D_800A395C = 1, func_80039820(), f00 = 0, the byte D_800989FC = 0. */
+ * func_80042314(D_800B51B0), D_800A395C = 1, Camera_reset_to_player(), f00 = 0, the byte D_800989FC = 0. */
 void St06_step_scene_actors_script(StgHdlRec *h) {
     switch (((StgRec *)h)->f04) {
     case 0:
@@ -274,7 +274,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
         func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         ((StgRec *)h)->f00 = 0;
         *(s8 *)&D_800989FC = 0;
         break;
@@ -1929,7 +1929,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Sets sub f4 = f56 and sub f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0, clears the mask 0x02 of
  * the player's f00, and calls Camera_move_start_scene_hold with the vector (pos.x, pos.y - 0x30,
- * pos.z), 0x100, func_80031198(copy of pos, player pos) and D_800A396C + 0x6C. Then fAC =
+ * pos.z), 0x100, Bearing_between_svec(copy of pos, player pos) and D_800A396C + 0x6C. Then fAC =
  * func_8010BC10(f02), sub f6 = an eighth of the absolute value of (s16)func_80031BEC(&pos, player
  * pos, f56, 0x800), and sub cnt++. */
 void Stg_near_mode7_camera_begin(StgRec *r) {
@@ -1948,7 +1948,7 @@ void Stg_near_mode7_camera_begin(StgRec *r) {
     v[1] = r->pos.y - 0x30;
     v[2] = r->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     r->fAC = func_8010BC10(r->f02);
     sub = &r->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -2247,8 +2247,8 @@ void St06_init_interaction_actor_pose(StgRec *actor) {
 
 /* When D_800B5334 equals this record: clears D_800B5334, clears the mask 0x02 of the player's f00,
  * ORs the player's fBD with 0x80, calls Camera_move_start_scene_hold with the vector (f180[0] vx,
- * vy - 0x20, vz), 0x100, func_80031198(player pos, &pos) + 0x800 and D_800A396C, then
- * func_800322A8(rec, 1, 0), sets D_8012BA08 = func_80031198(&pos, player pos), f08 = 2 and returns.
+ * vy - 0x20, vz), 0x100, Bearing_between_svec(player pos, &pos) + 0x800 and D_800A396C, then
+ * func_800322A8(rec, 1, 0), sets D_8012BA08 = Bearing_between_svec(&pos, player pos), f08 = 2 and returns.
  * In the other case, when f0D is 0 it calls func_80032488(r) and returns, else it calls
  * func_800322A8(r, f0E, 0) and clears f0D. */
 void Stg_talker_wait_select_5130(StgRec *r) {
@@ -2266,9 +2266,9 @@ void Stg_talker_wait_select_5130(StgRec *r) {
         v[0] = *(s16 *)&r->f180[0].vx;
         v[1] = *(s16 *)&r->f180[0].vy - 0x20;
         v[2] = *(s16 *)&r->f180[0].vz;
-        Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA08 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
+        D_8012BA08 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }

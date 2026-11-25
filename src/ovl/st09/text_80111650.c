@@ -21,7 +21,7 @@ void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
@@ -1688,14 +1688,14 @@ typedef struct {
 } StgTail114D5C;
 PS1_LAYOUT(StgTail114D5C, 0x18);
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
-/* State 0: saves the player's pos and fix, D_800B5206[0] = func_80031198 (player pos, pos), func_8002FEA4 (player, 0, 0,
- * 0x800, or -0x800 without f0E mask 0x40), f56 = func_80031198 (pos, player pos), f44/f48 = (player - pos) x/z / 32, then
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
+/* State 0: saves the player's pos and fix, D_800B5206[0] = Bearing_between_svec (player pos, pos), func_8002FEA4 (player, 0, 0,
+ * 0x800, or -0x800 without f0E mask 0x40), f56 = Bearing_between_svec (pos, player pos), f44/f48 = (player - pos) x/z / 32, then
  * restores the player; sub (+0xBC) f04 = 0x15. State 1: f04 counts down, f46 = (0x10 - f04) * 2, pos += (f44, f46, f48)
  * until func_8004B414 mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_jump_toward_player_step.c). Same function as st00 Stg_jump_toward_player_step (docs/hard-m7-families13.md): the
- * C is the same size as the asm and differs in 3 lines (score 65), the order of two address set-ups before the first func_80031198 call
+ * C is the same size as the asm and differs in 3 lines (score 65), the order of two address set-ups before the first Bearing_between_svec call
  * (docs/hard-m7-stageasm13.md, docs/hard-m7-cgen1g.md). */
 extern StgPos D_8011E9A0;
 extern StgPos32 D_8011E9A8;
@@ -1720,13 +1720,13 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         rot = pl->rot.y;
         rec->f54 = 0;
         rec->f58 = 0xC00;
-        D_800B5206[0] = func_80031198(plpos, (SVECTOR *)mypos);
+        D_800B5206[0] = Bearing_between_svec(plpos, (SVECTOR *)mypos);
         if (rec->f0E & 0x40) {
             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
         } else {
             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
         }
-        rec->f56 = func_80031198((SVECTOR *)mypos, plpos);
+        rec->f56 = Bearing_between_svec((SVECTOR *)mypos, plpos);
         rec->f44 = (pl->pos.x - rec->pos.x) / 32;
         rec->f48 = (pl->pos.z - rec->pos.z) / 32;
         pl->pos = D_8011E9A0;

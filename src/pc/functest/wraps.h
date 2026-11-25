@@ -50,7 +50,7 @@ typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 typedef void FtHitFx(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side); /* Player_start_hit_effect: Nearobj_pick_screen_centre's test replaces it by a recording stand-in */
 typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
-/* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
+/* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of St05_apply_chapter_lock_rows (recording doubles; the hooks are NULL outside that test) */
 typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
 typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
@@ -81,13 +81,13 @@ extern FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 /* the callees of st00's Stg_actor_back_off_and_fire (st00_Stg_actor_back_off_and_fire.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
-typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* func_8002FFC4 (st05_Stg_init_support_choice_actor.c) */
+typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* Position_add_rotated_offset (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
 typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (func_8002CA10.c) */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
-extern FtPosMove *ft_hook_func_8002FFC4;
+extern FtPosMove *ft_hook_Position_add_rotated_offset;
 /* func_800176DC (include/actorhelpers.h), the 32-byte block copy, as st00 func_80119580's test records it (st00_func_80119580.c): a NULL hook calls the production function */
 typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_func_800176DC;
@@ -138,10 +138,10 @@ typedef s32 FtLookup(s32 key);
 extern FtLookup *ft_hook_func_8003AC24;
 s32 ft_real_func_8003AC24(s32 key);
 
-/* func_80031198 (the bearing of two positions) is defined in the object of its caller func_80031EF0 (game_8001F23C.c): pc_functest links its -fno-inline, weakened copy (FUNCTEST_DOUBLES, with the
- * production body kept as __real_func_80031198) and wraps.c defines the strong func_80031198, which calls the hook when a test sets one and else the production body. Not in pc_game. */
+/* Bearing_between_svec (the bearing of two positions) is defined in the object of its caller func_80031EF0 (game_8001F23C.c): pc_functest links its -fno-inline, weakened copy (FUNCTEST_DOUBLES, with the
+ * production body kept as __real_Bearing_between_svec) and wraps.c defines the strong Bearing_between_svec, which calls the hook when a test sets one and else the production body. Not in pc_game. */
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
-extern FtBearing *ft_hook_func_80031198;
+extern FtBearing *ft_hook_Bearing_between_svec;
 
 /* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of func_80031DCC). */
 typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
@@ -196,6 +196,9 @@ extern FtGenHook *ft_hook_st08_hit;
 /* st05_Stg_near_mode2_walk: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
+/* st05_func_80119188.c: private hook for the five same-file helpers func_80119188 calls (FUNCTEST_OVL_DOUBLES; b = the record, c = the sub-block); NULL runs production code. */
+extern FtGenHook *ft_hook_st05_phase_obj;
+enum { FTG_ST05_93C8 = 5311, FTG_ST05_948C, FTG_ST05_9718, FTG_ST05_9A90, FTG_ST05_9BE0, FTG_ST05_953C };
 /* st03_Stg_near_mode2_pick families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
@@ -254,7 +257,7 @@ enum {
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
     /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper Support_weapon_list_frame_2 (C, FTG_D) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
-    /* st05_St05_init_mode_object.c (a stage object's init): the object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D) */
+    /* the init St05_init_mode_object's per-frame step St05_update_mode_object, C in its own overlay (FTG_D); its test (st05_func_8010FE4C.c) was removed by eaa2f76679 when the init became MATCHING, and no test calls this hook now */
     FTG_ST05_FF58,
     /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
@@ -280,7 +283,7 @@ enum {
     FTG_62880, FTG_627D8,
     /* st00_Stg_interactive_object_state.c (an interactive stage object's state handler): the three asm routines of its overlay (cross-object, --wrap) and the main routines no test replaced before */
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
-    /* Scene_door_phase2.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
+    /* Scene_door_phase2.c (phase 2 of the door transition): the camera set-up Camera_reset_to_player (main, FUNCTIONAL, called across objects) */
     FTG_39820,
     /* st05_Stg_route_choose_move_state.c (a stage object's next move): the turn-to-player step St05_step_actor_response_transition (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,
@@ -584,7 +587,7 @@ extern FtPlProbe *ft_hook_Actor_probe_target_direction;
 void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
- * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, func_8002FFC4) is not reached. */
+ * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, Position_add_rotated_offset) is not reached. */
 typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 extern FtTurnVec *ft_hook_Offset_rotate_y;
 /* An observer around every call of Offset_rotate_y that reaches the wrapper (st03_Stg_player_in_front_box.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five

@@ -61,7 +61,7 @@ void Stg_path_mover_step(StgRec *r) {
     }
     switch (r->f0B) {
     case 0:
-        r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&to);
+        r->f56 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)&to);
         r->f44 = 0x180;
         if (g->f00 == 0) {
             s8 anim = r->fAC; /* stays s8: an s32 local changes 1 line */
@@ -172,7 +172,7 @@ void Stg_path_mover_step(StgRec *r) {
         }
         break;
     case 8:
-        r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&to);
+        r->f56 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)&to);
         r->f0B++;
         break;
     case 9:
@@ -395,7 +395,7 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_8012BA50 = ((StgMove *)rec)->fix;
     rec->f354 = rec->pos;
-    func_8002FFC4((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->f56, 0x100, 0, 0);
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -798,7 +798,7 @@ s32 Stg_talk_npc_wait_select_c(StgRec *r) {
         D_8012BA60[0] = r->f180[0].vx;
         D_8012BA60[1] = r->f180[0].vy - 0x20;
         D_8012BA60[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA60, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8012BA60, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -878,9 +878,9 @@ void St06_talker_init_53D0(StgRec *rec) {
 }
 
 /* When D_800B5334 equals this record's address: clears D_800B5334, clears mask 0x02 of pl->f00,
- * sets mask 0x80 of pl->fBD, calls Camera_move_start_scene_hold(v, 0x100, func_80031198(player
+ * sets mask 0x80 of pl->fBD, calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(player
  * pos, record pos) + 0x800, D_800A396C) with v = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), then
- * func_800322A8(record, 1, 0), D_8012BA70 = func_80031198(record pos, player pos), f08 = 2.
+ * func_800322A8(record, 1, 0), D_8012BA70 = Bearing_between_svec(record pos, player pos), f08 = 2.
  * Otherwise func_80032488(record) when f0D is 0, else func_800322A8(record, (s8)f0E, 0) and f0D =
  * 0. */
 void Stg_talker_wait_select_53D0(StgRec *r) {
@@ -898,9 +898,9 @@ void Stg_talker_wait_select_53D0(StgRec *r) {
         v[0] = *(s16 *)&r->f180[0].vx;
         v[1] = *(s16 *)&r->f180[0].vy - 0x20;
         v[2] = *(s16 *)&r->f180[0].vz;
-        Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA70 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
+        D_8012BA70 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }

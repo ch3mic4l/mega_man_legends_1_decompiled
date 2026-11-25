@@ -1,7 +1,8 @@
 # Merge one tested lane tip into master (user 2026-11-11, change C): the lane tip passed its farm test (pc-check + pc-test-farm);
 # here make check + make pc-check + make pc + the pytest files it touches (tools/orch/mergetests.py) on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
 # usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
-# exit 3: a gate holds .team/orch/gate.lock (nothing touched); 2: usage; 1: a conflict left open or a failed check
+# exit 3: a gate holds .team/orch/gate.lock (nothing touched); 2: usage; 1: a conflict left open or a failed check (every refused file
+# named in one last line, the other conflicted files resolved and staged: m7-uniondup3)
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 L=$PWD/.team/orch/mergetip.log
 LANE=$1; SHA=$2; MSG=$3
@@ -22,12 +23,23 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01YFDT4yWRMxqLpEDjetVZFV"
 echo "=== $(date '+%F %T') $LANE $SHA" >> $L
 note=""; rel=0
+# every file left for the orchestrator (m7-uniondup3; t402 2026-11-25 left functest.h unmerged behind a refused docs/naming.md): a refusal
+# prints its line and is recorded here, the other conflicted files are still resolved and staged, and one message at the end lists them
+refused=()
+refuse() {  # FILE REASON
+  echo "MERGE CONFLICT in $LANE: $1 ($2)"
+  refused+=("$1")
+}
 # the three index stages of conflicted file $1 into $S/mt.base, mt.u, mt.theirs (m7-symunion1fix): a missing stage (a delete/modify
 # or add/add conflict) exits 1 with the file left unmerged; before, the failed read left an empty input and the resolver staged a
 # truncated file
 stages() {
   git show ":1:$1" > "$S/mt.base" 2>> "$L" && git show ":2:$1" > "$S/mt.u" 2>> "$L" && git show ":3:$1" > "$S/mt.theirs" 2>> "$L" \
-    || { echo "MERGE CONFLICT in $LANE: $1 (a merge stage is missing: deleted or added on one side; merge left open for the orchestrator)"; exit 1; }
+    || { refuse "$1" "a merge stage is missing: deleted or added on one side; merge left open for the orchestrator"; return 1; }
+}
+# docunion.py's moved-section notes from log part $1 for the merge note: each resolved section and each dropped superseded row
+dunote() {
+  sed -n 's/^docunion: \(moved section\|dropped superseded row\)/  \1/p' "$1"
 }
 # true when conflicted file $1 has all three index stages as regular blobs (mode 100644 or 100755) and its worktree copy is a regular
 # file, not a symlink (m7-renamemerge1fix): `git show :N:` of a symlink stage prints the link target, and `cp` onto a worktree link
@@ -41,52 +53,60 @@ if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
   for f in $u; do
     case $f in
       docs/claims.md|docs/naming-log.md|docs/naming.md)
-        stages "$f"
+        stages "$f" || continue
         # the OURS snapshot and the union must both succeed (m7-orchtool1fix: a NUL on the incoming side made `git merge-file` exit
         # 255 with no union; the unchanged OURS text passed claimslint and was staged, the incoming rows dropped); else nothing staged
         cp "$S/mt.u" "$S/mt.ours" && git merge-file --union "$S/mt.u" "$S/mt.base" "$S/mt.theirs" >> "$L" 2>&1 \
-          || { echo "MERGE CONFLICT in $LANE: $f (git merge-file --union failed; see $L; merge left open for the orchestrator)"; exit 1; }
+          || { refuse "$f" "git merge-file --union failed; see $L; merge left open for the orchestrator"; continue; }
         # docs/claims.md (m7-orchtool1; t234 2026-11-21: the union put 89 copies of master's rows after a blank line): the union result
         # must pass claimslint and add no exact copy of a row OURS has; else Git's conflict stays open (nothing staged) for the orchestrator
         if [ "$f" = docs/claims.md ] && ! .venv/bin/python tools/claimslint.py --ours "$S/mt.ours" "$S/mt.u" >> "$L" 2>&1; then
-          echo "MERGE CONFLICT in $LANE: $f (the union merge fails tools/claimslint.py or copies a row master already has; see $L; merge left open for the orchestrator)"
-          exit 1
+          refuse "$f" "the union merge fails tools/claimslint.py or copies a row master already has; see $L; merge left open for the orchestrator"
+          continue
         fi
         # docs/naming.md, docs/naming-log.md (m7-uniondup1; t353 2026-11-24: the union put `### m7-stgapply38 r1` in twice): the union
-        # may hold no section more often than OURS and THEIRS allow (tools/orch/docunion.py); else the conflict stays open
-        if [ "$f" != docs/claims.md ] && ! .venv/bin/python tools/orch/docunion.py "$S/mt.base" "$S/mt.ours" "$S/mt.theirs" "$S/mt.u" >> "$L" 2>&1; then
-          echo "MERGE CONFLICT in $LANE: $f (the union merge copies a section or a row: tools/orch/docunion.py; see $L; merge left open for the orchestrator)"
-          exit 1
+        # may hold no section more often than OURS and THEIRS allow (tools/orch/docunion.py); a section the two sides held at different
+        # places is resolved to OURS' copy at OURS' place when THEIRS' copy adds nothing but rows OURS superseded (m7-uniondup3: t393,
+        # t400, t402, each finished by hand), the dropped rows in the merge note; else the conflict stays open
+        dn=""
+        if [ "$f" != docs/claims.md ]; then
+          if ! .venv/bin/python tools/orch/docunion.py --resolve "$S/mt.res" "$S/mt.base" "$S/mt.ours" "$S/mt.theirs" "$S/mt.u" > "$S/mt.du" 2>&1; then
+            cat "$S/mt.du" >> "$L"
+            refuse "$f" "the union merge copies a section or a row: tools/orch/docunion.py; see $L; merge left open for the orchestrator"
+            continue
+          fi
+          cat "$S/mt.du" >> "$L"; cp "$S/mt.res" "$S/mt.u"; dn=$(dunote "$S/mt.du")
         fi
         cp $S/mt.u $f; git add $f
         note="$note
-$f: both sides' rows kept (union)." ;;
+$f: both sides' rows kept (union).${dn:+ Moved section(s) resolved to master's copy at master's place (docunion.py --resolve):
+$dn}" ;;
       src/pc/functest/functest.h|src/pc/functest/main.c|src/pc/functest/wraps.c)
-        stages "$f"
+        stages "$f" || continue
         .venv/bin/python tools/orch/regmerge.py $S/mt.base $S/mt.u $S/mt.theirs $S/mt.out \
-          || { echo "MERGE CONFLICT in $LANE: $f (regmerge refused; merge left open for the orchestrator)"; exit 1; }
+          || { refuse "$f" "regmerge refused; merge left open for the orchestrator"; continue; }
         cp $S/mt.out $f; git add $f
         note="$note
 $f: registry merged (lines either side removed are dropped, lines either side added kept)." ;;
       config/symbols.us.*.txt)
         # symbols files (m7-symunion1): naming lanes append at the same place; both sides' entries kept, a rename's old line
         # dropped; refused when both sides changed one base line differently, or a name or an address ends up on two lines
-        stages "$f"
+        stages "$f" || continue
         .venv/bin/python tools/orch/symmerge.py $S/mt.base $S/mt.u $S/mt.theirs $S/mt.out >> $L 2>&1 \
-          || { echo "MERGE CONFLICT in $LANE: $f (symmerge refused: a line changed differently on both sides, or one name or one address on two lines; merge left open for the orchestrator)"; exit 1; }
+          || { refuse "$f" "symmerge refused: a line changed differently on both sides, or one name or one address on two lines; merge left open for the orchestrator"; continue; }
         cp $S/mt.out $f; git add $f
         note="$note
 $f: symbols merged (symmerge.py: both sides' entries kept, lines either side removed dropped, no name or address twice)." ;;
       config/release_milestones.yaml|docs/commands.md|tests/test_release_check.py)
         .venv/bin/python tools/orch/relmerge.py $f >> $L 2>&1 \
-          || { echo "MERGE CONFLICT in $LANE: $f (relmerge refused; merge left open for the orchestrator)"; exit 1; }
+          || { refuse "$f" "relmerge refused; merge left open for the orchestrator"; continue; }
         git add $f; rel=1
         note="$note
 $f: release list appends merged (relmerge.py: both sides' entries by id, count, test ids)." ;;
       docs/pc-playthrough.md)
         # Keep Git's original result available in case playthrough_split cannot finish.
         cp "$f" "$S/mt.playthrough" && PB=$(git merge-base HEAD "$SHA") && git checkout --ours "$f" \
-          || { echo "MERGE CONFLICT in $LANE: $f (could not prepare the playthrough merge)"; exit 1; }
+          || { refuse "$f" "could not prepare the playthrough merge"; continue; }
         if .venv/bin/python tools/playthrough_split.py merge "$PB" "$SHA" >> "$L" 2>&1; then
           git add "$f"
           # Git may already have a separate conflict in a tracked segment file.
@@ -94,12 +114,12 @@ $f: release list appends merged (relmerge.py: both sides' entries by id, count, 
             git add docs/playthrough
           fi
         elif [ "$?" -eq 10 ]; then
-          echo "MERGE CONFLICT in $LANE: $f (plain three-way result is in the working tree; merge left open for the orchestrator)"
-          exit 1
+          refuse "$f" "plain three-way result is in the working tree; merge left open for the orchestrator"
+          continue
         else
           cp "$S/mt.playthrough" "$f" || exit 1
-          echo "MERGE CONFLICT in $LANE: $f (playthrough_split failed; restored Git's original hub conflict; see $L)"
-          exit 1
+          refuse "$f" "playthrough_split failed; restored Git's original hub conflict; see $L"
+          continue
         fi
         note="$note
 $f: hub merged three ways; monolithic segment edits, if any, routed into docs/playthrough/ (tools/playthrough_split.py merge)." ;;
@@ -112,27 +132,31 @@ $f: hub merged three ways; monolithic segment edits, if any, routed into docs/pl
           && git show ":1:$f" > "$S/mt.base" 2>> "$L" && git show ":2:$f" > "$S/mt.u" 2>> "$L" && git show ":3:$f" > "$S/mt.theirs" 2>> "$L" \
           && .venv/bin/python tools/orch/renamemerge.py --ours HEAD --theirs "$SHA" --path "$f" "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
           cp "$S/mt.out" "$f" && git add "$f" \
-            || { echo "MERGE CONFLICT in $LANE: $f (could not install or stage the renamed merge; merge left open for the orchestrator)"; exit 1; }
+            || { refuse "$f" "could not install or stage the renamed merge; merge left open for the orchestrator"; continue; }
           note="$note
 $f: renames merged (renamemerge.py: each side's renames applied to the other side's text)."
         else
-          echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1
+          refuse "$f" "merge left open for the orchestrator"
         fi ;;
     esac
   done
 fi
+# a file still unmerged (refused above) is skipped by the checks below: it is on the list for the orchestrator already
+unmerged() { [ -n "$(git ls-files -u -- "$1")" ]; }
 # docs/claims.md however it merged (m7-orchtool1): a clean line merge can split the table too (a side's blank line between rows);
 # refused before any build, the merge left staged for the orchestrator
-if ! git diff --cached --quiet HEAD -- docs/claims.md; then
+if ! unmerged docs/claims.md && ! git diff --cached --quiet HEAD -- docs/claims.md; then
   if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L" || ! .venv/bin/python tools/claimslint.py "$S/mt.claims" >> "$L" 2>&1; then
-    echo "MERGE CONFLICT in $LANE: docs/claims.md (the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator)"
-    exit 1
+    refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
   fi
 fi
 # docs/naming.md and docs/naming-log.md however they merged (m7-uniondup1): a clean three-way merge copied naming-log.md sections too
 # (both sides held a section once, the merge base none, at different places); the staged file is checked against both parents and
-# every merge base (tools/orch/docunion.py: by section; it reads the bases but does not use them); refused before any build, the merge left staged
+# every merge base (tools/orch/docunion.py: by section; it reads the bases but does not use them); a moved section is resolved as in
+# the union step (--resolve, m7-uniondup3: t393's clean naming-log.md merge kept `## m7-mainname27 r1` in full at the lane's place
+# and as its heading alone at master's) and the result staged; else refused before any build, the merge left staged
 for f in docs/naming.md docs/naming-log.md; do
+  unmerged "$f" && continue
   git diff --cached --quiet HEAD -- "$f" && continue
   DB=()  # one file per merge base (a file the base lacks is empty, like a side that lacks it)
   for b in $(git merge-base --all HEAD $SHA); do
@@ -141,9 +165,17 @@ for f in docs/naming.md docs/naming-log.md; do
   done
   { git show "HEAD:$f" > "$S/du.ours" || : > "$S/du.ours"; git show "$SHA:$f" > "$S/du.theirs" || : > "$S/du.theirs"; } 2>> "$L"
   if [ ${#DB[@]} = 0 ] || ! git show ":$f" > "$S/du.out" 2>> "$L" \
-     || ! .venv/bin/python tools/orch/docunion.py "${DB[0]}" "$S/du.ours" "$S/du.theirs" "$S/du.out" "${DB[@]:1}" >> "$L" 2>&1; then
-    echo "MERGE CONFLICT in $LANE: $f (the merge copies a section or a row: tools/orch/docunion.py; see $L; merge left staged for the orchestrator)"
-    exit 1
+     || ! .venv/bin/python tools/orch/docunion.py --resolve "$S/du.res" "${DB[0]}" "$S/du.ours" "$S/du.theirs" "$S/du.out" "${DB[@]:1}" > "$S/du.log" 2>&1; then
+    cat "$S/du.log" >> "$L" 2> /dev/null
+    refuse "$f" "the merge copies a section or a row: tools/orch/docunion.py; see $L; merge left staged for the orchestrator"
+    continue
+  fi
+  cat "$S/du.log" >> "$L"
+  if ! cmp -s "$S/du.res" "$S/du.out"; then
+    cp "$S/du.res" "$f" && git add "$f" || { refuse "$f" "could not install or stage the resolved file; merge left staged for the orchestrator"; continue; }
+    note="$note
+$f: moved section(s) resolved to master's copy at master's place (docunion.py --resolve):
+$(dunote "$S/du.log")"
   fi
 done
 # the functest registry however it merged (m7-sceneal1; m7-harden8fix4 r1 review P2 #1: regmerge.py put an added entry inside a
@@ -153,17 +185,25 @@ done
 # differs from a parent (m7-sceneal1 r1 review P2 #1: a resolve that returns OURS byte for byte can still drop THEIRS' entry)
 RG=$(git merge-base HEAD $SHA)
 for f in src/pc/functest/functest.h src/pc/functest/main.c; do
+  unmerged "$f" && continue
   git diff --quiet $RG HEAD -- "$f" && git diff --quiet $RG $SHA -- "$f" && git diff --cached --quiet HEAD -- "$f" && continue
   { git show "$RG:$f" > "$S/rg.base" && git show "HEAD:$f" > "$S/rg.ours" && git show "$SHA:$f" > "$S/rg.theirs" && git show ":$f" > "$S/rg.out"; } 2>> "$L" \
     && .venv/bin/python tools/orch/regcheck.py "$S/rg.base" "$S/rg.ours" "$S/rg.theirs" "$S/rg.out" >> "$L" 2>&1 \
-    || { echo "MERGE CONFLICT in $LANE: $f (the merged registry is not both sides' tests: tools/orch/regcheck.py; see $L; merge left staged for the orchestrator)"; exit 1; }
+    || refuse "$f" "the merged registry is not both sides' tests: tools/orch/regcheck.py; see $L; merge left staged for the orchestrator"
 done
 # release list: always block-merged when the lane changed it (a clean line merge had brought back retired entries)
 RB=$(git merge-base HEAD $SHA)
-if ! git diff --quiet $RB $SHA -- config/release_milestones.yaml && ! git diff --quiet HEAD $SHA -- config/release_milestones.yaml; then  # identical yaml (criss-cross bases): nothing to merge
-  .venv/bin/python tools/orch/relblock.py $RB $SHA HEAD >> $L 2>&1 \
-    || { echo "MERGE CONFLICT in $LANE: config/release_milestones.yaml (relblock: both sides changed one entry; merge left open for the orchestrator)"; exit 1; }
-  git add config/release_milestones.yaml; rel=1
+if ! unmerged config/release_milestones.yaml && ! git diff --quiet $RB $SHA -- config/release_milestones.yaml && ! git diff --quiet HEAD $SHA -- config/release_milestones.yaml; then  # identical yaml (criss-cross bases): nothing to merge
+  if .venv/bin/python tools/orch/relblock.py $RB $SHA HEAD >> $L 2>&1; then
+    git add config/release_milestones.yaml; rel=1
+  else
+    refuse config/release_milestones.yaml "relblock: both sides changed one entry; merge left open for the orchestrator"
+  fi
+fi
+# one message for every file left (m7-uniondup3), the last line of the output (orch_automerge.py's event); every other file is staged
+if [ ${#refused[@]} != 0 ]; then
+  echo "MERGE CONFLICT in $LANE: ${#refused[@]} file(s) left for the orchestrator: ${refused[*]} (every other conflicted file resolved and staged; see $L)"
+  exit 1
 fi
 # a merge that changes the symbol files or a splat yaml re-splits asm/ (--force-splat), and `ninja expected` brings expected/ up to date
 # (its splat edge depends on those files) (m7-retrolint3, gate128: a merged rename left expected/ naming the old symbol)

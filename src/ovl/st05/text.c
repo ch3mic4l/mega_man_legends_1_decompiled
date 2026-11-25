@@ -47,7 +47,7 @@ void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 
 
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 
 void func_800318D8(u8 *arg0);
 
@@ -75,11 +75,11 @@ extern s16 D_8012E44C[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
-void func_80106B28(void);
+void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 
 /* Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000
- * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and func_80106B28. Matching: the
+ * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and St05_apply_chapter_lock_rows. Matching: the
  * rectangle table is addressed as the constant it is (include/ovl/stgrect.h, as st07's func_801000B0 and st1e's func_8010011C); with a
  * symbol per table field, the FUNCTIONAL form, the five `addu at,a0,at` come out as `at,at,a0` (5 differing lines). Equivalence tests
  * (kept): src/pc/functest/st05_Stg_entry_setup_dbl.c (recording doubles for the nine callees) and st05_Stg_entry_setup.c (the real callees). */
@@ -130,7 +130,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(void, D_8012DFB8[D_800C1B61[0]]), D_800C356D[0]);
     Scene_apply_environment((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
     Map_overlay_select_stage_row(0);
-    func_80106B28();
+    St05_apply_chapter_lock_rows();
 }
 
 /* Cue the actor at f28 through modes 5, 9 and 6.
@@ -294,7 +294,7 @@ void Title_step_display_actor_turn(TitleCtl *ctl) {
         PS1_P(StgRec, ctl->obj)->f0D = 0;
         PS1_P(StgRec, ctl->obj)->f0F = 0;
     }
-    PS1_P(PL_WORK, D_80137DA0)->savedRot.y = func_80031198((SVECTOR *)&PS1_P(PL_WORK, D_80137DA0)->pos, (SVECTOR *)&((StgMove *)PS1_P(StgRec, ctl->obj))->pos);
+    PS1_P(PL_WORK, D_80137DA0)->savedRot.y = Bearing_between_svec((SVECTOR *)&PS1_P(PL_WORK, D_80137DA0)->pos, (SVECTOR *)&((StgMove *)PS1_P(StgRec, ctl->obj))->pos);
 }
 
 
@@ -703,9 +703,9 @@ void Stg_run_row_handler_b(StgHdlRec *handler) {
 }
 
 void func_80017C30(u32);
-void func_801028D0(s32);
+void St05_set_stage_5_entry_request(s32);
 void func_8002EE90(s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern s16 D_80098A72;
 extern u8 D_8012EDE0[];
@@ -737,10 +737,10 @@ void Title_step_place_player_after_load(StgRec *record) {
             if (Cd_is_busy() != 0) {
                 return;
             }
-            func_801028D0(1);
+            St05_set_stage_5_entry_request(1);
             func_80017C30(2);
         } else {
-            func_801028D0(1);
+            St05_set_stage_5_entry_request(1);
             Cd_enqueue_2(0, 1, 0);
         }
         record->f06++;
@@ -788,7 +788,7 @@ void Title_step_place_player_after_load(StgRec *record) {
         Hud_row_take((u8 *)obj, 0, 0, 0x60, 0x2C203080);
         func_80042314((u8 *)pl);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         D_800A395A = record->f0B;
         D_800A395B = record->state;
         record->f00 = 0;
@@ -858,7 +858,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 
 
-/* Handler step; only at f10 == 0: func_801028D0(3), the record at f2C gets f09 = 0 and halfword at +0x0A = 0,
+/* Handler step; only at f10 == 0: St05_set_stage_5_entry_request(3), the record at f2C gets f09 = 0 and halfword at +0x0A = 0,
    D_80137DBC = 0. */
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
     StgRec *record = (StgRec *)hdr;
@@ -866,7 +866,7 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
     StgHalfA *half = PS1_P(StgHalfA, record->f2C);
 
     if (record->f10 == 0) {
-        func_801028D0(3);
+        St05_set_stage_5_entry_request(3);
         obj->f09 = 0;
         half->fA = 0;
         D_80137DBC = 0;
@@ -875,7 +875,7 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
 
 
 /* A TitleCtl cue handler like Title_cue_actor_state_4: at the cue's first frame puts its three actors into state 2.
- * Handler step; only at f10 == 0: func_801028D0(1), halfword at +0x0A = 2 in the records at f34, f38 and f38.z,
+ * Handler step; only at f10 == 0: St05_set_stage_5_entry_request(1), halfword at +0x0A = 2 in the records at f34, f38 and f38.z,
    D_80137DBC = 1, bytes D_80137DC4..6 = 0x40, 0x40, 0x10 and D_80137DD4..6 = 0x48, 0x48, 0x12 (same table writes as
    Title_cue_three_actors_reset_then_start). */
 void Title_cue_three_actors_state_2(TitleCtl *hdr) {
@@ -884,7 +884,7 @@ void Title_cue_three_actors_state_2(TitleCtl *hdr) {
     u32 s0 = *(u32 *)&((StgRec *)hdr)->f38.z; /* PS1-layout */
 
     if (((StgRec *)hdr)->f10 == 0) {
-        func_801028D0(1);
+        St05_set_stage_5_entry_request(1);
         *(u16 *)&PS1_P(StgRec, s1)->state = 2; /* PS1-layout */
         *(u16 *)&PS1_P(StgRec, s2)->state = 2; /* PS1-layout */
         *(u16 *)&PS1_P(StgRec, s0)->state = 2; /* PS1-layout */
@@ -899,7 +899,7 @@ void Title_cue_three_actors_state_2(TitleCtl *hdr) {
 }
 
 
-/* Handler step; only at f10 == 0: func_801028D0(3), f08 = 2 in the records at f34, f38 and f3C, halfword at +0x0A = 1 in
+/* Handler step; only at f10 == 0: St05_set_stage_5_entry_request(3), f08 = 2 in the records at f34, f38 and f3C, halfword at +0x0A = 1 in
    the record at f2C, D_80137DBC = 0. */
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     StgRec *ctl = (StgRec *)hdr;
@@ -915,7 +915,7 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     record_3C = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x3C));
     record_2C = PS1_P(StgRec, ctl->f2C);
     if (ctl->f10 == 0) {
-        func_801028D0(3);
+        St05_set_stage_5_entry_request(3);
         record_34->f08 = 2;
         record_38->f08 = 2;
         record_3C->f08 = 2;
@@ -961,7 +961,7 @@ void Title_cue_actor_state_4(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: clears mask 0x02 of the first byte of the record at f2C, the record at f24 gets f09 = 1
-   and halfword at +0x0A = 0, then func_801028D0(1). */
+   and halfword at +0x0A = 0, then St05_set_stage_5_entry_request(1). */
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *hdr) {
     StgRec *record = (StgRec *)hdr;
     StgRec *obj = PS1_P(StgRec, record->f24);
@@ -972,7 +972,7 @@ void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *hdr) {
         fl[0] &= 0xFD;
         obj->f09 = 1;
         half->fA = 0;
-        func_801028D0(1);
+        St05_set_stage_5_entry_request(1);
     }
 }
 
@@ -1303,15 +1303,16 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 /* Fills the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 5, D_800C3560 = 0x400, D_800C3562 = -1,
-   D_800C3564 = 0x1BE0, D_800C356A = 0x800, D_800C356F = mode, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF. */
-void func_801028D0(s32 mode) {
+   D_800C3564 = 0x1BE0, D_800C356A = 0x800, D_800C356F = entry, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF: the stage
+   request record at D_800C3558 for stage 5 (index D_800C356E) at entry `entry`, like st06's St06_set_stage_6_entry_request. */
+void St05_set_stage_5_entry_request(s32 entry) {
     D_800C356C = -1;
     D_800C356E = 5;
     D_800C3560 = 0x400;
     D_800C3562 = -1;
     D_800C3564 = 0x1BE0;
     D_800C356A = 0x800;
-    D_800C356F = mode;
+    D_800C356F = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -1487,7 +1488,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
 extern u8 D_800B51B9;
 extern u8 D_800B526D;
 void Fog_first_setup(void);
-void func_80103768(s32);
+void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
 
 /* Finish the intro on its selected exit path. Retire the linked slot on the short
@@ -1529,7 +1530,7 @@ void St05_finish_intro_scene(StgRec *obj) {
             Fog_first_setup();
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
-            func_80103768(0);
+            St05_select_cursor_cue_scripts(0);
             func_801037CC(D_800B51B0);
             obj->f05 = obj->f05 + 1;
             return;
@@ -1542,7 +1543,7 @@ void St05_finish_intro_scene(StgRec *obj) {
 finish:
     func_80042314(D_800B51B0);
     D_800A395C = 1;
-    func_80039820();
+    Camera_reset_to_player();
     obj->f00 = 0;
 }
 
@@ -1710,12 +1711,12 @@ void St05_step_intro_cursor_cues(TitleCtl *header) {
     if (scene->f10 == 0) {
         D_800B55F8 = 0x88;
         player->f00 |= 2;
-        func_80103768(1);
+        St05_select_cursor_cue_scripts(1);
     }
     if (scene->f10 == 0x14 || scene->f10 == 0x32 || scene->f10 == 0x50) {
-        func_80103768(2);
+        St05_select_cursor_cue_scripts(2);
     } else if (scene->f10 == 0x28 || scene->f10 == 0x46 || scene->f10 == 0x64) {
-        func_80103768(1);
+        St05_select_cursor_cue_scripts(1);
     }
     func_801037CC((u8 *)player);
 }
@@ -1812,7 +1813,7 @@ extern u32 D_80137E10;
 
 /* Resets the cursor block at D_80137E00 (halfwords at E00, E02, E04, E06, E08, E0A = 0) and points its two tables at entry table_index
    of the pointer tables D_8012F43C (-> D_80137E0C) and D_8012F448 (-> D_80137E10). */
-void func_80103768(s32 table_index) {
+void St05_select_cursor_cue_scripts(s32 table_index) {
     s32 off = table_index * 4; /* byte offset computed first and used for both table reads: D_...[table_index] hoists the loads above the stores */
 
     D_80137E04 = 0;
@@ -2184,7 +2185,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
             actor_motion->fix = source_motion->fix;
             actor_motion->pos.y -= 0x18C;
             actor_motion->fix.y = (u32)(s32)actor_motion->pos.y << 0x10;
-            actor->f56 = func_80031198((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
+            actor->f56 = Bearing_between_svec((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
             step_record->timer = 0x10;
             step_record->step++;
         }
@@ -2224,7 +2225,7 @@ PS1_LAYOUT(StgWords4, 0x10);
    the D_8013803C record as target. 0: timer 0xF and falls into 1. 1: at 0 D_80138044 f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
    Stg_scene_slot_start(3, 0xB). 3: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), D_80138044 f0F |= 0x10, timer 0x10.
    4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y - 0x18C, raised (negative Y is up)
-   (f20 follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
+   (f20 follows), f56 = Bearing_between_svec(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
    0x08000000 of D_80098A58 is clear, func_8001F158 and func_8001DA8C(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
    8: at 0 D_8013803C state = 4, D_80138044 f0F |= 0x10, Stg_scene_slot_stop(2). */
 void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
@@ -2279,7 +2280,7 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
             t = dst->pos.y - 0x18C;
             dst->pos.y = t;
             dst->f20 = (u32)t << 16;
-            dst->f56 = func_80031198((SVECTOR *)&dst->pos, (SVECTOR *)&pl->pos);
+            dst->f56 = Bearing_between_svec((SVECTOR *)&dst->pos, (SVECTOR *)&pl->pos);
             step_record->timer = 0x10;
             step_record->step = step_record->step + 1;
         }
@@ -2354,7 +2355,7 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
             actor_motion->fix = source_motion->fix;
             actor_motion->pos.y -= 0x18C;
             actor_motion->fix.y = (u32)(s32)actor_motion->pos.y << 0x10;
-            actor->f56 = func_80031198((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
+            actor->f56 = Bearing_between_svec((SVECTOR *)&actor_motion->pos, (SVECTOR *)&player->pos);
             step_record->timer = 0x10;
             step_record->step++;
         }

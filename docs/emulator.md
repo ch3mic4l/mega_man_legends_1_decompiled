@@ -687,7 +687,7 @@ Jev call.
 | `stage` | `Game_stage` (Game_work+0x50, signed byte) | named in `docs/naming.md` |
 | `win` | word at `0x80100000` | the stage overlay's id (0x13 first stage, 0x14 title/menu), `redux/boot_smoke.lua` |
 | `x`, `z`, `y` | `Player_work+0x14/0x18/0x16` (`include/playerpos.h`) | measured: UP changes z, LEFT/RIGHT change x, y is -1 on the ground; (x, z) is the ground plane |
-| `yaw` | halfword `D_800B5206` | `src/pc/functest/func_80039820.c` (camera yaw = yaw + 0x800), 4096 units a turn |
+| `yaw` | halfword `D_800B5206` | `src/pc/functest/Camera_reset_to_player.c` (camera yaw = yaw + 0x800), 4096 units a turn |
 | `hp` | halfword `D_800B521E` (`Player_work+0x6E`) | Stage_trigger_test's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
 | `gmode` | byte `Game_work+0` | **guess**: 3 until the death, 9 from the pass the death starts (the game-over countdown); used only as a second "dead" signal |
 | `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |

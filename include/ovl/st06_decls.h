@@ -348,7 +348,7 @@ extern u8 D_8012BA00;
 extern s16 D_8012BA08;
 extern s16 D_8012BA30;
 extern s16 D_8012BA38;
-extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands func_8002FFC4 */
+extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands Position_add_rotated_offset */
 extern s16 D_8012BA70;
 extern s16 D_8012BA88;
 extern u16 D_8012BAA0;
@@ -404,7 +404,7 @@ void func_8002EE90(s32 a, s32 b);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80030150(s32 *fix, s16 *pos);
 s32 func_800302E4(u8 *, u8 *);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
@@ -415,7 +415,7 @@ void Pool_defer_class40_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *);
 void func_800319F4(u8 *);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 s32 func_80031D5C(s32, s32, s32);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
@@ -426,7 +426,7 @@ void Actor_pose_build_yxz(u8 *);
 void Fog_first_setup(void);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Stage_idx_record_hp(s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 #include "distbyte.h"
 s32 Camera_move_end_scene_restore(void);
 void Camera_start_player(void);

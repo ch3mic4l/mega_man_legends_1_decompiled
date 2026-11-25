@@ -222,7 +222,7 @@ void St04_init_north_gate_camera_actor(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
@@ -238,8 +238,8 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgPos *target_pos;
     s32 heading_delta;
-    /* Shared unused slot: sibling Stg_award_a_give has the same original 0x30-byte
-     * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
+    /* Shared unused slot: the sibling Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+0x28/0x2C, unused sp+0x10..0x27)
+     * covers this function's unused sp+0x10..0x1F at the same offsets; this function saves registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
     if (actor->f08 >= 0x15U && func_8001DE84() != 0) {
@@ -348,7 +348,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     case 29:
         if (func_8003A13C() == 0) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             func_80042314((u8 *)player);
             player->f00 |= 2;
             func_80031824((u8 *)actor);
@@ -896,7 +896,7 @@ void St04_step_face_player_message(StgRec *obj) {
         D_800A39D4 = obj->f180[0].vy;
         D_800A3988 = 0x100;
         D_800A39D8 = obj->f180[0].vz;
-        D_800A398C = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
+        D_800A398C = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
         D_800A3990 = D_800A396C;
         break;
     case 1:
@@ -1434,7 +1434,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
             D_80111D80[0] = r->pos;
             D_80111D68[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
-            func_8002FFC4((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
+            Position_add_rotated_offset((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
             *(u16 *)(p + 0x1C) = D_80111D80[0].x; /* PS1-layout: the position written back */
             *(u16 *)(p + 0x1E) = D_80111D80[0].y; /* PS1-layout */
             i++; /* between the second and third store, as in the original */
@@ -1915,8 +1915,8 @@ void Stg_award_a_update(StgRec *obj) {
     }
 }
 
-void func_80031A4C(u8 *);
-/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with func_80031A4C (also only when non-null). */
+void Pool_defer_classE0_free(u8 *);
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with Pool_defer_classE0_free (also only when non-null). */
 void Stg_award_a_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -1926,7 +1926,7 @@ void Stg_award_a_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
     }
 }
 

@@ -56,3 +56,6 @@ Stg_step_scheduled_animation_b = 0x8010191C; // type:func
 Stg_run_row_handler = 0x80100AF4; // type:func
 Stg_start_animation_2_a = 0x801010B0; // type:func
 Stg_start_animation_2_b = 0x801015EC; // type:func
+Stg_actor_run_step_and_animate_a = 0x80101AB8; // type:func
+Stg_actor_run_step_and_animate_b = 0x80101D4C; // type:func
+Stg_actor_run_step_and_animate_c = 0x80101F3C; // type:func

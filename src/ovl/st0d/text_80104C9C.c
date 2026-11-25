@@ -86,7 +86,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 void Stg_finish_boat_shop_repair(StgRec *scene);
@@ -1581,11 +1581,11 @@ void Stg_near_mode7_run(StgRec *obj) {
 
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * sub.f4 = f56, sub.f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0, clears mask 0x02 of the
- * player's f00. Calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&pos copy, &player
+ * player's f00. Calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&pos copy, &player
  * pos), D_800A396C + 0x6C) with v = {pos.x, pos.y - 0x30, pos.z}. Then fAC =
  * func_80107C94(f02), sub.f6 = turn >> 3 (-turn >> 3 for a negative turn) with turn =
  * (s16)func_80031BEC(&pos, &player pos, f56, 0x800), sub.cnt++. */
@@ -1605,7 +1605,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_80107C94(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -1979,7 +1979,7 @@ void Stg_camera_scene_step(void *object, void *args) {
             memcpy(&from, &player->pos, sizeof(from));
             memcpy(&to, &rec->pos, sizeof(to));
             Camera_move_start_scene_hold(target, 0x100,
-                (u32)func_80031198(&from, &to) + 0x800u, D_800A396C);
+                (u32)Bearing_between_svec(&from, &to) + 0x800u, D_800A396C);
             rec->f09++;
         }
         break;
@@ -3048,9 +3048,9 @@ void Stg_award_a_update(StgRec *rec) {
     }
 }
 
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 /* p = func_80031618(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
- * rec->f38 with y = rec->f38.y - 0x28, then func_80031A4C(rec). */
+ * rec->f38 with y = rec->f38.y - 0x28, then Pool_defer_classE0_free(rec). */
 void Stg_award_a_end(StgRec *rec) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -3060,7 +3060,7 @@ void Stg_award_a_end(StgRec *rec) {
         p->f03 = 0x41;
         p->f38 = rec->f38;
         p->f38.y = rec->f38.y - 0x28;
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
     }
 }
 
@@ -3282,7 +3282,6 @@ void Stg_award_a_part_pose(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_80031A4C(u8 *rec);
 void Stg_award_a_burst_spawn(StgRec *);
 
 /* obj = the record at the address in the word f44. Switch on f09. Case 0 sets the word f4C =
@@ -3291,7 +3290,7 @@ void Stg_award_a_burst_spawn(StgRec *);
  * falls into case 2. Case 2 steps f48 -= f4C, f38.y = f4A, f4C -= 0x40000. When
  * (s16)(obj->f38.y - 0x50) < (s16)f4A, it resets obj (f03 = 0, f08 = 1, f09 = 0, f48 = f4C =
  * 0, an identity matrix with RotMatrixX(0), RotMatrixY(f0B << 6), RotMatrixZ(0)), calls
- * func_80031A4C(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
+ * Pool_defer_classE0_free(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
  * RotMatrixZ(D_8011247C[obj->f0B & 7]) and RotMatrixY((s8)f0F << 6), and obj->f0B++. */
 /* NEEDED: composing the f44 address from halfwords and testing the f0D/f0E bytes
  * separately changes 14 lines (504 to 516 B). The existing St05Orb word view
@@ -3341,7 +3340,7 @@ void Stg_award_a_part_move(StgRec *rec) {
             RotMatrixX(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             RotMatrixY((u32)linked_rec->f0B << 6, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             RotMatrixZ(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            func_80031A4C((u8 *)rec);
+            Pool_defer_classE0_free((u8 *)rec);
             return;
         }
         STG_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, 0x1000);
@@ -3519,7 +3518,7 @@ void Stg_award_b_give(StgRec *rec) {
 }
 
 /* p = func_80031618(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
- * rec->f38 with y = rec->f38.y - 0x28, then func_80031A4C(rec). */
+ * rec->f38 with y = rec->f38.y - 0x28, then Pool_defer_classE0_free(rec). */
 void Stg_award_b_end(StgRec *rec) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -3529,7 +3528,7 @@ void Stg_award_b_end(StgRec *rec) {
         p->f03 = 0x41;
         p->f38 = rec->f38;
         p->f38.y = rec->f38.y - 0x28;
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
     }
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refuse a `git merge-file --union` result for docs/naming.md or docs/naming-log.md that copies a section (m7-uniondup1).
 
-usage: docunion.py BASE OURS THEIRS UNION [BASE2 ...]   (the merge stages and the merged file; exit 0 ok, 1 refused, 2 usage/read error)
+usage: docunion.py [--resolve OUT] BASE OURS THEIRS UNION [BASE2 ...]   (the merge stages and the merged file; exit 0 ok, 1 refused, 2 usage/read error)
 
 `tools/orch/mergetip.sh` resolves a conflict in these files with `git merge-file --union`, which keeps both sides of every conflict
 hunk. When both sides hold the same lines in a hunk (a section the lane already merged from master, next to new text that differs),
@@ -40,7 +40,16 @@ further merge base) is read but not used: a section's count in the merged file i
 
 mergetip.sh runs it twice: on the union of a conflicted file (stage 1 is BASE), and on the staged result of every merge that changed
 either file, conflicted or clean (a clean three-way merge copied the naming-log.md sections: m7-uniondup1 measured 23 such merges),
-with every merge base."""
+with every merge base.
+
+`--resolve OUT` (m7-uniondup3) writes the file to stage to OUT and exits 0 when it is ok as is, or when it is ok after one fix: a
+**moved section** (t393, t400, t402: earlier union merges placed one section differently on master and on the lane, so the merge kept
+it at both places). A heading path the merged file holds two or more times while OURS and THEIRS hold it once each is resolved to
+OURS' copy at OURS' place (the merged copy between the headings OURS has around it), the other copies dropped, when every line of
+THEIRS' copy and of each merged copy is in OURS' copy or is a table row whose first cell (the addresses) is the first cell of an OURS
+row in that section (OURS, master, is newer: t400 and t402 carried family 426's old proposal row, which master's applied row for
+the same addresses replaced). Each dropped superseded row is printed (`docunion: dropped superseded row ...`) for the merge commit's
+note. Any other THEIRS-only line refuses as before, and the resolved file must pass the checks above."""
 import re
 import sys
 from collections import Counter
@@ -49,24 +58,34 @@ HEADING = re.compile(r"(#{1,6})(?:\s|$)")
 PREAMBLE = "(text before the first heading)"
 
 
-def marked(text):
-    """[(path, unit)] for every unit: the text before the first heading (path PREAMBLE), then one unit per heading, nested ones
-    included. A unit's path is its own heading line after those of the units that hold it (` > ` between), so a generic sub-heading
-    (`### Fix round 1`) keeps the task it sits under."""
-    lines = [line.rstrip() for line in text.split("\n")]
+def spans(lines):
+    """[(path, start, end, level)] for every heading unit of LINES (right-stripped): its heading path (see marked) and its line span,
+    from the heading to the next heading of the same or a higher level (or the end)."""
     marks = [(i, len(m.group(1))) for i, line in enumerate(lines) if (m := HEADING.match(line))]
     out = []
-    first = marks[0][0] if marks else len(lines)
-    pre = [line for line in lines[:first] if line]
-    if pre:
-        out.append((PREAMBLE, "\n".join(pre)))
     stack = []
     for k, (i, level) in enumerate(marks):
         end = next((j for j, lv in marks[k + 1:] if lv <= level), len(lines))
         while stack and stack[-1][0] >= level:
             stack.pop()
         stack.append((level, lines[i]))
-        out.append((" > ".join(h for _, h in stack), "\n".join(line for line in lines[i:end] if line)))
+        out.append((" > ".join(h for _, h in stack), i, end, level))
+    return out
+
+
+def marked(text):
+    """[(path, unit)] for every unit: the text before the first heading (path PREAMBLE), then one unit per heading, nested ones
+    included. A unit's path is its own heading line after those of the units that hold it (` > ` between), so a generic sub-heading
+    (`### Fix round 1`) keeps the task it sits under."""
+    lines = [line.rstrip() for line in text.split("\n")]
+    sp = spans(lines)
+    out = []
+    first = sp[0][1] if sp else len(lines)
+    pre = [line for line in lines[:first] if line]
+    if pre:
+        out.append((PREAMBLE, "\n".join(pre)))
+    for path, i, end, _ in sp:
+        out.append((path, "\n".join(line for line in lines[i:end] if line)))
     return out
 
 
@@ -203,7 +222,122 @@ def excess(base, ours, theirs, union, *more_bases):
     return out
 
 
+CELL_DELIMITER = re.compile(r"(?<!\\)\|")
+
+
+def first_cell(line):
+    """The first cell of a table row (stripped), or None when LINE is no table row. Cells split at unescaped pipes only, as GFM
+    does (a `|` right after a backslash is never a delimiter): `` `a` \\| `b` `` is one cell, so two rows whose first cells differ
+    after an escaped pipe keep different keys and neither supersedes the other (m7-uniondup3fix r1)."""
+    if not line.startswith("|"):
+        return None
+    cells = CELL_DELIMITER.split(line)
+    return cells[1].strip() if len(cells) > 2 and cells[1].strip() else None
+
+
+def neighbours(lines, sp, k):
+    """The heading lines just before and just after unit K of SP at its level or higher (None at either end of the file): where the
+    unit sits."""
+    _, start, end, level = sp[k]
+    before = next((lines[i] for _, i, _, lv in reversed(sp[:k]) if lv <= level and i < start), None)
+    after = lines[end] if end < len(lines) else None
+    return before, after
+
+
+def resolve(ours, theirs, merged):
+    """Resolve the moved sections of MERGED (m7-uniondup3): a heading path the merged file holds two or more times while OURS and THEIRS
+    hold it once each (each side had the section at its own place, so the merge kept it at both). The merged file keeps OURS' copy at
+    OURS' place (the merged copy whose neighbouring headings are OURS'; the first such copy) and drops the others, but only when every
+    line of THEIRS' copy and of every merged copy is a line of OURS' copy, or is a table row whose first cell (the addresses) is the
+    first cell of an OURS row of that section (OURS, master, is newer and supersedes it). Only the outermost such path is resolved (its
+    sub-sections go with it).
+
+    Returns (text, notes, refusals): TEXT the resolved file (None when there was nothing to resolve or a refusal), NOTES one line per
+    resolved section and per dropped superseded row, REFUSALS one line per section that cannot be resolved this way (a THEIRS-only
+    line that is not a superseded row)."""
+    raw = merged.split("\n")
+    lo, lt, lm = ([x.rstrip() for x in t.split("\n")] for t in (ours, theirs, merged))
+    so, st, sm = spans(lo), spans(lt), spans(lm)
+    co, ct, cm = (Counter(p for p, *_ in sp) for sp in (so, st, sm))
+    todo = [p for p in cm if cm[p] >= 2 and co[p] == 1 and ct[p] == 1]
+    todo = [p for p in todo if not any(p.startswith(q + " > ") for q in todo)]
+    notes, refusals, edits = [], [], []
+    for path in todo:
+        ko = next(k for k, x in enumerate(so) if x[0] == path)
+        _, os_, oe, _ = so[ko]
+        _, ts, te, _ = next(x for x in st if x[0] == path)
+        own = [line for line in lo[os_:oe] if line]
+        keep = set(own)
+        cells = {c for c in map(first_cell, own) if c}
+        copies = [k for k, x in enumerate(sm) if x[0] == path]
+        dropped, bad = [], []
+        for line in [x for x in lt[ts:te] if x] + [x for k in copies for x in lm[sm[k][1]:sm[k][2]] if x]:
+            if line in keep:
+                continue
+            if first_cell(line) in cells:
+                if line not in dropped:
+                    dropped.append(line)
+            elif line not in bad:
+                bad.append(line)
+        head = path.rsplit(" > ", 1)[-1]
+        if bad:
+            refusals.append(f"docunion: cannot resolve the moved section {head[:120]}: {len(bad)} THEIRS line(s) not in OURS' copy, "
+                            f"first: {bad[0][:160]}")
+            continue
+        where = neighbours(lo, so, ko)
+        score = [2 * (neighbours(lm, sm, k)[0] == where[0]) + (neighbours(lm, sm, k)[1] == where[1]) for k in copies]
+        kept = copies[score.index(max(score))]
+        body = raw[sm[kept][1]:sm[kept][2]]
+        trail = 0
+        while body and not body[-1].strip():
+            body.pop()
+            trail += 1
+        text = ours.split("\n")[os_:oe]
+        while text and not text[-1].strip():
+            text.pop()
+        for k in copies:
+            _, a, b, _ = sm[k]
+            edits.append((a, b, text + [""] * trail if k == kept else []))
+        notes.append(f"docunion: moved section {head[:160]}: kept OURS' copy at OURS' place, dropped {len(copies) - 1} other "
+                     f"copy(ies) (every THEIRS line in OURS' copy{', or superseded' if dropped else ''})")
+        notes += [f"docunion: dropped superseded row (OURS has a row for {first_cell(r)[:120]}): {r}" for r in dropped]
+    if refusals or not edits:
+        return None, notes, refusals
+    out = raw[:]
+    for a, b, repl in sorted(edits, reverse=True):
+        out[a:b] = repl
+    text = "\n".join(out)
+    if max(b for _, b, _ in edits) == len(raw):  # a copy reached the end of the file: end it as the merged file did
+        text = text.rstrip("\n") + "\n" * (len(merged) - len(merged.rstrip("\n")))
+    return text, notes, refusals
+
+
+def report(bad):
+    """The refusal lines for EXCESS's findings BAD."""
+    out = []
+    for kind, head, *rest in bad:
+        if kind == "moved":
+            out.append(f"docunion: a section's body under another heading: {head[:120]} holds the body of {rest[0][:120]}")
+            continue
+        what = "section" if kind == "section" else "versions of one section (members of its cluster)"
+        out.append(f"docunion: {what} {rest[0]} times in the union, at most {rest[1]} allowed: {head[:160]}")
+    return out
+
+
+def write(path, text):
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    except OSError as e:
+        print(f"docunion: cannot write {path}: {e}", file=sys.stderr)
+        return False
+    return True
+
+
 def main(argv):
+    out = None
+    if len(argv) > 2 and argv[1] == "--resolve":
+        out, argv = argv[2], argv[:1] + argv[3:]
     if len(argv) < 5:
         print(__doc__.split("\n")[2], file=sys.stderr)
         return 2
@@ -213,15 +347,24 @@ def main(argv):
         print(f"docunion: cannot read: {e}", file=sys.stderr)
         return 2
     bad = excess(*texts)
-    for kind, head, *rest in bad:
-        if kind == "moved":
-            print(f"docunion: a section's body under another heading: {head[:120]} holds the body of {rest[0][:120]}")
-            continue
-        what = "section" if kind == "section" else "versions of one section (members of its cluster)"
-        print(f"docunion: {what} {rest[0]} times in the union, at most {rest[1]} allowed: {head[:160]}")
+    why = []
+    if bad and out is not None:
+        text, notes, why = resolve(*texts[1:4])
+        if text is not None:
+            after = excess(texts[0], texts[1], texts[2], text, *texts[4:])
+            if not after:
+                if not write(out, text):
+                    return 2
+                print("\n".join(notes + [f"docunion: ok after resolving the moved section(s) (written to {out})"]))
+                return 0
+            why = ["docunion: the resolution of the moved section(s) is still refused:"] + report(after)
+        elif not why:
+            why = ["docunion: nothing to resolve (no heading held once by each side and more often by the merge)"]
     if bad:
-        print(f"docunion: REFUSED: {len(bad)} section(s) copied by the union")
+        print("\n".join(report(bad) + why + [f"docunion: REFUSED: {len(bad)} section(s) copied by the union"]))
         return 1
+    if out is not None and not write(out, texts[3]):
+        return 2
     print("docunion: ok (no section copied by the union)")
     return 0
 

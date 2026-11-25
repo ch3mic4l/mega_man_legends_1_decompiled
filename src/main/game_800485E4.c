@@ -210,7 +210,7 @@ void Scene_door_phase1(u8 *rec) {
 
 extern u8 D_800A395C[]; /* outside the gp window; [] keeps absolute addressing */
 void func_80042314(u8 *);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 
 /* Finishes the door transition after the destination fade. Resets the
  * player action and camera, clears scene flag 0x7B3 and releases
@@ -222,7 +222,7 @@ void Scene_door_phase2(u8 *scene) {
     func_80042314(D_800B51B0);
     PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
-    func_80039820();
+    Camera_reset_to_player();
     func_8001DCD0(0x7B3);
     scene[0] = 0; /* PS1-layout */
 }
@@ -2371,16 +2371,17 @@ int func_8004E488(void) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_wall_right_top.c (pc_functest: the left-leaning wall clip on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* Equivalence test: src/pc/functest/Map_clip_wall_right_top.c (pc_functest: the left-leaning wall clip on every box position, both signs, the scratchpad offsets and the 32-bit products). */
 /* The same box clip as Map_clip_box for a slanted wall, the left-leaning kind (type == 0x25 flips the sign of the offsets): moves the box
  * box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128), trims its right edge to the line through the point (halfwords
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
  * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
+/* FAKEMATCH(D7, edited body): the point's x is read through a one-use pointer to scratchpad 0xC0 set before the right-edge clamp (a one-use pointer not at the top, refused 2026-11-02 / 11-11 R1), as in Map_clip_wall_left_top */
 s32 Map_clip_wall_right_top(s16 *box, s32 type) {
-    s32 x0, x1, y0, y1, px, py, qx, qy;
+    s32 x0, x1, y0, y1, clip_x, clip_y, test_x, test_y;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
-    s32 dx, dy, xr, yt, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+    s16 *point_x; /* the point's x at scratchpad 0xC0: its address is formed before the clamp below (lui/ori) */
+    s32 dx, dy, edge_x, edge_y, test_x_offset, test_y_offset; /* the interpolated edges stay 32-bit until the stores to scratchpad; edge_x/edge_y are reused for the far edges once stored */
 
     if (type != 0x25) {
         x0 = box[0] += sp[0x126 / 2];
@@ -2393,37 +2394,37 @@ s32 Map_clip_wall_right_top(s16 *box, s32 type) {
         y0 = box[2] += sp[0x12A / 2];
         y1 = box[3] -= sp[0x128 / 2];
     }
-    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    clip_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
-    xr = x0 + ((py - y0) * dx) / dy + 4;
-    if (x1 < xr) {
-        xr = x1;
+    edge_x = x0 + ((clip_y - y0) * dx) / dy + 4;
+    point_x = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    if (x1 < edge_x) {
+        edge_x = x1;
     }
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-    yt = (y0 + ((px - x0) * dy) / dx) - 4;
-    if (yt < y0) {
-        yt = y0;
+    clip_x = *point_x;
+    edge_y = (y0 + ((clip_x - x0) * dy) / dx) - 4;
+    if (edge_y < y0) {
+        edge_y = y0;
     }
-    if (x0 < px && px < xr && yt < py && py < y1) {
-        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
-        ta = ((qy - y0) * dx) / dy;
-        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
-        tb = ((qx - x0) * dy) / dx;
+    if (x0 < clip_x && clip_x < edge_x && edge_y < clip_y && clip_y < y1) {
+        test_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        test_x_offset = ((test_y - y0) * dx) / dy;
+        test_x = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        test_y_offset = ((test_x - x0) * dy) / dx;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = edge_x;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = edge_y;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
-        if (qx < x0 + ta || y0 + tb < qy) {
+        edge_x = x0 + test_x_offset;
+        edge_y = y0 + test_y_offset;
+        if (test_x < edge_x || edge_y < test_y) {
             return 1;
         }
         return 2;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_wall_right_top);
-#endif
 
 /* Equivalence test: src/pc/functest/Map_clip_wall_left_top.c (pc_functest: the right-leaning wall clip, mirror of Map_clip_wall_right_top, same sweeps). */
 /* The mirror image of Map_clip_wall_right_top (the right-leaning wall; type == 0x35 flips the sign of the offsets): the left and top edges are trimmed
@@ -2478,17 +2479,19 @@ s32 Map_clip_wall_left_top(s16 *box, s32 type) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_wall_right_bottom.c (pc_functest: the box test of type nibble 4 on every box position, both signs, the scratchpad offsets and the 32-bit products, the zero extents); the title-rung RAM compare (M7) is pending.
+/* Equivalence test: src/pc/functest/Map_clip_wall_right_bottom.c (pc_functest: the box test of type nibble 4 on every box position, both signs, the scratchpad
+ * offsets, the 32-bit products and the zero extents).
  * The divisions are PS1_DIV (include/ps1ops.h): a zero extent stops the PC build with the asm's break 7, after the box stores. */
 /* The box test of the types 0x40..0x4F of Map_collide_move's table D_8008AA24 (type == 0x45 flips the sign of the offsets): a right-leaning slanted wall like
  * Map_clip_wall_left_top but with the right edge and the bottom edge trimmed. Moves the box box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124,
  * 0x12A, 0x128), trims its right edge to the line through the point (halfwords 0xC0, 0xC4) and its bottom edge likewise, stores the trimmed box in 0xF0,
  * 0xF8, 0xF4 and 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis, else 2. */
+/* FAKEMATCH(D7, edited body): the point's x is read through a one-use pointer to scratchpad 0xC0 set before the right-edge clamp (a one-use pointer not at the top, refused 2026-11-02 / 11-11 R1), as in Map_clip_wall_left_bottom */
 s32 Map_clip_wall_right_bottom(s16 *box, s32 type) {
-    s32 x0, x1, y0, y1, px, py, qx, qy;
+    s32 x0, x1, y0, y1, clip_x, clip_y, test_x, test_y;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
-    s32 dx, dy, xr, yb, qa, qb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+    s16 *point_x; /* the point's x at scratchpad 0xC0: its address is formed before the clamp below (lui/ori) */
+    s32 dx, dy, edge_x, edge_y, test_x_offset, test_y_offset; /* the interpolated edges stay 32-bit until the stores to scratchpad; edge_x/edge_y are reused for the far edges once stored */
 
     if (type != 0x45) {
         x0 = box[0] += sp[0x126 / 2];
@@ -2501,37 +2504,37 @@ s32 Map_clip_wall_right_bottom(s16 *box, s32 type) {
         y0 = box[2] -= sp[0x12A / 2];
         y1 = box[3] += sp[0x128 / 2];
     }
-    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    clip_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
-    xr = (x1 - PS1_DIV((py - y0) * dx, dy)) + 4;
-    if (x1 < xr) {
-        xr = x1;
+    edge_x = (x1 - PS1_DIV((clip_y - y0) * dx, dy)) + 4;
+    point_x = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    if (x1 < edge_x) {
+        edge_x = x1;
     }
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-    yb = (y1 - PS1_DIV((px - x0) * dy, dx)) + 4;
-    if (y1 < yb) {
-        yb = y1;
+    clip_x = *point_x;
+    edge_y = (y1 - PS1_DIV((clip_x - x0) * dy, dx)) + 4;
+    if (y1 < edge_y) {
+        edge_y = y1;
     }
-    if (x0 < px && px < xr && y0 < py && py < yb) {
-        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
-        qa = PS1_DIV((qy - y0) * dx, dy);
-        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
-        qb = PS1_DIV((qx - x0) * dy, dx);
+    if (x0 < clip_x && clip_x < edge_x && y0 < clip_y && clip_y < edge_y) {
+        test_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        test_x_offset = PS1_DIV((test_y - y0) * dx, dy);
+        test_x = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        test_y_offset = PS1_DIV((test_x - x0) * dy, dx);
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = edge_x;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
-        if (qx < x1 - qa || qy < y1 - qb) {
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = edge_y;
+        edge_x = x1 - test_x_offset;
+        edge_y = y1 - test_y_offset;
+        if (test_x < edge_x || test_y < edge_y) {
             return 1;
         }
         return 2;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_wall_right_bottom);
-#endif
 
 /* Equivalence test: src/pc/functest/Map_clip_wall_left_bottom.c (pc_functest: the box test of type nibble 5 on every box position, both signs, the scratchpad offsets and the 32-bit products). */
 /* The box test of the types 0x50..0x5F (type == 0x55 flips the sign of the offsets): the mirror of Map_clip_wall_right_bottom, a left-leaning wall with the left edge and
@@ -5792,12 +5795,12 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
         if (D_800C4C48[0] == 0) {
             /* Keep each zero extension: removing one changes the distance, turn, or tilt instructions in this branch. */
             s32 hold_distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
-            yaw = func_80031198(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            yaw = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
             Camera_move_start_scene_hold(look, hold_distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         } else {
             /* The scene-move branch also needs each mask for the original code generation. */
             s32 move_distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
-            yaw = func_80031198(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            yaw = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
             /* Keep the tilt mask here. Removing it shortens the function by one instruction. */
             Camera_move_start(look, move_distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         }
@@ -8201,42 +8204,37 @@ void Moji_sub_00_frame_unfold(MojiSlot *m) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-ptrorder.md): the target loads the byte +0x7D twice and the parse position twice, which the compiler
- * folds; equivalence test: src/pc/functest/Moji_sub_03_frame_place.c. */
 /* A MojiDrawFn of the frame table D_8008AAC0 (entries 3 and 7): the frame of a window set at its full size at once (entry 0, Moji_sub_00_frame_unfold, unfolds it), in three states of the byte +0x7D. At 0: the byte becomes 2, flags 0x06000000 are set, the margin
  * (the byte two after the command byte, parse position +3) goes to +0xB4 and +0xB6, D_80098A58 gets bit 0x200000 and the corners at +0x88 are
  * set to the margin outside the window (its size in 12-pixel cells) on every side. At 2: bit 0x10000000 is set and the bits 0x06000000
  * are cleared. Otherwise nothing. */
 void Moji_sub_03_frame_place(MojiSlot *slot) {
-    MojiSlot *r = slot;
-    s32 m;
+    s32 margin;
 
-    switch (r->b7D) {
+    switch (slot->b7D) {
     case 0:
-        r->b7D += 2;
-        r->flags |= 0x06000000;
-        m = PS1_P(u8, r->w6C)[2];
-        r->w6C += 3;
+        slot->flags |= 0x06000000;
+        slot->b7D += 2;
+        margin = PS1_P(u8, slot->w6C)[2];
+        slot->hB4 = slot->hB6 = margin;
+        slot->w6C += 3;
         D_80098A58 |= 0x200000;
-        r->hB6 = r->hB4 = m;
-        r->quad[0] = -r->hB4;
-        r->quad[1] = -r->hB6;
-        r->quad[2] = r->hB4 + r->wcells * 12;
-        r->quad[3] = -r->hB6;
-        r->quad[4] = -r->hB4;
-        r->quad[5] = r->hB6 + r->hcells * 12;
-        r->quad[6] = r->hB4 + r->wcells * 12;
-        r->quad[7] = r->hB6 + r->hcells * 12;
+        /* NEEDED: the asm rereads hB4, hB6, wcells and hcells from the slot for each corner; a local of the field's type for one of them
+         * gives 35 (wcells) to 53 (hB4) differing lines, 304 -> 288 B (formlint). */
+        slot->quad[0] = -slot->hB4;
+        slot->quad[1] = -slot->hB6;
+        slot->quad[2] = slot->hB4 + slot->wcells * 12; /* NEEDED: wcells reread (cached: 35 lines, 304 -> 288 B) */
+        slot->quad[3] = -slot->hB6;
+        slot->quad[4] = -slot->hB4;
+        slot->quad[5] = slot->hB6 + slot->hcells * 12; /* NEEDED: hcells reread (cached: 45 lines, 304 -> 288 B) */
+        slot->quad[6] = slot->hB4 + slot->wcells * 12;
+        slot->quad[7] = slot->hB6 + slot->hcells * 12;
         break;
     case 2:
-        r->flags = (r->flags | 0x10000000) & 0xF9FFFFFF;
+        slot->flags = (slot->flags | 0x10000000) & 0xF9FFFFFF;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_sub_03_frame_place);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: tested by src/pc/functest/Moji_draw_window_background.c. The original adds a signed layer offset to the PS1
