@@ -181,7 +181,7 @@ extern u32 D_80110128[];
 
 /* Entry 0 of the cutscene table D_8010FF44 (then St0e_step_skippable_cutscene, St0e_finish_cutscene_and_advance_chapter): sets the cutscene up.
  * State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
- * case 0: when func_80042238(player) is non-zero: func_8001D854(0x10), f05++.
+ * case 0: when func_80042238(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
  * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
  * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
  * case 2: f05++ when D_80098A72 is 0.
@@ -194,7 +194,7 @@ void St0e_setup_cutscene(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             rec->f05 += 1;
         }
         break;
@@ -284,7 +284,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * When D_80098A72 is 0, a state machine on f05:
  * case 0: Pool_defer_class40_free(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); func_80042314(player); the player's f00 |= 3; f05++.
- * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
+ * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; func_80017C30(2).
  * Then, whether or not D_80098A72 was 0, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
@@ -310,7 +310,7 @@ advance_state:
             func_8001DA8C(0x528U);
             Scene_add_fade_step(0xD);
             Game_advance_pending_chapter();
-            func_8001D854(0x20);
+            Sound_request_mix_fade(0x20);
             rec->f00 = 0;
             func_80017C30(2);
             break;

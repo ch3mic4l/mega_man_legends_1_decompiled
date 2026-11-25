@@ -1425,7 +1425,7 @@ void Music_request_area_sequence_change(void) {
         }
     }
     if (change_needed) {
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         D_80098958 |= 0x800;
     }
 }
@@ -3415,7 +3415,7 @@ s32 Cd_is_busy(void) {
 /* Queue four two-bit fade directions for Sound_mixer_step when no fade is
  * pending. 0x10 lowers sequence volume; 0x40 lowers serial/CD volume and
  * queues command 2 when the fade reaches zero. */
-void func_8001D854(u8 directions) {
+void Sound_request_mix_fade(u8 directions) {
     if (D_80098788 == 0) {
         D_80098788 = directions;
     }

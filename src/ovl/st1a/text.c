@@ -267,7 +267,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
     case 2:
         if (Sce_flag_test(0x6CU) != 0) {
             func_8001DA8C(0x6CU);
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             func_80017C30(0xEU);
             Scene_start_transition(0x46);
             area->f04 = 0xFF;

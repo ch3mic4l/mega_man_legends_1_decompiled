@@ -89,7 +89,7 @@ void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
 
 void func_80118518(StgRec *);
-void func_80118264(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 
 void StgFx_step_growing_fade(StgFx *);
 

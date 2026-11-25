@@ -897,7 +897,7 @@ void Stg_update_score_scene(void *record) {
     switch (controller->f04) {
     case 0:
         if (func_80042238(D_800B51B0)) {
-            func_8001D854(0x10); Stg_spawn_score_scene_objects();
+            Sound_request_mix_fade(0x10); Stg_spawn_score_scene_objects();
             D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)player, 0);
             D_800B55FB = 1; func_8001E6C0(0, 0, 0);
             motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
@@ -927,7 +927,7 @@ void Stg_update_score_scene(void *record) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001D854(0x10); func_80053A08(0, (u32)D_800C1C30 + 9);
+            Sound_request_mix_fade(0x10); func_80053A08(0, (u32)D_800C1C30 + 9);
             controller->f04 = 4;
         }
         break;
@@ -943,7 +943,7 @@ void Stg_update_score_scene(void *record) {
     case 5: Stg_step_score_round(controller); break;
     case 6:
         if (func_80042238(D_800B51B0)) {
-            func_8001A050(0x163, &player->pos); func_8001D854(0x40);
+            func_8001A050(0x163, &player->pos); Sound_request_mix_fade(0x40);
             func_80053AA4(2); func_80053AA4(3); func_80053AA4(1);
             func_80053A08(0, 0x1F); controller->f04 = 7;
         }
@@ -995,7 +995,7 @@ void Stg_update_score_scene(void *record) {
         break;
     case 14:
         if (D_800C356C == 2) {
-            func_8001D854(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
+            Sound_request_mix_fade(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
             func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
             Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, D_800C1B64[0]);
             controller->f00 = 0;

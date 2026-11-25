@@ -128,7 +128,7 @@ extern u32 D_80098A58;
 extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u32 D_80122B50;
-void func_8001D854(u8 arg0);
+void Sound_request_mix_fade(u8 arg0);
 void St17_spawn_air_battle_formation(StgRec *battle);
 void St17_step_air_battle_lead_in(StgRec *);
 s32 St17_update_air_battle_remaining_targets(StgRec *arg0);
@@ -185,7 +185,7 @@ void St17_step_air_battle_605(StgFx *header) {
         }
         break;
     case 5:
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         func_80017C30(9);
         func_8001A008(0x182, 0, 0);
         func_8001A008(0x184, 0, 0);
@@ -255,7 +255,7 @@ void St17_step_air_battle_606(StgFx *header) {
     case 3:
         if (battle->f1C == 0) {
             func_80053A08(0, 3);
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
         } else if (battle->f1C == 0x78) {
             player->fBD = player->fBD | 0x40;
             battle->f09 += 1;

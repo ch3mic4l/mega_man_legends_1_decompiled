@@ -1939,7 +1939,7 @@ void Music_request_area_sequence_change(void);
 extern u32 D_80098958;
 
 /* The hand-over from the SUPPORT screen to the stage the Support Car menu picked (Support_roll_car_menu sub-step 2, after it
- * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and func_8001D854(0x10); step 1 runs the stage start
+ * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and Sound_request_mix_fade(0x10); step 1 runs the stage start
  * (Sound_wait_for_fade_and_key_off, Music_request_area_sequence_change, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
  * (Support_set_player_start, table D_801DC138) and the screen result Support_screen_result = -1. Name: behaviour (leaves for the stage). */
 void Support_roll_car_leave(void) {
@@ -1948,7 +1948,7 @@ void Support_roll_car_leave(void) {
     switch (*step) {
     case 0:
         func_80017C30(0x17);
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         (*step)++;
         break;
     case 1:
@@ -2141,13 +2141,12 @@ void Support_set_player_start(s32 entry) {
 
 extern s8 D_800B5321, D_800B5323;
 
-/* A handler of the Support overlay's table Support_screen_handlers (no arguments; the step byte Support_state_block[1] selects the step). Step 0 puts up the message
- * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
- * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs Stage_sync_player_sounds
- * and Player_refill_selected_weapon and makes the handler index and step bytes (one word at Support_state_block) 2 and 0. Every call ends with Support_draw_frame. What the
- * bytes at D_800B5320.. stand for is not read yet. Entry 5 of Support_screen_handlers (Support_main_menu_step jumps here when
- * scene flag 0x24 is set); it ends in handler 2 (Leave). Name kept: the event it plays is not known. */
-void func_801DBD78(void) {
+/* Screen handler 5 (Support_main_menu_step jumps here when scene flag 0x24 is set): Roll hands over the Splash Mine. Step 0 starts
+ * SUPPORT_TEXT entry 0x1E (STFF_FD.MSG, Roll's Splash Mine talk: it sets flags 0x46 and 0x4CB, docs/pc-playthrough.md), step 1 waits
+ * until D_80098A58 is not negative, step 2 counts; step 3 puts the player at start 8, stores 0xB (the Splash Mine's weapon slot 11) in
+ * D_800B5320 / D_800B5322 and 1 in D_800B5321 / D_800B5323 / D_800B55FE / D_800B55FF, syncs the player sounds, refills the selected
+ * weapon and moves on to handler 2 (Leave). Every call ends with Support_draw_frame. Name source: behaviour + message (m7-stgapply73 r1). */
+void Support_roll_splash_mine_step(void) {
     u8 *step = &Support_state_block[1];
     s32 cur = *step;
 

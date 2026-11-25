@@ -19,6 +19,9 @@ fi
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_ON_CHECK" ] && git commit -q --allow-empty -m "landed under the run"
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$EDIT_ON_CHECK" ] && echo edited >> "$EDIT_ON_CHECK"
 [ "{name}" = make ] && [ "$1" = check ] && [ -n "$MOVE_BRANCH" ] && git update-ref refs/heads/$MOVE_BRANCH $(git commit-tree "$MOVE_BRANCH^{{tree}}" -p "$MOVE_BRANCH" -m moved)
+# docunion.py --resolve OUT BASE OURS THEIRS MERGED: "ok as is" writes MERGED to OUT, as the real tool does (mergetip checks every
+# docs/claims.md merge with it since m7-uniondup4)
+[ "{name}" = python ] && [ "$1" = tools/orch/docunion.py ] && [ "$2" = --resolve ] && cp "$7" "$3"
 exit 0
 """
 

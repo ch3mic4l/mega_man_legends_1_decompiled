@@ -831,7 +831,7 @@ void func_8012B44C(StgRec *arg0);
 void St05_set_trial_player_start_pose(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void St05_end_message_step(StgRec *arg0);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 void St05_free_pool_kinds_0E_18_19_21(void);
 extern u8 D_80098788;
 extern s16 D_80098A72;
@@ -924,7 +924,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 21 differing lines, size 584 -> 588 B. */
                 func_80053A08(0, (s8)obj->f0F * 4 + msg);
             }
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             obj->state += 1;
         }
         break;
@@ -1010,7 +1010,7 @@ void St05_step_timed_trial(StgRec *obj) {
     if (obj->f09 == 2) {
         func_80053AA4(2);
         func_80053AA4(3);
-        func_8001D854(0x40);
+        Sound_request_mix_fade(0x40);
     }
 }
 

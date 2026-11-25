@@ -557,11 +557,11 @@ int ft_st1a_tone_wrap;
 int ft_st08_wrap;
 int ft_st05_fade_wrap;
 int ft_st06_event_wrap;
-void __real_func_8001D854(u8 a);
-void __wrap_func_8001D854(u8 a) {
+void __real_Sound_request_mix_fade(u8 a);
+void __wrap_Sound_request_mix_fade(u8 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1D854, FTG_ARG(a), 0, 0);
     else if ((ft_st1a_tone_wrap || ft_st08_wrap) && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
-    else __real_func_8001D854(a);
+    else __real_Sound_request_mix_fade(a);
 }
 void __real_Scene_add_fade_step(s32 a);
 void __wrap_Scene_add_fade_step(s32 a) {
@@ -2456,7 +2456,7 @@ FTG_D(FTG_ST11_0284, st11__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0
 
 FTG_D(FTG_ST13_3A4C, st13__Stg_leaper_pick_action, (StgRec * a), (a), a, 0, 0)
 
-FTG_D(FTG_ST17_7AEC, st17__func_80107AEC, (void *a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_7AEC, st17__St17_step_actor_script_pair, (void *a, void *b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_A3A8, st17__Stg_step_model_row_halfword_script_pair_2A_40, (void *a, void *b), (a, b), a, b, 0)
 

@@ -50,3 +50,4 @@ Support_data_save_step = 0x801DBBE0; // type:func
 Support_state_block = 0x801DC208;
 Support_draw_weapon_list = 0x801D9C74; // type:func
 Support_draw_weapon_gauge = 0x801DA7DC; // type:func
+Support_roll_splash_mine_step = 0x801DBD78; // type:func

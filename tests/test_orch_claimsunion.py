@@ -27,7 +27,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Claimsunion test")
     git(r, "config", "user.email", "claimsunion@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
-    for f in ("orch/mergetip.sh", "orch/mergetests.py", "claimslint.py"):
+    for f in ("orch/mergetip.sh", "orch/mergetests.py", "orch/docunion.py", "claimslint.py"):  # docunion: m7-uniondup4
         shutil.copyfile(ROOT / "tools" / f, r / "tools" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")
     (r / ".venv/bin").mkdir(parents=True)
