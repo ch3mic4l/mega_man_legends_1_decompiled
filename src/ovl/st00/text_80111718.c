@@ -3723,9 +3723,9 @@ void StgFx_step_radial_fall(StgRec *rec) {
     fx->f20 = PS1_P(StgFx, rec->f28)->f20 + out.vz;
 }
 
-/* The step of a detached particle child (f0D != 0, run by func_80117F94): on its first frame (f08 == 0) sets mask 0x02
- * of f00 and f08 += 1, then always moves it with StgFx_step_radial_fall. Family 264 with StgFx_child_step_growing_fade:
- * the same body in st00, st02 and st16. */
+/* The step of a detached particle child (f0D != 0, run by StgFx_particle_source_or_radial_child_update): on its first
+ * frame (f08 == 0) sets mask 0x02 of f00 and f08 += 1, then always moves it with StgFx_step_radial_fall. Family 264
+ * with StgFx_child_step_growing_fade: the same body in st00, st02 and st16. */
 void StgFx_child_step_radial(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
@@ -3827,10 +3827,10 @@ void func_80117D80(StgFx *fx) {
 }
 
 void StgFx_init_particle_emitter(StgFx *);
-/* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
-/* Uses f0D to select between the func_80117D80 update, with initialization
- * on entry, and the movement update through StgFx_child_step_radial. */
-void func_80117F94(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+/* A D_8011CE50 effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then
+ * always its orbiting step func_80117D80. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
+void StgFx_particle_source_or_radial_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             StgFx_init_particle_emitter(fx);
@@ -3930,9 +3930,9 @@ void StgFx_step_growing_fade(StgFx *fx) {
     }
 }
 
-/* The step of a fading sprite child (f0D != 0, run by func_801184B4 and StgFx_idle_source_or_child_update): on its first
- * frame (f08 == 0) sets mask 0x02 of f00 and f08 += 1, then always calls StgFx_step_growing_fade. StgFx_child_step_radial
- * with the other step; copies in st00, st02 and st16. */
+/* The step of a fading sprite child (f0D != 0, run by StgFx_sprite_pair_source_or_fading_child_update and
+ * StgFx_idle_source_or_child_update): on its first frame (f08 == 0) sets mask 0x02 of f00 and f08 += 1, then always
+ * calls StgFx_step_growing_fade. StgFx_child_step_radial with the other step; copies in st00, st02 and st16. */
 void StgFx_child_step_growing_fade(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
@@ -4021,10 +4021,10 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     }
 }
 
-/* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
-/* Uses f0D to select between spawning the paired effects through
- * StgFx_spawn_sprite_pair, with initialization on entry, and calling StgFx_child_step_growing_fade. */
-void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+/* A D_8011CE50 effect handler. For the source record (f0D == 0): on its first frame Stg_advance_record_state_d (f08 += 1),
+ * then always StgFx_spawn_sprite_pair. For a child (f0D != 0): StgFx_child_step_growing_fade. The family 257 twin of
+ * StgFx_particle_source_or_radial_child_update; the same body in st00, st02 and st16. */
+void StgFx_sprite_pair_source_or_fading_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             Stg_advance_record_state_d((u8 *)fx);

@@ -11726,3 +11726,8 @@ the st02 files, is done and in master; the one live row on these files, decomp's
   `StgFx_child_step_growing_fade` (st00 `func_80118264`, st02 `func_80104F9C`, st16 `func_8010299C`): on a child's first frame
   (f08 == 0) set mask 0x02 of f00 and f08 += 1, then always the step (`StgFx_step_radial_fall` / `StgFx_step_growing_fade`).
   m7-solsw88 r1's st02 proposal `Stg_fx_child_update` named both st02 functions with one name; superseded.
+- **Family 257** (100 B x 6): `StgFx_particle_source_or_radial_child_update` (st00 `func_80117F94`, st02 `func_80104CCC`, st16
+  `func_801026CC`) and `StgFx_sprite_pair_source_or_fading_child_update` (st00 `func_801184B4`, st02 `func_801051EC`, st16
+  `func_80102BEC`): effect handlers that for the source record (f0D == 0) run a first-frame init (`StgFx_init_particle_emitter` /
+  the f08 step) and then the source step (the orbiting step / `StgFx_spawn_sprite_pair`), and for a child (f0D != 0) the family 264
+  step. m7-solsw88 r1's st02 proposal `Stg_fx_source_child_update` named both st02 functions with one name; superseded.
