@@ -197,6 +197,16 @@ def test_a_similar_fix_round_under_another_task_is_not_a_version():
     assert docunion.excess("# Names\n\n", "# Names\n\n" + a, "# Names\n\n" + b, "# Names\n\n" + a + b) == []
 
 
+def test_a_body_moved_under_another_heading_is_refused():
+    """344f697a76's shape: the merge leaves a section's heading alone and puts another section's heading over its body."""
+    a = "## m7-a r1\n\nAlpha one.\nAlpha two.\nAlpha three.\n\n"
+    b = "## m7-b r1\n\nBeta one.\nBeta two.\nBeta three.\n\n"
+    c = "## m7-c r1\n\nGamma one.\n\n"
+    merged = HEAD + a + "## m7-b r1\n\n" + c + "## m7-a r1\n\nBeta one.\nBeta two.\nBeta three.\n\n"
+    assert docunion.excess(HEAD + a, HEAD + a + b, HEAD + a + c, merged) == [("moved", "## m7-a r1", "## m7-b r1")]
+    assert docunion.excess(HEAD + a, HEAD + a + b, HEAD + a + c, HEAD + a + b + c) == []
+
+
 def test_one_boilerplate_heading_with_different_bodies_passes():
     """Two `### Fix round 1` sections that share less than half their body lines are two sections, not two versions."""
     fix = "### Fix round 1\n\n| Address | Name |\n|---|---|\n| `{0}1` | A |\n| `{0}2` | B |\n| `x` | C |\n\n"
@@ -314,6 +324,26 @@ def test_the_two_historical_false_refusals_now_pass(tmp_path):
                                                      "a1012b65eb97f078fd36db927a4868d2976145db"))
     assert merged == committed("15cbdee8b8", "docs/naming-log.md")
     assert docunion.excess(base, ours, theirs, merged) == []
+
+
+def test_a_section_under_another_parent_is_not_moved(tmp_path):
+    """f75b2088b2's shape: OURS appends `## m7-y r1`, THEIRS a `### m7-x` under its last `## m7-a r1`; the merge puts `### m7-x`
+    after `## m7-y r1`, so its parent changes but nothing is copied or lost: passes."""
+    a = "## m7-a r1\n\nAlpha.\n\n"
+    x = "### m7-x\n\nX one.\nX two.\nX three.\n\n"
+    y = "## m7-y r1\n\nWhy.\n\n"
+    assert docunion.excess(HEAD + a, HEAD + a + y, HEAD + a + x, HEAD + a + y + x) == []
+
+
+def test_344f697a76_reconstructed_is_refused(tmp_path):
+    """344f697a76 (lane4 stgapply11, a clean naming-log.md merge with two merge bases; the merge-tree result is the committed file):
+    `## m7-mainname14 r1` kept as its heading alone, a stray `## m7-fnname10 r1` over its body. The heading-count rule refused it
+    only through fnname10's two versions already on OURS; the cluster count alone passes it, the moved-body check refuses it."""
+    stages = [blob(s) for s in ("dfdc9c5a9343cc5288aee2f7fbccf59c6134fde7", "5a57bc6490b788333cf554224de7be8cb6684b0a",
+                                "015a5239ac57f5004b84fa7c9bf007fa2690d1ce", "f89307eb04f785ba56eefb7e49a0d11113ba44b2",
+                                "1ec9d97621579156d822f291eae24b0f4e17985c")]
+    assert stages[3] == committed("344f697a76", "docs/naming-log.md")
+    assert docunion.excess(*stages) == [("moved", "## m7-fnname10 r1", "## m7-mainname14 r1")]
 
 
 # --- mergetip.sh ----------------------------------------------------------------------------------------------------------------

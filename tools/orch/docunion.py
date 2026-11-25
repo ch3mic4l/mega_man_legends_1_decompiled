@@ -22,7 +22,13 @@ member or is a version of one) is refused. A unit that is a version of no other 
 inherit unchanged never makes unrelated new sections fail (the m7-uniondup1fix r1 review's probe: the heading-count rule refused
 it). t353 (42fe69e015) left `### m7-stgapply38 r1` once in full and once as its heading alone; t360 (e0af70ba6b) kept
 `### m7-stgapply43 r1` from both sides, the lane's 12 lines and master's 18, in two places, each one a side's unit, so only the
-cluster count shows the copy; 14c79c4711 kept `### m7-stgapply28 r1` twice, 18 lines each, differing in rows. Two different
+cluster count shows the copy; 14c79c4711 kept `### m7-stgapply28 r1` twice, 18 lines each, differing in rows. A section's body
+put under **another heading** is refused too (kind "moved"): a merged unit that no side holds at its path, of which no side's
+unit at its path is a version, while it holds at least half of the own body lines (two or more, before its first sub-heading) of a
+side's unit at an unrelated path (neither path holding the other) under another heading line; only the outermost such unit is named (a heading of a side's under
+another parent is not a move: appends of the two sides re-parent each other's sections). 344f697a76 (a clean naming-log.md merge) left
+`## m7-mainname14 r1` as its heading alone and put a stray `## m7-fnname10 r1` over mainname14's body; the heading-count rule
+caught it only by chance, through fnname10's two versions already on OURS. Two different
 sections under one boilerplate heading (two tasks' `### Fix round 1`) have different paths and stay apart, however alike (the
 cost: a version copied under another parent heading, or two versions under one path that share under half their body lines, are
 not caught). Lines are never counted on
@@ -139,10 +145,49 @@ def members(side, path, group):
     return n
 
 
+def related(p, q):
+    """True when heading paths P and Q are one path or one holds the other (a unit holds its sub-sections' lines)."""
+    return p == q or p.startswith(q + " > ") or q.startswith(p + " > ")
+
+
+def moved(mo, mt, mu):
+    """[(heading line, the side's heading line)] for every unit of the merged file whose body went under a heading no side gave it:
+    the unit is not on a side at its path, no side's unit at its path is a version of it, and at least half of the body lines (two
+    or more) of a side's unit at an unrelated path with another heading line are in it (its own body: the lines before its first
+    sub-heading). The same heading under another parent is
+    left alone: each side appends after its own last section, so a merge puts THEIRS' new `### X` under OURS' new `## Y`
+    (f75b2088b2, a7654d6f05, dfdf445f2b, fd40baa3ef, ad60419892: nothing copied). Only the outermost such unit is named (its
+    sub-sections moved with it). 344f697a76 (a clean naming-log.md merge) left `## m7-mainname14 r1`
+    as its heading alone and put a stray `## m7-fnname10 r1` above mainname14's body."""
+    sides = mo + mt
+    have = set(sides)
+    out = []
+    done = []
+    for path, x in mu:
+        if path == PREAMBLE or (path, x) in have or any(path.startswith(d + " > ") for d in done):
+            continue
+        lines = x.split("\n")
+        if any(p == path and versions(lines, y.split("\n")) for p, y in sides):
+            continue
+        bx = body(lines)
+        head = path.rsplit(" > ", 1)[-1]
+        for p, y in sides:
+            if p == PREAMBLE or related(p, path) or p.rsplit(" > ", 1)[-1] == head:
+                continue
+            ys = y.split("\n")
+            by = body(next((ys[:k] for k in range(1, len(ys)) if HEADING.match(ys[k])), ys))
+            if len(by) >= 2 and 2 * len(by & bx) >= len(by):
+                out.append((path.rsplit(" > ", 1)[-1], p.rsplit(" > ", 1)[-1]))
+                done.append(path)
+                break
+    return out
+
+
 def excess(base, ours, theirs, union, *more_bases):
     """[(kind, unit's first line, count, allowed)] for every unit the union holds more often than max(OURS, THEIRS, 1) (kind
     "section", the unit counted), and every cluster of versions of one section (same heading path) whose members the union holds
-    more often than OURS or THEIRS does (kind "versions", the members counted; m7-uniondup1fix2 r1)."""
+    more often than OURS or THEIRS does (kind "versions", the members counted; m7-uniondup1fix2 r1); then ("moved", heading
+    line, the side's heading line) for every body put under another heading (see moved)."""
     mo, mt, mu = marked(ours), marked(theirs), marked(union)
     o, t, u = (Counter(x for _, x in m) for m in (mo, mt, mu))
     out = []
@@ -153,6 +198,8 @@ def excess(base, ours, theirs, union, *more_bases):
         allowed = max(members(mo, path, group), members(mt, path, group))
         if n > allowed:
             out.append(("versions", path.rsplit(" > ", 1)[-1], n, allowed))
+    for head, src in moved(mo, mt, mu):
+        out.append(("moved", head, src))
     return out
 
 
@@ -166,9 +213,12 @@ def main(argv):
         print(f"docunion: cannot read: {e}", file=sys.stderr)
         return 2
     bad = excess(*texts)
-    for kind, head, n, allowed in bad:
+    for kind, head, *rest in bad:
+        if kind == "moved":
+            print(f"docunion: a section's body under another heading: {head[:120]} holds the body of {rest[0][:120]}")
+            continue
         what = "section" if kind == "section" else "versions of one section (members of its cluster)"
-        print(f"docunion: {what} {n} times in the union, at most {allowed} allowed: {head[:160]}")
+        print(f"docunion: {what} {rest[0]} times in the union, at most {rest[1]} allowed: {head[:160]}")
     if bad:
         print(f"docunion: REFUSED: {len(bad)} section(s) copied by the union")
         return 1
