@@ -3771,7 +3771,7 @@ void Stg_follow_slot0_step(StgRec *r) {
 }
 
 /* src = the record in D_800C4C6C[0]; pos copied from it, the 16 bytes at +0x1C from src's +0x1C, f0C ^= 1, +0xAC = pos; the halfword at +0xAC then gets +8 when f0C has mask 1 or else -8. */
-void func_8011F454(StgRec *r) {
+void Stg_follow_slot0_jitter_step(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     u8 *s = (u8 *)src;
     u32 v;

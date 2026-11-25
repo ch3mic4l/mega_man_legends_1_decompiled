@@ -370,3 +370,4 @@ Stg_cue_player_idle = 0x80118730; // type:func
 Stg_cue_player_clear_script_bytes = 0x80118824; // type:func
 Stg_turn_z_offset_return_xplus_up = 0x8011850C; // type:func
 Stg_step_oscillating_actor = 0x8010AF98; // type:func
+Stg_follow_slot0_jitter_step = 0x80111884; // type:func

@@ -3929,7 +3929,7 @@ PS1_LAYOUT(StgQuad, 0x10);
 /* Copies pos from the record at D_800C4C6C[0] and the StgQuad at +0x1C from the source's +0x1C;
  * f0C ^= 1; pos copied to +0xAC, then the halfword at +0xAC (pos.x) is changed by +8 when f0C
  * mask 0x01 is set, by -8 otherwise. */
-void func_80111884(StgRec *rec) {
+void Stg_follow_slot0_jitter_step(StgRec *rec) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     u8 *s = (u8 *)src;
     u32 v;

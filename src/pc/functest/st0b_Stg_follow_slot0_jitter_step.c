@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 937 (176 B, MATCHING, two copies: st06 func_8011F454, st0b func_80111884; both
+/* DATA-OK: synthetic fixtures. Family 937 (176 B, MATCHING, two copies: st06 Stg_follow_slot0_jitter_step, st0b Stg_follow_slot0_jitter_step; both
  * bodies changed in m7-stgunblock5 r1's formlint repair: the local v u16 -> u32, the (s8) cast on the f0C store dropped,
  * a NEEDED comment on the f0C reread). The model is written from the st0b asm with the record's asm offsets (PS1-layout),
  * never from the C:
@@ -12,8 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__func_8011F454(StgRec *);
-void st0b__func_80111884(StgRec *);
+void st06__Stg_follow_slot0_jitter_step(StgRec *);
+void st0b__Stg_follow_slot0_jitter_step(StgRec *);
 
 #define JS_REC 0x150000u
 #define JS_SRC 0x151000u
@@ -61,7 +61,7 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st0b_func_80111884(void) {
-    run(st06__func_8011F454);
-    run(st0b__func_80111884);
+void functest_st0b_Stg_follow_slot0_jitter_step(void) {
+    run(st06__Stg_follow_slot0_jitter_step);
+    run(st0b__Stg_follow_slot0_jitter_step);
 }
