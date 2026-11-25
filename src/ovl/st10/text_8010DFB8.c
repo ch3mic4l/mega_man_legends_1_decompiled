@@ -299,8 +299,9 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
 extern u32 D_80114A60[];
 extern u32 D_80114A70[];
 
-/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj). */
-void func_8010E264(ObjHdr *obj) {
+/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj).
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *obj) {
     if (((StgRec *)obj)->f0D == 0) {
         PS1_FN(StgFn, D_80114A60[((StgRec *)obj)->f03])((StgRec *)obj);
     } else {

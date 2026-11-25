@@ -551,3 +551,4 @@ St05_turn_by_direction_test = 0x8011D0E8; // type:func
 func_801193C8 = 0x801193C8; // type:func
 func_80119A90 = 0x80119A90; // type:func
 Stg_event_object_run = 0x80127F1C; // type:func
+Stg_puff_fx_step = 0x8012CC18; // type:func

@@ -1323,8 +1323,9 @@ void St05_update_timed_trial_object(ObjHdr *h) {
 extern u32 D_80137AB0[];
 extern u32 D_80137AC0[];
 
-/* Calls the function at index f03 of D_80137AB0 when f0D is 0, otherwise of D_80137AC0, with the record. */
-void func_8012CC18(ObjHdr *h) {
+/* Calls the function at index f03 of D_80137AB0 when f0D is 0, otherwise of D_80137AC0, with the record.
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_80137AB0[((StgRec *)h)->f03])((StgRec *)h);
     } else {

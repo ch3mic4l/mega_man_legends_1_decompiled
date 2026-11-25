@@ -341,7 +341,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *state_data) {
  * byte [4 + i] >> 3, calls Stg_spark_entry_step_and_draw(state_data, i, j) for j < n, then increments that byte while
  * it is below 0x40. Flag clear: when that byte is >= 8, sets it to 7 and clears byte +4, byte +5
  * and the halfword at +6 of the eight 0x10-byte entries at state_data + i * 0x80 + 0x14. */
-void func_8010A2D4(StgRec *rec, s32 *state_data) {
+void Stg_spark_groups_step(StgRec *rec, s32 *state_data) {
     s32 flag;
     /* i, j and n stay u8 like the original's byte counters: widening them changes 43, 33 and 7 listing lines */
     u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
@@ -803,8 +803,8 @@ void St0b_init_scene_variant_actor(StgRec *rec) {
     rec->f0D++;
 }
 
-/* When state is 0: func_800322A8(rec, 2, 0), state++. */
-void func_8010B288(StgRec *rec) {
+/* When state is 0: func_800322A8(rec, 2, 0), state++ (slot 1 of D_8011B3EC: animation 2 once). */
+void Stg_start_animation_2(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
         rec->state++;
@@ -4951,8 +4951,9 @@ void func_80113A40(StgRec *rec) {
 extern u32 D_8011BC9C[];
 extern u32 D_8011BCAC[];
 
-/* Calls D_8011BC9C[f03](rec) when f0D == 0, else D_8011BCAC[f03](rec). */
-void func_80113A60(ObjHdr *h) {
+/* Calls D_8011BC9C[f03](rec) when f0D == 0, else D_8011BCAC[f03](rec).
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 
