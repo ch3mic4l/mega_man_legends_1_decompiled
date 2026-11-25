@@ -48,7 +48,7 @@ STATIC_ASSERT((long)&((StgPos32Arr *)0)->values == 0, stgpos32arr_values);
  * ruling (question 25) for shl_05 Shl05_initialize_shot (0x800D8928), st05 Stg_run_turn_countdown and st17 St17_step_cursor_effect_group only: use it in no other function. */
 #define STG_REWRITE_FLAGS(field) ((field) = (field))
 
-/* The part of an actor record that holds its position (three halfwords at +0x14): the view main func_80030254 reads in both of its
+/* The part of an actor record that holds its position (three halfwords at +0x14): the view main Actor_position_distance reads in both of its
  * arguments, the player record and stage records alike (PS1-layout, 0x1A bytes). */
 typedef struct {
     u8 pad[0x14];
@@ -57,6 +57,6 @@ typedef struct {
 PS1_LAYOUT(Pos14, 0x1A);
 
 /* main: the distance between the positions of two actor records (one declaration for main and every overlay caller). */
-s32 func_80030254(Pos14 *a, Pos14 *b);
+s32 Actor_position_distance(Pos14 *a, Pos14 *b);
 
 #endif

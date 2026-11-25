@@ -920,7 +920,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -1009,12 +1009,12 @@ void Stg_walker_step(StgRec *obj) {
     }
 }
 
-/* Per-frame: the distance func_80030254(Player_work, rec) is stored at +0x350. f09 == 0: below 0x12C it calls func_800322A8(rec, 4, 0), clears f0B and f09++. f09 == 1: once the signed byte fA7 is negative it calls func_800322A8(rec, 0, 0) and sets f08 = 1, f09 = 0, f0B = 0. */
+/* Per-frame: the distance Actor_position_distance(Player_work, rec) is stored at +0x350. f09 == 0: below 0x12C it calls func_800322A8(rec, 4, 0), clears f0B and f09++. f09 == 1: once the signed byte fA7 is negative it calls func_800322A8(rec, 0, 0) and sets f08 = 1, f09 = 0, f0B = 0. */
 void Stg_walker_wake_when_near(StgRec *r) {
     u32 dist;
     u32 state;
 
-    dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)r);
+    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
     state = r->f09;
     *(u32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
     switch (state) {

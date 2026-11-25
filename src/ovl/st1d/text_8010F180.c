@@ -463,7 +463,7 @@ void func_8010FEBC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80114F08[obj->f08])(obj);
 }
 
-/* Init: f88 = 0x3D08000E; f8C = 0x2C808080; f10 = 0; f78 = 0; f00 |= 0x22; pos.x, y, z = the upper halves of the words at f1C, f20, f24 (also copied to f90, f92, f94); fix2 = fix; pos2 = pos; f96 = 0xE0; f97 = 0x20; f98 = 0x20; f0D = 0x14; f9A = 0. Switch on f03. 3: f98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then falls into 0. 0: f08 = 1; f09, state = 0; f0B = 0x78; f0E = 0; f44 = (-rsin(f64) * 9) >> 10 (unsigned shift); f46 = (pl f3EA - pos.y) / ((func_80030254(rec, pl) + 0x24) / 36); f48 = (-rcos(f64) * 9) >> 10 (unsigned shift); f4C, f4E, f50 = 0. 1: f08 = 2; f0B = 0x3C; f09, state, f0E = 0; f44 = 0x200; f46, f48, f4C, f4E, f50, f54, f58 = 0; f56 = f64. 2: f08 = 3; f0B = 0x3C; f09, state, f0E = 0; f46, f48, f4C, f4E, f50, f54, f58 = 0; f44 = (s8)f0C * 16; f56 = f64. After the switch: if Contact_probe_actor(rec) != 0: func_800318D8(rec). f9C = 0; func_8001A050(0x1AF, &pos).
+/* Init: f88 = 0x3D08000E; f8C = 0x2C808080; f10 = 0; f78 = 0; f00 |= 0x22; pos.x, y, z = the upper halves of the words at f1C, f20, f24 (also copied to f90, f92, f94); fix2 = fix; pos2 = pos; f96 = 0xE0; f97 = 0x20; f98 = 0x20; f0D = 0x14; f9A = 0. Switch on f03. 3: f98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then falls into 0. 0: f08 = 1; f09, state = 0; f0B = 0x78; f0E = 0; f44 = (-rsin(f64) * 9) >> 10 (unsigned shift); f46 = (pl f3EA - pos.y) / ((Actor_position_distance(rec, pl) + 0x24) / 36); f48 = (-rcos(f64) * 9) >> 10 (unsigned shift); f4C, f4E, f50 = 0. 1: f08 = 2; f0B = 0x3C; f09, state, f0E = 0; f44 = 0x200; f46, f48, f4C, f4E, f50, f54, f58 = 0; f56 = f64. 2: f08 = 3; f0B = 0x3C; f09, state, f0E = 0; f46, f48, f4C, f4E, f50, f54, f58 = 0; f44 = (s8)f0C * 16; f56 = f64. After the switch: if Contact_probe_actor(rec) != 0: func_800318D8(rec). f9C = 0; func_8001A050(0x1AF, &pos).
  * Slot 0 of the enemy shot's state table (by f08) D_80114F08. */
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
@@ -506,7 +506,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f0B = 0x78;
         rec->f0E = 0;
         rec->f44 = (u32)(-rsin(rec->f64) * 9) >> 10;
-        rec->f46 = (pl->f3EA - rec->pos.y) / ((func_80030254((Pos14 *)rec, (Pos14 *)pl) + 0x24) / 36);
+        rec->f46 = (pl->f3EA - rec->pos.y) / ((Actor_position_distance((Pos14 *)rec, (Pos14 *)pl) + 0x24) / 36);
         rec->f48 = (u32)(-rcos(rec->f64) * 9) >> 10;
         rec->f4C = 0;
         rec->f4E = 0;

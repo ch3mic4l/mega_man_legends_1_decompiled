@@ -179,7 +179,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -268,14 +268,14 @@ void Stg_walker_step(StgRec *obj) {
     }
 }
 
-/* Stores d = func_80030254(D_800B51B0, obj) into the word at +0x350, then switches on f09. Case 0:
+/* Stores d = Actor_position_distance(D_800B51B0, obj) into the word at +0x350, then switches on f09. Case 0:
  * when d < 0x12C (unsigned), calls func_800322A8(obj, 4, 0), sets f0B to 0 and increments f09.
  * Case 1: when fA7 < 0, calls func_800322A8(obj, 0, 0) and sets f08 to 1, f09 to 0 and f0B to 0. */
 void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 
-    distance = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    distance = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     step = obj->f09;
     *(u32 *)((u8 *)obj + 0x350) = distance; /* PS1-layout */
     switch (step) {
