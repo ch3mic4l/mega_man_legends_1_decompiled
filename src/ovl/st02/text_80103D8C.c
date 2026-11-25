@@ -1284,9 +1284,7 @@ STATIC_ASSERT(STG_OFF(St02TumbleFx, fall) == 0x44, st02_tumble_fx_off_44);
 /* Effect update: initializes yaw and downward velocity, builds a rotated half-scale
  * matrix, integrates its signed motion and angles, then follows the ground.
  * The effect kind and the meaning of its auxiliary initialization byte are unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: unused frame locals remain D5. The new fixture checks 801 assertions
- * in a bounded, non-overflowing motion domain; removing the pads differs 27 lines. */
+/* FAKEMATCH(frame-pad, ps1-split, edited body): padA and padB are unused frame locals for the original's 0x48 bytes of extra frame (D5/D6, refused 2026-11-01 / 11-07: no same-file sibling); the rotation part is stored as the original's five words through PS1_SET_MATRIX_ROT_WORDS (wide-store and matrix-padding, R1, user 2026-11-19); the fields through the St02TumbleFx kind type (form 2). Functest st02_St02_step_tumbling_arc_fx. */
 void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     VECTOR scale;
     s32 padA[2]; /* unused frame local, see padB */
@@ -1295,44 +1293,35 @@ void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     u8 aux_byte;
     s32 angle_fixed; /* the new 16.16 angle, loaded and stored once as the original does */
 
-    if (((StgFx *)fx)->f08 == 0) {
-        ((StgFx *)fx)->kind |= 6;
+    if (((St02TumbleFx *)fx)->f08 == 0) {
+        ((St02TumbleFx *)fx)->kind |= 6;
         aux_byte = 0;
         func_8002F9C4((u8 *)fx, &aux_byte);
-        *(s16 *)((u8 *)fx + 0xE) = 0x800; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x10) = 0; /* PS1-layout */
-        *(s32 *)((u8 *)fx + 0x44) = -0x100000; /* PS1-layout */
-        ((StgFx *)fx)->f08 = ((StgFx *)fx)->f08 + 1;
+        ((St02TumbleFx *)fx)->yaw = 0x800;
+        ((St02TumbleFx *)fx)->roll = 0;
+        ((St02TumbleFx *)fx)->fall = -0x100000;
+        ((St02TumbleFx *)fx)->f08 = ((St02TumbleFx *)fx)->f08 + 1;
     }
-    /* matching form: the matrix is initialised with word stores (halfword stores, padding included, change the code) */
-    *(s32 *)&matrix = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)&matrix + 0x4) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)&matrix + 0x8) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)&matrix + 0xC) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)&matrix + 0x10) = 0x1000; /* PS1-layout */
+    PS1_SET_MATRIX_ROT_WORDS(matrix, 0x1000, 0, 0x1000, 0, 0x1000);
     matrix.t[0] = 0;
     matrix.t[1] = 0;
     matrix.t[2] = 0;
-    RotMatrixZ(*(s16 *)((u8 *)fx + 0x10), &matrix); /* PS1-layout */
-    RotMatrixY(*(s16 *)((u8 *)fx + 0xE), &matrix); /* PS1-layout */
-    /* matching form: the scale is stored z, y, x (x, y, z order changes the code) */
+    RotMatrixZ(((St02TumbleFx *)fx)->roll, &matrix);
+    RotMatrixY(((St02TumbleFx *)fx)->yaw, &matrix);
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix(&matrix, &scale);
-    *(MATRIX *)((u8 *)fx + 0x18) = matrix; /* PS1-layout */
-    angle_fixed = *(s32 *)((u8 *)fx + 0x44) + 0x53A0; /* PS1-layout */
-    *(s32 *)((u8 *)fx + 0x44) = angle_fixed; /* PS1-layout */
-    ((StgFx *)fx)->f38.x = ((StgFx *)fx)->f38.x - 0x17;
-    ((StgFx *)fx)->f38.y = ((StgFx *)fx)->f38.y + (angle_fixed >> 16);
-    ((StgFx *)fx)->f38.z = ((StgFx *)fx)->f38.z - 0x34;
-    *(s16 *)((u8 *)fx + 0xE) = *(u16 *)((u8 *)fx + 0xE) + 0x40; /* PS1-layout */
-    *(s16 *)((u8 *)fx + 0x10) = *(u16 *)((u8 *)fx + 0x10) - 0x28; /* PS1-layout */
-    func_8002CA10(&((StgFx *)fx)->f38, 0x1F4, 0x200, 0);
+    ((St02TumbleFx *)fx)->matrix = matrix;
+    angle_fixed = ((St02TumbleFx *)fx)->fall + 0x53A0;
+    ((St02TumbleFx *)fx)->fall = angle_fixed;
+    ((St02TumbleFx *)fx)->pos.x = ((St02TumbleFx *)fx)->pos.x - 0x17;
+    ((St02TumbleFx *)fx)->pos.y = ((St02TumbleFx *)fx)->pos.y + (angle_fixed >> 16);
+    ((St02TumbleFx *)fx)->pos.z = ((St02TumbleFx *)fx)->pos.z - 0x34;
+    ((St02TumbleFx *)fx)->yaw = ((St02TumbleFx *)fx)->yaw + 0x40;
+    ((St02TumbleFx *)fx)->roll = ((St02TumbleFx *)fx)->roll - 0x28;
+    func_8002CA10(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", St02_step_tumbling_arc_fx);
-#endif
 
 u8 *Pool_take_classE0_object(void);
 
