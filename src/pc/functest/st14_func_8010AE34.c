@@ -52,18 +52,26 @@ static s32 turn_hook(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
 
 /* the asm on the image im (flaw 0), or a model-only control (flaw 1..NFLAW-1); returns the calls it makes (1 move, +2 for a turn) */
 static int model(u8 *im, unsigned flaw, s32 *margs, s16 *tbase) {
-    u16 f46 = get16(im + 0x46), f4E = get16(im + 0x4E), f56; /* PS1-layout */
+    u16 f46 = get16(im + 0x46); /* PS1-layout */
+    u16 f4E = get16(im + 0x4E); /* PS1-layout */
+    u16 f56;
     u32 sum;
     int calls = 1, sign_ok, two;
 
     margs[0] = (s16)get16(im + 0x44); margs[1] = (s16)f46; margs[2] = 0; /* PS1-layout */
-    put16(im + 0x46, scr46); /* PS1-layout */ put16(im + 0x4E, scr4E); /* PS1-layout; the move double */
-    if (flaw != 1) { f46 = get16(im + 0x46); f4E = get16(im + 0x4E); } /* PS1-layout */
+    /* the move double */
+    put16(im + 0x46, scr46); /* PS1-layout */
+    put16(im + 0x4E, scr4E); /* PS1-layout */
+    if (flaw != 1) {
+        f46 = get16(im + 0x46); /* PS1-layout */
+        f4E = get16(im + 0x4E); /* PS1-layout */
+    }
     sum = (u32)f46 + f4E;
     put16(im + 0x46, (u16)sum); /* PS1-layout */
     sign_ok = flaw == 2 ? (s32)sum >= 0 : flaw == 3 ? (s16)sum > 0 : (s16)sum >= 0;
     if (!sign_ok) return calls;
-    two = flaw == 7 ? get16(im + 0x1DC) == 2 : im[0x1DC] == 2; /* PS1-layout */
+    if (flaw == 7) two = get16(im + 0x1DC) == 2; /* PS1-layout */
+    else two = im[0x1DC] == 2; /* PS1-layout */
     if (two) {
         f56 = get16(im + 0x56); /* PS1-layout */
         *tbase = (s16)f56;
