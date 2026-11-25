@@ -1302,76 +1302,78 @@ s32 func_8004B414(u8 *);
  * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (8 - f4), moves with func_8002FEA4 and on a hit with mask 0xF00 clears f44; a hit with mask 0x1000 and f4 at most 0 sets
  * f4 0x26, fAC 0x27 and advances. State 3 counts f4 down and, once negative, sets f4 0x11, fAC 0x28, advances and falls into 4, which counts f4 down and, once negative,
  * sets flags mask 0x109 and f110 6. */
-void func_80102460(StgRec *r) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
+void Stg_hopper_hop_back(StgRec *obj) {
+    StgTail348 *sub;
     s32 hit;
-    s32 n;
-    u16 left;
-    s32 left2;
+    s32 rise;
+    s32 next_countdown;
+    /* NEEDED (formlint plain variants): local countdown: u16 -> u32: 3 differing lines; u16 ->
+     * s32: 3 differing lines.
+     */
+    u16 countdown;
 
-    switch (r->state) {
+    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    switch (obj->state) {
     case 0:
-        r->fAC = 0x25;
-        r->f44 = -0xB;
-        r->f46 = -0x18;
-        r->f110 = 7;
-        r->state = (u8)(r->state + 1);
+        obj->fAC = 0x25;
+        obj->f44 = -0xB;
+        obj->f46 = -0x18;
+        obj->f110 = 7;
+        obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0;
-        sub->flags = (u16)(sub->flags & 0xFFF7);
-        /* fallthrough */
+        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->flags &= 0xFFF7;
+        /* fall through */
     case 1:
-        left = sub->f4 - 1;
-        sub->f4 = left;
-        if ((s16)left >= 0) {
-            if ((s16)left < 2) {
-                func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
-                func_8004B414((u8 *)r);
-                return;
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
+                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8004B414((u8 *)obj);
             }
-        } else {
-            sub->f4 = 0xB;
-            r->fAC = 0x26;
-            r->state = (u8)(r->state + 1);
-        case 2:
-            left2 = (u16)sub->f4 - 1;
-            n = 8 - left2;
-            sub->f4 = left2;
-            r->f46 = (s16)(n * 8);
-            func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
-            hit = func_8004B414((u8 *)r);
-            if (hit != 0) {
-                if (hit & 0xF00) {
-                    r->f44 = 0;
-                }
-                if ((hit & 0x1000) && ((s16)sub->f4 <= 0)) {
-                    sub->f4 = 0x26;
-                    r->fAC = 0x27;
-                    r->state = (u8)(r->state + 1);
-                    return;
-                }
-            } else {
-            default:
-                return;
+            return;
+        }
+        sub->f4 = 0xB;
+        obj->fAC = 0x26;
+        obj->state++;
+        /* fall through */
+    case 2:
+        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        rise = 8 - next_countdown;
+        sub->f4 = next_countdown;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
+        hit = func_8004B414((u8 *)obj);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                obj->f44 = 0;
+            }
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x26;
+                obj->fAC = 0x27;
+                obj->state++;
             }
         }
-        break;
+        return;
     case 3:
-        left = sub->f4 - 1;
-        sub->f4 = left;
-        if ((s16)left < 0) {
-            sub->f4 = 0x11;
-            r->fAC = 0x28;
-            r->state = (u8)(r->state + 1);
-        case 4:
-            left = sub->f4 - 1;
-            sub->f4 = left;
-            if ((s16)left < 0) {
-                sub->flags = (u16)(sub->flags | 0x109);
-                r->f110 = 6;
-            }
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            return;
         }
-        break;
+        sub->f4 = 0x11;
+        obj->fAC = 0x28;
+        obj->state++;
+        /* fall through */
+    case 4:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
+            sub->flags |= 0x109;
+            obj->f110 = 6;
+        }
+        return;
     }
 }
 

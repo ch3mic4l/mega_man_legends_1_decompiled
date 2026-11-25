@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor and player. m7-d16sweep5 r1: st14 Stg_interactive_object_state has the same asm as st09/st1a Stg_interactive_object_state
- * (the 1080 B F270 family): a copy of st09's test with the st14 callees (Stg_interactive_object_setup, func_80108B24, func_80108B70).
+ * (the 1080 B F270 family): a copy of st09's test with the st14 callees (Stg_interactive_object_setup, Stg_interactive_object_available, Stg_interactive_object_facing_test).
  * The D16 site: state 3's grab clears Player_work f0C..f0F with one STG_SET_BYTE_QUAD; the model stores the word (p32 +0xC) and
  * every run compares the whole player image. Negative controls (each grab run): a model that clears only f0C/f0D, and one
  * that also clears +0x10, must each differ from the image the C produced (both counted, at least once each).

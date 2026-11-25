@@ -251,7 +251,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
 
 /* A state handler of a stage object (f08 is the state, 0..10; every arm steps it): 0 and 1 run the set-up (Stg_interactive_object_setup, the first animation, flag 2 of the
  * flag halfword f308 when the pose is not ready), 2 waits until the player is bound to this object (the player's f184 holds its address) and
- * func_8010D4B4 says so, 3 waits for the player's record, puts it in pose 3 (f448 0x30) and holds it, 5 and 8 start the second and third animations and wait
+ * Stg_interactive_object_facing_test says so, 3 waits for the player's record, puts it in pose 3 (f448 0x30) and holds it, 5 and 8 start the second and third animations and wait
  * for the scene flag, 6 and 9 run an animation to its end (fA7 negative), 7 leaves through the door selected by f0D (0: a map jump with the byte f0E,
  * 1: a jump with 0, bit 0x80: a timed leave of ((f0D & 0x7F) << 8 | f0E) frames, else a leave to the place f0E unless it is -1, after the sound 0x400 + f0C), and 10
  * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
@@ -269,7 +269,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_8010D468(rec) & 0xFF) {
+        if (Stg_interactive_object_available(rec) & 0xFF) {
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
@@ -281,7 +281,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         if (pl->f184 != PS1_A(rec)) {
             break;
         }
-        if (func_8010D4B4(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
+        if (Stg_interactive_object_facing_test(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
             rec->f08 = rec->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -313,7 +313,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_8010D468(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
+        if (Stg_interactive_object_available(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
             s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
@@ -411,7 +411,7 @@ void Stg_interactive_object_run(StgRec *obj) {
 }
 
 /* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
- * record and func_8010D4B4 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
  * Slot 0 of the interactive object's f08 table D_80131E18: waits to be the player's selection, then shows text slot 4. */
@@ -427,7 +427,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_8010D4B4(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+            if (Stg_interactive_object_facing_test(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
@@ -547,7 +547,7 @@ void func_8010D448(StgRec *obj) {
  * signed byte f0E is set (not -1), else 0. States 1 and 7 of Stg_interactive_object_state wait on it; they
  * test only the low byte. Written as an early return: a single `return a && b` form turns
  * into gcc's store-flag tail. */
-s32 func_8010D468(StgRec *obj) {
+s32 Stg_interactive_object_available(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
@@ -558,7 +558,7 @@ s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position at +0x180 of rec to +0xC4 and the player's pos to the player's fC4, builds
  * the three halfwords {2, 9, 4} and calls Actor_probe_target_direction(rec, player, those, buffer); returns 0
  * when its result has mask 0x10 set, else 1. */
-s32 func_8010D4B4(StgRec *obj) {
+s32 Stg_interactive_object_facing_test(StgRec *obj) {
     s32 result_words[4];
     s16 test_params[3];
 

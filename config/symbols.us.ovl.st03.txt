@@ -288,3 +288,5 @@ Stg_floater_mode_step = 0x80112190; // type:func
 Stg_run_row_handler = 0x80104B40; // type:func
 Stg_run_row_handler_b = 0x80104FB4; // type:func
 Stg_walker_wait_select = 0x8010F734; // type:func
+Stg_walker_fall_to_ground = 0x8010F7EC; // type:func
+Stg_walker_turn_back_after_hits = 0x8010F878; // type:func

@@ -977,11 +977,11 @@ FTG_D(FTG_61840, Start_load_bar_targets, (u32 * state_word, s32 slot), (state_wo
 FTG_D(FTG_60248, Start_buster_bars_begin_blend, (u32 * state_word), (state_word), state_word, 0, 0)
 
 /* Island_map_step's callees (Island_map_step.c): the SELECT menu's two draws (C in its own unit, include/islandmap.h: doubles); Cd_enqueue_6, Cd_is_busy and func_8001A008 have their entries above */
-/* st00's Stg_interactive_object_state (st00_Stg_interactive_object_state.c): the overlay's routines func_80106974 (C, called inside its overlay: FUNCTEST_OVL_DOUBLES, FTG_D), func_801073A4 and func_801073F0 (C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES, FTG_DR; they answer with the hook's value), and the main routines
+/* st00's Stg_interactive_object_state (st00_Stg_interactive_object_state.c): the overlay's routines func_80106974 (C, called inside its overlay: FUNCTEST_OVL_DOUBLES, FTG_D), Stg_interactive_object_available and Stg_interactive_object_facing_test (C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES, FTG_DR; they answer with the hook's value), and the main routines
  * func_8002EE90, func_80051B68, func_80063BC8 and func_8005C150 (the 4-argument ones pack the third and fourth argument into the hook's third, low half first) */
 FTG_D(FTG_ST00_6974, st00__Stg_interactive_object_setup, (u8 * a), (a), a, 0, 0)
-FTG_DR(FTG_ST00_73A4, st00__func_801073A4, (StgRec * a), (a), a, 0, 0)
-FTG_DR(FTG_ST00_73F0, st00__func_801073F0, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST00_73A4, st00__Stg_interactive_object_available, (StgRec * a), (a), a, 0, 0)
+FTG_DR(FTG_ST00_73F0, st00__Stg_interactive_object_facing_test, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_EE90, func_8002EE90, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_5C150, func_8005C150, (s32 a, u32 b, u32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
 FTG_V(FTG_63BC8, func_80063BC8, (s32 a, s32 b, s32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
@@ -1960,7 +1960,7 @@ FTG_D(FTG_ST13_103C, st13__Stg_actor_chaser_check_wall_and_ground, (StgRec * a),
 FTG_D(FTG_ST13_0FA4, st13__Stg_actor_queue_hit_test, (StgRec * a), (a), a, 0, 0)
 /* st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine it calls in state 0 */
 FTG_D(FTG_ST1D_309C, st1d__Stg_interactive_object_setup, (StgRec * a), (a), a, 0, 0)
-FTG_DR(FTG_ST1D_3B18, st1d__func_80113B18, (StgRec * a), (a), a, 0, 0)
+FTG_DR(FTG_ST1D_3B18, st1d__Stg_interactive_object_facing_test, (StgRec * a), (a), a, 0, 0)
 s32 __real_func_8003648C(void *a, u8 *b);
 s32 __wrap_func_8003648C(void *a, u8 *b) {
     return FTG_ST1A_ON ? (s32)ft_gen_hook(FTG_3648C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8003648C(a, b);
@@ -2549,8 +2549,8 @@ FTG_D(FTG_ST09_600C, st09__func_8011600C, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST09_B084, st09__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST09_9FA0, st09__Stg_interactive_object_setup, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_ST09_AA1C, st09__func_8010AA1C, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_ST09_A9D0, st09__func_8010A9D0, (StgRec *a), (a), a, 0, 0) /* st09_Stg_interactive_object_state.c (m7-fakematch3) */
+FTG_DR(FTG_ST09_AA1C, st09__Stg_interactive_object_facing_test, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST09_A9D0, st09__Stg_interactive_object_available, (StgRec *a), (a), a, 0, 0) /* st09_Stg_interactive_object_state.c (m7-fakematch3) */
 
 int ft_st09_d6ec_wrap;
 void __real_st09__Stg_take_hit_stun_threshold(StgRec *a);
@@ -2580,8 +2580,8 @@ u8 *Pool_take_classE0_object(void) { if (ft_hook_Pool_take_classE0_object) retur
 
 FTG_D(FTG_ST14_80F4, st14__Stg_interactive_object_setup, (StgRec *a), (a), a, 0, 0)
 
-FTG_DR(FTG_ST14_8B70, st14__func_80108B70, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_ST14_8B24, st14__func_80108B24, (StgRec *a), (a), a, 0, 0) /* st14_Stg_interactive_object_state.c (m7-d16sweep5) */
+FTG_DR(FTG_ST14_8B70, st14__Stg_interactive_object_facing_test, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST14_8B24, st14__Stg_interactive_object_available, (StgRec *a), (a), a, 0, 0) /* st14_Stg_interactive_object_state.c (m7-d16sweep5) */
 
 FtGenHook *ft_hook_st14_B840;
 
@@ -2594,7 +2594,7 @@ void st14__Stg_ground_check_flags(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st
 void __real_st14__func_8010BC50(StgRec *a);
 void st14__func_8010BC50(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BC50, FTG_ARG(a), 0, 0); else __real_st14__func_8010BC50(a); }
 
-FTG_DR(FTG_ST1D_3ACC, st1d__func_80113ACC, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST1D_3ACC, st1d__Stg_interactive_object_available, (StgRec *a), (a), a, 0, 0)
 
 FtGenHook *ft_hook_st06_St06_cutscene_stage_step;
 void __real_st06__St06_select_scene_script_by_flag_629(StgRec *);
@@ -2615,10 +2615,10 @@ s32 __real_SquareRoot0(s32 a);
 s32 __real_ratan2(s32 a, s32 b);
 void __real_st13__Stg_interactive_object_setup(StgRec *a);
 void st13__Stg_interactive_object_setup(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_B9F0, FTG_ARG(a), 0, 0); else __real_st13__Stg_interactive_object_setup(a); }
-s32 __real_st13__func_8010C46C(StgRec *a);
-s32 st13__func_8010C46C(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C46C, FTG_ARG(a), 0, 0) : __real_st13__func_8010C46C(a); }
-s32 __real_st13__func_8010C420(StgRec *a);
-s32 st13__func_8010C420(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C420, FTG_ARG(a), 0, 0) : __real_st13__func_8010C420(a); } /* st13_func_8010BB8C.c (m7-d16sweep5) */
+s32 __real_st13__Stg_interactive_object_facing_test(StgRec *a);
+s32 st13__Stg_interactive_object_facing_test(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C46C, FTG_ARG(a), 0, 0) : __real_st13__Stg_interactive_object_facing_test(a); }
+s32 __real_st13__Stg_interactive_object_available(StgRec *a);
+s32 st13__Stg_interactive_object_available(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C420, FTG_ARG(a), 0, 0) : __real_st13__Stg_interactive_object_available(a); } /* st13_Stg_interactive_object_state.c (m7-d16sweep5) */
 s32 __real_func_800302E4(u8 *a, u8 *b);
 s32 __real_st13__Stg_enemy_hit_step(StgRec *a);
 s32 st13__Stg_enemy_hit_step(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_1043C, FTG_ARG(a), 0, 0) : __real_st13__Stg_enemy_hit_step(a); }
@@ -2710,19 +2710,19 @@ int ft_stage_sixmode_wrap;
 void __real_st1a__Stg_interactive_object_setup(StgRec *a);
 void st1a__Stg_interactive_object_setup(StgRec *a) { if (ft_stage_sixmode_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_CA38, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__Stg_interactive_object_setup(a); }
 
-s32 __real_st1a__func_8010D4B4(StgRec *a);
-s32 st1a__func_8010D4B4(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_D4B4, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010D4B4(a); }
+s32 __real_st1a__Stg_interactive_object_facing_test(StgRec *a);
+s32 st1a__Stg_interactive_object_facing_test(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_D4B4, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__Stg_interactive_object_facing_test(a); }
 /* st1a_Stg_interactive_object_state.c (m7-fakematch3) */
-s32 __real_st1a__func_8010D468(StgRec *a);
-s32 st1a__func_8010D468(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_D468, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010D468(a); }
+s32 __real_st1a__Stg_interactive_object_available(StgRec *a);
+s32 st1a__Stg_interactive_object_available(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_D468, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__Stg_interactive_object_available(a); }
 
 void __real_st0e__Stg_interactive_object_setup(StgRec *a);
 void st0e__Stg_interactive_object_setup(StgRec *a) { if (ft_stage_sixmode_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_12F0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__Stg_interactive_object_setup(a); }
 
-s32 __real_st0e__func_80101D6C(StgRec *a);
-s32 st0e__func_80101D6C(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D6C, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D6C(a); }
-s32 __real_st0e__func_80101D20(StgRec *a);
-s32 st0e__func_80101D20(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D20, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D20(a); } /* st0e_Stg_interactive_object_state.c (m7-d16sweep5) */
+s32 __real_st0e__Stg_interactive_object_facing_test(StgRec *a);
+s32 st0e__Stg_interactive_object_facing_test(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D6C, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__Stg_interactive_object_facing_test(a); }
+s32 __real_st0e__Stg_interactive_object_available(StgRec *a);
+s32 st0e__Stg_interactive_object_available(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D20, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__Stg_interactive_object_available(a); } /* st0e_Stg_interactive_object_state.c (m7-d16sweep5) */
 
 int ft_st1a_damage_step_wrap;
 

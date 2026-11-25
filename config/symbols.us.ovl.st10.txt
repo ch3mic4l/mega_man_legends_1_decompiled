@@ -231,3 +231,6 @@ Stg_set_slot01_flags = 0x80105CA4; // type:func
 Stg_run_state_clear_f48 = 0x8010DBD0; // type:func
 Stg_walker_wait_select = 0x80109748; // type:func
 Stg_run_state_clear_f35C = 0x80101338; // type:func
+Stg_hopper_hop_back = 0x801019F0; // type:func
+Stg_walker_fall_to_ground = 0x80109800; // type:func
+Stg_walker_turn_back_after_hits = 0x8010988C; // type:func
