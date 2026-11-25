@@ -13,7 +13,7 @@
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 void func_80102C50(StgRec *);
-void func_8010299C(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80031824(u8 *arg0);
@@ -790,8 +790,10 @@ void StgFx_step_radial_fall(StgRec *rec) {
     fx->f20 = PS1_P(StgFx, rec->f28)->f20 + out.vz;
 }
 
-/* When f08 == 0: ORs 2 into f00 and f08++. Then always StgFx_step_radial_fall(rec). */
-void func_80102404(StgRec *r) {
+/* The step of a detached particle child (f0D != 0, run by StgFx_particle_source_or_radial_child_update): on its first
+ * frame (f08 == 0) sets mask 0x02 of f00 and f08 += 1, then always moves it with StgFx_step_radial_fall. Family 264
+ * with StgFx_child_step_growing_fade: the same body in st00, st02 and st16. */
+void StgFx_child_step_radial(StgRec *r) {
     if (r->f08 == 0) {
         r->f00 |= 2;
         r->f08++;
@@ -900,9 +902,10 @@ void func_801024B8(StgFx *self) {
         self->f0E = 0;
     }
 }
-/* When f0D == 0: StgFx_init_particle_emitter(rec) if f08 == 0, then func_801024B8(rec) and return. Otherwise
- * func_80102404(rec). */
-void func_801026CC(StgRec *r) {
+/* An effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then always its
+ * orbiting step func_801024B8. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
+void StgFx_particle_source_or_radial_child_update(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
             StgFx_init_particle_emitter((StgFx *)r);
@@ -910,7 +913,7 @@ void func_801026CC(StgRec *r) {
         func_801024B8((StgFx *)r);
         return;
     }
-    func_80102404(r);
+    StgFx_child_step_radial(r);
 }
 
 /* ORs 2 into kind, sets f14 = 0x3CC80027 when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f18 =
@@ -988,7 +991,7 @@ void Stg_fx_parent_sprite_update(StgRec *r) {
 
 extern s32 D_80103C90[];
 /* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
- * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
+ * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by StgFx_child_step_growing_fade. Argument: the effect record. No return value. */
 /* Steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. */
 void StgFx_step_growing_fade(StgFx *fx) {
@@ -1004,8 +1007,10 @@ void StgFx_step_growing_fade(StgFx *fx) {
     }
 }
 
-/* When f08 == 0: ORs 2 into f00 and f08++. Then always StgFx_step_growing_fade(rec). */
-void func_8010299C(StgRec *r) {
+/* The step of a fading sprite child (f0D != 0, run by StgFx_sprite_pair_source_or_fading_child_update and
+ * StgFx_idle_source_or_child_update): on its first frame (f08 == 0) sets mask 0x02 of f00 and f08 += 1, then always
+ * calls StgFx_step_growing_fade. StgFx_child_step_radial with the other step; copies in st00, st02 and st16. */
+void StgFx_child_step_growing_fade(StgRec *r) {
     if (r->f08 == 0) {
         r->f00 |= 2;
         r->f08++;
@@ -1097,9 +1102,10 @@ void StgFx_spawn_sprite_pair(StgRec *r) {
     }
 }
 
-/* When f0D == 0: Stg_advance_record_state(rec) if f08 == 0, then StgFx_spawn_sprite_pair(rec) and return. Otherwise
- * func_8010299C(rec). */
-void func_80102BEC(StgRec *r) {
+/* An effect handler. For the source (f0D == 0): on its first frame Stg_advance_record_state (f08 += 1), then always
+ * StgFx_spawn_sprite_pair. For a child (f0D != 0): StgFx_child_step_growing_fade. The family 257 twin of
+ * StgFx_particle_source_or_radial_child_update; the same body in st00, st02 and st16. */
+void StgFx_sprite_pair_source_or_fading_child_update(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
             Stg_advance_record_state((u8 *)r);
@@ -1107,19 +1113,19 @@ void func_80102BEC(StgRec *r) {
         StgFx_spawn_sprite_pair(r);
         return;
     }
-    func_8010299C(r);
+    StgFx_child_step_growing_fade(r);
 }
 
 /* Empty: the body does nothing. */
 void func_80102C50(StgRec *r) {}
 
-/* When f0D == 0: func_80102C50(rec) and return. Otherwise func_8010299C(rec). */
+/* When f0D == 0: func_80102C50(rec) and return. Otherwise StgFx_child_step_growing_fade(rec). */
 void StgFx_idle_source_or_child_update(StgRec *r) {
     if (r->f0D == 0) {
         func_80102C50(r);
         return;
     }
-    func_8010299C(r);
+    StgFx_child_step_growing_fade(r);
 }
 
 extern u32 D_80103CB0[];
