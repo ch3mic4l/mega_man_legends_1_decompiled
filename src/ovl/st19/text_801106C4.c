@@ -1310,9 +1310,11 @@ void Stg_script_cursors_advance(void) {
     pl->f169 = cur->fF;
 }
 
-/* Sets D_800C356C = -1, D_800C356E = 7, D_800C356F = value, clears D_800C3564, D_800C3562,
- * D_800C3560, D_800C356A and D_800C356D[0], and sets D_800C3571 and D_800C3570 to 0xFF. */
-void func_80111FE4(s32 value) {
+/* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,
+ * the stage index D_800C356E = 7, the entry index D_800C356F = `value`, D_800C3570/71 = 0xFF, and clears D_800C3560/62/64/6A/6D
+ * (as St02_request_stage_2_entry does for stage 2). The st19 copy of a family of four (the other three in st07,
+ * tools/families.py --extent). */
+void Stg_request_stage_7_entry(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
     D_800C356F = value;
