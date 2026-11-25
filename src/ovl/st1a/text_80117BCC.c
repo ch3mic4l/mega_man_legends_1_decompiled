@@ -2034,7 +2034,7 @@ PS1_LAYOUT(StgHalFx, 0x34);
  * D_8009884C entry), spawns one effect (func_80031518) and queues fade direction 0x10 (func_8001D854: queued only when no fade
  * is pending; 0x10 lowers sequence volume). Every frame it moves to the ground height plus f50 and sine entry f04 of 64
  * (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
- * 0x80 / 0x100), releases itself (Pool_defer_class40_free) and its four effects f58..f64 (func_800318D8) and sets scene flag 0x58. */
+ * 0x80 / 0x100), releases itself (Pool_defer_class40_free) and its four effects f58..f64 (Pool_defer_class60_free) and sets scene flag 0x58. */
 void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
     StgHalFx *effect;
@@ -2084,10 +2084,10 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
             }
             actor->f00 &= 0xFE7F;
             Pool_defer_class40_free((u8 *)record);
-            func_800318D8(PS1_P(u8, actor->f58));
-            func_800318D8(PS1_P(u8, actor->f5C));
-            func_800318D8(PS1_P(u8, actor->f60));
-            func_800318D8(PS1_P(u8, actor->f64));
+            Pool_defer_class60_free(PS1_P(u8, actor->f58));
+            Pool_defer_class60_free(PS1_P(u8, actor->f5C));
+            Pool_defer_class60_free(PS1_P(u8, actor->f60));
+            Pool_defer_class60_free(PS1_P(u8, actor->f64));
             func_8001DA8C(0x58);
         }
         actor->f04 = (actor->f04 + 1) & 0x3F;

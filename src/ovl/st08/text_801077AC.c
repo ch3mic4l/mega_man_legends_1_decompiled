@@ -32,7 +32,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011206C[];
 extern u8 D_8011220C[];
@@ -1470,9 +1470,9 @@ void Stg_track_actor_step(StgRec *rec) {
     func_80051B68((u8 *)rec, 1, -1, 0x01000008U);
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80109B1C(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* Empty: the body does nothing. */
@@ -1926,10 +1926,10 @@ void St08_init_eighth_scale_actor(StgRec *r, u32 unused) {
 /* Empty: the body does nothing. */
 void func_8010A8E8(StgRec *h, u32 unused) {}
 
-/* One-call wrapper: func_800318D8(rec). */
+/* One-call wrapper: Pool_defer_class60_free(rec). */
 void func_8010A8F0(StgRec *h, u32 unused) {
     u8 *p = (u8 *)h;
-    func_800318D8(p);
+    Pool_defer_class60_free(p);
 }
 
 extern u32 D_80113FF8[];
@@ -2059,9 +2059,9 @@ void Stg_route_actor_step(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010AD74(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */

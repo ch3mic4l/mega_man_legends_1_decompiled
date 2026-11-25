@@ -15,7 +15,7 @@ Each row: the best plain-C form (no scheduling device), its `tools/diff.py` figu
 | `func_8010E248` | st09 | 180, 7 lines (124 B vs 128 B) | the permuter's score 0 needs a `do { ... } while (0)` device |
 | `func_80117B0C` | st1a | 5, 1 line | target loads `lbu v0,8(a0)` after `move a0,s0`; 95,000 permuter iterations found nothing |
 | `func_80115068` | st0b | 330, 24 lines (516 B vs 520 B) | target frame is 0x48, ours 0x40 (8 more bytes of locals), and the target puts `andi` before `lw t0,0x10(sp)` in the loop tail; swapping the operands scored 340 |
-| `func_80122DEC` | st1a | 160, 10 lines (after inlining `left`) | `mflo t2` against our `mflo v0` in four places, plus one delay-slot fill; the permuter's 120 uses a `volatile` return type on `func_800318D8`, a device |
+| `func_80122DEC` | st1a | 160, 10 lines (after inlining `left`) | `mflo t2` against our `mflo v0` in four places, plus one delay-slot fill; the permuter's 120 uses a `volatile` return type on `Pool_defer_class60_free`, a device |
 | `func_801067CC` | st06 | 220, 4 lines | the farm's score 0 (47 iterations) needs `do { rec += 0x14; } while (0);`, a device; the plain `rec += 0x14;` stays at 220 |
 | `func_8012CA40` | st05 | 250, 11 lines; the permuter's best 40 (a reorder of two independent stores), 8 lines | the switch value must live in `a0` (ours `v1`, and `a1` for the copy at `e18`); 43,000 iterations, no fix |
 | `func_80110A54` | st08 | 185, 13 lines; the permuter's best 250 | same allocation miss as `func_8012CA40` (switch value in `a0`); 44,000 iterations, no fix |

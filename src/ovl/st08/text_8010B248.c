@@ -31,7 +31,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011206C[];
 extern u8 D_8011220C[];
@@ -641,9 +641,9 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010BC9C(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* Copies 8 bytes from +0x14 to +0xAC and builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled by factor on each axis. */
@@ -812,7 +812,7 @@ void Stg_step_launched_scene_object(StgRec *obj) {
     motion->fix.y = (u32)(s32)obj->pos.y << 0x10; /* NEEDED: caching pos.y changes 23 lines, 276 -> 272 B. */
     motion->fix.z = (u32)(s32)obj->pos.z << 0x10;
     if (obj->pos.y < -0x257) {
-        func_800318D8((u8 *)obj);
+        Pool_defer_class60_free((u8 *)obj);
         return;
     }
     Stg_fx_matrix_build((StgFx *)obj, 0x200);
@@ -820,12 +820,12 @@ void Stg_step_launched_scene_object(StgRec *obj) {
 }
 
 extern u32 D_801140C0[];
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
-/* Frees the record with func_800318D8 when SCENE_STATE_BYTE is 0xB; otherwise calls the handler D_801140C0[f08](rec). */
+/* Frees the record with Pool_defer_class60_free when SCENE_STATE_BYTE is 0xB; otherwise calls the handler D_801140C0[f08](rec). */
 void func_8010C37C(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
-        func_800318D8((u8 *)h);
+        Pool_defer_class60_free((u8 *)h);
         return;
     }
     PS1_FN(StgFn, D_801140C0[((StgRec *)h)->f08])((StgRec *)h);
@@ -964,7 +964,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
                 *(s32 *)(near_obj + 0x48) += 0x1E; /* PS1-layout */
                 func_80053A08(4, 0x2C);
             }
-            func_800318D8((u8 *)thrown);
+            Pool_defer_class60_free((u8 *)thrown);
             return;
         }
         thrown->f0D++;
@@ -2409,12 +2409,12 @@ void Stg_route_group_step(StgRec *r) {
 
 extern u8 D_80118588[];
 
-/* For i below D_801141BC[f03].count: func_800318D8 on the record at the PS1 address D_80118548[i]. Then this record is freed with func_80031A4C. */
+/* For i below D_801141BC[f03].count: Pool_defer_class60_free on the record at the PS1 address D_80118548[i]. Then this record is freed with func_80031A4C. */
 void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_801141BC[r->f03].count; i++) {
-        func_800318D8(PS1_P(u8, D_80118548[i]));
+        Pool_defer_class60_free(PS1_P(u8, D_80118548[i]));
     }
     func_80031A4C((u8 *)r);
 }

@@ -52,7 +52,7 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void func_80031988(u8 *arg0);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
@@ -2482,14 +2482,14 @@ typedef struct {
 PS1_LAYOUT(Stg19ReleaseState, 8);
 
 /* D_80117A00[0]: starts clip 1 (fAC, func_800322A8), advances f09 and plays sound 0x1B4 at the actor's position;
- * when bit 0 of the byte at +0x34D is set it also releases the linked record at +0x310 (func_800318D8). */
+ * when bit 0 of the byte at +0x34D is set it also releases the linked record at +0x310 (Pool_defer_class60_free). */
 void St19_start_clip_01_with_sound_1B4(StgRec *actor) {
     actor->fAC = 1;
     func_800322A8((u8 *)actor, 1, 0);
     actor->f09++;
     func_8001A050(0x1B4, &actor->pos);
     if (((Stg19ReleaseState *)((u8 *)actor + 0x348))->release_flags & 1) { /* PS1-layout */
-        func_800318D8(PS1_P(u8, *(u32 *)((u8 *)actor + 0x310))); /* PS1-layout */
+        Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)actor + 0x310))); /* PS1-layout */
     }
 }
 

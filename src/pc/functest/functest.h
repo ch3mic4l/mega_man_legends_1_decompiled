@@ -220,7 +220,7 @@ void functest_Actor_try_weapon_request(void);
 void functest_Map_part_collide(void);
 void functest_func_800341BC(void);
 void functest_Nearobj_append_pair(void);
-void functest_func_800318D8(void);
+void functest_Pool_defer_class60_free(void);
 void functest_Pool_defer_child_effect_free(void);
 void functest_func_8002EE90(void);
 void functest_Map_view_draw_cells(void);

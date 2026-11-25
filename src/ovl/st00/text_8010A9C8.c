@@ -96,7 +96,7 @@ void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
@@ -2631,7 +2631,7 @@ hit:
                 Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
-            func_800318D8((u8 *)rec);
+            Pool_defer_class60_free((u8 *)rec);
             return;
         }
     } else {
@@ -2670,7 +2670,7 @@ hit:
 /* The same function as st05's Stg_throwable_break (identical asm: tools/families.py). */
 /* Copies the integer position into the sprite fields and picks a texture pair
  * using f03 and f0F. Tries to allocate and initialize an effect, then releases
- * the actor through func_800318D8.
+ * the actor through Pool_defer_class60_free.
  * Slot 2 of the throwable's handler row D_8011C84C: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
     s32 x;
@@ -2705,11 +2705,11 @@ void Stg_throwable_break(StgRec *rec) {
         Stg_throwable_set_break_fx(rec, fx);
     }
     rec->f00 = 0;
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* State 3 of the f08 row D_8011C84C (Stg_throwable_fly enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
- * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (Stg_throwable_set_break_fx, func_800318D8).
+ * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (Stg_throwable_set_break_fx, Pool_defer_class60_free).
  * Otherwise it integrates (Stg_integrate_clamped_velocity, Stg_throwable_hit_bounce), copies pos to +0x90..+0x94 and blinks the colour word
  * +0x8C (odd ticks, every tick from f0D 0xF), ending the record at f0D 0x1E. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
@@ -2736,7 +2736,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
                 Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
-            func_800318D8((u8 *)rec);
+            Pool_defer_class60_free((u8 *)rec);
             return;
         }
     } else if (rec->f9C & 0x1A000000) {
@@ -2746,7 +2746,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
             Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
-        func_800318D8((u8 *)rec);
+        Pool_defer_class60_free((u8 *)rec);
         return;
     }
     rec->f9C = 0;
@@ -2789,7 +2789,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
             Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
-        func_800318D8((u8 *)rec);
+        Pool_defer_class60_free((u8 *)rec);
     }
 }
 
@@ -3084,9 +3084,9 @@ void Stg_child_actor_step(StgRec *obj) {
     }
 }
 
-/* D_8011C860 handler: passes the record to func_800318D8. */
+/* D_8011C860 handler: passes the record to Pool_defer_class60_free. */
 void func_80110834(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* Empty record handler; the record is unused. */

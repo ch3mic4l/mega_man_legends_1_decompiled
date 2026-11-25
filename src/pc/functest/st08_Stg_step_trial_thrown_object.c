@@ -4,7 +4,7 @@
  *   1: the 8 bytes +0x14 to +0x2C, the 16 bytes +0x1C to +0x34, the 8 bytes +0x54 to +0x5C.
  *   2: if (s8)+0xE != 0 and the u16 at scratchpad +2 & 3 == 0: byte +3 += 1; if f0C * 4 + 3 < byte +3: byte +3 = f0C * 4, byte +0xE = 0; func_8002F9C4(rec, rec + 3).
  *   3: by the word at +0xBC: 0x20000000: +0xCC = (rand() & 3) * 10 + 300, aim at the player (D_800B51C4); 0x02000000: aim at the player; 0x08000000: func_8001A050(f0C ? 0x16B : 0x16C, rec + 0x14);
- *      if f0D == 2: (f0C ? s1[0xC] += 1 : (word s1 + 0x48 += 0x1E, func_80053A08(4, 0x2C))), func_800318D8(rec), return; else f0D += 1, +0xE = 1, +0x78 = the D_801140D0 table + f0D * 0xC,
+ *      if f0D == 2: (f0C ? s1[0xC] += 1 : (word s1 + 0x48 += 0x1E, func_80053A08(4, 0x2C))), Pool_defer_class60_free(rec), return; else f0D += 1, +0xE = 1, +0x78 = the D_801140D0 table + f0D * 0xC,
  *      bearing = func_80031198(rec + 0x14, player), +0x44 = rsin(bearing + 0x400) * fCC >> 12, +0x48 = rcos(..) likewise, Stg_spawn_trial_split_object(rec, bearing) (a new record from func_80031518);
  *      0x04000000: aim at rec + 0xC4; else no aim. Aim: bearing = func_80031198(rec + 0x14, target), +0x44 = rsin(bearing) * fCC >> 12, +0x48 = rcos(bearing) * fCC >> 12, +0xE = 1.
  *   4: +0x56 = (+0x56 + 8) & 0xFFF; +0x46 += +0x4E; the words +0x1C += +0x44 * 0x1000, +0x24 += +0x48 * 0x1000, +0x20 += +0x46 * 0x1000; func_80030150(rec + 0x1C, rec + 0x14);
@@ -13,7 +13,7 @@
  *      func_8002C8CC(rec, 0x64 - f0D * 20, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook for func_80030150, func_8002F9C4, func_80053A08,
- * rand and func_8002C8CC; the own hooks of func_8001A050, func_80031198, func_80031518, func_8004B414, func_800341BC, RotMatrixYXZ and ScaleMatrix; ft_hook_pool for func_800318D8; test doubles of
+ * rand and func_8002C8CC; the own hooks of func_8001A050, func_80031198, func_80031518, func_8004B414, func_800341BC, RotMatrixYXZ and ScaleMatrix; ft_hook_pool for Pool_defer_class60_free; test doubles of
  * pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record and the player at the call). rsin, rcos and func_8004AC8C run for real
  * (the quarter-wave table is filled by the test). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model):
  * the three copies, the +0x56 step, the cleared word +0xBC, the end path's last call and untouched f0D, the f0D step, the last call, the fixed-point deltas. Model-only controls (each must differ

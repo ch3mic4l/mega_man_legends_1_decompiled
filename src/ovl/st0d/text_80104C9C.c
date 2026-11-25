@@ -103,7 +103,7 @@ void St0d_step_boat_shop_cue_fade(StgRec *arg0);
 extern s16 D_80098A72;
 extern s32 D_8010C888;
 void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
-void func_800318D8(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
 void St0d_place_boat_shop_entry_actors(StgRec *arg0);
 void St0d_cue_clear_flag_2_and_turn_actor(StgRec *arg0);
 void St0d_cue_swap_actor_flag_2(StgRec *arg0);
@@ -202,7 +202,7 @@ extern s32 D_8010DC74[];
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
  * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (func_80017C30(0xA), the proposed Fade_start_task, when it is set), clears the bit,
  * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
- * D_800C356F entry) before func_80052528 and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
+ * D_800C356F entry) before func_80052528 and Pool_defer_class60_free on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
@@ -287,7 +287,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
                 }
             }
             func_80052528((s32)PS1_A(rec));
-            func_800318D8((u8 *)rec);
+            Pool_defer_class60_free((u8 *)rec);
         } else {
             rec->f0E = 1;
             rec->f09 = 0;

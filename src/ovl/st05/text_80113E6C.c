@@ -31,7 +31,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
@@ -598,7 +598,7 @@ void St05_step_companion_handoff(StgRec *actor) {
     companion = PS1_P(StgRec, actor->f33C);
     PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[companion->f02]))[companion->f04])((ObjHdr *)companion);
     if (PS1_P(StgRec, actor->f33C)->f0F & 0x40) {
-        func_800318D8(PS1_P(u8, D_80138094));
+        Pool_defer_class60_free(PS1_P(u8, D_80138094));
     }
 }
 

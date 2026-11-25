@@ -168,8 +168,8 @@ void Pool_defer_class40_free(u8 *rec) {
 
 /* Returns the record `rec` of the 32-slot pool at D_8009CF88 (0x10C bytes each) to the pool: its bit goes into the pending word D_80098808, which is
  * then masked by the in-use word D_800987CC, and the slot's first byte is cleared.
- * Native test: src/pc/functest/func_800318D8.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
-void func_800318D8(u8 *rec) {
+ * Native test: src/pc/functest/Pool_defer_class60_free.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
+void Pool_defer_class60_free(u8 *rec) {
     u32 slot_index = (u32)(rec - D_8009CF88) / 0x10C;
 
     D_80098808 |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);

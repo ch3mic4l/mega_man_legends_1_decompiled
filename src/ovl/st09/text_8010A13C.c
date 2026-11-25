@@ -35,7 +35,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
@@ -3263,7 +3263,7 @@ extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
- * take it lets the first go: Pool_defer_class40_free, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
+ * take it lets the first go: Pool_defer_class40_free, Pool_defer_class60_free), sets its flags, draw words, life and ground height; f03 nonzero
  * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st00. */
 void Stg_two_child_actor_init(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -3300,7 +3300,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
         }
     } else {
         Pool_defer_class40_free((u8 *)obj);
-        func_800318D8(PS1_P(u8, grp->link34));
+        Pool_defer_class60_free(PS1_P(u8, grp->link34));
     }
     obj->f54 = 0;
     obj->f58 = 0;
@@ -3473,11 +3473,11 @@ void Stg_two_child_actor_step(StgRec *r) {
 
 
 /* Entry 2 of the two-child actor's mode table: returns the actor (Pool_defer_class40_free) and its two linked child records
- * (func_800318D8) to their pools. Also in st00. */
+ * (Pool_defer_class60_free) to their pools. Also in st00. */
 void Stg_two_child_actor_release(StgRec *r) {
     Pool_defer_class40_free((u8 *)r);
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x514))); /* PS1-layout */
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
+    Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)r + 0x514))); /* PS1-layout */
+    Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
 }
 
 /* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit
