@@ -493,7 +493,7 @@ void St06_cue_message_05_then_advance_script(StgHdlRec *h) {
 
 /* At f10 (+0x10) == 0x1E: func_8001EAE8(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
  * f56 (+0x56) = 0x800, and calls func_8001F158(). */
-void func_8010400C(StgHdlRec *h) {
+void St06_cue_spawn_and_face_actor_800_a(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
     if (r->f10 == 0x1E) {
@@ -885,7 +885,7 @@ void St06_cue_message_07_then_advance_script(StgHdlRec *h) {
 
 /* At f10 (+0x10) == 0x1E: func_8001EAE8(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
  * f56 (+0x56) = 0x800, and calls func_8001F158(). */
-void func_80104DF8(StgHdlRec *h) {
+void St06_cue_spawn_and_face_actor_800_b(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
     if (r->f10 == 0x1E) {
