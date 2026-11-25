@@ -65,39 +65,39 @@ static void put16(u8 *p, s16 v) { memcpy(p, &v, 2); }
 static void call_a(u8 *ram, unsigned n) {
     u8 *c = ram + CUR;
 
-    c[0xE] = 0;
-    c[0xC] = 0;
-    c[0xD] = 0xFF;
-    put32(c + 4, get32(ram + TAB_A + n * 4));
+    c[0xE] = 0; /* PS1-layout */
+    c[0xC] = 0; /* PS1-layout */
+    c[0xD] = 0xFF; /* PS1-layout */
+    put32(c + 4, get32(ram + TAB_A + n * 4)); /* PS1-layout */
 }
 
 static void call_b(u8 *ram, unsigned n) {
     u8 *c = ram + CUR;
 
-    c[0x11] = 0;
-    c[0xF] = 0;
-    c[0x10] = 0xFF;
-    put32(c + 8, get32(ram + TAB_B + n * 4));
+    c[0x11] = 0; /* PS1-layout */
+    c[0xF] = 0; /* PS1-layout */
+    c[0x10] = 0xFF; /* PS1-layout */
+    put32(c + 8, get32(ram + TAB_B + n * 4)); /* PS1-layout */
 }
 
 /* the original asm, case by case (the jump table on f09; f09 >= 13 returns at once) */
 static void model(u8 *ram) {
     u8 *r = ram + REC, *s = ram + SCENE, *c = ram + CUR;
-    u8 sf09 = s[9];
-    s32 f10 = (s32)get32(s + 0x10);
+    u8 sf09 = s[9]; /* PS1-layout */
+    s32 f10 = (s32)get32(s + 0x10); /* PS1-layout */
     s16 v;
     int step = 0;
 
-    switch (r[9]) {
+    switch (r[9]) { /* PS1-layout */
     case 0:
-        if (r[0xA4] == 14) {
-            r[0xAD] = 0xFF;
-            put16(c + 2, 14);
+        if (r[0xA4] == 14) { /* PS1-layout */
+            r[0xAD] = 0xFF; /* PS1-layout */
+            put16(c + 2, 14); /* PS1-layout */
             step = 1;
         }
         break;
     case 1:
-        r[0xAD] = 0xFF;
+        r[0xAD] = 0xFF; /* PS1-layout */
         if (sf09 != 0) {
             break;
         }
@@ -114,15 +114,15 @@ static void model(u8 *ram) {
         break;
     case 2:
         if (sf09 == 1 && f10 == 1) {
-            r[0xAC] = 10;
-            put16(c + 2, 0);
+            r[0xAC] = 10; /* PS1-layout */
+            put16(c + 2, 0); /* PS1-layout */
             call_a(ram, 2);
             call_b(ram, 6);
             step = 1;
         }
         break;
     case 3:
-        if ((s8)r[0xA7] == -1) {
+        if ((s8)r[0xA7] == -1) { /* PS1-layout */
             v = get16(c);
             if (v < 30) {
                 put16(c, (s16)(v + 1));
@@ -133,8 +133,8 @@ static void model(u8 *ram) {
         }
         break;
     case 4:
-        r[0xAC] = 11;
-        put16(c + 2, 0);
+        r[0xAC] = 11; /* PS1-layout */
+        put16(c + 2, 0); /* PS1-layout */
         call_a(ram, 0);
         call_b(ram, 11);
         step = 1;
@@ -150,15 +150,15 @@ static void model(u8 *ram) {
                 call_b(ram, 4);
             }
         } else if (sf09 == 4 && f10 == 1) {
-            r[0xAC] = 12;
-            put16(c + 2, 0);
+            r[0xAC] = 12; /* PS1-layout */
+            put16(c + 2, 0); /* PS1-layout */
             call_a(ram, 2);
             call_b(ram, 12);
             step = 1;
         }
         break;
     case 6:
-        r[0xAD] = 0xFF;
+        r[0xAD] = 0xFF; /* PS1-layout */
         v = get16(c);
         if (v < 10) {
             put16(c, (s16)(v + 1));
@@ -178,24 +178,24 @@ static void model(u8 *ram) {
             case 195: call_b(ram, 1); break;
             }
         } else if (sf09 == 5 && f10 == 1) {
-            r[0xAC] = 13;
-            put16(c + 2, 0);
+            r[0xAC] = 13; /* PS1-layout */
+            put16(c + 2, 0); /* PS1-layout */
             call_a(ram, 5);
             call_b(ram, 7);
             step = 1;
         }
         break;
     case 8:
-        if (r[0xA4] == 14) {
-            r[0xAD] = 0xFF;
-            put16(c + 2, 14);
+        if (r[0xA4] == 14) { /* PS1-layout */
+            r[0xAD] = 0xFF; /* PS1-layout */
+            put16(c + 2, 14); /* PS1-layout */
             call_a(ram, 7);
             call_b(ram, 13);
             step = 1;
         }
         break;
     case 9:
-        r[0xAD] = 0xFF;
+        r[0xAD] = 0xFF; /* PS1-layout */
         switch (f10) {
         case 100: call_b(ram, 7); break;
         case 50: call_a(ram, 5); call_b(ram, 7); break;
@@ -204,14 +204,14 @@ static void model(u8 *ram) {
         }
         break;
     case 10:
-        if (r[0xA4] == 32) {
-            r[0xAD] = 0xFF;
-            put16(c + 2, 32);
+        if (r[0xA4] == 32) { /* PS1-layout */
+            r[0xAD] = 0xFF; /* PS1-layout */
+            put16(c + 2, 32); /* PS1-layout */
             step = 1;
         }
         break;
     case 11:
-        r[0xAD] = 0xFF;
+        r[0xAD] = 0xFF; /* PS1-layout */
         if (f10 == 170) {
             call_a(ram, 5);
             call_b(ram, 7);
@@ -229,7 +229,7 @@ static void model(u8 *ram) {
         break;
     }
     if (step) {
-        r[9] = (u8)(r[9] + 1);
+        r[9] = (u8)(r[9] + 1); /* PS1-layout */
     }
 }
 
@@ -264,13 +264,13 @@ void functest_st17_St17_step_multi_phase_scene_actor(void) {
         for (k = 0; k < 0x14; k++) {
             c[k] = (u8)rng();
         }
-        r[0xAC] = (u8)rng();
-        r[0xAD] = (u8)rng();
-        r[9] = f09s[i1];
-        r[0xA4] = a4s[i2];
-        r[0xA7] = a7s[i3];
-        s[9] = sf09s[i4];
-        put32(s + 0x10, (u32)f10s[i5]);
+        r[0xAC] = (u8)rng(); /* PS1-layout */
+        r[0xAD] = (u8)rng(); /* PS1-layout */
+        r[9] = f09s[i1]; /* PS1-layout */
+        r[0xA4] = a4s[i2]; /* PS1-layout */
+        r[0xA7] = a7s[i3]; /* PS1-layout */
+        s[9] = sf09s[i4]; /* PS1-layout */
+        put32(s + 0x10, (u32)f10s[i5]); /* PS1-layout */
         put16(c, f00s[i6]);
         memcpy(expected + WIN, ps1ram + WIN, WIN_LEN);
         model(expected);
