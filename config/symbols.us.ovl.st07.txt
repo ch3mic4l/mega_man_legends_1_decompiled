@@ -112,3 +112,4 @@ Stg_request_stage_7_entry_c = 0x80101678; // type:func
 Stg_start_animation_2_scheduled = 0x80103600; // type:func
 Stg_start_animation_2_scheduled_alt_slot2 = 0x80104028; // type:func
 Stg_start_animation_2_scheduled_alt_slot7 = 0x801041A4; // type:func
+Stg_expand_fade_fx_step = 0x801046A0; // type:func

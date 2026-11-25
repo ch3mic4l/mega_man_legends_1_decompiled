@@ -532,3 +532,4 @@ Stg_run_queued_obj_handlers = 0x80105D08; // type:func
 St05_clear_carry_links_and_free = 0x80125C54; // type:func
 Stg_step_camera_and_scene_scripts = 0x80105BF0; // type:func
 Stg_event_object_run = 0x80127F1C; // type:func
+Stg_puff_fx_step = 0x8012CC18; // type:func

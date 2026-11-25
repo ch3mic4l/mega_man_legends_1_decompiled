@@ -4951,8 +4951,9 @@ void func_80113A40(StgRec *rec) {
 extern u32 D_8011BC9C[];
 extern u32 D_8011BCAC[];
 
-/* Calls D_8011BC9C[f03](rec) when f0D == 0, else D_8011BCAC[f03](rec). */
-void func_80113A60(ObjHdr *h) {
+/* Calls D_8011BC9C[f03](rec) when f0D == 0, else D_8011BCAC[f03](rec).
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 

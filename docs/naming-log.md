@@ -11761,3 +11761,13 @@ copy re-read (body, callers, callees, table slot from the unit's data).
     differs from every sibling). st07's copies take the slot names of their siblings: `_scheduled` (`D_801068E8[3]`, the
     `Stg_step_scheduled_actor` table), `_scheduled_alt_slot2` / `_slot7` (`D_80106BCC[2]` and `[7]`). st15's two copies are `_a` / `_b`
     after the `Stg_start_animation_1_a` / `_1_b` beside them (`D_80102CE8[1]`, `D_80102E88[1]`).
+- **Family 154** (108 B, eight copies, the effect step that calls the f03 entry of one table while f0D is 0 and of a second after):
+  applied, one name per role. The copies differ only in their two tables (read from the data), so each copy takes the name of the
+  effect its tables run.
+  - Kept: m7-stgname11 r1's `Stg_puff_fx_step` for the six copies whose tables hold the puff emitters and particles (st05, st06
+    0x80120C9C, st08, st0b, st10, st19).
+  - New: st06 0x80121560 `Stg_jittered_quad_fx_step` (its one-entry tables hold `Stg_init_jittered_quad_effect` and
+    `Stg_step_jittered_quad_effect`); st07 0x801046A0 `Stg_expand_fade_fx_step` (the expanding and fading emitters and steps).
+  - Superseded: m7-solsw89 r1's `Stg_dispatch_effect_variant` for st07. It is honest, but it describes the shape all eight copies share,
+    and the family names each copy by its effect. Stgname11's "every copy" scope also covered st06's second copy and st07, whose tables
+    are not the puff's.
