@@ -2937,19 +2937,45 @@ void MainGate_queue_homing_trail_near_object(StgRec *arg0);
 
 /* The homing shot's view of its stage record (form 2): the motion block (the 16.16 position at 0x1C, saved each tick with the position
  * to 0x2C/0x34), the position mirrored to 0xAC (the trail record it spawns gets the shot's position there too, as its origin) and the
- * flight direction at 0xCC that Math_steer_direction turns (PS1-layout). */
+ * flight direction at 0xCC that Math_steer_direction turns. Built from StgRec's regions: the kind's own fields replace
+ * STG_REC_010_A (0x10..0x47) and STG_REC_090_GENERIC (0x90..0xC3), and the direction follows 0xC4..0xCB (PS1-layout). */
 typedef struct {
-    u8 pad00[0x14];
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    s32 f10;        /* 0x10 */
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
     StgPos pos2;    /* 0x2C */
     StgPos32 fix2;  /* 0x34 */
-    u8 pad44[0x68];
+    s16 f44;        /* 0x44 */
+    s16 f46;        /* 0x46 */
+    STG_REC_048_GENERIC
+    s16 f4C;        /* 0x4C */
+    STG_REC_04E_TO_090
+    s32 f90;        /* 0x90 */
+    s32 f94;        /* 0x94 */
+    u32 f98;        /* 0x98 */
+    u32 f9C;        /* 0x9C */
+    u32 fA0;        /* 0xA0 */
+    u8 fA4;         /* 0xA4 */
+    u8 fA5;         /* 0xA5 */
+    s8 fA6;         /* 0xA6 */
+    s8 fA7;         /* 0xA7 */
+    u32 fA8;        /* 0xA8 */
     StgPos origin;  /* 0xAC */
-    u8 padB4[0x18];
+    s32 fB4;        /* 0xB4 */
+    u32 fB8;        /* 0xB8 */
+    s16 fBC;        /* 0xBC */
+    s16 fBE;        /* 0xBE */
+    s32 fC0;        /* 0xC0 */
+    STG_REC_0C4_GENERIC
     SVECTOR dir;    /* 0xCC */
 } St1aHomingRec;
 PS1_LAYOUT(St1aHomingRec, 0xD4);
+STATIC_ASSERT(STG_OFF(St1aHomingRec, fix) == 0x1C, st1a_homing_fix_off);
+STATIC_ASSERT(STG_OFF(St1aHomingRec, fix2) == 0x34, st1a_homing_fix2_off);
+STATIC_ASSERT(STG_OFF(St1aHomingRec, origin) == 0xAC, st1a_homing_origin_off);
+STATIC_ASSERT(STG_OFF(St1aHomingRec, dir) == 0xCC, st1a_homing_dir_off);
 
 /* Handles a hit and saves motion history,
  * periodically spawning a trail record. It steers toward the linked target
