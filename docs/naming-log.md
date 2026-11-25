@@ -8144,21 +8144,11 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
 - Kept `func_` (blocker in the naming table): the family's other 30 copies, whose f09 tables and holding tables have no named entry.
   No main, shell or SUPPORT copy exists (`tools/families.py`), so no proposal for those owners; the "main/shl/sup members" that
   m7-stgname1 r1 noted belong to the f08 family, whose main proposals are in m7-stgname3 r1's report.
-## m7-stgsingle4 r1
-
-Named 81 single-copy stage functions covering 90,768 bytes at their original extents.
-Each applied name and proposal has evidence in [naming.md](naming.md#names).
-
-- Ranked the address-named MATCHING and FAKEMATCH functions by original extent and left cross-overlay families to lane6.
-- Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
-- Added short summaries where actor or scene identity remains open.
-
 ## m7-mainname7 r1
 
 Named 57 finished main functions (11,964 B) and 16 data symbols. Clarified comments or locals in 32 more functions.
 The evidence for each applied name is in [Names](naming.md#names). The task report records proposals held for active lanes,
 unconfirmed roles or existing forms that changed the linked bytes. See `.team/m7-mainname7-r1-report.md` for the tested revision.
-Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
 ## m7-stgfn2 r1
 Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called `func_` after m7-stgfn1 (63 at BASE by
 `tools/functriage.py` with `tools/families.py`, 32,132 B; st06 `func_80103438` had become `St06_step_intro` on master).
