@@ -627,7 +627,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("support", ["Support_draw_frame", "Support_interpolate_view", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "Support_data_save_step", "Support_weapon_list_frame", "Support_weapon_list_frame_2", "Support_build_weapon_list", "Support_draw_weapon_gauge", "Support_roll_change_weapon_cursor", "Support_roll_enhance_weapon_cursor", "Support_roll_enhance_choice"]),
                         ("shl_0a", ["Shl_spawn_shell_burst",
                                     "Shl_update_shell_contact"]),
-                        ("st1c", ["Stg_near_actor_step"])]
+                        ("st1c", ["Stg_near_actor_step"]),
+                        # st05 func_80119188's test (src/pc/functest/st05_func_80119188.c): its five same-file helpers (ft_hook_st05_phase_obj in wraps.c)
+                        ("st05", ["func_801193C8", "func_8011948C", "func_80119718", "func_80119A90", "func_80119BE0"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",

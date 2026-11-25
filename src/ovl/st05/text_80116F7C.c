@@ -1666,7 +1666,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void func_80119188(u8 *rec, u8 *sub) {
     u16 *s = (u16 *)sub;
-    u16 a;
+    u32 a;
 
     if (*s & 2) {
         func_801193C8((St05Hit *)rec, (St05HitSub *)s);

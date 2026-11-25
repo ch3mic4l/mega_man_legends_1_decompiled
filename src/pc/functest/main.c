@@ -1135,6 +1135,7 @@ static const struct {
     {"st08_Stg_walker_appear_at_player", functest_st08_Stg_walker_appear_at_player},
     {"st05_St05_hold_player_when_free", functest_st05_St05_hold_player_when_free},
     {"st05_func_8011A194", functest_st05_func_8011A194},
+    {"st05_func_80119188", functest_st05_func_80119188},
     {"st09_func_80106904", functest_st09_func_80106904},
     {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
     {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},
