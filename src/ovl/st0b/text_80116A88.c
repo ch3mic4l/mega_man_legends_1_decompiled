@@ -1317,7 +1317,7 @@ void func_801183FC(StgRec *unused) {}
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
 void func_80118404(StgRec *rec) {
     u16 x = rec->f38.x + 2;
-    s16 y = rec->f38.y - 1;
+    s16 y = rec->f38.y - 1; /* y stays s16 (the asm's width): s32 changes 6 differing lines, size 68 -> 56 B (formlint NEEDED) */
 
     rec->f38.y = y;
     rec->f38.x = x;
@@ -1333,7 +1333,7 @@ void func_80118448(StgRec *unused) {}
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
 void func_80118450(StgRec *rec) {
     u16 x = rec->f38.x;
-    s16 y;
+    s16 y; /* y stays s16 (the asm's width): s32 changes 2 differing lines (formlint NEEDED) */
 
     rec->f38.x = x - 2;
     y = rec->f38.y + 1;
