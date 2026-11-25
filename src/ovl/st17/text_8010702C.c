@@ -52,14 +52,14 @@ void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80107308(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
-void func_80107330(u8 *rec, void *cur);
+void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 extern s32 D_800C4C58;
 
 /* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
  * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, func_801072E0(rec, t, 0), func_80107308(rec, t, 0), f08++, then as 1.
  * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
  * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: func_801072E0(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
- * Then func_80107330(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
+ * Then Stg_step_model_row_script_pair_33_37_b(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
@@ -128,7 +128,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         func_80107308(obj, t, 0);
         break;
     }
-    func_80107330((u8 *)obj, t);
+    Stg_step_model_row_script_pair_33_37_b((u8 *)obj, t);
     a = obj->fAC;
     if (a != obj->fAD) {
         func_800322A8((u8 *)obj, a, t->f02);
@@ -169,7 +169,7 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 /* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x110010, func_8002D404(byte, 0x33, 0x37, 5)) (0x130012 for the second). */
-void func_80107330(u8 *rec, void *cur) {
+void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *cursor = (StgScriptCur *)cur;
     /* NEEDED (formlint plain variants): local idx: s8 -> s32: 16 differing lines.

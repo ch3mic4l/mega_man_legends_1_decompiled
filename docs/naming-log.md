@@ -1687,8 +1687,8 @@ Final proposal qualifiers (st16-vertex): same-unit table instances need distinct
 - `st16:func_801014CC`: `Stg_select_vertex_A_second_script`.
 - `st16:func_80101F5C`: `Stg_select_vertex_B_second_script`.
 - `st16:func_80101FAC`: `Stg_select_vertex_C_second_script`.
-- `st16:func_801014F4`: `Stg_step_vertex_A_scripts`.
-- `st16:func_80101FD4`: `Stg_step_vertex_B_scripts`.
+- `st16:func_801014F4`: `Stg_step_vertex_A_scripts` (superseded: m7-stgapply69 r1 applied `Stg_step_model_row_script_pair_33_37_a`).
+- `st16:func_80101FD4`: `Stg_step_vertex_B_scripts` (superseded: m7-stgapply69 r1 applied `Stg_step_model_row_script_pair_33_37_b`).
 - Vertex actor A is the func_801012A0 / D_80103BAC path; actor B is func_80101D24 / D_80103C5C. Script banks A/B/C are D_80103B8C/3B9C, D_80103C3C/3C4C, and D_80103C44/3C54. These are table-instance labels; the game identities remain unknown. B uses bank C in its alternate scene branch.
 - Shared field proposals are refined to first_script/first_value/first_previous/first_index for StgInitA f04/fC/fD/fE, and second_script/second_value/second_previous/second_index for StgInitB f08/fF/f10/f11. This avoids assuming that other overlays use vertex pair numbers 10/12. The private st16 fields retain their proven pair-specific names.
 - Formlint measured each cursor copy: widening idx changes 16 lines; widening idx2 changes 18 lines (328 -> 320 B); caching first/second script changes 8/7 lines (328 -> 324 B). Added these figures at all eight required sites. The animation decoder control already documents 9 lines (180 -> 172 B).
