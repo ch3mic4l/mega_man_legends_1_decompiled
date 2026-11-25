@@ -1906,9 +1906,9 @@ void St02_scene_start_animation_1A_clear_timer(StgRec *rec) {
 /* f0C++ (a signed byte). When the byte at the address in f98 is 0x10: state++. */
 /* Proposed: Stg_scene_wait_animation_frame_10. */
 void func_801031F8(StgRec *rec) {
-    rec->f0C = (s8) (rec->f0C + 1);
+    rec->f0C = rec->f0C + 1;
     if (*PS1_P(u8, rec->f98) == 0x10) {
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
