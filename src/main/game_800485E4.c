@@ -2371,16 +2371,17 @@ int func_8004E488(void) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_wall_right_top.c (pc_functest: the left-leaning wall clip on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* Equivalence test: src/pc/functest/Map_clip_wall_right_top.c (pc_functest: the left-leaning wall clip on every box position, both signs, the scratchpad offsets and the 32-bit products). */
 /* The same box clip as Map_clip_box for a slanted wall, the left-leaning kind (type == 0x25 flips the sign of the offsets): moves the box
  * box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128), trims its right edge to the line through the point (halfwords
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
  * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
+/* FAKEMATCH(D7, edited body): the point's x is read through a one-use pointer to scratchpad 0xC0 set before the right-edge clamp (a one-use pointer not at the top, refused 2026-11-02 / 11-11 R1), as in Map_clip_wall_left_top */
 s32 Map_clip_wall_right_top(s16 *box, s32 type) {
-    s32 x0, x1, y0, y1, px, py, qx, qy;
+    s32 x0, x1, y0, y1, clip_x, clip_y, test_x, test_y;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
-    s32 dx, dy, xr, yt, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+    s16 *point_x; /* the point's x at scratchpad 0xC0: its address is formed before the clamp below (lui/ori) */
+    s32 dx, dy, edge_x, edge_y, test_x_offset, test_y_offset; /* the interpolated edges stay 32-bit until the stores to scratchpad; edge_x/edge_y are reused for the far edges once stored */
 
     if (type != 0x25) {
         x0 = box[0] += sp[0x126 / 2];
@@ -2393,37 +2394,37 @@ s32 Map_clip_wall_right_top(s16 *box, s32 type) {
         y0 = box[2] += sp[0x12A / 2];
         y1 = box[3] -= sp[0x128 / 2];
     }
-    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    clip_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
-    xr = x0 + ((py - y0) * dx) / dy + 4;
-    if (x1 < xr) {
-        xr = x1;
+    edge_x = x0 + ((clip_y - y0) * dx) / dy + 4;
+    point_x = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    if (x1 < edge_x) {
+        edge_x = x1;
     }
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-    yt = (y0 + ((px - x0) * dy) / dx) - 4;
-    if (yt < y0) {
-        yt = y0;
+    clip_x = *point_x;
+    edge_y = (y0 + ((clip_x - x0) * dy) / dx) - 4;
+    if (edge_y < y0) {
+        edge_y = y0;
     }
-    if (x0 < px && px < xr && yt < py && py < y1) {
-        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
-        ta = ((qy - y0) * dx) / dy;
-        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
-        tb = ((qx - x0) * dy) / dx;
+    if (x0 < clip_x && clip_x < edge_x && edge_y < clip_y && clip_y < y1) {
+        test_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        test_x_offset = ((test_y - y0) * dx) / dy;
+        test_x = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        test_y_offset = ((test_x - x0) * dy) / dx;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = edge_x;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = edge_y;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
-        if (qx < x0 + ta || y0 + tb < qy) {
+        edge_x = x0 + test_x_offset;
+        edge_y = y0 + test_y_offset;
+        if (test_x < edge_x || edge_y < test_y) {
             return 1;
         }
         return 2;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_wall_right_top);
-#endif
 
 /* Equivalence test: src/pc/functest/Map_clip_wall_left_top.c (pc_functest: the right-leaning wall clip, mirror of Map_clip_wall_right_top, same sweeps). */
 /* The mirror image of Map_clip_wall_right_top (the right-leaning wall; type == 0x35 flips the sign of the offsets): the left and top edges are trimmed
