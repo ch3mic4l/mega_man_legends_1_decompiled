@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic records, expected calls derived by hand from the asm. m7-stgfamsw3 r1: st13 func_801011FC and
- * func_801017DC (family 426, two copies in st13), tested for their extentlint repair (`&rec->f00` passed to func_80101BD8
+/* DATA-OK: synthetic records, expected calls derived by hand from the asm. m7-stgfamsw3 r1: st13 Stg_actor_anim_then_return_to_chase and
+ * Stg_actor_anim_then_return_to_chase_b (family 426, two copies in st13), tested for their extentlint repair (`&rec->f00` passed to func_80101BD8
  * became `(u8 *)rec`). The asm of each (0x40 bytes): lb v0, 0xA7(a0); beqz v0 -> jal func_80032488 (a0 = the record);
  * else jal func_80101BD8 (a0 = the record); then return. Both callees are recording doubles (FTG_2488, a --wrap of main;
  * FTG_ST13_1BD8, a FUNCTEST_OVL_DOUBLES entry). The record window must stay unchanged. Model-only controls (each must differ
@@ -11,10 +11,10 @@
 #include <stdint.h>
 #include <string.h>
 
-void st13__func_801011FC(StgRec *rec);
-void st13__func_801017DC(StgRec *rec);
-_Static_assert(FT_SAME_TYPE(st13__func_801011FC, StgFn), "stage handler signature");
-_Static_assert(FT_SAME_TYPE(st13__func_801017DC, StgFn), "stage handler signature");
+void st13__Stg_actor_anim_then_return_to_chase(StgRec *rec);
+void st13__Stg_actor_anim_then_return_to_chase_b(StgRec *rec);
+_Static_assert(FT_SAME_TYPE(st13__Stg_actor_anim_then_return_to_chase, StgFn), "stage handler signature");
+_Static_assert(FT_SAME_TYPE(st13__Stg_actor_anim_then_return_to_chase_b, StgFn), "stage handler signature");
 
 #define T_REC 0x150000u
 #define T_WIN 0x100u
@@ -42,10 +42,10 @@ static int model(const u8 *im, unsigned flaw) {
     return take ? FTG_ST13_1BD8 : FTG_2488;
 }
 
-void functest_st13_func_801011FC(void) {
+void functest_st13_Stg_actor_anim_then_return_to_chase(void) {
     static const u8 fa7s[] = {0x00, 0x01, 0x02, 0x7F, 0x80, 0xFE, 0xFF};
     static const u8 fa6s[] = {0x00, 0x01};
-    static StgFn *const fns[] = {st13__func_801011FC, st13__func_801017DC};
+    static StgFn *const fns[] = {st13__Stg_actor_anim_then_return_to_chase, st13__Stg_actor_anim_then_return_to_chase_b};
     u8 saved[T_WIN], expected[T_WIN];
     u8 *record = ps1ram + T_REC;
     unsigned f, a, b, i, flaw, cases = 0, killed[NFLAW] = {0};
