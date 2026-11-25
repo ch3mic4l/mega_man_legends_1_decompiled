@@ -1108,8 +1108,9 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* When f385 is 0: state = 1. Otherwise f385 decrements. */
-void func_80103644(StgRec *rec) {
+/* Slot 4 of the patrol actor's state table D_8011032C (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+ * When f385 is 0: state = 1. Otherwise f385 decrements. */
+void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {
         rec->state = 1;
         return;

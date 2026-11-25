@@ -201,7 +201,7 @@ s32 func_8010B7DC(s32 arg0);
 extern u8 D_8011818C[];
 void func_8010C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
-void func_8010D85C(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_801184E4[];
 void func_8010E048(StgRec *arg0);

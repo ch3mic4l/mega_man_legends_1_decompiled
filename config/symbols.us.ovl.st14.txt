@@ -244,3 +244,5 @@ Stg_actor_close_wait_event = 0x8010A830; // type:func
 Stg_actor_close_ramp_up = 0x8010A84C; // type:func
 Stg_actor_close_ramp_down = 0x8010A874; // type:func
 Stg_obj_squash_init = 0x801047EC; // type:func
+Stg_actor_patrol_wait_timer = 0x80109F60; // type:func
+Stg_vram_strip_scroll_init = 0x8011284C; // type:func

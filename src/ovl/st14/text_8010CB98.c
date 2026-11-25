@@ -88,7 +88,7 @@ void func_80105D08(StgRec *arg0);
 void func_80106418(u8 *arg0);
 void func_80108B04(StgRec *arg0);
 void func_80109AEC(u8 *arg0);
-void func_80109F60(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
 void func_8010A74C(StgRec *arg0);
@@ -3228,8 +3228,8 @@ void func_80112810(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801161EC[obj->f08])(obj);
 }
 
-/* f09 = 0, state = 0, f0B = 0, f08 += 1. */
-void func_8011284C(StgRec *rec) {
+/* Slot 0 of the VRAM strip scroller's state table D_801161EC (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08 += 1. */
+void Stg_vram_strip_scroll_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;

@@ -261,8 +261,8 @@ void func_80109050(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8010E26C[obj->f08])(obj);
 }
 
-/* f09 = 0; state = 0; f0B = 0; f08++. */
-void func_8010908C(StgRec *obj) {
+/* Slot 0 of the VRAM strip scroller's state table D_8010E26C (slot 1 Stg_vram_strip_scroll): f09 = 0; state = 0; f0B = 0; f08++. */
+void Stg_vram_strip_scroll_init(StgRec *obj) {
     obj->f09 = 0;
     obj->state = 0;
     obj->f0B = 0;
