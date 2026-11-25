@@ -1954,7 +1954,7 @@ void Stg_actor_chase_lead_in(StgRec *record) {
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
  * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80117820 or Stg_actor_start_charge);
- * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_801176FC) by f56 against
+ * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (Stg_actor_set_anim_keep_frame) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -2010,11 +2010,11 @@ void Stg_actor_chase_player(StgRec *rec) {
         delta_magnitude = -heading_delta;
     }
     if (delta_magnitude < 0x11) {
-        func_801176FC(rec, 2);
+        Stg_actor_set_anim_keep_frame(rec, 2);
     } else if ((s16)heading_bits > (s16)reference_bits) { /* NEEDED: signed headings; no left/right cast differs by 21/20 lines, 540 vs 548 B. */
-        func_801176FC(rec, 7);
+        Stg_actor_set_anim_keep_frame(rec, 7);
     } else {
-        func_801176FC(rec, 8);
+        Stg_actor_set_anim_keep_frame(rec, 8);
     }
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
     if (rec->fA4 == 2) {
@@ -2228,7 +2228,7 @@ void func_801176B0(StgRec *rec) {
 }
 
 /* When fAD != anim_id: func_800322A8(rec, anim_id, fA4) and state++. Otherwise func_80032488(rec). */
-void func_801176FC(StgRec *rec, s32 anim_id) {
+void Stg_actor_set_anim_keep_frame(StgRec *rec, s32 anim_id) {
     if (rec->fAD != anim_id) {
         func_800322A8((u8 *)rec, anim_id, rec->fA4);
         rec->state = rec->state + 1;

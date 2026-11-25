@@ -652,14 +652,14 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
 
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
-void func_80101B28(StgRec *arg0, s32 arg1);
+void Stg_actor_set_anim_keep_frame(StgRec *arg0, s32 arg1);
 void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
 void Stg_actor_start_charge(StgRec *r);
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
  * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or Stg_actor_start_charge);
- * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
+ * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (Stg_actor_set_anim_keep_frame) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -716,11 +716,11 @@ void Stg_actor_chase_player(StgRec *rec) {
         delta_magnitude = -heading_delta;
     }
     if (delta_magnitude < 0x11) {
-        func_80101B28(rec, 2);
+        Stg_actor_set_anim_keep_frame(rec, 2);
     } else if ((s16)heading_bits > (s16)reference_bits) {
-        func_80101B28(rec, 7);
+        Stg_actor_set_anim_keep_frame(rec, 7);
     } else {
-        func_80101B28(rec, 8);
+        Stg_actor_set_anim_keep_frame(rec, 8);
     }
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
     if (rec->fA4 == 2) {
@@ -939,7 +939,7 @@ void func_80101ADC(StgRec *rec) {
 
 /* When the byte at +0xAD != mode: func_800322A8(rec, mode, the byte at +0xA4) and the state byte (+0xA) += 1.
  * Otherwise func_80032488(rec). */
-void func_80101B28(StgRec *rec, s32 mode) {
+void Stg_actor_set_anim_keep_frame(StgRec *rec, s32 mode) {
     if (*(u8 *)((u8 *)rec + 0xAD /* PS1-layout */) != mode) {
         func_800322A8((u8 *)rec, mode, *(u8 *)((u8 *)rec + 0xA4 /* PS1-layout */));
         *(u8 *)((u8 *)rec + 0xA /* PS1-layout */) += 1;

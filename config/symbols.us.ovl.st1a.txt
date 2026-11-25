@@ -581,3 +581,4 @@ Stg_spark_wander_step = 0x80128B28; // type:func
 Stg_ground_obj_mode6_set_walk_frames = 0x8010F744; // type:func
 Stg_step_model_row_script_pair_3F = 0x80114B70; // type:func
 Stg_spark_release_from_emitter = 0x80128D9C; // type:func
+Stg_actor_set_anim_keep_frame = 0x801176FC; // type:func

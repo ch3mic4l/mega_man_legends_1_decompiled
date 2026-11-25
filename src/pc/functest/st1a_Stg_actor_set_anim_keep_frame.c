@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 1066 (92 B, MATCHING, two copies: st13 func_80101B28, st1a func_801176FC; the
+/* DATA-OK: synthetic fixtures. Family 1066 (92 B, MATCHING, two copies: st13 Stg_actor_set_anim_keep_frame, st1a Stg_actor_set_anim_keep_frame; the
  * st1a body changed in m7-stgunblock4 r1's formlint repair). The model is written from the st1a asm (PS1-layout
  * offsets), never from the C: lbu r+0xAD == anim: func_80032488(r). Else func_800322A8(r, anim, lbu r+0xA4), then
  * sb lbu r+0x0A + 1 (a reload after the call; 0xFF wraps to 0) at r+0x0A. */
@@ -10,8 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void __real_st13__func_80101B28(StgRec *, s32); /* the production bodies: the plain names are test doubles (FTG_D) */
-void __real_st1a__func_801176FC(StgRec *, s32);
+void __real_st13__Stg_actor_set_anim_keep_frame(StgRec *, s32); /* the production bodies: the plain names are test doubles (FTG_D) */
+void __real_st1a__Stg_actor_set_anim_keep_frame(StgRec *, s32);
 
 #define KF_REC 0x150000u
 typedef struct {
@@ -72,10 +72,10 @@ static void run(void (*fn)(StgRec *, s32)) {
     free(want);
 }
 
-void functest_st1a_func_801176FC(void) {
+void functest_st1a_Stg_actor_set_anim_keep_frame(void) {
     FtGenHook *old = ft_gen_hook;
     ft_gen_hook = kf_gen;
-    run(__real_st13__func_80101B28);
-    run(__real_st1a__func_801176FC);
+    run(__real_st13__Stg_actor_set_anim_keep_frame);
+    run(__real_st1a__Stg_actor_set_anim_keep_frame);
     ft_gen_hook = old;
 }
