@@ -3642,6 +3642,7 @@ void St19_step_move_reverse_heading(StgRec *r) {
         if ((u8) r->fA6 & 2) {
             r->f44 = 0x6C;
         }
+        /* PS1-layout: the s16 position at r + 0x14 and the s32 one at r + 0x1C */
         func_8002FFC4((s16 *)((u8 *)r + 0x14), (s32 *)((u8 *)r + 0x1C), (r->f56 + 0x800) & 0xFFF, r->f44, 0, 0);
         return;
     }
