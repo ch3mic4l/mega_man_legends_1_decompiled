@@ -32,10 +32,10 @@ static void put16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 static void effects(u8 *p, int kind, unsigned n) {
     if (mode == 0) return;
     put16(p + SUB, get16(p + SUB) ^ flipbits[(n + mode * 3 + salt) % 8]);
-    p[0xAC] = (u8)((p[0xAC] + n + mode) % 5);
-    p[0xA7] = (n + mode + salt) % 3 == 0 ? 0xFF : (u8)(p[0xA7] + 1);
-    p[9] = kind >= K_PHASE && kind < K_PHASE + 4 ? (u8)((n + mode + salt) % 6) : (u8)((p[9] + mode) & 3);
-    p[8] ^= (u8)(n + 1); p[0xA] ^= (u8)(0x11 * (n + 1)); p[0xB] ^= (u8)mode; p[0xAD] ^= 0x5A;
+    p[0xAC] = (u8)((p[0xAC] + n + mode) % 5); /* PS1-layout */
+    p[0xA7] = (n + mode + salt) % 3 == 0 ? 0xFF : (u8)(p[0xA7] + 1); /* PS1-layout */
+    p[9] = kind >= K_PHASE && kind < K_PHASE + 4 ? (u8)((n + mode + salt) % 6) : (u8)((p[9] + mode) & 3); /* PS1-layout */
+    p[8] ^= (u8)(n + 1); p[0xA] ^= (u8)(0x11 * (n + 1)); p[0xB] ^= (u8)mode; p[0xAD] ^= 0x5A; /* PS1-layout */
 }
 static void emit(int kind) {
     FT_CHECK(count < NCALL);
@@ -77,26 +77,26 @@ static void model(u8 *e) {
     if (!(get16(sb) & 0x200)) {
         emit(FTG_ST05_9718); emit(FTG_ST05_9A90); emit(FTG_ST05_9BE0);
     }
-    v1 = e[0xAC];
+    v1 = e[0xAC]; /* PS1-layout */
     if (v1 == 1) {
-        if ((s8)e[0xA7] == -1) {
-            if (get16(sb) & 4) { e[0xAC] = 1; e[0xAD] = 0xFF; } else e[0xAC] = 0;
+        if ((s8)e[0xA7] == -1) { /* PS1-layout */
+            if (get16(sb) & 4) { e[0xAC] = 1; e[0xAD] = 0xFF; } else e[0xAC] = 0; /* PS1-layout */
         }
-        if (get16(sb) & 0x400) e[0xAC] = 2;
+        if (get16(sb) & 0x400) e[0xAC] = 2; /* PS1-layout */
     } else if (v1 == 0) {
-        if (get16(sb) & 4) e[0xAC] = 1;
-        if (get16(sb) & 0x400) e[0xAC] = 2;
+        if (get16(sb) & 4) e[0xAC] = 1; /* PS1-layout */
+        if (get16(sb) & 0x400) e[0xAC] = 2; /* PS1-layout */
     } else if (v1 == 2) {
-        if ((s8)e[0xA7] == -1) e[0xAC] = 3;
+        if ((s8)e[0xA7] == -1) e[0xAC] = 3; /* PS1-layout */
     }
-    emit(K_PHASE + e[9]);
+    emit(K_PHASE + e[9]); /* PS1-layout */
     a0 = get16(sb);
     if (a0 & 1) {
-        v1 = e[9];
-        if (v1 == 0 || v1 == 2) e[9] = (a0 & 0x200) ? 3 : 1;
-        else if (v1 == 1) e[9] = (a0 & 0x200) ? 3 : 2;
-        else if (v1 == 3) { e[8] = 2; e[9] = 0; }
-        put16(e + 0xA, 0);
+        v1 = e[9]; /* PS1-layout */
+        if (v1 == 0 || v1 == 2) e[9] = (a0 & 0x200) ? 3 : 1; /* PS1-layout */
+        else if (v1 == 1) e[9] = (a0 & 0x200) ? 3 : 2; /* PS1-layout */
+        else if (v1 == 3) { e[8] = 2; e[9] = 0; } /* PS1-layout */
+        put16(e + 0xA, 0); /* PS1-layout */
         put16(sb, get16(sb) & 0xFFFE);
     }
 }
