@@ -118,7 +118,7 @@ void Flutter_begin_scene_dialogue(StgRec *scene) {
     }
 }
 
-void func_80039820(void);
+void Camera_reset_to_player(void);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 extern u8 D_800C3558[];
@@ -199,7 +199,7 @@ void Flutter_step_scene_dialogue(StgRec *scene) {
         if (request->mode == 2) {
             request->mode++;
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             scene->f05++;
         }
         break;
@@ -1087,7 +1087,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
 
             Cd_enqueue_2(0, 1, 0);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             pl = (PL_WORK *)D_800B51B0;
             pl->f00 |= 2;
             func_80042314((u8 *)pl);

@@ -303,7 +303,7 @@ extern u32 D_80114160[];
 void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_8011416C[];
 void Stg_award_a_update(StgRec *arg0);
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80114178[];
 void Stg_award_a_state_run(StgRec *arg0);
@@ -522,7 +522,7 @@ void St08_step_trial_exit_request(StgRec *obj) {
             D_800C356C++;
             func_80042314((u8 *)(PL_WORK *)D_800B51B0);
             D_800AD146 = 0x7F;
-            func_80031A4C((u8 *)obj);
+            Pool_defer_classE0_free((u8 *)obj);
         }
         break;
     }

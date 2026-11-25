@@ -514,3 +514,5 @@ Stg_scene_slots_reset = 0x801023F4; // type:func
 Stg_run_row_handler_e = 0x80108170; // type:func
 Stg_puff_fx_step = 0x80120C9C; // type:func
 Stg_jittered_quad_fx_step = 0x80121560; // type:func
+Stg_waypoint_actor_init = 0x8011E128; // type:func
+D_80123EFC = 0x80123EFC; // size:0x78 // six 0x14-byte spawn records (St06_cutscene_stage_step and St06_step_intro pass them from this one base, records 3 to 5 at +0x3C, +0x50 and +0x64)

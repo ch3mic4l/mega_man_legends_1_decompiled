@@ -127,7 +127,7 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
         func_80042314(D_800B51B0);
         if (scene->state != 0) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
         }
         scene->f05 += 1;
         return;
@@ -193,7 +193,7 @@ void Stg_step_intro_player_input(StgHdlRec *hdr) {
         player->fBD |= 0x10;
     } else if (scene->f10 == 1) {
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
     }
     D_800C0F96[0] = 0;
     if (scene->f10 < 0x78) {
@@ -296,7 +296,7 @@ void St06_finish_city_hall_initial_scene(StgRec *scene) {
     Fog_first_setup();
     func_80042314(D_800B51B0);
     D_800A395C = 1;
-    func_80039820();
+    Camera_reset_to_player();
     func_8001DCD0(0x621);
     scene->f00 = 0;
 }
@@ -382,7 +382,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
         actor->f1C = (s32)((u32)actor->pos.x << 0x10);
         actor->f20 = (s32)((u32)actor->pos.y << 0x10);
         actor->f24 = (s32)((u32)actor->pos.z << 0x10);
-        func_80039820();
+        Camera_reset_to_player();
     } else {
         Camera_reset_behind_player();
     }

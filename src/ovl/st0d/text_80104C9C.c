@@ -86,7 +86,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 void Stg_finish_boat_shop_repair(StgRec *scene);
@@ -165,7 +165,7 @@ void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
 void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
-void func_801036E0(StgRec *, StgInitA *);
+void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
 extern u32 D_8010D5D8[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void St0d_run_boat_shop_script_actor(ObjHdr *h);
@@ -2664,9 +2664,9 @@ void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
 }
 
 void St0d_init_bobbing_mover_params(StgRec *arg0, s16 *arg1);
-void func_80109714(StgRec *r, StgTabRec *h);
+void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h);
 /* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: St0d_init_bobbing_mover_params(rec, rec +
- * 0x348), func_800322A8(rec, 0, 0), f08++ and return. Otherwise func_80109714(rec, rec +
+ * 0x348), func_800322A8(rec, 0, 0), f08++ and return. Otherwise Stg_step_oscillating_actor(rec, rec +
  * 0x348) and func_80032488(rec). */
 void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
@@ -2678,7 +2678,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
         ((StgRec *)hdr)->f08 += 1;
         return;
     }
-    func_80109714((StgRec *)hdr, (StgTabRec *)((u8 *)hdr + 0x348)); /* PS1-layout */
+    Stg_step_oscillating_actor((StgRec *)hdr, (StgTabRec *)((u8 *)hdr + 0x348)); /* PS1-layout */
     func_80032488(hdr);
 }
 
@@ -2706,17 +2706,17 @@ extern s16 D_800BBCF8[];
 /* func_8002FEA4(r, h->f00, 0, 0); f56 = (f56 + h->f06) & 0xFFF. When h->f04 > 0: v = h->f0A +
  * ((h->f02 * D_800BBCF8[(h->f08 * 64) / h->f04]) >> 12), pos.y = v, f20 = v << 16, h->f08 =
  * (h->f08 + 1) % h->f04. */
-void func_80109714(StgRec *r, StgTabRec *h) {
+void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h) {
     s16 v;
-    s16 next;
+    s16 next; /* NEEDED: s32 gives 8 differing lines (formlint) */
 
     func_8002FEA4((u8 *)r, h->f00, 0, 0);
-    r->f56 = (u16)((r->f56 + h->f06) & 0xFFF);
-    if (h->f04 > 0) {
-        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)h->f08 * 64) / h->f04]) >> 0xC);
+    r->f56 = (r->f56 + h->f06) & 0xFFF;
+    if (h->f04 > 0) { /* NEEDED: the h->f04 rereads (one cached local: 12 differing lines) */
+        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)h->f08 * 64) / h->f04]) >> 0xC); /* NEEDED: the h->f08 rereads (one cached local: 21 differing lines, 288 -> 284 B) */
         r->pos.y = v;
         r->f20 = (u32)v << 0x10;
-        next = (s16)((u16)h->f08 + 1);
+        next = (u16)h->f08 + 1;
         h->f08 = next;
         h->f08 = next % h->f04;
     }
@@ -3048,9 +3048,9 @@ void Stg_award_a_update(StgRec *rec) {
     }
 }
 
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 /* p = func_80031618(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
- * rec->f38 with y = rec->f38.y - 0x28, then func_80031A4C(rec). */
+ * rec->f38 with y = rec->f38.y - 0x28, then Pool_defer_classE0_free(rec). */
 void Stg_award_a_end(StgRec *rec) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -3060,7 +3060,7 @@ void Stg_award_a_end(StgRec *rec) {
         p->f03 = 0x41;
         p->f38 = rec->f38;
         p->f38.y = rec->f38.y - 0x28;
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
     }
 }
 
@@ -3282,7 +3282,6 @@ void Stg_award_a_part_pose(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_80031A4C(u8 *rec);
 void Stg_award_a_burst_spawn(StgRec *);
 
 /* obj = the record at the address in the word f44. Switch on f09. Case 0 sets the word f4C =
@@ -3291,7 +3290,7 @@ void Stg_award_a_burst_spawn(StgRec *);
  * falls into case 2. Case 2 steps f48 -= f4C, f38.y = f4A, f4C -= 0x40000. When
  * (s16)(obj->f38.y - 0x50) < (s16)f4A, it resets obj (f03 = 0, f08 = 1, f09 = 0, f48 = f4C =
  * 0, an identity matrix with RotMatrixX(0), RotMatrixY(f0B << 6), RotMatrixZ(0)), calls
- * func_80031A4C(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
+ * Pool_defer_classE0_free(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
  * RotMatrixZ(D_8011247C[obj->f0B & 7]) and RotMatrixY((s8)f0F << 6), and obj->f0B++. */
 /* NEEDED: composing the f44 address from halfwords and testing the f0D/f0E bytes
  * separately changes 14 lines (504 to 516 B). The existing St05Orb word view
@@ -3341,7 +3340,7 @@ void Stg_award_a_part_move(StgRec *rec) {
             RotMatrixX(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             RotMatrixY((u32)linked_rec->f0B << 6, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             RotMatrixZ(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            func_80031A4C((u8 *)rec);
+            Pool_defer_classE0_free((u8 *)rec);
             return;
         }
         STG_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, 0x1000);
@@ -3519,7 +3518,7 @@ void Stg_award_b_give(StgRec *rec) {
 }
 
 /* p = func_80031618(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
- * rec->f38 with y = rec->f38.y - 0x28, then func_80031A4C(rec). */
+ * rec->f38 with y = rec->f38.y - 0x28, then Pool_defer_classE0_free(rec). */
 void Stg_award_b_end(StgRec *rec) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -3529,7 +3528,7 @@ void Stg_award_b_end(StgRec *rec) {
         p->f03 = 0x41;
         p->f38 = rec->f38;
         p->f38.y = rec->f38.y - 0x28;
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
     }
 }
 

@@ -246,7 +246,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *);
 void Sce_flag_select_in_group(u32);
 void func_8001E6C0(s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
@@ -340,7 +340,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
             r->f04 = 0;

@@ -47,7 +47,7 @@ void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 
 
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 
 void func_800318D8(u8 *arg0);
 
@@ -705,7 +705,7 @@ void Stg_run_row_handler_b(StgHdlRec *handler) {
 void func_80017C30(u32);
 void St05_set_stage_5_entry_request(s32);
 void func_8002EE90(s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern s16 D_80098A72;
 extern u8 D_8012EDE0[];
@@ -788,7 +788,7 @@ void Title_step_place_player_after_load(StgRec *record) {
         Hud_row_take((u8 *)obj, 0, 0, 0x60, 0x2C203080);
         func_80042314((u8 *)pl);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         D_800A395A = record->f0B;
         D_800A395B = record->state;
         record->f00 = 0;
@@ -1543,7 +1543,7 @@ void St05_finish_intro_scene(StgRec *obj) {
 finish:
     func_80042314(D_800B51B0);
     D_800A395C = 1;
-    func_80039820();
+    Camera_reset_to_player();
     obj->f00 = 0;
 }
 
@@ -2876,9 +2876,9 @@ extern u8 D_80130194[];
  * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (Stg_scene_slot_start 0..3), clears the flags
  * 0x606..0x609 and loads a 30-frame count into f0C; 2 waits for D_800C1B11 to be 2 and falls into 3; 3 counts f0C down and when it is below 0 sets the flag 0x606 and starts the text 0xF; 4, 6, 8 and 9 each wait
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
- * D_80098788 to be 0 and the count to go below 0, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
+ * D_80098788 to be 0 and the count to go below 0, then releases the slots (Stg_scene_slot_stop), hands the player back (func_80042314) and ends the controller (f00 = 0).
  * After the switch, while f06 is 1..9 (the value the step left), the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: Stg_step_camera_and_scene_scripts) runs through TitleFn; from step 3 on (step 10 too) a
- * nonzero func_8001DE84() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23 and func_80106098 and jumps to step 10 with a zero count. */
+ * nonzero func_8001DE84() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23 and Stg_scene_slots_reset and jumps to step 10 with a zero count. */
 /* Set up the player, dialogue and four scene slots for the title controller.
  * Advance the callback and return the player and slots on completion or skip. */
 void Stg_step_title_controller_scene(TitleCtl *controller) {

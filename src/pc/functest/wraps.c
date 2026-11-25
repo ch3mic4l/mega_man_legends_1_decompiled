@@ -910,7 +910,7 @@ void __wrap_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     else __real_Fog_set_far_color_and_near(r, g, b, near);
 }
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
-FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
+FTP_V(FTP_1A4C, Pool_defer_classE0_free, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
  * fallthrough value would be undefined; no caller uses the result) */
 s32 __real_Game_zenny_add(s32 amount, s32 mode, s32 which);
@@ -923,7 +923,7 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
 }
 FTG_V(FTG_43340, Player_change_life, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, Player_refill_selected_weapon, (void), (), 0, 0, 0)
-FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
+FTG_V(FTG_39820, Camera_reset_to_player, (void), (), 0, 0, 0)
 /* Stage_idx_damage.c: the two routines it hands a record number to: Stage_idx_break_record and Stage_idx_push_break_cell (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
 FTG_D(FTG_37818, Stage_idx_break_record, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, Stage_idx_push_break_cell, (u16 rec), (rec), rec, 0, 0)
@@ -2848,9 +2848,9 @@ FTG_D(FTG_ST1A_7868, st1a__Stg_actor_start_charge, (StgRec *a), (a), a,0,0)
 
 FTG_D(FTG_ST1A_77CC, st1a__Stg_actor_enter_phase2_clip_01, (StgRec *a), (a), a,0,0)
 
-FTG_D(FTG_ST1A_76FC, st1a__func_801176FC, (StgRec *a, s32 b), (a,b), a,b,0)
+FTG_D(FTG_ST1A_76FC, st1a__Stg_actor_set_anim_keep_frame, (StgRec *a, s32 b), (a,b), a,b,0)
 
-FTG_D(FTG_ST1A_4B70, st1a__func_80114B70, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST1A_4B70, st1a__Stg_step_model_row_script_pair_3F, (void *a, void *b), (a,b), a,b,0)
 
 /* The initializer is also tested directly: only its state-handler fixture replaces it. */
 FtGenHook *ft_hook_solsw111_146D8;
@@ -2946,7 +2946,7 @@ FTG_D(FTG_ST05_20120, st05__St05_step_halfword_table_pair, (StgRec *a, StgTabRec
 
 FTG_D(FTG_ST1C_NEAR_STEP, st1c__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST13_1B28, st13__func_80101B28, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST13_1B28, st13__Stg_actor_set_anim_keep_frame, (StgRec *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST13_1BF8, st13__Stg_actor_enter_phase2_clip_01, (StgRec *a), (a), a, 0, 0)
 

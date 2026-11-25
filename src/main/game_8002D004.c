@@ -1039,7 +1039,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EA50);
 void Pool_defer_class40_free(u8 *rec);
 void func_800318D8(u8 *rec);
 void func_80031988(u8 *rec);
-void func_80031A4C(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
@@ -1152,7 +1152,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 0x100) {
         POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC[0], {
             func_80052528(PS1_A(rec));
-            func_80031A4C(rec);
+            Pool_defer_classE0_free(rec);
         });
     }
     if (pool_mask & 0x200) {
@@ -1344,7 +1344,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_selected_position(rec100, offset);
                     }
                 } else {
-                    func_80031A4C(rec100);
+                    Pool_defer_classE0_free(rec100);
                 }
             }
         }
@@ -1528,7 +1528,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x20; i++, rec += 0x50) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
-            func_80031A4C(rec);
+            Pool_defer_classE0_free(rec);
         }
     }
 }
