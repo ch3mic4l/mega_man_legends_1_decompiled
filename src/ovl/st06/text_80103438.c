@@ -610,7 +610,7 @@ void func_801043F4(StgHdlRec *h) {}
  * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls func_8001EAE8 on the
  * three 0x14-byte records after D_80123EFC; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
  * (f56 = 0x800, f44 = 0). */
-void func_801043FC(StgHdlRec *h) {
+void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1026,7 +1026,7 @@ void func_801052E8(StgHdlRec *h) {}
  * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls func_8001EAE8 on the
  * three 0x14-byte records after D_80123EFC; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
  * (f56 = 0x800, f44 = 0). */
-void func_801052F0(StgHdlRec *h) {
+void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
