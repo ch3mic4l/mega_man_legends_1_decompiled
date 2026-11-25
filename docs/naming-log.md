@@ -11567,6 +11567,35 @@ Main naming pass under ruling 23 (live claims only), BASE `c104da9569` (the Step
 - The lane4 names (m7-promo2) and swfix's fnname5-9 rows (`func_80031EF0`) were not touched.
 
 ## m7-stgapply68 r1
+
+Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-25: 16 functions, 6,024 B. Item 3 of the brief (new names for
+single-copy MATCHING functions with no proposal, largest first: 11 named here; st07's and st0b's names were proposals in a source comment and in this log) and the
+m7-stgnamesw1 r1 / m7-stgsingle9 r1 pool rows that m7-stgapply65 r1 left blocked only by a lint finding (5 applied). Each lint finding
+was repaired first in its own commit by a byte-identical plain-C form only (formlint's PLAIN form; one declaration per file for
+extentlint's "declared 2 times"), with an asm-derived functest and a failing mutant for every changed body. The pass is in each
+`docs/naming.md` row and in the m7-stgapply68 r1 section there. Names applied (old -> new):
+- st05 (10, 4,428 B): `St05_hopper_b_shadow_step` (was `func_8010C37C`), `Title_step_place_player_after_load` (`func_80101C24`),
+  `St05_step_paired_actor_frame` (`func_801137AC`), `St05_step_chase_mode` (`func_80111F80`), `St05_init_mode_object`
+  (`func_8010FE4C`), `St05_step_scene_actor_frame` (`func_8011F660`), `St05_step_phase_object_frame` (`func_80118DE0`), all new;
+  `St05_step_timed_trial_opening` (`func_8012BBF8`, the m7-stgsingle9 r1 proposal, after its four casts), `St05_free_pool_kinds_0E_18_19_21`
+  (`func_8012BB3C`, the m7-stgnamesw1 r1 proposal, unblocked by its caller's repair), `St05_step_one_shot_hop` (`func_8010C8A0`, the
+  m7-stgnamesw1 r1 proposal, after its seven casts).
+- st0e (1, 520 B): `St0e_setup_cutscene` (`func_801005A0`, new).
+- st07 (1, 320 B): `Title_wait_intro_confirm` (`func_80100598`, its source comment's proposal applied).
+- st0b (1, 272 B): `St0b_step_lake_multipart_companion` (`func_8010CD90`, m7-stgapply65 r1's naming-log proposal; its second
+  prototype in two files went first).
+- st00 (1, 84 B): `St00_start_anim_17_and_set_f108_f114` (`func_8010CF0C`, new; its second prototype in two files went first).
+- st06 (2, 400 B): `St06_play_scene_actor_last_anim` (`func_80114798`) and `St06_turn_to_player_then_post_request` (`func_80113B34`),
+  the m7-stgnamesw1 r1 proposals, each after its one-line repair.
+
+Renamed and reverted in this pass: st03 `func_8010D020` (`St03_init_forest_dialog_lead`, the m7-stgnamesw1 r1 proposal): the rename
+rewrites the call in its only caller `Stg_step_forest_dialog_lead`, which brings that caller's inherited devicelint D5 finding (its pad
+array's sibling comment names a sibling of another file) into the range; the row is a proposal again with that reason.
+Left for a later pass: the st05 `func_80119188` cluster (its `u16` local repair needs a functest with same-file doubles of
+`func_801193C8`, `func_8011948C`, `func_80119718`, `func_80119A90`, `func_80119BE0` and the `D_80131900` phase handlers through
+`FUNCTEST_OVL_DOUBLES`; until then `func_801193C8`, `func_80119A90` and `func_80119BE0` stay proposals); the st02 rows in `text.c`
+(lane4's live m7-promo3 r1 row claims the file).
+
 ## m7-mainname29 r1
 Main naming pass under ruling 23 (live claims only), BASE `3157ac3fff` (the Step 0 master merge): the m7-mainname28 r1 blockers.
 - **Data named after a byte-identical declaration** (the m7-mainname4 r1 proposals that needed a bounded declaration first):
@@ -11606,26 +11635,6 @@ Main naming pass under ruling 23 (live claims only), BASE `3157ac3fff` (the Step
 - **Carried, not re-measured:** `Thread_reopen_entry`, `Boot_task_state`, `Camera_shake_offset` and `Stage_choice_groups` (their
   m7-mainname28 r1 blockers).
 ## m7-stgapply65 r1
-
-Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-25: 16 functions, 6,024 B. Item 3 of the brief (new names for
-single-copy MATCHING functions with no proposal, largest first: 11 named here; st07's and st0b's names were proposals in a source comment and in this log) and the
-m7-stgnamesw1 r1 / m7-stgsingle9 r1 pool rows that m7-stgapply65 r1 left blocked only by a lint finding (5 applied). Each lint finding
-was repaired first in its own commit by a byte-identical plain-C form only (formlint's PLAIN form; one declaration per file for
-extentlint's "declared 2 times"), with an asm-derived functest and a failing mutant for every changed body. The pass is in each
-`docs/naming.md` row and in the m7-stgapply68 r1 section there. Names applied (old -> new):
-- st05 (10, 4,428 B): `St05_hopper_b_shadow_step` (was `func_8010C37C`), `Title_step_place_player_after_load` (`func_80101C24`),
-  `St05_step_paired_actor_frame` (`func_801137AC`), `St05_step_chase_mode` (`func_80111F80`), `St05_init_mode_object`
-  (`func_8010FE4C`), `St05_step_scene_actor_frame` (`func_8011F660`), `St05_step_phase_object_frame` (`func_80118DE0`), all new;
-  `St05_step_timed_trial_opening` (`func_8012BBF8`, the m7-stgsingle9 r1 proposal, after its four casts), `St05_free_pool_kinds_0E_18_19_21`
-  (`func_8012BB3C`, the m7-stgnamesw1 r1 proposal, unblocked by its caller's repair), `St05_step_one_shot_hop` (`func_8010C8A0`, the
-  m7-stgnamesw1 r1 proposal, after its seven casts).
-- st0e (1, 520 B): `St0e_setup_cutscene` (`func_801005A0`, new).
-- st07 (1, 320 B): `Title_wait_intro_confirm` (`func_80100598`, its source comment's proposal applied).
-- st0b (1, 272 B): `St0b_step_lake_multipart_companion` (`func_8010CD90`, m7-stgapply65 r1's naming-log proposal; its second
-  prototype in two files went first).
-- st00 (1, 84 B): `St00_start_anim_17_and_set_f108_f114` (`func_8010CF0C`, new; its second prototype in two files went first).
-- st06 (2, 400 B): `St06_play_scene_actor_last_anim` (`func_80114798`) and `St06_turn_to_player_then_post_request` (`func_80113B34`),
-  the m7-stgnamesw1 r1 proposals, each after its one-line repair.
 
 Left proposals (claimed, not renamed): st05 `func_8011953C` (swfix m7-stgfamsw1 r1's live claim, its fix round m7-stgfamsw1fix2 r1
 running); st05 `func_801193C8` (`St05_apply_hit_damage`), `func_80119A90` (`St05_turn_tilt_or_sway`) and `func_80119BE0`
@@ -11706,13 +11715,6 @@ copy re-read (body, callers, callees, table slot from the unit's data).
     above). Renaming every copy in one commit would bring that finding into the range.
 - **Families 257 and 264** (the st00/st02/st16 StgFx source and child families, the brief's 257/263): not touched. swfix's
   m7-stgfamsw4 r1 is running, and its claim row takes them.
-Renamed and reverted in this pass: st03 `func_8010D020` (`St03_init_forest_dialog_lead`, the m7-stgnamesw1 r1 proposal): the rename
-rewrites the call in its only caller `Stg_step_forest_dialog_lead`, which brings that caller's inherited devicelint D5 finding (its pad
-array's sibling comment names a sibling of another file) into the range; the row is a proposal again with that reason.
-Left for a later pass: the st05 `func_80119188` cluster (its `u16` local repair needs a functest with same-file doubles of
-`func_801193C8`, `func_8011948C`, `func_80119718`, `func_80119A90`, `func_80119BE0` and the `D_80131900` phase handlers through
-`FUNCTEST_OVL_DOUBLES`; until then `func_801193C8`, `func_80119A90` and `func_80119BE0` stay proposals); the st02 rows in `text.c`
-(lane4's live m7-promo3 r1 row claims the file).
 
 ## m7-stgapply69 r1
 
