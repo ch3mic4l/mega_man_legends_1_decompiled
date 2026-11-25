@@ -2038,7 +2038,6 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
  * func_8002C8CC(rec, D_80131EFE[f0C * 3], 0x200, 0). Case 2 decrements f0D, calls
  * func_8002FEA4(rec, 0x20, 0, 0), sets f08 = 1 when f0D reaches 0, then makes the same
  * func_80032488 and func_8002C8CC calls. */
-#ifdef NON_MATCHING
 void St1a_step_table_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
@@ -2048,18 +2047,17 @@ void St1a_step_table_object(ObjHdr *h) {
         obj->f00 |= 2;
         obj->f03 = D_80131EFD[obj->f0C * 3];
         obj->f02 = D_80131EFC[obj->f0C * 3];
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3 /* PS1-layout */);
+        func_8002F9C4((u8 *)obj, &obj->f03);
         obj->f02 = 0x49;
         m->rot.x = 0;
-        *(s32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
         m->ang.x = 0;
         m->ang.y = 0;
-        *(s32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: stored a second time, as the original does */
+        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* stored a second time, as the original does */
         STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
-        *(s32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
         m->fix.x = m->fix2.x = (s32)((u32)m->pos.x << 16);
         m->fix.z = m->fix2.z = (s32)((u32)m->pos.z << 16);
         m->fix.y = m->fix2.y = (s32)((u32)m->pos.y << 16);
@@ -2091,9 +2089,6 @@ void St1a_step_table_object(ObjHdr *h) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", St1a_step_table_object);
-#endif
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E = 0x4210 and f3B2 = rand(), calls
  * D_80131F14[f08] with the record as a byte pointer, then clears the word at +0x350. */
