@@ -383,7 +383,7 @@ void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
-void func_801100DC(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
@@ -432,7 +432,7 @@ void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void func_80116B70(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
-void func_80116CF0(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 extern u8 D_800987B5;
@@ -678,8 +678,9 @@ void func_801175C8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When state is 0: state++ and fAC = 0. */
-void func_801175E8(StgRec *obj) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family (its c copy in st05 by the suffix rule): ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC_c(StgRec *obj) {
     if (obj->state == 0) {
         obj->state++;
         obj->fAC = 0;

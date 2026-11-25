@@ -124,14 +124,14 @@ void St14_step_entry_0_flag_7B0_transition(StgRec *scene) {
 }
 
 /* When Sce_flag_test(0x7B0) != 0: Scene_start_transition(0). */
-void func_801004B4(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }
 }
 
 /* When Sce_flag_test(0x7B0) != 0: Scene_start_transition(0). */
-void func_801004E4(StgRec *rec) {
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         Scene_start_transition(0);
     }

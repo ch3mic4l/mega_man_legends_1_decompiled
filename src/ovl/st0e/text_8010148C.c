@@ -1402,23 +1402,26 @@ void Stg_actor_close_face_player(StgRec *rec) {
     }
 }
 
-/* When fA6 is 2: state = 2. */
-void func_80103F14(StgRec *rec) {
+/* State 1 of the foe's close-range mode: when the animation event fA6 is 2, state = 2 (the ramp-up).
+ * The Stg_actor_close_wait_event family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_wait_event(StgRec *rec) {
     if (rec->fA6 == 2) {
         rec->state = 2;
     }
 }
 
-/* f395 += 8; when fA6 is 1: state = 3. */
-void func_80103F30(StgRec *rec) {
+/* State 2 of the foe's close-range mode: f395 += 8 each frame; when the animation event fA6 is 1, state = 3 (the ramp-down).
+ * The Stg_actor_close_ramp_up family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_up(StgRec *rec) {
     rec->f395 += 8;
     if (rec->fA6 == 1) {
         rec->state = 3;
     }
 }
 
-/* f395 -= 8; when f395 is below 0x21: state = 4 and fCA &= 0xFD. */
-void func_80103F58(StgRec *rec) {
+/* State 3 of the foe's close-range mode: f395 -= 8 each frame; once f395 is below 0x21, state = 4 (Stg_actor_close_end) and fCA mask 2 cleared.
+ * The Stg_actor_close_ramp_down family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_down(StgRec *rec) {
     rec->f395 -= 8;
     if (rec->f395 < 0x21) {
         rec->state = 4;
@@ -2340,9 +2343,9 @@ void Stg_eighth_scale_actor_init(StgRec *rec) {
     rec->fB4 = 0x808080;
 }
 
-/* Calls D_801103D8[f09](rec); the 8 bytes at 0xAC = the 8 bytes at pos.
- * When fBC has mask 1: f09 = 0; state and f0B = 0; fBC &= 0xFFFE. */
-void func_80105AB0(StgRec *rec) {
+/* Entry 1 of the floater's state table D_801103CC (same asm as the st03 and st05 copies). Calls the mode handler D_801103D8[f09](rec);
+ * the 8 bytes at 0xAC = the 8 bytes at pos. When fBC has mask 1: f09 = 0; state and f0B = 0; fBC &= 0xFFFE. */
+void Stg_floater_mode_step(StgRec *rec) {
     PS1_FN(StgFn, D_801103D8[rec->f09])(rec);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     if ((u16)rec->fBC & 1) {
@@ -2357,7 +2360,7 @@ void func_80105B40(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Mode 0 of a floating object (f09 table D_801103D8, run by func_80105AB0): state 0 sets the timer +0xC0 to 0x3C, state 1
+/* Mode 0 of a floating object (f09 table D_801103D8, run by Stg_floater_mode_step): state 0 sets the timer +0xC0 to 0x3C, state 1
  * moves it up 2 a frame (pos.y - 2; negative Y is up) until the timer runs out, state 2 bobs it about that height
  * (f46 = 0x10 times D_800BBCF8) and spins f54/f56/f58. A player within 0x80 vertically and 0x20 across: sound 5, mode 4.
  * Matching form (m7-swfix16): the three differences in a row, |dy| as a ternary. Test: st05_Stg_floater_rise_and_bob.c. */
