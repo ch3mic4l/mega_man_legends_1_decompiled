@@ -31,6 +31,7 @@ static void model(u8 *ram, u8 *r) {
     }
     n = lp_r16(r + 0xD0);
     FT_CHECK(n != 0); /* the zero-counter branch is not driven (see above) */
+    /* PS1-layout: asm record offsets, as above */
     lp_w16(r + 0xD0, n - 1);
     if (r[0x09] == 2 && lp_r32(r + 0xE8) != 0) {
         /* PS1-layout: func_801160BC's stores */
