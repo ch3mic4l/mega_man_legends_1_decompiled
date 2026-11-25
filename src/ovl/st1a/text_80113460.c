@@ -2026,7 +2026,7 @@ void Stg_actor_chase_player(StgRec *rec) {
  * is nonzero and f06 has mask 0x80: func_80117820 and return if rand() & 1, else func_801177AC,
  * func_8002FEA4(rec, f44, f46, f48) and return. Otherwise: func_80032488, func_8002FEA4(...), and
  * func_8001A050(0x1B7, pos) when fA4 is 5 or 0x13. */
-void func_801170E0(StgRec *rec) {
+void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 is_match;
     u32 kind;
 

@@ -731,7 +731,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
  * mask 0x80: func_80101C4C if rand() & 1 (then return), else func_80101BD8 and func_8002FEA4 (then return).
  * Otherwise func_80032488, func_8002FEA4, and when fA4 is 5 or 0x13, func_8001A050(0x1B7, &pos). */
-void func_8010150C(StgRec *rec) {
+void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 hit;
     u32 kind;
 

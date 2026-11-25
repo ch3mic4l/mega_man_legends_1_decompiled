@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 857 (256 B, MATCHING, two copies: st13 func_8010150C, st1a func_801170E0; the st1a
+/* DATA-OK: synthetic fixtures. Family 857 (256 B, MATCHING, two copies: st13 Stg_actor_walk_toward_player, st1a Stg_actor_walk_toward_player; the st1a
  * body changed in m7-stgunblock5 r1's formlint repair: `kind` u8 -> u32 and the (s16)/(u16) casts on the f56 store
  * dropped). The model is written from the st13 asm with the record's asm offsets (PS1-layout), never from the C:
  *   d = func_80031BEC(r+0x14, D_800B51C4, lh +0x56, 0x40); sh (lhu +0x56 + d) & 0xFFF at +0x56 (a reload after the call).
@@ -18,8 +18,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_8010150C(StgRec *);
-void st1a__func_801170E0(StgRec *);
+void st13__Stg_actor_walk_toward_player(StgRec *);
+void st1a__Stg_actor_walk_toward_player(StgRec *);
 
 #define WK_REC 0x150000u
 #define WK_LEN 0x520u
@@ -130,7 +130,7 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st13_func_8010150C(void) {
+void functest_st13_Stg_actor_walk_toward_player(void) {
     FtTurn *old_turn = ft_hook_func_80031BEC;
     FtMove *old_move = ft_hook_func_8002FEA4;
     FtSound *old_sound = ft_hook_func_8001A050;
@@ -141,10 +141,10 @@ void functest_st13_func_8010150C(void) {
     ft_gen_hook = wk_gen;
     wk_a_kind = FTG_ST13_1C4C;
     wk_b_kind = FTG_ST13_1BD8;
-    run(st13__func_8010150C);
+    run(st13__Stg_actor_walk_toward_player);
     wk_a_kind = FTG_ST1A_7820;
     wk_b_kind = FTG_ST1A_77AC;
-    run(st1a__func_801170E0);
+    run(st1a__Stg_actor_walk_toward_player);
     ft_hook_func_80031BEC = old_turn;
     ft_hook_func_8002FEA4 = old_move;
     ft_hook_func_8001A050 = old_sound;
