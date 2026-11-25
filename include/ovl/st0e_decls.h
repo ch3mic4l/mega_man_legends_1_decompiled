@@ -286,7 +286,7 @@ void func_801069C8(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *arg0);
 void Stg_leaper_approach_step(StgRec *);
 void func_80106BA4(StgRec *arg0);
-void func_80106BE4(StgRec *arg0);
+void Stg_leaper_leap_air(StgRec *arg0);
 void Stg_leaper_leap_rebound_fall(StgRec *arg0);
 void func_80106E34(StgRec *arg0);
 s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);

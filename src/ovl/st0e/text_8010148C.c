@@ -2908,19 +2908,20 @@ block_10:
     }
 }
 
-/* State 0: func_80106BE4(rec); otherwise Stg_leaper_leap_rebound_fall(rec). */
+/* State 0: Stg_leaper_leap_air(rec); otherwise Stg_leaper_leap_rebound_fall(rec). */
 void func_80106BA4(StgRec *rec) {
     if (rec->state == 0) {
-        func_80106BE4(rec);
+        Stg_leaper_leap_air(rec);
     } else {
         Stg_leaper_leap_rebound_fall(rec);
     }
 }
 
-/* When fEC has mask 1: f44 = 0. When the byte f74 is 0: the halfword at 0xD0 = 0x1E; the halfword at 0x108 = 0; f09 = 3; state = 0; return.
- * When fF8 has mask 0x02000000: the halfword at 0x108 = 0; f56 = (f56 + 0x800) & 0xFFF; state += 1; return.
- * Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
-void func_80106BE4(StgRec *rec) {
+/* Sub-state 0 of the leap (mode 5): a wall (fEC bit 0) stops the forward speed f44. Landed (f74 is 0): +0x108 = 0,
+ * then mode 3 (the rest) for 0x1E frames (+0xD0). A contact (fF8 mask 0x02000000): +0x108 = 0, half a turn of f56 and
+ * the next sub-state. Otherwise one move (func_8002FEA4) and the gravity f4E added to the vertical speed f46.
+ * Copies: st09, st0e, st13 (family 524). */
+void Stg_leaper_leap_air(StgRec *rec) {
     if (rec->fEC & 1) {
         rec->f44 = 0;
     }

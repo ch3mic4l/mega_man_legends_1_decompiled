@@ -146,7 +146,7 @@ void func_80116374(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *);
 void func_8011674C(StgRec *arg0);
-void func_80116968(StgRec *);
+void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void func_80116928(StgRec *arg0);
 void func_80116BB8(StgRec *arg0);
