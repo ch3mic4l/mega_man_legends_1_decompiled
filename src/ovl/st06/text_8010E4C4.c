@@ -283,10 +283,12 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
     actor->f0D = 0;
 }
 
-/* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
+/* The last entry of the contribution talker's table D_801251CC (after St06_select_city_hall_contribution_dialogue and
+ * Stg_city_hall_step_contribution_dialogue): ends the dialogue and gives control back.
+ * Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
  * func_800322A8(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, func_8001DCD0 with 0x23D
  * to 0x242 and f08 = 1; otherwise func_80032488(record). */
-void func_8010EA84(StgRec *r) {
+void St06_end_city_hall_contribution_dialogue(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
 

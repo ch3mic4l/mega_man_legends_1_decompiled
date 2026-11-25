@@ -8,11 +8,11 @@
  *     0: cnt is a signed halfword here: mix = cnt * (s16 +0x506) + (14 - cnt) * (s16 +0x4FE) (32-bit), f56 (+0x56) = mix / 14 (the PS1's division towards zero: the asm multiplies by 0x92492493);
  *        cnt = cnt + 1 (halfword); fA7 (+0xA7, signed byte) == -1: st = st + 1, f0B = 0, f56 = the halfword +0x506, cnt = the halfwords +6 of the position table entries (8 bytes each,
  *        D_80131A14) at the indices +0x52E and +0x52D added;
- *     1: cnt odd: func_8011CF8C(R); then the halfword +0x44 = 0x400 and func_8002FEA4(R, 0x400, 0, 0); cnt = cnt - 1 (halfword); not 0: done. At 0: +0x44 = 0, the 8 bytes of the table entry at
+ *     1: cnt odd: St05_spawn_kind3_fx_at_four_points(R); then the halfword +0x44 = 0x400 and func_8002FEA4(R, 0x400, 0, 0); cnt = cnt - 1 (halfword); not 0: done. At 0: +0x44 = 0, the 8 bytes of the table entry at
  *        the index +0x52E go to R + 0x14, the 8 bytes of the player's position (PL_WORK + 0x14 = 0x800B51C4) to D_800B5274 (PL_WORK + 0xC4), the 8 bytes at R + 0x14 to R + 0xC4, the halfwords
  *        +0x508 = 2, +0x50A = 9, +0x50C = 4; hit = Actor_probe_target_direction(R, 0x800B51B0, R + 0x508, R + 0x510); bearing = func_80031198(R + 0x14, 0x800B51C4); ang = (bearing + 0x1000) & 0xFFF;
  *        bit 0 of hit set: dir = -1 and t = f56 - (ang - 0x1000); else dir = 1 and t = ang - (f56 - 0x1000); cnt = (t & 0xFFF) / 64; st = st + 1;
- *     2: cnt odd: func_8011CF8C(R); f56 = (f56 + 64 * (signed byte dir)) & 0xFFF; cnt = cnt - 1 (halfword); a halfword above 0: done; else f0B = 0, st = st + 1;
+ *     2: cnt odd: St05_spawn_kind3_fx_at_four_points(R); f56 = (f56 + 64 * (signed byte dir)) & 0xFFF; cnt = cnt - 1 (halfword); a halfword above 0: done; else f0B = 0, st = st + 1;
  *     3: fA7 == -1: the halfword +0x440 |= 1; any other state: nothing.
  *
  * The callees are **recording doubles** (wraps.h: ft_hook_func_8001A050, ft_hook_func_8002FEA4, ft_hook_st05_8011CF8C, ft_hook_Actor_probe_target_direction, ft_hook_func_80031198; test doubles of pc_functest only):
@@ -189,7 +189,7 @@ typedef enum {
     F_S2_LT,         /* state 2 ends below 0 instead of at 0 */
     F_S2_BEFORE,     /* state 2 tests cnt before the decrement */
     F_S3_ANY,        /* state 3 sets the flag without fA7 */
-    F_STATE2_NOCF,   /* state 2 calls func_8011CF8C never */
+    F_STATE2_NOCF,   /* state 2 calls St05_spawn_kind3_fx_at_four_points never */
     F_NFLAW
 } Flaw;
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "f0B inverted", "state 1 first fAC 2", "no sound", "sound id", "state 3 first fAC 3", "weights swapped", "division floors", "cnt + 1 in the blend",
@@ -539,7 +539,7 @@ void functest_st05_St05_step_dash_to_point_face_player(void) {
     evs(&w_ev, 0, evl);
     run_case("state 0 to 1", &w_ev, post, np);
 
-    /* 3. state 1: cnt 5 (odd): func_8011CF8C(R), +0x44 = 0x400, func_8002FEA4(R, 0x400, 0, 0) (the snapshot: cnt 5 still, f44 0x400), cnt 4; cnt 2: no odd call, cnt 1 */
+    /* 3. state 1: cnt 5 (odd): St05_spawn_kind3_fx_at_four_points(R), +0x44 = 0x400, func_8002FEA4(R, 0x400, 0, 0) (the snapshot: cnt 5 still, f44 0x400), cnt 4; cnt 2: no odd call, cnt 1 */
     for (k = 0; k < 2; k++) {
         u32 cnt = k == 0 ? 5 : 2;
 
