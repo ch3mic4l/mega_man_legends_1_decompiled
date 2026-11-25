@@ -1112,7 +1112,7 @@ static const struct {
     {"st0b_func_80105790", functest_st0b_func_80105790},
     {"st0b_func_801170A8", functest_st0b_func_801170A8},
     {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
-    {"func_80031CA4", functest_func_80031CA4},
+    {"Bearing_step_pitch", functest_Bearing_step_pitch},
     {"st00_func_80117D80", functest_st00_func_80117D80},
     {"st00_func_80118648", functest_st00_func_80118648},
     {"st08_Stg_walker_appear_at_player", functest_st08_Stg_walker_appear_at_player},

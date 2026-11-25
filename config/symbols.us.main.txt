@@ -1247,3 +1247,4 @@ Hit_queue_target = 0x80051BAC; // type:func
 Moji_set_text_param = 0x8005C24C; // type:func
 Map_cell_tile_attr = 0x80048E18; // type:func
 Stage_idx_swap_node = 0x8003AC9C; // type:func
+Bearing_step_pitch = 0x80031CA4; // type:func
