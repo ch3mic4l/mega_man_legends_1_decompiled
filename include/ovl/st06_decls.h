@@ -470,7 +470,7 @@ void func_801010E4(u8 *);
 void St06_release_record_pair(void);
 void St06_setup_or_step_sprite_dialogue(StgRec *arg0);
 void Stg_city_hall_setup_sprite_dialogue(StgRec *);
-void func_80101470(TitleCtl *h);
+void Stg_city_hall_step_sprite_dialogue(TitleCtl *h);
 void func_80101A38(StgHdlRec *arg0);
 void St06_step_timed_actor_mode_flag_609(StgRec *arg0);
 void func_80102124(StgHdlRec *arg0);
