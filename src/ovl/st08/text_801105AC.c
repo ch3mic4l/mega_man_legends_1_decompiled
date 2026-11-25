@@ -297,7 +297,7 @@ void func_8010D198(StgRec *arg0);
 extern u32 D_80114128[];
 void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80114134[];
-void func_8010D474(StgRec *arg0);
+void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80114160[];
 void Stg_award_a_run(ObjHdr *arg0);
