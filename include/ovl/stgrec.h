@@ -223,6 +223,10 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 f60;        /* 0x60 */ \
     s16 f62;        /* 0x62 */
 #define STG_REC_068_TO_090 \
+    STG_REC_068_TO_08C \
+    s32 f8C;        /* 0x8C */
+/* The region before f8C, for a kind with its own field there (shl_09's effect MATRIX, Shl09MatrixRec). */
+#define STG_REC_068_TO_08C \
     u8 pad68[0x6]; \
     s16 f6E;        /* 0x6E */ \
     u8 f70;         /* 0x70 */ \
@@ -238,9 +242,11 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 pad7E[0x2]; \
     s32 f80;        /* 0x80 */ \
     u8 pad84[0x4]; \
-    s32 f88;        /* 0x88 */ \
-    s32 f8C;        /* 0x8C */
+    s32 f88;        /* 0x88 */
 #define STG_REC_090_GENERIC \
+    STG_REC_090_TO_0AC \
+    STG_REC_0AC_GENERIC
+#define STG_REC_090_TO_0AC \
     s32 f90;        /* 0x90 */ \
     s32 f94;        /* 0x94 */ \
     u32 f98;        /* 0x98, address of another object record (PS1_P) */ \
@@ -250,7 +256,9 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 fA5;         /* 0xA5 */ \
     s8 fA6;         /* 0xA6 */ \
     s8 fA7;         /* 0xA7 */ \
-    u32 fA8;        /* 0xA8 */ \
+    u32 fA8;        /* 0xA8 */
+/* The region from fAC on, for a kind with its own fields before it (shl_09's effect MATRIX, Shl09MatrixRec). */
+#define STG_REC_0AC_GENERIC \
     s8 fAC;         /* 0xAC */ \
     u8 fAD;         /* 0xAD */ \
     s16 fAE;        /* 0xAE */ \

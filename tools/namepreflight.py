@@ -89,9 +89,11 @@ covers the file, [T2] an edit after the row lapsed, [T3] a moved file's destinat
 without the renamed address (a release row naming it later is said so); then BASE eligibility, devicelint and FAKEMATCH marker problems measured on the BASE text (and
 `--formlint`: formlint on BASE's whole file in BASE's compilation context, its tree, headers and compiler settings, the
 object's symbols renamed to this checkout's names) apart from the TIP result: [B1] a BASE finding makes the function
-ineligible even if a later commit cleaned it; [B2] a BASE formlint that did not measure (an error or a skip) leaves it
-unresolved, never yes; then competing claims, each other lane's row on a manifest file judged, on the callers of every
-rename in that file together (FUNCTIONAL bodies included), from its task's own range (its report's review range, else its tip from its Step 0 merge; `--task-range ID=A..B` replays;
+ineligible even if a later commit cleaned it; [B2] a lint that did not measure at BASE or at the tip (devicelint or
+fakematch raised, a formlint error or skip; m7-retrotool3 widened it from BASE formlint) prints `UNRESOLVED (status N: ...)`
+in its cell and as the verdict, never yes, cannot be acknowledged, and the run exits 3; then competing claims, each other
+lane's row on a manifest file judged, on the callers of every rename in that file together (FUNCTIONAL bodies and the PC
+functest fixtures that name the function included), from its task's own range (its report's review range, else its tip from its Step 0 merge; `--task-range ID=A..B` replays;
 `--competing ID` judges a task whose row names no path, such as "their callers' identifiers"):
 [C1] a LIVE row whose range changes a manifest caller. `- namepreflight ack [TAG] `subject`: why` lines in `--report`
 dispose of one finding each. Tests: tests/test_namepreflight_manifest.py; full text in docs/commands.md.
@@ -1418,7 +1420,7 @@ ACK = re.compile(r"^\s*[-*]\s+namepreflight ack \[([A-Z]\d)\]\s+(?:`([^`]{8,})`|
 MANIFEST_TAGS = {
     "T1": "edit before claim", "T2": "claim lapsed before a later edit", "T3": "renamed path not claimed",
     "T4": "address missing from a section-level claim", "B1": "BASE lint finding (ineligible)",
-    "B2": "BASE formlint not measured (eligibility unresolved)",
+    "B2": "a lint did not measure at BASE or tip (eligibility UNRESOLVED, exit 3)",
     "C1": "competing live claim whose own range changes a caller"}
 
 
@@ -1533,6 +1535,9 @@ def definition_file(repo, rev, unit, name, cache):
     return None
 
 
+WHOLE_FILE = "(file)"  # a caller that is a whole file (a fixture naming the function outside any body): any change counts
+
+
 def fixture_prefix(unit):
     return "" if unit in ("main", "logo") else f"{unit}_"
 
@@ -1558,6 +1563,19 @@ def manifest_entry_details(repo, base, tip, e, cache):
             callers += [f"{path}:{fn}" for fn in sorted(hits)]
         elif path.startswith("include/"):
             decls.append(path)
+    # m7-retrotool3 (item 2): the PC-only functest fixtures that call or name the function (an overlay's by its objcopy
+    # prefix `unit__NAME`, main's and logo's by NAME) are callers too; a fixture naming it only outside a function body (a
+    # `#define DG_SYM st05__NAME` line) is a caller as a whole file, `path:(file)`
+    rx = registry_rx(e["unit"], e["new"])
+    for path in grep_files(repo, tip, e["new"], ["src/pc/functest/"]):
+        if not path.endswith((".c", ".h")) or path in REGISTRY:
+            continue
+        text = file_at(repo, tip, path, cache)
+        hits = {fn for fn, _a, _b, body, *_s in all_functions(text) if fn != e["new"] and rx.search(body)}
+        if hits:
+            callers += [f"{path}:{fn}" for fn in sorted(hits)]
+        elif rx.search(text):
+            callers.append(f"{path}:{WHOLE_FILE}")
     e["callers"], e["decls"] = callers, decls
     pre = fixture_prefix(e["unit"])
     e["fixture_old"] = f"src/pc/functest/{pre}{e['old']}.c"
@@ -1806,22 +1824,58 @@ def include_tree(repo, rev, work):
     return os.path.join(out, "include")
 
 
-def lint_text(path, text, name, include_dir, accepted):
-    """(devicelint findings, fakematch marker problems) of function NAME in TEXT (the file PATH's text at some revision)."""
-    import devicelint
-    import fakematch
-    dev = []
-    for h in devicelint.lint_source(None, text, include_dir, only={name}):
-        line, func, rid, msg = h
-        try:
-            hit = accepted.device(path, func, f"{rid} {devicelint.RULE[rid][1]}", msg, text) if accepted else None
-        except Exception:  # noqa: BLE001  an unreadable accepted list accepts nothing
-            hit = None
-        if hit is None:
-            dev.append(f"{path}:{line}: [{rid}] {msg}")
-    lines = {ln for ln, nm, _c, _n in fakematch.markers(text) if nm == name}
-    fake = [f"{path}:{ln}: {msg}" for ln, msg in fakematch.marker_problems(text) if ln in lines]
+class Unmeasured:
+    """A lint that did not measure a function (m7-retrotool3, item 4): TOOL at SIDE, its STATUS in the tool's own exit-code
+    convention (devicelint, fakematch and formlint all exit 0 clean, 1 findings, 2 error; a formlint skip is its status 0
+    with a note, still no measurement) and WHY. Printed `UNRESOLVED (status N: why)`; never clean, never a finding."""
+
+    def __init__(self, tool, side, status, why):
+        self.tool, self.side, self.status, self.why = tool, side, status, why
+
+    def __str__(self):
+        return f"UNRESOLVED (status {self.status}: {cell(self.why, 160)})"
+
+    def label(self):
+        return f"{self.side} {self.tool} status {self.status}: {cell(self.why, 120)}"
+
+
+def raised(ex):
+    return f"raised {type(ex).__name__}: {ex}".strip()
+
+
+def lint_text(path, text, name, include_dir, accepted, side="BASE"):
+    """(devicelint findings, fakematch marker problems) of function NAME in TEXT (the file PATH's text at some revision);
+    either is an Unmeasured instead when its tool raises (m7-retrotool3, item 4: a lint that did not run is no result)."""
+    try:
+        import devicelint
+        dev = []
+        for h in devicelint.lint_source(None, text, include_dir, only={name}):
+            line, func, rid, msg = h
+            try:
+                hit = accepted.device(path, func, f"{rid} {devicelint.RULE[rid][1]}", msg, text) if accepted else None
+            except Exception:  # noqa: BLE001  an unreadable accepted list accepts nothing
+                hit = None
+            if hit is None:
+                dev.append(f"{path}:{line}: [{rid}] {msg}")
+    except Exception as ex:  # noqa: BLE001  a lint that raised measured nothing: unresolved, never clean
+        dev = Unmeasured("devicelint", side, 2, raised(ex))
+    try:
+        import fakematch
+        lines = {ln for ln, nm, _c, _n in fakematch.markers(text) if nm == name}
+        fake = [f"{path}:{ln}: {msg}" for ln, msg in fakematch.marker_problems(text) if ln in lines]
+    except Exception as ex:  # noqa: BLE001
+        fake = Unmeasured("fakematch", side, 2, raised(ex))
     return dev, fake
+
+
+def formlint_result(side, res):
+    """A formlint summary as a measurement: the string for `clean` and `N finding(s)`, else an Unmeasured (an `error:`,
+    status 2; a `skipped:`, formlint's status 0 with no measurement; no result at all, status 2)."""
+    if res == "clean" or "finding(s)" in res:
+        return res
+    if res.startswith("skipped:"):
+        return Unmeasured("formlint", side, 0, res)
+    return Unmeasured("formlint", side, 2, res if res.startswith("error:") else f"error: no result ({res})")
 
 
 def body_status(base_body, tip_body, renames, base_raw=None, tip_raw=None):
@@ -2106,6 +2160,7 @@ def changed_functions(repo, b, t, path, cache):
         diff = git(repo, "diff", "-U0", f"{c}^", c, "--", path)
         if not diff:
             continue
+        out.add((path_unit(path), WHOLE_FILE))  # any change: a whole-file caller (a fixture's `#define`) is changed
         text = git(repo, "show", f"{c}:{path}", check=False)
         funcs = all_functions(text)  # FUNCTIONAL bodies too (m7-retrotool1 review P2 #2)
         for h in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff, re.M):
@@ -2171,11 +2226,16 @@ def run_manifest(a, base, tip, own, r):
                     res[side] = (None, None, None, None, None)
                     continue
                 text = file_at(a.repo, rev, path, cache)
-                body = c_functions(text).get(name)
+                try:
+                    body = c_functions(text).get(name)
+                except Exception as ex:  # noqa: BLE001  devicelint's parser raised: neither lint measured (item 4)
+                    why = "parsing the file " + raised(ex)
+                    res[side] = (Unmeasured("devicelint", side, 2, why), Unmeasured("fakematch", side, 2, why), text, None, None)
+                    continue
                 if body is None:
                     res[side] = ("not MATCHING C", "-", text, None, None)
                     continue
-                dev, fake = lint_text(path, text, name, include_tree(a.repo, rev, work), acc)
+                dev, fake = lint_text(path, text, name, include_tree(a.repo, rev, work), acc, side)
                 res[side] = (dev, fake, text, body[2], text[body[3]:body[4]])
             bstat = body_status(res["BASE"][3], res["tip"][3], renames, res["BASE"][4], res["tip"][4])
             e["body"] = bstat
@@ -2225,35 +2285,44 @@ def run_manifest(a, base, tip, own, r):
     def show(x):
         if x is None:
             return "-"
-        if isinstance(x, str):
-            return x
+        if isinstance(x, (str, Unmeasured)):
+            return str(x)
         return "clean" if not x else f"{len(x)}: " + cell("; ".join(x), 220)
 
+    unresolved_n = 0
     for e, res, bstat in rows:
         key = (e["addr"], e["unit"])
         if not a.formlint:
             bf = tf_ = "not run (--formlint)"
         else:
-            tf_ = fl.get(key + ("tip",), "-")
-            bf = fl.get(key + ("BASE",), "-")  # measured at BASE, never copied from the tip (review P2 #3)
+            # measured at BASE, never copied from the tip (review P2 #3); a side with no MATCHING body has no job
+            bf = formlint_result("BASE", fl.get(key + ("BASE",), "-")) if res["BASE"][3] is not None else "-"
+            tf_ = formlint_result("tip", fl.get(key + ("tip",), "-")) if res["tip"][3] is not None else "-"
         bdev, bfake = res["BASE"][0], res["BASE"][1]
         base_bad = [x for x in (bdev if isinstance(bdev, list) else []) + (bfake if isinstance(bfake, list) else [])]
-        if a.formlint and "finding(s)" in bf:
+        if isinstance(bf, str) and "finding(s)" in bf:
             base_bad.append(f"formlint {bf}")
-        # review P2 #4: a requested BASE formlint that did not measure (an error, a skip, no result) is unresolved
-        unresolved = a.formlint and res["BASE"][3] is not None and bf != "clean" and "finding(s)" not in bf
-        verdict = "no (BASE finding)" if base_bad else "unresolved (BASE formlint not measured)" if unresolved else "yes"
-        if unresolved and not base_bad:
-            findings.append(("B2", f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: BASE formlint did not measure "
-                                   f"({cell(bf, 200)}): eligibility unresolved, never yes"))
+        # review P2 #4, widened by m7-retrotool3 item 4: any lint (devicelint, fakematch, formlint) that did not measure at
+        # BASE or at the tip leaves eligibility UNRESOLVED with each tool's status, never yes; a BASE finding still says no
+        unmeasured = [x for x in (bdev, bfake, bf, res["tip"][0], res["tip"][1], tf_) if isinstance(x, Unmeasured)]
+        if base_bad:
+            verdict = "no (BASE finding)"
+        elif unmeasured:
+            verdict = "UNRESOLVED (" + "; ".join(u.label() for u in unmeasured) + ")"
+            unresolved_n += 1
+            findings.append(("B2", f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: "
+                                   + "; ".join(f"{u.side} {u.tool} did not measure (status {u.status}: {cell(u.why, 160)})"
+                                               for u in unmeasured) + ": eligibility UNRESOLVED, never yes"))
+        else:
+            verdict = "yes"
         if base_bad:
             body_cs = [c for c in commits if e["def_tip"] and (e["unit"], e["addr"]) in
                        changed_functions(a.repo, f"{c}^", c, e["def_tip"], cache) and c not in e["commits"]]
             later = (" (body changed after BASE in " + ", ".join(c[:10] for c in body_cs) + ")") if body_cs else ""
             findings.append(("B1", f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: {len(base_bad)} BASE finding(s), "
                                    f"ineligible at BASE even if a later commit cleaned it{later}: {cell('; '.join(base_bad), 240)}"))
-        print(f"| {e['unit']} {e['addr']} {e['new']} | {show(bdev)} | {show(bfake)} | {bf} | {show(res['tip'][0])} | "
-              f"{show(res['tip'][1])} | {tf_} | {bstat} | {verdict} |")
+        print(f"| {e['unit']} {e['addr']} {e['new']} | {show(bdev)} | {show(bfake)} | {show(bf)} | {show(res['tip'][0])} | "
+              f"{show(res['tip'][1])} | {show(tf_)} | {bstat} | {verdict} |")
 
     # item 4: competing claims, each judged from the claiming task's own range
     print("\n## Competing claims (other lanes' rows on a manifest file at the rename's parent; caller coverage from each "
@@ -2275,10 +2344,36 @@ def run_manifest(a, base, tip, own, r):
         want = {}
         for cf in e["callers"]:
             p, fn = cf.split(":", 1)
-            want.setdefault(p, set()).add(func_key(a.repo, tip, p, fn, cache))
+            want.setdefault(p, set()).add((path_unit(p), WHOLE_FILE) if fn == WHOLE_FILE else func_key(a.repo, tip, p, fn, cache))
         if e.get("def_tip"):
             want.setdefault(e["def_tip"], set()).add((e["unit"], e["addr"]))
         return want
+
+    # m7-retrotool3 (item 2): a fixture's own functions carry the renamed name (`functest_func_80031734` becomes
+    # `functest_Pool_take_object`) and the fixture itself often moves with it; its functions are compared by their TIP
+    # names (every manifest old name replaced by its new one), and a moved fixture's BASE path is read in the other task's
+    # range and matched against its claim rows too
+    pc_names = sorted(((x["old"], x["new"]) for x in entries), key=lambda p: -len(p[0]))
+    aliases = {x["fixture_new"]: x["fixture_old"] for x in entries
+               if x["fixture_old"] != x["fixture_new"] and x["fixture_old_at_base"]}
+
+    def canon(keys):
+        out = set()
+        for u, x in keys:
+            if u == "pc" and x != WHOLE_FILE:
+                for old, new in pc_names:
+                    x = re.sub(rf"(?<![A-Za-z0-9]){re.escape(old)}(?![A-Za-z0-9])", new, x)
+            out.add((u, x))
+        return out
+
+    def changed(b, t, path):
+        got = changed_functions(a.repo, b, t, path, cache)
+        if path in aliases:
+            got |= changed_functions(a.repo, b, t, aliases[path], cache)
+        return canon(got)
+
+    def claimed(pats, path):
+        return covers(pats, path) or (path in aliases and covers(pats, aliases[path]))
 
     # m7-retrotool1 review P2 #1: a claimed file's callers are the union over every rename before a row is judged (one
     # row per (file, claim row) or (file, --competing task, row), in first-seen order), so a competing task that changes
@@ -2288,7 +2383,7 @@ def run_manifest(a, base, tip, own, r):
         for path, want in sorted(manifest_wanted(e).items()):
             for c in e["commits"][:1]:
                 for n, lane, scope, state, raw, pats in r.claims_at(f"{c}^"):
-                    if own in lane_names(lane) or not covers(pats, path):
+                    if own in lane_names(lane) or not claimed(pats, path):
                         continue
                     g = groups.setdefault((path, raw), {"n": n, "c": c, "lane": lane, "scope": scope, "state": state,
                                                         "want": set()})
@@ -2312,7 +2407,7 @@ def run_manifest(a, base, tip, own, r):
         if not b:
             print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {rid} | {verdict} | none ({src}) | - | not judged |")
             continue
-        hit = sorted(f"{u} {x}" for u, x in changed_functions(a.repo, b, t, path, cache) & want)
+        hit = sorted(f"{u} {x}" for u, x in changed(b, t, path) & canon(want))
         crow += 1
         res = "competing" if hit else "changes no manifest caller"
         if hit and verdict == "LIVE":
@@ -2351,7 +2446,7 @@ def run_manifest(a, base, tip, own, r):
             if not b:
                 print(f"| `{path}` | {where} | {rid} | {verdict} | none ({src}) | - | not judged |")
                 continue
-            hit = sorted(f"{u} {x}" for u, x in changed_functions(a.repo, b, t, path, cache) & w)
+            hit = sorted(f"{u} {x}" for u, x in changed(b, t, path) & canon(w))
             crow += 1
             res = "changes no manifest caller"
             if hit and verdict == "LIVE":
@@ -2376,6 +2471,9 @@ def run_manifest(a, base, tip, own, r):
                 if not m or len(m.group(4).split()) < 3:
                     bad_acks.append(f"{a.report}:{i}: malformed ack line (`- namepreflight ack [T1] `subject`: why, 3+ words`)")
                     continue
+                if m.group(1) == "B2":  # m7-retrotool3 item 4: an ack cannot stand in for a measurement
+                    bad_acks.append(f"{a.report}:{i}: ack [B2] refused: an unmeasured eligibility is rerun, not acknowledged")
+                    continue
                 acks.append([i, m.group(1), m.group(2) or m.group(3), False])
     open_f = []
     for tag, msg in findings:
@@ -2394,6 +2492,10 @@ def run_manifest(a, base, tip, own, r):
     counts = ", ".join(f"{t} {sum(1 for x, _ in open_f if x == t)}" for t in MANIFEST_TAGS if any(x == t for x, _ in open_f))
     tail = (f"namepreflight: manifest {len(entries)} rename(s), {len(edits)} file(s) timed, {len(funcs)} function(s) at BASE, "
             f"{crow} competing row(s) judged: ")
+    if unresolved_n:  # m7-retrotool3 item 4: exit 3, never 0 or 1, while a requested lint did not measure
+        print(tail + f"UNRESOLVED {unresolved_n} function(s) (a lint did not measure), {len(open_f)} finding(s) not "
+                     f"acknowledged ({counts or 'none'}), {len(bad_acks)} ack problem(s) (advisory)")
+        return 3
     if open_f or bad_acks:
         print(tail + f"{len(open_f)} finding(s) not acknowledged ({counts or 'none'}), {len(bad_acks)} ack problem(s) (advisory)")
         return 1

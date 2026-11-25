@@ -14,24 +14,40 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-/* The request record at D_800C3558 (PS1-layout, the same bytes as main's Stg_req in game_800485E4.c); the bytes this handler sets. */
+/* The request record at D_800C3558 (PS1-layout, the same fields as main's Stg_req in game_800485E4.c). */
 typedef struct {
-    u8 pad00[0x15];
+    s16 pos[4];  /* 0x00, D_800C3558 */
+    s16 dst[4];  /* 0x08, D_800C3560 */
+    u16 h10;     /* 0x10, D_800C3568 */
+    u16 ang;     /* 0x12, D_800C356A */
+    s8 mode;     /* 0x14, D_800C356C */
     s8 b15;      /* 0x15, D_800C356D */
-    u8 pad16[0x2];
+    u8 b16;      /* 0x16, D_800C356E */
+    u8 b17;      /* 0x17, D_800C356F */
     u8 b18;      /* 0x18, D_800C3570 */
     u8 b19;      /* 0x19, D_800C3571 */
 } St06Req;
 PS1_LAYOUT(St06Req, 0x1A);
 
 extern St06Req D_800C3558[]; /* unsized: out of the gp window, as in main */
-extern u8 D_80123F4C[];
+
+/* The record of St06_cutscene_stage_step's kind (PS1-layout): the generic head with the six scene objects' addresses at f24, f28,
+ * f2C, f30, f34 and f38, where StgRec has the halfwords of a position at 0x38. A kind type (docs/record-kinds.md, form 2). */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_B
+    STG_REC_02C_GENERIC
+    u32 f38;     /* 0x38, address of an object (a StgRec) */
+} St06CutsceneRec;
+PS1_LAYOUT(St06CutsceneRec, 0x3C);
+STATIC_ASSERT(STG_OFF(St06CutsceneRec, f34) == 0x34, st06_cutscene_off_34);
+STATIC_ASSERT(STG_OFF(St06CutsceneRec, f38) == 0x38, st06_cutscene_off_38);
 
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
  * saved position), 4 to 9 wait for the pad words and call the record's own handler through Stg_run_row_handler_b (the common tail of those states runs
  * Camera_step_scene_script and Scene_step_script_record), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(frame-pad, addr-across-call, edited body): pad[4] is an unused frame local for the original's 0x10 extra bytes (D5, refused 2026-11-01 / 11-07: no same-file frame sibling); in states 5 and 13 mode holds D_800C356C's address across the calls for its one read-modify-write (refused 2026-11-02 / 11-03). The word at +0x38 is read through the St06CutsceneRec kind type (form 2), records 4 and 5 through the one D_80123EFC table. Functest st06_St06_cutscene_stage_step stays registered. */
 void St06_cutscene_stage_step(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     St06Req *req;
@@ -175,8 +191,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        func_8001EAE8(D_80123F4C);
-        func_8001EAE8(D_80123F4C + 0x14);
+        func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+        func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         func_8001DA8C(0x2C);
         func_8001DCD0(0x7E0);
         Game_advance_pending_chapter();
@@ -260,10 +276,10 @@ void St06_cutscene_stage_step(StgRec *rec) {
             func_8001DA8C(0x2C);
             func_80042314(D_800B51B0);
             func_80031824(PS1_P(u8, rec->f34));
-            func_80031824(PS1_P(u8, *(u32 *)&rec->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
+            func_80031824(PS1_P(u8, ((St06CutsceneRec *)rec)->f38));
             func_80031824(PS1_P(u8, rec->f30));
-            func_8001EAE8(D_80123F4C);
-            func_8001EAE8(D_80123F4C + 0x14);
+            func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+            func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
             func_8001DCD0(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
@@ -291,8 +307,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        func_8001EAE8(D_80123F4C);
-        func_8001EAE8(D_80123F4C + 0x14);
+        func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+        func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
         PS1_P(StgRec, rec->f24)->f0C = 0x46;
         PS1_P(StgRec, rec->f30)->f0C = 0x47;
@@ -311,6 +327,3 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80105D20", St06_cutscene_stage_step);
-#endif
