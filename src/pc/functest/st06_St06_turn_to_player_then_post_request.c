@@ -59,18 +59,19 @@ void functest_st06_St06_turn_to_player_then_post_request(void) {
         for (mode = 0; mode < 3; mode++) {
             u8 *e = expected;
             for (i = 0; i < WIN; i++) e[i] = (u8)(i * 37 + t * 13 + b * 5 + an * 3 + tg + mode * 7);
-            put16(e + 0x56, angles[an]); put16(e + 0x64, angles[(an + tg + 1) % 6]);
+            put16(e + 0x56, angles[an]); put16(e + 0x64, angles[(an + tg + 1) % 6]); /* PS1-layout */
             D_8012BA88 = (s16)(tg == 0 ? 0 : tg == 1 ? 0x7FFF : -0x1234);
             memcpy(active, e, WIN); count = cursor = 0; turn = turns[t]; busy = busys[b];
-            emit(FTG_TURN1D5C, D_8012BA88, (s16)get16(e + 0x56), (s16)get16(e + 0x64));
-            put16(e + 0x56, (u16)((get16(e + 0x56) + (u32)turn) & 0xFFF));
+            emit(FTG_TURN1D5C, D_8012BA88, (s16)get16(e + 0x56), (s16)get16(e + 0x64)); /* PS1-layout */
+            put16(e + 0x56, (u16)((get16(e + 0x56) + (u32)turn) & 0xFFF)); /* PS1-layout */
             if (((u32)turn << 16) == 0) {
                 emit(FTG_BUSY3A13C, 0, 0, 0);
                 if (busy == 0) {
                     emit(FTG_63BC8, (s32)(PS1_KSEG0_BASE | (REC + 0x14)), 1,
-                         (long long)((unsigned long long)(u32)(s32)(s8)e[0xC] << 32));
+                         (long long)((unsigned long long)(u32)(s32)(s8)e[0xC] << 32)); /* PS1-layout */
                     emit(FTG_22A8, (long long)(intptr_t)active, 8, 0);
-                    e[9] = 1; e[8] = (u8)(e[8] + 1);
+                    e[9] = 1; /* PS1-layout */
+                    e[8] = (u8)(e[8] + 1); /* PS1-layout */
                     goto run;
                 }
             }
