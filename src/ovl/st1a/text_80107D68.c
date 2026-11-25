@@ -18,6 +18,7 @@
 #include "stgqueue.h"
 #include "gte.h"
 #include "ovl/st1a_decls.h"
+/* The Stg_actor_charge_at_player family (same asm, tools/families.py --extent): also st00, st09, st14, st1d. */
 /* Switch on state, after clearing f330 when f33C has mask 0x02000000. Case 0 sets state = 1, fAC =
  * 2, f64 = 0, s->f04 = 5 and s->f08 from the table byte +0xA, then falls through. Cases 1 and 2
  * count s->f04 down (case 2 plays func_8001A050(0xB4, &pos) and sets state = 3 on expiry). Case 3
@@ -27,10 +28,11 @@
  * func_8002FEA4, ground height from func_80048E6C) and sets f09 = 8, clears state and f0B when
  * pos.y differs from pos2.y by more than 0x20. Case 5 calls func_80031824 when f03 has mask 0x20
  * and, when s->f04 goes below 0, sets s->f34 = 0x1E and s->f00 |= 1. */
-void func_80107D68(StgRec *rec) {
+void Stg_actor_charge_at_player(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 t;
     s32 d;
+    s32 y;
 
     if (rec->f33C & 0x02000000) {
         rec->f330 = 0;
@@ -97,8 +99,9 @@ void func_80107D68(StgRec *rec) {
             t = func_80048E6C((u8 *)rec);
             rec->pos.y = t;
             rec->f20 = (u32)t << 16;
-            d = rec->pos.y - ((StgMove *)rec)->pos2.y;
-            if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            y = rec->pos.y;
+            d = y - ((StgMove *)rec)->pos2.y;
+            if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
                 rec->f09 = 8;
                 ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: clears state and f0B */
                 rec->f03 |= 0x40;

@@ -102,8 +102,8 @@ void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
@@ -888,8 +888,8 @@ void func_801088EC(StgRec *rec) {
 
 s32 Stg_walker_wait_select(StgRec *arg0);
 void func_80109370(StgRec *arg0, u32 arg1);
-void func_801094A4(StgRec *arg0, u32 arg1);
-void func_80109530(StgRec *arg0, s32 arg1);
+void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
+void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 s32 func_8004B414(u8 *);
 s32 func_80030254(u8 *, StgRec *);
@@ -944,7 +944,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
         hit = func_8004B414((u8 *)obj);
-        func_801094A4(obj, hit);
+        Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
         if (limit != 0 && limit < (func_800302E4((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
             obj->f44 = 0x80;
@@ -956,7 +956,7 @@ void Stg_walker_step(StgRec *obj) {
         } else {
             func_80109370(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
-            func_80109530(obj, hit);
+            Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
                 if (sub->countdown == 0) {
                     obj->f09 += 1;
@@ -994,7 +994,7 @@ void Stg_walker_step(StgRec *obj) {
         }
     case 15:
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        func_801094A4(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
             obj->f09 = 0;
@@ -1164,7 +1164,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        func_801094A4(rec, contact);
+        Stg_walker_fall_to_ground(rec, contact);
         if (rec->fA7 < 0) {
             func_800322A8((u8 *)rec, 0, 0);
             rec->f44 = rec->f46 = rec->f48 = 0;
@@ -1176,7 +1176,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     }
 }
 
-/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
@@ -1226,7 +1226,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         /* fallthrough */
     case 4:
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        func_801094A4(rec, func_8004B414((u8 *)rec));
+        Stg_walker_fall_to_ground(rec, func_8004B414((u8 *)rec));
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
@@ -1280,9 +1280,11 @@ s32 Stg_walker_wait_select(StgRec *r) {
 }
 
 /* Falling step: h = func_80048E6C(rec). When mask 0x1000 of flags is clear, f46 += 4 and pos.y += f46; if pos.y is then greater than h, or when mask 0x1000 is set, pos.y = h and f46 = 0. f20 is set to pos.y shifted up 16. */
-void func_801094A4(StgRec *r, u32 flags) {
+void Stg_walker_fall_to_ground(StgRec *r, u32 flags) {
     s32 h = func_80048E6C((u8 *)r);
+    /* NEEDED (formlint plain variants): local d: u16 -> u32: 1 differing line; u16 -> s32: 1 differing line. */
     u16 d;
+    /* NEEDED (formlint plain variants): local y: s16 -> s32: 16 differing lines, size 140 -> 132 B. */
     s16 y;
 
     if (!(flags & 0x1000)) {
@@ -1302,7 +1304,7 @@ reset:
 }
 
 /* When active is non-zero: sub.flags++; on reaching 0x3D it is reset to 0, f09 = 0x14 and the halfword at +0x34A = (f56 + 0x7D0 + (rand() & 0x3F)) & 0xFFF. */
-void func_80109530(StgRec *rec, s32 active) {
+void Stg_walker_turn_back_after_hits(StgRec *rec, s32 active) {
     u16 n;
     s32 r;
 
@@ -1313,7 +1315,7 @@ void func_80109530(StgRec *rec, s32 active) {
             rec->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             rec->f09 = 0x14;
-            *(s16 *)((u8 *)rec + 0x34A) = (s16)(((u16)rec->f56 + r) & 0xFFF); /* PS1-layout */
+            *(s16 *)((u8 *)rec + 0x34A) = ((u16)rec->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }

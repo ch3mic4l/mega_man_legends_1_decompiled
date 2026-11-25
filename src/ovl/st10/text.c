@@ -25,8 +25,8 @@ typedef struct { u8 b[0x18]; } StgBlob24; /* alignment 1: the copy is a lwl/lwr/
 extern u16 D_800C1B72;
 extern s8 D_800C356D;
 
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 
 void Stg_leash_obj_hover(StgRec *);
 
@@ -408,10 +408,10 @@ void func_80100C10(StgRec *rec) {
     }
 }
 
-/* Calls func_8001EC0C() and func_8001F070(). */
+/* Calls Camera_step_scene_script() and Scene_step_script_record(). */
 void func_80100E38(StgHdlRec *obj) {
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* Empty handler; the argument is unused. */
@@ -547,10 +547,10 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
-/* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, func_8001EC0C, f04 += 1.
+/* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, Camera_step_scene_script, f04 += 1.
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
- * nonzero; falls through to 2. 2: Stg_run_row_handler, func_80101068(player), func_8001EC0C,
- * func_8001F070; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
+ * nonzero; falls through to 2. 2: Stg_run_row_handler, func_80101068(player), Camera_step_scene_script,
+ * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
  * record's own f00 = 0. */
@@ -559,7 +559,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             Stg_init_yass_scene_controller(r);
-            func_8001EC0C();
+            Camera_step_scene_script();
             r->f04 += 1;
         }
         break;
@@ -574,8 +574,8 @@ void St10_step_yass_scene_controller(StgRec *r) {
     case 2:
         Stg_run_row_handler((StgHdlRec *)r);
         func_80101068((StgRec *)D_800B51B0);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (r->f04 == 2) {
             r->f04 = 0xB;
         }
@@ -611,7 +611,7 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
 
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80113EA4[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
@@ -641,7 +641,7 @@ void Stg_hopper_init(u8 *hdr) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
@@ -825,15 +825,15 @@ void Stg_hopper_hop_short(StgRec *obj) {
  * = (8 - f4) * 8, steps and tests (mask 0xF00 zeroes f44; mask 0x1000 with f4 <= 0 sets f4 = 0x26,
  * fAC = 0x27); 3 waits on f4, then f4 = 0x11, fAC = 0x28; 4 waits on f4, then flags |= 0x109, f110
  * = 6. */
-void func_801019F0(StgRec *obj) {
+void Stg_hopper_hop_back(StgRec *obj) {
     StgTail348 *sub;
     s32 hit;
-    s32 t;
-    s32 w;
-    /* NEEDED (formlint plain variants): local v: u16 -> u32: 3 differing lines. local v: u16 ->
+    s32 rise;
+    s32 next_countdown;
+    /* NEEDED (formlint plain variants): local countdown: u16 -> u32: 3 differing lines; u16 ->
      * s32: 3 differing lines.
      */
-    u16 v;
+    u16 countdown;
 
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     switch (obj->state) {
@@ -848,10 +848,10 @@ void func_801019F0(StgRec *obj) {
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v >= 0) {
-            if ((s16)v < 2) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
             }
@@ -862,11 +862,11 @@ void func_801019F0(StgRec *obj) {
         obj->state++;
         /* fall through */
     case 2:
-        w = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
-        t = 8 - w;
-        sub->f4 = w;
-        obj->f46 = t * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)t << 0x13) >> 0xC, 0);
+        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        rise = 8 - next_countdown;
+        sub->f4 = next_countdown;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
@@ -880,9 +880,9 @@ void func_801019F0(StgRec *obj) {
         }
         return;
     case 3:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v >= 0) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
             return;
         }
         sub->f4 = 0x11;
@@ -890,9 +890,9 @@ void func_801019F0(StgRec *obj) {
         obj->state++;
         /* fall through */
     case 4:
-        v = sub->f4 - 1;
-        sub->f4 = v;
-        if ((s16)v < 0) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
             sub->flags |= 0x109;
             obj->f110 = 6;
         }

@@ -124,8 +124,8 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
 void func_80017C30(u32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void Stg_install_kind_handlers(void);
@@ -170,9 +170,9 @@ void Stg_actor_frame_update(ObjHdr *h);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 /* Sets an actor slot up (PS1-layout; the twin of St00_matrix_actor_setup with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
- * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, func_80036478 on +0x34C with the descriptor byte +0xF of the table
+ * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, Chase_init on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
@@ -250,7 +250,7 @@ void St00_matrix_actor_frame_update(ObjHdr *h);
 extern u8 D_8011C014[];
 /* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
  * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
- * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
+ * flags 0x2C, Chase_init on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void St00_matrix_actor_setup(StgRec *rec);
 extern u32 D_8011C00C[];
 void St00_step_actor_contact_dispatch(StgRec *rec);
@@ -530,13 +530,13 @@ void St00_step_model_texture_frames(StgRec *rec);
 void St00_spawn_effect_beside_source(StgRec *rec);
 /* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
-void func_80113A6C(StgRec *rec);
+void St00_tick_scroll_and_spawn_side_effects(StgRec *rec);
 void St00_scroll_back_16_and_advance_b(StgRec *rec);
 void St00_step_move_z_two_frames(StgRec *rec);
 void func_80113B70(StgRec *rec);
 void func_80113B78(StgRec *obj);
 void func_80113BB4(StgRec *obj);
-void func_80113BF0(StgRec *rec);
+void St00_copy_f38_from_indexed_record(StgRec *rec);
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.

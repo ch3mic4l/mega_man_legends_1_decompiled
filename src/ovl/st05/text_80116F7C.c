@@ -24,8 +24,8 @@ extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -94,7 +94,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -279,13 +279,13 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
@@ -384,7 +384,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -397,7 +397,7 @@ typedef struct {
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
@@ -438,12 +438,12 @@ s32 Stg_talk_npc_wait_select_b(StgRec *);
 extern u8 D_800987B5;
 
 void St05_init_talk_npc_on_ground(StgRec *rec);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 
 /* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when Stg_talk_npc_wait_select_b(rec) is
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
- * 0, func_80117300()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
+ * 0, St05_select_talk_message()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
  * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also func_8001DCD0(0x546),
  * func_8001DCD0(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
  * func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
@@ -468,7 +468,7 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 436 -> 432 B. */
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, func_80117300());
+                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, St05_select_talk_message());
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
                 obj->f08 = obj->f08 + 1;
@@ -559,9 +559,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     return 0;
 }
 
-/* Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
+/* Picks the talk message St05_step_talk_npc_turn_and_talk passes to func_80063BC8, by story flags.
+ * Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
  * nonzero, else 0x46. */
-s32 func_80117300(void) {
+s32 St05_select_talk_message(void) {
     s32 selection;
 
     if (Sce_flag_test(0x679) == 0) {
@@ -1243,11 +1244,13 @@ void St05_step_actor_at_fixed_pose(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
+/* Mode 6 of D_80131868 (St05_step_downtown_contact_actor's sub-state table): animation 0x14, turns f56 by -0x80 a frame
+ * down to 0, then moves along z (f24 += -0x719 << 8 each frame).
+ * Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
  * 1: func_80032488(rec); the halfword f56 += the halfword at +0xB4; when the new f56 is <= 0 as
  * an s16: f56 = 0, f48 = -0x719, f09++. Case 2: func_80032488(rec); f24 += f48 << 8;
  * func_80030150(&f1C, &pos). */
-void func_801187DC(StgRec *rec) {
+void St05_step_actor_turn_and_advance_z(StgRec *rec) {
     s32 yaw_sum;
     s32 phase;
 
@@ -1507,7 +1510,6 @@ void func_80118DE0(ObjHdr *obj) {
 }
 
 extern u8 D_80131920[];
-void func_80036478(u8 *, u8, u32);
 void func_8002F9C4(u8 *, u8 *);
 
 /* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
@@ -1575,7 +1577,7 @@ STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
 
 /* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
- * sub-block's counters, calls func_80036478 on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
+ * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * Matching: the sub-block's four zero words are stored before its two 8s (after them: 6 differing lines, the registers of the call's first two arguments
  * are scheduled differently). Equivalence test (kept): src/pc/functest/st05_func_80118FF8.c. */
@@ -1602,7 +1604,7 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     s->f12 = 8;
     e = PS1_P(St05Start, cur);
     s->f10 = ty;
-    func_80036478((u8 *)s + 0x28, 0xB, 0);
+    Chase_init((u8 *)s + 0x28, 0xB, 0); /* PS1-layout */
     o->f00 |= 2;
     func_8002F9C4((u8 *)o, 0);
     o->f158 = 0x02000200;
@@ -2088,10 +2090,11 @@ s32 Stg_actor_faces_player(StgRec *rec) {
 
 extern s16 D_800BBCF8[];
 
-/* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
+/* Entry 0 of the phase table D_80131900 (run by func_80119188): the object bobs up and down until flag 0x610 is set, then
+ * settles at -0x400 and asks for phase 1. A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
-void func_80119E3C(u8 *rec, u16 *s) {
+void Stg_obj_phase0_step(u8 *rec, u16 *s) {
     if (Sce_flag_test(0x610) == 0) {
         ((StgRec *)rec)->pos.y = ((D_800BBCF8[s[2] & 0x3F] * 3) >> 9) - 0x400;
         s[2] = s[2] + 1;

@@ -69,16 +69,16 @@ void MainGate_setup_finale_scene(StgRec *record) {
             player->fBD |= 0x10;
             Stg_sequence_pair_select_first(0);
             Stg_sequence_pair_select_second(0);
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
             controller->sub++;
         }
         break;
     case 4:
         func_80017C30(6);
         Stg_sequence_pair_step();
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         controller->state = 1;
         controller->sub = 0;
         controller->f06 = 0;
@@ -122,8 +122,8 @@ void MainGate_step_finale_input(StgRec *record) {
         ctl->f0A |= 1;
     }
     Stg_sequence_pair_step();
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern s8 D_800B525C;
@@ -1179,7 +1179,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
 }
 
 /* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
- * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
+ * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (Chase_init,
  * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st1a D_801315F8 (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
  * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
@@ -1211,7 +1211,7 @@ void Stg_actor_setup(StgRec *rec) {
     group->f14 = 0;
     group->f18 = 0;
     /* NEEDED (formlint): reread rec->f02 x2 cached in a new local of the field's own type: 74 differing lines; reread group->f06 x2 cached in a new local of the field's own type: 78 differing lines, size 496 -> 500 B. */
-    func_80036478((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    Chase_init((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to Chase_init as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;

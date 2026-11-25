@@ -134,7 +134,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St06_setup_scene_spawn_two_actors(scene);
-            func_8001EC0C();
+            Camera_step_scene_script();
             scene->pad0[4] += 1;
         }
         break;
@@ -153,8 +153,8 @@ void St06_step_license_scene(StgHdlRec *scene) {
     case 4:
         Stg_run_row_handler_c(scene);
         func_80106720(D_800B51B0);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (scene->pad0[4] == 4) {
             scene->pad0[4] = 0xB;
         }

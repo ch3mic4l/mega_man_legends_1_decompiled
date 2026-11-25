@@ -3,10 +3,10 @@
  * not touched):
  * - func_80100860, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
  *   func_8002EE90(0xA, 0x80); func_8001EAE8(D_80114F5C), func_8001EAE8(D_80114F5C + 0x14); f05++; step 1:
- *   func_80042238(player); then func_8001EC0C(), func_8001F070().
+ *   func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
  * - func_801011B4, f05 0: func_8002EE90(0x5E, 0x80); func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80115558, +0xA4 =
  *   &D_801155A4; the clear; D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8; state = 0x80, f0B = 0; f05++;
- *   step 1: func_80042238(player); then func_8001EC0C(), func_8001F070().
+ *   step 1: func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
  * The test runs the callees through the generic hook (ft_st1a_wrap on, for the three main routines), checks their
  * arguments and order, checks the four cleared bytes at the first call after the clear (func_8002EE90 / func_80042238)
  * and the whole record window and the globals after the call against a model. The four bytes start non-zero.

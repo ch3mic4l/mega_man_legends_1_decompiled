@@ -769,8 +769,8 @@ void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
@@ -803,7 +803,7 @@ extern u32 D_80118DA8[];
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
- * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
+ * func_8001DE84() is nonzero, then Camera_step_scene_script() and Scene_step_script_record(). */
 void St19_start_cd_scene(StgRec *r) {
     u8 *player = D_800B51B0;
 
@@ -865,13 +865,13 @@ void St19_start_cd_scene(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 /* The scene-script step of an st19 stage record (st0b's Stg_run_scene_script with one code): unless f08 is 0xFF it runs the
  * handler at fA4[1]; with f08 0xFF, or once func_8001DE84() is non-zero or state is 1, it calls func_80017C30(0xA), clears
- * f05 and advances the phase f04. Every path ends with func_8001EC0C and func_8001F070. */
+ * f05 and advances the phase f04. Every path ends with Camera_step_scene_script and Scene_step_script_record. */
 /* Equivalence test: st19_St19_run_scene_script. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
  * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
@@ -891,6 +891,6 @@ void St19_run_scene_script(StgRec *rec) {
     rec->f05 = 0;
     rec->f04++;
 skip_reset:
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }

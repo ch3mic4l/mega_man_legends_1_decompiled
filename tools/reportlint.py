@@ -826,7 +826,7 @@ def naming_evidence(text, lines, brief, tree, rng):
     if blocks:
         names = {x.strip() for x in (git(tree, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").split()} \
             if tree else set()
-        names = {n for n in names if n != "master"} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits"}
+        names = {n for n in names if n != "master"} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits", "neon"}
         alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
         pair = re.compile(rf"(?<![\w/-])(?:{alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?[0-9a-f]{{7,40}}\b")
         name_re = re.compile(rf"(?<![\w/.~-])({alt})(?![\w/-])")

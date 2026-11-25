@@ -1024,8 +1024,8 @@ void Stg_run_row_handler_b(StgHdlRec *obj) {
 
 void Cd_enqueue_4_id(u32);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Hud_life_gauge_release_hold(void);
 
 /* Places the player for the chapter 11 scene in the Flutter and queues the CD cue.
@@ -1080,8 +1080,8 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         /* fall through */
     case 5:
         Stg_run_row_handler_b((StgHdlRec *)obj);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if ((obj->f04 == 5) && (D_80098A72 == 0)) {
             PL_WORK *pl;
 

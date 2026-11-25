@@ -123,12 +123,12 @@ void St06_step_flyer_modes(ObjHdr *h) {
 
 extern u8 D_801258AC[];
 
-void func_80036478(u8 *arg0, u8 arg1, u32 arg2);
+void Chase_init(u8 *arg0, u8 arg1, u32 arg2);
 void Stg_update_flyer(u8 *);
 
 /* Mode 0 of D_80125884 (St06_step_flyer_modes's table): sets up the flyer. Clears its motion words and the work fields at +0x440..+0x4CC,
  * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&D_801258B8), f6E/fB0/fB2 from byte +8 of its D_8009884C descriptor,
- * f78 = D_801258AC and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls func_8002F9C4, func_80036478 and func_800322A8, then runs
+ * f78 = D_801258AC and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls func_8002F9C4, Chase_init and func_800322A8, then runs
  * mode 1, Stg_update_flyer, once. */
 void St06_init_flyer_then_update(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
@@ -149,7 +149,7 @@ void St06_init_flyer_then_update(u8 *rec) {
     *(u32 *)((u8 *)obj + 0x448) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x458) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x45C) = 0; /* PS1-layout */
-    func_80036478((u8 *)obj + 0x468, 0, -0x60); /* PS1-layout */
+    Chase_init((u8 *)obj + 0x468, 0, -0x60); /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x4A0) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x4A4) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x4B0) = 0; /* PS1-layout */

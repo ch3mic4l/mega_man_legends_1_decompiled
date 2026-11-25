@@ -308,8 +308,8 @@ void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
@@ -418,8 +418,8 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         break;
     }
     if (scene->state != 0) {
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
     }
 }
 

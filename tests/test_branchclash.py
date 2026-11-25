@@ -67,3 +67,13 @@ def test_a_missing_branch_is_ignored(tmp_path, capsys):
     commit_edit(repo, "mine", "src/a.c", "line 2\n", "mine 2\n", "master")
     assert branchclash.main(["--repo", str(repo), "--branches", "nosuch"]) == 0
     assert "nosuch: no such branch, ignored" in capsys.readouterr().out
+
+
+def test_the_neon_lane_is_an_open_branch_by_default(tmp_path, capsys):
+    """m7-agykind1 r1: the Neon lane (branch `neon`, `~/MML1-neon`) is checked without `--branches`."""
+    assert "neon" in branchclash.OPEN_BRANCHES
+    repo = make_repo(tmp_path)
+    commit_edit(repo, "neon", "src/a.c", "line 2\n", "neon 2\n", "master")
+    commit_edit(repo, "mine", "src/a.c", "line 2\n", "mine 2\n", "master")
+    assert branchclash.main(["--repo", str(repo)]) == 1
+    assert capsys.readouterr().out.splitlines()[-1] == "branchclash: CONFLICT src/a.c with neon"

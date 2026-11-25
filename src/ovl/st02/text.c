@@ -1195,8 +1195,8 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void Cd_enqueue_2(s32, s32, s32);
 extern s16 D_80098A72;
 extern s32 D_800BC7D0;
@@ -1250,7 +1250,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         /* fallthrough */
     case 6:
         Stg_run_row_handler(scene);
-        func_8001EC0C();
+        Camera_step_scene_script();
         if (D_8010A5E4 != 0) {
             Stg_draw_color_overlay(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
             cd_extra = PSX_TAG_ADDR_MASK;
@@ -1266,7 +1266,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             D_800BC7D0 = D_801074BC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
             break;
         }
-        func_8001F070();
+        Scene_step_script_record();
         if (((StgRec *)scene)->f04 == 6 && D_80098A72 == 0) {
             D_800C356E = 3;
             D_800C356F = 1;
@@ -2081,7 +2081,7 @@ void Stg_init_sequence_actor_cd(StgRec *h) {
     St02Bytes140 *bytes = (St02Bytes140 *)((u8 *)h + 0x140); /* PS1-layout */
 
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a
-     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as func_80103F08 does.
+     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as St02_init_flight_motion_object does.
      * Open question (m7-retry25d): an extra argument through a cast function type is not covered by the rulings (11-02 refused one
      * through an unprototyped declaration); the plain two-argument call is 4 lines short (128 vs 132 B), so the function stays
      * FUNCTIONAL; with this call it MATCHES. */

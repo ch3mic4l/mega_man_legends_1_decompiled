@@ -2,11 +2,11 @@
  * camera copy da18005890 rewrote (`savedFix.x >> 16` for the three s32 temporaries; byte-identical by make check).
  * ASM (state 5): jal func_80101968(rec); jal func_801014BC(&Player_work); s1 = &D_800C356C; if lb 0(s1) == -1:
  * lh Player_work+0x42A, +0x42E, +0x432 (the upper halves of savedFix x/y/z), lhu +0x442 (savedRot.y), then sh to
- * D_800C3560, D_800C3562, D_800C3564, D_800C356A in that order; then jal func_8001EC0C, jal func_8001F070, and the
+ * D_800C3560, D_800C3562, D_800C3564, D_800C356A in that order; then jal Camera_step_scene_script, jal Scene_step_script_record, and the
  * fixed-camera block only when f04 == 5 and D_80098A72 and D_80098788 are 0 (kept off here by one of the two).
  * The two st0c callees go through ft_hook_st0c_camera, the two main ones through ft_gen_hook (ft_st1a_wrap): their order
  * and arguments are checked. The player step's double writes savedFix/savedRot, so the copy must read them after it;
- * at func_8001EC0C the camera words must already hold the copy. Every mode other than -1 (0, 1, 2, 0x7F, -2, -128) must
+ * at Camera_step_scene_script the camera words must already hold the copy. Every mode other than -1 (0, 1, 2, 0x7F, -2, -128) must
  * leave the four camera words as they were. Negative controls: the models of a `>> 15` body, a lower-half (`(s16)x`)
  * body and a body that drops the D_800C3564 store must each differ from the C's result in every case. Saved and put
  * back: the record window, Player_work, the camera globals and the two gate globals. */
