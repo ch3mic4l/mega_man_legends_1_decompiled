@@ -785,7 +785,7 @@ void St0b_scene_step_until_choice(StgRec *r) {
 
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds. When
  * D_80098A72 is 0, increments the byte at +4. Always ends with Camera_step_scene_script and Scene_step_script_record. */
-void func_801024DC(StgRec *h) {
+void Stg_scene_run_until_fade_done(StgRec *h) {
     if (((StgHdlRec *)h)->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])((StgHdlRec *)h);
     }
