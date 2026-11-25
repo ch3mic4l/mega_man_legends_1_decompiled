@@ -11747,3 +11747,17 @@ Main naming pass under ruling 23 (live claims only), BASE `c104da9569` (the Step
     which nothing reads), the 8-byte empty stubs.
 - Comments and locals: every remaining plain-C main `func_` already has its comment and readable locals from earlier passes; none changed here.
 - The lane4 names (m7-promo2) and swfix's fnname5-9 rows (`func_80031EF0`) were not touched.
+
+## m7-stgapply67 r1
+
+The conflicting proposals of the 4+-copy stage families (family numbers: 0-based indexes of `tools/families.py --min-copies 4 --extent
+--json` at BASE 5b13ea35e8; stgapply66's 357 and 365 are 358 and 366 here, its 154, 91, 89, 155, 159, 15 and 17 are unchanged). Every
+copy re-read (body, callers, callees, table slot from the unit's data).
+
+- **Family 159** (76 B, eight copies, "start animation 2 once"): applied, one stem with a suffix per copy where a unit holds several.
+  - Kept: m7-solsw90 r1's st18 `Stg_start_animation_2` as the stem. Every sibling slot of these tables (animations 0, 1, 3..7) already
+    uses `Stg_start_animation_N`, so the copies read as the slot 2 of their tables.
+  - Superseded: m7-solsw89 r1's `Stg_start_anim_2_once` for the three st07 copies (one name for three functions of one unit; the stem
+    differs from every sibling). st07's copies take the slot names of their siblings: `_scheduled` (`D_801068E8[3]`, the
+    `Stg_step_scheduled_actor` table), `_scheduled_alt_slot2` / `_slot7` (`D_80106BCC[2]` and `[7]`). st15's two copies are `_a` / `_b`
+    after the `Stg_start_animation_1_a` / `_1_b` beside them (`D_80102CE8[1]`, `D_80102E88[1]`).

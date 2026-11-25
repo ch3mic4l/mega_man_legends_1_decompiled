@@ -275,7 +275,7 @@ void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *);
 extern u32 D_8011B3EC[];
 void St0b_step_phase_and_animate_a(ObjHdr *h);
-void func_8010B288(StgRec *arg0);
+void Stg_start_animation_2(StgRec *arg0);
 void St0b_start_anim_3_once(StgRec *arg0);
 extern u32 D_800C4C6C[];
 void St0b_place_below_first_spawned_actor(StgRec *arg0);

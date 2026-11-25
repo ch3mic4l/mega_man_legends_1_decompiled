@@ -1154,8 +1154,8 @@ void Stg_start_animation_1_a(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and does state++. */
-void func_80101D90(StgRec *r) {
+/* When state is 0, calls func_800322A8(rec, 2, 0) and does state++ (slot 2 of D_80104A38: animation 2 once). */
+void Stg_start_animation_2(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
         r->state++;

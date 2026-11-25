@@ -75,7 +75,7 @@ void Ending_refresh_model_and_step_actor(StgRec *arg0);
 void Ending_init_entry_mode_actor(StgRec *arg0);
 void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
 void Stg_start_animation_1_a(StgRec *arg0);
-void func_80101D90(StgRec *arg0);
+void Stg_start_animation_2(StgRec *arg0);
 void Stg_start_animation_3(StgRec *arg0);
 void Ending_step_actor_z_rotation(StgRec *actor);
 extern u32 D_80104A38[];

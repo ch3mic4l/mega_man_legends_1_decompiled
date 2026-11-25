@@ -803,8 +803,8 @@ void St0b_init_scene_variant_actor(StgRec *rec) {
     rec->f0D++;
 }
 
-/* When state is 0: func_800322A8(rec, 2, 0), state++. */
-void func_8010B288(StgRec *rec) {
+/* When state is 0: func_800322A8(rec, 2, 0), state++ (slot 1 of D_8011B3EC: animation 2 once). */
+void Stg_start_animation_2(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
         rec->state++;
