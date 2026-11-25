@@ -354,3 +354,5 @@ St19_run_scene_script = 0x80110630; // type:func
 St19_step_actor_clip_06_script_cues = 0x80113460; // type:func
 St19_scene_actor_clear_f0D_once = 0x80105390; // type:func
 St19_scene_actor_clear_f0D_once_b = 0x80107608; // type:func
+Stg_step_animation_1 = 0x80113BDC; // type:func
+Stg_step_animation_1_b = 0x801151B8; // type:func

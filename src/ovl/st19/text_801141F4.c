@@ -920,13 +920,15 @@ void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
     func_8003346C((u8 *)actor);
 }
 
-/* When state is 0: func_800322A8(rec, 1, 0), state++. In every case func_80032488. */
-void func_801151B8(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
-        r->state = r->state + 1;
+/* Slot 1 of the group-0B step table D_8011A3A8 (before St19_group_0B_step_clip_02). On its first call
+ * (state 0) starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every call then ticks the
+ * animation (func_80032488). The group-09 copy is Stg_step_animation_1. */
+void Stg_step_animation_1_b(StgRec *rec) {
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->state = rec->state + 1;
     }
-    func_80032488(r);
+    func_80032488(rec);
 }
 void func_80032488(void *);
 

@@ -151,16 +151,15 @@ void St16_start_animation_1_then_unpack_pose(StgRec *r) {
     func_8003346C((u8 *)r);
 }
 
-/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80032488(rec). */
-/* Proposed Stg_step_animation_1: selects animation 1 on state entry and ticks it through func_80032488
- * each frame. Other overlay copies defer the family rename.
- */
-void func_80101210(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
-        r->state = r->state + 1;
+/* Slot 2 of the step table D_80103BAC (after the two St16_start_animation_1_then_unpack_pose steps).
+ * On its first call (state 0) starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every call
+ * then ticks the animation (func_80032488). Copies: st19 Stg_step_animation_1 / _b. */
+void Stg_step_animation_1(StgRec *rec) {
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->state = rec->state + 1;
     }
-    func_80032488(r);
+    func_80032488(rec);
 }
 
 extern u32 D_80103BAC[];

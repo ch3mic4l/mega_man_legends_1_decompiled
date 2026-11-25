@@ -902,13 +902,15 @@ void func_80113B78(StgRec *r) {
     func_8003346C((u8 *)r);
 }
 
-/* If state == 0: func_800322A8(rec, 1, 0), state++. Then func_80032488(rec). */
-void func_80113BDC(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
-        r->state = r->state + 1;
+/* Slot 1 of the group-09 step table D_80119D20 (before St19_group_09_step_clip_02). On its first call
+ * (state 0) starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every call then ticks the
+ * animation (func_80032488). Copies: st16 Stg_step_animation_1, Stg_step_animation_1_b (group 0B). */
+void Stg_step_animation_1(StgRec *rec) {
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->state = rec->state + 1;
     }
-    func_80032488(r);
+    func_80032488(rec);
 }
 
 /* Places the group 09 actor, turns it and starts clip 2 on entry.
