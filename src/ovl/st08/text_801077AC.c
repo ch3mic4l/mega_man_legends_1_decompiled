@@ -1282,7 +1282,9 @@ s32 Stg_walker_wait_select(StgRec *r) {
 /* Falling step: h = func_80048E6C(rec). When mask 0x1000 of flags is clear, f46 += 4 and pos.y += f46; if pos.y is then greater than h, or when mask 0x1000 is set, pos.y = h and f46 = 0. f20 is set to pos.y shifted up 16. */
 void func_801094A4(StgRec *r, u32 flags) {
     s32 h = func_80048E6C((u8 *)r);
+    /* NEEDED (formlint plain variants): local d: u16 -> u32: 1 differing line; u16 -> s32: 1 differing line. */
     u16 d;
+    /* NEEDED (formlint plain variants): local y: s16 -> s32: 16 differing lines, size 140 -> 132 B. */
     s16 y;
 
     if (!(flags & 0x1000)) {
