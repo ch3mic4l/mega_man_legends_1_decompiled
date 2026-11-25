@@ -1499,210 +1499,172 @@ typedef struct {
 } SprtW;
 PS1_LAYOUT(SprtW, 0x14);
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 111 differing lines, 528 B built against the original's 548 (score 7778): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/Start_bar_draw.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: 20 differing lines at equal size (548 B, score 900; docs/hard-m7-mainpromo1.md): the tpage and clut constants and the link pointer get t4/t3/t5 where the original has t5/t4/t3, and the two constants are loaded after the texture rows instead of before; equiv: src/pc/functest/Start_bar_draw.c */
 /* Draws two quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
  * both are 5 high at the row y + 2 * which, the first from x to x + width + 6, the second from x + width + 6 to x + width + 10, textured from the rows (which * 8 + 0x90, + 0x95) of the page (the START screen's digits/cells:
  * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. Name from the m7-callmap1 call map (docs/naming-log.md). */
 void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
-    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    Ft4H *prim = (Ft4H *)start;
-    Ft4H *next = prim + 1;
+    Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *start;
     s32 row = y + which * 2;
     u32 col = ((u32)which * 8u + 0x90u) << 8;
     u32 col2 = ((u32)which * 8u + 0x95u) << 8;
     DispBuf *ot;
 
-    prim->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
-    prim->x2 = x;
-    prim->x0 = x;
+    catPrimLen(prim, prim + 1, 9);
+    prim->x0 = prim->x2 = x;
     prim->uv0 = col | 0x60;
     prim->uv1 = col | 0x61;
     prim->uv2 = col2 | 0x60;
     prim->rgb = 0x2C808080;
-    prim->x3 = x + width + 6;
-    prim->x1 = x + width + 6;
-    prim->y1 = row;
-    prim->y0 = row;
-    prim->y3 = row + 5;
-    prim->y2 = row + 5;
+    prim->x1 = prim->x3 = x + width + 6;
+    prim->y0 = prim->y1 = row;
+    prim->y2 = prim->y3 = row + 5;
     prim->tpage = 0xC;
     prim->clut = 0x3E83;
     prim->uv3 = col2 | 0x61;
-    prim = next;
-    next = prim + 1;
-    prim->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
+    start = (u32 *)prim;
+    prim++;
+    catPrimLen(prim, prim + 1, 9);
     prim->uv0 = col | 0x6F;
-    prim->uv1 = col | 0x73;
-    prim->uv2 = col2 | 0x6F;
     prim->rgb = 0x2C808080;
-    prim->x2 = x + width + 6;
-    prim->x0 = x + width + 6;
-    prim->x3 = x + width + 10;
-    prim->x1 = x + width + 10;
-    prim->y1 = row;
-    prim->y0 = row;
-    prim->y3 = row + 5;
-    prim->y2 = row + 5;
+    prim->x0 = prim->x2 = x + width + 6;
+    prim->x1 = prim->x3 = x + width + 10;
+    prim->y0 = prim->y1 = row;
+    prim->y2 = prim->y3 = row + 5;
     prim->tpage = 0xC;
     prim->clut = 0x3E83;
+    prim->uv1 = col | 0x73;
+    prim->uv2 = col2 | 0x6F;
     prim->uv3 = col2 | 0x73;
-    prim = next;
+    prim++;
     if (which == 0) {
-        if ((y == 0x46 && width == 0x28) || (y != 0x46 && width == 0x46)) {
-            SprtW *sprite = (SprtW *)prim;
+        if ((y != 0x46 && width == 0x46) || (y == 0x46 && width == 0x28)) {
+            s32 narrow = x + 0xA;
 
-            next = prim + 1;
-            sprite->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
-            sprite->rgb = 0x64808080;
-            sprite->x0 = width == 0x46 ? x + 0x18 : x + 0xA;
-            sprite->y0 = y;
-            sprite->uvclut = 0x3E82F028;
-            sprite->wh = 0x60018;
-            prim = next;
+            catPrimLen(prim, prim + 1, 4);
+            ((SprtW *)prim)->rgb = 0x64808080;
+            if (width == 0x46) {
+                ((SprtW *)prim)->x0 = x + 0x18;
+            } else {
+                ((SprtW *)prim)->x0 = narrow;
+            }
+            ((SprtW *)prim)->y0 = y;
+            ((SprtW *)prim)->uvclut = 0x3E82F028;
+            ((SprtW *)prim)->wh = 0x60018;
+            prim++;
         }
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = PS1_P(DispBuf, D_80098934[0]);
-    addPrims(&ot->ot, start, (u32 *)prim - 10);
+    addPrims(&ot->ot, start, prim - 1);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_bar_draw);
 #endif
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 96 differing lines, 412 B built against the original's 444 (score 5235): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/Start_buster_bar_draw.c */
 /* Draws two textured quads (width wide, the second 4 wider) 8 high at (x, y), and, when flag is not 0 and width is 0x58, a sprite (code 0x64) at x + 0x18, as one packet chain from the scratchpad's
  * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. The START-DOWN step's cells (Start_buster_bars_blend: x 0xA4, rows 0x9E ... 0xC6, the width
- * and the flag from the cell bytes); which screen part they are is not identified. */
+ * and the flag from the cell bytes); which screen part they are is not identified. The sprite takes a quad's room in the chain (linked 0x28 on). */
 void Start_buster_bar_draw(s32 x, s32 y, s32 width, s32 flag) {
-    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    Ft4H *p = (Ft4H *)start;
-    Ft4H *q = p + 1;
+    Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *start;
     DispBuf *ot;
 
-    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-    p->x2 = x;
-    p->x0 = x;
-    p->uv0 = 0x9048;
-    p->uv1 = 0x9049;
-    p->uv2 = 0x9848;
-    p->rgb = 0x2C808080;
-    p->x3 = x + width;
-    p->x1 = x + width;
-    p->y1 = y;
-    p->y0 = y;
-    p->y3 = y + 8;
-    p->y2 = y + 8;
-    p->tpage = 0xC;
-    p->clut = 0x3E83;
-    p->uv3 = 0x9849;
-    p = q;
-    q = p + 1;
-    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-    p->uv0 = 0x904C;
-    p->uv1 = 0x9050;
-    p->uv2 = 0x984C;
-    p->rgb = 0x2C808080;
-    p->x2 = x + width;
-    p->x0 = x + width;
-    p->x3 = x + width + 4;
-    p->x1 = x + width + 4;
-    p->y1 = y;
-    p->y0 = y;
-    p->y3 = y + 8;
-    p->y2 = y + 8;
-    p->tpage = 0xC;
-    p->clut = 0x3E83;
-    p->uv3 = 0x9850;
-    p = q;
+    catPrimLen(prim, prim + 1, 9);
+    prim->x0 = prim->x2 = x;
+    prim->uv0 = 0x9048;
+    prim->uv1 = 0x9049;
+    prim->uv2 = 0x9848;
+    prim->rgb = 0x2C808080;
+    prim->x1 = prim->x3 = x + width;
+    prim->y0 = prim->y1 = y;
+    prim->y2 = prim->y3 = y + 8;
+    prim->tpage = 0xC;
+    prim->clut = 0x3E83;
+    prim->uv3 = 0x9849;
+    start = (u32 *)prim;
+    prim++;
+    catPrimLen(prim, prim + 1, 9);
+    prim->uv0 = 0x904C;
+    prim->uv1 = 0x9050;
+    prim->uv2 = 0x984C;
+    prim->rgb = 0x2C808080;
+    prim->x0 = prim->x2 = x + width;
+    prim->x1 = prim->x3 = x + width + 4;
+    prim->y0 = prim->y1 = y;
+    prim->y2 = prim->y3 = y + 8;
+    prim->tpage = 0xC;
+    prim->clut = 0x3E83;
+    prim->uv3 = 0x9850;
+    prim++;
     if (flag != 0) {
         if (width == 0x58) {
-            SprtW *s = (SprtW *)p;
+            SprtW *sprite = (SprtW *)prim;
 
-            q = p + 1;
-            s->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-            s->rgb = 0x64808080;
-            s->x0 = x + 0x18;
-            s->y0 = y;
-            s->uvclut = 0x3E82F828;
-            s->wh = 0x80028;
-            p = q;
+            catPrimLen(sprite, prim + 1, 4);
+            sprite->rgb = 0x64808080;
+            sprite->x0 = x + 0x18;
+            sprite->y0 = y;
+            sprite->uvclut = 0x3E82F828;
+            sprite->wh = 0x80028;
+            prim++;
         }
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = PS1_P(DispBuf, D_80098934[0]);
-    addPrims(&ot->ot, start, (u32 *)p - 10);
+    addPrims(&ot->ot, start, prim - 1);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_buster_bar_draw);
-#endif
 
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 90 differing lines of the asm (552 / 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/Start_status_strip_draw.c */
-extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
-/* Draws the START screen's status strip as one primitive chain, from the scratchpad's primitive pointer (0x1F800070), and links it into the ordering table of the display buffer D_80098934
- * points at: a draw-mode packet (0xE100000D), then one 8 x 8 sprite (code 0x64) a 16 units of the gauge maximum D_800B5260 (x = 0x31 + 5 a sprite, y = 0x24; the texture word picks the full,
- * the part-filled or the empty cell by the current value D_800B521E), then three numbers from the asm Start_strip_digits_draw (the Zenny D_800C1B2C, 6 digits at (0xA4, 0x24), the hours and the
- * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number.
- * The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the last tag word is read before D_80098934, the table's word is read twice (the link copied into the
- * last tag, then the table's own link set to the head). Name from the m7-callmap1 call map (docs/naming-log.md). */
+extern u32 D_800C1B1C; /* the frame counter (30 per second) */
+/* Draws the START screen's status strip as one packet chain from the scratchpad's packet pointer, linked into the current display buffer's
+ * ordering table: a draw-mode packet, one 8 x 8 life cell per 16 points of the maximum life (full, part-filled or empty), then the Zenny and
+ * the play time's hours and minutes through Start_strip_digits_draw. The first tag is written twice (its length, then link and length), as in
+ * the asm. Name from the m7-callmap1 call map (docs/naming-log.md). */
 void Start_status_strip_draw(void) {
     typedef struct {u32 tag, rgb, xy, uv, wh;} Packet;
     PS1_LAYOUT(Packet, 20);
-    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    Packet *prim = (Packet *)start;
+    Packet *prim = PS1_P(Packet, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *start;
     s32 last_cell = (PLAYER_LIFE_MAX - 1) >> 4;
     s32 life = PLAYER_LIFE;
-    s32 i = 0;
-    u32 buf, last_tag, ot_tag;
+    s32 i;
     P_TAG *ot;
 
+    setTagLen(prim, 2);
     prim->rgb = 0xE100000D;
-
     prim->xy = 0;
     catPrimLen(prim, prim + 1, 2);
+    start = (u32 *)prim;
     prim++;
-    if (last_cell >= 0) {
-        s32 x = 0x31;
+    for (i = 0; i <= last_cell; i++) {
+        s32 fill_from = i * 16;
+        u32 uv;
 
-        do {
-            s32 fill_from = i * 16;
-            u32 uv;
-
-            catPrimLen(prim, prim + 1, 4);
-            prim->xy = x | 0x240000;
-            prim->rgb = 0x64808080;
-            prim->wh = 0x80008;
-            if (fill_from < life) {
-                if (fill_from < life - 0x10 || (life & 0xF) == 0) {
-                    uv = 0x3E75B870;
-                } else {
-                    uv = 0x3E75B878;
-                }
+        catPrimLen(prim, prim + 1, 4);
+        prim->rgb = 0x64808080;
+        prim->xy = (0x31 + i * 5) | 0x240000;
+        prim->wh = 0x80008;
+        if (fill_from < life) {
+            if (fill_from < life - 0x10 || (life & 0xF) == 0) {
+                uv = 0x3E75B870;
             } else {
-                uv = 0x3E75B880;
+                uv = 0x3E75B878;
             }
-            prim->uv = uv;
-            prim++;
-            i++;
-            x += 5;
-        } while (i <= last_cell);
+        } else {
+            uv = 0x3E75B880;
+        }
+        prim->uv = uv;
+        prim++;
     }
     prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
-    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
-    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
-    last_tag = prim[-1].tag;
-    buf = D_80098934[0];
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x240106, D_800C1B1C / 108000, 2));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x24011A, (D_800C1B1C / 1800) % 60, 2));
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
-    ot = &PS1_P(DispBuf, buf)->ot;
-    setaddr(&last_tag, getaddr(ot));
-    prim[-1].tag = last_tag;
-    ot_tag = *(u32 *)ot;
-    catPrim(&ot_tag, start);
-    *(u32 *)ot = ot_tag;
+    ot = &PS1_P(DispBuf, D_80098934[0])->ot;
+    addPrims(ot, start, prim - 1);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_status_strip_draw);
-#endif
 
 /* Draws the decimal digits of value as number sprites (5-word primitives, texture word 0x3E75B000 | digit * 8 + 0x60), (flags & 0xFF) places wide, the digit i from the left at xy + 7 * i; the
  * digits are made from the right. Bit 0x100 of flags leaves out the leading zeros (the units digit stays), bit 0x200 the last one too when the value is zero. Returns the PS1 address after the
