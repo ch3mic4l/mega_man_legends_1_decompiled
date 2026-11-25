@@ -1981,7 +1981,7 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
         if (hit & 0xFFFF0000) {
             tail->fC = hit + 0x800;
         }
-        tail->fC = (u16)tail->fC;
+        tail->fC = (u16)tail->fC; /* the word keeps its low half: the high half is cleared */
     }
     return ret;
 }
