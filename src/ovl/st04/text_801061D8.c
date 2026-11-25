@@ -239,8 +239,8 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgPos *target_pos;
     s32 heading_delta;
-    /* Shared unused slot: sibling Stg_award_a_give has the same original 0x30-byte
-     * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
+    /* Shared unused slot: the sibling Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+0x28/0x2C, unused sp+0x10..0x27)
+     * covers this function's unused sp+0x10..0x1F at the same offsets; this function saves registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
     if (actor->f08 >= 0x15U && func_8001DE84() != 0) {
