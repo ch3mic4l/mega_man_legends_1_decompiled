@@ -437,7 +437,7 @@ for the current release criteria.
    her husband, out on a dig; Yes runs the text command `9A 0E 00` (`Moji_cmd_9A_sce_flag_set`): flag 0xE. (2) With flag 0xE st03's
    area set-up `func_801007B4` writes lock entry 13 (slots 1 and 2 open): the sub-gate door, stage 3 area 2 door 2, leads to stage 9
    area 0. (3) There area 0's controller `func_80100670` places the husband (`func_80100B20`, `D_8011DD68`: (22794, -577, 7424))
-   while flag 0xC is clear; his talk (event 0x60C) starts scene 0x17, whose cutscene `Stg_step_junk_shop_husband_scene` (st09, was `func_80100788`) sets flag 0xC. (4) The
+   while flag 0xC is clear; his talk (event 0x60C) starts scene 0x17, whose cutscene `func_80100788` sets flag 0xC. (4) The
    way to stage 5 (stage 9 area 2 door 0, or the north gate's other side, stage 5 door 0). Stage 5 area 0 door 3 leads to stage 6;
    st06 `func_80100928` (areas 1 and 4) sets flag 2 and starts scene 0xB in chapter 0 (City Hall: Amelia, the Digger's License,
    item 0x2C, `9A 2C 05`). (5) Only then does stage 5 set flag 1: st05 `func_80106CCC`'s state 0 enters state 1 only when flag 2

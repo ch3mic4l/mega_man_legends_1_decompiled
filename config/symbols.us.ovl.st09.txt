@@ -257,4 +257,3 @@ St09_obj_squash_run_E5CC = 0x80119074; // type:func
 Stg_obj_squash_x_hide_E5CC = 0x80119404; // type:func
 Stg_obj_squash_x_hide_E914 = 0x80119DE0; // type:func
 Stg_install_kind_handlers = 0x80100330; // type:func
-Stg_step_junk_shop_husband_scene = 0x80100788; // type:func
