@@ -63,6 +63,12 @@ up without lane 5. Dispatch lane-5 work to `mml-coder5` (absolute report paths u
 `MML_CODER6=0` / `MML_CODER6_DIR` / `MML_CODER6_MODEL`) on the left and **mml-reviewer6** (Codex, `/rename MML Reviewer 6`, `MML_REVIEWER6=0`) on
 the right, one split of `0.5`; a missing member leaves its partner alone in the tab; every lane-6 failure is a WARN that drops lane 6 alone (lane 5 and the
 main team come up regardless). Work for it goes through the work queue below.
+**The Neon lane (user 2026-11-24 22:22) is idle: no tasks until the user says.** **mml-neon** (the Antigravity CLI `agy`, Gemini 4 Neon medium;
+lane `neon`, the git worktree `~/MML1-neon` on branch `neon`) sits in the `MML Lane 6` tab. It is started **by hand**, not by `tools/team.sh`, so a
+team rebuild leaves it alone: `herdr agent start mml-neon --kind agy --pane P -- agy --settings FILE`, where FILE trusts the worktree
+(`trustedWorkspaces`) and holds the `permissions.allow` list (an untrusted folder shows a trust chooser that nothing answers). Servbot drives it as agent
+kind `agy` (`/clear`, then Enter on the slash menu; the queue config's `agy.fresh_screen` is the only reset evidence; reaped by its report's `STATUS:`
+line). `neon` is in `tools/branchclash.py` `OPEN_BRANCHES` and in `tools/reportlint.py`'s lane names (m7-agykind1 r1).
 A `SessionStart` hook runs
 `tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/reviewer/reviewer2/reviewer3 panes
 and lane 5's tab (coder5/coder4/reviewer4/reviewer5) automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It

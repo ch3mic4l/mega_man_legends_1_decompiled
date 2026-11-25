@@ -1457,8 +1457,8 @@ void Ending_step_actor_anim_13(StgRec *rec) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x16, 0) and does state++. */
-void func_8010264C(StgRec *r) {
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_80104E1C slot 4. */
+void Stg_scene_start_animation_16(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x16, 0);
         r->state++;

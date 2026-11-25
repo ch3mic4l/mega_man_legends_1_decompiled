@@ -1860,9 +1860,8 @@ void Stg_scene_start_animation_15(StgRec *rec) {
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0x16, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_16. */
-void func_80103088(StgRec *rec) {
+/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: D_80107720 slot 5. */
+void Stg_scene_start_animation_16(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->state++;
@@ -2082,7 +2081,7 @@ void Stg_init_sequence_actor_cd(StgRec *h) {
     St02Bytes140 *bytes = (St02Bytes140 *)((u8 *)h + 0x140); /* PS1-layout */
 
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a
-     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as func_80103F08 does.
+     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as St02_init_flight_motion_object does.
      * Open question (m7-retry25d): an extra argument through a cast function type is not covered by the rulings (11-02 refused one
      * through an unprototyped declaration); the plain two-argument call is 4 lines short (128 vs 132 B), so the function stays
      * FUNCTIONAL; with this call it MATCHES. */

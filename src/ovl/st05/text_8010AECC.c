@@ -93,7 +93,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -261,7 +261,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
-void func_80109E70(StgRec *arg0);
+void Stg_roamer_clear_flag_02(StgRec *arg0);
 extern u32 D_80130AAC[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
@@ -277,23 +277,28 @@ void func_80047228(void *rec, void *pos, s32 arg);
  * countdown +4 = 4, clears the sub-record's +8 and its flags bit 3. State 1 counts down; at 1 and 0 the record is moved by the pair (func_8002FEA4, then the collision func_8004B414); below 0 the countdown becomes 0xB and the
  * animation 0x26. State 2 moves it by f44 * 0x10 and a rise growing by 8 per step (+0x46 = (8 - countdown) * 8), stopping the forward step (+0x44 = 0) on a wall hit (bits 8..11 of the result); on a floor hit
  * (bit 12) with the countdown spent the countdown is 0x26 and the animation 0x27. State 3 counts 0x26 down to the animation 0x28 and the countdown 0x11, state 4 counts it down and sets the flags 0x109 and +0x110 = 6. */
-void func_8010AECC(StgRec *obj) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u16 countdown;
-    s32 next_countdown;
-    s32 rise;
+void Stg_hopper_hop_back(StgRec *obj) {
+    StgTail348 *sub;
     s32 hit;
+    s32 rise;
+    s32 next_countdown;
+    /* NEEDED (formlint plain variants): local countdown: u16 -> u32: 3 differing lines; u16 ->
+     * s32: 3 differing lines.
+     */
+    u16 countdown;
 
+    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     switch (obj->state) {
     case 0:
         obj->fAC = 0x25;
         obj->f44 = -0xB;
         obj->f46 = -0x18;
         obj->f110 = 7;
-        obj->state = obj->state + 1;
+        obj->state++;
         sub->f4 = 4;
-        sub->f8 = 0;
-        sub->flags = sub->flags & 0xFFF7;
+        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->flags &= 0xFFF7;
+        /* fall through */
     case 1:
         countdown = sub->f4 - 1;
         sub->f4 = countdown;
@@ -306,13 +311,14 @@ void func_8010AECC(StgRec *obj) {
         }
         sub->f4 = 0xB;
         obj->fAC = 0x26;
-        obj->state = obj->state + 1;
+        obj->state++;
+        /* fall through */
     case 2:
-        next_countdown = *(u16 *)&sub->f4 - 1;
+        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
         rise = 8 - next_countdown;
         sub->f4 = next_countdown;
         obj->f46 = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
@@ -321,26 +327,28 @@ void func_8010AECC(StgRec *obj) {
             if ((hit & 0x1000) && sub->f4 <= 0) {
                 sub->f4 = 0x26;
                 obj->fAC = 0x27;
-                obj->state = obj->state + 1;
+                obj->state++;
             }
         }
-        break;
+        return;
     case 3:
         countdown = sub->f4 - 1;
         sub->f4 = countdown;
-        if ((s16)countdown < 0) {
-            sub->f4 = 0x11;
-            obj->fAC = 0x28;
-            obj->state = obj->state + 1;
-    case 4:
-            countdown = sub->f4 - 1;
-            sub->f4 = countdown;
-            if ((s16)countdown < 0) {
-                sub->flags = sub->flags | 0x109;
-                obj->f110 = 6;
-            }
+        if ((s16)countdown >= 0) {
+            return;
         }
-        break;
+        sub->f4 = 0x11;
+        obj->fAC = 0x28;
+        obj->state++;
+        /* fall through */
+    case 4:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
+            sub->flags |= 0x109;
+            obj->f110 = 6;
+        }
+        return;
     }
 }
 
@@ -843,8 +851,10 @@ void St05_step_offset_actor_animation_13(StgRec *actor) {
     }
 }
 
-/* State 0: state = 1, fAC = 0x21, func_8001A050(0xDA, pos), f110 = 7. */
-void func_8010BFA4(StgRec *obj) {
+/* Mode 3 of D_80130B08 (beside St05_step_offset_actor_animation_13): on its first frame starts animation 0x21 and
+ * sound 0xDA at the actor's position and sets the group f110 = 7.
+ * State 0: state = 1, fAC = 0x21, func_8001A050(0xDA, pos), f110 = 7. */
+void St05_step_offset_actor_animation_21(StgRec *obj) {
     /* NEEDED (formlint): local `state`: u8 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `state`: u8 -> s32: 1 differing line. */
     u8 state;

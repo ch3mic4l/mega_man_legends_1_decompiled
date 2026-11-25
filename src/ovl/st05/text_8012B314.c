@@ -96,7 +96,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -264,7 +264,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
-void func_80109E70(StgRec *arg0);
+void Stg_roamer_clear_flag_02(StgRec *arg0);
 extern u32 D_80130AAC[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
@@ -281,7 +281,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
@@ -386,7 +386,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -399,7 +399,7 @@ typedef struct {
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
@@ -438,7 +438,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
@@ -454,7 +454,7 @@ extern s32 D_80131894[];
 void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
-void func_801187DC(StgRec *arg0);
+void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
@@ -610,7 +610,7 @@ extern s16 D_800BBCF8[];
 /* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
-void func_80119E3C(u8 *rec, u16 *s);
+void Stg_obj_phase0_step(u8 *rec, u16 *s);
 void func_8011A7C8(u8 *arg0, u8 *sub);
 void func_8011B094(StgRec *arg0);
 void func_8011B52C(StgRec *arg0);
@@ -621,7 +621,7 @@ void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
 void St05_step_ground_wave_states(StgRec *arg0);
 extern u32 D_80131A5C[];
-void func_8011DDF8(ObjHdr *h);
+void St05_update_kind9_scene_actor(ObjHdr *h);
 void St05_start_animation_2_once(StgRec *arg0);
 void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
@@ -630,18 +630,18 @@ void func_8011EBFC(StgRec *arg0);
 void func_80120120(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
 extern u32 D_80131B9C[];
-void func_80120434(StgRec *);
-void func_80120348(StgRec *);
+void St05_spawn_effect_at_fixed_y(StgRec *);
+void St05_spawn_eight_effects_above(StgRec *);
 extern u8 D_80131BBC[];
 void St05_tab_obj_run_tables_0_and_1(StgRec *arg0, void *arg1);
 void func_8011FEC8(StgRec *arg0, void *arg1);
-void func_80120050(StgRec *arg0, void *arg1);
+void St05_step_scene_actor_exit_animation(StgRec *arg0, void *arg1);
 extern u32 D_80131C64[];
 extern u32 D_80131C80[];
 void func_801200DC(u8 *arg0, s32 arg1);
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
-void func_80120268(StgRec *arg0);
+void St05_spawn_eight_effects(StgRec *arg0);
 extern u8 D_80131CAC[];
 extern u8 D_80131CB4[];
 extern u8 D_80131CBC[];
@@ -656,7 +656,7 @@ void func_80120E94(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80132190[];
-void func_80122E60(StgRec *arg0);
+void Stg_floater_clear_flag_02(StgRec *arg0);
 extern u32 D_801321B4[];
 void func_801230E8(ObjHdr *arg0);
 void func_8012354C(StgRec *arg0);
@@ -834,7 +834,7 @@ void Stg_run_state_clear_f48(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
-void func_8012B298(StgRec *arg0);
+void St05_wait_object_interaction_target(StgRec *arg0);
 /* Switch on f09 (+9), pl = D_800B51B0 as PL_WORK. Case 0, when func_80042238(pl) is nonzero, pl
  * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
@@ -1034,9 +1034,10 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-/* Calls func_8001A008(0x1D, 1, 0), then clears f09, the byte at +0xA and f0B and sets f0E = f0F
- * + 1. */
-void func_8012B8FC(StgRec *obj) {
+/* The common end of the text_8012BD2C.c message steps (St05_step_message_32 and five more), once the window and sound slot 0
+ * are done: plays sound 0x1D and resets the record to its next message. Calls func_8001A008(0x1D, 1, 0), then clears f09,
+ * the byte at +0xA and f0B and sets f0E = f0F + 1. */
+void St05_end_message_step(StgRec *obj) {
     func_8001A008(0x1D, 1, 0);
     obj->f09 = 0;
     /* PS1-layout: record views use the explicit byte offsets below. */

@@ -191,4 +191,5 @@ St0d_init_boat_shop_script_actor = 0x80102B14; // type:func
 St0d_run_scene_animation_actor = 0x80103828; // type:func
 Stg_draw_slot_single = 0x8010BB48; // type:func
 Stg_step_stage_exit_when_bound = 0x80104C9C; // type:func
+Stg_step_boat_shop_opening = 0x80101644; // type:func
 Stg_spark_groups_step_six = 0x801088C8; // type:func

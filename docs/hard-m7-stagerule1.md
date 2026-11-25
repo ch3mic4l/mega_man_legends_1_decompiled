@@ -50,7 +50,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 
 | family (size x copies) | member | file | state | lines off (2026-11-02) | earlier rounds | blocker | re-opening ruling or sibling | permuter run | in/excluded |
 |---|---|---|---|---|---|---|---|---|---|
-| F246 (116 x6) | st17 func_8010787C | text_8010702C | FUNCTIONAL | 0 (device form) | devsweep2/3, repromote2, d7conv1, functd7, families18, farmhits25, stageasm47 | early single-use pointer (D7) | siblings use same device | y (score 0 = device) | OUT: D7; sibling form is the device |
+| F246 (116 x6) | st17 St17_timed_paired_script_actor_update | text_8010702C | FUNCTIONAL | 0 (device form) | devsweep2/3, repromote2, d7conv1, functd7, families18, farmhits25, stageasm47 | early single-use pointer (D7) | siblings use same device | y (score 0 = device) | OUT: D7; sibling form is the device |
 | F935 (116 x2) | st14 Stg_title_controller_run | text_8010CB98 | FUNCTIONAL | 0 (device form) | devsweep2, repromote2, d7conv1, farmhits23/25, stageasm45/51/55 | +0x500 ptr held, one pass only | st0e Stg_title_controller_run MATCHING but uses the same D7 form | y | OUT: D7 (flag st0e sibling for audit) |
 | F312 (164 x5) | st0b func_8010AB6C | text_8010A110 | FUNCTIONAL | 0 (device form) | as st0a | early fE read + order | - | n | OUT: moved-read device |
 | F312 (164 x5) | st0d func_80109324 | text_80104C9C | FUNCTIONAL | 0 (device form) | as st0a | early fE read + order | - | n | OUT: moved-read device |
@@ -171,7 +171,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F285 (408 x5) | st13 Stg_actor_variant_init | text_80104F90 | FUNCTIONAL | 10 | same | D7 | - | n | OUT: D7 |
 | F285 (408 x5) | st1d Stg_actor_variant_init | text_80105FB0 | FUNCTIONAL | 10 | same | D7 | - | n | OUT: D7 |
 | F68 (500 x16) | st0b Stg_anim_palette_step | text_8010A110 | FUNCTIONAL | 10 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |
-| F246 (116 x6) | st06 func_80115F34 | text_801142A8 | FUNCTIONAL | 11 | families18, stageasm35/39/47 | early single-use +0x4E0 pointer (D7) | st0b x3, st17:func_80109CA4 MATCHING, but via same D7 ptr | n | OUT: siblings match only with the D7 device (devicelint gap) |
+| F246 (116 x6) | st06 St06_table_cue_actor_update | text_801142A8 | FUNCTIONAL | 11 | families18, stageasm35/39/47 | early single-use +0x4E0 pointer (D7) | st0b x3, st17:St17_group_0B_actor_update MATCHING, but via same D7 ptr | n | OUT: siblings match only with the D7 device (devicelint gap) |
 | F68 (500 x16) | st05 func_8012D61C | text_8012BD2C | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store; a1/a2 swap | siblings MATCHING | y | IN(a): sibling C first; swap may persist |
 | F68 (500 x16) | st17 Stg_anim_palette_step | text_8010C36C | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |
 | F68 (500 x16) | st1d Stg_anim_palette_step | text_801108AC | FUNCTIONAL | 11 | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings MATCHING (one store + shared slot, 10-25) | n | IN(a): port sibling C |

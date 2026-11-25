@@ -355,10 +355,11 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
 void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];
 
+/* Per-frame update of the timed paired-script actor (state table D_8011B648, entry 0 St17_init_timed_paired_script_actor); D_8011A7CC +0x14. */
 /* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
  * then calls func_80107AEC with the record and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
-void func_8010787C(ObjHdr *h) {
+void St17_timed_paired_script_actor_update(ObjHdr *h) {
     u8 *sub = (u8 *)h + 0x4E0; /* PS1-layout */
 
     PS1_FN(StgFn, D_8011B648[((StgRec *)h)->f09])((StgRec *)h);

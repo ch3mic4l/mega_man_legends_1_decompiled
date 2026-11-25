@@ -449,10 +449,10 @@ PS1_LAYOUT(StgSubF8, 0xA);
  * Case 3 decrements f4 and, once it is negative, sets f4 = 0x11 and fAC = 0x28, does state += 1
  * and continues into the case 4 step. Case 4 decrements f4 and, once it is negative, sets mask
  * 0x0109 in flags and f110 = 6. */
-void func_80100CAC(StgRec *obj) {
+void Stg_hopper_hop_back(StgRec *obj) {
     StgSubF8 *sub = (StgSubF8 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 n;
-    s32 t;
+    s32 rise;
     s32 hit;
 
     switch (obj->state) {
@@ -482,10 +482,10 @@ void func_80100CAC(StgRec *obj) {
     case 2:
     step:
         n = (u16)sub->f4 - 1;
-        t = 8 - n;
+        rise = 8 - n;
         sub->f4 = n;
-        obj->f46 = t * 8;
-        func_8002FEA4((u8 *)obj, (u32)(s32)obj->f44 << 4, (s32)((u32)t << 19) >> 12, 0);
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, (u32)(s32)obj->f44 << 4, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {

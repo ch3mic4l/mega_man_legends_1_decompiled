@@ -152,3 +152,4 @@ Stg_set_slot01_flags = 0x801048BC; // type:func
 Stg_run_state_clear_f48 = 0x801089BC; // type:func
 Stg_vram_strip_scroll_init = 0x8010908C; // type:func
 Stg_run_state_clear_f35C = 0x801005F4; // type:func
+Stg_hopper_hop_back = 0x80100CAC; // type:func

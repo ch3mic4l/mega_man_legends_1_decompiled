@@ -90,7 +90,7 @@ The census matches both overlay and symbol, avoiding same-address names in unrel
 | 472 | `st12:func_80105DA0` | `st03:Stg_intro_step`, `st08:func_80108D18`, `st10:Stg_intro_step`, `st13:func_80110E1C`, `st1b:Stg_intro_step` |
 | 388 | `st05:func_8010B438`, `st06:func_80108F6C` | `st0a:func_801029CC`, `st0c:Stg_hopper_chase_player`, `st10:func_80101F5C`, `st11:func_80101218` |
 | 180 | `st1d:Stg_actor_reaction_begin_alt` | `st09:Stg_actor_reaction_begin`, `st0e:Stg_actor_reaction_begin`, `st13:Stg_actor_reaction_begin`, `st14:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin` |
-| 116 | `st06:func_80115F34` | `st0b:func_801028E8`, `st0b:func_80102F24`, `st0b:func_8010355C`, `st17:func_8010787C`, `st17:func_80109CA4` |
+| 116 | `st06:St06_table_cue_actor_update` | `st0b:St0b_variant_script_actor_update`, `st0b:St0b_script_actor_A570_update`, `st0b:St0b_lake_cued_actor_update`, `st17:St17_timed_paired_script_actor_update`, `st17:St17_group_0B_actor_update` |
 | 772 | `st1a:func_80120950` | `st03:func_801125F8`, `st05:func_8012478C`, `st0e:Stg_hoverer_chase_player`, `st14:Stg_hoverer_chase_player` |
 | 280 | `st06:func_8010C0F4` | `st06:func_8010DD70`, `st06:func_8010E234`, `st06:func_80112F34` |
 | 836 | `st09:func_80114A18` | `st00:func_8011085C` |

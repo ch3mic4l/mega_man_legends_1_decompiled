@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic RAM records and function addresses; no game data.
- * Asm func_80102F24: unsigned +9 indexes 8011A570; its callback precedes
+ * Asm St0b_lake_cued_actor_update: unsigned +9 indexes 8011A75C; its callback precedes
  * the signed +D zero check and optional animation step, then the tail call.
  * Whole-record call snapshots and callback mutations check the reloads and
  * all observable stores. Every valid table slot is replaced and exercised. */
@@ -13,15 +13,15 @@
 #include "r4.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__func_80102F24(ObjHdr *);
-extern u32 D_8011A570[];
+void st0b__St0b_lake_cued_actor_update(ObjHdr *);
+extern u32 D_8011A75C[];
 extern u8 D_800C4C4F;
 #define REC 0x140000u
 #define SIZE (sizeof(StgRec)+32)
-#define N 6
+#define N 8
 #define HBASE (PS1_KSEG0_BASE+0x12000u)
 #define HANDLER 65000
-#define TAIL FTG_ST0B_3410
+#define TAIL FTG_ST0B_3C10
 typedef struct { int kind; long long b; u8 bytes[SIZE]; } Event;
 static Event events[4];
 static u8 expected[SIZE];
@@ -59,16 +59,16 @@ static void h9(StgRec *p) { hook(HANDLER+9,(intptr_t)p,0,0); }
 static const Ps1FnEntry entries[]={{HBASE+0,(void (*)(void))h0},{HBASE+4,(void (*)(void))h1},{HBASE+8,(void (*)(void))h2},{HBASE+12,(void (*)(void))h3},{HBASE+16,(void (*)(void))h4},{HBASE+20,(void (*)(void))h5},{HBASE+24,(void (*)(void))h6},{HBASE+28,(void (*)(void))h7},{HBASE+32,(void (*)(void))h8},{HBASE+36,(void (*)(void))h9}};
 static const char *const names[]={"solsw100_h0","solsw100_h1","solsw100_h2","solsw100_h3","solsw100_h4","solsw100_h5","solsw100_h6","solsw100_h7","solsw100_h8","solsw100_h9"};
 static const Ps1FnTable table={entries,names,10,NULL,0};
-void functest_st0b_func_80102F24(void) {
+void functest_st0b_St0b_lake_cued_actor_update(void) {
     static const u8 bytes[]={0,1,127,128,255};
     u8 saved[SIZE],table_saved[N*4],table_expected[sizeof(table_saved)];
     u8 saved_gate=D_800C4C4F;
     FtGenHook *saved_hook=ft_gen_hook;
     unsigned slot,b,d,g,n;
-    memcpy(saved,ps1ram+REC-16,SIZE);memcpy(table_saved,D_8011A570,sizeof(table_saved));
+    memcpy(saved,ps1ram+REC-16,SIZE);memcpy(table_saved,D_8011A75C,sizeof(table_saved));
     memcpy(table_expected,table_saved,sizeof(table_saved));
     for(slot=0;slot<N;slot++) { u32 value=HBASE+slot*4;memcpy(table_expected+slot*4,&value,4); }
-    memcpy(D_8011A570,table_expected,sizeof(table_expected));
+    memcpy(D_8011A75C,table_expected,sizeof(table_expected));
     ft_gen_hook=hook;pc_r4_install(&table);
     for(slot=0;slot<N;slot++) for(b=0;b<5;b++) for(d=0;d<5;d++) for(g=0;g<5;g++) {
         for(n=0;n<SIZE;n++) expected[n]=(u8)(n*37+slot+b*13+d);
@@ -78,11 +78,11 @@ void functest_st0b_func_80102F24(void) {
         count=seen=0;emit(HANDLER+(int)slot,0);
         if(expected[16+13]==0) emit(FTG_2488,0);
         emit(TAIL,(intptr_t)(ps1ram+REC+0x4e0));
-        st0b__func_80102F24((ObjHdr *)(ps1ram+REC));
+        st0b__St0b_lake_cued_actor_update((ObjHdr *)(ps1ram+REC));
         FT_CHECK(seen==count);FT_CHECK(memcmp(ps1ram+REC-16,expected,SIZE)==0);
         FT_CHECK(D_800C4C4F==model_gate);
-        FT_CHECK(memcmp(D_8011A570,table_expected,sizeof(table_expected))==0);
+        FT_CHECK(memcmp(D_8011A75C,table_expected,sizeof(table_expected))==0);
     }
     ft_gen_hook=saved_hook;pc_r4_install(NULL);D_800C4C4F=saved_gate;
-    memcpy(ps1ram+REC-16,saved,SIZE);memcpy(D_8011A570,table_saved,sizeof(table_saved));
+    memcpy(ps1ram+REC-16,saved,SIZE);memcpy(D_8011A75C,table_saved,sizeof(table_saved));
 }

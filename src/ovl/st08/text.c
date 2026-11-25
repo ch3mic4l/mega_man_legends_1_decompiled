@@ -181,8 +181,9 @@ void St08_unlock_museum_door_on_flag_225_or_37(StgRec *r) {
     r->f04 = next;
 }
 
-/* When f04 is 0 it sets f04 = 0xFF. */
-void func_80100708(StgRec *r) {
+/* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: D_80112FC8 slot 1. */
+void Stg_area_step_mark_done(StgRec *r) {
     if (r->f04 == 0) {
         r->f04 = 0xFF;
     }

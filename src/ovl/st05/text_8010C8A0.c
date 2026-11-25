@@ -93,7 +93,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -261,7 +261,7 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
-void func_80109E70(StgRec *arg0);
+void Stg_roamer_clear_flag_02(StgRec *arg0);
 extern u32 D_80130AAC[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
@@ -278,7 +278,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
@@ -2219,9 +2219,11 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *obj) {
     }
 }
 
-/* Switch on state. Case 0: state += 1, fAC = 0x13. Case 1: when fA7 < 0: f09 = 4 and the halfword at +0x0A (state
+/* Mode 1 of D_8013132C (beside St05_step_raid_actor_animation_11 / _12): plays animation 0x13 once, then hands over
+ * to mode 4 when the animation-end byte fA7 goes negative.
+ * Switch on state. Case 0: state += 1, fAC = 0x13. Case 1: when fA7 < 0: f09 = 4 and the halfword at +0x0A (state
  * and f0B) = 0. Other states: nothing. */
-void func_801100FC(StgRec *obj) {
+void St05_step_raid_actor_animation_13(StgRec *obj) {
     /* NEEDED (formlint): local `st`: u8 -> u32: 5 differing lines, size 88 -> 80 B. */
     /* NEEDED (formlint): local `st`: u8 -> s32: 5 differing lines, size 88 -> 80 B. */
     u8 st = obj->state;

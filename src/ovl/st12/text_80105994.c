@@ -144,8 +144,8 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80105974(StgRec *arg0);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void func_801063F8(StgRec *arg0, u32 arg1);
-void func_8010652C(StgRec *arg0, u32 arg1);
-void func_801065B8(StgRec *arg0, s32 arg1);
+void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
+void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
 void func_800322A8(u8 *, s32, s32);
@@ -202,7 +202,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
         hit = func_8004B414((u8 *)obj);
-        func_8010652C(obj, hit);
+        Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
         if (limit != 0 && limit < (func_800302E4((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
             obj->f44 = 0x80;
@@ -214,7 +214,7 @@ void Stg_walker_step(StgRec *obj) {
         } else {
             func_801063F8(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
-            func_801065B8(obj, hit);
+            Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
                 if (sub->countdown == 0) {
                     obj->f09 += 1;
@@ -252,7 +252,7 @@ void Stg_walker_step(StgRec *obj) {
         }
     case 15:
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        func_8010652C(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
             obj->f09 = 0;
@@ -376,7 +376,7 @@ void func_80105F78(StgRec *obj) {
 extern s16 D_800B5206[];
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_8010652C.
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, Stg_walker_fall_to_ground.
  * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
@@ -424,7 +424,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        func_8010652C(rec, contact);
+        Stg_walker_fall_to_ground(rec, contact);
         if (rec->fA7 < 0) {
             func_800322A8((u8 *)rec, 0, 0);
             rec->f44 = rec->f46 = rec->f48 = 0;
@@ -489,7 +489,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         /* fallthrough */
     case 4:
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        func_8010652C(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
@@ -558,7 +558,7 @@ s32 func_80048E6C(u8 *rec);
  * f46, and if the new pos.y is greater than (s16)h the reset below runs; when mask 0x1000 is set
  * the reset runs at once. Reset: pos.y = h, f46 = 0. Finally, whichever path, f20 = pos.y *
  * 0x10000. */
-void func_8010652C(StgRec *obj, u32 hit_flags) {
+void Stg_walker_fall_to_ground(StgRec *obj, u32 hit_flags) {
     s32 h = func_80048E6C((u8 *)obj);
     /* NEEDED (formlint plain variants): local d: u16 -> u32: 1 differing lines. local d: u16 ->
      * s32: 1 differing lines.
@@ -586,7 +586,7 @@ reset:
 
 /* When advance is nonzero: increments sub.flags; once it is >= 0x3D (unsigned) sets it to 0, sets f09
  * to 0x14 and stores into the halfword at +0x34A (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_801065B8(StgRec *obj, s32 advance) {
+void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
     u16 n;
     s32 r;
 
@@ -597,7 +597,7 @@ void func_801065B8(StgRec *obj, s32 advance) {
             obj->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f09 = 0x14;
-            *(s16 *)((u8 *)obj + 0x34A) = (s16)(((u16)obj->f56 + r) & 0xFFF); /* PS1-layout */
+            *(s16 *)((u8 *)obj + 0x34A) = ((u16)obj->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }

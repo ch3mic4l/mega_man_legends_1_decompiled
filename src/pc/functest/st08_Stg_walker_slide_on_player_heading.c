@@ -6,17 +6,17 @@
  *   state 1: if the word at +0x354 has the bit 0x2000000: pos (8 bytes at +0x14) = pos2 (+0x2C), fix (16 bytes at +0x1C) = fix2 (+0x34); if the byte at +0xAC is not 0: func_800322A8(rec, 0, 0),
  *      byte +0xB = 0; leaves. Otherwise: func_8002FEA4(rec, (s16)f44, 0, 0); hit = func_8004B414(rec); if hit != 0: func_8004AC8C(rec + 0x44, hit); the damper: spd = (s16)f44,
  *      dec = (s16)+0x364: when |dec| < |spd|, f44 = spd - dec for spd >= 0 and spd + dec otherwise; else (|dec| >= |spd|) +0x364 = 0 and f44 = 0; when func_800302E4(rec + 0x14, rec + 0x36C)
- *      is above 0x1000: the same pos and fix copies; func_801094A4(rec, hit); when (s8)byte +0xA7 is negative: func_800322A8(rec, 0, 0), f48 = f46 = f44 = 0, byte +8 = 1, byte +9 = 0, byte +0xB = 0.
+ *      is above 0x1000: the same pos and fix copies; Stg_walker_fall_to_ground(rec, hit); when (s8)byte +0xA7 is negative: func_800322A8(rec, 0, 0), f48 = f46 = f44 = 0, byte +8 = 1, byte +9 = 0, byte +0xB = 0.
  *   every other state: nothing.
  *
  * Expectations. (1) `model()`: the asm above in its order on ps1ram, the callees func_800322A8 (the generic hook `ft_gen_hook`), func_8002FEA4, func_8004B414 and func_80048E6C (own hooks of the
- * wraps.h; the last one is reached through the real func_801094A4) as **recording doubles** (test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM
- * offsets, a snapshot of the record and the player at the call). func_8004AC8C, func_800302E4 and func_801094A4 run for real, in the model and in the C. The C's call log, and the whole of
+ * wraps.h; the last one is reached through the real Stg_walker_fall_to_ground) as **recording doubles** (test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM
+ * offsets, a snapshot of the record and the player at the call). func_8004AC8C, func_800302E4 and Stg_walker_fall_to_ground run for real, in the model and in the C. The C's call log, and the whole of
  * ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model): the event sequence and the fields each path leaves, the distance test on the
  * words of the initial image, the damper when no hit bounces the speed. Model-only controls (each must differ from the asm model on at least three cases): state 0 with speed 0x201, with
  * +0x364 = 0x19, not clearing +0x366, with the argument 3, not stepping, not clearing +0xB, not storing f56; the flag mask 0x1000000; the flag path copying only pos, with its +0xAC test
  * inverted, without its call, not leaving, not clearing +0xB; the move with b = 1; no bounce; the damper with < instead of <=, with the sign reversed, not clearing +0x364; the distance
- * thresholds 0x101F (the next step of the approximate square root) and 0xFFF; func_801094A4 called with 0; (s8)+0xA7 <= 0; the tail with f08 = 2, not clearing f48, not clearing +0xB, without its call; state 2 handled as 1. */
+ * thresholds 0x101F (the next step of the approximate square root) and 0xFFF; Stg_walker_fall_to_ground called with 0; (s8)+0xA7 <= 0; the tail with f08 = 2, not clearing f48, not clearing +0xB, without its call; state 2 handled as 1. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -32,7 +32,7 @@
 #include <string.h>
 
 void st08__Stg_walker_slide_on_player_heading(StgRec *arg0);
-void st08__func_801094A4(StgRec *arg0, u32 arg1);
+void st08__Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 s32 func_8004AC8C(SVECTOR *spd, s32 mask);
 s32 func_800302E4(u8 *a, u8 *b);
 
@@ -192,7 +192,7 @@ static void model(Log *l, unsigned flaw) {
         memcpy(r + O_POS, r + O_POS2, 8);
         memcpy(r + O_FIX, r + O_FIX2, 16);
     }
-    st08__func_801094A4((StgRec *)r, flaw == 24 ? 0 : hit);
+    st08__Stg_walker_fall_to_ground((StgRec *)r, flaw == 24 ? 0 : hit);
     if (flaw == 20 ? (s8)r[O_A7] <= 0 : (s8)r[O_A7] < 0) {
         if (flaw != 27)
             call22(r, 0);

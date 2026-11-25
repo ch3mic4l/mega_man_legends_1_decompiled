@@ -268,8 +268,8 @@ void St00_matrix_actor_wait_until_near(StgRec *rec);
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void St00_matrix_actor_dash_and_stretch(StgRec *rec);
 void Stg_interactive_object_setup(StgRec *);
-s32 func_801073A4(StgRec *);
-s32 func_801073F0(u8 *);
+s32 Stg_interactive_object_available(StgRec *);
+s32 Stg_interactive_object_facing_test(u8 *);
 s32 func_8001A050(s32, StgPos *);
 void func_8002EE90(s32, s32);
 void func_80063BC8(s32, s32, s32, s32);
@@ -277,10 +277,10 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80098A58;
 
 /* The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 starts the
- * animation 0 when func_801073A4 answers nonzero, else animation 2 (speed 0x10) and sets group flag 2; 2 waits for the player to be bound to the record (PL_WORK f184) and
- * lets func_801073F0 end the wait (nonzero: next state; zero: the player is released); 3 waits for func_80042238 on the player, then puts the player in state 3 with the
+ * animation 0 when Stg_interactive_object_available answers nonzero, else animation 2 (speed 0x10) and sets group flag 2; 2 waits for the player to be bound to the record (PL_WORK f184) and
+ * lets Stg_interactive_object_facing_test end the wait (nonzero: next state; zero: the player is released); 3 waits for func_80042238 on the player, then puts the player in state 3 with the
  * animation 0x30, clears his word +0xC, func_8002EE90(0x3FE, 1) and marks the record (flag bits 1); 4 goes on; 5 starts the animation 1 and sound 0x103 until the group
- * flag 2 comes up; 7 (nonzero func_801073A4) acts by the signed bytes +0xD, +0xE and +0xC: kind 0 / 1 func_80063BC8, bit 0x80 func_8005C150 and scene flag 0x400 + byte +0xC,
+ * flag 2 comes up; 7 (nonzero Stg_interactive_object_available) acts by the signed bytes +0xD, +0xE and +0xC: kind 0 / 1 func_80063BC8, bit 0x80 func_8005C150 and scene flag 0x400 + byte +0xC,
  * else func_8005C150 / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag 0x400 + byte +0xC and the player's animation 0x35; zero: func_8005C150(2, 2, 0, 0); 8 (unless
  * D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until the group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10
  * releases the player (func_8002EE90(0x3FE, 2), func_80042314, f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the
@@ -299,7 +299,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_801073A4(obj) & 0xFF) {
+        if (Stg_interactive_object_available(obj) & 0xFF) {
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
@@ -311,7 +311,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         if (pl->f184 != PS1_A(obj)) {
             break;
         }
-        if (func_801073F0((u8 *)obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
+        if (Stg_interactive_object_facing_test((u8 *)obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
             obj->f08 = obj->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -343,7 +343,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 7:
-        if (func_801073A4(obj) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
+        if (Stg_interactive_object_available(obj) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
             s8 v = obj->f0D; /* s8: as an s32, 36 differing lines, 1072 B (tools/formlint.py) */
 
             if (v == 0) {
@@ -447,7 +447,7 @@ void Stg_interactive_object_run(StgRec *rec) {
 extern u32 D_8008CE74;
 
 /* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
- * record and func_801073F0 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
  * Slot 0 of the interactive object's f08 table D_8011C028: waits to be the player's selection, then shows text slot 4. */
@@ -464,7 +464,7 @@ void Stg_interactive_object_talk(u8 *obj) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_801073F0((u8 *)rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+            if (Stg_interactive_object_facing_test((u8 *)rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
@@ -595,7 +595,7 @@ s32 Sce_flag_test(u32 n);
  * signed byte f0E is set (not -1), else 0. States 1 and 7 of Stg_interactive_object_state wait on it; they
  * test only the low byte. Written as an early return: a single `return a && b` form turns
  * into gcc's store-flag tail. */
-s32 func_801073A4(StgRec *obj) {
+s32 Stg_interactive_object_available(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
@@ -608,7 +608,7 @@ s32 func_801073A4(StgRec *obj) {
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls Actor_probe_target_direction(obj, D_800B51B0, {2, 9, 4},
  * buffer); returns 0 when the result has bit 0x10 set, else 1. */
-s32 func_801073F0(u8 *obj) {
+s32 Stg_interactive_object_facing_test(u8 *obj) {
     s32 res[4];
     s16 probe[3];
 

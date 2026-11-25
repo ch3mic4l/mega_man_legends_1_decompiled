@@ -848,17 +848,14 @@ extern s32 D_8010D2C4[];
 extern s32 D_8010D430[];
 void St0d_load_boat_shop_stage_request(s8 arg0);
 
-/* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
+/* Row 0 of D_8010CF54: the Boat Shop's opening (docs/stages.md): branches on the first-visit flag 0x12, places the player and
+ * loads the scene rows, then waits for their CD reads.
+ * The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
  * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
  * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
  * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for Cd_is_reading, picks the next record lists by f0B
  * and hands over to the next f04 step (f05..f07 cleared). */
-/* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
- * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
- * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
- * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for Cd_is_reading, picks the next record lists by f0B
- * and hands over to the next f04 step (f05..f07 cleared). The caller is not known, so no name. */
-void func_80101644(StgRec *rec) {
+void Stg_step_boat_shop_opening(StgRec *rec) {
     PL_WORK *pl;
     u32 id;
 

@@ -57,7 +57,7 @@ void pc_hook_st18_pool_slot_make(void);
  * `u8 *` (the object's record). */
 void pc_hook_hit_queue(void *rec, int kind, int arg);
 
-/* Registers a stage record in the stage bank (func_8002F9C4(rec, NULL)): the PS1 original of func_80103F08 (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
+/* Registers a stage record in the stage bank (func_8002F9C4(rec, NULL)): the PS1 original of St02_init_flight_motion_object (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
 void pc_hook_stage_entry_register(void *rec);
 
 /* func_80118708 of the stage-6 overlay (src/ovl/st06/text_80117290.c): St06_run_ray_hit_fx_sequence calls it with the player record as a second argument that the callee ignores (it reads the stage record
