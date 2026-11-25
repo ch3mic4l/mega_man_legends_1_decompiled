@@ -1407,9 +1407,8 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
 /* State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: state = 2, and (state 2 as well) when the word at +0xC of the record at f33C,
  * masked with 0x420000, is not 0x20000: f308 |= 1. */
 void func_80115DD8(StgRec *r) {
-    u16 countdown;
-    /* NEEDED (formlint): local `state`: u8 -> u32: 10 differing lines, size 192 -> 172 B. */
-    u8 state;
+    u32 countdown;
+    s32 state;
     u8 *sub_bytes;
 
     state = r->state;
@@ -1421,7 +1420,7 @@ void func_80115DD8(StgRec *r) {
         r->f44 = 0;
         r->f30C = 0xA;
         r->f310 = 0;
-        r->f308 = (u16) (r->f308 & 0xFEFF);
+        r->f308 = r->f308 & 0xFEFF;
         /* fallthrough */
     case 1:
         /* PS1-layout: record views use the explicit byte offsets below. */
@@ -1433,7 +1432,7 @@ void func_80115DD8(StgRec *r) {
         case 2:
             /* PS1-layout: record views use the explicit byte offsets below. */
             if ((*(u32 *)(PS1_P(u8, *(u32 *)(sub_bytes + 0x34)) + 0xC) & 0x420000) != 0x20000) {
-                *(u16 *)sub_bytes = (u16) (*(u16 *)sub_bytes | 1);
+                *(u16 *)sub_bytes = *(u16 *)sub_bytes | 1;
             }
         }
         return;
