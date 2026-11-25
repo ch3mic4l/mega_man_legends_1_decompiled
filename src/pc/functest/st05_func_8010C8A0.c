@@ -82,9 +82,11 @@ static void model(u8 *e) {
     case 3:
         v = get16(e + 0x34C) - 1u; put16(e + 0x34C, (u16)v);
         if ((s16)v >= 0) return;
+        /* PS1-layout: the countdown at +0x34C, +0xAC and the state at +0xA. */
         put16(e + 0x34C, 0x11); e[0xAC] = 0x28; e[0xA]++;
         /* fallthrough */
     case 4:
+        /* PS1-layout: the countdown at +0x34C, the flags at +0x348 and +0x110. */
         v = get16(e + 0x34C) - 1u; put16(e + 0x34C, (u16)v);
         if ((s16)v >= 0) return;
         put16(e + 0x348, get16(e + 0x348) | 9); e[0x110] = 6;
