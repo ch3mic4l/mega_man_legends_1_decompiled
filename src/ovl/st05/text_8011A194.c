@@ -5498,7 +5498,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     s32 target_heading;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 12 differing lines. */
     s16 speed;
-    s16 turn_magnitude;
+    s32 turn_magnitude;
     s32 distance;
     s32 heading_delta;
     u8 *pos_bytes;
@@ -5508,7 +5508,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
 
     speed = obj->f44;
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
-        obj->f44 = (s16) (speed + (u16) obj->f4C);
+        obj->f44 = speed + (u16) obj->f4C;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
     func_80123F4C((StgMove *) obj);
@@ -5529,13 +5529,13 @@ void Stg_route_walk_to_point(StgRec *obj) {
         target_heading = func_80031198((SVECTOR *) pos_bytes, (SVECTOR *) (D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = target_heading;
         heading_delta = obj->f56 - target_heading;
-        turn_magnitude = (s16) ((heading_delta < 0 ? -heading_delta : heading_delta) & 0xFFF);
+        turn_magnitude = (heading_delta < 0 ? -heading_delta : heading_delta) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = turn_magnitude;
         if (turn_magnitude >= 0x800) {
-            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = (s16) (0x1000 - turn_magnitude);
+            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - turn_magnitude;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 352 -> 336 B. */
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
