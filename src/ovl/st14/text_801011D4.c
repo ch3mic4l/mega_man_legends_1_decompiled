@@ -1333,9 +1333,11 @@ void func_80103808(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
-/* Equivalence test (kept): src/pc/functest/st14_func_80103810.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
+/* The hit switch's press state: f09 slot 1 of D_8011555C; f09 = 2 hands over to Stg_hit_switch_hold_release
+ * after f0B frames (m7-stgapply53 r1; same code as the st0e and st13 copies). */
+/* Equivalence test (kept): src/pc/functest/st14_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
-void func_80103810(StgRec *rec) {
+void Stg_hit_switch_press(StgRec *rec) {
     u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s1, s0, 0x2C at 0x80103830 precedes Sce_flag_test. */
     u32 variant = rec->f05;
 

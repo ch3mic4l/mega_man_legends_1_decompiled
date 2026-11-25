@@ -105,7 +105,7 @@ void St02_scene_step_drifting_actor(StgRec *arg0);
 void func_80102244(StgRec *arg0);
 void func_80102270(StgRec *arg0);
 extern u32 D_801074CC[];
-void func_80102278(StgRec *arg0);
+void Stg_scene_actor_run_states_round_pos(StgRec *arg0);
 void St02_init_turning_actor(StgRec *arg0);
 void func_801022F0(StgRec *arg0);
 void func_80102330(StgRec *arg0);

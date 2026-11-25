@@ -244,4 +244,5 @@ Stg_actor_close_wait_event = 0x8010A830; // type:func
 Stg_actor_close_ramp_up = 0x8010A84C; // type:func
 Stg_actor_close_ramp_down = 0x8010A874; // type:func
 Stg_actor_phase_update = 0x8010E728; // type:func
+Stg_hit_switch_press = 0x80103810; // type:func
 St14_boss_update_contact_flags = 0x8010EFF8; // type:func

@@ -624,10 +624,9 @@ void Title_enable_scene_7_actors(StgHdlRec *h) {
 }
 
 /* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
- * Keeps func_ like its sibling handlers: reached through data, and its twin func_80101810 shares the body. */
-/* Proposed Title_disable_scene_actors. At counter zero resets entry control to 5 and clears mask 0x02 on
- * the linked object and mask 0x03 on five title records. */
-void func_80100ED0(StgHdlRec *h) {
+ * Entry 1 of the scene script D_80106354, after Title_enable_scene_7_actors, whose f00 |= 2 and |= 3 it undoes;
+ * its twin Title_disable_scene_actors_b shares the body. Named in m7-stgapply53 r1 (the m7-solsw89 r1 proposal). */
+void Title_disable_scene_actors(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80100D38(5);
         *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
@@ -998,10 +997,9 @@ void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
 }
 
 /* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
- * Keeps func_ for the same reason as its twin func_80100ED0. */
-/* Proposed Title_disable_scene_actors_alt. Clears the linked active flag and five title record mode masks,
- * as func_80100ED0, through its local reset helper. */
-void func_80101810(StgHdlRec *h) {
+ * Entry 1 of the scene script D_801065E4 (after Title_enable_scene_7_uniform_actors) and of D_80106CF4; the _b copy
+ * of Title_disable_scene_actors through its local reset helper. Named in m7-stgapply53 r1 (m7-solsw89 r1 proposed _alt). */
+void Title_disable_scene_actors_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80101678(5);
         *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;

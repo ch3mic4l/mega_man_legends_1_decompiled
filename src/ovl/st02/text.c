@@ -1378,9 +1378,10 @@ void func_80102270(StgRec *rec) {}
 
 extern u32 D_801074CC[];
 
-/* Calls the handler D_801074CC[state] with the record, then func_80030150(rec + 0x1C, rec + 0x14). */
-/* Proposed: Stg_scene_step_back_motion. */
-void func_80102278(StgRec *rec) {
+/* Scene actor mode step (entry 2 of the st02 mode table D_80107504): runs the state handler
+ * D_801074CC[state] on rec, then rounds pos from the 16.16 fix words (func_80030150).
+ * Same code as st00's Stg_scene_actor_run_states_round_pos and _b. */
+void Stg_scene_actor_run_states_round_pos(StgRec *rec) {
     PS1_FN(StgFn, D_801074CC[rec->state])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
