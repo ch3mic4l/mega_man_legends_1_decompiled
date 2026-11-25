@@ -11,6 +11,6 @@ void func_8001B33C(void);
  * src/main/game_80017618.c. The poll returns the library's halfword converted explicitly to an int: declared `s16`, Game_over_state's call would be followed by the sign extension
  * (sll/sra 16) that the original's caller does not have (`diff.py`: 536 vs 532 bytes), so the contract is an int holding a halfword value. */
 s32 Sound_seq_slot_is_playing(s32 idx);
-void func_8001D854(u8 arg0);
+void Sound_request_mix_fade(u8 arg0);
 
 #endif

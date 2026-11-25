@@ -248,7 +248,7 @@ extern u8 D_800987B5;
 extern u8 D_80111CE0[];
 void St04_read_request_selection(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
-void func_8001D854(u8 value);
+void Sound_request_mix_fade(u8 value);
 s32 Cd_is_reading(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -288,7 +288,7 @@ void func_8010A044(StgRec *obj) {
             if (D_80098A58 & 0xFF) {
                 obj->f09 = 0xA;
             } else {
-                func_8001D854(0x10);
+                Sound_request_mix_fade(0x10);
                 obj->f09++;
             }
         }
@@ -312,7 +312,7 @@ void func_8010A044(StgRec *obj) {
         }
         pl->f448 = 0x31;
         func_80053AA4(0);
-        func_8001D854(0x40);
+        Sound_request_mix_fade(0x40);
         obj->f09++;
         break;
     case 6:
@@ -322,7 +322,7 @@ void func_8010A044(StgRec *obj) {
         }
         break;
     case 7:
-        func_8001D854(0x20);
+        Sound_request_mix_fade(0x20);
         obj->f09 = 0xA;
         break;
     case 8:

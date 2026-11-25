@@ -151,7 +151,7 @@ void Stg_area_row_handler_run(void) {
 }
 
 void func_80017C30(u32 a);
-void func_8001D854(u8 a);
+void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
@@ -169,7 +169,7 @@ void St19_step_flag_52_transition_42(StgRec *scene) {
         }
         break;
     case 1:
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         func_80017C30(0xD);
         scene->f04++;
         break;
@@ -284,7 +284,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         }
         break;
     case 2:
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         func_80017C30(0xD);
         Moji_work_stop_all();
         scene->f04++;

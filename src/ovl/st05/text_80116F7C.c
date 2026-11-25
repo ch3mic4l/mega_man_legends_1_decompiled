@@ -1011,7 +1011,7 @@ void St05_step_message_0B_camera(StgRec *obj) {
     }
 }
 
-void func_8001D854(u8 arg0);
+void Sound_request_mix_fade(u8 arg0);
 extern u8 D_80098788;
 extern s16 D_800AD146;
 
@@ -1026,7 +1026,7 @@ void St05_step_paprika_scene_start(StgRec *obj) {
             player->kind = 3;
             player->f09 = 0;
             player->f448 = 0;
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             D_800AD146 = 0x64;
             obj->f0B++;
         }
@@ -1306,7 +1306,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         rec->f0E = 0;
         rec->f0F++;
         pl->fBD |= 0x20;
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         Scene_add_fade_step(3);
         D_800AD146 = 0x64;
         break;

@@ -548,7 +548,7 @@ s32 Cd_is_busy(void);
 void func_80017C30(u32);
 void func_8001A008(u16, s32, s32);
 s32 func_8001A050(s32, StgPos *);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
 void Game_advance_pending_chapter(void);
 s32 Sce_flag_test(u32 n);

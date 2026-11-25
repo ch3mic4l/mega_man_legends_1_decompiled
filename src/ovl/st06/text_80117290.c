@@ -1232,13 +1232,13 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     }
 }
 
-/* When f09 is 0: D_800AD146 = 0x7F, func_8001D854(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: func_8001DA8C(0x628), Pool_defer_classE0_free(r). */
+/* When f09 is 0: D_800AD146 = 0x7F, Sound_request_mix_fade(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: func_8001DA8C(0x628), Pool_defer_classE0_free(r). */
 void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     s32 count;
 
     if (r->f09 == 0) {
         D_800AD146 = 0x7F;
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         STG_SET_HALF_PAIR(r->pos.x, r->pos.y, 0x12C, 0);
         r->f09 += 1;
         return;
@@ -1955,7 +1955,7 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
             func_8001DA8C(0x629);
         }
         if (Sce_flag_test(0x640) != 0) {
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             scene->f09 = 0;
             scene->f08 = scene->f08 + 1;
         }

@@ -557,11 +557,11 @@ int ft_st1a_tone_wrap;
 int ft_st08_wrap;
 int ft_st05_fade_wrap;
 int ft_st06_event_wrap;
-void __real_func_8001D854(u8 a);
-void __wrap_func_8001D854(u8 a) {
+void __real_Sound_request_mix_fade(u8 a);
+void __wrap_Sound_request_mix_fade(u8 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1D854, FTG_ARG(a), 0, 0);
     else if ((ft_st1a_tone_wrap || ft_st08_wrap) && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
-    else __real_func_8001D854(a);
+    else __real_Sound_request_mix_fade(a);
 }
 void __real_Scene_add_fade_step(s32 a);
 void __wrap_Scene_add_fade_step(s32 a) {

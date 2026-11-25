@@ -78,7 +78,7 @@ s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *Scene_spawn_preserving_slot(u8 *);
-s32 func_80101280(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_7E6(StgRec *arg0);
 void Scene_add_fade_step(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
@@ -2975,7 +2975,7 @@ s32 St08_trial_round_over(StgRec *r) {
 }
 
 void func_8001A008(u16, s32, s32);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 s32 func_80042238(u8 *);
 void St08_place_player_at_saved_pose_b(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 void Stg_spawn_trial_round_objects(void *);
@@ -2989,7 +2989,7 @@ void Stg_step_trial_start(StgRec *trial) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             Stg_spawn_trial_round_objects(trial);
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             St08_place_player_at_saved_pose_b(0, -1, 0x300, 0);
             trial->f09 = trial->f09 + 1;
             return;

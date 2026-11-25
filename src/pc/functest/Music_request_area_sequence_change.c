@@ -1,20 +1,20 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived symbol offsets, table entries, indices and the expected values of the truth table. */
 /* Equivalence test of `Music_request_area_sequence_change` (MATCHING since m7-swfix27) (src/main/game_80017618.c): the per-frame music hook of the area D_800C356E. Stage rung of
- * `build/pc/fncov/default.json` (the stop after Player_draw_prepare). The callee `func_8001D854` runs for real (C); it is also what the hook entries point at.
+ * `build/pc/fncov/default.json` (the stop after Player_draw_prepare). The callee `Sound_request_mix_fade` runs for real (C); it is also what the hook entries point at.
  * The expectation comes from the original asm, read instruction by instruction (Music_request_area_sequence_change.s of the matching build's split). A = the byte D_800C356E,
  * E = the byte D_800C356F (both unsigned), S = the signed byte Game_stage, P = the signed byte D_800C1B61 (= Game_stage + 1), H = D_800823A0[A] (a word), T = D_80082320[A],
  * U = D_80082320[S] (words, each a PS1 address of a halfword table, 0 = none):
  *
- *   - H nonzero: H is called with 1 (here only the game's own func_8001D854, whose effect is the byte D_80098788 becoming the argument when it is 0);
+ *   - H nonzero: H is called with 1 (here only the game's own Sound_request_mix_fade, whose effect is the byte D_80098788 becoming the argument when it is 0);
  *   - then (A read again) need = T == 0, or the halfword id = T[E] is 0xFFFF, or the halfword U[P] differs from id (the compare is on the unsigned halfwords;
  *     U is used as it is, the tables are read at U + 2 * P with P signed);
- *   - need: func_8001D854(0x10) (D_80098788 = 0x10 when it is 0), then D_80098958 |= 0x800. Not need: nothing else is written.
+ *   - need: Sound_request_mix_fade(0x10) (D_80098788 = 0x10 when it is 0), then D_80098958 |= 0x800. Not need: nothing else is written.
  *
  * Two independent expectations: (1) the truth table `fixtures` (predetermined rows with the literal final D_80098788 and D_80098958); (2) `model()`, the asm
  * over the same memory, run on a snapshot (state restored, then the C on the same input, then everything compared: the whole window of tables, the halfword
  * tables, the bytes named above, D_80098788 and D_80098958). For every fixture row the model must equal the literal row, and the C too. Random cases (seeded):
  * the indices of every sign and size (A, E unsigned bytes, S and P signed), the tables random, T and U zero, 0xFFFF entries, equal entries, the hook set or not.
- * Not reachable: a hook that changes D_800C356E (the second read of A is not told apart from the first); a hook other than func_8001D854 (the game's own other
+ * Not reachable: a hook that changes D_800C356E (the second read of A is not told apart from the first); a hook other than Sound_request_mix_fade (the game's own other
  * hooks are asm). A U of 0 reads low RAM at 2 * P (P not negative), which only the NON_MATCHING C does as the original (the OR with the KSEG0 base).
  * Hand mutations of the C under test that this test fails are listed in the commit that added it. */
 #include "functest.h"
@@ -29,7 +29,7 @@
 #include <string.h>
 
 void Music_request_area_sequence_change(void);
-void func_8001D854(u8 arg0);
+void Sound_request_mix_fade(u8 arg0);
 
 #define WIN_LO 0x00082100u /* the tables D_80082320 (index S, signed bytes) and D_800823A0 (index A, 0..255) and their margins */
 #define WIN_LEN 0x00000800u
@@ -49,9 +49,9 @@ void func_8001D854(u8 arg0);
 #define HOOKFN 0x0001D854u
 
 static const Ps1FnEntry r4_e[] = {
-    {PS1_KSEG0_BASE + HOOKFN, (void (*)(void))func_8001D854},
+    {PS1_KSEG0_BASE + HOOKFN, (void (*)(void))Sound_request_mix_fade},
 };
-static const char *const r4_n[] = {"func_8001D854"};
+static const char *const r4_n[] = {"Sound_request_mix_fade"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 1, NULL, 0};
 
 static u32 rng_state = 0x19C20u;
@@ -125,7 +125,7 @@ static void model(Path *pth) {
     if (h != 0) {
         pth->hook++;
         if (ps1ram[O_B788] == 0)
-            ps1ram[O_B788] = 1; /* func_8001D854(1) */
+            ps1ram[O_B788] = 1; /* Sound_request_mix_fade(1) */
     }
     a = ps1ram[O_A];
     t = rd32(STAGETAB + 4 * a);
@@ -150,7 +150,7 @@ static void model(Path *pth) {
     if (need) {
         pth->need++;
         if (ps1ram[O_B788] == 0)
-            ps1ram[O_B788] = 0x10; /* func_8001D854(0x10) */
+            ps1ram[O_B788] = 0x10; /* Sound_request_mix_fade(0x10) */
         wr32(O_W958, rd32(O_W958) | 0x800u);
     }
 }
@@ -166,7 +166,7 @@ typedef struct {
     const char *name;
     u8 a, e;
     s8 s, p;
-    u8 hook;         /* 1: the hook entry of A is func_8001D854 */
+    u8 hook;         /* 1: the hook entry of A is Sound_request_mix_fade */
     u8 t_ptr;        /* 0: T = 0, 1: T = TA */
     u8 u_ptr;        /* 0: U = 0, 1: U = TS (U != T's table, but separate memory) */
     u16 id;          /* T[E] */

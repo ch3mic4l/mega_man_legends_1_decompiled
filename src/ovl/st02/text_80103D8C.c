@@ -14,7 +14,7 @@
 #include "actorhelpers.h"
 #include "stage_id.h"
 void func_80105250(StgRec *);
-void func_80104F9C(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
@@ -102,7 +102,7 @@ void St02_init_drift_actor_angles(StgRec *r);
 void func_801021D0(StgRec *arg0);
 extern u32 D_801074C0[];
 void St02_scene_step_drifting_actor(StgRec *arg0);
-void func_80102244(StgRec *arg0);
+void St02_scene_advance_actor_state(StgRec *arg0);
 void func_80102270(StgRec *arg0);
 extern u32 D_801074CC[];
 void Stg_scene_actor_run_states_round_pos(StgRec *arg0);
@@ -113,7 +113,7 @@ extern u32 D_801074D8[];
 void St02_scene_step_turning_actor(StgRec *arg0);
 void St02_init_spin_actor_angles(StgRec *arg0);
 void St02_scene_arm_spin_countdown(StgRec *arg0);
-void func_801023F4(StgRec *arg0);
+void St02_scene_step_actor_spin(StgRec *arg0);
 void func_80102450(StgRec *);
 void St02_init_actor_half_turn_y(StgRec *arg0);
 void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
@@ -126,7 +126,7 @@ s32 rsin(s32);
 void St02_scene_step_actor_bob(StgRec *arg0);
 extern u32 D_80107504[];
 void St02_scene_step_actor_by_mode_and_pose(StgRec *arg0);
-void func_80102914(StgRec *arg0);
+void St02_scene_reload_entry_on_key_change(StgRec *arg0);
 void func_80102970(StgRec *h);
 extern u32 D_80107520[];
 void Stg_animated_actor_frame_update(ObjHdr *h);
@@ -162,7 +162,7 @@ void St02_scene_wait_animation_frame_1C(StgRec *arg0);
 void St02_advance_linked_phase_on_timer(StgRec *arg0);
 void func_8010388C(StgRec *);
 void Stg_start_animation_7(StgRec *arg0);
-void func_801038E0(StgRec *arg0);
+void St02_scene_start_animation_02_at_frame_00(StgRec *arg0);
 void St02_scene_start_animation_04_at_frame_22(StgRec *arg0);
 void func_80103988(StgRec *arg0);
 extern u32 D_80107994[];
@@ -175,7 +175,7 @@ void Stg_start_animation_5(StgRec *arg0);
 void Stg_start_animation_6(StgRec *arg0);
 void Stg_start_animation_7_b(StgRec *arg0);
 void Stg_start_animation_8(StgRec *arg0);
-void func_80103BE8(StgRec *h);
+void St02_scene_start_animation_09(StgRec *h);
 void St02_scene_wait_animation_frame_12(StgRec *arg0);
 void St02_scene_move_z_until_frame_17(StgRec *arg0);
 void func_80103C98(StgRec *arg0);
@@ -652,9 +652,10 @@ void StgFx_step_radial_fall(StgRec *rec) {
     fx->f20 = PS1_P(StgFx, rec->f28)->f20 + world_offset.vz;
 }
 
-/* Sets mask 0x02 on a detached kind-6 child once, then runs its orbit step.
- * Proposed name: Stg_fx_child_update; family copies outside the pool require coordinated naming. */
-void func_80104A04(StgRec *rec) {
+/* The step of a detached kind-6 child (f0D != 0, run by StgFx_particle_source_or_radial_child_update): on its first
+ * frame (f08 == 0) sets mask 0x02 of f00 and f08 += 1, then always moves it with StgFx_step_radial_fall. Family 264
+ * with StgFx_child_step_growing_fade: the same body in st00, st02 and st16. */
+void StgFx_child_step_radial(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
@@ -666,7 +667,7 @@ extern s8 Game_stage;
 
 /* The stage copy of st16 StgFx_init_particle_emitter: sets up the emitter sprite.
  * Initializes the kind-6 trail source: stage-selected texture, grey colour, frame and
- * motion accumulators. Called by func_80104CCC. */
+ * motion accumulators. Called by StgFx_particle_source_or_radial_child_update. */
 void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
@@ -751,9 +752,10 @@ void func_80104AB8(StgFx *fx) {
     }
 }
 
-/* For source records, initializes and steps the trail; for detached records, runs the orbit update.
- * Proposed name: Stg_fx_source_child_update; copies outside the pool require coordinated naming. */
-void func_80104CCC(StgRec *rec) {
+/* A kind-6 effect handler. For the trail source (f0D == 0): on its first frame StgFx_init_particle_emitter, then always
+ * its step func_80104AB8. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
+void StgFx_particle_source_or_radial_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
             StgFx_init_particle_emitter((StgFx *)rec);
@@ -761,7 +763,7 @@ void func_80104CCC(StgRec *rec) {
         func_80104AB8((StgFx *)rec);
         return;
     }
-    func_80104A04(rec);
+    StgFx_child_step_radial(rec);
 }
 
 /* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
@@ -856,9 +858,10 @@ void StgFx_step_growing_fade(StgRec *rec) {
     }
 }
 
-/* Sets mask 0x02 once, then runs StgFx_step_growing_fade on a kind-6 expanding child.
- * Proposed name: Stg_fx_child_update; structurally equal orbit wrappers have different callees. */
-void func_80104F9C(StgRec *rec) {
+/* The step of a kind-6 fading sprite child (f0D != 0, run by StgFx_sprite_pair_source_or_fading_child_update and
+ * StgFx_idle_source_or_child_update): on its first frame (f08 == 0) sets mask 0x02 of f00 and f08 += 1, then always
+ * calls StgFx_step_growing_fade. StgFx_child_step_radial with the other step; copies in st00, st02 and st16. */
+void StgFx_child_step_growing_fade(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
@@ -949,9 +952,10 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     }
 }
 
-/* For a kind-6 source, advances initial state and spawns an expanding pair;
- * for children, runs the expanding-child update. Proposed name: Stg_fx_source_child_update (copies outside pool). */
-void func_801051EC(StgRec *rec) {
+/* A kind-6 effect handler. For the source (f0D == 0): on its first frame Stg_advance_record_state (f08 += 1), then always
+ * StgFx_spawn_sprite_pair. For a child (f0D != 0): StgFx_child_step_growing_fade. The family 257 twin of
+ * StgFx_particle_source_or_radial_child_update; the same body in st00, st02 and st16. */
+void StgFx_sprite_pair_source_or_fading_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
             Stg_advance_record_state((u8 *)rec);
@@ -959,7 +963,7 @@ void func_801051EC(StgRec *rec) {
         StgFx_spawn_sprite_pair(rec);
         return;
     }
-    func_80104F9C(rec);
+    StgFx_child_step_growing_fade(rec);
 }
 
 /* Empty source-state callback used by StgFx_idle_source_or_child_update. The subtype identity is unknown. */
@@ -972,7 +976,7 @@ void StgFx_idle_source_or_child_update(StgRec *rec) {
         func_80105250(rec);
         return;
     }
-    func_80104F9C(rec);
+    StgFx_child_step_growing_fade(rec);
 }
 
 extern u32 Stg_fx6_handlers[];

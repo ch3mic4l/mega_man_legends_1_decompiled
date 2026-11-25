@@ -861,6 +861,7 @@ void func_80113100(StgRec *obj) {
         obj->fAC = 1;
         sub->f8 = 0;
     case 1:
+        /* NEEDED (formlint): reread `obj->f0D` x2 cached in a new local of the field's own type: 30 differing lines, size 428 -> 436 B. */
         yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         if ((s16)yaw < 0) {
@@ -1003,9 +1004,9 @@ void St05_step_near_object_face_player(StgRec *obj) {
  * sets fAC = 1, an eight-frame countdown in sub f4, clears sub f8 and the bit 0x10, and plays sound 0xDF at the object; state 2 waits
  * until the bit 0x10 comes again, clears it, and state 3 plays sound 0xE0 (fAC = 2, another eight frames); state 4 counts them
  * down and then sets fAC = 0 and the state back to 0. What the linked record is was not seen. */
-void func_8011366C(StgRec *obj) {
+void St05_step_linked_signal_sounds(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    u8 b;
+    u32 b;
 
     switch (obj->state) {
     case 0:
