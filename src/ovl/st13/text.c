@@ -46,7 +46,7 @@ void func_800319F4(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 
 void func_800318D8(u8 *arg0);
 
@@ -652,14 +652,14 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
 
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
-void func_80101B28(StgRec *arg0, s32 arg1);
+void Stg_actor_set_anim_keep_frame(StgRec *arg0, s32 arg1);
 void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
 void Stg_actor_start_charge(StgRec *r);
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
  * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or Stg_actor_start_charge);
- * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
+ * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (Stg_actor_set_anim_keep_frame) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -716,11 +716,11 @@ void Stg_actor_chase_player(StgRec *rec) {
         delta_magnitude = -heading_delta;
     }
     if (delta_magnitude < 0x11) {
-        func_80101B28(rec, 2);
+        Stg_actor_set_anim_keep_frame(rec, 2);
     } else if ((s16)heading_bits > (s16)reference_bits) {
-        func_80101B28(rec, 7);
+        Stg_actor_set_anim_keep_frame(rec, 7);
     } else {
-        func_80101B28(rec, 8);
+        Stg_actor_set_anim_keep_frame(rec, 8);
     }
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
     if (rec->fA4 == 2) {
@@ -939,7 +939,7 @@ void func_80101ADC(StgRec *rec) {
 
 /* When the byte at +0xAD != mode: func_800322A8(rec, mode, the byte at +0xA4) and the state byte (+0xA) += 1.
  * Otherwise func_80032488(rec). */
-void func_80101B28(StgRec *rec, s32 mode) {
+void Stg_actor_set_anim_keep_frame(StgRec *rec, s32 mode) {
     if (*(u8 *)((u8 *)rec + 0xAD /* PS1-layout */) != mode) {
         func_800322A8((u8 *)rec, mode, *(u8 *)((u8 *)rec + 0xA4 /* PS1-layout */));
         *(u8 *)((u8 *)rec + 0xA /* PS1-layout */) += 1;
@@ -2699,19 +2699,24 @@ PS1_LAYOUT(StgFxSparkTail, 0x1C);
  * by rsin/rcos terms and sets f1E from the halfword at +0x3A plus an rsin term (lowered to func_80048EA4's height
  * when that is lower); calls func_800341BC; clears the word at +0x30, decrements the halfword at +0x2E and does
  * f08 += 1 when it reaches 0. Otherwise f08 += 1. */
-void func_80104C9C(StgRec *h) {
+void Stg_spark_wander_step(StgRec *h) {
     StgFxSpark *fx = (StgFxSpark *)h;
     StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)fx + 0x28 /* PS1-layout */);
     StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 ang;
+    s32 scale_input;
+    s32 shade;
+    s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
     if (func_80049C54((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, D_80117654, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
-        if (fx->f2E >= 6) {
+        scale_input = fx->f2E;
+        if (scale_input >= 6) {
             fx->f40 = 0x80;
         } else {
-            fx->f40 = fx->f2E * 0x10;
+            fx->f40 = scale_input * 0x10;
         }
-        fx->f18 = 0x2E000000 | ((u32)t->f18 << 16) | ((u32)t->f18 << 8) | t->f18;
+        shade = t->f18;
+        fx->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
         t->f19 = t->f19 + 1;
         if (t->f19 >= 7) {
             t->f19 = 0;
@@ -2730,11 +2735,13 @@ void func_80104C9C(StgRec *h) {
         sp.z = fx->f20;
         PS1_RESIDUE(sp.w);
         sp.y = func_80048EA4((u8 *)&sp, D_80117654, 0, fx->f01);
-        if (sp.y < (s16)fx->f1E) {
-            fx->f1E = sp.y;
+        ground_height = sp.y;
+        if (ground_height < (s16)fx->f1E) {
+            fx->f1E = ground_height;
         }
         func_800341BC((u8 *)fx + 0x1C /* PS1-layout */, fx->f24, 0, 0xA000, fx->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
         t->f8 = 0;
+        /* NEEDED: caching `t->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
         t->f6 = t->f6 - 1;
         if (t->f6 == 0) {
             fx->f08 = fx->f08 + 1;
@@ -2745,7 +2752,7 @@ void func_80104C9C(StgRec *h) {
 }
 
 /* obj = func_80036294((s8)f0C); decrements the byte at obj+0xC, then calls func_80031988(rec). */
-void func_80104F10(StgRec *rec) {
+void Stg_spark_release_from_emitter(StgRec *rec) {
     StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
     obj->f0C--;
     func_80031988((u8 *)rec);

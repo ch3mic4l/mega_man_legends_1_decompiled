@@ -26,7 +26,7 @@ void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_8010E594(s32 arg0, StgRec *r, s32 arg2);
 void func_8002F9C4(u8 *, u8 *);

@@ -5,13 +5,13 @@
 #include "ovl/stgrec.h"
 
 /* The st05 overlay's stage-object init and per-frame step (src/ovl/st05/text_8010C8A0.c): handlers of the state tables D_80131320 (func_8010FE10) and D_8013132C (St05_update_mode_object), so StgFn.
- * One declaration for the production file and the tests (the PC build's overlay symbols carry the `st05__` prefix; src/pc/functest/wraps.c asserts the double of the step and
- * st05_St05_init_mode_object.c the init against these). */
+ * One declaration for the production file and the tests (the PC build's overlay symbols carry the `st05__` prefix; src/pc/functest/wraps.c asserts the double of the step against these;
+ * the init's own test, then st05_func_8010FE4C.c, was removed by eaa2f76679 when the init became MATCHING). */
 void St05_init_mode_object(StgRec *obj);
 void St05_update_mode_object(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
 void Stg_update_paired_actor(StgRec *obj);
-void func_80116528(StgRec *obj);
+void St05_swap_route_descriptors(StgRec *obj);
 void St05_step_route_walk_and_retreat_0(StgRec *obj);
 void St05_step_route_walk_and_retreat_2(StgRec *obj);
 /* A word return (prototypes follow the callers' asm): the route steppers St05_step_route_walk_and_retreat_0 / St05_step_route_walk_and_retreat_2 compare the returned register, sign-extended,
@@ -71,7 +71,7 @@ PS1_LAYOUT(St05P16, 16);
 typedef struct {
     u16 flags;      /* 0x00 */
     u16 f2;         /* 0x02: a random number each frame */
-    union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by St05_init_near_object_with_companion, a countdown halfword in func_8011366C and Stg_turn_shoot_substate (hs[1], +6, is a second counter set to 0x5A there) */
+    union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by St05_init_near_object_with_companion, a countdown halfword in St05_step_linked_signal_sounds and Stg_turn_shoot_substate (hs[1], +6, is a second counter set to 0x5A there) */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
     s16 fA;         /* 0x0A: a counter that counts down */
     St05P8 pos;     /* 0x0C */

@@ -1,7 +1,7 @@
-/* Equivalence test of `func_80039820` (src/main/game_80037534.c, MATCHING since m7-swfix17): resets the camera block's words and copies the player's position
+/* Equivalence test of `Camera_reset_to_player` (src/main/game_80037534.c, MATCHING since m7-swfix17): resets the camera block's words and copies the player's position
  * (the three halfwords D_800B51C4, D_800B51C6, D_800B51C8) into the camera's three position triples (words D_800A39E0/E4/E8, D_800A39C0/C4/C8,
  * D_800A39A0/A4/A8) and the player's yaw halfword D_800B5206 plus 0x800 into the camera yaw word D_800A3968.
- * The expectation comes from the original asm, read instruction by instruction (func_80039820.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Camera_reset_to_player.s of the matching build's split):
  *
  *   - the four halfwords are loaded first, each with a sign-extending halfword load (x = D_800B51C4, y = D_800B51C6, z = D_800B51C8,
  *     w = D_800B5206), so a negative halfword gives a negative 32-bit value;
@@ -32,7 +32,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80039820(void);
+void Camera_reset_to_player(void);
 
 #define X_OFF 0x000B51C4u /* D_800B51C4: the position halfwords x, y, z at +0, +2, +4 */
 #define Y_OFF 0x000B51C6u
@@ -68,7 +68,7 @@ static void put(u8 img[A_COUNT][0x100], u32 off, u32 v, unsigned n) {
             memcpy(&img[a][off - AREA[a].base], &v, n); /* little-endian: the low n bytes */
             return;
         }
-    fprintf(stderr, "func_80039820 test: offset 0x%X outside the areas\n", off);
+    fprintf(stderr, "Camera_reset_to_player test: offset 0x%X outside the areas\n", off);
     FT_CHECK(0);
 }
 
@@ -154,14 +154,14 @@ static void run_case(s16 x, s16 y, s16 z, s16 w, u32 tag) {
     for (a = 0; a < A_COUNT; a++)
         FT_CHECK(memcmp(shadow[a], want[a], AREA[a].len) == 0);
 
-    func_80039820();
+    Camera_reset_to_player();
 
     for (a = 0; a < A_COUNT; a++) {
         int same = memcmp(ps1ram + AREA[a].base, want[a], AREA[a].len) == 0;
         if (!same) {
             u32 j;
             ok = 0;
-            fprintf(stderr, "func_80039820(x %d y %d z %d w %d): area %u differs\n", x, y, z, w, a);
+            fprintf(stderr, "Camera_reset_to_player(x %d y %d z %d w %d): area %u differs\n", x, y, z, w, a);
             for (j = 0; j < AREA[a].len; j++)
                 if (ps1ram[AREA[a].base + j] != want[a][j]) {
                     fprintf(stderr, "  +0x%X (0x%X): got 0x%02X want 0x%02X\n", j, AREA[a].base + j, ps1ram[AREA[a].base + j], want[a][j]);
@@ -173,7 +173,7 @@ static void run_case(s16 x, s16 y, s16 z, s16 w, u32 tag) {
     (void)ok;
 }
 
-void functest_func_80039820(void) {
+void functest_Camera_reset_to_player(void) {
     static const s16 EDGE[] = {0, 1, -1, 0x7FFF, -0x8000, 0x7FF, 0x800, -0x800, 0x1234, -0x1235, 0x00FF, (s16)0x8001};
     unsigned i, j, k, l, n = sizeof(EDGE) / sizeof(EDGE[0]);
     u32 tag = 1;

@@ -35,7 +35,7 @@ void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -49,7 +49,7 @@ extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void Map_overlay_select_stage_row(s32);
-void func_80106B28(void);
+void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
@@ -90,7 +90,7 @@ typedef struct {
     s16 fA;         /* 0x0A */
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
-void func_801028D0(s32);
+void St05_set_stage_5_entry_request(s32);
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
@@ -99,7 +99,6 @@ extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void Title_cue_three_actors_state_2(TitleCtl *h);
-void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void Title_cue_actor_state_3(TitleCtl *h);
@@ -140,7 +139,7 @@ void func_80102944(void);
 extern u32 D_8012EF08[];
 void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
-void func_80103768(s32);
+void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
@@ -239,7 +238,7 @@ void St05_spawn_uptown_kind_32_pair(void);
 void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
-s32 func_80107D68(void);
+s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
@@ -862,6 +861,7 @@ void func_80113100(StgRec *obj) {
         obj->fAC = 1;
         sub->f8 = 0;
     case 1:
+        /* NEEDED (formlint): reread `obj->f0D` x2 cached in a new local of the field's own type: 30 differing lines, size 428 -> 436 B. */
         yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         if ((s16)yaw < 0) {
@@ -1004,9 +1004,9 @@ void St05_step_near_object_face_player(StgRec *obj) {
  * sets fAC = 1, an eight-frame countdown in sub f4, clears sub f8 and the bit 0x10, and plays sound 0xDF at the object; state 2 waits
  * until the bit 0x10 comes again, clears it, and state 3 plays sound 0xE0 (fAC = 2, another eight frames); state 4 counts them
  * down and then sets fAC = 0 and the state back to 0. What the linked record is was not seen. */
-void func_8011366C(StgRec *obj) {
+void St05_step_linked_signal_sounds(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    u8 b;
+    u32 b;
 
     switch (obj->state) {
     case 0:

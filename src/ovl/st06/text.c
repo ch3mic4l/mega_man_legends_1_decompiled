@@ -716,7 +716,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         func_80042314(D_800B51B0);
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         func_80031824(PS1_P(u8, h->obj));
         func_80031824(PS1_P(u8, h->f28));
         func_801010E4(D_8012271C);

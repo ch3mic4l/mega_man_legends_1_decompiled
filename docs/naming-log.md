@@ -11976,6 +11976,31 @@ copy re-read (body, callers, callees, table slot from the unit's data).
     above). Renaming every copy in one commit would bring that finding into the range.
 - **Families 257 and 264** (the st00/st02/st16 StgFx source and child families, the brief's 257/263): not touched. swfix's
   m7-stgfamsw4 r1 is running, and its claim row takes them.
+## m7-mainname30 r1
+Main naming pass under ruling 23 (live claims only), BASE `841666be20` (the Step 0 master merge, which brought in every lane tip up to
+04:45). Each of the m7-mainname29 r1 devicelint/branchclash rows (and `Fade_start_task`) was probed alone in a scratch worktree at BASE
+(the rename as a temporary commit; `tools/branchclash.py`, then devicelint on that commit from this worktree, where `asm/` is present).
+- `func_80031A4C` -> `Pool_defer_classE0_free` (`game_80031618.c`): the m7-mainname2 r1 proposal (row `main 0x80031A4C`). Branchclash OK
+  at BASE; its four devicelint D5 findings were the frame-slot comments of the `Stg_event_object_init` copies (st05, st08, st10, st19),
+  which named only siblings without the slot device. Prep `ec8eb50d85` (comment only, byte-identical) cites `Stg_tile_cube_flatten`, the
+  same-file sibling whose asm frame (0x30, saves at sp+40/44) leaves sp+16..39 untouched and so covers their unused sp+16..31.
+  Prep `de2ab252f2` (byte-identical) keeps one declaration in st08 `text_8010B248.c`, st0d `text_80104C9C.c` and st19
+  `text_8010B7F4.c` (extentlint "declared 2 times" once the rename brings them into range).
+- `func_80039820` -> `Camera_reset_to_player` (`game_80037534.c`): the behaviour row `0x80039820` in `docs/naming.md` (puts the camera
+  back behind the player). Branchclash OK at BASE. Its D5 finding was st04 `Stg_step_north_gate_camera`'s frame-slot comment (it named
+  `Stg_award_a_give`, which has no slot device); prep `1cf7a10b25` (comment only) cites the same-file `Stg_tile_cube_flatten` (frame 0x30,
+  sp+0x10..0x27 untouched), and prep `cd6dea5d98` keeps one declaration in st03 `text.c` (extentlint).
+- Left as proposals, branchclash clean at BASE but with a devicelint finding no byte-identical caller repair clears:
+  `Actor_anim_unpack_pose` (`func_80033A28`: D5 in main `actor_anim.c` `func_80032538`, no same-file sibling with the same slot; dropping
+  the pad shrinks the frame 0x20 -> 0x18), `Pool_take_class60_actor` (`func_80031518`: D5 in st1a `text_8011C870.c` `func_80122A24`,
+  and in `Stg_boss_step_release_linked_object`, whose only frame-matching same-file sibling `Stg_step_owner_driven_part` has no slot of
+  its own), `Pool_defer_classC0_free` (`func_800319F4`: D5 in st18 `text.c` `func_80101CE8`, no same-file sibling), `Pool_record_of_id`
+  (`func_80036294`: D5 in shl_04 `Shl04_update_follow`, D7 in st0d `func_8010B08C`), `Pool_take_class20_actor` (`func_80031418`: D16 in
+  st06 `text.c` `func_801010E4` / `func_801011D8`, a named-macro form plus its functest, not attempted here).
+- Left as proposals, branchclash CONFLICT with a lane at BASE (the lane in the probe): `Scene_spawn_record`, `Pool_release_small_effect`,
+  `Nearobj_append_single`, `Pool_take_small_effect`, `Bearing_in_opposed_windows_vec`, `Actor_work_clear`, `Sce_flag_set`,
+  `Scene_advance_script_record`, `Camera_init_scene_motion`, `Sce_flag_clear`, `Bearing_step_yaw`, `Actor_end_check` and `Fade_start_task`
+  (farmhits st05 `text.c`, lane3 st06 `text.c`).
 Renamed and reverted in this pass: st03 `func_8010D020` (`St03_init_forest_dialog_lead`, the m7-stgnamesw1 r1 proposal): the rename
 rewrites the call in its only caller `Stg_step_forest_dialog_lead`, which brings that caller's inherited devicelint D5 finding (its pad
 array's sibling comment names a sibling of another file) into the range; the row is a proposal again with that reason.

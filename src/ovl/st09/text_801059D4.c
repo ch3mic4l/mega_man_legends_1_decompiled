@@ -27,7 +27,7 @@ void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_8002F9C4(u8 *, u8 *);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -186,58 +186,60 @@ void func_80105D20(StgRec *rec) {
 extern s16 D_8011DEF0[];
 extern s8 D_8011DEF8[];
 
-/* State machine on the sub-record at +0x348 (countdown in its f4). State 0: fAC = 0xB, countdown 0xB, sub flags mask 8 cleared, sound 0xBC at pos. State 1: counts down, then state 2 with countdown 4, the word at sub +0x38 = 0x1000, sub flags |= 0x20. State 2: pos.y += D_8011DEF8[count], the sub word +0x38 = D_8011DEF0[count]; at the end state 3, countdown 3, sound 0xBB. State 3: pos.y += 0x11 per frame, the sub word +0x38 -= 0x555; at the end state 4, f108 = 4, the sub word +0x38 = 1, countdown 0. State 4: when the countdown is negative, pos.y = func_80048E6C + 0x32, sub f44 = -0x32, sub flags |= 1. f20 is rebuilt from pos.y after each change. */
-void func_80105D40(StgRec *r) {
-    Stg09Tail *s0;
+/* Mode 0 of D_8011DEBC (St09_mode_actor_run): the actor sinks below the ground (+Y is down): two sounds, a table-driven bob, three
+ * frames of pos.y += 0x11, then pos.y = the ground height + 0x32 and sub flags |= 1 (done). In full, on the sub-record at
+ * +0x348 (countdown in its f4): State 0: fAC = 0xB, countdown 0xB, sub flags mask 8 cleared, sound 0xBC at pos. State 1: counts down, then state 2 with countdown 4, the word at sub +0x38 = 0x1000, sub flags |= 0x20. State 2: pos.y += D_8011DEF8[count], the sub word +0x38 = D_8011DEF0[count]; at the end state 3, countdown 3, sound 0xBB. State 3: pos.y += 0x11 per frame, the sub word +0x38 -= 0x555; at the end state 4, f108 = 4, the sub word +0x38 = 1, countdown 0. State 4: when the countdown is negative, pos.y = func_80048E6C + 0x32, sub f44 = -0x32, sub flags |= 1. f20 is rebuilt from pos.y after each change. */
+void St09_step_actor_sink_below_ground(StgRec *r) {
+    Stg09Tail *sub;
 
-    s0 = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+    sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
     switch (r->state) {
     case 0:
         r->state = 1;
         r->fAC = 0xB;
-        ((StgSubTail *)s0)->f8 = 0; /* PS1-layout; stored before f4 to keep the original store order */
-        s0->f4 = 0xB;
-        s0->flags &= 0xFFF7;
+        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout; stored before f4 to keep the original store order */
+        sub->f4 = 0xB;
+        sub->flags &= 0xFFF7;
         func_8001A050(0xBC, &r->pos);
     case 1:
-        s0->f4--;
-        if (s0->f4 < 0) {
+        sub->f4--;
+        if (sub->f4 < 0) {
             r->state = 2;
-            s0->f4 = 4;
-            *(s32 *)((u8 *)s0 + 0x38) /* PS1-layout */ = 0x1000;
-            s0->flags |= 0x20;
+            sub->f4 = 4;
+            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 0x1000;
+            sub->flags |= 0x20;
     case 2:
-            s0->f4--;
-            if (s0->f4 >= 0) {
-                r->pos.y += D_8011DEF8[s0->f4];
+            sub->f4--;
+            if (sub->f4 >= 0) {
+                r->pos.y += D_8011DEF8[sub->f4];
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                s0->f44 -= D_8011DEF8[s0->f4]; /* PS1-layout */
-                *(s32 *)((u8 *)s0 + 0x38) /* PS1-layout */ = D_8011DEF0[s0->f4];
+                sub->f44 -= D_8011DEF8[sub->f4]; /* PS1-layout */
+                *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = D_8011DEF0[sub->f4];
                 return;
             }
             r->state = 3;
-            s0->f4 = 3;
+            sub->f4 = 3;
             func_8001A050(0xBB, &r->pos);
     case 3:
-            s0->f4--;
-            if (s0->f4 >= 0) {
+            sub->f4--;
+            if (sub->f4 >= 0) {
                 r->pos.y += 0x11;
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                s0->f44 -= 0x11; /* PS1-layout */
-                *(s32 *)((u8 *)s0 + 0x38) /* PS1-layout */ -= 0x555;
+                sub->f44 -= 0x11; /* PS1-layout */
+                *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ -= 0x555;
                 return;
             }
             r->state = 4;
             r->f108 = 4;
-            *(s32 *)((u8 *)s0 + 0x38) /* PS1-layout */ = 1;
-            s0->f4 = 0;
+            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 1;
+            sub->f4 = 0;
     case 4:
-            s0->f4--;
-            if (s0->f4 < 0) {
+            sub->f4--;
+            if (sub->f4 < 0) {
                 r->pos.y = func_80048E6C((u8 *)r) + 0x32; /* PS1-layout */
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                s0->f44 = -0x32; /* PS1-layout */
-                s0->flags |= 1;
+                sub->f44 = -0x32; /* PS1-layout */
+                sub->flags |= 1;
             }
         }
     }
@@ -246,73 +248,75 @@ void func_80105D40(StgRec *r) {
 extern s16 D_8011DEFC[];
 extern s8 D_8011DF04[];
 
-/* State machine on the sub-record at +0x348. State 0: the sub flags = (flags & 0xFFF7) | 0x400; waits while D_8011E949[f0D * 2] is 0 and f80 > 0x20000; then state 1, f108 = 5, countdown 3, flags |= 0x100, Chase_reset on the area at sub +0x24, sound 0xBB. State 1: pos.y -= 0x11 per frame, the sub word +0x38 += 0x555; then state 2, f108 = 6, countdown 4, the word +0x38 = 0x1000. State 2: pos.y += D_8011DF04[count], the word +0x38 = D_8011DEFC[count]; then state 3 (countdown 5, waits). State 3 ends in state 4: countdown 0xB, fAC = 0, sound 0xBC, flags = (flags | 8) & 0xFBDF. State 4: f56 turned toward the player with func_80031BEC (step 0x80); then state 5, pos.y = func_80048E6C, countdown 0x3C. State 5: when the countdown is negative or flags mask 0x10 is set, flags = (flags | 1) & 0xFEFF. */
-void func_80105F58(StgRec *r) {
-    Stg09Tail *s0;
+/* Mode 1 of D_8011DEBC (St09_mode_actor_run): the actor rises back out of the ground (pos.y -= 0x11 for three frames,
+ * negative Y is up), a table-driven bob, turns toward the player for 0xB frames, stands on the ground and ends (sub flags |= 1) after
+ * 0x3C frames or on mask 0x10. In full, on the sub-record at +0x348: State 0: the sub flags = (flags & 0xFFF7) | 0x400; waits while D_8011E949[f0D * 2] is 0 and f80 > 0x20000; then state 1, f108 = 5, countdown 3, flags |= 0x100, Chase_reset on the area at sub +0x24, sound 0xBB. State 1: pos.y -= 0x11 per frame, the sub word +0x38 += 0x555; then state 2, f108 = 6, countdown 4, the word +0x38 = 0x1000. State 2: pos.y += D_8011DF04[count], the word +0x38 = D_8011DEFC[count]; then state 3 (countdown 5, waits). State 3 ends in state 4: countdown 0xB, fAC = 0, sound 0xBC, flags = (flags | 8) & 0xFBDF. State 4: f56 turned toward the player with func_80031BEC (step 0x80); then state 5, pos.y = func_80048E6C, countdown 0x3C. State 5: when the countdown is negative or flags mask 0x10 is set, flags = (flags | 1) & 0xFEFF. */
+void St09_step_actor_rise_and_face_player(StgRec *r) {
+    Stg09Tail *sub;
 
-    s0 = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+    sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
     switch (r->state) {
     case 0:
-        ((StgSubTail *)s0)->f8 = 0; /* PS1-layout */
-        s0->flags = (s0->flags & 0xFFF7) | 0x400;
+        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->flags = (sub->flags & 0xFFF7) | 0x400;
         if (D_8011E949[r->f0D * 2] == 0 && (u32)r->f80 > 0x20000) {
             return;
         }
         r->state = 1;
         r->f108 = 5;
-        s0->f4 = 3;
-        s0->flags |= 0x100;
-        Chase_reset((u8 *)s0 + 0x24); /* PS1-layout */
+        sub->f4 = 3;
+        sub->flags |= 0x100;
+        Chase_reset((u8 *)sub + 0x24); /* PS1-layout */
         func_8001A050(0xBB, &r->pos);
     case 1:
-        s0->f4--;
-        if (s0->f4 >= 0) {
+        sub->f4--;
+        if (sub->f4 >= 0) {
             r->pos.y -= 0x11;
             r->f20 = (u32)(s32)r->pos.y << 0x10;
-            s0->f44 += 0x11; /* PS1-layout */
-            *(s32 *)((u8 *)s0 + 0x38) /* PS1-layout */ += 0x555;
+            sub->f44 += 0x11; /* PS1-layout */
+            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ += 0x555;
             return;
         }
         r->state = 2;
         r->f108 = 6;
-        s0->f4 = 4;
-        *(s32 *)((u8 *)s0 + 0x38) /* PS1-layout */ = 0x1000;
+        sub->f4 = 4;
+        *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 0x1000;
     case 2:
-        s0->f4--;
-        if (s0->f4 >= 0) {
-            r->pos.y += D_8011DF04[s0->f4];
+        sub->f4--;
+        if (sub->f4 >= 0) {
+            r->pos.y += D_8011DF04[sub->f4];
             r->f20 = (u32)(s32)r->pos.y << 0x10;
-            s0->f44 -= D_8011DF04[s0->f4]; /* PS1-layout */
-            *(s32 *)((u8 *)s0 + 0x38) /* PS1-layout */ = D_8011DEFC[s0->f4];
+            sub->f44 -= D_8011DF04[sub->f4]; /* PS1-layout */
+            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = D_8011DEFC[sub->f4];
             return;
         }
         r->state = 3;
-        s0->f4 = 5;
+        sub->f4 = 5;
     case 3:
-        s0->f4--;
-        if (s0->f4 >= 0) {
+        sub->f4--;
+        if (sub->f4 >= 0) {
             return;
         }
         r->state = 4;
-        s0->f4 = 0xB;
+        sub->f4 = 0xB;
         r->fAC = 0;
         func_8001A050(0xBC, &r->pos);
-        s0->flags = (s0->flags | 8) & 0xFBDF;
+        sub->flags = (sub->flags | 8) & 0xFBDF;
     case 4:
-        s0->f4--;
-        if (s0->f4 >= 0) {
+        sub->f4--;
+        if (sub->f4 >= 0) {
             r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x80)) & 0xFFF;
             return;
         }
         r->state = 5;
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 0x10;
-        s0->f44 = 0; /* PS1-layout */
-        s0->f4 = 0x3C;
+        sub->f44 = 0; /* PS1-layout */
+        sub->f4 = 0x3C;
     case 5:
-        s0->f4--;
-        if (s0->f4 < 0 || (s0->flags & 0x10)) {
-            s0->flags = (s0->flags | 1) & 0xFEFF;
+        sub->f4--;
+        if (sub->f4 < 0 || (sub->flags & 0x10)) {
+            sub->flags = (sub->flags | 1) & 0xFEFF;
         }
         break;
     default:

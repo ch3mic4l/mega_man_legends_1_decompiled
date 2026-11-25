@@ -1103,8 +1103,8 @@ extern s8 D_800A3959[];
  * the camera's position, its target and the vector D_800A39A0, and the camera yaw D_800A3968 is the player's yaw D_800B5206 plus 0x800 (behind).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. Its native
- * test src/pc/functest/func_80039820.c is kept. */
-void func_80039820(void) {
+ * test src/pc/functest/Camera_reset_to_player.c is kept. */
+void Camera_reset_to_player(void) {
     D_800A396C[0] = 0x30;
     D_80097D2C = 0x200;
     D_800A3964[0] = 0x200;

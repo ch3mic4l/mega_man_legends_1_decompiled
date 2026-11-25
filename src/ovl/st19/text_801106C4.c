@@ -261,7 +261,7 @@ void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_801182D0[];
 extern u32 D_8011829C[];
 void Stg_award_a_update(StgRec *arg0);
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_801182A8[];
 void Stg_award_a_state_run(StgRec *arg0);
@@ -335,7 +335,7 @@ extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
 void func_8001A008(u16, s32, s32);
 void Fog_first_setup(void);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 void St19_spawn_kind_41_actor(void);
@@ -391,7 +391,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
     case 4:
         Fog_first_setup();
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         D_800C356C = -1;
         D_800C356E = 0x19;
         D_800C3560[0] = -0xCE4;

@@ -1264,3 +1264,5 @@ StgFx_scaled_sprite_uvs = 0x8008A26C;
 Scene_spawned_actor_addresses = 0x800ACD40;
 Bearing_between_svec = 0x80031198; // type:func
 Position_add_rotated_offset = 0x8002FFC4; // type:func
+Pool_defer_classE0_free = 0x80031A4C; // type:func
+Camera_reset_to_player = 0x80039820; // type:func

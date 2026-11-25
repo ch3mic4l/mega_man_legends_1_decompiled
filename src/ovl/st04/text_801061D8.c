@@ -222,7 +222,7 @@ void St04_init_north_gate_camera_actor(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
@@ -238,8 +238,8 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgPos *target_pos;
     s32 heading_delta;
-    /* Shared unused slot: sibling Stg_award_a_give has the same original 0x30-byte
-     * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
+    /* Shared unused slot: the sibling Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+0x28/0x2C, unused sp+0x10..0x27)
+     * covers this function's unused sp+0x10..0x1F at the same offsets; this function saves registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
     if (actor->f08 >= 0x15U && func_8001DE84() != 0) {
@@ -348,7 +348,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     case 29:
         if (func_8003A13C() == 0) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             func_80042314((u8 *)player);
             player->f00 |= 2;
             func_80031824((u8 *)actor);
@@ -1227,7 +1227,7 @@ typedef struct {
 extern u8 D_8010CAC0[];
 /* Init: 8 bytes at +0x14 copied to +0xAC; rotation and speed fields zeroed; f00 |= 4; f56 = (f0C << 9) & 0xE00; func_8002F9C4(rec, NULL); fBC = 0; word at +0xC0 = 0; matrix at +0x8C scaled 0x200;
  * f6E = 0x400; f78 = D_8010CAC0; f10 = 0; f08 = 1, f09 = 0, state halfword 0; word at +0xB4 = 0x808080. */
-void func_80107DB0(StgRec *h) {
+void Stg_waypoint_actor_init(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     s32 scale[3];
     u8 *matrix_bytes;
@@ -1244,7 +1244,7 @@ void func_80107DB0(StgRec *h) {
     *(s16 *)(record_bytes + 0x58) = 0; /* PS1-layout */
     /* PS1-layout: record views use the explicit byte offsets below. */
     record_bytes[0] |= 4;
-    *(s16 *)(record_bytes + 0x56) = (s16)((record_bytes[0xC] << 9) & 0xE00); /* PS1-layout */
+    *(s16 *)(record_bytes + 0x56) = (record_bytes[0xC] << 9) & 0xE00; /* PS1-layout */
     func_8002F9C4(record_bytes, NULL);
     /* PS1-layout: record views use the explicit byte offsets below. */
     matrix_bytes = record_bytes + 0x8C;
@@ -1915,8 +1915,8 @@ void Stg_award_a_update(StgRec *obj) {
     }
 }
 
-void func_80031A4C(u8 *);
-/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with func_80031A4C (also only when non-null). */
+void Pool_defer_classE0_free(u8 *);
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with Pool_defer_classE0_free (also only when non-null). */
 void Stg_award_a_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -1926,7 +1926,7 @@ void Stg_award_a_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
     }
 }
 

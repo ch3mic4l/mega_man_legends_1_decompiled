@@ -234,7 +234,7 @@ extern u32 D_80111C84[];
 void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_80111C90[];
 void Stg_award_a_update(StgRec *arg0);
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80111C9C[];
 void Stg_award_a_state_run(StgRec *arg0);

@@ -6,8 +6,8 @@
  * hooks are NULL outside this test, the replacement lives in `pc_functest` only and never enters `pc_game`):
  *
  *   Sce_flag_test (flag query), func_80022FD4, Map_cell_tile, Stage_idx_swap_node (asm: the doubles keep the program from stopping there), func_8002EA50, Scene_apply_environment,
- *   Map_overlay_select_stage_row and, called by the same-object func_80106B28 (which `ld --wrap` does not reach, so it runs for real and is observed through its own callees),
- *   Scene_apply_area_lock_rows and st05's Stg_bind_window_node_to_tile (C since wave 6c; in the same overlay as func_80106B28, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
+ *   Map_overlay_select_stage_row and, called by the same-object St05_apply_chapter_lock_rows (which `ld --wrap` does not reach, so it runs for real and is observed through its own callees),
+ *   Scene_apply_area_lock_rows and st05's Stg_bind_window_node_to_tile (C since wave 6c; in the same overlay as St05_apply_chapter_lock_rows, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
  *
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to, a value as it is), a snapshot of the state the asm's stores
  * and the callee's reads depend on (scratchpad 0x40..0x57, D_800B5320, D_800B5321, D_800B55FE, D_800C1B61, D_800C1B62, D_800C356D, D_800989FC) and the bytes the production
@@ -17,7 +17,7 @@
  * flag number: any nonzero pattern is true; the tile Map_cell_tile returns, 1st and 2nd call). The doubles have no other effect, so the whole image after the C run is the
  * function's own stores and the scripted ones.
  *
- * The expectation is `model()`, the asm of Stg_entry_setup and func_80106B28 step by step in its order (Stg_entry_setup.s, func_80106B28.s of the matching build's split) on a copy
+ * The expectation is `model()`, the asm of Stg_entry_setup and St05_apply_chapter_lock_rows step by step in its order (Stg_entry_setup.s, St05_apply_chapter_lock_rows.s of the matching build's split) on a copy
  * of the start image, with its registers: every table read comes from the image as it is at that point, **the entry byte is reloaded where the asm reloads it** (after
  * func_80022FD4 into t0, which the branch tests use; after the flag queries for the tables' index and the place byte; after func_8002EA50 for the record and block indices), and
  * D_800C1B62 is reloaded after Scene_apply_area_lock_rows and again for the Stg_bind_window_node_to_tile test, signed for the offset and for zero, unsigned for the `- 9 < 2` test. It makes the same calls
@@ -58,7 +58,7 @@ void st05__Stg_entry_setup(void);
 #define O_E438 0x0012E438u /* five words: the block index */
 #define O_E44C 0x0012E44Cu /* the two cell points (Map_cell_tile), 8 bytes apart */
 #define O_T4 0x00164004u   /* five 8-byte entries x, y, w, h, word */
-#define O_9B4 0x001309B4u  /* the id bytes (func_80106B28) */
+#define O_9B4 0x001309B4u  /* the id bytes (St05_apply_chapter_lock_rows) */
 #define O_9BC 0x001309BCu  /* 8-byte entries of the state bytes */
 
 enum { K_Q = 1, K_22, K_48, K_AC, K_EA, K_71, K_DC, K_E4, K_7D, K_N };
@@ -231,7 +231,7 @@ static u32 ub(u32 off) { return ps1ram[off]; }
 /* a table word taken as the address the callee gets: the RAM offset it names (KSEG0 and KSEG1 mirror) */
 static u32 poff(u32 word) { return word & 0x1FFFFFu; }
 
-/* func_80106B28.s */
+/* St05_apply_chapter_lock_rows.s */
 static void model_6B28(void) {
     s32 b62, t0;
     u32 a1;
@@ -517,7 +517,7 @@ static void literal_image(const Case *k, u8 s5320, u8 s5321, u8 s55fe) {
 }
 
 static const Row ROWS[] = {
-    /* 1: entry 0, flag 0x208 (answer 0x80), 0x214 set (0x10000), 0x24A clear: the two-call branch; D_800C1B62 0 with func_80106B28's flag 1 clear, flag 2 set */
+    /* 1: entry 0, flag 0x208 (answer 0x80), 0x214 set (0x10000), 0x24A clear: the two-call branch; D_800C1B62 0 with St05_apply_chapter_lock_rows's flag 1 clear, flag 2 set */
     {{"row 1: entry 0, 0x208, effect calls, sub-entry 0 flag 2", 0, 0, 1, {0x80, 0, 0x10000, 0, 0, 0, 1}, {0x1111, 0x2222}, {{0}}, 0},
      15,
      {{K_22, TAB(0), 0}, {K_Q, 0x208, 0}, {K_Q, 0x214, 0}, {K_Q, 0x24A, 0}, {K_48, O_E44C, 0}, {K_AC, 0x1111, 0xF0000}, {K_48, O_E44C + 8, 0}, {K_AC, 0x2222, 0xF0100},

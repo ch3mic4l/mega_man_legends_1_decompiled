@@ -270,7 +270,7 @@ void Thread_request_reopen(void (*)(void));
 void func_8002EE90(s32, s32);
 void Fog_first_setup(void);
 void Cd_enqueue_2(s32, s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 
 /* D_80105B80[2] waits for the fade, stops CD playback and clears the title flags
  * before reopening the thread on Title_run_task (D_80013420 in the linked call). */
@@ -293,7 +293,7 @@ void Title_handoff_game_task(TitleCtl *title) {
         break;
     case 1:
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         ((u8 *)D_800C1B92)[0] &= 0x7F;
         title->f00 = 0;
         D_80098AA9 = 0;

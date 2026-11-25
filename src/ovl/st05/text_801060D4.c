@@ -32,7 +32,7 @@ void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -46,7 +46,7 @@ extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void Map_overlay_select_stage_row(s32);
-void func_80106B28(void);
+void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
@@ -87,7 +87,7 @@ typedef struct {
     s16 fA;         /* 0x0A */
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
-void func_801028D0(s32);
+void St05_set_stage_5_entry_request(s32);
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
@@ -96,7 +96,6 @@ extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void Title_cue_three_actors_state_2(TitleCtl *h);
-void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void Title_cue_actor_state_3(TitleCtl *h);
@@ -130,7 +129,7 @@ void func_80102944(void);
 extern u32 D_8012EF08[];
 void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
-void func_80103768(s32);
+void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
@@ -202,7 +201,7 @@ extern s16 D_80098A72;
 extern u32 D_80098A58;
 extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
 extern s8 D_80137E78;
-void func_80039820(void);
+void Camera_reset_to_player(void);
 
 /* A cut-scene controller (state byte scene->f04): state 0 sets scene flag 0x7E0; state 1 waits for func_80042238 on the player, then gives it
  * kind 3, saves the position (0x400, -1, 0x1D1F) with a zero rotation, sets bit 0x10 of fBD and puts the camera object 0x3840 behind the
@@ -312,7 +311,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             func_8001DCD0(0x208);
             func_80042314(D_800B51B0);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             scene->f00 = 0;
         }
         break;
@@ -477,7 +476,7 @@ void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, func_80017C30(1). 2: waits for D_80098A72 == 0.
  * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
- * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
+ * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -522,12 +521,12 @@ void func_80106934(StgRec *h) {
         if (D_80098A72 == 0) {
             func_80017C30(1);
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             h->f04++;
             func_80031824((u8 *)PS1_P(u8, h->f24));
             func_8002EE90(0x56, 0xA);
             Scene_add_fade_step(0xF);
-            func_80039820();
+            Camera_reset_to_player();
         }
         break;
     case 5:
@@ -547,7 +546,7 @@ void Stg_bind_window_node_to_tile(void);
 
 /* Scene_apply_area_lock_rows(D_801309B4, D_801309BC[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
  * D_800C1B61[0] == 0: Stg_bind_window_node_to_tile(). Then D_800989FC = 0. */
-void func_80106B28(void) {
+void St05_apply_chapter_lock_rows(void) {
     Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(1) != 0) {
@@ -585,7 +584,7 @@ void Stg_run_area_scene_handler(void) {
 }
 
 extern u8 D_80130A24[];
-s32 func_80107D68(void);
+s32 St05_test_flag_200_and_arm_object(void);
 
 /* Selects the area entry from the story flags. On the route that spawns
  * Tron and Paprika, waits for either event 0x641 or 0x642 before advancing
@@ -600,7 +599,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
         if (st != 0) {
             return;
         }
-        if (!(func_80107D68() & 0xFF)) { /* the mask is kept: removing it changes 7 lines and shrinks the function from 364 to 360 bytes */
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) { /* the mask is kept: removing it changes 7 lines and shrinks the function from 364 to 360 bytes */
             if (Sce_flag_test(0x208) != 0) {
                 Scene_start_transition(0x50);
             } else if (Sce_flag_test(2) != 0) {
@@ -726,12 +725,12 @@ void St05_spawn_area_list_07(TitleCtl *ctl) {
 s32 Map_cell_tile_attr(s16 *point);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(8) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
+/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(8) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
 void func_80107054(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(8);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(3);
@@ -752,7 +751,7 @@ void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     }
 }
 
-/* Slot 0 of the Downtown area step table D_80130854: once (while f04 is 0), unless func_80107D68() & 0xFF,
+/* Slot 0 of the Downtown area step table D_80130854: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
  * runs the queued object slot 7 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_09_once_b. */
 void St05_spawn_area_list_09_once(TitleCtl *h) {
@@ -760,7 +759,7 @@ void St05_spawn_area_list_09_once(TitleCtl *h) {
 
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(9);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(7);
@@ -779,7 +778,7 @@ void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     }
 }
 
-/* Slot 0 of the Downtown area step table D_80130868: once (while f04 is 0), unless func_80107D68() & 0xFF,
+/* Slot 0 of the Downtown area step table D_80130868: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 9 (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
  * runs the queued object slot 7 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_09_once. */
 void St05_spawn_area_list_09_once_b(TitleCtl *h) {
@@ -787,7 +786,7 @@ void St05_spawn_area_list_09_once_b(TitleCtl *h) {
 
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(9);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(7);
@@ -809,7 +808,7 @@ void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_8010729C(TitleCtl *ctl) {}
 
-/* Slot 0 of the Downtown area step table D_8013087C: once (while f04 is 0), unless func_80107D68() & 0xFF,
+/* Slot 0 of the Downtown area step table D_8013087C: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
  * runs the queued object slot 8 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0A_once_b. */
 void St05_spawn_area_list_0A_once(TitleCtl *h) {
@@ -817,7 +816,7 @@ void St05_spawn_area_list_0A_once(TitleCtl *h) {
 
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(8);
@@ -836,7 +835,7 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
     }
 }
 
-/* Slot 0 of the Downtown area step table D_80130890: once (while f04 is 0), unless func_80107D68() & 0xFF,
+/* Slot 0 of the Downtown area step table D_80130890: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xA (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
  * runs the queued object slot 8 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0A_once. */
 void St05_spawn_area_list_0A_once_b(TitleCtl *h) {
@@ -844,7 +843,7 @@ void St05_spawn_area_list_0A_once_b(TitleCtl *h) {
 
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(8);
@@ -863,14 +862,14 @@ void St05_spawn_area_lists_0C_19(TitleCtl *area) {
         area->state = 0xFF;
     }
 }
-/* Slot 0 of the Downtown area step table D_801308A4: once (while f04 is 0), unless func_80107D68() & 0xFF,
+/* Slot 0 of the Downtown area step table D_801308A4: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
  * runs the queued object slot 0 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0D_once_b. */
 void St05_spawn_area_list_0D_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
@@ -890,14 +889,14 @@ void St05_spawn_area_lists_0E_19(TitleCtl *area) {
     }
 }
 
-/* Slot 0 of the Downtown area step table D_801308B8: once (while f04 is 0), unless func_80107D68() & 0xFF,
+/* Slot 0 of the Downtown area step table D_801308B8: once (while f04 is 0), unless St05_test_flag_200_and_arm_object() & 0xFF,
  * spawns area list 0xD (Stg_spawn_list_by_index) and, when Map_cell_tile_attr(D_80130984) is 0x100,
  * runs the queued object slot 0 (Stg_run_queued_obj_slot_a); then f04 = 0xFF. Copy: St05_spawn_area_list_0D_once. */
 void St05_spawn_area_list_0D_once_b(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
@@ -916,13 +915,13 @@ void St05_spawn_actor_list_0E_08B8_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xF) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0xF) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_801075B4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0xF);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
@@ -954,13 +953,13 @@ void St05_spawn_actor_list_1A_08CC_4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x11) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0x11) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_801076E8(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0x11);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
@@ -992,13 +991,13 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x13) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0x13) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_8010781C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
-        if (!(func_80107D68() & 0xFF)) {
+        if (!(St05_test_flag_200_and_arm_object() & 0xFF)) {
             Stg_spawn_list_by_index(0x13);
             if (Map_cell_tile_attr((s16 *)&D_80130984) == 0x100) {
                 Stg_run_queued_obj_slot_a(0);
@@ -1172,7 +1171,7 @@ void St05_spawn_uptown_kind_32_pair(void) {
 u8 *Pool_take_classE0_object(void);
 
 /* Returns 1 when Sce_flag_test(0x200) is set, else 0; when set, it first sets byte 0 of the record Pool_take_classE0_object() returns to 1 and byte 2 to 0x32 (when it is not NULL). */
-s32 func_80107D68(void) {
+s32 St05_test_flag_200_and_arm_object(void) {
     u8 *spawned_record;
 
     if (Sce_flag_test(0x200) != 0) {
