@@ -772,14 +772,14 @@ void func_80114B48(void *unused, StgInitB *cursor, s32 script_index) {
  * func_8002D320(rec's f88, 0x110010 / 0x130012, ...). */
 void func_80114B70(StgRec *rec, void *cur) {
     s8 idx;
-    s8 next;
-    u8 b;
+    s32 next;
+    u32 b;
     s8 idx2; /* second cursor in its own locals: sharing idx/next/b with the first changes the load scheduling */
-    s8 next2;
-    u8 b2;
+    s32 next2;
+    u32 b2;
 
-    idx = (s8)((StgInitA *)cur)->fE;
-    next = (s8)PS1_P(u8, ((StgInitA *)cur)->f04)[idx + 1];
+    idx = ((StgInitA *)cur)->fE;
+    next = (s8)PS1_P(u8, ((StgInitA *)cur)->f04)[idx + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next != 0x3F) {
         if (next == 0x7F) {
             ((StgInitA *)cur)->fE = 0;
@@ -792,9 +792,9 @@ void func_80114B70(StgRec *rec, void *cur) {
     if ((s8)b != ((StgInitA *)cur)->fD) {
         func_8002D320(rec->f88, 0x110010, func_8002D404((s8)b, 0x33, 0x37, 5));
     }
-    ((StgInitA *)cur)->fD = (s8)((StgInitA *)cur)->fC;
-    idx2 = (s8)((StgInitB *)cur)->f11;
-    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->f08)[idx2 + 1];
+    ((StgInitA *)cur)->fD = ((StgInitA *)cur)->fC;
+    idx2 = ((StgInitB *)cur)->f11;
+    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->f08)[idx2 + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next2 != 0x3F) {
         if (next2 == 0x7F) {
             ((StgInitB *)cur)->f11 = 0;
@@ -807,7 +807,7 @@ void func_80114B70(StgRec *rec, void *cur) {
     if ((s8)b2 != ((StgInitB *)cur)->f10) {
         func_8002D320(rec->f88, 0x130012, func_8002D404((s8)b2, 0x33, 0x37, 5));
     }
-    ((StgInitB *)cur)->f10 = (s8)((StgInitB *)cur)->fF;
+    ((StgInitB *)cur)->f10 = ((StgInitB *)cur)->fF;
 }
 
 extern u32 D_801326D8[];
