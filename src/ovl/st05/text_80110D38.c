@@ -377,8 +377,8 @@ extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
-void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
+void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
@@ -847,7 +847,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * routine D_80131380[f08] (also once ahead of the first frame, when the mode is 0: the set-up St05_init_near_object_with_companion), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets the colour f15E to 0x4210 (0x7FFF for one frame when bit 1 of f0F was set) and the sub-record's f2 to a random number.
  * With bit 5 of the sub-record's flags the object follows the near-object entry at sub-record +0x34 (its position +0x180 and its heading change). After the mode routine it
- * animates (func_80032304 when the animation byte fAC changed, else func_80032538). Bit 2 of the flags turns two of the parts (the angles at the scratchpad words 0x120 + 8 * n for
+ * animates (Actor_anim_select_no_yaw_pose when the animation byte fAC changed, else func_80032538). Bit 2 of the flags turns two of the parts (the angles at the scratchpad words 0x120 + 8 * n for
  * n = 3 and 5, from the halfwords at sub-record +0x40) into the matrices +0x1E8 + 32 * n; bit 1 of f00 starts an effect (func_8002C8CC); the flags' bit 6 clear starts func_80051B68;
  * bit 7 moves the companion to the position +0x180 (x and z); bit 0 of f00 with bit 3 of the flags queues the shadow record func_800341BC at +0x180 raised by 0x38. The word at
  * sub-record +0x14 is cleared at the end. Which objects use it was not seen on screen (it runs when the Leave choice of the SUPPORT screen is picked on the reference card). */
@@ -882,7 +882,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     }
     PS1_FN(StgFn, D_80131380[actor->f08])(actor);
     if (actor->fAD != *(u8 *)&actor->fAC) {
-        func_80032304((u8 *)actor, *(u8 *)&actor->fAC, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
         func_80032538(actor);
     }
@@ -899,7 +899,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
             MulMatrix0(&D_80137EF0, &D_80137F10, (MATRIX *)((u8 *)actor + 0x1E8 + work->f48 * 0x20)); /* PS1-layout */
         }
     }
-    func_8003346C((u8 *)actor);
+    Actor_pose_build_yaw((u8 *)actor);
     if (actor->f00 & 2) {
         func_8002C8CC((u8 *)actor, 0x80, 0x200, 1);
     }

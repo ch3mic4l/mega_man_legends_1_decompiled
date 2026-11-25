@@ -237,7 +237,7 @@ extern u8 D_800B5558[];
 
 /* Initialisation: sets bits 1 and 2 (mask 0x6) of f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at +0x15C = 0x42100200 and zeroes
  * f78, f10 and f58. It adds func_80031BEC(pos, D_800B5558, f56, 0x200) to f56 and Bearing_step_pitch(pos, D_800B5558, 0xC00, 0x400) to f54 (both masked
- * with 0xFFF first), copies pos to f2C8.pos, zeroes f2C8.f08/f0C/f10/f14 and f0B, adds 1 to f08 and calls func_80032304(rec, 0, 0) and Actor_pose_build_yxz(rec).
+ * with 0xFFF first), copies pos to f2C8.pos, zeroes f2C8.f08/f0C/f10/f14 and f0B, adds 1 to f08 and calls Actor_anim_select_no_yaw_pose(rec, 0, 0) and Actor_pose_build_yxz(rec).
  * Finally the vector (0, 0, -0x1000) goes through ApplyMatrix with the matrix at f160 and VectorNormalS stores the result at +0x44. */
 /* FAKEMATCH(frame-pad): the unused pad[4] covers the 0x10 bytes between the SVECTOR and the VECTOR, with no same-file sibling (refused 2026-11-01 / 11-07); functest st06_func_80114988 */
 void Stg_init_contact_approach(StgRec *rec) {
@@ -267,7 +267,7 @@ void Stg_init_contact_approach(StgRec *rec) {
     rec->f2C8.f0C = 0;
     rec->f0B = 0;
     rec->f08 = rec->f08 + 1;
-    func_80032304((u8 *)rec, 0, 0);
+    Actor_anim_select_no_yaw_pose((u8 *)rec, 0, 0);
     Actor_pose_build_yxz((u8 *)rec);
     dir.vx = 0;
     dir.vy = 0;
@@ -310,7 +310,7 @@ void Stg_step_contact_approach(StgRec *rec) {
         func_8001A050(0x140, &rec->pos);
         ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
         rec->f08 += 2;
-        func_80032304((u8 *)rec, 2, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)rec, 2, 0);
         Actor_pose_build_yxz((u8 *)rec);
         rec->f0B *= 2;
         return;
@@ -318,7 +318,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     if ((u8) rec->f0B >= 0x14U) {
         Sound_key_off_voice(0x12);
         rec->f08 += 1;
-        func_80032304((u8 *)rec, 1, 0);
+        Actor_anim_select_no_yaw_pose((u8 *)rec, 1, 0);
         Actor_pose_build_yxz((u8 *)rec);
         rec->state = 0xF;
     }
@@ -328,7 +328,7 @@ void Stg_step_contact_approach(StgRec *rec) {
 
 /* Mode 4 of D_8012551C (after Stg_step_contact_approach, which sets the count; mode 5 is Stg_step_saved_path_return). When fA7 is
  * negative (an animation end) it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1 (to mode 5),
- * func_80032304(r, 2, 0) (animation 2), Actor_pose_build_yxz(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls
+ * Actor_anim_select_no_yaw_pose(r, 2, 0) (animation 2), Actor_pose_build_yxz(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls
  * func_80032538(r), Actor_pose_build_yxz(r) and St06_queue_joint_4_near_entry(r). */
 void St06_wait_anim_then_start_path_return(StgRec *r) {
     StgMove *m;
@@ -340,7 +340,7 @@ void St06_wait_anim_then_start_path_return(StgRec *r) {
             func_8001A050(0x140, &r->pos);
             *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos; /* PS1-layout */
             r->f08 = r->f08 + 1;
-            func_80032304((u8 *)r, 2, 0);
+            Actor_anim_select_no_yaw_pose((u8 *)r, 2, 0);
             Actor_pose_build_yxz((u8 *)r);
             r->f0B = r->f0B * 2;
             return;
