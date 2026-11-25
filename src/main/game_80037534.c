@@ -392,12 +392,8 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     MATRIX *inv = MEMMAP_PTR(SCRATCHPAD(0xE0));
     s32 *sp = MEMMAP_PTR(SCRATCHPAD(0x30));
     s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
-    u8 sh = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) & 31;
 
-    D_80098678[0] = vec[0];
-    D_80098678[1] = vec[1];
-    D_80098678[2] = vec[2];
-    D_80098678[3] = vec[3];
+    *(VECTOR *)D_80098678 = *(VECTOR *)vec;
     D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
     D_80098688 = cam_dist;
     D_8009868C = yaw;
@@ -406,15 +402,12 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     D_800A3A10[0].vz = 0;
     RotMatrixYXZ(&D_800A3A10[0], rot);
     TransposeMatrix(rot, inv);
-    dist = (u32)cam_dist << sh;
-    p.vx = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
-    p.vy = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
-    p.vz = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
+    dist = PS1_SLLV((u32)cam_dist, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
+    p.vx = PS1_SLLV(-(u32)vec[0], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p.vy = PS1_SLLV(-(u32)vec[1], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(dist, rsin(pitch));
+    p.vz = PS1_SLLV(-(u32)vec[2], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
     ApplyMatrixLV(inv, &p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
     *(MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08)) = *inv;
-    /* PS1-layout: MATRIX bytes 18/19 are padding; preserve both after the value copy, as assembly copies all 32 bytes. */
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1A)) = ((u8 *)inv)[18];
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1B)) = ((u8 *)inv)[19];
     p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
     p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
     p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
