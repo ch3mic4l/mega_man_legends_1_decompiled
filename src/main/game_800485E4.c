@@ -8201,42 +8201,37 @@ void Moji_sub_00_frame_unfold(MojiSlot *m) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-ptrorder.md): the target loads the byte +0x7D twice and the parse position twice, which the compiler
- * folds; equivalence test: src/pc/functest/Moji_sub_03_frame_place.c. */
 /* A MojiDrawFn of the frame table D_8008AAC0 (entries 3 and 7): the frame of a window set at its full size at once (entry 0, Moji_sub_00_frame_unfold, unfolds it), in three states of the byte +0x7D. At 0: the byte becomes 2, flags 0x06000000 are set, the margin
  * (the byte two after the command byte, parse position +3) goes to +0xB4 and +0xB6, D_80098A58 gets bit 0x200000 and the corners at +0x88 are
  * set to the margin outside the window (its size in 12-pixel cells) on every side. At 2: bit 0x10000000 is set and the bits 0x06000000
  * are cleared. Otherwise nothing. */
 void Moji_sub_03_frame_place(MojiSlot *slot) {
-    MojiSlot *r = slot;
-    s32 m;
+    s32 margin;
 
-    switch (r->b7D) {
+    switch (slot->b7D) {
     case 0:
-        r->b7D += 2;
-        r->flags |= 0x06000000;
-        m = PS1_P(u8, r->w6C)[2];
-        r->w6C += 3;
+        slot->flags |= 0x06000000;
+        slot->b7D += 2;
+        margin = PS1_P(u8, slot->w6C)[2];
+        slot->hB4 = slot->hB6 = margin;
+        slot->w6C += 3;
         D_80098A58 |= 0x200000;
-        r->hB6 = r->hB4 = m;
-        r->quad[0] = -r->hB4;
-        r->quad[1] = -r->hB6;
-        r->quad[2] = r->hB4 + r->wcells * 12;
-        r->quad[3] = -r->hB6;
-        r->quad[4] = -r->hB4;
-        r->quad[5] = r->hB6 + r->hcells * 12;
-        r->quad[6] = r->hB4 + r->wcells * 12;
-        r->quad[7] = r->hB6 + r->hcells * 12;
+        /* NEEDED: the asm rereads hB4, hB6, wcells and hcells from the slot for each corner; a local of the field's type for one of them
+         * gives 35 (wcells) to 53 (hB4) differing lines, 304 -> 288 B (formlint). */
+        slot->quad[0] = -slot->hB4;
+        slot->quad[1] = -slot->hB6;
+        slot->quad[2] = slot->hB4 + slot->wcells * 12; /* NEEDED: wcells reread (cached: 35 lines, 304 -> 288 B) */
+        slot->quad[3] = -slot->hB6;
+        slot->quad[4] = -slot->hB4;
+        slot->quad[5] = slot->hB6 + slot->hcells * 12; /* NEEDED: hcells reread (cached: 45 lines, 304 -> 288 B) */
+        slot->quad[6] = slot->hB4 + slot->wcells * 12;
+        slot->quad[7] = slot->hB6 + slot->hcells * 12;
         break;
     case 2:
-        r->flags = (r->flags | 0x10000000) & 0xF9FFFFFF;
+        slot->flags = (slot->flags | 0x10000000) & 0xF9FFFFFF;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_sub_03_frame_place);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: tested by src/pc/functest/Moji_draw_window_background.c. The original adds a signed layer offset to the PS1
