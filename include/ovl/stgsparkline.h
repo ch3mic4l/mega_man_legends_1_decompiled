@@ -3,7 +3,7 @@
 
 #include "ps1ptr.h"
 
-/* One end of a spark line, passed by value to Stg_fx_spark_line (st0e, st14, st1a) in two argument words: the x/y pair as one packed
+/* One end of a spark line, passed by value to the st1a Stg_fx_spark_line (st0e and st14 take SVECTOR since m7-ovlpromo2) in two argument words: the x/y pair as one packed
  * word (x in the low half, y in the high half) and the depth z. The callee copies xy into the line slot as a word member: its loads
  * stay below the slot stores written before them, which cc1 does for a struct member but not for a cast word read of two s16 fields
  * (that form schedules them above, 7 differing lines). The callers' asm builds each word from halfword loads of an SVECTOR-shaped

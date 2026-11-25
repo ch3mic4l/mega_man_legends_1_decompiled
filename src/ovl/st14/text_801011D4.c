@@ -2459,6 +2459,18 @@ typedef struct {
     s16 f6;
 } Stg5898Ent;
 PS1_LAYOUT(Stg5898Ent, 8);
+/* The spark-cluster kind (st0e, st14, st1a): four 8-byte spark entries at 0x28, seeded by func_80105898 and stepped by
+ * Stg_fx_sparks_update (docs/record-kinds.md, form 2). */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010_TO_027
+    Stg5898Ent sparks[4]; /* 0x28 */
+} StgSparksRec;
+PS1_LAYOUT(StgSparksRec, 0x48);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgSparksRec, sparks) == 0x28, stgsparksrec_off_sparks);
+#endif
 
 /* Init: f08 = 1; f09, state, f0B, f0D, f0E, f0F = 0. Fills four 8-byte entries at +0x28 with rand(): f0 = rand() & 0x1F, f1 = rand() & 0xF, f2 = (rand() & 0x3F) + 1, f3 = D_80115A64[f03].val + (rand() & 0x1F), f4 = D_80115A64[f03].h2, f6 = D_80115A64[f03].h4 + (rand() & 0x3F). */
 void func_80105898(StgRec *rec) {
@@ -2489,41 +2501,38 @@ void func_80105898(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
-#ifdef NON_MATCHING
+void Stg_fx_spark_line(SVECTOR end, SVECTOR start, u8 bright);
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
 void Stg_fx_sparks_update(StgRec *effect) {
-    Stg5898Ent *ents = (Stg5898Ent *)((u8 *)effect + 0x28); /* PS1-layout */
+    s16 bright;
+    Stg5898Ent *ents = ((StgSparksRec *)effect)->sparks;
     StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
-    u8 i;
+    u8 i; /* asm: `andi v0,s6,0xff` narrows the counter (s6) that an addiu steps */
     for (i = 0; i < 4; i++) {
         if (ents[i].f2 == 0) {
             s32 angle = (s16)((u32)ents[i].f1 << 8);
-            s32 yaw = ents[i].f0 << 7;
-            s32 radial, height, brightness;
+            /* yaw is the spark's f0 byte, loaded before the rsin/rcos calls as the asm does (its lbu precedes the first jal: the
+             * 11-03 retry9a ruling, a load before an opaque call) and scaled to an angle where the asm shifts it (sll after the
+             * first pair). Both forms measured: the shift in the initializer gives 3 differing lines, after the calls 8. */
+            u32 yaw = ents[i].f0;
+            s32 radial0, height0, radial1, height1;
             SVECTOR p0, p1;
-            /* The asm leaves sp+0x28..0x37 unused, covered by same-file
-             * func_80104808 (11-07 rule); 8 bytes of locals give the 0x60 frame. */
-            s32 unused[2];
-            radial = (rsin(angle) * ents[i].f6) >> 12;
-            height = (rcos(angle) * ents[i].f6) >> 12;
-            p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
-            p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
-            p0.vy = owner->f38.y + height;
-            radial = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
-            height = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
-            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
-            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
-            p1.vy = owner->f38.y + height;
-            brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
-            {
-                /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
-                 * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
-                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
-                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
-                Stg_fx_spark_line(end, start, brightness);
-            }
+            radial0 = (rsin(angle) * ents[i].f6) >> 12;
+            height0 = (rcos(angle) * ents[i].f6) >> 12;
+            yaw <<= 7;
+            p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial0) >> 12);
+            p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial0) >> 12);
+            p0.vy = owner->f38.y + height0;
+            radial1 = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+            height1 = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial1) >> 12);
+            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial1) >> 12);
+            p1.vy = owner->f38.y + height1;
+            bright = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
+            /* p0.pad and p1.pad stay unwritten: the SVECTORs go by value, and Stg_fx_spark_line reads only vx, vy and vz of each
+             * (the pad halves of its a1/a3 words are never read; unwritten pad, user 2026-11-16). */
+            Stg_fx_spark_line(p0, p1, bright);
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
                 ents[i].f4--;
             ents[i].f6 -= ents[i].f4;
@@ -2540,31 +2549,31 @@ void Stg_fx_sparks_update(StgRec *effect) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_sparks_update);
-#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80105D08(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start to end (each an x/y word and a
- * depth), each colour channel a random 6..13 times `bright`; called by Stg_fx_sparks_update for each live spark. */
-void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
-    StgSparkLine *line;
+/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer (the StgSparkLine words,
+ * include/ovl/stgsparkline.h), from start to end, each colour channel a random 6..13 times `bright`; called by
+ * Stg_fx_sparks_update for each live spark. The slot is written as the u32 words Effect_take_line_primitive returns
+ * (StgSparkLine gives their meaning). */
+/* FAKEMATCH(ps1-split, edited body): each point's vx/vy pair is read as one word through PS1_GET_HALF_PAIR_WORD (the cast read over two halfword fields, refused 2026-11-03; R1/R2, user 2026-11-19). Functest st14_Stg_fx_spark_line. */
+void Stg_fx_spark_line(SVECTOR end, SVECTOR start, u8 bright) {
+    u32 *line;
     u32 red, green, blue;
 
     red = ((rand() & 7) + 6) * bright;
     green = ((rand() & 7) + 6) * bright;
     blue = ((rand() & 7) + 6) * bright;
-    line = (StgSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
-    line->xy0 = start.xy;
-    line->xy1 = end.xy;
-    line->rgb0 = 0x52000000 | ((red & 0xFF) << 16) | ((green & 0xFF) << 8) | (blue & 0xFF);
-    line->rgb1 = 0x10101;
-    line->z = ((u32)start.z << 16) + (u16)end.z;
-    line->tpage = 0xE1000020;
+    line = Effect_take_line_primitive(); /* no NULL check, as in the asm */
+    line[0] = PS1_GET_HALF_PAIR_WORD(start.vx, start.vy);
+    line[2] = PS1_GET_HALF_PAIR_WORD(end.vx, end.vy);
+    line[1] = 0x52000000 | ((red & 0xFF) << 16) | ((green & 0xFF) << 8) | (blue & 0xFF);
+    line[3] = 0x10101;
+    line[4] = ((u32)start.vz << 16) + (u16)end.vz;
+    line[6] = 0xE1000020;
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
