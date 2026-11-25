@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic record, player and camera values only. m7-mainname24fix r1: st0c func_801019A8's state 5, whose
  * camera copy da18005890 rewrote (`savedFix.x >> 16` for the three s32 temporaries; byte-identical by make check).
- * ASM (state 5): jal func_80101968(rec); jal func_801014BC(&Player_work); s1 = &D_800C356C; if lb 0(s1) == -1:
+ * ASM (state 5): jal func_80101968(rec); jal Stg_cue_player_run(&Player_work); s1 = &D_800C356C; if lb 0(s1) == -1:
  * lh Player_work+0x42A, +0x42E, +0x432 (the upper halves of savedFix x/y/z), lhu +0x442 (savedRot.y), then sh to
  * D_800C3560, D_800C3562, D_800C3564, D_800C356A in that order; then jal Camera_step_scene_script, jal Scene_step_script_record, and the
  * fixed-camera block only when f04 == 5 and D_80098A72 and D_80098788 are 0 (kept off here by one of the two).

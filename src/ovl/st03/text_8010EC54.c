@@ -90,7 +90,7 @@ extern u32 D_801166B4[];
 void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
-void func_80104A74(StgRec *rec);
+void Stg_cue_player_run(StgRec *rec);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -102,7 +102,7 @@ void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
-void func_80104EBC(StgRec *rec);
+void Stg_cue_player_run_b(StgRec *rec);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
@@ -267,7 +267,6 @@ void Stg_walker_fall_to_ground(StgRec *rec, u32 bits);
 void Stg_walker_turn_back_after_hits(StgRec *rec, s32 go);
 s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
-s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
 
 
@@ -298,7 +297,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254(D_800B51B0, obj);
+    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -387,13 +386,13 @@ void Stg_walker_step(StgRec *obj) {
     }
 }
 
-/* Stores d = func_80030254(player, rec) at +0x350. f09 0: when d < 0x12C: func_800322A8(rec, 4, 0), f0B = 0, f09++. f09 1: when fA7 is negative:
+/* Stores d = Actor_position_distance(player, rec) at +0x350. f09 0: when d < 0x12C: func_800322A8(rec, 4, 0), f0B = 0, f09++. f09 1: when fA7 is negative:
  * func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
 void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 step;
 
-    d = func_80030254(D_800B51B0, rec);
+    d = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
     step = rec->f09;
     *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
     switch (step) {
@@ -1500,27 +1499,30 @@ void Stg_route_aim_point(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = d;
 }
 
-void func_80111A50(StgMove *mv);
-/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and func_80111A50(rec), moves the word at +0xDC to +0xE0 and stores
+void Stg_route_actor_hit_on_contact(StgMove *mv);
+/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), moves the word at +0xDC to +0xE0 and stores
  * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
  * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
  * and the halfword at +0xE8 = half of the one at +0xE6.
  * Slot 1 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
+    /* NEEDED (formlint): local `f44v`: s16 -> s32: 12 differing lines. */
     s16 f44v;
-    s16 adiff;
+    s32 adiff;
     s32 d;
     s32 diff;
     u8 *pos;
+    /* NEEDED (formlint): local `i`: u8 -> u32: 6 differing lines, size 352 -> 348 B. */
+    /* NEEDED (formlint): local `i`: u8 -> s32: 6 differing lines, size 352 -> 348 B. */
     u8 i;
 
     f44v = rec->f44;
     if (f44v != *(s16 *)((u8 *)rec + 0xEA) /* PS1-layout */) {
-        rec->f44 = (s16) (f44v + (u16) rec->f4C);
+        rec->f44 = f44v + (u16) rec->f4C;
     }
     func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
-    func_80111A50((StgMove *) rec);
+    Stg_route_actor_hit_on_contact((StgMove *) rec);
     pos = (u8 *)rec + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */;
     d = func_800302E4(pos, D_80117388 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
@@ -1538,12 +1540,12 @@ void Stg_route_walk_to_point(StgRec *rec) {
         ang = func_80031198((SVECTOR *) pos, (SVECTOR *) (D_80117388 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)rec + 0xE4) /* PS1-layout */ = ang;
         diff = rec->f56 - ang;
-        adiff = (s16) ((diff < 0 ? -diff : diff) & 0xFFF);
+        adiff = (diff < 0 ? -diff : diff) & 0xFFF;
         *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = adiff;
         if (adiff >= 0x800) {
-            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = (s16) (0x1000 - adiff);
+            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = 0x1000 - adiff;
         }
-        *(s16 *)((u8 *)rec + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)rec + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
@@ -1604,7 +1606,7 @@ move:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    func_80111A50((StgMove *)rec);
+    Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + route->point * 8)) & 0xFFF;
 }
 #else

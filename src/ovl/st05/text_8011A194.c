@@ -197,7 +197,7 @@ s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -5493,8 +5493,8 @@ void Stg_route_aim_point(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = segment_distance;
 }
 
-void func_80123F4C(StgMove *arg0);
-/* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, func_80123F4C, then moves the word +0xDC to +0xE0 and
+void Stg_route_actor_hit_on_contact(StgMove *arg0);
+/* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, Stg_route_actor_hit_on_contact, then moves the word +0xDC to +0xE0 and
  * sets +0xDC to func_800302E4 from the position to the D_801321F0 entry at the byte +0xEC. When the new value is greater than the old,
  * +0xEC goes up by 1. At 0xD the record goes to f09 3 with f4C 0x200 and sound 0x180 (func_8001A050), returns. Otherwise f09 is 2,
  * +0xE4 is the func_80031198 angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
@@ -5504,7 +5504,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     s32 target_heading;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 12 differing lines. */
     s16 speed;
-    s16 turn_magnitude;
+    s32 turn_magnitude;
     s32 distance;
     s32 heading_delta;
     u8 *pos_bytes;
@@ -5514,10 +5514,10 @@ void Stg_route_walk_to_point(StgRec *obj) {
 
     speed = obj->f44;
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
-        obj->f44 = (s16) (speed + (u16) obj->f4C);
+        obj->f44 = speed + (u16) obj->f4C;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
-    func_80123F4C((StgMove *) obj);
+    Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
     distance = func_800302E4(pos_bytes, D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
@@ -5535,13 +5535,13 @@ void Stg_route_walk_to_point(StgRec *obj) {
         target_heading = func_80031198((SVECTOR *) pos_bytes, (SVECTOR *) (D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = target_heading;
         heading_delta = obj->f56 - target_heading;
-        turn_magnitude = (s16) ((heading_delta < 0 ? -heading_delta : heading_delta) & 0xFFF);
+        turn_magnitude = (heading_delta < 0 ? -heading_delta : heading_delta) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = turn_magnitude;
         if (turn_magnitude >= 0x800) {
-            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = (s16) (0x1000 - turn_magnitude);
+            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - turn_magnitude;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 352 -> 336 B. */
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
@@ -5561,7 +5561,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, func_80123F4C and the new heading from func_80031198 against route point D_801321F0[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_801321F0[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St05Route *route = (St05Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff = rec->f56 - route->heading;
@@ -5600,7 +5600,7 @@ snap:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    func_80123F4C((StgMove *)rec);
+    Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
 }
 #else
@@ -5770,7 +5770,7 @@ void Stg_route_point_event(StgRec *obj) {
 
 extern u8 D_801321F8[];
 /* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with func_8002FFC4 (angle f56 + 0x800, distance
- * f44) and calls func_80123F4C. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
+ * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
  * (8 bytes an entry). Below 0x25D it stores the distance to the entry before it in +0xDC and +0xE0, sets f09 3, the byte +0xED to 0x3C,
  * the halfword +0xEA to 0x400 and f44 to 0.
  * Slot 4 of the route actor's mode table D_801321CC (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -5789,7 +5789,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    func_80123F4C((StgMove *)r);
+    Stg_route_actor_hit_on_contact((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_801321F8 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -5806,7 +5806,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 void func_8001DA8C(u32 n);
 /* If Contact_probe_actor reports a hit on the record, it calls Stage_idx_hit_mask_hp with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
-void func_80123F4C(StgMove *obj) {
+void Stg_route_actor_hit_on_contact(StgMove *obj) {
     s32 hit;
 
     s32 func_8001A050(s32 id, StgPos *pos);

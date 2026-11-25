@@ -528,3 +528,5 @@ Stg_run_state_clear_f35C = 0x8010A814; // type:func
 Stg_run_state_clear_f35C_b = 0x8010C1A8; // type:func
 Stg_hopper_hop_back = 0x8010AECC; // type:func
 Stg_run_row_handler_d = 0x801068F4; // type:func
+Stg_route_actor_hit_on_contact = 0x80123F4C; // type:func
+Stg_run_queued_obj_handlers = 0x80105D08; // type:func

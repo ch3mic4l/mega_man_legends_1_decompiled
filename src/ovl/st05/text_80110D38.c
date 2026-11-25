@@ -191,7 +191,7 @@ s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
-void func_80105D08(void);
+void Stg_run_queued_obj_handlers(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -645,16 +645,14 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     *(s16 *)(sub_bytes + 0x1C) = 0; /* PS1-layout */
 }
 
-s32 func_80030254(u8 *, StgRec *);
-
-/* Picks the object's mode byte f08 by its distance to the player (func_80030254): 4 when closer than 0x190, 3 up to 0x258 (restarting animation 2),
+/* Picks the object's mode byte f08 by its distance to the player (Actor_position_distance): 4 when closer than 0x190, 3 up to 0x258 (restarting animation 2),
  * else 1 (restarting animation 1) unless it is already 1 or 2; a restart also clears the flag bytes at +0xFF/+0x103 and sets the one at +0x107. The st03 twin is func_8010C13C.
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(u8 *record_bytes) {
     StgRec *r = (StgRec *)record_bytes;
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, r);
+    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (r->f08 != 4) {

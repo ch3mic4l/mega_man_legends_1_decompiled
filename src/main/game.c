@@ -86,7 +86,7 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 
 extern s32 Thread_reopen_pending;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
-extern s32 D_80097864; /* the debug flag; at gp itself */
+extern s32 Debug_trap_enabled; /* the debug flag; at gp itself */
 extern GameDB D_800C0C48[]; /* the two display buffers */
 /* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
  * reached absolutely through game.c absolute_externs. */
@@ -135,7 +135,7 @@ void Game_run_frame_loop(void) {
     u8 *cur_buf;
 
     __main();
-    if (D_80097864 == 0) {
+    if (Debug_trap_enabled == 0) {
         Debug_install_crash_handler();
     }
     Game_system_init();
@@ -185,7 +185,7 @@ void Game_run_frame_loop(void) {
         DrawSync(0);
         Fade_draw_overlay();
         Stage_image_upload();
-        if (D_80097864 != 0) {
+        if (Debug_trap_enabled != 0) {
             /* Q-F2, user 2026-11-11 11:25: the original debug trap is break 1,0. */
             PS1_BREAK(1, 0);
         }
@@ -349,7 +349,7 @@ extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState reco
  * The caller of this pad chord check remains unknown. */
 void Debug_toggle_trap_flag(void) {
     if ((D_800C0C26[0] & 0xF00) == 0xF00 && (D_800C0D8E[0] & 0x2000) != 0) {
-        D_80097864 ^= 1;
+        Debug_trap_enabled ^= 1;
     }
 }
 

@@ -500,6 +500,11 @@ static const struct {
     {"st08_Stg_walker_turn_back_after_hits", functest_st08_Stg_walker_turn_back_after_hits},
     {"st12_Stg_walker_turn_back_after_hits", functest_st12_Stg_walker_turn_back_after_hits},
     {"st1b_Stg_walker_turn_back_after_hits", functest_st1b_Stg_walker_turn_back_after_hits},
+    {"st03_Stg_route_walk_to_point", functest_st03_Stg_route_walk_to_point},
+    {"st05_Stg_route_walk_to_point", functest_st05_Stg_route_walk_to_point},
+    {"st08_Stg_route_walk_to_point", functest_st08_Stg_route_walk_to_point},
+    {"st12_Stg_route_walk_to_point", functest_st12_Stg_route_walk_to_point},
+    {"st19_Stg_route_walk_to_point", functest_st19_Stg_route_walk_to_point},
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
@@ -1143,6 +1148,7 @@ static const struct {
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
     {"st0c_Stg_run_state_clear_f48", functest_st0c_Stg_run_state_clear_f48},
     {"st11_Stg_run_state_clear_f35C", functest_st11_Stg_run_state_clear_f35C},
+    {"st14_Stg_actor_hop_airborne", functest_st14_Stg_actor_hop_airborne},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

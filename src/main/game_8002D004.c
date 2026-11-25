@@ -1653,14 +1653,8 @@ void Math_rotate_point_about_pivot(MATRIX *rotation, VECTOR *point, VECTOR *pivo
     point->vz = pivot->vz + rotated.vz;
 }
 
-/* The part of an actor record that holds its position (three halfwords at +0x14). */
-typedef struct {
-    u8 pad[0x14];
-    s16 x, y, z;
-} Pos14;
-
 /* The distance between the positions of two actor records: SquareRoot0 of the sum of the squared per-axis differences (kept as halfwords on the stack, as the asm does). */
-s32 func_80030254(Pos14 *a, Pos14 *b) {
+s32 Actor_position_distance(Pos14 *a, Pos14 *b) {
     SVECTOR d;
     s32 dx, dy, dz;
 
