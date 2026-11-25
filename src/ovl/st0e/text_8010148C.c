@@ -30,11 +30,11 @@ STATIC_ASSERT(STG_OFF(St0eMarkerBlock, enabled) == 0x2F, marker_enabled_offset);
 
 typedef struct {
     u8 pad00[0x10];
-    s32 active; /* func_80105228 gates initialization on this word. */
+    s32 active; /* St0e_start_child_move_substate_3 gates initialization on this word. */
     u8 pad14[0x14];
-    s32 kind; /* func_80105228 copies the selected descriptor byte here. */
+    s32 kind; /* St0e_start_child_move_substate_3 copies the selected descriptor byte here. */
     u8 pad2C[4];
-    s16 timer; /* func_80105228 starts the 0x3C countdown. */
+    s16 timer; /* St0e_start_child_move_substate_3 starts the 0x3C countdown. */
 } St0eMotionBlock;
 PS1_LAYOUT(St0eMotionBlock, 0x34);
 STATIC_ASSERT(STG_OFF(St0eMotionBlock, active) == 0x10, motion_active_offset);
@@ -2039,11 +2039,12 @@ void St0e_add_actor_near_entry(StgRec *rec) {
                   rec->f370 | 0x04000000, 0, 0);
 }
 
-/* When the motion block at +0x348 is active: with f09 == 1, sets fAC = 1, f44/f46 = 0x180/-0xF0,
+/* From St0e_step_child_turn_countdown and St0e_step_timed_substate: starts the spawned child's move (sub-state 3).
+ * When the motion block at +0x348 is active: with f09 == 1, sets fAC = 1, f44/f46 = 0x180/-0xF0,
  * plays sound 0x158 at pos and enters state 0; otherwise f44 = 0x180, f46 = 0, the motion kind
  * comes from byte 0xA of the D_80098844 descriptor for f02, and state 1. Both paths then start
  * the 0x3C motion timer and set f09 = 3. */
-void func_80105228(StgRec *object) {
+void St0e_start_child_move_substate_3(StgRec *object) {
     u32 *descriptors;
     u8 *descriptor;
     St0eMotionBlock *motion;
@@ -2082,7 +2083,7 @@ void St0e_step_child_rise_to_ceiling(StgRec *rec) {
     }
 }
 
-/* f376 decrements; at 0: St0e_enter_rising_mode(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: func_80105228(rec). */
+/* f376 decrements; at 0: St0e_enter_rising_mode(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: St0e_start_child_move_substate_3(rec). */
 void St0e_step_child_turn_countdown(StgRec *rec) {
     u32 remaining;
 
@@ -2094,7 +2095,7 @@ void St0e_step_child_turn_countdown(StgRec *rec) {
     }
     rec->f56 = (rec->f56 + 0x20) & 0xFFF;
     if (rec->f376 < 0x41U) {
-        func_80105228(rec);
+        St0e_start_child_move_substate_3(rec);
     }
 }
 
@@ -2127,7 +2128,7 @@ void St0e_step_child_until_contact(u8 *record_bytes) { /* declared u8 * in st0e_
     }
 }
 
-/* When the word at 0x35C has mask 1: St0e_reset_move_state(rec). Otherwise f378 decrements; at 0: St0e_reset_move_state(rec), else func_80105228(rec). */
+/* When the word at 0x35C has mask 1: St0e_reset_move_state(rec). Otherwise f378 decrements; at 0: St0e_reset_move_state(rec), else St0e_start_child_move_substate_3(rec). */
 void St0e_step_timed_substate(StgRec *rec) {
     u16 n;
 
@@ -2141,7 +2142,7 @@ void St0e_step_timed_substate(StgRec *rec) {
         St0e_reset_move_state(rec);
         return;
     }
-    func_80105228(rec);
+    St0e_start_child_move_substate_3(rec);
 }
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); St0e_clamp_actor_to_floor(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_test_child_move_end(rec). */
