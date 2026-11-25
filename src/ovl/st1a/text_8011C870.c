@@ -1717,7 +1717,7 @@ void func_8011FABC(StgRec *rec) {
 void func_8011FB90(StgRec *rec) {
     StgRec *anchor;
     StgFx *fx;
-    s8 left;
+    s8 left; /* left stays s8 (the asm's width): s32 changes 3 differing lines, size 228 -> 224 B (formlint NEEDED) */
 
     anchor = (StgRec *)func_80036294((s8)rec->f0F);
     fx = (StgFx *)func_80031618();
