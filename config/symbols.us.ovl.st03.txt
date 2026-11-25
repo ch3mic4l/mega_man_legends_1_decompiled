@@ -285,3 +285,4 @@ Stg_set_slot2_flag = 0x8010C204; // type:func
 Stg_set_slot01_flags = 0x8010C224; // type:func
 St03_spawn_kind_09_actor_4F7C_0 = 0x80101064; // type:func
 Stg_floater_mode_step = 0x80112190; // type:func
+Stg_walker_wait_select = 0x8010F734; // type:func
