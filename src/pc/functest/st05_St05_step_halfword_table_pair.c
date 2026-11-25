@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout records, no game data.
- * st05 func_80120120 (328 B asm, MATCHING; m7-stgapply70 r1): steps the two halfword tables of the block t (a1) for the object (a0).
+ * st05 St05_step_halfword_table_pair (328 B asm, MATCHING; m7-stgapply70 r1): steps the two halfword tables of the block t (a1) for the object (a0).
  * Per half (offsets 0/2/4/0xC, then 6/8/0xA/0x10): i = lh t+4; sh lhu t+0 to t+2; e = lh (t+0xC)[i + 1]; e != 0x3FFF: e == 0x7FFF ?
  * sh 0 : sh i + 1 to t+4. Then lh t+4 and lw t+0xC again; v = lhu (t+0xC)[t+4]; lh t+2; sh v to t+0; (s16)v != t+2:
  * func_8002D404((s16)v, 0x33, 0x37, 5), then lw obj+0x88 and func_8002D320(it, 0x10000F (second half 0x120011), the result).
@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_80120120(u8 *obj, u8 *t);
+void st05__St05_step_halfword_table_pair(u8 *obj, u8 *t);
 #define REC 0x140000u
 #define WIN 0x300
 #define T 0x100u      /* the block's offset in the window (obj at 0) */
@@ -76,7 +76,7 @@ static void model(u8 *e) {
     half(e, 0, 2, 4, 0xC, 0x10000F);
     half(e, 6, 8, 0xA, 0x10, 0x120011);
 }
-void functest_st05_func_80120120(void) {
+void functest_st05_St05_step_halfword_table_pair(void) {
     static const u16 vals[] = {0x3FFF, 0x7FFF, 0x0000, 0x8000, 0xFFFF, 0x1234, 0x3FFE, 0x7FFE, 0x4000, 0xC000, 0x0001};
     enum { NV = sizeof(vals) / sizeof(vals[0]) };
     u8 saved[WIN];
@@ -102,7 +102,7 @@ void functest_st05_func_80120120(void) {
         memcpy(active, expected, WIN);
         count = cursor = 0;
         model(expected);
-        st05__func_80120120(active, active + T);
+        st05__St05_step_halfword_table_pair(active, active + T);
         FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
     }
     FT_CHECK(nchanged > 100 && nsame > 100);

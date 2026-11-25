@@ -2942,7 +2942,7 @@ FTG_D(FTG_ST09_3878, st09__Stg_integrate_clamped_velocity, (StgRec *r), (r), r, 
 FTG_DR(FTG_ST09_35DC, st09__Stg_throwable_hit_bounce, (StgRec *r), (r), r, 0, 0)
 FTG_D(FTG_ST09_396C, st09__Stg_throwable_set_break_fx, (StgRec *r, StgFx *f), (r, f), r, f, 0)
 
-FTG_D(FTG_ST05_20120, st05__func_80120120, (StgRec *a, StgTabRec *b), (a, b), a, b, 0)
+FTG_D(FTG_ST05_20120, st05__St05_step_halfword_table_pair, (StgRec *a, StgTabRec *b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST1C_NEAR_STEP, st1c__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 

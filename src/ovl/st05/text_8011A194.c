@@ -3415,14 +3415,14 @@ void St05_step_animation_block_cue(StgRec *actor) {
     }
 }
 
-void func_80120120(StgRec *, StgTabRec *);
+void St05_step_halfword_table_pair(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
 typedef void StgTabFn(StgRec *, void *); /* how the D_80131B9C handlers are defined */
 extern u32 D_80131B9C[];
 
 /* The per-frame step of the scene actor whose mode table is D_80131B9C (St05_step_scene_actor_intro, ...,
  * St05_step_scene_actor_exit_animation): copies the position, fix and rotation to their second copies (pos2, fix2, rot2),
- * calls the mode handler D_80131B9C[f08] with the record and the block at +0x4E0, then func_80120120 with the same two. */
+ * calls the mode handler D_80131B9C[f08] with the record and the block at +0x4E0, then St05_step_halfword_table_pair with the same two. */
 void St05_step_scene_actor_frame(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
@@ -3430,7 +3430,7 @@ void St05_step_scene_actor_frame(ObjHdr *hdr) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgTabFn, D_80131B9C[obj->f08])(obj, obj->f4E0);
-    func_80120120(obj, (StgTabRec *)obj->f4E0);
+    St05_step_halfword_table_pair(obj, (StgTabRec *)obj->f4E0);
 }
 
 extern u8 D_800C4C4D;
@@ -3759,7 +3759,7 @@ void func_801200DC(u8 *block, s32 table_index) {
  * at the address f0C: unless the next entry is 0x3FFF it adds 1, or clears the index when that entry is 0x7FFF; f00 is then the entry at
  * the index. When it changed, func_8002D320(f88, 0x10000F, func_8002D404(value, 0x33, 0x37, 5)) is called. The second table does the
  * same with f06, f08, f0A and the address f10, and the call uses 0x120011. */
-void func_80120120(StgRec *obj, StgTabRec *table_record) {
+void St05_step_halfword_table_pair(StgRec *obj, StgTabRec *table_record) {
     StgTabRec *t = table_record;
     u32 val;
 

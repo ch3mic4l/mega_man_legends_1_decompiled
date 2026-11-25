@@ -621,7 +621,7 @@ void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
 void St05_update_animation_block_actor(StgRec *arg0);
 void func_8011EBFC(StgRec *arg0);
-void func_80120120(StgRec *, StgTabRec *);
+void St05_step_halfword_table_pair(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
 extern u32 D_80131B9C[];
 void St05_spawn_effect_at_fixed_y(StgRec *);
