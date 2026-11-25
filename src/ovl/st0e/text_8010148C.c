@@ -2749,10 +2749,10 @@ void Stg_leaper_walk_step(StgRec *rec) {
     }
 }
 
-/* When fEC has mask 1: func_80106788(rec), returns 1. When fEC has mask 4: func_801067E8(rec), returns -1. Otherwise returns 0. */
+/* When fEC has mask 1: Stg_leaper_turn_back_start(rec), returns 1. When fEC has mask 4: func_801067E8(rec), returns -1. Otherwise returns 0. */
 s32 Stg_leaper_check_blocked(StgRec *rec) {
     if (rec->fEC & 1) {
-        func_80106788(rec);
+        Stg_leaper_turn_back_start(rec);
         return 1;
     }
     if (rec->fEC & 4) {
@@ -2762,8 +2762,10 @@ s32 Stg_leaper_check_blocked(StgRec *rec) {
     return 0;
 }
 
-/* pos = pos2; the 16 bytes at 0x1C = the 16 bytes at 0x34; f09 = 1; state = 0; the halfword at 0xD6 = (f56 + 0x800) & 0xFFF. */
-void func_80106788(StgRec *rec) {
+/* Turn back at a wall (Stg_leaper_check_blocked, fEC bit 0): restores the position (8 bytes at +0x14) and the 16 bytes
+ * after it from the previous frame's copies at +0x2C / +0x34, aims the target heading +0xD6 half a turn from f56,
+ * then mode 1 (the turn-back step), state 0. Copies: st09, st0e, st13 (family 575). */
+void Stg_leaper_turn_back_start(StgRec *rec) {
     rec->pos = ((StgMove *)rec)->pos2;
     *(StgQuad *)((u8 *)rec + 0x1C) = *(StgQuad *)((u8 *)rec + 0x34); /* PS1-layout */
     rec->f09 = 1;

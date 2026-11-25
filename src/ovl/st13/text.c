@@ -2069,7 +2069,7 @@ void Stg_leaper_tilt_forward(StgRec *rec) {
 }
 
 s32 Stg_leaper_check_blocked(StgRec *arg0);
-void func_80103F4C(StgRec *arg0);
+void Stg_leaper_turn_back_start(StgRec *arg0);
 void func_80103FAC(StgRec *arg0);
 
 /* When Stg_leaper_check_blocked(rec) is 0, decrements the +0xCE halfword; when it reaches 0 calls func_80103A4C(rec) and
@@ -2099,13 +2099,13 @@ void Stg_leaper_walk_step(StgRec *rec) {
     }
 }
 
-/* Returns 1 after func_80103F4C(rec) when mask 0x1 of fEC is set; else returns -1 after func_80103FAC(rec) when
+/* Returns 1 after Stg_leaper_turn_back_start(rec) when mask 0x1 of fEC is set; else returns -1 after func_80103FAC(rec) when
  * mask 0x4 is set; else 0. */
 s32 Stg_leaper_check_blocked(StgRec *rec) {
     u32 flags = rec->fEC;
 
     if (flags & 1) {
-        func_80103F4C(rec);
+        Stg_leaper_turn_back_start(rec);
         return 1;
     }
     if (flags & 4) {
@@ -2120,9 +2120,10 @@ typedef struct {
     u32 w0, w1, w2, w3;
 } StgQuad;
 PS1_LAYOUT(StgQuad, 0x10);
-/* Copies pos2 to pos (via the 16 bytes at +0x34 to +0x1C), sets f09 = 1 and state = 0, and sets the +0xD6 halfword
- * to (f56 + 0x800) & 0xFFF. */
-void func_80103F4C(StgRec *rec) {
+/* Turn back at a wall (Stg_leaper_check_blocked, fEC bit 0): restores the position (8 bytes at +0x14) and the 16 bytes
+ * after it from the previous frame's copies at +0x2C / +0x34, aims the target heading +0xD6 half a turn from f56,
+ * then mode 1 (the turn-back step), state 0. Copies: st09, st0e, st13 (family 575). */
+void Stg_leaper_turn_back_start(StgRec *rec) {
     rec->pos = ((StgMove *)rec)->pos2;
     *(StgQuad *)((u8 *)rec + 0x1C) = *(StgQuad *)((u8 *)rec + 0x34); /* PS1-layout */
     rec->f09 = 1;

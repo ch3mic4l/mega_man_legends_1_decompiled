@@ -280,7 +280,7 @@ void func_801065F0(StgRec *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *arg0);
 s32 Stg_leaper_check_blocked(StgRec *arg0);
-void func_80106788(StgRec *arg0);
+void Stg_leaper_turn_back_start(StgRec *arg0);
 void func_801067E8(StgRec *arg0);
 void func_801069C8(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *arg0);
