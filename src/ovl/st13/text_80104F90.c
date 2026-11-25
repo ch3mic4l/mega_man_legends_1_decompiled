@@ -74,7 +74,7 @@ void Stg_actor_turn_until_anim_end(StgRec *);
 void func_8010181C(StgRec *arg0);
 extern u32 D_80117534[];
 void func_80101938(StgRec *arg0);
-void func_80101BD8(u8 *arg0);
+void Stg_actor_return_to_chase(u8 *arg0);
 void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
 void func_80101D3C(ObjHdr *arg0);

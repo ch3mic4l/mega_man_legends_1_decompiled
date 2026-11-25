@@ -1920,11 +1920,11 @@ void Stg_actor_idle_until_hit(StgRec *r) {
 }
 
 /* The hit reaction's second state (after Stg_actor_idle_until_hit, mode 0): ticks the animation (func_80032488) until the
- * tick it ends (fA7 set), then goes back to the chase (func_801177AC, the proposed Stg_actor_return_to_chase). The plain copy of a
+ * tick it ends (fA7 set), then goes back to the chase (Stg_actor_return_to_chase, the proposed Stg_actor_return_to_chase). The plain copy of a
  * family of four, two per unit in st13 and st1a (tools/families.py --extent); the _b copy ends the spark attack. */
 void Stg_actor_anim_then_return_to_chase(StgRec *record) {
     if (record->fA7 != 0) {
-        func_801177AC((u8 *)record);
+        Stg_actor_return_to_chase((u8 *)record);
         return;
     }
     func_80032488(record);
@@ -2023,7 +2023,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 }
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x10 of f4E0
- * is nonzero and f06 has mask 0x80: Stg_actor_start_spark_attack and return if rand() & 1, else func_801177AC,
+ * is nonzero and f06 has mask 0x80: Stg_actor_start_spark_attack and return if rand() & 1, else Stg_actor_return_to_chase,
  * func_8002FEA4(rec, f44, f46, f48) and return. Otherwise: func_80032488, func_8002FEA4(...), and
  * func_8001A050(0x1B7, pos) when fA4 is 5 or 0x13. */
 void Stg_actor_walk_toward_player(StgRec *rec) {
@@ -2036,7 +2036,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
             Stg_actor_start_spark_attack(rec);
             return;
         }
-        func_801177AC((u8 *)rec);
+        Stg_actor_return_to_chase((u8 *)rec);
         func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
         return;
     }
@@ -2118,11 +2118,11 @@ void func_801172D8(StgRec *rec) {
 }
 
 /* State 2 of Stg_actor_spark_attack_run: ticks the animation (func_80032488) until the tick it ends (fA7 set), then goes
- * back to the chase (func_801177AC, the proposed Stg_actor_return_to_chase). The _b copy (suffix rule) of
+ * back to the chase (Stg_actor_return_to_chase, the proposed Stg_actor_return_to_chase). The _b copy (suffix rule) of
  * Stg_actor_anim_then_return_to_chase, the same body; two copies per unit in st13 and st1a. */
 void Stg_actor_anim_then_return_to_chase_b(StgRec *record) {
     if (record->fA7 != 0) {
-        func_801177AC((u8 *)record);
+        Stg_actor_return_to_chase((u8 *)record);
         return;
     }
     func_80032488(record);
@@ -2217,11 +2217,11 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     func_80032488(rec);
 }
 
-/* When fA7 != 0: f56 -= 0x400 (s16), func_801177AC(rec), return. Otherwise func_80032488(rec). */
+/* When fA7 != 0: f56 -= 0x400 (s16), Stg_actor_return_to_chase(rec), return. Otherwise func_80032488(rec). */
 void func_801176B0(StgRec *rec) {
     if (rec->fA7 != 0) {
         rec->f56 = (s16) (rec->f56 - 0x400);
-        func_801177AC((u8 *) rec);
+        Stg_actor_return_to_chase((u8 *) rec);
         return;
     }
     func_80032488(rec);
@@ -2252,7 +2252,7 @@ void Stg_actor_enter_phase1_clip_0F(void *record) {
 }
 
 /* Clears the halfword at +0x516, then calls Stg_actor_enter_phase1_clip_0F. */
-void func_801177AC(u8 *record_bytes) {
+void Stg_actor_return_to_chase(u8 *record_bytes) {
     /* PS1-layout: halfword at +0x516 of an unidentified record */
     *(s16 *)(record_bytes + 0x516) = 0;
     Stg_actor_enter_phase1_clip_0F(record_bytes);
