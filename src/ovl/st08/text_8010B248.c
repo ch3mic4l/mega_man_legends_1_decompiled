@@ -95,7 +95,7 @@ typedef struct {
 u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-void func_80101478();
+void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
@@ -1346,8 +1346,10 @@ void Stg_event_object_wait_trigger(StgRec *r) {
 
 extern u32 D_80114134[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114134 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010D474(StgRec *obj) {
+/* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
+ * event kind's handler from D_80114134 by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * 3 Stg_chance_event_step), with the record as its argument. */
+void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, D_80114134[obj->f09])(obj);
 }
 
@@ -2829,8 +2831,10 @@ void func_80110084(ObjHdr *h) {
 
 extern s8 D_800B51B8;
 extern s8 D_800B55F8;
-/* D_800B51B8 = 3, D_800B51B9 = 1; D_800B55E8, D_800B55EA, D_800B55EC = x, y, z; D_800B55D8, D_800B55DC, D_800B55E0 = x, y, z << 16; D_800B55F0 = 0, D_800B55F2 = arg3, D_800B55F4 = 0, D_800B55F8 = 0; ORs mask 0x10 into D_800B526D. */
-void func_801100C0(s32 x, s32 y, s32 z, s32 heading) {
+/* The same code as St08_place_player_at_saved_pose (text.c): the player's kind byte = 3 and f09 = 1, the point
+ * x, y, z into the saved and the fixed position, the heading into D_800B55F2, D_800B55F0/F4/F8 cleared and
+ * mask 0x10 set in D_800B526D. Callers: Stg_step_trial_start and Stg_step_timed_trial (0, -1, 0x300, 0). */
+void St08_place_player_at_saved_pose_b(s32 x, s32 y, s32 z, s32 heading) {
     D_800B51B8 = 3;
     D_800B51B9 = 1;
     D_800B55E8 = x;
@@ -2974,7 +2978,7 @@ s32 St08_trial_round_over(StgRec *r) {
 void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
 s32 func_80042238(u8 *);
-void func_801100C0(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
+void St08_place_player_at_saved_pose_b(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
 
@@ -2987,7 +2991,7 @@ void Stg_step_trial_start(StgRec *trial) {
         if (func_80042238(D_800B51B0) != 0) {
             Stg_spawn_trial_round_objects(trial);
             func_8001D854(0x10);
-            func_801100C0(0, -1, 0x300, 0);
+            St08_place_player_at_saved_pose_b(0, -1, 0x300, 0);
             trial->f09 = trial->f09 + 1;
             return;
         }

@@ -1,0 +1,28 @@
+/* DATA-OK: synthetic fixtures. st02 St02_scene_wait_animation_frame_10 (56 B asm, MATCHING; m7-stgapply65 r1): lbu +0xC and lw +0x98 first, sb +0xC + 1; then lbu of the byte at +0x98's address (after the store): when it is 0x10, lbu +0xA, +1, sb +0xA. No call.
+ * Cases: the frame pointer aims at a table byte or at the record's own +0xC (which the increment changes), +0xA or another byte, equal to 0x10 before or only after the increment.
+ * Every RAM and scratch byte compared. */
+#include "ftcov1d_fixture.h"
+#include "memmap.h"
+void st02__St02_scene_wait_animation_frame_10(StgRec *);
+static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
+static unsigned char frame_byte(unsigned char *im) {
+    return im[(fc_r32(im + FC_REC + 0x98) & 0x1FFFFFu)];
+}
+static void setup(void) {
+    static const unsigned tgt[] = {FC_TABLE + 5, FC_REC + 0xC, FC_REC + 0xA, FC_TABLE + 9, FC_REC + 0x20, FC_TABLE + 0x21};
+    unsigned t = tgt[fc_case % 6];
+    fc_w32(ps1ram + FC_REC + 0x98, PS1_KSEG0_BASE | t);
+    if (fc_case & 0x10) ps1ram[t] = 0x10;
+    else if (fc_case & 0x20) ps1ram[t] = (unsigned char)(0x10 - 1); /* equal only after the store */
+}
+static void model(unsigned char *im) {
+    unsigned char *r = im + FC_REC;
+    r[0xc] = (unsigned char)(r[0xc] + 1);
+    if (frame_byte(im) == 0x10) r[0xa] = (unsigned char)(r[0xa] + 1);
+}
+static void step(void) { st02__St02_scene_wait_animation_frame_10((StgRec *)(ps1ram + FC_REC)); }
+void functest_st02_St02_scene_wait_animation_frame_10(void) {
+    fc_setup = setup;
+    fc_run(model, step);
+    fc_setup = NULL;
+}

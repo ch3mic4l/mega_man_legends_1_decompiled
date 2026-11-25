@@ -1912,7 +1912,7 @@ void Stg_step_officer_scene(StgRec *record) {
 }
 
 /* Calls Camera_step_scene_script() then Scene_step_script_record(); the argument is not used. */
-void func_80103A88(StgHdlRec *scene) {
+void Stg_step_camera_and_scene_scripts(StgHdlRec *scene) {
     Camera_step_scene_script();
     Scene_step_script_record();
 }

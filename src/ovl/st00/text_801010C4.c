@@ -140,7 +140,7 @@ void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
-void func_801008A4(TitleCtl *c);
+void Title_cue_reset_actor_state(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
@@ -152,7 +152,7 @@ void St00_cue_main_object_mode_A(TitleCtl *c);
 void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
-void func_80100E9C(TitleCtl *c);
+void Title_cue_reset_actor_state_b(TitleCtl *c);
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
@@ -778,8 +778,9 @@ void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
     }
 }
 
-/* Title controller: at its counter 0 the object takes f09 = 0 and state 0. */
-void func_80101F44(TitleCtl *c) {
+/* Slot 19 of the cue table D_8011BE44 (installed below as the callback table): the same code as
+ * Title_cue_reset_actor_state (on tick 0 the cued record c->obj gets f09 = 0 and state = 0). */
+void Title_cue_reset_actor_state_c(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 0;

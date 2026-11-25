@@ -2510,17 +2510,17 @@ void Stg_init_lake_scene_sway(StgRec *actor) {
 
 /* When state is 0: func_800322A8(rec, 0, 0), f0D++ if D_800C4C50 == 2 else f0D = 0, state++.
  * Every call: f0D = 0 when the byte at +8 of D_800C4C48 is 2 and the word at +0x10 is 0xDE. */
-void func_8010E5F0(StgRec *rec) {
+void St0b_step_lake_sway_phase_0(StgRec *rec) {
     u8 *scene = D_800C4C48;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         if (D_800C4C50 == 2) {
-            rec->f0D = (u8) (rec->f0D + 1);
+            rec->f0D = rec->f0D + 1;
         } else {
             rec->f0D = 0;
         }
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
     if (scene[8] == 2 && *(s32 *)&scene[0x10] == 0xDE) {
         rec->f0D = 0;

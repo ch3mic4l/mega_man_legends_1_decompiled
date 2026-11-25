@@ -1164,11 +1164,11 @@ _Static_assert(FT_SAME_TYPE(__wrap_Nearobj_append_pair, Nearobj_append_pair), "n
 
 FtEffect41BC *ft_hook_func_800341BC;
 FtSt06SubStep *ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40;
-FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
-void __real_st0e__func_80106288(StgRec *rec);
-void st0e__func_80106288(StgRec *rec) {
-    if (ft_hook_st0e_func_80106288) ft_hook_st0e_func_80106288(rec);
-    else __real_st0e__func_80106288(rec);
+FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
+void __real_st0e__Stg_leaper_pick_action(StgRec *rec);
+void st0e__Stg_leaper_pick_action(StgRec *rec) {
+    if (ft_hook_st0e_Stg_leaper_pick_action) ft_hook_st0e_Stg_leaper_pick_action(rec);
+    else __real_st0e__Stg_leaper_pick_action(rec);
 }
 FtSt19SubStep *ft_hook_st19_func_801139E4;
 void __real_st19__func_801139E4(void *rec, St19Rec14 *sub, s32 mode);
@@ -1958,6 +1958,8 @@ FTG_D(FTG_ST07_STEPBS, st07__Stg_step_byte_scripts, (StgRec * a, void *q), (a, q
 FTG_D(FTG_ST13_0DDC, st13__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_103C, st13__Stg_actor_chaser_check_wall_and_ground, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_0FA4, st13__Stg_actor_queue_hit_test, (StgRec * a), (a), a, 0, 0)
+/* st13_Stg_actor_anim_then_return_to_chase.c (family 426): the routine both st13 copies call when fA7 is set */
+FTG_D(FTG_ST13_1BD8, st13__func_80101BD8, (u8 * a), (a), a, 0, 0)
 /* st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine it calls in state 0 */
 FTG_D(FTG_ST1D_309C, st1d__Stg_interactive_object_setup, (StgRec * a), (a), a, 0, 0)
 FTG_DR(FTG_ST1D_3B18, st1d__Stg_interactive_object_facing_test, (StgRec * a), (a), a, 0, 0)
@@ -2427,7 +2429,7 @@ void st11__Stg_near_obj_register(StgRec *r) {
 /* st11 stage-entry controller, void(void), same-TU C double. */
 FTG_D(FTG_ST11_0284, st11__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0, 0)
 
-FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST13_3A4C, st13__Stg_leaper_pick_action, (StgRec * a), (a), a, 0, 0)
 
 FTG_D(FTG_ST17_7AEC, st17__func_80107AEC, (void *a, void *b), (a, b), a, b, 0)
 
@@ -2544,7 +2546,7 @@ void __wrap_Table_lookup_entry_alt(u8 *a, u8 *b) {
     else __real_Table_lookup_entry_alt(a, b);
 }
 
-FTG_D(FTG_ST09_600C, st09__func_8011600C, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST09_600C, st09__Stg_leaper_pick_action, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST09_B084, st09__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 

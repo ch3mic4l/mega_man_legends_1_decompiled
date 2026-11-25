@@ -328,7 +328,7 @@ void Stg_step_junk_shop_husband_scene(StgRec *h) {
 }
 
 /* Calls Camera_step_scene_script() then Scene_step_script_record(). */
-void func_80100AF8(void) {
+void Stg_step_camera_and_scene_scripts(void) {
     Camera_step_scene_script();
     Scene_step_script_record();
 }
