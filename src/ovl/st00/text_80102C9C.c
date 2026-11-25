@@ -874,7 +874,6 @@ void Stg_actor_spawn_shot(StgRec *rec) {
 }
 
 extern StgPos D_8011BF08;
-s32 func_80031198(SVECTOR *, SVECTOR *);
 
 /* The Stg_actor_take_hit family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by Stg_actor_mode_update when group flag bit 1 is set; always returns 1): the group
@@ -927,6 +926,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                         rec->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF; /* PS1-layout */
                     }
                 } else {
+                    /* PS1-layout: s16 at s + 0x44, SVECTOR at s + 0x1C */
                     *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&D_8011BF08, (SVECTOR *)(s + 0x1C));
                     if ((((*(s16 *)(s + 0x44) - rec->f56) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                         rec->f09 = 8;
