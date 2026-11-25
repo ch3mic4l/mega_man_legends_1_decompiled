@@ -552,7 +552,7 @@ void St06_cue_message_49_then_advance(StgHdlRec *h);
 void St06_cue_actor_text_at_start(StgHdlRec *h);
 void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h);
 void St06_step_message_4B_cue(StgHdlRec *h);
-void func_80107908(StgHdlRec *arg0);
+void Stg_city_hall_start_selected_scene(StgHdlRec *arg0);
 void func_80107AE8(void);
 void St06_init_scene_selection_cues(StgRec *arg0);
 void func_80107B54(StgHdlRec *arg0);

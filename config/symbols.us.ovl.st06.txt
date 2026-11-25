@@ -320,6 +320,7 @@ St06_step_timed_animation_row = 0x80114648; // type:func
 St06_step_load_variant_scene_script = 0x80102B3C; // type:func
 St06_step_actor_height_in_band = 0x80111AFC; // type:func
 St06_step_message_4B_cue = 0x80107834; // type:func
+Stg_city_hall_start_selected_scene = 0x80107908; // type:func
 St06_step_actor_height_toward_player = 0x80111A30; // type:func
 St06_test_heading_ray_hit = 0x80118708; // type:func
 St06_step_timed_actor_mode_flag_609 = 0x8010205C; // type:func
