@@ -327,8 +327,9 @@ void func_80106514(void) {}
 /* Empty stage handler; returns without reading or changing state. */
 void func_8010651C(void) {}
 
-/* When f08 != 0xFF: calls the code address in word 1 of the table at fA4, with the record. */
-void func_80106524(StgHdlRec *handler) {
+/* When f08 != 0xFF: calls the code address in word 1 of the table at fA4, with the record. A copy of main Scene_run_takeoff_handler
+ * (user 2026-11-24 rule: "takeoff" names main's caller, so a behaviour name); st05's third copy by address (suffix rule). */
+void Stg_run_row_handler_c(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);
     }
@@ -466,7 +467,7 @@ void func_801068A4(StgRec *obj) {
     func_8001DCD0(0x246U);
 }
 
-/* As func_80106524: when f08 != 0xFF, calls the code address in word 1 of the table at fA4. */
+/* As Stg_run_row_handler_c: when f08 != 0xFF, calls the code address in word 1 of the table at fA4. */
 void func_801068F4(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);

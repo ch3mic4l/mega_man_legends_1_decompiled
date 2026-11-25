@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
-/* Equivalence test of the 32-byte FUNCTIONAL table helpers `f(rec, i)` of st17 (func_80107478, func_80107498, func_801084C4, func_801084E4, func_801098B4,
- * func_801098D4: src/ovl/st17/text_8010702C.c, text_80109334.c).
+/* Equivalence test of the 32-byte FUNCTIONAL table helpers `f(rec, i)` of st17 (St17_text_pair_select_first, St17_text_pair_select_second, St17_text_pair_select_first_b, St17_text_pair_select_second_b, St17_text_pair_select_first_c,
+ * St17_text_pair_select_second_c: src/ovl/st17/text_8010702C.c, text_80109334.c).
  * st1a St1a_start_script_track_0_b and St1a_start_script_track_1_b (text_80113460.c) are MATCHING; their cases left with m7-retry23d, St1a_start_script_track_0_a and St1a_start_script_track_1_a (text_8010C530.c) with m7-retry26d. The asm of each, with a byte pair B and a word offset W of its own:
  *   byte rec+B = 0; v = the word TAB[i] (i shifted left by 2 and added to the table, so i is signed); byte rec+B+1 = 0; word rec+W = v.
  * Shapes: (B 4, W 8) 80107478, 801084C4, 801098B4; (B 6, W 0xC) 80107498, 801084E4, 801098D4.
@@ -21,12 +21,12 @@
 
 #include "ovl/stgrec.h"
 
-void st17__func_80107478(void *, s32);
-void st17__func_80107498(void *, s32);
-void st17__func_801084C4(u8 *, s32);
-void st17__func_801084E4(u8 *, s32);
-void st17__func_801098B4(u8 *, s32);
-void st17__func_801098D4(u8 *, s32);
+void st17__St17_text_pair_select_first(void *, s32);
+void st17__St17_text_pair_select_second(void *, s32);
+void st17__St17_text_pair_select_first_b(u8 *, s32);
+void st17__St17_text_pair_select_second_b(u8 *, s32);
+void st17__St17_text_pair_select_first_c(u8 *, s32);
+void st17__St17_text_pair_select_second_c(u8 *, s32);
 
 extern u32 D_8011B618[], D_8011B63C[], D_8011B820[], D_8011B83C[], D_8011BACC[], D_8011BAEC[];
 
@@ -36,12 +36,12 @@ extern u32 D_8011B618[], D_8011B63C[], D_8011B820[], D_8011B83C[], D_8011BACC[],
 
 typedef void Fn(u8 *rec, s32 i);
 
-static void w_7478(u8 *r, s32 i) { st17__func_80107478(r, i); }
-static void w_7498(u8 *r, s32 i) { st17__func_80107498(r, i); }
-static void w_84C4(u8 *r, s32 i) { st17__func_801084C4(r, i); }
-static void w_84E4(u8 *r, s32 i) { st17__func_801084E4(r, i); }
-static void w_98B4(u8 *r, s32 i) { st17__func_801098B4(r, i); }
-static void w_98D4(u8 *r, s32 i) { st17__func_801098D4(r, i); }
+static void w_7478(u8 *r, s32 i) { st17__St17_text_pair_select_first(r, i); }
+static void w_7498(u8 *r, s32 i) { st17__St17_text_pair_select_second(r, i); }
+static void w_84C4(u8 *r, s32 i) { st17__St17_text_pair_select_first_b(r, i); }
+static void w_84E4(u8 *r, s32 i) { st17__St17_text_pair_select_second_b(r, i); }
+static void w_98B4(u8 *r, s32 i) { st17__St17_text_pair_select_first_c(r, i); }
+static void w_98D4(u8 *r, s32 i) { st17__St17_text_pair_select_second_c(r, i); }
 
 static u32 rd32(const u8 *p) {
     u32 v;
@@ -125,9 +125,9 @@ static void run_case(Fn *fn, const u32 *table, u32 b, u32 w, u32 seed) {
     free(fl);
 }
 
-void functest_st17_func_80107478(void) { run_case(w_7478, D_8011B618, 4, 8, 0x107478u); }
-void functest_st17_func_80107498(void) { run_case(w_7498, D_8011B63C, 6, 0xC, 0x107498u); }
-void functest_st17_func_801084C4(void) { run_case(w_84C4, D_8011B820, 4, 8, 0x1084C4u); }
-void functest_st17_func_801084E4(void) { run_case(w_84E4, D_8011B83C, 6, 0xC, 0x1084E4u); }
-void functest_st17_func_801098B4(void) { run_case(w_98B4, D_8011BACC, 4, 8, 0x1098B4u); }
-void functest_st17_func_801098D4(void) { run_case(w_98D4, D_8011BAEC, 6, 0xC, 0x1098D4u); }
+void functest_st17_St17_text_pair_select_first(void) { run_case(w_7478, D_8011B618, 4, 8, 0x107478u); }
+void functest_st17_St17_text_pair_select_second(void) { run_case(w_7498, D_8011B63C, 6, 0xC, 0x107498u); }
+void functest_st17_St17_text_pair_select_first_b(void) { run_case(w_84C4, D_8011B820, 4, 8, 0x1084C4u); }
+void functest_st17_St17_text_pair_select_second_b(void) { run_case(w_84E4, D_8011B83C, 6, 0xC, 0x1084E4u); }
+void functest_st17_St17_text_pair_select_first_c(void) { run_case(w_98B4, D_8011BACC, 4, 8, 0x1098B4u); }
+void functest_st17_St17_text_pair_select_second_c(void) { run_case(w_98D4, D_8011BAEC, 6, 0xC, 0x1098D4u); }

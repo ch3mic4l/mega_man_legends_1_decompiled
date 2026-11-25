@@ -1389,9 +1389,9 @@ void func_8011853C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_80118578(void) {}
 
-/* The halfword at 0x0C += 0x11. */
+/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24). */
 void func_80118580(StgRec *rec) {
-    *(s16 *)((u8 *)rec + 0x0C) += 0x11; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
 
 void func_80118580(StgRec *arg0);

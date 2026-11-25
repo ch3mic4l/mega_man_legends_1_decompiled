@@ -280,7 +280,7 @@ void St00_cue_slot3_actor_on_frame(StgRec *rec);
 void St00_wait_anim_frame_3D(StgRec *rec);
 void St00_start_anim_11(StgRec *rec);
 void St00_wait_anim_frame_17_arm_timer_1E(StgRec *rec);
-void func_8010CB7C(StgRec *rec);
+void St00_count_down_f0C_then_next_state(StgRec *rec);
 void St00_step_move_z_until_frame_2C(StgRec *rec);
 void St00_start_anim_12_on_pose_3D(StgRec *rec);
 void St00_wait_anim_frame_20_arm_timer_1E(StgRec *rec);

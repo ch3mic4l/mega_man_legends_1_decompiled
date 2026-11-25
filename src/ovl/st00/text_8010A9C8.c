@@ -1309,8 +1309,10 @@ void St00_wait_anim_frame_17_arm_timer_1E(StgRec *rec) {
     }
 }
 
-/* f0C -= 1; at 0 state++. */
-void func_8010CB7C(StgRec *rec) {
+/* A wait state: counts the timer f0C down by one per call and moves the record to its next state
+ * when it reaches 0. Slot 5 of the state table D_8011C440 (after
+ * St00_wait_anim_frame_17_arm_timer_1E, which arms the timer). St00_count_down_f0C_then_next_state_b is the same code. */
+void St00_count_down_f0C_then_next_state(StgRec *rec) {
     if (--rec->f0C == 0) {
         rec->state++;
     }
@@ -2007,9 +2009,9 @@ void St00_start_anim_1A_and_timer_2C(StgRec *obj) {
     obj->state++;
 }
 
-/* The same function as st00's func_8010CB7C (identical asm: tools/families.py). */
-/* Ticks the record's f0C countdown and advances its state when it reaches zero. */
-void func_8010E2E8(StgRec *rec) {
+/* The second copy of St00_count_down_f0C_then_next_state (identical asm: tools/families.py; suffix rule): slot 1
+ * of the state table D_8011C718, after St00_start_anim_1A_and_timer_2C arms f0C. */
+void St00_count_down_f0C_then_next_state_b(StgRec *rec) {
     if (--rec->f0C == 0) {
         rec->state++;
     }

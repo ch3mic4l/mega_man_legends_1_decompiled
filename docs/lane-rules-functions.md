@@ -256,6 +256,7 @@ still apply.
         (`PS1_GET_BYTE_PAIR_HALF(lo, hi)`: one `u16` load on PS1, `lo | hi << 8` on PC), on the pair-macro terms (adjacent, same
         base, aligned, both real fields). It covers `Game_stage`/`D_800C1B61` (st10 `func_8010619C`, the F356 family, st16
         `func_801010D4`) and the st04/st05 `rand()` seed reads of `StgRec` +0x36A, which becomes two byte fields like +0x36E.
+      - User 2026-11-24 (10:30, D16 class E): a compound halfword store over two adjacent real byte fields may be written `STG_SET_BYTE_PAIR_HALF(lo, hi, STG_GET_BYTE_PAIR_HALF(lo, hi) +- K)` (`PS1_` outside the stages): the 11-10 computed-pair store composed with the question-31 pair read; byte-identical build, and a functest covering both bytes and the carry/borrow. Other compound stores stay by hand (devicelint `--classify`).
       - `StgRec` gets the majority-layout fields of m7-padstudy1's H1 (`s16 f52`, `u8 fD8`/`fD9`, `s16 fE2`, the `s8` slot flags
         `f103`..`f14F`, `u8 f109`/`f10A`/`f118`/`f128`/`f3B4`, `u16 f56C`, `s16 f56E`); minority kinds keep their views and casts.
         The 0x108/0x10A halfwords, the 0xE0 and 0xFC/0x100 words and the slot area as an array wait for the per-kind types.

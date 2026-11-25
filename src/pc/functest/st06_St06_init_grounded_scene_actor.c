@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images and scripted callee returns, derived by hand from the asm; no game data. */
-/* Equivalence test of st06's func_80113DE4 and its twin func_801141EC in text_80113DE4.c. The record set-up is modelled from the asm, in its order: sh 0x80 at +0x64, lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200
+/* Equivalence test of st06's St06_init_grounded_scene_actor and its twin St06_init_grounded_scene_actor_b in text_80113DE4.c. The record set-up is modelled from the asm, in its order: sh 0x80 at +0x64, lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200
  * at +0x15C, sh 0x4210 at +0x15E; jal func_80048E6C(rec); sh v0 at +0x16, sw v0 << 16 at +0x20, sw &D_x at +0x78, sh 0 at +0x6E/+0xB0/+0xB2,
  * sw 0 at +0x10, sh 0 at +0x54/+0x58, sw 0 at +0x44/+0x48, sb 1 at +0x08, sb 0 at +0x09, sh 0 at +0x0A; jal func_800322A8(rec, 2, 0). The
  * callees are recording doubles: order, arguments and the record as each call sees it are checked, then the whole 0x400-byte image. */
@@ -7,8 +7,8 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
-void st06__func_80113DE4(StgRec *);
-void st06__func_801141EC(StgRec *, s32);
+void st06__St06_init_grounded_scene_actor(StgRec *);
+void st06__St06_init_grounded_scene_actor_b(StgRec *, s32);
 #define REC 0x1a0000u
 
 static long long ret8e6c;
@@ -17,7 +17,7 @@ static long long effect(unsigned n, int kind, long long a, long long b, long lon
     return kind == FTG_8E6C ? ret8e6c : 0;
 }
 
-static void twin(StgRec *r) { st06__func_801141EC(r, 0x5a5a); }
+static void twin(StgRec *r) { st06__St06_init_grounded_scene_actor_b(r, 0x5a5a); }
 
 static void run_case(void (*fn)(StgRec *), u32 data) {
     static const u32 rets[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0xfffffff0u, 0x12345678u};
@@ -70,7 +70,7 @@ static void run_case(void (*fn)(StgRec *), u32 data) {
     memcpy(r, saved, sizeof saved);
 }
 
-void functest_st06_func_80113DE4(void) {
-    run_case(st06__func_80113DE4, PS1_A(ps1ram + 0x125458u)); /* &D_80125458 (overlay data lives in ps1ram) */
-    run_case(twin, PS1_A(ps1ram + 0x125470u));                /* func_801141EC, &D_80125470 */
+void functest_st06_St06_init_grounded_scene_actor(void) {
+    run_case(st06__St06_init_grounded_scene_actor, PS1_A(ps1ram + 0x125458u)); /* &D_80125458 (overlay data lives in ps1ram) */
+    run_case(twin, PS1_A(ps1ram + 0x125470u));                /* St06_init_grounded_scene_actor_b, &D_80125470 */
 }
