@@ -45,7 +45,7 @@ extern u32 D_8010AF2C[];
 extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void func_8010207C(s8);
+void Stg_spawn_queue_run_slot(s8);
 void Stg_setup_junk_shop_area(StgRec *arg0);
 void Stg_area_spawn_list_18_once(StgRec *arg0);
 void St04_spawn_actor_list_0B_ADB4_3(StgRec *arg0);
@@ -91,7 +91,6 @@ void St04_spawn_actor_list_12_AE5C_3(StgRec *arg0);
 void St04_spawn_actor_list_16_AE5C_4(StgRec *arg0);
 void St04_spawn_actor_list_32_AE5C_5(StgRec *arg0);
 void func_8001DA8C(u32 n);
-void func_8010207C(s8 arg0);
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *arg0);
 void St04_spawn_actor_list_23_AE74_1(StgRec *arg0);
 void St04_spawn_area_list_26(StgRec *arg0);
@@ -897,7 +896,7 @@ void St04_step_face_player_message(StgRec *obj) {
         D_800A39D4 = obj->f180[0].vy;
         D_800A3988 = 0x100;
         D_800A39D8 = obj->f180[0].vz;
-        D_800A398C = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
+        D_800A398C = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
         D_800A3990 = D_800A396C;
         break;
     case 1:
@@ -1435,7 +1434,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
             D_80111D80[0] = r->pos;
             D_80111D68[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
-            func_8002FFC4((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
+            Position_add_rotated_offset((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
             *(u16 *)(p + 0x1C) = D_80111D80[0].x; /* PS1-layout: the position written back */
             *(u16 *)(p + 0x1E) = D_80111D80[0].y; /* PS1-layout */
             i++; /* between the second and third store, as in the original */

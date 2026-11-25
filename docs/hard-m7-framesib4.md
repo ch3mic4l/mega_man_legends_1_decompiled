@@ -355,6 +355,49 @@ Excluded, `branch-changed` (80 rows, 39,604 B): `st00:Stg_entry_setup`, `st02:St
 
 Not reached in the time box (41 rows, 20,308 B; census lines in brackets): `main:Memory_range_is_clear` (3), `st17:Stg_select_script_pair` (3), `main:Stack_restore_scratchpad` (4), `main:Stack_restore_high` (4), `main:Memory_range_clear` (4), `shl_0d:Shl_append_beam_segments` (4), `main:Stack_switch_scratchpad` (6), `main:Model_draw_jointed_unflagged` (6), `main:Moji_sub_0A_frame_flash` (7), `st07:Stg_entry_setup` (9), `main:Map_draw_queued_tiles` (11), `main:Moji_cmd_call_selected` (11), `main:Model_draw_jointed_pools_unflagged` (12), `main:Map_wall_resolve_diagonal` (14), `main:Model_split_quad` (15), `main:Model_split_quad_copy` (17), `main:Player_start_hit_effect` (17), `main:func_8004AC8C` (17), `st1a:Stg_player_in_box` (17), `main:Memory_copy_blocks16` (18), `st1d:Subcity_request_area_reentry` (19), `main:Stack_switch_high` (20), `main:func_8001B33C` (20), `main:Thread_init_slots` (22), `main:Map_walk_models_mode01` (22), `main:Map_walk_models_mode23` (22), `main:Map_edge_move_nearer` (22), `st0d:Stg_aim_state_start` (22), `main:func_8005382C` (23), `main:Fade_draw_overlay` (24), `main:Tile_draw_by_depth` (24), `main:func_8004B414` (24), `main:Moji_frame_step` (24), `st1b:Stg_route_turn_advance` (24), `st17:Stg_spawn_linked_records` (25), `st1d:Stg_spawn_pass_nodes` (25), `st00:Stg_tile_trigger_wait` (26), `st00:St00_palette_anim_step` (26), `main:Moji_draw_window_background` (27), `main:func_800176DC` (28), `main:Start_down_menu_step` (28).
 
+## m7-stgfamsw4 r1
+
+The pool (the census's FUNCTIONAL rows of 29-60 lines) and the figures are in [the stgfamsw4 log](hard-m7-stgfamsw4.md) (BASE `13a54335f4`, census `functriage.py --measure`).
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `main:Moji_sub_03_frame_place` | 304 | MATCHING | the permsweep1 output-10 body, diff.py MATCH (was 46 lines) |
+| `main:Actor_aim_turn_step` | 192 | FUNCTIONAL | 27 lines; honest forms 27+, the 1-line forms store `held` |
+| `main:Actor_draw_all` | 500 | FUNCTIONAL | 2 lines; memmap literal for a game variable (refused 11-04) |
+| `main:Cd_read_buffer_start` | 228 | FUNCTIONAL | 23 lines; address rebuilt per call: scalar extern for an array only (refused) |
+| `st1a:St1a_choose_next_state` | 480 | FUNCTIONAL | 24 lines; bank address scheduling and a t1/t2 swap, 12 forms no better |
+| `main:Moji_cmd_E4_answer_swap` | 636 | FUNCTIONAL | 22 lines; early `w44` load, volatile 35 |
+| `main:Sound_init` | 436 | FUNCTIONAL | 5 lines with the parked-const device (was 25); farm permuter `w1u7pipk` (1,500 s) best 130, no better |
+| `main:Cd_flush_marked_image_pages` | 152 | FUNCTIONAL | 38 lines; hand-written asm (literal addresses, inlined copy, `$ra` at 0($sp)) |
+| `main:Cd_supervise` | 336 | FUNCTIONAL | 19 lines; scalar extern + compiler flag only (refused) |
+| `st02:Stg_scene_step_start` | 792 | FUNCTIONAL | 42 lines; permsweep1 best 320 (a parked 0xFF) |
+| `main:Hud_draw_sprite_coloured` | 292 | FUNCTIONAL | 41 lines; D16 word stores, no allowed macro |
+| `st1a:St1a_draw_packet_row` | 252 | FUNCTIONAL | 31 lines with u/v locals (was 44); `packet[5]` built in the loop |
+| `st1d:St1d_step_countdown_point_fx` | 340 | FUNCTIONAL | 44 lines; raw record offsets need typing first |
+| `st02:Stg_step_sequences_ab` | 360 | FUNCTIONAL | 40 lines; best device form 20 (swfix14), not a match |
+| `st02:Stg_step_sequences_cd` | 360 | FUNCTIONAL | same code as `_ab` (census error) |
+| `main:func_8005D6E8` | 216 | FUNCTIONAL | 48 lines; word view of the row through `D_800BBD78` |
+| `main:Sound_mixer_step` | 1,024 | FUNCTIONAL | 13 lines (was 19); mode/seq pointer strength reduction |
+| `main:Map_probe_trigger_part` | 696 | FUNCTIONAL | 49 lines; the permuter's match is the refused `do { } while (0)` |
+| `st1d:Stg_interactive_object_state` | 1,080 | FUNCTIONAL | 41 lines; MATCH only with the split `n * 10 / 10` (cancelling arithmetic, no class) plus carry-temp: promoted in `4ec62933c4`, back to FUNCTIONAL in `fcd54784e2` (m7-stgfamsw4fix r1) |
+| `st1a:Stg_intro_effect_step` | 876 | MATCHING | `s16 effectPos`, the pose stored position first (`5ca72ec722`); was 46 lines |
+| `main:Mesh_draw_gouraud_quads` | 484 | FUNCTIONAL | 19 lines (was 31); three 0x54-stride cursors need stride arithmetic (refused) |
+| `main:Start_pair_digits_draw` | 236 | FUNCTIONAL | 42 lines (was 53) with the `Start_strip_digits_draw` goto body (not committed: a goto loop the target does not have); `catPrimLen` in the loop 66 (constants hoisted, the target keeps them in the loop) |
+| `main:Actor_test_pool_room` | 244 | FUNCTIONAL | 43 lines; R3 (refused 2026-11-19) |
+| `main:func_8002C8CC` | 324 | FUNCTIONAL | 47 lines; register allocation, four earlier attempts; not retried |
+| `main:Nearobj_collide_pairs` | 416 | FUNCTIONAL | 51 lines; reads the caller's frame residue (UB) |
+| `main:Stage_idx_apply_choices` | 1,068 | FUNCTIONAL | 60 lines; R3 halfword read over two byte globals (refused) |
+| `main:Mesh_draw_gouraud_tris` | 436 | FUNCTIONAL | 38 lines (was 49); the quads' stride-cursor cause |
+| `main:Start_strip_digits_draw` | 240 | FUNCTIONAL | 42 lines with a goto loop (was 60; not committed); the target's loop hoists the division magic only |
+| `main:Actor_pools_update_distances` | 552 | FUNCTIONAL | 58 lines; frame 0x10 against 8 (frc4); not retried |
+| `st1a:Stg_place_owner_orbit_sprite` | 536 | FUNCTIONAL | 60 lines; frame 0x28 against 0x20, table reads (ovlretry2); not retried |
+
+Excluded, `branch-changed` (23 rows, 13,804 B; the branches in brackets: `st06:Stg_route_turn_advance` (lane4), `st19:St19_step_point_fx_then_flag` (lane3), `main:Stage_pickup_spray` (decomp), `st0e:St0e_step_hit_swing_decay` (lane3,lane4), `st11:Stg_track_player_pitch` (lane4), `st00:Stg_step_sprite_sequences` (lane3), `st00:Stg_step_sprite_sequences_alt` (lane3), `st03:St03_step_area_2_scene_select` (lane4,lane6), `st00:Stg_step_sequences_ab` (lane3), `st08:Stg_route_turn_advance` (lane3,lane4), `st00:Stg_interactive_object_state` (lane3), `st09:Stg_interactive_object_state` (lane4,lane6), `st1a:Stg_interactive_object_state` (lane4), `main:Pool_flush_pending_frees` (lane4), `main:StgFx_step_effect` (decomp), `st05:Stg_route_turn_advance` (lane3,lane4,lane6), `st1a:Stg_init_scaled_motion` (lane4), `st1d:St1d_step_burst_then_fade` (lane4), `st05:St05_test_gate_crossed` (lane3,lane4,lane6), `st1a:Stg_step_scaled_motion` (lane4), `st05:Stg_route_update_speed` (lane3,lane4,lane6), `st06:Stg_route_update_speed` (lane4), `st08:Stg_route_update_speed` (lane3,lane4)).
+
+Resumed (2026-11-25 05:04), `branch-changed` at that test: `main:Map_trigger_lookup`, `main:Moji_cmd_CE_name_entry`, `main:Moji_build_window_prims`, `main:Map_edge_move`, `main:Map_ground_height` (decomp, `src/main/game_800485E4.c`), `st06:St06_step_intro` (lane3).
+
+All the pool's rows not `branch-changed` were examined (the last four in the resumed pass's last half hour).
+
 ## m7-promo2 r1
 
 The pool and the figures are in [the promo2 log](hard-m7-promo2.md) (BASE `edc6cf08b9`; census `functriage.py --measure`, then

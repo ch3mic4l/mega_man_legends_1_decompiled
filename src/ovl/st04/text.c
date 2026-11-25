@@ -150,18 +150,18 @@ void Stg_area_handler_run(void) {
 
 u8 *Scene_spawn_preserving_slot(u8 *);
 s32 func_80042238(u8 *);
-void func_8010207C(s8);
+void Stg_spawn_queue_run_slot(s8);
 extern u8 D_8010C9DC[0x50];
 
 /* Switch on f04. Case 0: calls func_8001DA8C(0xD) and func_8001DCD0(0x16), and func_8001DA8C for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
- * early after also calling func_8010207C(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
- * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on D_8010C9DC, +0x14,
+ * early after also calling Stg_spawn_queue_run_slot(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
+ * Stg_spawn_queue_run_slot(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on D_8010C9DC, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
  * == 0 else 0x610), f04 = 0xC. Case 12: if both Sce_flag_test(0x60F) and (0x610) are 0 sets f04 = 0xA and f05 = 0;
- * else if Sce_flag_test(0x20): func_8010207C(2) and (3), Stg_spawn_list_by_index(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
+ * else if Sce_flag_test(0x20): Stg_spawn_queue_run_slot(2) and (3), Stg_spawn_list_by_index(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
 void func_80100594(StgRec *obj) {
     u8 *a;
     u8 *b;
@@ -182,7 +182,7 @@ void func_80100594(StgRec *obj) {
         if (Sce_flag_test(9) != 0) {
             Stg_spawn_list_by_index(4);
             obj->f04 = 0xFF;
-            func_8010207C(1);
+            Stg_spawn_queue_run_slot(1);
             return;
         }
         if (Sce_flag_test(0xF) != 0) {
@@ -196,8 +196,8 @@ void func_80100594(StgRec *obj) {
             obj->f04 = 0xFF;
         } else if (Sce_flag_test(0x20) != 0) {
             Stg_spawn_list_by_index(0x22);
-            func_8010207C(2);
-            func_8010207C(3);
+            Stg_spawn_queue_run_slot(2);
+            Stg_spawn_queue_run_slot(3);
             obj->f04 = 0xFF;
         } else if (Sce_flag_test(0x46) != 0) {
             Stg_spawn_list_by_index(2);
@@ -246,8 +246,8 @@ void func_80100594(StgRec *obj) {
             obj->f04 = 0xA;
             obj->f05 = 0;
         } else if (Sce_flag_test(0x20) != 0) {
-            func_8010207C(2);
-            func_8010207C(3);
+            Stg_spawn_queue_run_slot(2);
+            Stg_spawn_queue_run_slot(3);
             Stg_spawn_list_by_index(0x1C);
             obj->f04 = 0xFF;
         }
@@ -265,8 +265,8 @@ void Stg_setup_junk_shop_area(StgRec *area) {
     if (area->f04 == 0) {
         if (Sce_flag_test(1) != 0) {
             Stg_spawn_list_by_index(7);
-            func_8010207C(1);
-            func_8010207C(2);
+            Stg_spawn_queue_run_slot(1);
+            Stg_spawn_queue_run_slot(2);
         } else {
             if (Sce_flag_test(0x46) != 0) {
                 spawn_list = 7;
@@ -690,16 +690,15 @@ void St04_spawn_actor_list_32_AE5C_5(StgRec *obj) {
 }
 
 void func_8001DA8C(u32 n);
-void func_8010207C(s8 arg0);
 
 /* Area 0 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
- * 0x1D through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1D through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_spawn_queue_run_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
         Stg_spawn_list_by_index(0x1D);
         if (Sce_flag_test(0x22E) != 0) {
-            func_8010207C(3);
+            Stg_spawn_queue_run_slot(3);
         }
         area->f04 = 0xFF;
     }
@@ -752,13 +751,13 @@ void St04_spawn_area_list_33(StgRec *area) {
 }
 
 /* Area 0 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
- * 0x1E through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1E through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_spawn_queue_run_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1E_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
         Stg_spawn_list_by_index(0x1E);
         if (Sce_flag_test(0x22E) != 0) {
-            func_8010207C(3);
+            Stg_spawn_queue_run_slot(3);
         }
         area->f04 = 0xFF;
     }
@@ -811,13 +810,13 @@ void St04_spawn_area_list_34(StgRec *area) {
 }
 
 /* Area 0 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
- * 0x1F through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1F through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_spawn_queue_run_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1F_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
         Stg_spawn_list_by_index(0x1F);
         if (Sce_flag_test(0x22E) != 0) {
-            func_8010207C(3);
+            Stg_spawn_queue_run_slot(3);
         }
         area->f04 = 0xFF;
     }
@@ -1087,7 +1086,7 @@ extern u32 D_80111D98[];
  * func_8002FE74 on its byte at +1; if the result is 0x20 or 0x60, sets the record's f08 to 2 and calls the handler
  * found through the scratchpad table at 0x58 indexed by f02 and then f04, passing the record. Then clears that
  * mask from D_8010AFBC. */
-void func_8010207C(s8 slot) {
+void Stg_spawn_queue_run_slot(s8 slot) {
     StgRec *obj;
     s32 kind_flags;
 
@@ -2281,11 +2280,11 @@ void Stg_near_mode7_run(StgRec *obj) {
 
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Sets sub.f4 = f56, sub.f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0 and clears mask 0x02 of the player's f00.
- * Calls Camera_move_start_scene_hold with a vector (pos.x, pos.y - 0x30, pos.z), 0x100, func_80031198(copy of pos,
+ * Calls Camera_move_start_scene_hold with a vector (pos.x, pos.y - 0x30, pos.z), 0x100, Bearing_between_svec(copy of pos,
  * player pos) and D_800A396C + 0x6C. Then sets fAC = func_80104A24(f02), sub.f6 = |(s16)func_80031BEC(&pos, player
  * pos, f56, 0x800)| >> 3 and increments sub.cnt. */
 void Stg_near_mode7_camera_begin(StgRec *obj) {
@@ -2304,7 +2303,7 @@ void Stg_near_mode7_camera_begin(StgRec *obj) {
     v[1] = obj->pos.y - 0x30;
     v[2] = obj->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     obj->fAC = func_80104A24(obj->f02);
     sub = &obj->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
@@ -2801,7 +2800,7 @@ extern s32 D_80111D50[4];
 /* Returns 1 when D_800B5334 is the address of obj, else 0. In the 1 case it sets f64 = |(s16)func_80031BEC(&pos,
  * player pos, f56, 0x800)| >> 3, the player's f184 = 0, clears mask 0x02 of the player's f00 and sets mask 0x40 of
  * its fBD, fills D_80111D50 from f180[0] (vy - 0x20) and calls Camera_move_start_scene_hold(D_80111D50, 0x100,
- * func_80031198(player pos, &pos) + 0x800, D_800A396C).
+ * Bearing_between_svec(player pos, &pos) + 0x800, D_800A396C).
  * The same function as st03's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2824,7 +2823,7 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         D_80111D50[0] = obj->f180[0].vx;
         D_80111D50[1] = obj->f180[0].vy - 0x20;
         D_80111D50[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_80111D50, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80111D50, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -2883,7 +2882,7 @@ void Stg_watcher_frame_update(StgRec *);
 extern u8 D_8010C9C0[];
 
 /* Set-up of the watcher kind (slot 0 of its kind table D_8010C9AC): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
- * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (func_8002FFC4); f10 = D_8010C9C0, mode 1, the
+ * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = D_8010C9C0, mode 1, the
  * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st10's Stg_watcher_init
  * (relocation-masked match). */
 void Stg_watcher_init(StgRec *obj) {
@@ -2904,7 +2903,7 @@ void Stg_watcher_init(StgRec *obj) {
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
-    func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
@@ -3147,7 +3146,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
             target.vy = -1;
             target.vz = 0xE10;
             PS1_RESIDUE(camera_target[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
-            Camera_move_start_scene_hold(camera_target, 0x100, func_80031198(&target, (SVECTOR *)&actor->pos) + 0x800, D_800A396C);
+            Camera_move_start_scene_hold(camera_target, 0x100, Bearing_between_svec(&target, (SVECTOR *)&actor->pos) + 0x800, D_800A396C);
             player->f00 &= 0xFD;
             actor->f08 = 0xA;
         } else if (Sce_flag_test(0x60FU) != 0) {

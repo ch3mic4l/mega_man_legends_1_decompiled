@@ -59,7 +59,7 @@ void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
-void func_80100D14(s8 arg0);
+void Stg_spawn_queue_run_slot(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
@@ -1527,7 +1527,7 @@ void Stg_actor_hop_start(StgRec *r) {
 
 /* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
  * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
- * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * negative Y is up), turns f56 toward the player (D_800B51C4) with nominal step 0x10 (func_80031BEC) when f1DC is 2, and clears
  * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
 void Stg_actor_hop_airborne(StgRec *r) {
     s16 vel_y; /* s16 kept: s32 gives 6 differing lines, 156 -> 148 B */
@@ -1559,7 +1559,7 @@ void Stg_actor_hop_end(StgRec *r) {
 }
 
 /* Per-frame step of a stage record (same code as st0e Stg_actor_knockback_step and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
- * colour bytes at +0x64 into f15E; switch on state moves it with func_8002FFC4 or plays animations when fA7 is -1, state 4 turns f56 toward
+ * colour bytes at +0x64 into f15E; switch on state moves it with Position_add_rotated_offset or plays animations when fA7 is -1, state 4 turns f56 toward
  * the player; then func_80032488, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *p348;
@@ -1591,11 +1591,11 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 1:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 2:
@@ -2061,28 +2061,28 @@ void Stg_actor_try_start_chase(StgRec *r) {
     }
 }
 
-void func_8010E3D0(StgRec *arg0);
-/* f37C counts down; at 0 func_8010E3D0, otherwise Stg_actor_try_start_chase. */
+void Stg_actor_start_walk(StgRec *arg0);
+/* f37C counts down; at 0 Stg_actor_start_walk, otherwise Stg_actor_try_start_chase. */
 void Stg_actor_idle_wait(StgRec *r) {
     u16 timer;
 
     timer = r->f37C - 1;
     r->f37C = timer;
     if (!(timer & 0xFFFF)) {
-        func_8010E3D0(r);
+        Stg_actor_start_walk(r);
         return;
     }
     Stg_actor_try_start_chase(r);
 }
 
-void func_8010E3FC(StgRec *);
+void Stg_actor_start_turn_around(StgRec *);
 void Stg_actor_enter_idle(StgRec *arg0);
-/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f37E counts down; at 0 Stg_actor_enter_idle, return; else func_8002FEA4 (record, f44, f46, f48) and Stg_actor_try_start_chase. */
+/* When the word at +0x35C has mask 5: Stg_actor_start_turn_around, return. Otherwise f37E counts down; at 0 Stg_actor_enter_idle, return; else func_8002FEA4 (record, f44, f46, f48) and Stg_actor_try_start_chase. */
 void Stg_actor_walk_step(StgRec *r) {
     u16 timer;
 
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
-        func_8010E3FC(r);
+        Stg_actor_start_turn_around(r);
         return;
     }
     timer = (u16) r->f37E - 1;
@@ -2095,7 +2095,7 @@ void Stg_actor_walk_step(StgRec *r) {
     Stg_actor_try_start_chase(r);
 }
 
-/* goal = the halfword at +0x384. When f56 == goal: func_8010E3D0, return. Otherwise f56 moves by 0x10 toward goal (up when goal >= f56), masked 0xFFF, then Stg_actor_try_start_chase. */
+/* goal = the halfword at +0x384. When f56 == goal: Stg_actor_start_walk, return. Otherwise f56 moves by 0x10 toward goal (up when goal >= f56), masked 0xFFF, then Stg_actor_try_start_chase. */
 void Stg_actor_turn_to_heading(StgRec *r) {
     /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
@@ -2104,7 +2104,7 @@ void Stg_actor_turn_to_heading(StgRec *r) {
     cur = r->f56;
     goal = *(s16 *)((u8 *)r + 0x384); /* PS1-layout */
     if (cur == goal) {
-        func_8010E3D0(r);
+        Stg_actor_start_walk(r);
         return;
     }
     if (goal >= cur) {
@@ -2117,12 +2117,12 @@ void Stg_actor_turn_to_heading(StgRec *r) {
 }
 
 
-/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when func_80031DCC (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
+/* When the word at +0x35C has mask 5: Stg_actor_start_turn_around, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when func_80031DCC (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
-        func_8010E3FC(r);
+        Stg_actor_start_turn_around(r);
         return;
     }
     r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x40)) & 0xFFF;
@@ -2239,8 +2239,8 @@ void Stg_actor_dash_recover_wait(StgRec *r) {
     }
 }
 
-/* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 func_8010E3D0, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF, and func_8002FEA4 (record, f44, f46, f48). */
-void func_8010E168(StgRec *r) {
+/* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 Stg_actor_start_walk, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF, and func_8002FEA4 (record, f44, f46, f48). */
+void Stg_actor_back_off_facing_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 timer; /* u16 kept: u32 or s32 each give 8 differing lines, 160 -> 156 B */
 
@@ -2250,7 +2250,7 @@ void func_8010E168(StgRec *r) {
     timer = r->f382 - 1;
     r->f382 = timer;
     if (timer == 0) {
-        func_8010E3D0(r);
+        Stg_actor_start_walk(r);
         return;
     }
     r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x80)) & 0xFFF;
@@ -2295,7 +2295,7 @@ void func_8010E248(StgRec *r) {
     func_8010E360(r);
 }
 
-/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
+/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise Stg_actor_start_turn_around; when f74 is nonzero, func_8010E360. */
 void Stg_actor_hit_hop_land(StgRec *r) {
     Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
@@ -2305,7 +2305,7 @@ void Stg_actor_hit_hop_land(StgRec *r) {
             r->state = 0;
             return;
         }
-        func_8010E3FC(r);
+        Stg_actor_start_turn_around(r);
         return;
     }
     func_8010E360(r);
@@ -2338,7 +2338,7 @@ void Stg_actor_enter_idle(StgRec *r) {
 }
 
 /* fAC = 1, f44 = 0x18, f46 = 0, f4E = 0, f37E = 0x40, f09 = 1, state = 0. */
-void func_8010E3D0(StgRec *r) {
+void Stg_actor_start_walk(StgRec *r) {
     r->fAC = 1;
     r->f44 = 0x18;
     r->f46 = 0;
@@ -2349,13 +2349,13 @@ void func_8010E3D0(StgRec *r) {
 }
 
 /* fAC = 1 (when it is not 1 already), f09 = 2, state = 0; the halfword at +0x384 = (f56 + 0x800) & 0xFFF. */
-void func_8010E3FC(StgRec *r) {
+void Stg_actor_start_turn_around(StgRec *r) {
     if ((u8) r->fAC != 1) {
         r->fAC = 1;
     }
     r->f09 = 2;
     r->state = 0;
-    *(s16 *)((u8 *)r + 0x384) = (s16) (((u16) r->f56 + 0x800) & 0xFFF); /* PS1-layout */
+    *(s16 *)((u8 *)r + 0x384) = ((u16) r->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 
 /* fAC = 2, f44 = -0x80, f382 = 0xC, f46 = 0, f4E = 0, f09 = 5, state = 0. */
@@ -2635,7 +2635,7 @@ block_7:
     }
 }
 
-/* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, func_8002FFC4 (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
+/* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, Position_add_rotated_offset (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
     u8 *fx;
     StgMove *m;
@@ -2651,7 +2651,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0); /* r->f56 read twice: one cached local gives 41 differing lines */
+            Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0); /* r->f56 read twice: one cached local gives 41 differing lines */
             *(u16 *)(fx + 0x64) = r->f56; /* PS1-layout */
         }
         r->f350 = 0xF;

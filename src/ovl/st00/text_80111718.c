@@ -207,7 +207,7 @@ s32 func_8004B414(u8 *);
  * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player. */
 void Stg_actor_hops_forward(StgRec *rec);
 extern s16 D_800B5206[];
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
  * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
  * is set; else it turns +0x56 by func_80031BEC's angle (limit 0x20, kept in the group's +0x44), moves the record (func_8002FEA4), takes func_8004B414's result into +0x48
@@ -223,14 +223,14 @@ void Stg_actor_walk_at_player_timed(StgRec *rec);
 u8 *func_80031518(void);
 /* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
- * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and func_8002FFC4 (yaw, 0x6E0). */
+ * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
 extern StgPos D_8011BF08;
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by Stg_actor_mode_update when group flag bit 1 is set; always returns 1): the group
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
  * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
  * With group flag 8 the step counter +0xA runs up by the tick: below the length (and bit 0x20000000 clear) the sound is 0xA0 (the first descriptor sets the
- * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: func_80031198 gives the angle to the target (the position, or D_8011BF08 when group
+ * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: Bearing_between_svec gives the angle to the target (the position, or D_8011BF08 when group
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec);
@@ -1861,12 +1861,12 @@ void Stg_shootable_object_init(StgRec *obj) {
     Stg_shootable_object_frame_update(obj);
 }
 
-s32 func_80114370(StgRec *);
+s32 Stg_shootable_object_take_hit(StgRec *);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011CAF0[], D_8011CAF8[], D_8011CB00[];
 
 /* The per-frame step of that record (row 1 of D_8011CAE4): flag bit 3 of +0x2C resets the colour to grey; a random halfword goes to +0x2E; flag bit 1 takes the
- * damage (func_80114370); the state handler D_8011CAF0[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
+ * damage (Stg_shootable_object_take_hit); the state handler D_8011CAF0[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
  * -1, and flag bit 2 of +0x2C starts the glow effect func_800341BC on the point lifted by 0x80, the high nibble of +3 picking its two table words D_8011CB00 and
  * D_8011CAF8. */
 void Stg_shootable_object_frame_update(StgRec *obj) {
@@ -1875,7 +1875,7 @@ void Stg_shootable_object_frame_update(StgRec *obj) {
     }
     ((u16 *)&obj->f2C)[1] = rand();
     if (*(u16 *)&obj->f2C & 2) {
-        func_80114370(obj);
+        Stg_shootable_object_take_hit(obj);
     }
     PS1_FN(StgFn, D_8011CAF0[obj->f09])(obj); /* NEEDED: obj->f09 is read again after this call; the value cached in a local is 19 differing lines */
     if (obj->f00 & 1) {
@@ -1896,7 +1896,7 @@ void func_80114148(StgRec *obj) {
     func_80031A4C((u8 *)obj);
 }
 
-/* State 0 of D_8011CAF0, the live state: nothing to do (func_80114370 sends the record to state 1 when its hit points run out). */
+/* State 0 of D_8011CAF0, the live state: nothing to do (Stg_shootable_object_take_hit sends the record to state 1 when its hit points run out). */
 void func_80114168(StgRec *obj) {
 }
 
@@ -1964,10 +1964,10 @@ void Stg_shootable_object_die(StgRec *obj) {
 /* The damage taken by that record (called from Stg_shootable_object_frame_update when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
  * and the source (mask 0x1C000000). No damage: nothing happens; damage from another source: sound 0xA3; else the hit points +0x44 go down by it, at or below 0 the
  * record goes to state 1 (the dying state), clears flag bit 1 and plays 0xA2 (otherwise 0xA0), and the colour +0x40 flashes white. */
-s32 func_80114370(StgRec *obj) {
+s32 Stg_shootable_object_take_hit(StgRec *obj) {
     u32 hit;
     s32 amount;
-    s16 hp;
+    s16 hp; /* hp stays s16 (the asm's width): s32 changes 7 differing lines, size 180 -> 176 B (formlint NEEDED) */
 
     hit = obj->f30;
     amount = hit & 0xFFFFFF;

@@ -6,6 +6,7 @@ void functest_st17_St17_group_06_step_scene_scripts(void);
 void functest_st1a_St1a_step_table_object(void);
 void functest_st17_St17_init_flyby_actor(void);
 void functest_st17_St17_step_actor_axis_motion(void);
+void functest_st17_St17_step_multi_phase_scene_actor(void);
 void functest_st17_St17_init_timed_model_animation(void);
 void functest_st17_St17_init_and_step_model_clip(void);
 void functest_st17_St17_step_type_1A_effect_group_setup(void);
@@ -78,6 +79,7 @@ static const struct {
 
     {"st17_St17_init_flyby_actor", functest_st17_St17_init_flyby_actor},
     {"st17_St17_step_actor_axis_motion", functest_st17_St17_step_actor_axis_motion},
+    {"st17_St17_step_multi_phase_scene_actor", functest_st17_St17_step_multi_phase_scene_actor},
     {"st17_St17_init_timed_model_animation", functest_st17_St17_init_timed_model_animation},
     {"st17_St17_init_and_step_model_clip", functest_st17_St17_init_and_step_model_clip},
     {"st17_St17_step_type_1A_effect_group_setup", functest_st17_St17_step_type_1A_effect_group_setup},
@@ -1189,10 +1191,19 @@ static const struct {
     {"st19_St19_turn_start_animation_1_then_unpack_pose", functest_st19_St19_turn_start_animation_1_then_unpack_pose},
     {"st19_St19_turn_start_animation_1_then_unpack_pose_b", functest_st19_St19_turn_start_animation_1_then_unpack_pose_b},
     {"st09_Stg_leaper_turn_back_start", functest_st09_Stg_leaper_turn_back_start},
+    {"st09_Stg_actor_start_turn_around", functest_st09_Stg_actor_start_turn_around},
+    {"st14_Stg_actor_start_turn_around", functest_st14_Stg_actor_start_turn_around},
+    {"st1a_Stg_actor_start_turn_around", functest_st1a_Stg_actor_start_turn_around},
+    {"st0b_Stg_cue_player_idle", functest_st0b_Stg_cue_player_idle},
+    {"st0b_Stg_cue_player_clear_script_bytes", functest_st0b_Stg_cue_player_clear_script_bytes},
+    {"st0b_Stg_turn_z_offset_return_xplus_up", functest_st0b_Stg_turn_z_offset_return_xplus_up},
     {"st09_Stg_leaper_leap_start", functest_st09_Stg_leaper_leap_start},
     {"st09_Stg_leaper_leap_air", functest_st09_Stg_leaper_leap_air},
     {"st09_Stg_leaper_wait_step", functest_st09_Stg_leaper_wait_step},
     {"st14_Stg_actor_hop_airborne", functest_st14_Stg_actor_hop_airborne},
+    {"st03_Stg_follow_waypoint_route", functest_st03_Stg_follow_waypoint_route},
+    {"st1a_Stg_actor_take_hit", functest_st1a_Stg_actor_take_hit},
+    {"st1d_Stg_actor_take_hit", functest_st1d_Stg_actor_take_hit},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

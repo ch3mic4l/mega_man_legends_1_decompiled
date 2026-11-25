@@ -48,7 +48,7 @@ void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 void func_80032488(void *rec);
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
-void func_80106EE4(u8 *rec, void *cur);
+void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur);
 extern u8 D_800C4C48[];
 
 /* Group 6 mode 1 selects two scripts and changes from clip 4 to clip 5.
@@ -134,7 +134,7 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
         }
         break;
     }
-    func_80106EE4((u8 *)obj, tab);
+    Stg_step_model_row_script_pair_33_37_a((u8 *)obj, tab);
     anim = obj->fAC;
     if (anim != obj->fAD) {
         func_800322A8((u8 *)obj, anim, tab->f02);
@@ -176,7 +176,7 @@ typedef struct {
 PS1_LAYOUT(StgScriptCur, 0x14);
 /* Steps the two byte scripts (f04 indexed by fE, f08 indexed by f11): the next byte 0x7E holds the index, 0x7F wraps it to 0, anything else advances it.
  * The byte at the index goes to fC (fF); when it differs from fD (f10), func_8002D320(rec f88, 0x110010 (0x130012), func_8002D404(byte, 0x33, 0x37, 5)) is called. fD (f10) then takes the byte. */
-void func_80106EE4(u8 *rec, void *cur) {
+void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *cursor = (StgScriptCur *)cur;
     /* NEEDED (formlint plain variants): local idx: s8 -> s32: 16 differing lines.

@@ -11,11 +11,11 @@
  *   5   E+0 has bit 0x40: f09 = 3 and the bit is cleared; else f09 = 1 and E+4 = 0x1E.
  *   6   f09 = 1, E+4 = 0xF.   7   f09 = 1, E+4 = 0x1E.   8   f09 = 1, E+4 = 0x5A.
  *   9   E+0 has bit 0x200 and the halfwords +0x14, +0x18 are T[1].x, T[1].z: f09 = 1, the halfword +0xA = 0, E+4 = 10, done. Else the 8 bytes at +0x14 go to E+0xB8, T[byte E+0xEE] to E+0xC0, the
- *       bearing func_80031198(E+0xC0, PL) (a double) is stored as a halfword at E+0xC6, the halfword +0x56 (read after the call) at E+0xBE, byte E+0xE8 = 0, f09 = 5.
+ *       bearing Bearing_between_svec(E+0xC0, PL) (a double) is stored as a halfword at E+0xC6, the halfword +0x56 (read after the call) at E+0xBE, byte E+0xE8 = 0, f09 = 5.
  *  10   E+0 &= 0xFFBF; the signed halfword +0x6E at 0 or less: E+0 &= 0xFF3F, f09 = 0xB, +0xA = 0, done; the bytes E+0xED and E+0xEE equal: f09 = 1, +0xA = 0, E+4 = 1, done; else as state 9's turn
  *       but with the entry T[byte E+0xED].
  *
- * The two callees are **recording doubles** (wraps.h: ft_hook_func_80031198 and the FTG_ST05_D6F8 entry of the generic hook; test doubles of pc_functest only): one log entry per call (the kind,
+ * The two callees are **recording doubles** (wraps.h: ft_hook_Bearing_between_svec and the FTG_ST05_D6F8 entry of the generic hook; test doubles of pc_functest only): one log entry per call (the kind,
  * the argument offsets, and the turn block, f09, E+0xE8, E+4 and the heading as they are at the call, so the order of the stores against the call is pinned), then the case's scripted effect (the
  * value the bearing returns, a heading stored after it, the state and the +0xA halfword the turn step sets). Three readings of every row: the literal row (written by hand from the table above:
  * the call log by kind and arguments, and the stores; the expected image is the initial image plus exactly those stores, so every other byte of the whole 2 MiB RAM must stay as it was),
@@ -543,7 +543,7 @@ void functest_st05_Stg_route_choose_move_state(void) {
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
-    ft_hook_func_80031198 = h_bearing;
+    ft_hook_Bearing_between_svec = h_bearing;
     ft_gen_hook = h_gen;
     memset(rej, 0, sizeof rej);
     memset(evl, 0, sizeof evl);
@@ -890,7 +890,7 @@ void functest_st05_Stg_route_choose_move_state(void) {
         FT_CHECK(rej[i] > 0);
     }
 
-    ft_hook_func_80031198 = NULL;
+    ft_hook_Bearing_between_svec = NULL;
     ft_gen_hook = NULL;
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
     (void)branch_seen;

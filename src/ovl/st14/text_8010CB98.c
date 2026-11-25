@@ -388,11 +388,11 @@ void St14_step_forward_leap(StgRec *actor) {
     }
 }
 
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 
 /* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
  * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
- * func_80031198(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
+ * Bearing_between_svec(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
  * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
  * f360 += 0x1000, else if f360 - f362 >= 0x800, f362 += 0x1000. Then f330 = f332 = 0x1E, fAC =
  * 0x10, f0B = 1. Case 1: when fA7 == -1: fAC = 0x11, f46 = -0x400, f0B = 2, func_8001A050(0x194,
@@ -403,7 +403,7 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
 /* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
  * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
- * func_80031198(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
+ * Bearing_between_svec(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
  * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
  * f360 += 0x1000, else if f360 - f362 >= 0x800, f362 += 0x1000. Then f330 = f332 = 0x1E, fAC =
  * 0x10, f0B = 1. Case 1: when fA7 == -1: fAC = 0x11, f46 = -0x400, f0B = 2, func_8001A050(0x194,
@@ -422,7 +422,7 @@ void St14_step_interpolated_leap_and_turn(StgRec *rec) {
         *(StgPos *)((u8 *)rec + 0x368) = *(StgPos *)((u8 *)rec + 0x370); /* PS1-layout */
         rec->f360 = *(u16 *)&rec->f56; /* the angle copied unsigned (lhu) */
         if ((rec->f32C & 0x80) && rec->f366 < 3) {
-            rec->f362 = func_80031198((SVECTOR *)((u8 *)rec + 0x370) /* PS1-layout */, (SVECTOR *)&pl->pos);
+            rec->f362 = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x370) /* PS1-layout */, (SVECTOR *)&pl->pos);
         } else {
             s32 v = 0xC00;
 
@@ -834,11 +834,11 @@ s32 St14_lake_group_apply_hit_damage(StgRec *rec) {
 }
 
 void func_80032488(void *);
-void func_8010E5DC(void *, void *);
+void Stg_step_model_row_sequence_pair(void *, void *);
 extern u32 D_80115C58[];
 
 /* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
- * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
+ * byte f0D is 0, then calls Stg_step_model_row_sequence_pair with the record and the block at +0x500. */
 /* Equivalence test (kept): src/pc/functest/st14_Stg_title_controller_run.c (handler dispatch, the signed flag, callback mutations, all calls). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488 (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *object) {
@@ -848,7 +848,7 @@ void Stg_title_controller_run(ObjHdr *object) {
     if (*(s8 *)&((u8 *)object)[0xD] == 0) { /* PS1-layout */
         func_80032488(object);
     }
-    func_8010E5DC(object, update_block);
+    Stg_step_model_row_sequence_pair(object, update_block);
 }
 
 /* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
@@ -1048,9 +1048,10 @@ PS1_LAYOUT(StgSelPair, 0x14);
  * differs from the previous one (+2 / +8), func_8002D320(the word at obj + 0x88, 0x110010 /
  * 0x130012, func_8002D404(entry, 0x2A, 0x33, 6)) is called; the previous entry is then set to the
  * current one. */
-void func_8010E5DC(void *obj, void *sel) {
+void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     StgSelPair *r = sel;
 
+    /* r->fC is read again for each use, as the asm loads it: one cached local of its own type changes 5 lines (formlint NEEDED) */
     if (PS1_P(s16, r->fC)[r->f4 + 1] != 0x3FFF) {
         if (PS1_P(s16, r->fC)[r->f4 + 1] == 0x7FFF) {
             r->f4 = 0;
@@ -1063,6 +1064,7 @@ void func_8010E5DC(void *obj, void *sel) {
         func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
+    /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
     if (PS1_P(s16, r->f10)[r->fA + 1] != 0x3FFF) {
         if (PS1_P(s16, r->f10)[r->fA + 1] == 0x7FFF) {
             r->fA = 0;
@@ -2620,7 +2622,7 @@ void Stg_hoverer_init(StgRec *rec) {
 s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
- * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
 void Stg_hoverer_idle(StgRec *r) {
@@ -2640,7 +2642,7 @@ void Stg_hoverer_idle(StgRec *r) {
     if (r->f44 < 0) {
         r->f44 = 0;
     }
-    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     if (func_8004B414((u8 *)r) == 0) {
         h = func_80048E6C((u8 *)r);
         d = h - r->fDE;
@@ -2709,7 +2711,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     if (rec->f44 > 0xA0) {
         rec->f44 = 0xA0;
     }
-    func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->f44, 0, 0);
     hit = func_8004B414((u8 *)rec);
     if (hit == 0) {
         ground_height = func_80048E6C((u8 *)rec);
@@ -2734,7 +2736,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
 }
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
- * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * f66 at speed 0x200 (Position_add_rotated_offset). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. func_8004B414 runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
@@ -2744,7 +2746,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->f54 = r->f54 + 0x190;
-        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;

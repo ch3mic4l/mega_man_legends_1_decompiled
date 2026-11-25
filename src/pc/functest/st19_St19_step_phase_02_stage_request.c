@@ -6,12 +6,12 @@
  *   f == 0xA:  Stg_select_script_pair(0x17)          f == 0x32:  byte D_800B55F8 = 0x88          (any other f: nothing yet)
  *   then       word D_800BC7D4 = (s32)((s16 table D_80118E88)[(u16 at scratchpad+2) & 3] << 16)
  *   if f >= 0x33 (signed):  s16 at P+0x43C += 3;  word at P+0x430 = (s16 at P+0x438) << 16
- *   last       func_80111C6C(P)
+ *   last       Stg_script_pair_advance_player(P)
  *
  * Expectations. (1) `model()`: the table above on an image of ps1ram, the three callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; a test double of
- * pc_functest only; Stg_select_script_pair is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES; St19_load_stage_request and func_80111C6C are C, FTG_D doubles in wraps.c):
+ * pc_functest only; Stg_select_script_pair is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES; St19_load_stage_request and Stg_script_pair_advance_player are C, FTG_D doubles in wraps.c):
  * one log record per call (pointer arguments as RAM offsets). The C's call log, the whole of ps1ram and the scratchpad must equal the model's.
- * (2) By construction (independent of the model, every case): the last call is func_80111C6C(0xB51B0); Stg_select_script_pair is called only for f == 0 or 0xA; D_800BC7D4 equals the
+ * (2) By construction (independent of the model, every case): the last call is Stg_script_pair_advance_player(0xB51B0); Stg_select_script_pair is called only for f == 0 or 0xA; D_800BC7D4 equals the
  * table entry read straight from RAM, shifted by 16; for f >= 0x33 the halfword at P+0x43C grew by 3; the scratchpad is unchanged.
  * Model-only controls (each must differ from the asm model on at least three cases): the threshold 0x32 or 0x34, the compare unsigned, the case values moved (0xB, 0x31, 1), the
  * byte values swapped or dropped, a call dropped or its argument changed, the mask 1 or 7, the scratchpad halfword at +0 or the index shifted, the shift 15 or 17, the table store
@@ -177,7 +177,7 @@ static int run_case(const char *what, u32 seed, u32 f10, unsigned seen[NFLAW + 1
     }
     /* by construction, read straight from the fixture */
     if (clog.n < 1 || clog.c[clog.n - 1 < MAXCALL ? clog.n - 1 : MAXCALL - 1].kind != FTG_ST19_1C6C || clog.c[clog.n - 1 < MAXCALL ? clog.n - 1 : MAXCALL - 1].v[0] != (long long)PL) {
-        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: the last call is not func_80111C6C(P)\n", what);
+        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: the last call is not Stg_script_pair_advance_player(P)\n", what);
         ok = 0;
     }
     for (k = 0; k < (unsigned)clog.n && k < MAXCALL; k++)

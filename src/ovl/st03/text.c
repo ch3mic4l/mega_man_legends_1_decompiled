@@ -1252,7 +1252,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         camera_target[1] = *(s16 *)(actor + 0x16) - 0x50; /* PS1-layout */
         camera_target[2] = *(s16 *)(actor + 0x18); /* PS1-layout */
         PS1_RESIDUE(camera_target[3]); /* the fourth word is stack residue on the PS1; Camera_move_start copies it, so it is zero on the host */
-        Camera_move_start(camera_target, 0x12C, func_80031198(&actor_pos, (SVECTOR *)&player->pos) + 0x20, D_800A396C + 0x61);
+        Camera_move_start(camera_target, 0x12C, Bearing_between_svec(&actor_pos, (SVECTOR *)&player->pos) + 0x20, D_800A396C + 0x61);
         player->fBD |= 0x40;
         player->f00 &= 0xFD;
         controller->f06++;
@@ -1498,7 +1498,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         camera_target[1] = *(s16 *)(first_actor + 0x16) - 0x80; /* PS1-layout */
         camera_target[2] = *(s16 *)(first_actor + 0x18); /* PS1-layout */
         PS1_RESIDUE(camera_target[3]); /* the fourth word is stack residue on the PS1; Camera_move_start copies it, so it is zero on the host */
-        Camera_move_start(camera_target, 0x140, func_80031198(&actor_pos, (SVECTOR *)&player->pos), D_800A396C - 0x30);
+        Camera_move_start(camera_target, 0x140, Bearing_between_svec(&actor_pos, (SVECTOR *)&player->pos), D_800A396C - 0x30);
         player->fBD |= 0x40;
         player->f00 &= 0xFD;
         controller->f06++;
@@ -2256,7 +2256,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         player->savedFix.z = 0xAD770000;
         player->savedRot.x = 0;
         player->fBD |= 0x10;
-        player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
+        player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
         player->savedRot.z = 0;
         func_8001E6C0(0, 0, 0);
         D_800BC740 = 0xF6400000;
@@ -2283,7 +2283,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         actor = PS1_P(StgRec, ctl->obj);
         if (actor->f56 == 0x800) {
             player->fBD |= 0x10;
-            player->savedRot.y = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
+            player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
             reloaded_actor = PS1_P(StgRec, ctl->obj); /* Reload to v1, as the original does. Reusing actor would keep it in a0. */
             if (reloaded_actor->pos.z >= -0x3B23) {
                 reloaded_actor->f56 = 0xC00;

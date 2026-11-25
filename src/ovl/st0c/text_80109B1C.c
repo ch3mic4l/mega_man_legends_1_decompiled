@@ -175,7 +175,7 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 /* When f44 is not 0x140: f44 += the halfword f4C. When f56 is not 0x800: f56 -= 10, floored at 0x800.
- * func_8002FFC4(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8).
+ * Position_add_rotated_offset(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8).
  * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
@@ -192,7 +192,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     Stg_route_actor_hit_on_contact(r);
     v = func_800302E4((u8 *)&r->pos, D_8010D740 + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -847,7 +847,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 void func_8010B500(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
-void func_8010B508(StgRec *rec) {
+void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     u16 x = rec->f38.x + 2;
     /* matching form: s16 `y` (as s32: 6 differing lines, 68 -> 56 B) */
     s16 y = rec->f38.y - 1;
@@ -863,7 +863,7 @@ void func_8010B508(StgRec *rec) {
 void func_8010B54C(StgRec *rec) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
-void func_8010B554(StgRec *rec) {
+void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     u16 x = rec->f38.x;
     /* matching form: s16 `y` (as s32: 2 differing lines, same size) */
     s16 y;
@@ -902,7 +902,7 @@ void func_8010B5C4(StgRec *r) {
 void func_8010B608(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
-void func_8010B610(StgRec *rec) {
+void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
     rec->f38.x += 2;
     rec->f38.y -= 1;
     if (rec->f38.x == 0) {

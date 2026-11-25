@@ -14,7 +14,7 @@
 #include <string.h>
 
 void st14__Stg_title_controller_run(ObjHdr *);
-void __real_st14__func_8010E5DC(void *, void *);
+void __real_st14__Stg_step_model_row_sequence_pair(void *, void *);
 
 #define TAB 0x115C58u
 #define SIZE 0x540u
@@ -54,8 +54,8 @@ static long long hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 /* Fixture-gated same-overlay double; every other fixture calls the real callee. */
-void st14__func_8010E5DC(void *r, void *sub) {
-    if (!active) { __real_st14__func_8010E5DC(r, sub); return; }
+void st14__Stg_step_model_row_sequence_pair(void *r, void *sub) {
+    if (!active) { __real_st14__Stg_step_model_row_sequence_pair(r, sub); return; }
     record(&actual, ps1ram, 3, (u32)((u8 *)r - ps1ram), (u32)((u8 *)sub - ps1ram));
     ps1ram[rec + 0x511] ^= 0xA5;
 }

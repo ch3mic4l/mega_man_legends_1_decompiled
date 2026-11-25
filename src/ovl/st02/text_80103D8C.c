@@ -152,7 +152,7 @@ void func_80103274(StgRec *arg0);
 extern u32 D_80107710[];
 void func_8010327C(StgRec *arg0);
 extern u32 D_80107720[];
-void func_801032B8(StgRec *arg0);
+void Stg_actor_run_step_and_animate(StgRec *arg0);
 void Stg_step_sequence_triggers_ab(StgRec *a);
 void St02_scene_update_actor_b(ObjHdr *h);
 void St02_step_sequence_actor_ab(ObjHdr *h);

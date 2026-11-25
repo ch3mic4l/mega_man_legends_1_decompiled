@@ -463,7 +463,10 @@ void StgFx_dispatch_animated_sprite(ObjHdr *slot) {
     PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-extern u8 D_8008A234[], D_8008A235[], StgFx_animated_sprite_frame_holds[], StgFx_animated_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+/* StgFx_animated_sprite_uvs: the six (U, V) byte pairs of the kind 0x82 animation, one per frame (0x8008A234..0x8008A23F, the hold bytes follow at
+ * 0x8008A240). Unsized, so the asm's lui/%lo addressing stays (main is -G32: a sized 12-byte extern would go through $gp). */
+extern u8 StgFx_animated_sprite_uvs[][2];
+extern u8 StgFx_animated_sprite_frame_holds[], StgFx_animated_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
 /* Starts the kind 0x82 billboard animation. Sets the first texture coordinates, radius and hold,
  * picks a random angle, zeroes the elapsed and frame counters and advances the state.
@@ -474,8 +477,8 @@ void StgFx_init_animated_sprite(u8 *rec) {
     *(u32 *)(rec + 0x14) = 0x3D48002E;
     *(u32 *)(rec + 0x18) = 0x2E808080;
     rec[0] |= 0x22;
-    rec[0x22] = D_8008A234[0];
-    rec[0x23] = D_8008A235[0];
+    rec[0x22] = StgFx_animated_sprite_uvs[0][0];
+    rec[0x23] = StgFx_animated_sprite_uvs[0][1];
     *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[0];
     *(u16 *)(rec + 0x26) = rand() & 0x3F;
     rec[0xB] = StgFx_animated_sprite_frame_holds[0];
@@ -488,7 +491,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
 }
 
 /* The per-frame step of the stage effect StgFx_init_animated_sprite starts (184 bytes): elapsed byte +9 counts up and hold byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
- * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
+ * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair StgFx_animated_sprite_uvs[n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void StgFx_step_animated_sprite(u8 *rec) {
     u32 frame_index;
     /* unused frame slot shared with the sibling functions StgFx_step_scaled_sprite (in this file): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
@@ -512,8 +515,8 @@ void StgFx_step_animated_sprite(u8 *rec) {
         } else {
             /* PS1-layout: hold at +0xB, U/V at +0x22/+0x23 and radius at +0x24. */
             rec[0xB] = StgFx_animated_sprite_frame_holds[frame_index];
-            rec[0x22] = D_8008A234[frame_index * 2];
-            rec[0x23] = D_8008A235[frame_index * 2];
+            rec[0x22] = StgFx_animated_sprite_uvs[frame_index][0];
+            rec[0x23] = StgFx_animated_sprite_uvs[frame_index][1];
             *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[rec[9]];
         }
     }
@@ -689,17 +692,20 @@ void StgFx_dispatch_scaled_sprite(ObjHdr *slot) {
     PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[effect->f08])(effect);
 }
 
-extern u8 D_8008A26C[], D_8008A26D[], StgFx_scaled_sprite_frame_holds[], StgFx_scaled_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+/* StgFx_scaled_sprite_uvs: the six (U, V) byte pairs of the kind 0x84 animation, one per frame (0x8008A26C..0x8008A277, the hold bytes follow at
+ * 0x8008A278). Unsized, so the asm's lui/%lo addressing stays (main is -G32: a sized 12-byte extern would go through $gp). */
+extern u8 StgFx_scaled_sprite_uvs[][2];
+extern u8 StgFx_scaled_sprite_frame_holds[], StgFx_scaled_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
 /* State 0 of the effect record that StgFx_scaled_sprite_handlers dispatches (StgFx_dispatch_scaled_sprite), the twin of StgFx_init_animated_sprite: fills the record with the defaults (the words +0x14 and +0x18, the
- * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = StgFx_scaled_sprite_radii * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
+ * bits 0x22 of the flags, +0x22 and +0x23 from the pair StgFx_scaled_sprite_uvs[0]), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = StgFx_scaled_sprite_radii * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
  * the counter +0xB = StgFx_scaled_sprite_frame_holds, clears +0xA and +9 and moves on to the next state (+8 + 1). */
 void StgFx_init_scaled_sprite(StgFx *fx) {
     fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E208080;
     fx->kind |= 0x22;
-    fx->f22 = D_8008A26C[0];
-    fx->f23 = D_8008A26D[0];
+    fx->f22 = StgFx_scaled_sprite_uvs[0][0];
+    fx->f23 = StgFx_scaled_sprite_uvs[0][1];
     if (fx->f3 == 0) {
         fx->f0C = 0xC;
     }
@@ -727,8 +733,8 @@ void StgFx_step_scaled_sprite(StgFx *fx) {
             func_80031988((u8 *)fx);
         } else {
             fx->f0B = StgFx_scaled_sprite_frame_holds[step];
-            fx->f22 = D_8008A26C[step * 2];
-            fx->f23 = D_8008A26D[step * 2];
+            fx->f22 = StgFx_scaled_sprite_uvs[step][0];
+            fx->f23 = StgFx_scaled_sprite_uvs[step][1];
             fx->f24 = (StgFx_scaled_sprite_radii[fx->f09] * (s8)fx->f0C) >> 4;
         }
     }
