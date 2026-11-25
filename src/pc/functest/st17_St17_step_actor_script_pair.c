@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout records, no game data.
- * st17 func_80107AEC (332 B asm, MATCHING; m7-stgapply72 r1): steps the two halfword scripts of the block t (a1) for the record (a0).
+ * st17 St17_step_actor_script_pair (332 B asm, MATCHING; m7-stgapply72 r1): steps the two halfword scripts of the block t (a1) for the record (a0).
  * Per half (index i, table word a, value v, previous p: 4/0xC/0/2, then 0xA/0x10/6/8): i0 = lh t+i; e = lh (lw t+a)[i0 + 1];
  * e != 0x3FFF: e == 0x7FFF ? sh 0 : sh i0 + 1 to t+i. Then lh t+i and lw t+a again; w = lhu (t+a)[t+i]; q = lh t+p; sh w to t+v;
  * (s16)w != q: func_8002D404((s16)w, 0x33, 0x37, 5), then lw rec+0x88 and func_8002D320(it, 0x110010 (second half 0x130012), the
@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st17__func_80107AEC(void *rec, void *t);
+void st17__St17_step_actor_script_pair(void *rec, void *t);
 #define REC 0x140000u
 #define WIN 0x300
 #define T 0x100u      /* the block's offset in the window (record at 0) */
@@ -86,7 +86,7 @@ static void model(u8 *e) {
     half(e, 0, 2, 4, 0xC, 0x110010);
     half(e, 6, 8, 0xA, 0x10, 0x130012);
 }
-void functest_st17_func_80107AEC(void) {
+void functest_st17_St17_step_actor_script_pair(void) {
     static const u16 vals[] = {0x3FFF, 0x7FFF, 0x0000, 0x8000, 0xFFFF, 0x1234, 0x3FFE, 0x7FFE, 0x4000, 0xC000, 0x0001};
     enum { NV = sizeof(vals) / sizeof(vals[0]) };
     u8 saved[WIN];
@@ -114,7 +114,7 @@ void functest_st17_func_80107AEC(void) {
         memcpy(active, expected, WIN);
         count = cursor = 0;
         model(expected);
-        st17__func_80107AEC(active, active + T);
+        st17__St17_step_actor_script_pair(active, active + T);
         FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
     }
     FT_CHECK(nchanged > 100 && nsame > 100 && nhold > 100 && nwrap > 100 && nadv > 100);

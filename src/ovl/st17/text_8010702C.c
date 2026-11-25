@@ -352,12 +352,12 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
     }
 }
 
-void func_80107AEC(void *arg0, void *arg1);
+void St17_step_actor_script_pair(void *rec, void *block);
 extern u32 D_8011B648[];
 
 /* Per-frame update of the timed paired-script actor (state table D_8011B648, entry 0 St17_init_timed_paired_script_actor); D_8011A7CC +0x14. */
 /* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
- * then calls func_80107AEC with the record and the block at +0x4E0. */
+ * then calls St17_step_actor_script_pair with the record and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St17_timed_paired_script_actor_update(ObjHdr *h) {
     u8 *sub = (u8 *)h + 0x4E0; /* PS1-layout */
@@ -366,7 +366,7 @@ void St17_timed_paired_script_actor_update(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
-    func_80107AEC((StgRec *)h, sub);
+    St17_step_actor_script_pair((StgRec *)h, sub);
 }
 
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
@@ -432,44 +432,47 @@ void func_80107AA4(StgRec *unused, StgTabRec *t, s32 script_index) {
     t->f10 = D_8011B71C[script_index];
 }
 
-/* Steps the two halfword scripts of t (first: pointer f0C, index f04; second: pointer f10, index f0A): next halfword 0x3FFF holds, 0x7FFF wraps to 0, else advances. The halfword read (f00, then f06) is compared with the previous one (f02, then f08); when it differs, calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(value, 0x33, 0x37, 5)). The previous value is then updated. */
-void func_80107AEC(void *owner_bytes, void *cursor_bytes) {
-    StgTabRec *t = (StgTabRec *)cursor_bytes;
+/* Steps the two halfword scripts of the block at the record's +0x4E0 (St17_timed_paired_script_actor_update, every frame):
+ * pointer f0C / index f04, then pointer f10 / index f0A; a next halfword of 0x3FFF holds, 0x7FFF wraps to 0, else advances.
+ * When the value read (f00, f06) differs from the previous one (f02, f08), it goes to the model record at f88 through
+ * func_8002D404(value, 0x33, 0x37, 5) and func_8002D320 (pairs 0x110010, then 0x130012). The previous value is then updated. */
+void St17_step_actor_script_pair(void *rec, void *block) {
+    StgTabRec *scripts = (StgTabRec *)block;
     u32 val;
 
-    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread scripts->f0C x3 cached in a new local of the field's own
      * type: 5 differing lines.
      */
-    if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
-        if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
-            t->f04 = 0;
+    if (*(s16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2 + 2) == 0x7FFF) {
+            scripts->f04 = 0;
         } else {
-            t->f04 = t->f04 + 1;
+            scripts->f04 = scripts->f04 + 1;
         }
     }
-    val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
-    t->f00 = val;
-    if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)owner_bytes)->f88, 0x110010, func_8002D404((s16)val, 0x33, 0x37, 5));
+    val = *(u16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2);
+    scripts->f00 = val;
+    if ((s16)val != scripts->f02) {
+        func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
-    t->f02 = t->f00;
+    scripts->f02 = scripts->f00;
 
-    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread scripts->f10 x3 cached in a new local of the field's own
      * type: 10 differing lines.
      */
-    if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
-        if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
-            t->f0A = 0;
+    if (*(s16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2 + 2) == 0x7FFF) {
+            scripts->f0A = 0;
         } else {
-            t->f0A = t->f0A + 1;
+            scripts->f0A = scripts->f0A + 1;
         }
     }
-    val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
-    t->f06 = val;
-    if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)owner_bytes)->f88, 0x130012, func_8002D404((s16)val, 0x33, 0x37, 5));
+    val = *(u16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2);
+    scripts->f06 = val;
+    if ((s16)val != scripts->f08) {
+        func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
-    t->f08 = t->f06;
+    scripts->f08 = scripts->f06;
 }
 
 void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2);
