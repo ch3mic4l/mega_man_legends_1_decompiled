@@ -568,7 +568,6 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
