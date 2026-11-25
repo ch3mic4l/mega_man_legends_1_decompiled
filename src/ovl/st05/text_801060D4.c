@@ -196,8 +196,6 @@ s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
 extern u32 D_80130638[];
-void func_8010602C(s32 arg0, s32 arg1);
-void func_80106074(s32 arg0);
 extern u8 D_800C356E;
 extern u8 D_800C356F;
 extern s16 D_80098A72;
