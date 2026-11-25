@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic guarded object records and scene modes.
- * Asm func_80104364: two word stores at +158/+15C and byte flags precede
+ * Asm St0b_start_animation_0_script_row_0: two word stores at +158/+15C and byte flags precede
  * the entry, animation and sub-record calls. Ordered whole-record snapshots
  * check arguments and stores. Callback mutations test subsequent reloads,
  * mode selection and byte wrap; complete records include unchanged guards. */
@@ -10,7 +10,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__func_80104364(StgRec *);
+void st0b__St0b_start_animation_0_script_row_0(StgRec *);
 extern u8 D_800C4C50;
 #define REC 0x140000u
 #define SIZE (sizeof(StgRec)+32)
@@ -35,7 +35,7 @@ static long long hook(int kind,long long a,long long b,long long c) {
     }
     seen++;effects(ps1ram+REC-16);if(mutate) D_800C4C50=after_mode;return 0;
 }
-void functest_st0b_func_80104364(void) {
+void functest_st0b_St0b_start_animation_0_script_row_0(void) {
     static const u8 states[]={0,1,128,255},flags[]={0,2,253,255},modes[]={0,1,2,3,4,5,6,255};
     u8 saved[SIZE],saved_mode=D_800C4C50;
     FtGenHook *saved_hook=ft_gen_hook;
@@ -52,7 +52,7 @@ void functest_st0b_func_80104364(void) {
             emit(ENTRY,0,0);emit(FTG_22A8,0,0);emit(SUB,(intptr_t)(ps1ram+REC+0x4e0),0);
             expected[16+13]=(u8)(expected[16+13]+1);expected[16+10]=(u8)(expected[16+10]+1);
         }
-        st0b__func_80104364((StgRec *)(ps1ram+REC));
+        st0b__St0b_start_animation_0_script_row_0((StgRec *)(ps1ram+REC));
         FT_CHECK(seen==count);FT_CHECK(memcmp(ps1ram+REC-16,expected,SIZE)==0);
         FT_CHECK(D_800C4C50==model_mode);
     }

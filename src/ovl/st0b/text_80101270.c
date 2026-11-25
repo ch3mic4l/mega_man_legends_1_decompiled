@@ -1773,7 +1773,7 @@ void Table_lookup_entry_alt(u8 *rec, u8 *key);
 /* When the state is 0: writes constants into f158, f15C and f15E (one word store), sets bit 1 of f00, calls Table_lookup_entry_alt, starts animation 0,
  * calls func_80104404 with 0 on the block at +0x4E0 and advances f0D and the state. */
 /* FAKEMATCH(D7, edited body): the +0x4E0 sub-record address is saved across model and animation setup for the table call (2026-11-18 ruling). */
-void func_80104364(StgRec *rec) {
+void St0b_start_animation_0_script_row_0(StgRec *rec) {
     StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
 
     if (rec->state == 0) {

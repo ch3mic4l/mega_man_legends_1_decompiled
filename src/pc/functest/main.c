@@ -811,7 +811,7 @@ static const struct {
     {"st0b_func_80102F24", functest_st0b_func_80102F24},
     {"st0b_func_8010355C", functest_st0b_func_8010355C},
     {"st0b_func_80103D5C", functest_st0b_func_80103D5C},
-    {"st0b_func_80104364", functest_st0b_func_80104364},
+    {"st0b_St0b_start_animation_0_script_row_0", functest_st0b_St0b_start_animation_0_script_row_0},
 
     {"st09_Stg_start_hit_knockback", functest_st09_Stg_start_hit_knockback},
     {"st09_Stg_leaper_check_wall_and_ground", functest_st09_Stg_leaper_check_wall_and_ground},
@@ -1130,7 +1130,7 @@ static const struct {
     {"st06_St06_setup_city_hall_intro", functest_st06_St06_setup_city_hall_intro},
     {"st06_St06_setup_scene_with_cd_loads", functest_st06_St06_setup_scene_with_cd_loads},
     {"st02_func_80104AB8", functest_st02_func_80104AB8},
-    {"st06_func_80119514", functest_st06_func_80119514},
+    {"st06_St06_init_city_hall_linked_slots", functest_st06_St06_init_city_hall_linked_slots},
     {"st06_St06_place_city_hall_linked_slots", functest_st06_St06_place_city_hall_linked_slots},
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */

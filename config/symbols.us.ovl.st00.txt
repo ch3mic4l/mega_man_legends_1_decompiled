@@ -378,6 +378,7 @@ St00_count_down_f0C_then_next_state_b = 0x8010E2E8; // type:func
 St00_step_scene_actor_fade_in_and_publish_position = 0x8010E500; // type:func
 Stg_tile_trigger_restore_node = 0x80112968; // type:func
 St00_spawn_land_fx = 0x80113C30; // type:func
+St00_scaling_object_take_queued_substate = 0x80112AB4; // type:func
 Stg_advance_record_state = 0x80115E34; // type:func
 Stg_advance_record_state_b = 0x80116A54; // type:func
 Stg_advance_record_state_c = 0x80116A68; // type:func

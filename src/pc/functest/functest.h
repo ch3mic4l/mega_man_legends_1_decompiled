@@ -771,7 +771,7 @@ void functest_st0b_func_8010355C(void);
 void functest_st0b_func_80103D5C(void);
 
 
-void functest_st0b_func_80104364(void);
+void functest_st0b_St0b_start_animation_0_script_row_0(void);
 
 
 
@@ -1169,6 +1169,6 @@ void functest_d16sweep6_spark_pair(void);
 void functest_st06_St06_setup_city_hall_intro(void);
 void functest_st06_St06_setup_scene_with_cd_loads(void);
 void functest_st02_func_80104AB8(void);
-void functest_st06_func_80119514(void);
+void functest_st06_St06_init_city_hall_linked_slots(void);
 void functest_st06_St06_place_city_hall_linked_slots(void);
 void functest_st0e_func_801005A0(void);
