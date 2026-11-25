@@ -1653,7 +1653,7 @@ typedef struct {
 PS1_LAYOUT(St05HitSub, 0x24);
 void St05_apply_hit_damage(St05Hit *, St05HitSub *);
 void St05_tick_timer_and_test_walk_bounds(u8 *, u16 *);
-s32 func_8011953C(s16, s16, u32);
+s32 St05_is_outside_walk_bounds(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
 void St05_turn_tilt_or_sway(u8 *, u16 *);
 void St05_ease_height_to_selected_level(u8 *, u16 *);
@@ -1769,7 +1769,7 @@ void St05_apply_hit_damage(St05Hit *o, St05HitSub *s) {
 }
 
 /* A stage object's timer and turn test (PS1-layout: s the flag halfword of the sub-block, +6 a signed counter; bit 0x10 = counting down, 8 = waiting for the turn): while bit 0x10 is
- * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, func_8011953C is asked about the position (x +0x14, z +0x18) and the
+ * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, St05_is_outside_walk_bounds is asked about the position (x +0x14, z +0x18) and the
  * facing ((angle +0x56 + 0x200) & 0xFFF in quarters), and a non-zero answer clears the bit. */
 void St05_tick_timer_and_test_walk_bounds(u8 *rec, u16 *s) {
     u32 f = s[0];
@@ -1786,7 +1786,7 @@ void St05_tick_timer_and_test_walk_bounds(u8 *rec, u16 *s) {
     }
     if (s[0] & 8) {
         a = (((StgRec *)rec)->f56 + 0x200) & 0xFFF;
-        if (func_8011953C(((StgRec *)rec)->pos.x, ((StgRec *)rec)->pos.z, a / 0x400)) {
+        if (St05_is_outside_walk_bounds(((StgRec *)rec)->pos.x, ((StgRec *)rec)->pos.z, a / 0x400)) {
             s[0] &= 0xFFF7;
         }
     }
@@ -1795,7 +1795,7 @@ void St05_tick_timer_and_test_walk_bounds(u8 *rec, u16 *s) {
 /* Is the point (x, z) outside the box the object may walk in when it faces the quarter d (0..3, from St05_tick_timer_and_test_walk_bounds)? Returns 1 outside, 0 inside (and for any other d). The
  * plane is cut at x = 0x200 and z = 0x1000 into three regions with their own limits (x -0x848 / 0x200..0x1A00, z 0x1000..0x20B4 / below -0x200); the quarters pick which limits
  * count. Matching: a switch per region, `if (a || b) return 1; break;` per case and one `return 0` at the end. */
-s32 func_8011953C(s16 x, s16 z, u32 d) {
+s32 St05_is_outside_walk_bounds(s16 x, s16 z, u32 d) {
     if (x < 0x200) {
         switch ((s16)d) {
         case 0:

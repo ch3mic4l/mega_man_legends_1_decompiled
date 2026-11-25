@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic PS1-layout record, no game data.
  * st05 St05_tick_timer_and_test_walk_bounds (176 B asm, MATCHING; m7-stgapply70 r1): the phase object's timer and turn test. s = the sub-block (a1), rec = a0.
  * a1 = lhu s. a1 & 0x10: lh s +6; above 0: sh it - 1, return; else sh a1 & 0xFFEF to s. Then lhu s (reloaded) & 8: lh +0x56, lh +0x14,
- * lh +0x18; v = (+0x56 + 0x200) & 0xFFF; jal func_8011953C(x +0x14, z +0x18, v / 0x400); nonzero: lhu s (reloaded), & 0xFFF7, sh.
+ * lh +0x18; v = (+0x56 + 0x200) & 0xFFF; jal St05_is_outside_walk_bounds(x +0x14, z +0x18, v / 0x400); nonzero: lhu s (reloaded), & 0xFFF7, sh.
  * The callee is a same-file double (FUNCTEST_OVL_DOUBLES, ft_hook_st05_phase_obj): the hook checks its arguments and the window at the
  * call, rewrites the flags (so the reload after the call shows) and answers 0, 1 or another nonzero value. The test calls the real
  * function (`__real_st05__St05_tick_timer_and_test_walk_bounds`): its own double, for func_80119188's test, would report to the hook instead. */
