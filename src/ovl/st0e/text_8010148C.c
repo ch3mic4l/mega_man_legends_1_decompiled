@@ -2418,8 +2418,8 @@ done:
     }
 }
 
-/* f00 &= 0xFD (clears mask 2). */
-void func_80105D6C(StgRec *rec) {
+/* Floater mode 1 (D_801103D8 slot 1): clears mask 0x02 of f00 only; slot 5, Stg_floater_set_flag_02, sets it. */
+void Stg_floater_clear_flag_02(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 

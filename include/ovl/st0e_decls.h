@@ -269,7 +269,7 @@ void St0e_clamp_actor_to_floor(StgRec *arg0);
 void St0e_free_spawned_child_actor(StgRec *h);
 void Stg_floater_mode_step(StgRec *arg0);
 void func_80105B40(StgRec *);
-void func_80105D6C(StgRec *arg0);
+void Stg_floater_clear_flag_02(StgRec *arg0);
 void func_80105FF4(ObjHdr *arg0);
 void Stg_leaper_frame_update(StgRec *);
 void func_80106288(StgRec *);

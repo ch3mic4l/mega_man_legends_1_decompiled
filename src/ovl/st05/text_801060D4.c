@@ -2308,8 +2308,8 @@ void Stg_roamer_rest(StgRec *obj) {
     }
 }
 
-/* Clears mask 0x02 of f00. */
-void func_80109E70(StgRec *obj) {
+/* Roamer state 15 (D_80130A50 slot 15): clears mask 0x02 of f00 and does nothing else; the state byte is left as it is. */
+void Stg_roamer_clear_flag_02(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
 
