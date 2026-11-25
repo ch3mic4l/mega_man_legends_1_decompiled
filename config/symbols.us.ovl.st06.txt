@@ -519,3 +519,4 @@ Stg_route_member_check_stop = 0x8011AC6C; // type:func
 St06_step_message_38_actor_cue_a = 0x801046DC; // type:func
 St06_step_message_38_actor_cue_b = 0x801055D0; // type:func
 Stg_follow_slot0_jitter_step = 0x8011F454; // type:func
+Stg_route_phase_pause = 0x8011E2F8; // type:func

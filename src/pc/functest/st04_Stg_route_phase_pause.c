@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic fixtures. Family 562 (116 B, MATCHING, three copies: st03 func_80110788, st04 func_80107F80, st06
- * func_8011E2F8; the st04 and st06 bodies changed in m7-stgunblock5 r1's formlint repair: the local n u16 -> u32). The
+/* DATA-OK: synthetic fixtures. Family 562 (116 B, MATCHING, three copies: st03 Stg_route_phase_pause, st04 Stg_route_phase_pause, st06
+ * Stg_route_phase_pause; the st04 and st06 bodies changed in m7-stgunblock5 r1's formlint repair: the local n u16 -> u32). The
  * model is written from the st04 asm with the record's asm offsets (PS1-layout), never from the C:
  *   switch lbu +0x0A: 0: sb 1 at +0x0A, sh 0x1E at +0xC0, sh 0 at +0x44, +0x46, +0x48, then as 1. 1: sh lhu +0xC0 - 1
  *   at +0xC0; when (that value << 16) is negative: sh lhu +0xBC | 1 at +0xBC. Any other state: nothing.
@@ -11,9 +11,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st03__func_80110788(StgRec *);
-void st04__func_80107F80(StgRec *);
-void st06__func_8011E2F8(StgRec *);
+void st03__Stg_route_phase_pause(StgRec *);
+void st04__Stg_route_phase_pause(StgRec *);
+void st06__Stg_route_phase_pause(StgRec *);
 
 #define RP_REC 0x150000u
 #define RP_LEN 0xD0u
@@ -65,8 +65,8 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st04_func_80107F80(void) {
-    run(st03__func_80110788);
-    run(st04__func_80107F80);
-    run(st06__func_8011E2F8);
+void functest_st04_Stg_route_phase_pause(void) {
+    run(st03__Stg_route_phase_pause);
+    run(st04__Stg_route_phase_pause);
+    run(st06__Stg_route_phase_pause);
 }

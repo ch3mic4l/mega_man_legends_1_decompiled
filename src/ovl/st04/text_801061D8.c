@@ -1292,7 +1292,7 @@ void func_80107F60(StgRec *obj) {
 }
 
 /* State 0: state = 1, halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, then falls through into state 1. State 1: count the halfword at +0xC0 down; set mask 0x01 of the halfword at +0xBC when it goes negative. */
-void func_80107F80(StgRec *r) {
+void Stg_route_phase_pause(StgRec *r) {
     u16 *p = (u16 *)((u8 *)r + 0xBC); /* PS1-layout */
     u32 n;
 
