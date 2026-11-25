@@ -119,7 +119,7 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
     return 0;
 }
 
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 s32 func_80110A54(StgRec *);
 extern u32 D_80125204[];
 
@@ -127,7 +127,7 @@ extern u32 D_80125204[];
  * f32E = rand(); calls the handler D_80125204[f08] (f08 at +0x08). When mask 0x10 of f32C is set: calls
  * Actor_anim_select_no_yaw_pose(record, fAC, 0) if fAC differs from fAD, else func_80032538(record); unless f08 == 4 it moves f38 and f3A of
  * the group at +0x328 (+/- the signed byte at +0x365 * 0x28 when mask 0x100 of the group's f04 is set, else both by f44 / 2, mask
- * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then func_8003346C(record). Otherwise func_800322A8(record, fAC, fA4).
+ * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then Actor_pose_build_yaw(record). Otherwise func_800322A8(record, fAC, fA4).
  * When mask 8 of the group's f04 is set calls func_80110A54(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
 void St06_step_timed_motion_actor(ObjHdr *h) {
     StgGrp328 *grp;
@@ -160,7 +160,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
             *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x150)) = grp->f38;
             *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x158)) = *(u16 *)((u8 *)grp + 0x3A); /* PS1-layout; matching: read through a raw cast, not grp->f3A (the field read is hoisted above the scratchpad store above it) */
         }
-        func_8003346C((u8 *)h);
+        Actor_pose_build_yaw((u8 *)h);
     } else {
         func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, ((StgRec *)h)->fA4);
     }

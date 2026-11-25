@@ -874,7 +874,7 @@ void Stg_start_animation_1(StgRec *rec) {
 extern u32 D_8011B404[];
 void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
@@ -882,7 +882,7 @@ void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls St0b_set_actor_or_parts_tint with 0x4210, then runs the
  * state handler D_8011B404[f08] with the block at +0x308. When f03 is 0 and f31C has bit 4 it also stores a heading-based
- * halfword in the scratchpad (+0x142) and calls func_8003346C. Then it takes a point 0x400 along the heading f56
+ * halfword in the scratchpad (+0x142) and calls Actor_pose_build_yaw. Then it takes a point 0x400 along the heading f56
  * (Offset_rotate_y, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
  * f31C has bit 0xC00; the block word +0x34 is cleared every frame. */
 void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
@@ -913,7 +913,7 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
         }
         ang = (u16)((StgRec *)obj)->f56 - 0x800;
         scr[1] = (*(u16 *)(blk + 0x1A) /* PS1-layout: f322 */ - ang) & 0xFFF;
-        func_8003346C((u8 *)obj);
+        Actor_pose_build_yaw((u8 *)obj);
     } else {
         anim2 = ((StgRec *)obj)->fAC;
         if (anim2 != ((StgRec *)obj)->fAD) {
@@ -1800,7 +1800,7 @@ s32 func_8004B414(u8 *rec);
  * D_8011B43C[f08](rec, rec + 0x308). When f31C mask 0x80 is set or fAC == 1: func_800322A8(rec,
  * fAC, 0) if fAC changed from fAD, else func_80032488(rec). Otherwise: Actor_anim_select_no_yaw_pose(rec, fAC,
  * 0) if fAC changed, else func_80032538(rec); scratchpad halfwords at 0x128 = f54 and at 0x12C =
- * f58 (0 when f54 is nonzero); func_8003346C(rec). In both cases then: s = func_80048E6C(rec);
+ * f58 (0 when f54 is nonzero); Actor_pose_build_yaw(rec). In both cases then: s = func_80048E6C(rec);
  * the word at group+0x30 = 0; func_8004B414(rec) goes to group+0x2C, and when its mask 0x1000 is
  * clear and pos.y == s, group+0x30 = 1; group+0x34 = (s != -1); func_800341BC(rec + 0x180, 0xC0,
  * 0, 0x8000, f01, group + 0x38, group halfword +0x1E | 0x05880000, 0x800000, group halfword
@@ -1844,7 +1844,7 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
             v58 = *(u16 *)&rec->f58;
         }
         scr[2] = v58;
-        func_8003346C((u8 *)rec);
+        Actor_pose_build_yaw((u8 *)rec);
     }
     probe_y = func_80048E6C((u8 *)rec);
     *(s32 *)(group + 0x30) = 0;

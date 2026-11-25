@@ -383,7 +383,7 @@ void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
@@ -1122,7 +1122,7 @@ void func_801137AC(ObjHdr *h) {
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = *(u16 *)((u8 *)sub + 0x4E);
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)((u8 *)sub + 0x4E) * 2;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 1);
     }

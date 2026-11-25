@@ -378,7 +378,7 @@ void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
@@ -574,7 +574,7 @@ void St05_step_scene_actor_counter_rise(StgRec *obj, StgRec *scene, StgCnt *grou
     }
     func_80032538(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
 }
 
 /* Lower the scene actor counter toward zero and increase its step every fourth tick.
@@ -600,7 +600,7 @@ void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *grou
     }
     func_80032538(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
 }
 
 

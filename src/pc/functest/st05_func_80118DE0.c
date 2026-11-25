@@ -102,7 +102,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "rand stored as a byte",
                                                "table index + 1", "flag test 0x100", "animation test index != 1", "func_80032488 and func_800322A8 swapped", "scratch word from +0x58 only",
-                                               "scratch word 4 from +0x58 when nonzero", "func_8003346C skipped", "+0x1C cleared after func_8004B414", "collision mask 0x2000",
+                                               "scratch word 4 from +0x58 when nonzero", "Actor_pose_build_yaw skipped", "+0x1C cleared after func_8004B414", "collision mask 0x2000",
                                                "height compare without the sign extension", "ninth argument >> 3", "seventh argument without the constant", "final +0x20 clear skipped",
                                                "stray RAM store", "a1 from +0xAD", "handler arguments swapped", "scratch word stored as a byte", "scratch word 4 skipped"};
 
@@ -715,7 +715,7 @@ static void literal_rows(void) {
     row_common(&l, 5, ROT, 0x5678, 0x0400, 1);
     check_case(&l.cs, 1, &l);
 
-    /* B: no flag, index 3 != 1, unchanged: func_80032538, then the scratchpad words (+0x128 = +0x54, +0x12C = 0 since +0x54 != 0) and func_8003346C; 0x1000 set: func_80048E6C not called, hit = 0 */
+    /* B: no flag, index 3 != 1, unchanged: func_80032538, then the scratchpad words (+0x128 = +0x54, +0x12C = 0 since +0x54 != 0) and Actor_pose_build_yaw; 0x1000 set: func_80048E6C not called, hit = 0 */
     row_start(&l, "B no flag, same index", 0, 3, 7, 0x0000, 0, 0x01, 0x00ABCDEF, 0x1000, 0x31, 0x31, ROT);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 0, C0, S0, 0);

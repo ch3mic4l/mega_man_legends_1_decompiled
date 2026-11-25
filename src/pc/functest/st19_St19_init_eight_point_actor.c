@@ -3,7 +3,7 @@
  * 0x200 at +0x15C, words +0x64/+0x70/+0x74 = 0, +0x78 = D_80117ACC; func_80036478(rec + 0x334, 0, -0x60); then
  * from descriptor (D_80098844)[+2]: +0x73 = byte 0xA, halves +0x6E/+0xB0/+0xB2 = byte 8 << 6, halves +0x358 and
  * +0x35A = byte 0xB << 4 (read twice, after the +0x6E store); +8 = 1, +9 = 0, half +0x15E = 0, pads +0x186 + 8i =
- * 0x4210, +0x363 |= 4, +0xAC = +0xAD = 3; Actor_anim_select_no_yaw_pose(rec, 3, 0), func_8003346C(rec), child = func_80031418();
+ * 0x4210, +0x363 |= 4, +0xAC = +0xAD = 3; Actor_anim_select_no_yaw_pose(rec, 3, 0), Actor_pose_build_yaw(rec), child = func_80031418();
  * the child's fields from +0x56, +0x01 and the halves +0x180..+0x184; +0xC = child +1; the sub-record stores at
  * +0x2E8; Hud_row_take(rec, 0, 0, 0x60, 0x2C786060) runs for real. A NULL child skips the child stores and +0xC
  * reads PS1 RAM byte 1 (seeded, byte 0 kept different). Each case ends with a whole-RAM compare. */

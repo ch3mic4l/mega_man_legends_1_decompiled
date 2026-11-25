@@ -379,7 +379,7 @@ void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
@@ -1323,7 +1323,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         func_80032538(rec);
         func_80033A28((u8 *)rec);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = rec->f54;
-        func_8003346C((u8 *)rec);
+        Actor_pose_build_yaw((u8 *)rec);
         rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);
         rec->f1C = (s32)((u32)rec->f1C + ((u32)(s32)rec->f44 << 12));
         rec->f24 += (u32)(s32)rec->f48 << 12;
@@ -1448,7 +1448,7 @@ typedef void St05ObjFn(u8 *, u8 *);
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
  * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
  * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or func_80032538), puts the
- * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs func_8003346C. It stores the collision flags
+ * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs Actor_pose_build_yaw. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
  * starts the effect func_800341BC on +0x180. Matching: the restart branch reads +0xAD and +0xAC again (it is also reached through the 0x200 test,
  * where +0xAC was not read; +0xAC kept in a local there: 2 differing lines), and of the last call's arguments only the ninth is computed into a
@@ -1489,7 +1489,7 @@ void func_80118DE0(ObjHdr *obj) {
             val = *(u16 *)(rec + 0x58); /* PS1-layout */
         }
         scratch[2] = val;
-        func_8003346C(rec);
+        Actor_pose_build_yaw(rec);
     }
     *(s32 *)(sub + 0x1C) = 0; /* PS1-layout */
     hit = func_8004B414(rec);

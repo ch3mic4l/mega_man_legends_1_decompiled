@@ -445,11 +445,11 @@ extern StgPos D_8011E930;
 extern StgPos32 D_8011E938;
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void func_80032538(void *rec);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 
 /* The linked-object actor's per-frame entry (the one-word kind table st09 D_8011CC8C): saves the motion block, runs its mode
  * handler (D_8011DDD4[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
- * (func_80032538 / Actor_anim_select_no_yaw_pose) and draws it (func_8003346C). Then moves each of its two linked records to the point
+ * (func_80032538 / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * D_8011DE2C[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -469,7 +469,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         func_80032538(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = grp->turn;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }

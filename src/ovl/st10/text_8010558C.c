@@ -617,10 +617,10 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80114698[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 /* The same function as st0c's Stg_turning_actor_init (identical asm: tools/families.py): the init that registers the record
  * (Table_lookup_entry_alt in stage 0xA entry 0, Game_stage and D_800C1B61 read as one halfword; else func_8002F9C4), fills its
- * StgTalkSub at +0x2E8 and the height fields from the descriptor, then calls Actor_anim_select_no_yaw_pose and func_8003346C.
+ * StgTalkSub at +0x2E8 and the height fields from the descriptor, then calls Actor_anim_select_no_yaw_pose and Actor_pose_build_yaw.
  * Slot 0 of the turning actor's three-entry state table D_801146A4 (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
 void Stg_turning_actor_init(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
@@ -674,7 +674,7 @@ void Stg_turning_actor_init(u8 *h) {
     obj->fB0 = height;
     obj->fB2 = height;
     Actor_anim_select_no_yaw_pose((u8 *)obj, (u8)obj->fAC, 0);
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
 }
 
 s32 func_8003648C(void *, u8 *);
@@ -792,7 +792,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     }
     func_80032538(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = s->f44;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (s->f4A & 8) {
         func_80051B68((u8 *)obj, 1, -1, 0x01000008);
     }
@@ -1337,7 +1337,7 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 extern u32 D_801146CC[];
 
-/* Copies pos, fix into pos2, fix2 and the three halfwords at 0x320 into rot2; f15E = 0x4210; calls D_801146CC[f08](obj); Memory_copy_words(obj + 0x310, scratchpad 0x120, 8); func_8003346C(obj). When f00 has mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
+/* Copies pos, fix into pos2, fix2 and the three halfwords at 0x320 into rot2; f15E = 0x4210; calls D_801146CC[f08](obj); Memory_copy_words(obj + 0x310, scratchpad 0x120, 8); Actor_pose_build_yaw(obj). When f00 has mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
  * When the byte f36A has mask 8: if the word at 0x5C differs from the word at f320, then f370 == 0 gives func_8001A050(0x147, &pos) and f370 = 0xA, any other f370 is decremented; if they are equal, f370 = 0. Then the position at 0x190 is copied to 0x308 and func_800341BC(obj + 0x308, 0xA0, 0, 0x8000, f01, obj + 0x330, (halfword at 0x364) | 0x4080000, 0, 0) is called.
  * Finally the word at 0x330 = 0.
  * The shooter's per-frame wrapper (the one entry of its kind table D_8010F034): runs its three-entry state table (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
@@ -1351,7 +1351,7 @@ void Stg_shooter_run(ObjHdr *h) {
     obj->f15E = 0x4210;
     PS1_FN(StgBytesFn, D_801146CC[obj->f08])((u8 *)obj);
     Memory_copy_words((s32 *)((u8 *)obj + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
     }

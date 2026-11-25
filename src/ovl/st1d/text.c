@@ -1471,7 +1471,7 @@ void Stg_path_load_row_position(u8 *rec) {
 
 /* The linked-object actor's per-frame entry (the one-word kind table st1d D_80114080): saves the motion block, runs its mode
  * handler (D_80114BA0[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
- * (func_80032538 / Actor_anim_select_no_yaw_pose) and draws it (func_8003346C). Then moves each of its two linked records to the point
+ * (func_80032538 / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * D_80114BF8[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1492,7 +1492,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         func_80032538(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = sub->f3C;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }

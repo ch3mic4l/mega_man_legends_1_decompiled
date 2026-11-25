@@ -685,7 +685,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80116188[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
 void Stg_turning_actor_init(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
@@ -739,7 +739,7 @@ void Stg_turning_actor_init(u8 *h) {
     rec->fB0 = height;
     rec->fB2 = height;
     Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->fAC, 0);
-    func_8003346C((u8 *)rec);
+    Actor_pose_build_yaw((u8 *)rec);
 }
 
 s32 func_8003648C(void *, u8 *);
@@ -773,7 +773,7 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound
 
 /* Per-frame step of a record with the sub-record at +0x2E8: takes the low 24 bits of the sub-record word f8 off f6E
  * (sounds 0xA0/0xA2; func_80031F84 sets state and fAC), runs the D_801161A0[f09] handler while scene byte 0 is 0,
- * then animates with func_80032538 and func_8003346C; mask 0x08 of the sub-record f4A also calls func_80051B68 and
+ * then animates with func_80032538 and Actor_pose_build_yaw; mask 0x08 of the sub-record f4A also calls func_80051B68 and
  * func_800341BC. */
 void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     StgRec *rec = (StgRec *)h;
@@ -850,7 +850,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     }
     func_80032538(rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = s->f44;
-    func_8003346C((u8 *)rec);
+    Actor_pose_build_yaw((u8 *)rec);
     if (s->f4A & 8) {
         func_80051B68((u8 *)rec, 1, -1, 0x01000008);
     }
@@ -1396,7 +1396,7 @@ void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 extern u32 D_801161BC[];
 
 /* Per-frame entry of a record: copies pos and fix to pos2 and fix2, the point at 0x320 to rot2, sets f15E to 0x4210 and calls the handler
- * D_801161BC[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), func_8003346C, and func_8002C8CC(rec, 0x50,
+ * D_801161BC[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), Actor_pose_build_yaw, and func_8002C8CC(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
  * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
 void Stg_shooter_run(StgRec *r) {
@@ -1408,7 +1408,7 @@ void Stg_shooter_run(StgRec *r) {
     r->f15E = 0x4210;
     PS1_FN(StgFn, D_801161BC[r->f08])(r);
     Memory_copy_words((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
-    func_8003346C((u8 *)r);
+    Actor_pose_build_yaw((u8 *)r);
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
     }
@@ -2162,7 +2162,7 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
  * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: St0a_woods_boss_update_turn_from_player and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
  * St0a_woods_boss_update_turn_from_player and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then Actor_anim_select_no_yaw_pose(rec, fAC, 0) if
- * fAD differs from fAC, else func_80032538(rec); scratchpad halfword 0x182 = v->f42; func_8003346C; St0a_woods_boss_place_child_by_matrix(rec, 3) when v->f80 is set and
+ * fAD differs from fAC, else func_80032538(rec); scratchpad halfword 0x182 = v->f42; Actor_pose_build_yaw; St0a_woods_boss_place_child_by_matrix(rec, 3) when v->f80 is set and
  * (rec, 8) when v->f84 is set. Mask 1 of v->fF2 plays sound 0xF3 on its first frame and 0xF4 each time fF0 (counted up from 1) reaches 0x1F, i.e. every 0x1E frames, else fF0 = 0; the mask is
  * cleared in any case. f44, f46 and f48 are the position change since pos2, times 16. Unless mask 0x200 of v->f0 is set (it is tested again after those two calls): func_8002C8CC and func_80051B68 (with f00 mask 2);
  * with f00 mask 1, calls to func_800341BC for v->f0 masks 0x02, 0x800 (six points from the table D_80116260; for the first two, with mask 0x1000 clear: when mask 0x8000 is set it is cleared and an effect record of kind 5 is asked from func_80031618
@@ -2283,7 +2283,7 @@ void Stg_woods_boss_step(StgRec *record) {
         func_80032538(record);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x182)) = boss->f42;
-    func_8003346C((u8 *)record);
+    Actor_pose_build_yaw((u8 *)record);
     if (boss->f80 != 0) {
         St0a_woods_boss_place_child_by_matrix(record, 3);
     }

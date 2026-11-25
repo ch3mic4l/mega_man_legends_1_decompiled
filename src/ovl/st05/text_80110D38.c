@@ -378,7 +378,7 @@ void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
@@ -899,7 +899,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
             MulMatrix0(&D_80137EF0, &D_80137F10, (MATRIX *)((u8 *)actor + 0x1E8 + work->f48 * 0x20)); /* PS1-layout */
         }
     }
-    func_8003346C((u8 *)actor);
+    Actor_pose_build_yaw((u8 *)actor);
     if (actor->f00 & 2) {
         func_8002C8CC((u8 *)actor, 0x80, 0x200, 1);
     }

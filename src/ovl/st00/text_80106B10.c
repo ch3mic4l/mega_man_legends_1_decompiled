@@ -728,10 +728,10 @@ typedef struct {
 PS1_LAYOUT(StgTabLink, 0x1C);
 extern u32 D_8011C054[];
 void func_80033A28(u8 *arg0);
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 /* Per-frame update of the two-child actor (kind table D_8011A4A8): copies pos, fix and rot to their second copies, sets f15E
  * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011C054[f08]; then animates (func_800322A8 on an fAC
- * change or func_80032488 with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
+ * change or func_80032488 with tail mask 0x10, else func_80033A28 and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -756,7 +756,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
         }
     } else {
         func_80033A28((u8 *)rec);
-        func_8003346C((u8 *)rec);
+        Actor_pose_build_yaw((u8 *)rec);
     }
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x100, 0x200, 0);
@@ -2283,7 +2283,7 @@ void Stg_actor4e0_frame_update(ObjHdr *hdr) {
         func_80032538(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = grp->f38;
-    func_8003346C((u8 *)obj);
+    Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
