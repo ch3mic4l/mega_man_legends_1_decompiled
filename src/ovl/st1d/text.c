@@ -181,10 +181,9 @@ extern u32 D_8009884C;
  * when non-NULL: byte +0x439 = child->f01, child f00 = 1, f02 = 0x59, f03..f05 = 0, f56 =
  * h->f56, f0C = h->f01, f0D..f0F = 0, pos = h->pos, f1C/f20/f24 = pos x/y/z << 16. Finally
  * Hud_row_take(h, 0, 0, 0x51, 0x2C580048) and the words at +0x3F8, +0x400, +0x408, +0x410 = 0. */
-#ifdef NON_MATCHING
 void St1d_init_actor_and_child(StgRec *h) {
     s32 m;
-    u32 tab; /* the table pointer is read once for both lookups (without the local the global is loaded twice) */
+    u32 tab; /* D_8009884C, read once for both descriptor lookups */
     StgRec *child;
 
     h->f54 = 0;
@@ -204,24 +203,24 @@ void St1d_init_actor_and_child(StgRec *h) {
     h->f6E = m;
     h->fB0 = m;
     h->fB2 = m;
-    *((u8 *)h + 0x73) = PS1_P(u8, PS1_P(u32, tab)[h->f02])[0xA]; /* f02 is read again here: caching it in a local changes 16 lines and shrinks the function from 512 to 500 bytes */ /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
+    h->f73 = PS1_P(u8, PS1_P(u32, tab)[h->f02])[0xA]; /* f02 is read again here: caching it in a local changes 16 lines and shrinks the function from 512 to 500 bytes */ /* PS1-layout: descriptor byte 0xA */
     h->f0C |= 2;
     h->f0D = -1;
-    *(s8 *)&h->f0E = -1; /* signed store: shares the -1 register with f0D */
-    *(s16 *)&((u8 *)h)[0x42E] = 0x3C; /* PS1-layout: record +0x42E (pad3B4) */
-    ((u8 *)h)[0x43A] = 0xFF; /* PS1-layout: record +0x43A (pad3B4) */
-    ((u8 *)h)[0x43C] = 7; /* PS1-layout: record +0x43C (pad3B4) */
+    h->f0E = h->f0D; /* f0E takes f0D's value: 0xFF */
+    h->st1dFx.f42E = 0x3C;
+    h->st1dFx.f5A = 0xFF;
+    h->st1dFx.f5C = 7;
     h->f44 = 0xC;
-    *(s16 *)&((u8 *)h)[0x42C] = 0; /* PS1-layout: record +0x42C (pad3B4) */
-    ((u8 *)h)[0x43B] = 0; /* PS1-layout */
-    *(s16 *)&((u8 *)h)[0x422] = 0; /* PS1-layout */
-    ((u8 *)h)[0x438] = 0; /* PS1-layout */
-    *(s16 *)&((u8 *)h)[0x42A] = 0xA00; /* PS1-layout */
-    ((u8 *)h)[0x438] = 0; /* PS1-layout */
+    h->st1dFx.f42C = 0;
+    h->st1dFx.f5B = 0;
+    h->st1dFx.f422 = 0;
+    h->st1dFx.f58 = 0;
+    h->st1dFx.f42A = 0xA00;
+    h->st1dFx.f58 = 0;
     h->f64 = 0;
     child = (StgRec *)func_80031418();
     if (child != NULL) {
-        ((u8 *)h)[0x439] = child->f01; /* PS1-layout */
+        h->st1dFx.f59 = child->f01;
         child->f00 = 1;
         child->f02 = 0x59;
         child->f03 = 0;
@@ -238,14 +237,11 @@ void St1d_init_actor_and_child(StgRec *h) {
         child->f24 = (u32)(s32)child->pos.z << 16;
     }
     Hud_row_take((u8 *)h, 0, 0, 0x51, 0x2C580048);
-    *(u32 *)&((u8 *)h)[0x3F8] = 0; /* PS1-layout */
-    *(u32 *)&((u8 *)h)[0x400] = 0; /* PS1-layout */
-    *(u32 *)&((u8 *)h)[0x408] = 0; /* PS1-layout */
-    *(u32 *)&((u8 *)h)[0x410] = 0; /* PS1-layout */
+    h->st1dFx.eff18.word = 0;
+    h->st1dFx.eff20.word = 0;
+    h->st1dFx.eff28.word = 0;
+    h->st1dFx.eff30.word = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_init_actor_and_child);
-#endif
 
 #ifdef NON_MATCHING
 extern u32 D_80114A74[];
