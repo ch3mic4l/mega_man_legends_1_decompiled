@@ -1638,11 +1638,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_buster_bar_draw);
 
 
 extern u32 D_800C1B1C; /* the frame counter (30 per second) */
-/* Draws the START screen's status strip as one primitive chain, from the scratchpad's primitive pointer (0x1F800070), and links it into the ordering table of the display buffer D_80098934
- * points at: a draw-mode packet (0xE100000D), then one 8 x 8 sprite (code 0x64) a 16 units of the gauge maximum D_800B5260 (x = 0x31 + 5 a sprite, y = 0x24; the texture word picks the full,
- * the part-filled or the empty cell by the current value D_800B521E), then three numbers from the asm Start_strip_digits_draw (the Zenny D_800C1B2C, 6 digits at (0xA4, 0x24), the hours and the
- * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number.
- * The first tag is written twice (its length, then the link with the length), as in the asm. Name from the m7-callmap1 call map (docs/naming-log.md). */
+/* Draws the START screen's status strip as one packet chain from the scratchpad's packet pointer, linked into the current display buffer's
+ * ordering table: a draw-mode packet, one 8 x 8 life cell per 16 points of the maximum life (full, part-filled or empty), then the Zenny and
+ * the play time's hours and minutes through Start_strip_digits_draw. The first tag is written twice (its length, then link and length), as in
+ * the asm. Name from the m7-callmap1 call map (docs/naming-log.md). */
 void Start_status_strip_draw(void) {
     typedef struct {u32 tag, rgb, xy, uv, wh;} Packet;
     PS1_LAYOUT(Packet, 20);
