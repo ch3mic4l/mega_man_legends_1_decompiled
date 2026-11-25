@@ -2152,7 +2152,7 @@ void Stg_start_animation_7(StgRec *rec) {
 void func_801038E0(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 2, 0);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
