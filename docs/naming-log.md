@@ -11512,3 +11512,11 @@ Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **N
   +0x94 halfword is unknown (as m7-stgprop1 r1 found).
 - **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
   (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.
+## m7-maincopy3fix r1
+Fix round of m7-maincopy3 r1 (its review, 2 findings). BASE of this round: `71ca2bad65` (the Step 0 master merge).
+- Finding 1 (BASE formlint): `tools/namepreflight.py 9f107297c8..904860cbff --manifest --formlint` (after `make expected`) ran
+  `tools/formlint.py` on each of the 23 renamed copies in BASE 9f107297c8's file, include tree, config and compiler settings, each
+  selected by its unit and address from the range's symbol lines (BASE name `func_<addr>`): 23 functions at BASE, 23 clean, all
+  eligible. No rename reverts.
+- Finding 2 (the third master merge): accepted by the orchestrator (2026-11-24 19:42): item 3's skip condition only kept item 1 from
+  running before m7-mainname24 was in master, and it was (4969630b9b) before the rename commits, so d9064199d7 and item 1 stand.
