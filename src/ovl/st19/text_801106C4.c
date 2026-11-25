@@ -192,7 +192,7 @@ void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
-void func_80105154(ObjHdr *h);
+void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
@@ -212,7 +212,7 @@ void func_8005D6E8(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
-void func_801073CC(ObjHdr *h);
+void Stg_actor_phase_update_b(ObjHdr *h);
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
@@ -304,8 +304,8 @@ void func_80110380(StgRec *h);
 extern u32 D_80118510[];
 void func_801103A0(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
-void func_8001B314(void);
-s32 func_8001D878(void);
+void Sound_key_off_voices_15_to_23(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
@@ -988,7 +988,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         }
         break;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001EAE8(D_80118544);
             func_8001EAE8(D_80118544 + 0x14);
             D_800B55F2 = 0xC00;

@@ -10,7 +10,7 @@
  *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 Weapon_dispatch_normal(R), another nonzero value Weapon_dispatch_special(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
  *   - unless R+0xBD (signed) has bit 7: the word Actor_action_first_handlers[R+9] called with R, then (R+9 loaded again) Actor_action_second_handlers[R+9] called with R;
  *   - func_8004B414(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: Actor_anim_request(R, 0x15,
- *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last func_80051BAC(R) (the list, real).
+ *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last Hit_queue_target(R) (the list, real).
  *
  * The two handler tables in dispatch order (Actor_action_first_handlers, then Actor_action_second_handlers, 21 entries each). Of the 42 words, the before table's entries 5, 7, 8
  * (the same function), 9, 10, 12 and 15..20 are production C (Actor_action_first_nop_5, Actor_action_choose_jump_followup, Actor_action_first_nop_9, Actor_action_first_nop_10, Actor_action_first_nop_12, Actor_action_first_nop_15.. Actor_action_first_nop_20);
@@ -65,7 +65,7 @@ void Actor_action_step(u8 *rec);
 s32 Map_probe_trigger_part(SVECTOR *pos);
 s32 func_8004B414(u8 *rec);
 void Actor_anim_request(void *, u8, s16, u8);
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 s32 Map_clip_box(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
@@ -430,7 +430,7 @@ after_flag:
             }
         }
     }
-    func_80051BAC(r);
+    Hit_queue_target(r);
 }
 
 /* what the runs leave: the record, the scratchpad window, the list pointer and buffer, the handler log */
@@ -620,7 +620,7 @@ static const Fx fixtures[] = {
      .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0x5F2, 1, 7}, Z}, .log = "D7 C7", .calls = CALL_4174C | CALL_426F8 | CALL_42734},
     {.name = "no sound with R+0x74 = 3 (the mode byte takes F6 = 3 and is not 1)", .scene = S_FLOOR, .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 3}, {9, 1, 7}, {0xA, 1, 3}},
      .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0x5F2, 1, 7}, Z}, .log = "D7 C7", .calls = CALL_4174C | CALL_426F8 | CALL_42734},
-    /* the list: func_80051BAC */
+    /* the list: Hit_queue_target */
     {.name = "R+0 = 1: the record is queued (buffer word = its address, pointer + 4), R+0x7C cleared", .scene = S_EMPTY, .init = {B1, {0, 1, 1}, {0x7C, 2, 0x1234}},
      .expect = {{6, 1, 3}, Z}, .log = "B0 A0", .calls = CALL_4174C | CALL_426F8 | CALL_42734, .queued = 1},
     {.name = "R+0 = 2 queued, R+0 = 0xFC not", .scene = S_EMPTY, .init = {B1, {0, 1, 2}}, .expect = {{6, 1, 3}, Z}, .log = "B0 A0", .calls = CALL_4174C | CALL_426F8 | CALL_42734, .queued = 1},

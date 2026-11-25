@@ -4,7 +4,7 @@
  *   0: if func_80042238(&Player_work) == 0 return; func_8001E6C0(0,0,0); +4 += 1;
  *   1: func_8001B33C(); halfword D_8010E050 = (rand() >> 8) & 3; byte D_800C4C48[0xA] = 0; by that value Cd_enqueue_4_id(0x20010010 / 0x20010011 / 0x20010012 (and D_800C4C48[0xA]
  *      = 0xFF) / 0x20010011); +4 += 1;
- *   2: if func_8001D878() == 0 return (bit 0x20 of the byte D_80098AB8); word +0xC = 2; +4 += 1;
+ *   2: if Cd_is_reading() == 0 return (bit 0x20 of the byte D_80098AB8); word +0xC = 2; +4 += 1;
  *   3: word +0xC -= 1; if it is not 0 return; +4 += 1;
  *   4: func_80017C30(2); +4 += 1, then the code of state 5;
  *   5: St16_start_camera_script_and_spawn_3_records(h) (func_8001E6C0(0,0,0); D_800BC7F0 = the address of D_80103738; word +0xA4 = the address of D_801038C8; func_8001EAE8 on the three 0x14-byte records from D_801036FC);

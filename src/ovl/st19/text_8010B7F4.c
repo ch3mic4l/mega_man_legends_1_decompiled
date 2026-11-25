@@ -198,7 +198,7 @@ void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
-void func_80105154(ObjHdr *h);
+void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
@@ -218,7 +218,7 @@ void func_8005D6E8(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
-void func_801073CC(ObjHdr *h);
+void Stg_actor_phase_update_b(ObjHdr *h);
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
@@ -469,7 +469,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-/* hit = Contact_probe_actor(rec). If hit != 0: func_80037BB4(rec), Stage_idx_damage_hit_mask(hit, 0x8000),
+/* hit = Contact_probe_actor(rec). If hit != 0: Stage_idx_hit_mask_hp(rec), Stage_idx_damage_hit_mask(hit, 0x8000),
  * func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
 void func_8010BD20(StgMove *rec) {
     s32 hit;
@@ -478,7 +478,7 @@ void func_8010BD20(StgMove *rec) {
 
     hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
-        func_80037BB4(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);

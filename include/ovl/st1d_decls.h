@@ -310,7 +310,7 @@ void Stg_path_load_row_and_target(u8 *arg0);
  * at +0x14, +0x16 and +0x18 shifted up by 16. */
 void St1d_path_step_arc(u8 *arg0);
 void Stg_path_load_row_position(u8 *arg0);
-s32 func_80105318(StgRec *arg0);
+s32 Stg_obj_links_check_hit(StgRec *arg0);
 void func_80105B78(StgRec *arg0);
 s32 Stg_turn_pick_weighted(StgRec *);
 void Stg_actor_spawn_shot(StgRec *arg0);

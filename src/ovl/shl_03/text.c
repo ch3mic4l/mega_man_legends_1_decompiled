@@ -10,16 +10,16 @@
 #include "stgqueue.h"
 
 typedef void ShlFn(u8 *);
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 Shl03_state_handlers[];
 
-/* Calls Shl03_state_handlers[rec[8]](rec), then func_80051BAC(rec). */
+/* Calls Shl03_state_handlers[rec[8]](rec), then Hit_queue_target(rec). */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Family name; the main and stage copies keep their address names (other lanes). */
 void Stg_dispatch_and_queue_contact(u8 *rec) {
     PS1_FN(ShlFn, Shl03_state_handlers[rec[8]])(rec); /* PS1-layout: state byte at +0x08. */
-    func_80051BAC(rec);
+    Hit_queue_target(rec);
 }
 
 extern s8 D_800B56BC;

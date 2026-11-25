@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic bytes only. PS1-layout record and effect images.
- * m7-d16classe1 r1 (from m7-d16sweep8 r1): st16 func_80101804 (MATCHING), the flight actor's countdown at +0xC: in states 3,
+ * m7-d16classe1 r1 (from m7-d16sweep8 r1): st16 Stg_step_flight_actor_spawn_and_countdown (MATCHING), the flight actor's countdown at +0xC: in states 3,
  * 4, 5 and 6 the halfword over the byte pair f0C/f0D is decremented through STG_SET_BYTE_PAIR_HALF(f0C, f0D, STG_GET_BYTE_PAIR_HALF(f0C, f0D) - 1)
  * (the E class, the 11-10 computed-pair and read macros) and then tested as a signed halfword.
  * ASM, on the record r (r+N the byte offset N): states 3, 4, 5: lhu r+0xC, addiu -1, sh r+0xC; a non-zero result changes
@@ -17,7 +17,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st16__func_80101804(StgRec *);
+void st16__Stg_step_flight_actor_spawn_and_countdown(StgRec *);
 extern u32 D_8010E054;
 extern u32 D_8010E058;
 
@@ -41,7 +41,7 @@ static void cd_move(u8 *rec, s32 a, s32 b, s32 c) {
     FT_CHECK(memcmp(rec, cd_pre_move, CD_RWIN) == 0);
 }
 
-void functest_st16_func_80101804(void) {
+void functest_st16_Stg_step_flight_actor_spawn_and_countdown(void) {
     static const u16 counts[] = {0, 1, 2, 0x00FF, 0x0100, 0x0101, 0x7FFF, 0x8000, 0x8001, 0xFF00, 0xFFFF, 0x0046, 0x1200};
     static const u8 states[] = {3, 4, 5, 6};
     u8 save_rec[CD_RWIN], save_fx0[CD_FWIN], save_fx1[CD_FWIN], want[CD_RWIN], want0[CD_FWIN], want1[CD_FWIN], alt[CD_RWIN];
@@ -89,7 +89,7 @@ void functest_st16_func_80101804(void) {
             zeros++;
         }
         cd_moves = 0;
-        st16__func_80101804((StgRec *)r);
+        st16__Stg_step_flight_actor_spawn_and_countdown((StgRec *)r);
         runs++;
         FT_CHECK(cd_moves == (states[s] == 6 ? 1u : 0u));
         FT_CHECK(memcmp(r, want, CD_RWIN) == 0);

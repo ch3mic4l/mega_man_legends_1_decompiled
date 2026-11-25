@@ -3949,7 +3949,7 @@ typedef struct {
 PS1_LAYOUT(HitRec, 12);
 
 /* Queues a test of the object (when its flag byte has bit 0 or 1): appends the 12-byte record {object, kind, arg, val} at *D_80098894, which advances. */
-/* (pp is loaded before the test and reassigned, as in func_80051BAC: that makes the final store reload the address, as the asm does.) */
+/* (pp is loaded before the test and reassigned, as in Hit_queue_target: that makes the final store reload the address, as the asm does.) */
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
     u32 *pp;
 
@@ -3968,24 +3968,22 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
     }
 }
 
-/* Queues the record (a pointer-sized word at *D_80098898, which then advances) when its flag byte has bit 0 or 1, and clears its halfword +0x7C. */
-void func_80051BAC(u8 *rec) {
-    u32 new_var;
-    int new_var2;
-    u32 *new_var3;
+/* Registers the object as a hit target for this frame (when its flag byte has bit 0 or 1): appends its address to the target queue at
+ * *D_80098898, which advances, and clears its halfword +0x7C, where Contact_run_queue stores the first hit result.
+ * (cursor is loaded before the test and reassigned, as pp is in func_80051B68: the final store then reloads the address, as the asm does;
+ * the direct form `*PS1_P(u32, D_80098898[0]) = ...` gives 5 differing lines.) */
+void Hit_queue_target(u8 *rec) {
+    u32 *cursor;
 
-    new_var3 = D_80098898;
+    cursor = D_80098898;
     if ((rec[0] & 3) != 0U) {
-        u32 q = new_var3[0];
+        u32 tail = cursor[0];
 
-        new_var2 = PS1_A(rec);
-        new_var3 = PS1_P(u32, q);
-        *new_var3 = new_var2;
-        new_var = q;
-        new_var2 = 4;
-        D_80098898[0] = new_var2 + new_var;
+        cursor = PS1_P(u32, tail);
+        *cursor = PS1_A(rec);
+        D_80098898[0] = tail + 4;
     }
-    *((u16 *)(rec + 0x7C)) = 0;
+    *((u16 *)(rec + 0x7C)) = 0; /* PS1-layout: the target's hit result */
 }
 
 #ifdef NON_MATCHING
@@ -4889,7 +4887,7 @@ extern u8 D_8008AE7C[];   /* glyph advance, per opcode */
 extern u16 D_80097F30[];  /* clut per colour */
 extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
 extern s32 D_80098824[];
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 
 /* link a primitive into layer `layer` of the current DispBuf's ordering table, the buffer's address read once per link into a pointer
  * of the link's own block (cc1 then reads the primitive's tag before the address, as the original does; a plain block, as
@@ -4928,7 +4926,7 @@ void Moji_run_windows(void) {
                 r->pad.h.hB8 = 0;
                 r->pad.h.hBA = 0;
             }
-            if (!(r->flags & 0x8000000) && (r->pad.h.hB8 & 0x1000) && (r->flags & 0x40000) && func_8001D878()) {
+            if (!(r->flags & 0x8000000) && (r->pad.h.hB8 & 0x1000) && (r->flags & 0x40000) && Cd_is_reading()) {
                 r->flags &= ~0x40000;
                 Cd_enqueue_2(0, 1, 0);
             }
@@ -5260,7 +5258,7 @@ s32 Moji_cmd_8E_sound_request(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn (a wait-for-CD command): the first call sets flag 0x01000000 and enqueues the 4-byte id at the parse position + 1; later calls, once func_8001D878
+/* A MojiCmdFn (a wait-for-CD command): the first call sets flag 0x01000000 and enqueues the 4-byte id at the parse position + 1; later calls, once Cd_is_reading
  * reports the drive reading (status bit 0x20: the load has started, not finished), set the delay counter to 5, D_80098A58 |= 0x100000, flags |= 0x40000 and &= ~0x01000000, and step the parse position by 5. Every call
  * sets flag 0x10000000; returns 0. */
 void Cd_enqueue_4_id(u32 id);
@@ -5268,7 +5266,7 @@ s32 Moji_cmd_8F_cd_load(MojiSlot *slot) {
     if ((slot->flags & 0x1000000) == 0) {
         slot->flags |= 0x1000000;
         Cd_enqueue_4_id(Moji_read_u32(PS1_P(u8, slot->w6C + 1)));
-    } else if (func_8001D878()) {
+    } else if (Cd_is_reading()) {
         slot->cnt = 5;
         D_80098A58 |= 0x100000;
         slot->flags = (slot->flags | 0x40000) & 0xFEFFFFFF;
@@ -8764,8 +8762,10 @@ void Moji_set_number_value(s32 value) {
 }
 
 
-/* Sets the byte D_800989D4. */
-void func_8005C24C(s32 value) {
+/* Stores the message parameter byte D_800989D4 for the next text: Moji_cmd_CC_copy_name_glyphs and Moji_cmd_CE_name_entry read it as
+ * the name row, Moji_cmd_D1_patch_weapon_text and Moji_cmd_D4_call_by_weapon_row as the weapon bank, the DC / DD list commands as the
+ * entry count. The callers set it just before they request a message (st05, st08, the support shop). */
+void Moji_set_text_param(s32 value) {
     D_800989D4 = value;
 }
 

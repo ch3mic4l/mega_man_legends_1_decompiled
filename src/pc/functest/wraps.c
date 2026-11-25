@@ -709,15 +709,15 @@ FTG_V(FTG_30150, func_80030150, (s32 *a, s16 *b), (a, b), a, b, 0)
 FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, Player_clear_request, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
-FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
+FTG_V(FTG_B314, Sound_key_off_voices_15_to_23, (void), (), 0, 0, 0)
 FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, Moji_work_stop_all, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
 /* The message-window test runs this query for real with its generic hook set. */
 FtCdReady *ft_hook_cd_ready;
-s32 __real_func_8001D878(void);
-s32 __wrap_func_8001D878(void) {
-    return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_func_8001D878();
+s32 __real_Cd_is_reading(void);
+s32 __wrap_Cd_is_reading(void) {
+    return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_Cd_is_reading();
 }
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
@@ -772,7 +772,7 @@ FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_1F5E4, Stage_sync_player_sounds, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, Actor_pad_masks_load, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
 FTG_V(FTG_47148, Stage_pickup_drop_first, (void *rec, void *pos), (rec, pos), rec, pos, 0)
-FTG_V(FTG_51BAC, func_80051BAC, (u8 * rec), (rec), rec, 0, 0)
+FTG_V(FTG_51BAC, Hit_queue_target, (u8 * rec), (rec), rec, 0, 0)
 _Static_assert(FT_SAME_TYPE(__real_Actor_pad_masks_load, Actor_pad_masks_load), "__real_Actor_pad_masks_load vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Actor_pad_masks_load, Actor_pad_masks_load), "__wrap_Actor_pad_masks_load vs its declaration");
 
@@ -815,7 +815,7 @@ FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_9794, support__Support_roll_enhance_weapon_cursor, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_99CC, support__Support_roll_enhance_choice, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1C0, support__Support_weapon_list_frame_2, (void), (), 0, 0, 0)
-FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
+FTG_V(FTG_C24C, Moji_set_text_param, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 /* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
 FTG_V(FTG_5C224, Moji_set_price, (s32 value), (value), value, 0, 0)
@@ -1476,8 +1476,8 @@ _Static_assert(FT_SAME_TYPE(__real_RotMatrixY, RotMatrixY), "__real_RotMatrixY v
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixY, RotMatrixY), "__wrap_RotMatrixY vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_is_busy, Cd_is_busy), "__real_Cd_is_busy vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_is_busy, Cd_is_busy), "__wrap_Cd_is_busy vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005C24C, func_8005C24C), "__real_func_8005C24C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005C24C, func_8005C24C), "__wrap_func_8005C24C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_set_text_param, Moji_set_text_param), "__real_Moji_set_text_param vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Moji_set_text_param, Moji_set_text_param), "__wrap_Moji_set_text_param vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053AA4, func_80053AA4), "__real_func_80053AA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053AA4, func_80053AA4), "__wrap_func_80053AA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031CA4, func_80031CA4), "__real_func_80031CA4 vs its declaration");
@@ -2893,7 +2893,7 @@ FTG_V(FTG_ST14_F888_FORWARD, __real_st14__St14_boss_enter_state_1, (StgRec *a), 
 /* st14_func_8010EB70.c: its damage, height and six-row update calls. */
 FTG_D(FTG_ST14_ED0C, st14__St14_boss_apply_hits, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_EE98, st14__St14_boss_update_near_slots, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST14_EFF8, st14__func_8010EFF8, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_EFF8, st14__St14_boss_update_contact_flags, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
@@ -2960,6 +2960,22 @@ FtGenHook *ft_hook_solsw118;
 FTG_SOLSW118_D(FTG_ST04_4CB8, st04__St04_step_scene_mark_walker, StgRec)
 FTG_SOLSW118_D(FTG_ST04_55F0, st04__Stg_watcher_frame_update, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
+/* st0c_func_801019A8.c: the case-5 callees of st0c func_801019A8 (the fA4 table handler and the player step), scoped to their own hook */
+FtGenHook *ft_hook_st0c_camera;
+void __real_st0c__func_80101968(StgHdlRec *);
+void st0c__func_80101968(StgHdlRec *a) {
+    if (ft_hook_st0c_camera != NULL)
+        ft_hook_st0c_camera(FTG_ST0C_1968, FTG_ARG(a), 0, 0);
+    else
+        __real_st0c__func_80101968(a);
+}
+void __real_st0c__func_801014BC(u8 *);
+void st0c__func_801014BC(u8 *a) {
+    if (ft_hook_st0c_camera != NULL)
+        ft_hook_st0c_camera(FTG_ST0C_14BC, FTG_ARG(a), 0, 0);
+    else
+        __real_st0c__func_801014BC(a);
+}
 FTG_SOLSW118_D(FTG_ST04_NEAR_STEP, st04__Stg_near_actor_step, StgRec)
 FTG_SOLSW118_D(FTG_ST05_NEAR_STEP, st05__Stg_near_actor_step, StgRec)
 FTG_SOLSW118_D(FTG_ST0A_NEAR_STEP, st0a__Stg_near_actor_step, StgRec)

@@ -194,7 +194,7 @@ void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
-void func_80105154(ObjHdr *h);
+void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
@@ -214,7 +214,7 @@ void func_8005D6E8(u8 *);
 void St19_step_move_reverse_heading(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
-void func_801073CC(ObjHdr *h);
+void Stg_actor_phase_update_b(ObjHdr *h);
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
 void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
@@ -306,8 +306,8 @@ void func_80110380(StgRec *h);
 extern u32 D_80118510[];
 void func_801103A0(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
-void func_8001B314(void);
-s32 func_8001D878(void);
+void Sound_key_off_voices_15_to_23(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
@@ -414,7 +414,7 @@ void func_80030150(s32 *fix, s16 *pos);
 
 /* Switch on state (the player record is D_800B51B0).
  * 0: when D_80098788[0] == 0 and func_80042238(player) != 0: player kind = 3, f09 = 1, savedFix = (0x02300000, 0xFFFF0000, 0x017C0000), fBD |= 0x10, func_80030150(&savedFix, &savedPos); f170 and f171 are kept in D_8011F4DC and D_8011F4E0, then cleared; savedRot = (0, 0x400, 0); f448 = 0x30; Scene_add_fade_step(0xF), func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), Moji_work_stop_all(); state++.
- * 1: Stage_queue_sound_entry(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when func_8001D878() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
+ * 1: Stage_queue_sound_entry(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when Cd_is_reading() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
  * 5: func_80017C30(5), player f00 |= 2, state++, falls into 6: St19_setup_actor_cue_table(rec), state++, falls into 7: when D_80098A72 == 0 and (the byte at cb == 0xFF or func_8001DE84() != 0): func_80017C30(0xB), state = 0xA. Falls into 10.
  * 10: func_80112CC0(rec), func_8001EC0C(), func_8001F070(). When state == 0xA and D_80098A72 == 0: sets D_800C356C = 2, D_800C356E = 0x19, D_800C356F = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = D_8011F4DC and D_8011F4E0; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
 /* Set the player pose and queue CD commands as the scene advances.
@@ -463,7 +463,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
         }
         return;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             scene->f0C = 5;
             scene->state++;
         }
@@ -669,7 +669,7 @@ void St19_select_actor_script_by_stage_id(StgRec *r) {
 /* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
  * (argument 0xF) on the block at +0x4E0. */
 /* FAKEMATCH(D7, edited body): the existing f4E0 view is formed at entry and used once after the optional animation call (ruling 2026-11-02; R2 2026-11-11 requires a real typed member). */
-void func_80113460(StgRec *actor) {
+void St19_step_actor_clip_06_script_cues(StgRec *actor) {
     St19Rec14 *sub = (St19Rec14 *)actor->f4E0;
 
     if (actor->state == 0) {

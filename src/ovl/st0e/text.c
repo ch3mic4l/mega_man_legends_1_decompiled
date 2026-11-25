@@ -166,7 +166,7 @@ void func_80100564(StgRec *rec) {
 }
 
 #include "cdqueue.h"
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32 x, s32 y, s32 z);
 u8 *func_8001EAE8(u8 *arg0);
@@ -185,7 +185,7 @@ extern u32 D_80110128[];
  * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); func_8001EC0C(); func_8001F070(); f05++.
  * case 2: f05++ when D_80098A72 is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); func_80017C30(1); f05++.
- * case 4: when func_8001D878() is non-zero and D_80098A72 is 0: func_8001F1DC(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
+ * case 4: when Cd_is_reading() is non-zero and D_80098A72 is 0: func_8001F1DC(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
  * After the switch: when func_8001DE84() is non-zero, state |= 1. */
 void func_801005A0(StgRec *rec) {
     u8 next; /* narrow like the byte it holds: widening it to u32 or s32 changes 5 lines */
@@ -229,7 +229,7 @@ void func_801005A0(StgRec *rec) {
         rec->f05 += 1;
         break;
     case 4:
-        if ((func_8001D878() != 0) && (D_80098A72 == 0)) {
+        if ((Cd_is_reading() != 0) && (D_80098A72 == 0)) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8010FFC8);
             next = rec->f04 + 1; /* read before the store to fA4, as the original does (a plain f04 += 1 at the end reads it after the stores: 5 lines differ) */

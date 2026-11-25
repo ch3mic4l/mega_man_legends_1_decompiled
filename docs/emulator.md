@@ -1040,7 +1040,7 @@ Passes are the jev probe's (the pass at which `Cd_request_finish` is entered; `c
 Each XA read issues Setfilter, Setloc and ReadS with `CdControlB`, and state 3 of `Cd_state_read_range` ends the request once the status byte of ReadS's own
 response (`D_80098AB8[0]`) has Read (0x20). On Redux it has it at once, and the finish follows the ReadS by ~28,300 cycles (7.5 ticks) in the same pass. On the
 PC the response is 0x42 (Seek: psx-spx's implicit seek until the first sector), so state 3 waits for the next pass's Getstat (0x22). `Moji_cmd_8F_cd_load`
-tests the same byte (`func_8001D878`), so the text resumes a pass later too. The next clip's request is enqueued by the text one pass later than the time
+tests the same byte (`Cd_is_reading`), so the text resumes a pass later too. The next clip's request is enqueued by the text one pass later than the time
 before, so the lag grows by one per clip: 1, 2, 3, 4, 5. Finish 20 is the Pause the text issues after clip 19 and carries its +5. Finish 21 is not tied to
 the text and lands in Redux's pass. Drive time is not the cause: the clips' ReadS-to-Pause spans agree to the pass (Redux 4549-4600, 4611-4701, 4710-4755,
 4773-4844, 4847-4943; PC 4549-4601, then each span the same length, shifted by the issue lag), and load 10's ReadN-to-last-sector span is 31,804.4 ticks on

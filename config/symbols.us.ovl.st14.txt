@@ -246,3 +246,5 @@ Stg_actor_close_ramp_down = 0x8010A874; // type:func
 Stg_obj_squash_init = 0x801047EC; // type:func
 Stg_actor_patrol_wait_timer = 0x80109F60; // type:func
 Stg_vram_strip_scroll_init = 0x8011284C; // type:func
+Stg_actor_phase_update = 0x8010E728; // type:func
+St14_boss_update_contact_flags = 0x8010EFF8; // type:func

@@ -535,7 +535,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
 
 void Cd_enqueue_4_id(u32);
 s32 Cd_is_busy(void);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 void func_801019DC(StgRec *);
 void Title_setup_after_disc_load(StgRec *);
 void func_80101BE4(StgHdlRec *);
@@ -586,7 +586,7 @@ void Title_step_disc_loader(StgRec *loader) {
         loader->f04 += 1;
         return;
     case 4:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             Pool_defer_class40_free(PS1_P(u8, loader->f28));
             Title_setup_after_disc_load(loader);
             loader->f04 += 1;
@@ -1428,7 +1428,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         }
         break;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8012F154);
             *(u32 *)((u8 *)scene + 0xA4) = PS1_A(D_8012F3B8); /* PS1-layout: fA4..fA7 as one word */
@@ -1939,7 +1939,7 @@ extern u32 D_80130224[], D_801302AC[];
 void func_8001E6C0(s32, s32, s32);
 void func_8001F158(void);
 void Player_clear_request(void);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 /* Runs the object calls that were queued: D_8012F454 is a bit mask (bit 31 is slot 0) of slots of the record table D_80138038 whose object has a pending call. For each set bit the object's kind
  * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
  * record, and the bit is cleared. The loop ends when the mask is empty. */
@@ -2051,7 +2051,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
             Moji_work_stop_all();
             Player_clear_request();
             Cd_enqueue_2(0, 1, 0);
-            func_8001B314();
+            Sound_key_off_voices_15_to_23();
             controller->f06 = 5;
             controller->f0C = 1;
         }
@@ -2875,7 +2875,7 @@ extern u8 D_80130194[];
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
  * D_80098788 to be 0 and the count to go below 0, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
  * After the switch, while f06 is 1..9 (the value the step left), the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: func_80105BF0) runs through TitleFn; from step 3 on (step 10 too) a
- * nonzero func_8001DE84() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314 and func_80106098 and jumps to step 10 with a zero count. */
+ * nonzero func_8001DE84() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23 and func_80106098 and jumps to step 10 with a zero count. */
 /* Set up the player, dialogue and four scene slots for the title controller.
  * Advance the callback and return the player and slots on completion or skip. */
 void Stg_step_title_controller_scene(TitleCtl *controller) {
@@ -3008,7 +3008,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
             Moji_work_stop_all();
             Player_clear_request();
             Cd_enqueue_2(0, 1, 0);
-            func_8001B314();
+            Sound_key_off_voices_15_to_23();
             controller->f06 = 10;
             controller->f0C = 0;
             func_80106098();
