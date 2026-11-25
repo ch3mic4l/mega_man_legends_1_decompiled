@@ -802,7 +802,7 @@ s32 Stg_selected_react(StgRec *);
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void Stg_event_object_wait_trigger(StgRec *arg0);
 extern u32 D_80137664[];
-void func_80127F1C(StgRec *arg0);
+void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80137690[];
 void Stg_award_a_run(ObjHdr *arg0);
