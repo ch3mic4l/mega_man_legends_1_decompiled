@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic fixtures. Family 490 (256 B, MATCHING, three copies: st03 func_801105B8, st04 func_80107DB0,
- * st06 func_8011E128; the st04 body changed in m7-stgunblock4 r1's formlint repair). The model is written from the
+/* DATA-OK: synthetic fixtures. Family 490 (256 B, MATCHING, three copies: st03 Stg_waypoint_actor_init, st04 Stg_waypoint_actor_init,
+ * st06 Stg_waypoint_actor_init; the st04 body changed in m7-stgunblock4 r1's formlint repair). The model is written from the
  * st04 asm with the record's asm offsets (PS1-layout), never from the C:
  *   8 bytes +0x14 copied to +0xAC; words 0 at +0x54 +0x58 +0x44 +0x48 +0x64 +0x70 +0x74; halfwords 0 at +0x54 +0x58;
  *   byte +0 |= 4; sh (lbu +0x0C << 9) & 0xE00 at +0x56; func_8002F9C4(r, 0); sh 0 at +0xBC, sw 0 at +0xC0;
@@ -13,9 +13,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st03__func_801105B8(StgRec *);
-void st04__func_80107DB0(StgRec *);
-void st06__func_8011E128(StgRec *);
+void st03__Stg_waypoint_actor_init(StgRec *);
+void st04__Stg_waypoint_actor_init(StgRec *);
+void st06__Stg_waypoint_actor_init(StgRec *);
 
 #define WP_REC 0x150000u
 #define WP_LEN 0xC8u
@@ -117,16 +117,16 @@ static void run(void (*fn)(StgRec *), u32 data) {
     free(want);
 }
 
-void functest_st04_func_80107DB0(void) {
+void functest_st04_Stg_waypoint_actor_init(void) {
     FtGenHook *old_gen = ft_gen_hook;
     FtRotYXZ *old_rot = ft_hook_RotMatrixYXZ;
     FtScaleMat *old_scale = ft_hook_ScaleMatrix;
     ft_gen_hook = wp_gen;
     ft_hook_RotMatrixYXZ = wp_rot;
     ft_hook_ScaleMatrix = wp_scale;
-    run(st03__func_801105B8, 0x80117268u); /* st03 D_80117268 */
-    run(st04__func_80107DB0, 0x8010CAC0u); /* st04 D_8010CAC0 */
-    run(st06__func_8011E128, 0x8012B6E8u); /* st06 D_8012B6E8 */
+    run(st03__Stg_waypoint_actor_init, 0x80117268u); /* st03 D_80117268 */
+    run(st04__Stg_waypoint_actor_init, 0x8010CAC0u); /* st04 D_8010CAC0 */
+    run(st06__Stg_waypoint_actor_init, 0x8012B6E8u); /* st06 D_8012B6E8 */
     ft_gen_hook = old_gen;
     ft_hook_RotMatrixYXZ = old_rot;
     ft_hook_ScaleMatrix = old_scale;

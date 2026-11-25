@@ -1070,7 +1070,7 @@ static const struct {
     {"st1a_Stg_step_model_row_script_pair_3F", functest_st1a_Stg_step_model_row_script_pair_3F},
     {"st0b_Stg_step_oscillating_actor", functest_st0b_Stg_step_oscillating_actor},
     {"st04_Stg_watch_turn_to_home_facing", functest_st04_Stg_watch_turn_to_home_facing},
-    {"st04_func_80107DB0", functest_st04_func_80107DB0},
+    {"st04_Stg_waypoint_actor_init", functest_st04_Stg_waypoint_actor_init},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},

@@ -210,3 +210,4 @@ Stg_area_step_mark_done = 0x80100AE0; // type:func
 Stg_spawn_queue_run_slot = 0x8010207C; // type:func
 Stg_step_camera_and_scene_scripts = 0x80101E40; // type:func
 Stg_watch_turn_to_home_facing = 0x801057B4; // type:func
+Stg_waypoint_actor_init = 0x80107DB0; // type:func
