@@ -464,7 +464,7 @@ void func_801085E4(StgRec *obj, s32 advance) {
             obj->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f09 = 0x14;
-            *(s16 *)((u8 *)obj + 0x34A) = (s16)(((u16)obj->f56 + r) & 0xFFF); /* PS1-layout */
+            *(s16 *)((u8 *)obj + 0x34A) = ((u16)obj->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
