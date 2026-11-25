@@ -1171,6 +1171,7 @@ void functest_st06_St06_setup_scene_with_cd_loads(void);
 void functest_st02_func_80104AB8(void);
 void functest_st02_func_801022F0(void);
 void functest_st02_func_801023C0(void);
+void functest_st02_func_80102ED4(void);
 void functest_st06_St06_init_city_hall_linked_slots(void);
 void functest_st06_St06_place_city_hall_linked_slots(void);
 void functest_st0e_func_801005A0(void);

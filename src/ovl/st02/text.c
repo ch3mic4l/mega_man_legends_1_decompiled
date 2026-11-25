@@ -1809,7 +1809,7 @@ void func_80102ED4(StgRec *r) {
     r->f20 += 0x30000;
     p = PS1_P(u8, r->f98);
     if (*p == 0x11) {
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
     }
 }
 
