@@ -16,7 +16,7 @@ extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
 extern u32 D_80098A58;
-extern u8 D_800989CC[]; /* the pool's in-use bit word, as bytes */
+#define O_USED 0x000989CCu /* D_800989CC, the 0x50-byte pool's in-use word, as a ps1ram offset (stg_spawn_pass.c) */
 #define REC 0x140000u
 #define WIN 0x100
 static u8 *active, expected[WIN];
@@ -58,8 +58,8 @@ void functest_st05_St05_step_timed_trial_opening(void) {
     unsigned state, v, w, i;
     active = ps1ram + REC;
     memcpy(saved, active, WIN);
-    memcpy(oldbits, D_800989CC, 4);
-    memset(D_800989CC, 0, 4); /* no live slot: St05_free_pool_kinds_0E_18_19_21 frees nothing */
+    memcpy(oldbits, ps1ram + O_USED, 4);
+    memset(ps1ram + O_USED, 0, 4); /* no live slot: St05_free_pool_kinds_0E_18_19_21 frees nothing */
     ft_gen_hook = call; ft_st05_collision_wrap = 1;
     for (state = 0; state < 256; state++) for (v = 0; v < 4; v++) for (w = 0; w < 3; w++) for (mode = 0; mode < 3; mode++) {
         u8 *e = expected;
@@ -91,6 +91,6 @@ void functest_st05_St05_step_timed_trial_opening(void) {
         FT_CHECK(cursor == count && D_800AD146 == fade && memcmp(active, expected, WIN) == 0);
     }
     ft_gen_hook = oldhook; ft_st05_collision_wrap = oldwrap;
-    D_80098788 = old788; D_80098A72 = olda72; D_800AD146 = old146; D_80098A58 = olda58; memcpy(D_800989CC, oldbits, 4);
+    D_80098788 = old788; D_80098A72 = olda72; D_800AD146 = old146; D_80098A58 = olda58; memcpy(ps1ram + O_USED, oldbits, 4);
     memcpy(active, saved, WIN);
 }
