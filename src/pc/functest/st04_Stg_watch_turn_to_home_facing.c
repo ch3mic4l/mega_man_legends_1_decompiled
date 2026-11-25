@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 830 (280 B, MATCHING, two copies: st04 func_801057B4, st10 func_80105088; both
+/* DATA-OK: synthetic fixtures. Family 830 (280 B, MATCHING, two copies: st04 Stg_watch_turn_to_home_facing, st10 Stg_watch_turn_to_home_facing; both
  * bodies changed in m7-stgunblock4 r1's formlint repair). The model is written from the st04 asm with the record's
  * asm offsets (PS1-layout), never from the C:
  *   s = lbu +0x0A. s == 1: the turn below. s >= 2 (or not 0): return. s == 0: sb s + 1 at +0x0A, sb 0 at +0xAC;
@@ -13,8 +13,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st04__func_801057B4(StgRec *);
-void st10__func_80105088(StgRec *);
+void st04__Stg_watch_turn_to_home_facing(StgRec *);
+void st10__Stg_watch_turn_to_home_facing(StgRec *);
 
 #define WT_REC 0x150000u
 #define WT_LEN 0x360u
@@ -106,10 +106,10 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st04_func_801057B4(void) {
+void functest_st04_Stg_watch_turn_to_home_facing(void) {
     FtTurn *old = ft_hook_func_80031BEC;
     ft_hook_func_80031BEC = wt_turn;
-    run(st04__func_801057B4);
-    run(st10__func_80105088);
+    run(st04__Stg_watch_turn_to_home_facing);
+    run(st10__Stg_watch_turn_to_home_facing);
     ft_hook_func_80031BEC = old;
 }
