@@ -3761,9 +3761,9 @@ void func_801200DC(u8 *block, s32 table_index) {
  * same with f06, f08, f0A and the address f10, and the call uses 0x120011. */
 void func_80120120(StgRec *obj, StgTabRec *table_record) {
     StgTabRec *t = table_record;
-    u16 val;
+    u32 val;
 
-    t->f02 = (u16)t->f00;
+    t->f02 = t->f00;
     /* NEEDED (formlint): reread `t->f0C` x3 cached in a new local of the field's own type: 13 differing lines. */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
@@ -3780,7 +3780,7 @@ void func_80120120(StgRec *obj, StgTabRec *table_record) {
         func_8002D320(obj->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
 
-    t->f08 = (u16)t->f06;
+    t->f08 = t->f06;
     /* NEEDED (formlint): reread `t->f10` x3 cached in a new local of the field's own type: 10 differing lines. */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
