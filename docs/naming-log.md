@@ -11559,3 +11559,11 @@ functions and checked against the live claim rows), then formlint on its MATCHIN
   record's kind (+6) and height offset in units of 16 (+0xF) and clears its state (+7), so the next `Chase_step_toward_player_with_yaw`
   starts the chase; its callers are the stage actors' init routines. m7-mainname26 r1's revert (branchclash with lane6 st06) has cleared:
   lane6's m7-stgapply59 r1 is in master. Prep `6c0f9725fc` (byte-identical) resolves the extentlint findings the rename brings into range.
+- `func_8001EC0C` -> `Camera_step_scene_script` (1,124 B, `game_8001DDE4.c`): the m7-mainname11 r1 proposal (row `main 0x8001EC0C`). Its body
+  runs the camera record's command script (cursor word +0xC0) until a frame or selector wait blocks or opcode 0xFF holds it, then adds the
+  three rate vectors to the motion vectors; the scene-entry update in `game_envelope.c` and the stage scene handlers call it each frame.
+- `func_8001F070` -> `Scene_step_script_record` (232 B, same file): the m7-mainname4 r1 proposal (row `main 0x8001F070`). Its body counts
+  the frame on the four scene counters and, at the record's signed duration halfword +2 (-1 never ends), moves to the next 8-byte record,
+  resetting the selector counters whose selector byte (+8 / +9) changed. Called right after `Camera_step_scene_script` by the same handlers.
+- The blockers of the m7-mainname17 r1 revert (devicelint D16 in callers) are gone; prep `73029da420` (byte-identical) resolves the formlint
+  and extentlint findings both renames bring into range, and `func_80017C30`'s.

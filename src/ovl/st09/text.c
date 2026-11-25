@@ -30,8 +30,8 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 
 
 void func_80031988(u8 *arg0);
@@ -325,10 +325,10 @@ void func_80100788(StgRec *h) {
     }
 }
 
-/* Calls func_8001EC0C() then func_8001F070(). */
+/* Calls Camera_step_scene_script() then Scene_step_script_record(). */
 void func_80100AF8(void) {
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */

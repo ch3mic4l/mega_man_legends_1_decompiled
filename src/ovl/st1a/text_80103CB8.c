@@ -547,8 +547,8 @@ void MainGate_begin_title_sequence(StgRec *record) {
         controller->state++;
         break;
     }
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern u8 D_80130010[];
@@ -561,7 +561,7 @@ void MainGate_step_title_input(StgRec *record) {
 
     switch (ctl->sub) {
     case 0:
-        func_8001EC0C();
+        Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80130010);
@@ -579,11 +579,11 @@ void MainGate_step_title_input(StgRec *record) {
             ctl->sub = 0;
             ctl->state++;
         }
-        func_8001EC0C();
+        Camera_step_scene_script();
         break;
     case 2:
         PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
-        func_8001EC0C();
+        Camera_step_scene_script();
         break;
     case 3:
         if (ctl->f08 != 0xFF) {
@@ -598,13 +598,13 @@ void MainGate_step_title_input(StgRec *record) {
             ctl->sub = 0;
             ctl->state++;
         }
-        func_8001EC0C();
+        Camera_step_scene_script();
         break;
     }
     if (func_8001DE84() != 0) {
         D_80139710 |= 1;
     }
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern u8 D_800B526D;

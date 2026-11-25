@@ -1253,3 +1253,5 @@ Actor_get_id_class = 0x80045FE4; // type:func
 Actor_get_id_class_b = 0x80046008; // type:func
 Actor_pose_build_yaw = 0x8003346C; // type:func
 Chase_init = 0x80036478; // type:func
+Camera_step_scene_script = 0x8001EC0C; // type:func
+Scene_step_script_record = 0x8001F070; // type:func

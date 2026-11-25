@@ -447,8 +447,8 @@ void Sound_key_off_voices_15_to_23(void);
 void func_8001B33C(void);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 void func_80030150(s32 *, s16 *);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -511,8 +511,8 @@ void St12_step_entry_scene(TitleCtl *scene) {
         /* fallthrough */
     case 10:
         Stg_run_row_handler((StgHdlRec *)scene);
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         if (scene->state == 0xA && D_80098A72 == 0) {
             D_800C356C[0] = 2; /* stored first: the original loads the constant 2 before 0x13 (fixed store order) */
             D_800C356E = 0x13;

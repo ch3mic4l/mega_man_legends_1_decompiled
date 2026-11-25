@@ -18,8 +18,8 @@
 
 void Stg_spawn_list_by_index(s32 arg0);
 
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -1014,10 +1014,10 @@ void func_80101C1C(StgRec *rec) {
     }
 }
 
-/* Calls func_8001EC0C(), then func_8001F070(). */
+/* Calls Camera_step_scene_script(), then Scene_step_script_record(). */
 void func_80101E40(void) {
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern StgEnt8 D_8010C010[];

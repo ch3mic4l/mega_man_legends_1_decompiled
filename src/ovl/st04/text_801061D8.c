@@ -17,8 +17,8 @@
 #include "gamehelpers.h"
 #include "mojislot.h"
 void Stg_spawn_list_by_index(s32);
-void func_8001EC0C(void);
-void func_8001F070(void);
+void Camera_step_scene_script(void);
+void Scene_step_script_record(void);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);

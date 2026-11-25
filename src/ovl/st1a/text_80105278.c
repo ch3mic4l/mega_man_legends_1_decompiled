@@ -69,16 +69,16 @@ void MainGate_setup_finale_scene(StgRec *record) {
             player->fBD |= 0x10;
             Stg_sequence_pair_select_first(0);
             Stg_sequence_pair_select_second(0);
-            func_8001EC0C();
-            func_8001F070();
+            Camera_step_scene_script();
+            Scene_step_script_record();
             controller->sub++;
         }
         break;
     case 4:
         func_80017C30(6);
         Stg_sequence_pair_step();
-        func_8001EC0C();
-        func_8001F070();
+        Camera_step_scene_script();
+        Scene_step_script_record();
         controller->state = 1;
         controller->sub = 0;
         controller->f06 = 0;
@@ -122,8 +122,8 @@ void MainGate_step_finale_input(StgRec *record) {
         ctl->f0A |= 1;
     }
     Stg_sequence_pair_step();
-    func_8001EC0C();
-    func_8001F070();
+    Camera_step_scene_script();
+    Scene_step_script_record();
 }
 
 extern s8 D_800B525C;
