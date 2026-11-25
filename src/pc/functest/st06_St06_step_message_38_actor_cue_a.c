@@ -70,7 +70,7 @@ static void model(u8 *ram) {
 }
 
 static void run(void (*fn)(StgHdlRec *)) {
-    static const u32 f10s[] = {1, 0x10, 0x1F, 0x20, 0x21, 0x7FFFFFFFu, 0xFFFFFFFFu, 0x80000000u, 0, 2, 0x110, 0x101};
+    static const u32 f10s[] = {1, 0x10, 0x1F, 0x20, 0x21, 0x7FFFFFFFu, 0xFFFFFFFFu, 1u << 31, 0, 2, 0x110, 0x101};
     static const u32 flgs[] = {0, 0x08000000u, 0xF7FFFFFFu, 0xFFFFFFFFu};
     u8 *keep = malloc(PS1_RAM_SIZE), *want = malloc(PS1_RAM_SIZE);
     FT_CHECK(keep && want);
