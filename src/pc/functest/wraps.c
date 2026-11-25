@@ -1933,8 +1933,8 @@ FTG_D(FTG_ST1D_0460, st1d__func_80100460, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1E_028C, st1e__func_8010028C, (void), (), 0, 0, 0)
 /* st07_func_801026F8.c (with func_80102CCC for func_80102C18), st07_St07_init_scheduled_actor_alt.c (covers both scheduled-actor initializers): the tail handlers of the st07 init steps */
 FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST07_3080, st07__func_80103080, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST07_2CCC, st07__func_80102CCC, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST07_3080, st07__Stg_step_actor_animation_b, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST07_2CCC, st07__Stg_step_actor_animation, (StgRec * a), (a), a, 0, 0)
 /* st16_Stg_init_flight_model_A.c: the tail callees of the 116 B pair */
 FTG_D(FTG_ST16_16B0, st16__Stg_select_flight_model_A_clip, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST16_2190, st16__Stg_select_flight_model_B_clip, (u8 * a), (a), a, 0, 0)

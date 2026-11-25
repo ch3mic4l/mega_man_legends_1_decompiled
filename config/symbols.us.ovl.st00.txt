@@ -379,3 +379,4 @@ St00_step_scene_actor_fade_in_and_publish_position = 0x8010E500; // type:func
 St00_spawn_land_fx = 0x80113C30; // type:func
 Stg_scene_actor_run_states_round_pos = 0x8010DF5C; // type:func
 Stg_scene_actor_run_states_round_pos_b = 0x8010E3A8; // type:func
+Stg_step_actor_animation = 0x80104808; // type:func
