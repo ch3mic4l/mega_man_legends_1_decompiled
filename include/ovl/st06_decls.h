@@ -544,7 +544,7 @@ void St06_place_player_for_license_scene(StgHdlRec *handler);
 void func_801067BC(StgHdlRec *arg0);
 void func_801067C4(StgHdlRec *arg0);
 void St06_setup_scene_spawn_two_actors(StgHdlRec *);
-void func_8010687C(StgHdlRec *arg0);
+void Stg_run_row_handler_c(StgHdlRec *arg0);
 void St06_set_city_hall_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 void St06_step_scene_player_restore(StgRec *h);
 void func_801074F0(StgRec *arg0);

@@ -11412,3 +11412,16 @@ m7-stgapply42 r1 is in master). The m7-stgnamesw1 r1 pool rows are still blocked
   m7-stgapply51 review's P3).
 - Proposed, not applied (formlint `PLAIN MATCHES` at BASE): st06 `func_80102EB8` `St06_step_city_hall_scene_script`, st05
   `func_8011466C` `St05_step_paired_actor_wait_60_frames`.
+## m7-maincopy2 r1
+
+The rest of m7-maincopy1 r1's copies (rows in `docs/naming.md`, "m7-maincopy2 r1"):
+- Renamed: LOGO `func_8001D2C8` -> `Logo_SpuGetVoiceEnvelope` (28 B), `func_8001D2E4` -> `Logo_SsVmKeyOffNow` (208 B), by the user's
+  2026-11-24 13:45 ruling (`Logo_` + the SDK name without its leading underscores), now a line of the copy rule in `docs/naming.md`.
+- maincopy1's review #2: st06 `include/ovl/st06_decls.h` declared `func_8010687C`; now `Stg_run_row_handler_c`. No code or config
+  reference to `func_80106524`, `func_8010687C` or `func_8010022C` is left.
+- Skipped, the 27 `Scene_run_takeoff_handler` copies and main `func_800318D8` (`Pool_defer_class60_free`): decomp's m7-mainname24 r1
+  is still live under ruling 23 (its review said CHANGES; fix2 approved but not yet in master), and maincopy1's hunks for them sit on
+  or next to lines it claims.
+- Skipped, main `func_80032488` (`Actor_anim_step_primary_b`): a probe of the rename (`tools/rename.py`, 164 files, not committed)
+  test-merges with conflicts in game code: lane3 (`src/ovl/st14/text_8010CB98.c`, `src/ovl/st19/text.c`) and lane6
+  (`src/ovl/st02/text.c`, `src/ovl/st02/text_80103D8C.c`, `src/ovl/st05/text_80110D38.c`, `src/ovl/st0c/text_80105868.c`).
