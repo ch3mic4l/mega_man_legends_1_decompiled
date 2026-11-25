@@ -100,7 +100,7 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(TitleCtl *h);
+void Title_cue_three_actors_state_2(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -285,7 +285,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
@@ -391,7 +391,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -404,7 +404,7 @@ typedef struct {
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
@@ -443,7 +443,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
@@ -459,7 +459,7 @@ extern s32 D_80131894[];
 void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
-void func_801187DC(StgRec *arg0);
+void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
@@ -617,7 +617,7 @@ extern s16 D_800BBCF8[];
 /* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
-void func_80119E3C(u8 *rec, u16 *s);
+void Stg_obj_phase0_step(u8 *rec, u16 *s);
 u8 *func_80031618(void);
 void Stage_pickup_drop_first(void *rec, void *pos);
 /* A stage object's phase handler with its own state byte (rec +0xA; PS1-layout: s the flag halfword of the sub-block, +4 a halfword countdown, +0xA a frame counter, +0x16 the
@@ -1959,7 +1959,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
 
 void Math_aim_at_target(u8 *, u8 *, s32, s32);
 void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
-void func_8011D044(StgRec *arg0, s32 arg1);
+void St05_spawn_shot_effect(StgRec *arg0, s32 arg1);
 
 /* Allocates a kind-3 shot and places it along the actor's heading
  * with the selected spread. Uses the player's height to place the aim
@@ -2019,7 +2019,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
             Effect_set_velocity_toward_point((u8 *)shot, &player->fC4, (flags[0xE8] & 2) ? 0x80 : 0x60); /* PS1-layout */
             func_8001A050(0xE3, &rec->pos);
         }
-        func_8011D044(shot, flags[0xE8] & 1); /* PS1-layout */
+        St05_spawn_shot_effect(shot, flags[0xE8] & 1); /* PS1-layout */
     }
 }
 
@@ -2148,10 +2148,11 @@ void St05_spawn_kind3_fx_at_four_points(StgRec *obj) {
     }
 }
 
-/* Makes an effect record (func_80031618; nothing happens when the pool is full) with kind 1. When the low byte of variant is 0 it
+/* The shot's effect, from Stg_spawn_downtown_actor_shot for each new shot (variant: mask 0x01 of the shooter's +0xE8 flags).
+ * Makes an effect record (func_80031618; nothing happens when the pool is full) with kind 1. When the low byte of variant is 0 it
  * gets f2 0x84, f3 1 and f0C 0x20, else f2 0x83 and f3 3; the byte at +4 is cleared in both. Its f1C, f1E and f20
  * halfwords are the x, y and z halfwords of the record's position. */
-void func_8011D044(StgRec *obj, s32 variant) {
+void St05_spawn_shot_effect(StgRec *obj, s32 variant) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -2551,9 +2552,10 @@ s32 Stg_actor_apply_hit_damage(StgRec *obj) {
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80131A5C[];
 
-/* Runs the state handler that the table D_80131A5C holds at the byte f08 with the record. Then, when the mask 2 of f00 is set and
+/* Slot 5 of the object call table D_8012D9A4: the per-frame update of the kind-9 scene actor (St05_init_kind9_scene_actor and
+ * St05_step_kind9_animation are its first modes). Runs the state handler that the table D_80131A5C holds at the byte f08 with the record. Then, when the mask 2 of f00 is set and
  * the word at +0x524 is not 0, calls func_8002C8CC(rec, 0x20, 0x200, 0). */
-void func_8011DDF8(ObjHdr *h) {
+void St05_update_kind9_scene_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80131A5C[obj->f08])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -3442,8 +3444,8 @@ extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 extern u8 D_80131BBC[];
 void func_801200DC(u8 *, s32);
-void func_80120268(StgRec *);
-void func_80120348(StgRec *);
+void St05_spawn_eight_effects(StgRec *);
+void St05_spawn_eight_effects_above(StgRec *);
 
 /* Initializes the actor and its scene cursor, plays the opening animations and emits their
  * effects. Advances to the next mode when the scene flags allow it. */
@@ -3468,11 +3470,11 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             sub[0x15] = 0; /* PS1-layout */
             func_801200DC(sub, 0);
             func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
-            func_80120268(obj);
+            St05_spawn_eight_effects(obj);
             obj->state = obj->state + 1;
         } else {
             if (!(obj->fA4 & 1)) {
-                func_80120268(obj);
+                St05_spawn_eight_effects(obj);
             }
             func_80032488(obj);
         }
@@ -3480,18 +3482,18 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
     case 1:
         if (obj->state == 0) {
             func_800322A8((u8 *)obj, 0x19, 0);
-            func_80120268(obj);
+            St05_spawn_eight_effects(obj);
             obj->state = obj->state + 1;
         } else { /* same body as case 0's else arm, kept apart: cc1 merges the tails */
             if (!(obj->fA4 & 1)) {
-                func_80120268(obj);
+                St05_spawn_eight_effects(obj);
             }
             func_80032488(obj);
         }
         break;
     case 2:
         if (sub[0x15] & 1) { /* PS1-layout */
-            func_80120268(obj);
+            St05_spawn_eight_effects(obj);
         }
         sub[0x15] = sub[0x15] + 1; /* PS1-layout */
         func_800322A8((u8 *)obj, 0x1A, 0);
@@ -3502,7 +3504,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             obj->state = obj->state + 1;
         } else {
             if (obj->fA4 == 9) {
-                func_80120348(obj);
+                St05_spawn_eight_effects_above(obj);
             }
             func_80032488(obj);
             if ((D_800C4C4D == 4) && (D_800C4C51 == 0)) {
@@ -3518,12 +3520,12 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
-void func_80120434(StgRec *);
+void St05_spawn_effect_at_fixed_y(StgRec *);
 
 /* A handler of the table D_80131B9C with the block at +0x4E0 as the second argument. When f09 is 0 it clears the block's bytes +0x15 and
- * +0x14, calls func_801200DC(sub, 0) and func_80120348(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
+ * +0x14, calls func_801200DC(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
  * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls func_801200DC(sub, 1) and
- * func_80120434(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * St05_spawn_effect_at_fixed_y(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     u8 *scene = D_800C4C48;
 
@@ -3533,7 +3535,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
         /* PS1-layout: record views use the explicit byte offsets below. */
         *((u8 *)sub_record + 0x14) = 0;
         func_801200DC(sub_record, 0);
-        func_80120348(obj);
+        St05_spawn_eight_effects_above(obj);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
     } else {
@@ -3541,7 +3543,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     }
     if ((scene[9] == 0) && ((*(s32 *)&scene[0x10] == 0xE) || (*(s32 *)&scene[0x10] == 0x18) || (*(s32 *)&scene[0x10] == 0x28))) {
         func_801200DC(sub_record, 1);
-        func_80120434(obj);
+        St05_spawn_effect_at_fixed_y(obj);
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
@@ -3726,9 +3728,10 @@ void func_8011FEC8(StgRec *obj, void *sub_record) {
 
 extern u8 D_80131BBC[];
 
-/* A handler of the table D_80131B9C. When f09 is 0 it calls func_801200DC(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
+/* Entry 7 of D_80131B9C (the scene actor's modes): selects the final cue tables, plays the slot's last animation and, at its
+ * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls func_801200DC(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
  * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then func_80032488. */
-void func_80120050(StgRec *obj, void *sub_record) {
+void St05_step_scene_actor_exit_animation(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         func_801200DC(sub_record, 3);
         func_800322A8((u8 *)obj, D_80131BBC[obj->f08], 0);
@@ -3804,10 +3807,11 @@ void func_80120120(StgRec *obj, StgTabRec *table_record) {
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
 
-/* Eight times, takes an effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 1, clears f0C and f0D,
+/* A burst of eight effects around the scene actor, from St05_step_scene_actor_intro (cases 0 and 1); a failed allocation
+ * skips that one. Eight times, takes an effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 1, clears f0C and f0D,
  * puts the halfwords +0x1C, +0x1E and +0x20 at the caller's pos.x + (s8)D_80131C9C[i], pos.y + (rand() & 0x3F) - 0x20 and
  * pos.z + (s8)D_80131CA4[i], and sets f09 to rand() & 0xF. */
-void func_80120268(StgRec *obj) {
+void St05_spawn_eight_effects(StgRec *obj) {
     s32 i;
     StgRec *fx;
 
@@ -3835,9 +3839,10 @@ extern u8 D_80131CAC[];
 extern u8 D_80131CB4[];
 extern u8 D_80131CBC[];
 
-/* Like func_80120268: eight effect records, each placed at the caller's pos.x + (s8)D_80131CAC[i], pos.y + (s8)D_80131CB4[i] - 0x78 and
+/* St05_spawn_eight_effects higher up (y - 0x78; negative Y is up), from St05_tab_obj_run_tables_0_and_1's first frame and the intro's case 3.
+ * Like St05_spawn_eight_effects: eight effect records, each placed at the caller's pos.x + (s8)D_80131CAC[i], pos.y + (s8)D_80131CB4[i] - 0x78 and
  * pos.z + (s8)D_80131CBC[i], with f09 set to rand() & 0xF. */
-void func_80120348(StgRec *obj) {
+void St05_spawn_eight_effects_above(StgRec *obj) {
     s32 i;
     StgRec *fx;
 
@@ -3862,9 +3867,10 @@ void func_80120348(StgRec *obj) {
     } while (i < 8);
 }
 
-/* Takes one effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 0, clears f0C and f0D, puts the
+/* One effect at a fixed height (y = -0x84) beside the actor, from St05_tab_obj_run_tables_0_and_1 for scene words 0xE, 0x18 and 0x28.
+ * Takes one effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 0, clears f0C and f0D, puts the
  * halfwords +0x1C, +0x1E and +0x20 at pos.x + (rand() & 1) - 8, -0x84 and pos.z + (rand() & 1) - 0xF, and clears f09. */
-void func_80120434(StgRec *obj) {
+void St05_spawn_effect_at_fixed_y(StgRec *obj) {
     StgRec *fx;
     s32 dx;
     s32 dz;
@@ -6336,9 +6342,11 @@ void func_80124F9C(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
 }
 
-/* State step: sets the object's offset (f44, f46, f48) from the player's heading (rot.y): 0x600 times its sine and cosine as 4.12 values, negated, and f46 = -0x640; f4E = 0x80.
+/* Mode 0 of D_801322A0 (before St05_step_slot_actor_tumble): launches the actor: 0x600 against the player's heading (sine and cosine negated) and
+ * upwards (f46 = -0x640; negative Y is up), twice as far horizontally in the cases below.
+ * State step: sets the object's offset (f44, f46, f48) from the player's heading (rot.y): 0x600 times its sine and cosine as 4.12 values, negated, and f46 = -0x640; f4E = 0x80.
  * The two horizontal offsets are doubled when flag 0x20000000 of the word at +0xBC is set or the halfword at the player's +0x44 is 0x259 or more. Advances f09. */
-void func_80125124(StgRec *obj) {
+void St05_step_slot_actor_launch(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     obj->f48 = -(rcos(pl->rot.y) * 0x600) >> 12;
@@ -6439,9 +6447,10 @@ void St05_init_actor_at_player_position(StgRec *actor) {
     actor->f08 += 1;
 }
 
-/* Copies the player's rotation and position to the record, calls St05_build_scaled_rotation_matrix(rec, 0x100), sets both fixed-point positions from pos shifted
+/* Mode 2 of D_801322B8 (after St05_init_actor_at_player_position): the actor follows the player's pose every frame.
+ * Copies the player's rotation and position to the record, calls St05_build_scaled_rotation_matrix(rec, 0x100), sets both fixed-point positions from pos shifted
  * left by 16, copies pos to +0xAC and calls func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8012551C(StgRec *rec) {
+void St05_step_actor_follow_player_pose(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
     StgMove *m = (StgMove *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -6473,9 +6482,10 @@ void St05_dispatch_f0C_handler_a(ObjHdr *h) {
 extern u32 D_801323AC[];
 typedef void StgFnA(StgRec *, u32);
 
-/* Per-frame step: copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler D_801323AC[f08] and clears
+/* Slot 34 of the object call table D_8012DB2C: the per-frame update of the hit-spin actor (Stg_hit_spin_step is mode 1 of its table).
+ * Copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler D_801323AC[f08] and clears
  * the word +0xBC. */
-void func_80125678(ObjHdr *h) {
+void St05_update_hit_spin_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->fix2.x = ((StgMove *)obj)->fix.x;
@@ -7607,9 +7617,10 @@ void func_801278D8(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80137644[obj->f08])(obj);
 }
 
-/* Sets the matrix at +0x18 to identity (the words 0x18, 0x20, 0x28 = 0x1000, the rest 0), sets the mask 6 in f00, scales it by 0x200 on each axis, calls
+/* Mode 0 of D_80137644: sets the model up at one eighth scale (0x200 of 0x1000) and goes on to mode 1; St05_init_scaled_model_on_signal
+ * without the wait. Sets the matrix at +0x18 to identity (the words 0x18, 0x20, 0x28 = 0x1000, the rest 0), sets the mask 6 in f00, scales it by 0x200 on each axis, calls
  * func_8002F9C4(rec, NULL), sets the colour word f40 to 0x808080 and adds 1 to f08. */
-void func_80127914(StgRec *obj) {
+void St05_init_scaled_model(StgRec *obj) {
     VECTOR sc;
 
     *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
@@ -7650,9 +7661,10 @@ extern u16 D_80137FB0;
 extern s32 D_80137FA4;
 extern s32 D_80137FA8;
 
-/* Waits for f0F (signed) to be not 0. Then sets the matrix at +0x18 to identity, sets the mask 6 in f00, stores 0x400 in D_80137FA0, D_80137FA4 and D_80137FA8
+/* Mode 0 of D_8013764C: waits for the signal byte f0F, then sets the model up at quarter scale (0x400) and goes on to mode 1.
+ * Waits for f0F (signed) to be not 0. Then sets the matrix at +0x18 to identity, sets the mask 6 in f00, stores 0x400 in D_80137FA0, D_80137FA4 and D_80137FA8
  * and scales the matrix by them, calls func_8002F9C4(rec, NULL), clears D_80137FB0, sets the colour word f40 to 0x808080, f0E to 0x10, f0F and f09 to 0, and adds 1 to f08. */
-void func_80127A0C(StgRec *obj) {
+void St05_init_scaled_model_on_signal(StgRec *obj) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     if ((s8)obj->f0F != 0) {
         *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
@@ -9335,10 +9347,11 @@ void Stg_run_state_clear_f48(ObjHdr *h) {
 
 extern u8 D_80137760[];
 
-/* Sets the mask 6 in f00, calls func_8002F9C4(rec, NULL) and builds the matrix at +0x18 (entries 0x1000 at +0x18, f20 and f28, zeros in f1C, f24, f2C, f30 and f34)
+/* Mode 0 of D_80137754: sets the model up at quarter scale and places it 0xA above the ground height under it (negative Y is up),
+ * then goes on to mode 1. Sets the mask 6 in f00, calls func_8002F9C4(rec, NULL) and builds the matrix at +0x18 (entries 0x1000 at +0x18, f20 and f28, zeros in f1C, f24, f2C, f30 and f34)
  * scaled by 0x400 on each axis (ScaleMatrix). Sets f38.y to func_80048EA4(&f38, NULL, 0, f01) - 0xA, f40 to 0x808080 and f10 to the address of D_80137760, clears the words
  * +0x48 and +0x4C and f09, and adds 1 to f08. */
-void func_8012A96C(StgRec *obj) {
+void St05_init_scaled_model_on_ground(StgRec *obj) {
     VECTOR sc;
     s32 h;
 

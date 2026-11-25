@@ -57,7 +57,7 @@ s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 D_8011DF08[];
-s32 func_80106C44(StgRec *arg0);
+s32 St09_mode_pick_weighted(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
@@ -399,9 +399,10 @@ void func_8011720C(ObjHdr *hdr) {
 
 extern StgPos D_8011E3C8[3];
 
-/* Sets up the three entries: each one's tile index (0xC + 2 * i) from the position D_8011E3C8[i], the halfword at 0x14 + 2 * i to 0x80,
+/* Mode 0 of D_8011E3BC, before St09_step_three_tile_offsets: sets up the three map tiles that the step then offsets.
+ * Sets up the three entries: each one's tile index (0xC + 2 * i) from the position D_8011E3C8[i], the halfword at 0x14 + 2 * i to 0x80,
  * the delay byte (5 + i) to i * 64 and the tile row's y to -0x180; then clears the state bytes 8..0xB and steps the mode. */
-void func_80117248(StgRec *r) {
+void St09_init_three_tile_offsets(StgRec *r) {
     u32 i;
 
     for (i = 0; i < 3; i++) {
