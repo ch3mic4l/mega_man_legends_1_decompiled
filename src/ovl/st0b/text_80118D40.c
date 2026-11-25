@@ -292,7 +292,7 @@ void St0b_step_lake_actor_shoot(StgRec *arg0, s32 *arg1);
 void func_8010CC38(StgRec *h, s32 *arg1);
 extern u32 D_8011B42C[];
 void func_8010CC58(ObjHdr *arg0);
-void func_8010CD90(StgRec *);
+void St0b_step_lake_multipart_companion(StgRec *);
 extern StgPos32Arr D_80120350[];
 void St0b_init_lake_multipart_companion(StgRec *arg0);
 extern u32 D_8011B438[];

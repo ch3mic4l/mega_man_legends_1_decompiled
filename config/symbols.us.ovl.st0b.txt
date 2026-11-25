@@ -358,3 +358,4 @@ Stg_spark_groups_step_six = 0x8010A110; // type:func
 Stg_turn_z_step = 0x80118580; // type:func
 St0b_step_lake_sway_phase_0 = 0x8010E5F0; // type:func
 Stg_cue_player_run = 0x80118854; // type:func
+St0b_step_lake_multipart_companion = 0x8010CD90; // type:func
