@@ -2828,89 +2828,83 @@ s32 Actor_try_sideways_leap(u8 *actor) {
 s32 Map_wall_probe_actor(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
-/* A sideways step of the actor record rec onto a ledge (Actor_action_first_handlers entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
- * halfword +0x46 is above 0, and the floor func_80048E6C finds, less 0x30 and the halfword at +0xA of the block at +0x78, is not less than the height +0x16
- * (negative Y is up in this game, so that point is not above the actor).
- * Map_wall_probe_actor gives the wall coordinate along the axis the direction ((+0x56 - +0x116 + 0x200) >> 10) names (odd: x, even: z); its distance to the probe
- * point (scratchpad 0xC0 or 0xC4) must be at most 0x40. Two probe points are built from the position (the halfwords x, y, z at +0x14): both moved
- * onto the wall by that distance (plus or minus one, by the direction's bit 1, and the block's offsets halfwords 0..3 at +0x78), the other axis by the
- * block's halfwords 2 / 3 (x) or 0 / 1 (z), both at the height less 0x98, i.e. 0x98 above the actor; func_80048EA4 must find the same floor for both, more than
- * 0x68 and less than 0x98 above the actor (height - 0x98 < floor < height - 0x68: a ledge up, not down).
- * Then the record steps: +0x14 / +0x18 move by the distance along the axis (0 on the other), the new actor Y +0x16 is floor + 0x98 (+0x20 its 16.16 form),
- * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, Camera_replace_queued_command is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
- * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
- * The first floor is a temporary of its own (lim), the ±1 sits inside the wall sum and |dist| is not written back: each as the asm has it. */
+/* A sideways step of the actor rec up onto a ledge (Actor_action_first_handlers entries 7 and 8 try it first). It needs the mode byte +0x74 set,
+ * +0x46 above 0, the floor under the actor (func_80048E6C, less 0x30 and the halfword +0xA of the block at +0x78) not above its height +0x16, a wall
+ * within 0x40 of the scratchpad probe point on the axis the heading names
+ * (Map_wall_probe_actor), and two probe points 0x98 above the actor on that wall whose floors (func_80048EA4) agree and lie 0x68..0x98 above it. Then x / z
+ * step to the wall, the height becomes floor + 0x98, the heading snaps to the axis, the mode byte +9 becomes 0xD; returns 1. Else 0, the record unchanged.
+ * The first floor has a temporary of its own, the +-1 sits inside the wall sum and |wall_dist| is not written back: each as the asm has it. */
 s32 Actor_try_ledge_step(u8 *rec) {
-    SVECTOR b1;
-    SVECTOR b2;
-    SVECTOR d;
-    s32 y;
+    SVECTOR probe_a;
+    SVECTOR probe_b;
+    SVECTOR step;
+    s32 height;
     s32 dir;
     s32 turn;
-    s32 dist;
-    s32 floor;
-    s32 chk;
-    s32 lim;
+    s32 wall_dist;
+    s32 floor_a;
+    s32 floor_b;
+    s32 floor_here;
 
-    b2 = *(SVECTOR *)(rec + 0x14); /* PS1-layout: the position (x, y, z, pad halfwords) at actor +0x14 */
-    b1 = b2;
+    probe_b = *(SVECTOR *)(rec + 0x14); /* PS1-layout: the position (x, y, z, pad halfwords) at actor +0x14 */
+    probe_a = probe_b;
     if (*(s8 *)(rec + 0x74) == 0) {
         return 0;
     }
     if (*(s16 *)(rec + 0x46) <= 0) {
         return 0;
     }
-    y = *(s16 *)(rec + 0x16);
-    lim = func_80048E6C(rec) - 0x30;
-    if (lim - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) { /* PS1-layout */
+    height = *(s16 *)(rec + 0x16); /* PS1-layout */
+    floor_here = func_80048E6C(rec) - 0x30;
+    if (floor_here - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < height) { /* PS1-layout */
         return 0;
     }
-    dist = Map_wall_probe_actor(rec);
+    wall_dist = Map_wall_probe_actor(rec);
     dir = (*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116) + 0x200) >> 10;
     turn = dir & 3;
     if (dir & 1) {
-        b1.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4); /* PS1-layout */
-        dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-        b2.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6); /* PS1-layout */
-        d.vx = dist;
-        d.vz = 0;
+        probe_a.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4); /* PS1-layout */
+        wall_dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+        probe_b.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6); /* PS1-layout */
+        step.vx = wall_dist;
+        step.vz = 0;
         if (dir & 2) {
-            b1.vx = b2.vx = b2.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist + 1); /* PS1-layout */
+            probe_a.vx = probe_b.vx = probe_b.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + wall_dist + 1); /* PS1-layout */
         } else {
-            b1.vx = b2.vx = b2.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist - 1); /* PS1-layout */
+            probe_a.vx = probe_b.vx = probe_b.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + wall_dist - 1); /* PS1-layout */
         }
     } else {
-        b1.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0); /* PS1-layout */
-        dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        b2.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2); /* PS1-layout */
-        d.vx = 0;
-        d.vz = dist;
+        probe_a.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0); /* PS1-layout */
+        wall_dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        probe_b.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2); /* PS1-layout */
+        step.vx = 0;
+        step.vz = wall_dist;
         if (dir & 2) {
-            b1.vz = b2.vz = b2.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist + 1); /* PS1-layout */
+            probe_a.vz = probe_b.vz = probe_b.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + wall_dist + 1); /* PS1-layout */
         } else {
-            b1.vz = b2.vz = b2.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist - 1); /* PS1-layout */
+            probe_a.vz = probe_b.vz = probe_b.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + wall_dist - 1); /* PS1-layout */
         }
     }
-    if ((dist < 0 ? -dist : dist) >= 0x41) {
+    if ((wall_dist < 0 ? -wall_dist : wall_dist) >= 0x41) {
         return 0;
     }
-    b1.vy -= 0x98;
-    b2.vy -= 0x98;
-    floor = func_80048EA4((u8 *)&b1, 0, 0, rec[1]);
-    chk = func_80048EA4((u8 *)&b2, 0, 0, rec[1]);
-    if (floor != chk) {
+    probe_a.vy -= 0x98;
+    probe_b.vy -= 0x98;
+    floor_a = func_80048EA4((u8 *)&probe_a, 0, 0, rec[1]); /* PS1-layout */
+    floor_b = func_80048EA4((u8 *)&probe_b, 0, 0, rec[1]); /* PS1-layout */
+    if (floor_a != floor_b) {
         return 0;
     }
-    if (!(floor < *(s16 *)(rec + 0x16) - 0x68)) { /* PS1-layout */
+    if (!(floor_a < *(s16 *)(rec + 0x16) - 0x68)) { /* PS1-layout */
         return 0;
     }
-    if (!(*(s16 *)(rec + 0x16) - 0x98 < floor)) { /* PS1-layout */
+    if (!(*(s16 *)(rec + 0x16) - 0x98 < floor_a)) { /* PS1-layout */
         return 0;
     }
-    *(s16 *)(rec + 0x14) += d.vx;
-    *(s16 *)(rec + 0x18) += d.vz; /* PS1-layout */
-    *(s16 *)(rec + 0x16) = floor + 0x98;
-    *(s32 *)(rec + 0x20) = (s32)((u32)(floor + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
+    *(s16 *)(rec + 0x14) += step.vx; /* PS1-layout */
+    *(s16 *)(rec + 0x18) += step.vz; /* PS1-layout */
+    *(s16 *)(rec + 0x16) = floor_a + 0x98; /* PS1-layout */
+    *(s32 *)(rec + 0x20) = (s32)((u32)(floor_a + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
     *(s16 *)(rec + 0x56) = (u32)turn << 10; /* PS1-layout: actor heading */
     *(s16 *)(rec + 0x116) = 0;
     rec[0x112] = 0;
