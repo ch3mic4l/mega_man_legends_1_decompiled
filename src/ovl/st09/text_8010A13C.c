@@ -619,7 +619,7 @@ void Stg_actor_variant_init(u8 *obj) {
     Stg_actor_variant_step((u8 *)actor);
 }
 
-void func_8010D4FC(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 extern u32 D_8011E00C[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
@@ -801,7 +801,7 @@ void Stg_actor_variant_step(u8 *h) {
     }
     st = actor->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_8010D4FC(actor);
+        Stg_actor_ground_follow(actor);
     }
     if (actor->f03 == 2) {
         if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1524,8 +1524,9 @@ void Stg_actor_hop_start(StgRec *r) {
     }
 }
 
+/* Hop mode state 1 (D_8011E07C slot 1), the airborne arc: moves by f44 / f46 under the gravity f4E; from the top of the arc turns toward the player (up to 0x10) when f1DC is 2. */
 /* func_8002FEA4 (record, f44, f46, 0); f46 += f4E; when f46 >= 0: with f1DC == 2, f56 += func_80031BEC (pos, D_800B51C4, f56, 0x10), masked 0xFFF; fCA &= 0xBF. */
-void func_8010CCE0(StgRec *r) {
+void Stg_actor_hop_airborne(StgRec *r) {
     s16 next; /* s16 kept: s32 gives 6 differing lines, 156 -> 148 B */
 
     func_8002FEA4((u8 *)r, r->f44, r->f46, 0); /* r->f46 read twice: one cached local gives 26 differing lines, 156 -> 164 B */
@@ -1790,8 +1791,9 @@ void Stg_actor_reaction_turn_back(u8 *h) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
+/* Ground follow, run by the step function after the mode handler: when the ground falls 0x10 or more below pos2.y, starts the hop mode (f09 = 5, animation 6); otherwise stands the foe on it. */
 /* func_80032488; fC4 = func_8004B414; y = func_80048E6C. When y minus pos2.y is >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); otherwise pos.y = y and f20 = y << 16. */
-void func_8010D4FC(StgRec *r) {
+void Stg_actor_ground_follow(StgRec *r) {
     s32 y;
 
     func_80032488(r);

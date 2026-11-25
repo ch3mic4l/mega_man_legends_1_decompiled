@@ -730,7 +730,7 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 extern u32 D_80110308[];
-void func_80104D34(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and func_80031DCC, then runs
@@ -905,7 +905,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     }
     st = rec->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_80104D34(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1623,8 +1623,9 @@ void Stg_actor_hop_start(StgRec *rec) {
     }
 }
 
+/* Hop mode state 1 (D_80110378 slot 1), the airborne arc: moves by f44 / f46 under the gravity f4E; from the top of the arc turns toward the player (up to 0x10) when f1DC is 2. */
 /* func_8002FEA4(rec, f44, f46, 0); f46 += f4E. When f46 is then at least 0: if f1DC is 2, f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x10)) & 0xFFF; then, whatever f1DC is, fCA &= 0xBF. */
-void func_80104518(StgRec *rec) {
+void Stg_actor_hop_airborne(StgRec *rec) {
     s16 vertical_speed;
 
     /* matching form: `rec->f46` read twice (cached in a local: 27 differing lines, 156 -> 164 B) */
@@ -1885,9 +1886,10 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
+/* Ground follow, run by the step function after the mode handler: when the ground falls 0x10 or more below pos2.y, starts the hop mode (f09 = 5, animation 6); otherwise stands the foe on it. */
 /* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y is at least 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0).
  * Otherwise pos.y = y and f20 = y << 16. */
-void func_80104D34(StgRec *rec) {
+void Stg_actor_ground_follow(StgRec *rec) {
     s32 y;
 
     func_80032488(rec);

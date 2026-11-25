@@ -4324,7 +4324,7 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 extern u32 D_80118490[];
-void func_8010EF4C(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
 /* The small groups the handler keeps registers on (PS1-layout, offsets from the record start in the comments). */
@@ -4518,7 +4518,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         func_8001A050(0x15A, &rec->pos);
     }
     if (!(rec->f09 >= 5 && rec->f09 < 7) && rec->f09 != 7) {
-        func_8010EF4C(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && g64[2] /* PS1-layout */ == 0) {
@@ -5284,9 +5284,10 @@ void Stg_actor_hop_start(StgRec *rec) {
     }
 }
 
+/* Hop mode state 1 (D_80118500 slot 1), the airborne arc: moves by f44 / f46 under the gravity f4E; from the top of the arc turns toward the player (up to 0x10) when f1DC is 2. */
 /* Calls func_8002FEA4(r, f44, f46, 0); f46 += f4E; when f46 is then >= 0 (s16): when f1DC == 2
  * adds func_80031BEC(pos, D_800B51C4, f56, 0x10) to f56 (& 0xFFF); and clears mask 0x40 in fCA. */
-void func_8010E730(StgRec *rec) {
+void Stg_actor_hop_airborne(StgRec *rec) {
     s16 next;
 
     /* matching form: `rec->f46` read twice (cached in a local: 27 differing lines, 156 -> 164 B) */
@@ -5568,10 +5569,11 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
+/* Ground follow, run by the step function after the mode handler: when the ground falls 0x10 or more below pos2.y, starts the hop mode (f09 = 5, animation 6); otherwise stands the foe on it. */
 /* Calls func_80032488(r), fC4 = func_8004B414(r), y = func_80048E6C(r). When y - pos2.y >= 0x10:
  * f09 = 5, state = 0, fAC = 6, func_800322A8(r, 6, 0) and return; otherwise pos.y = y and f20 = y
  * << 16. */
-void func_8010EF4C(StgRec *rec) {
+void Stg_actor_ground_follow(StgRec *rec) {
     s32 y;
 
     func_80032488(rec);
