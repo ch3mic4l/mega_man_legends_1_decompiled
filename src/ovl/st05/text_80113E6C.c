@@ -1873,7 +1873,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_init_support_choic
 
 extern u32 D_80131808[];
 
-void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 

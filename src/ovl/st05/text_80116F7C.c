@@ -1438,7 +1438,6 @@ u32 Stg_distance_3s16(StgPos *pos, StgPos *other_pos) {
 
 extern u32 D_801318F4[];
 
-void func_80032304(u8 *, s32, s32);
 
 
 s32 func_80048E6C(u8 *);
