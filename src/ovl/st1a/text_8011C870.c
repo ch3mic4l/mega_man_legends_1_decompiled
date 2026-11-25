@@ -2935,76 +2935,101 @@ void Stg_advance_record_state_c(StgRec *h) {
 extern s16 D_80133130;
 void MainGate_queue_homing_trail_near_object(StgRec *arg0);
 
+/* The homing shot's view of its stage record (form 2): the motion block (the 16.16 position at 0x1C, saved each tick with the position
+ * to 0x2C/0x34), the position mirrored to 0xAC (the trail record it spawns gets the shot's position there too, as its origin) and the
+ * flight direction at 0xCC that Math_steer_direction turns (PS1-layout). */
+typedef struct {
+    u8 pad00[0x14];
+    StgPos pos;     /* 0x14 */
+    StgPos32 fix;   /* 0x1C */
+    StgPos pos2;    /* 0x2C */
+    StgPos32 fix2;  /* 0x34 */
+    u8 pad44[0x68];
+    StgPos origin;  /* 0xAC */
+    u8 padB4[0x18];
+    SVECTOR dir;    /* 0xCC */
+} St1aHomingRec;
+PS1_LAYOUT(St1aHomingRec, 0xD4);
+
 /* Handles a hit and saves motion history,
  * periodically spawning a trail record. It steers toward the linked target
  * during the first ten ticks, integrates fixed-point motion until tick 60,
- * then advances the actor state and calls the two trailing update helpers. */
-#ifdef NON_MATCHING
+ * then advances the actor state and calls the two trailing update helpers.
+ * The steering arm moves the shot itself, so it skips the tick-60 test (cc1 merges the two moves). */
+/* FAKEMATCH(ps1-split, edited body): the pad halfwords of normal and turned are never set (the original keeps their stack residue),
+ * PS1_RESIDUE on both (R2, user 2026-11-19). */
 void Stg_homing_trail_step(StgRec *obj) {
+    SVECTOR turned;
+    SVECTOR normal;
     VECTOR delta;
-    /* Vector helpers may leave the pad halfword untouched. */
-    SVECTOR normal = {0};
-    SVECTOR turned = {0};
-    StgPos *target;
     StgRec *trail;
     u32 age;
     s32 hit;
     s32 speed;
-    s32 nextSpeed;
 
     hit = Contact_probe_and_damage((u8 *)obj, 0);
-    if (hit != 0 && (hit != 0x7FFF || ((u32)obj->fC4 >> 24) != 0)) {
+    if (hit != 0 && (hit != 0x7FFF || (obj->fC4 & 0xFF000000) != 0)) {
         obj->f09 = 0;
         obj->state = 0;
         obj->f0B = 0;
         obj->f08++;
     }
-    memcpy((u8 *)obj + 0x34 /* PS1-layout: history destination */,
-           (u8 *)obj + 0x1C /* PS1-layout: fixed-position history */, 16);
-    *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout: saved position */
+    ((St1aHomingRec *)obj)->fix2 = ((St1aHomingRec *)obj)->fix;
+    ((St1aHomingRec *)obj)->pos2 = obj->pos;
     if ((obj->state & 7) == 0) {
         trail = (StgRec *)func_80031518();
         if (trail != NULL) {
             trail->f00 = 1;
             trail->f02 = 0x33;
             trail->f03 = 0xFE;
-            *(StgPos *)((u8 *)trail + 0xAC) = obj->pos; /* PS1-layout: trail origin */
+            ((St1aHomingRec *)trail)->origin = obj->pos;
         }
     }
     obj->state++;
     age = obj->state;
     if (age < 10) {
-        target = PS1_P(StgPos, obj->fB8);
-        delta.vx = target->x - obj->pos.x;
-        delta.vy = target->y - obj->pos.y;
-        delta.vz = target->z - obj->pos.z;
-        if ((u32)(delta.vx + 0x687E) > 0xD0FC ||
-            (u32)(delta.vy + 0x687E) > 0xD0FC ||
-            (u32)(delta.vz + 0x687E) > 0xD0FC) {
+        delta.vx = PS1_P(StgPos, obj->fB8)->x - obj->pos.x;
+        delta.vy = PS1_P(StgPos, obj->fB8)->y - obj->pos.y;
+        delta.vz = PS1_P(StgPos, obj->fB8)->z - obj->pos.z;
+        if ((u32)(delta.vx + 0x687E) > 0xD0FC || (u32)(delta.vy + 0x687E) > 0xD0FC || (u32)(delta.vz + 0x687E) > 0xD0FC) {
             delta.vx >>= 2;
             delta.vy >>= 2;
             delta.vz >>= 2;
         }
+        PS1_RESIDUE(normal.pad); /* VectorNormalS sets three halfwords; Math_steer_direction copies all four */
+        PS1_RESIDUE(turned.pad);
         VectorNormalS(&delta, &normal);
-        Math_steer_direction(&turned, &normal, (SVECTOR *)((u8 *)obj + 0xCC), 0x165, 0x0FF069DA); /* PS1-layout: current direction */
-        *(SVECTOR *)((u8 *)obj + 0xCC) = turned; /* PS1-layout */
+        Math_steer_direction(&turned, &normal, &((St1aHomingRec *)obj)->dir, 0x165, 0x0FF069DA);
+        ((St1aHomingRec *)obj)->dir = turned;
         speed = obj->f6E;
         obj->f44 = (turned.vx * speed) >> 4;
         obj->f46 = (turned.vy * speed) >> 4;
         obj->f48 = (turned.vz * speed) >> 4;
-        nextSpeed = obj->f6E + D_8013312C[0];
-        obj->f6E = nextSpeed >= D_80133130 ? D_80133130 : nextSpeed;
-    }
-    if (age < 60) {
+        speed = obj->f6E + D_8013312C[0];
+        if (speed >= D_80133130) {
+            obj->f6E = D_80133130;
+        } else {
+            obj->f6E = speed;
+        }
         obj->f1C = (u32)obj->f1C + (u32)(s32)obj->f44 * 256u;
         obj->f20 = (u32)obj->f20 + (u32)(s32)obj->f46 * 256u;
         obj->f24 = (u32)obj->f24 + (u32)(s32)obj->f48 * 256u;
         obj->pos.x = (u32)obj->f1C >> 16;
+        ((St1aHomingRec *)obj)->origin.x = obj->pos.x;
         obj->pos.y = (u32)obj->f20 >> 16;
+        ((St1aHomingRec *)obj)->origin.y = obj->pos.y;
         obj->pos.z = (u32)obj->f24 >> 16;
-        *(u16 *)((u8 *)obj + 0xAC) = obj->pos.x; /* PS1-layout: saved position components */
-        *(u16 *)((u8 *)obj + 0xAE) = obj->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0xB0) = obj->pos.z; /* PS1-layout */
+        ((St1aHomingRec *)obj)->origin.z = obj->pos.z;
+    } else if (age < 60) {
+        obj->f1C = (u32)obj->f1C + (u32)(s32)obj->f44 * 256u;
+        obj->f20 = (u32)obj->f20 + (u32)(s32)obj->f46 * 256u;
+        obj->f24 = (u32)obj->f24 + (u32)(s32)obj->f48 * 256u;
+        obj->pos.x = (u32)obj->f1C >> 16;
+        ((St1aHomingRec *)obj)->origin.x = obj->pos.x;
+        obj->pos.y = (u32)obj->f20 >> 16;
+        ((St1aHomingRec *)obj)->origin.y = obj->pos.y;
+        obj->pos.z = (u32)obj->f24 >> 16;
+        ((St1aHomingRec *)obj)->origin.z = obj->pos.z;
     } else {
         obj->f09 = 0;
         obj->state = 0;
@@ -3015,9 +3040,6 @@ void Stg_homing_trail_step(StgRec *obj) {
     MainGate_set_matrix_from_velocity(obj);
     MainGate_queue_homing_trail_near_object(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_homing_trail_step);
-#endif
 
 extern s16 D_80133160[5];
 
