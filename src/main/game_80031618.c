@@ -55,6 +55,19 @@ u8 *func_80031618(void) {
     return 0;
 }
 
+/* The head of a slot of the class 0xC0 and 0xE0 pools as the take functions clear it: the ObjHdr, the byte after it and three words.
+ * Pool_take_classC0_object and Pool_take_classE0_object store +0x10 through it and keep the other clears as the PS1-layout lane stores of
+ * their sibling Pool_take_classE0_object_at: the asm moves only the +0x10 clear above the in-use word's store (cc1 lets a record member's
+ * store pass a fixed scalar global, not a cast store); f08 and f0C as members as well move too (7 lines, m7-promo1). */
+typedef struct {
+    ObjHdr hdr; /* 0x00..0x06 */
+    u8 f07;     /* 0x07 */
+    u32 f08;    /* 0x08 */
+    u32 f0C;    /* 0x0C */
+    u32 f10;    /* 0x10 */
+} ObjSlotHdr;
+PS1_LAYOUT(ObjSlotHdr, 0x14);
+
 extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool Pool_reset_actor_pools empties) */
 extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
 
@@ -70,9 +83,9 @@ u8 *Pool_take_classC0_object(void) {
     for (slot_index = 0; slot_index < 16; slot_index++) {
         if ((s32)(in_use << slot_index) >= 0) {
             u8 *slot = D_800A2D08 + slot_index * 0x24;
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            ((ObjSlotHdr *)slot)->f10 = 0;
             D_800987EC |= (1u << 31) >> slot_index;
-            *(s16 *)(slot + 2) = 0;
+            *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
@@ -97,9 +110,9 @@ u8 *Pool_take_classE0_object(void) {
     for (slot_index = 0; slot_index < 0x20; slot_index++) {
         if ((s32)(in_use << slot_index) >= 0) {
             u8 *slot = D_800BF118 + slot_index * 0x50;
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            ((ObjSlotHdr *)slot)->f10 = 0;
             D_800989CC |= (1u << 31) >> slot_index;
-            *(s16 *)(slot + 2) = 0;
+            *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
