@@ -191,10 +191,10 @@ After m7-stagefix3, **138 of the 145** starts reach the frame bound (137 before)
   and passed `PS1_A(rec)`, a raw address in a pointer parameter on the PC. lane6's m7-pcplay3 (`53ff2b3da`) makes the fix (pass the
   record); with the same change both cards stand in stage 3 at the frame bound. These two starts still stop on this branch.
 - **st07 `Stg_entry_setup` (stage 7, areas 5 and 7, `ps1_to_host: 0x000000ff`).** `D_80105658` has 7 entries, so area 7 reads the
-  word after it (0xFF). From area 5 the scene moves to area 7 (Redux pass 5,050) and `func_80022FD4` returns before it reads the
+  word after it (0xFF). From area 5 the scene moves to area 7 (Redux pass 5,050) and `Backdrop_load_layers` returns before it reads the
   table (`D_800C356C` -1, `D_800C4C48` nonzero); the PC now passes the word through `PS1_P_LOW` (PC-only FUNCTIONAL body), and the
   area 5 card follows Redux (15 equal samples; areas 5, 7, 5, 6, then stage 6). A card straight into area 7 stops on Redux too
-  (load address error in `func_80022FD4`): **a card artifact**; the PC stops later in the same area.
+  (load address error in `Backdrop_load_layers`): **a card artifact**; the PC stops later in the same area.
 - **Stage 6, area 5 (`ps1_to_host: 0x87654321` in `Table_lookup_entry`): a card artifact.** Redux misses the same entry lookup at
   pass 8,702 (area 2 by then; the record at `0x8009CF88`, kind 0x60, sub 0x0F, key 0, table `0x8016C000` of 47 entries) and stops
   with a store address error on the not-found trap. The PC stops at the same moment, as the PS1 does.

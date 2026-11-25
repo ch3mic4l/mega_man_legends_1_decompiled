@@ -32,7 +32,7 @@ void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry, rec;
-    func_80022FD4(PS1_P(u32, D_80121EE4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_80121EE4[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     off = entry * 8;
     w = STAGE_RECT_W(off);
