@@ -1583,18 +1583,19 @@ void Stg_actor_hop_start(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0); f46 += f4E; when the new f46 >= 0 (signed): when f1DC ==
- * 2, f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x10)) & 0xFFF; then fCA &= 0xBF
- * (clears mask 0x40) whether or not f1DC == 2. */
-void func_8010AE34(StgRec *rec) {
-    s16 next;
+/* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
+ * vertical speed f46 (func_8002FEA4), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
+ * negative Y is up), turns f56 toward the player (D_800B51C4) by up to 0x10 with func_80031BEC when f1DC is 2, and clears
+ * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
+void Stg_actor_hop_airborne(StgRec *rec) {
+    s16 vel_y; /* s16 kept: s32 gives 7 differing lines, 156 -> 148 B */
 
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
-    next = rec->f46 + rec->f4E;
-    rec->f46 = next;
-    if (next >= 0) {
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0); /* rec->f46 read twice: one cached local gives 27 differing lines, 156 -> 164 B */
+    vel_y = rec->f46 + rec->f4E;
+    rec->f46 = vel_y;
+    if (vel_y >= 0) {
         if (rec->f1DC == 2) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF);
+            rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
         }
         rec->fCA &= 0xBF;
     }
