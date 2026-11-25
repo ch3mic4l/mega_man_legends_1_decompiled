@@ -1501,7 +1501,7 @@ void Stg_cue_player_walk_neg_z_30_ticks(StgRec *rec) {
 }
 
 /* By f0D. 0: the byte at 0x448 = 0xC, f0D++. 1: the word at 0x430 += 0x50000 on every call. */
-void func_801187D4(StgRec *rec) {
+void Stg_cue_player_walk_pos_z(StgRec *rec) {
     s32 step;
 
     step = rec->f0D;

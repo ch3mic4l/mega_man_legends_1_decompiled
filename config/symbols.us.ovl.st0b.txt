@@ -372,3 +372,4 @@ Stg_turn_z_offset_return_xplus_up = 0x8011850C; // type:func
 Stg_step_oscillating_actor = 0x8010AF98; // type:func
 Stg_follow_slot0_jitter_step = 0x80111884; // type:func
 Stg_cue_player_walk_neg_z_30_ticks = 0x80118758; // type:func
+Stg_cue_player_walk_pos_z = 0x801187D4; // type:func

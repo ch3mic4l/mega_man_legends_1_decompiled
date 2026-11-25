@@ -632,7 +632,7 @@ void Stg_cue_player_walk_neg_z_30_ticks(StgRec *rec) {
 
 /* Switch on f0D. Case 0: the byte at +0x448 = 0xC, f0D += 1. Case 1: the word at +0x430 +=
  * 0x50000. */
-void func_8010143C(StgRec *rec) {
+void Stg_cue_player_walk_pos_z(StgRec *rec) {
     s32 state;
 
     state = rec->f0D;

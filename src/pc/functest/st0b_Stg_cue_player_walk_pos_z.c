@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. Family 1091 (80 B, MATCHING, two copies: st0b func_801187D4, st0c func_8010143C; the
+/* DATA-OK: synthetic fixtures. Family 1091 (80 B, MATCHING, two copies: st0b Stg_cue_player_walk_pos_z, st0c Stg_cue_player_walk_pos_z; the
  * st0b body changed in m7-stgunblock5 r1's formlint repair: the local step s8 -> s32, the (s8)/(u8) casts on the f0D
  * increment dropped (the st0c copy's form)). The model is written
  * from the st0b asm with the record's asm offsets (PS1-layout), never from the C:
@@ -12,8 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_801187D4(StgRec *);
-void st0c__func_8010143C(StgRec *);
+void st0b__Stg_cue_player_walk_pos_z(StgRec *);
+void st0c__Stg_cue_player_walk_pos_z(StgRec *);
 
 #define PW_REC 0x150000u
 #define PW_LEN 0x460u
@@ -59,7 +59,7 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st0b_func_801187D4(void) {
-    run(st0b__func_801187D4);
-    run(st0c__func_8010143C);
+void functest_st0b_Stg_cue_player_walk_pos_z(void) {
+    run(st0b__Stg_cue_player_walk_pos_z);
+    run(st0c__Stg_cue_player_walk_pos_z);
 }
