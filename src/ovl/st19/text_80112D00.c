@@ -891,18 +891,15 @@ void func_80113A2C(void *rec, void *tab) {
     t->f08 = (s16)t->f06;
 }
 
-/* Slot 0 of the group-09 step table D_80119D20 (run by func_801141B8 on f09; before Stg_step_animation_1).
- * On its first call (state 0) turns the actor to f56 = -0x600, starts animation 1 and advances state;
- * every call then updates the pose (func_80033A28, func_8003346C), as st16's St16_start_animation_1_then_unpack_pose.
- * Copy: St19_turn_start_animation_1_then_unpack_pose_b (slot 0 of D_80119D50). */
-void St19_turn_start_animation_1_then_unpack_pose(StgRec *rec) {
-    if (rec->state == 0) {
-        rec->f56 = -0x600;
-        func_800322A8((u8 *)rec, 1, 0);
-        rec->state = rec->state + 1;
+/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then func_80033A28(rec), func_8003346C(rec). */
+void func_80113B78(StgRec *r) {
+    if (r->state == 0) {
+        r->f56 = -0x600;
+        func_800322A8((u8 *)r, 1, 0);
+        r->state = r->state + 1;
     }
-    func_80033A28((u8 *)rec);
-    func_8003346C((u8 *)rec);
+    func_80033A28((u8 *)r);
+    func_8003346C((u8 *)r);
 }
 
 /* Slot 1 of the group-09 step table D_80119D20 (before St19_group_09_step_clip_02). On its first call

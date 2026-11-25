@@ -356,5 +356,3 @@ St19_scene_actor_clear_f0D_once = 0x80105390; // type:func
 St19_scene_actor_clear_f0D_once_b = 0x80107608; // type:func
 Stg_step_animation_1 = 0x80113BDC; // type:func
 Stg_step_animation_1_b = 0x801151B8; // type:func
-St19_turn_start_animation_1_then_unpack_pose = 0x80113B78; // type:func
-St19_turn_start_animation_1_then_unpack_pose_b = 0x80114800; // type:func

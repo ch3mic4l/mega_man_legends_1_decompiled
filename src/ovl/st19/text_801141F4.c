@@ -615,17 +615,16 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     sc->f10 = sc->fF;
 }
 
-/* Slot 0 of the step table D_80119D50 (run by func_80114BA0 on f09; before St19_step_actor_clip_02).
- * The same code as St19_turn_start_animation_1_then_unpack_pose: on state 0, f56 = -0x600, animation 1
- * and state++; every call then updates the pose (func_80033A28, func_8003346C). */
-void St19_turn_start_animation_1_then_unpack_pose_b(StgRec *rec) {
-    if (rec->state == 0) {
-        rec->f56 = -0x600;
-        func_800322A8((u8 *)rec, 1, 0);
-        rec->state = rec->state + 1;
+/* When state is 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
+ * and func_8003346C. */
+void func_80114800(StgRec *r) {
+    if (r->state == 0) {
+        r->f56 = -0x600;
+        func_800322A8((u8 *)r, 1, 0);
+        r->state = r->state + 1;
     }
-    func_80033A28((u8 *)rec);
-    func_8003346C((u8 *)rec);
+    func_80033A28((u8 *)r);
+    func_8003346C((u8 *)r);
 }
 
 /* Places and turns the actor into clip 2, then updates its pose.
