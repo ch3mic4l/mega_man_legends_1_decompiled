@@ -1,9 +1,9 @@
-/* DATA-OK: synthetic fixtures. st02 func_801023F4 (92 B asm, MATCHING; m7-stgapply71 r1): lbu +0xC, -1, sb +0xC; when the low byte
+/* DATA-OK: synthetic fixtures. st02 St02_scene_step_actor_spin (92 B asm, MATCHING; m7-stgapply71 r1): lbu +0xC, -1, sb +0xC; when the low byte
  * of the result is 0 (sll 24): sb 0x2D at +0xC and lbu +0xA, +1, sb +0xA. Always: lw +0x48 += 0xFFE82223, lw +0x4C += 0x111111 (sw both).
  * Cases: the countdown at 1 (expires), at 0 (wraps to 0xFF) or elsewhere; the state at 0xFF on some cases (wraps); the two words at
  * values whose sums carry or wrap. No calls. Every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"
-void st02__func_801023F4(StgRec *);
+void st02__St02_scene_step_actor_spin(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static void setup(void) {
     static const unsigned words[] = {0, 0xFFFFFFFFu, 0x0017DDDDu, 0x80000000u, 0x7FFFFFFFu, 0xFFEEEEEFu, 0x12345678u, 1};
@@ -25,8 +25,8 @@ static void model(unsigned char *im) {
     fc_w32(r + 0x48, fc_r32(r + 0x48) + 0xFFE82223u);
     fc_w32(r + 0x4C, fc_r32(r + 0x4C) + 0x111111u);
 }
-static void step(void) { st02__func_801023F4((StgRec *)(ps1ram + FC_REC)); }
-void functest_st02_func_801023F4(void) {
+static void step(void) { st02__St02_scene_step_actor_spin((StgRec *)(ps1ram + FC_REC)); }
+void functest_st02_St02_scene_step_actor_spin(void) {
     fc_setup = setup;
     fc_run(model, step);
     fc_setup = NULL;
