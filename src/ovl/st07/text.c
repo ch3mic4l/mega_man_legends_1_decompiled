@@ -997,7 +997,7 @@ void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
 }
 
 /* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
- * Entry 1 of the scene script D_801065E4 (after Title_enable_scene_7_uniform_actors) and of D_80106CF4; the _b copy
+ * Entry 1 of the scene script D_801065E4 (after Title_enable_scene_7_uniform_actors) and entry 0 of D_80106CF4; the _b copy
  * of Title_disable_scene_actors through its local reset helper. Named in m7-stgapply53 r1 (m7-solsw89 r1 proposed _alt). */
 void Title_disable_scene_actors_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -1692,17 +1692,17 @@ void Stg_step_actor_motion_snapshot(StgRec *obj) {
     func_80032488(obj);
 }
 
-void func_80102CCC(StgRec *actor);
-/* Init: same as func_801026F8 but ends by calling func_80102CCC(r). */
+void Stg_step_actor_animation(StgRec *actor);
+/* Init: same as func_801026F8 but ends by calling Stg_step_actor_animation(r). */
 /* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
- * calls func_80102CCC. */
+ * calls Stg_step_actor_animation. */
 void func_80102C18(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
-    func_80102CCC(r);
+    Stg_step_actor_animation(r);
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
@@ -1714,9 +1714,9 @@ void Stg_start_animation_0_b(StgRec *r) {
 }
 
 /* Calls the handler D_801066D4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
-/* Proposed Stg_step_actor_animation. Dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances
- * animation unconditionally. */
-void func_80102CCC(StgRec *actor) {
+/* Dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
+ * the same code as Stg_step_actor_animation_b and st00 Stg_step_actor_animation (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
+void Stg_step_actor_animation(StgRec *actor) {
     PS1_FN(StgFn, D_801066D4[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(actor);
@@ -1803,17 +1803,17 @@ void St07_step_actor_anim_0(ObjHdr *h) {
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
 
-void func_80103080(StgRec *actor);
-/* Init: same as func_801026F8 but ends by calling func_80103080(r). */
+void Stg_step_actor_animation_b(StgRec *actor);
+/* Init: same as func_801026F8 but ends by calling Stg_step_actor_animation_b(r). */
 /* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
- * calls func_80103080. */
+ * calls Stg_step_actor_animation_b. */
 void func_80102FCC(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
-    func_80103080(r);
+    Stg_step_actor_animation_b(r);
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
@@ -1825,9 +1825,9 @@ void Stg_start_animation_0_c(StgRec *r) {
 }
 
 /* Calls the handler D_801066E4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
-/* Proposed Stg_step_actor_animation. Dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances
- * animation unconditionally. */
-void func_80103080(StgRec *actor) {
+/* Dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
+ * the same code as Stg_step_actor_animation and st00 Stg_step_actor_animation (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
+void Stg_step_actor_animation_b(StgRec *actor) {
     PS1_FN(StgFn, D_801066E4[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(actor);

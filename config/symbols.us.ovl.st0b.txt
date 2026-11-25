@@ -351,3 +351,4 @@ Stg_draw_slot_single = 0x8011602C; // type:func
 Stg_step_stage_exit_when_bound = 0x8011285C; // type:func
 St0b_start_animation_0_script_row_0 = 0x80104364; // type:func
 Stg_spark_groups_step_six = 0x8010A110; // type:func
+Stg_turn_z_step = 0x80118580; // type:func
