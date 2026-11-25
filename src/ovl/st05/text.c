@@ -47,7 +47,7 @@ void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 
 
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 
 void func_800318D8(u8 *arg0);
 
@@ -705,7 +705,7 @@ void Stg_run_row_handler_b(StgHdlRec *handler) {
 void func_80017C30(u32);
 void func_801028D0(s32);
 void func_8002EE90(s32, s32);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern s16 D_80098A72;
 extern u8 D_8012EDE0[];
@@ -788,7 +788,7 @@ void Title_step_place_player_after_load(StgRec *record) {
         Hud_row_take((u8 *)obj, 0, 0, 0x60, 0x2C203080);
         func_80042314((u8 *)pl);
         D_800A395C = 1;
-        func_80039820();
+        Camera_reset_to_player();
         D_800A395A = record->f0B;
         D_800A395B = record->state;
         record->f00 = 0;
@@ -1542,7 +1542,7 @@ void St05_finish_intro_scene(StgRec *obj) {
 finish:
     func_80042314(D_800B51B0);
     D_800A395C = 1;
-    func_80039820();
+    Camera_reset_to_player();
     obj->f00 = 0;
 }
 

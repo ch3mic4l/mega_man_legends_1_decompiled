@@ -31,7 +31,7 @@ void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -693,7 +693,7 @@ void St05_dispatch_f0C_handler_b(StgRec *arg0);
 void func_80126034(StgRec *arg0);
 void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
-void func_80039820(void);
+void Camera_reset_to_player(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
 void func_80042314(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
@@ -787,7 +787,7 @@ extern u8 D_80137674[];
 /* The two set-ups view their StgRec parameter as the orb record through a macro, not a local (a pointer local is the other spelling). */
 #define ORB ((St05Orb *)arg0)
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
- * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
+ * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls Pool_defer_classE0_free, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
 void Stg_event_object_init(StgRec *arg0);
 u8 Stg_player_in_reach(StgRec *, StgRec *);
@@ -840,7 +840,7 @@ extern u8 D_80137840[], D_80137842[], D_80137844[];
  * the object at D_800BC730; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
  * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
- * func_80042314(player), set mask 0x02 in the player's f00, then func_80031A4C(rec) and
+ * func_80042314(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
  * func_8001DCD0(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
 /* Step the scene from D_80137754 row 2. Position the linked object and start the effect.
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
@@ -920,7 +920,7 @@ void St05_step_scene_670(StgRec *record) {
     case 6:
         if (D_800987B0[0] == 0) {
             D_800A395C = 1;
-            func_80039820();
+            Camera_reset_to_player();
             record->f09 = record->f09 + 1;
         }
         break;
@@ -974,7 +974,7 @@ void St05_step_scene_670(StgRec *record) {
         if (func_8003A13C() == 0) {
             func_80042314((u8 *)pl);
             pl->f00 = pl->f00 | 2;
-            func_80031A4C((u8 *)record);
+            Pool_defer_classE0_free((u8 *)record);
             func_8001DCD0(0x670);
         }
         break;

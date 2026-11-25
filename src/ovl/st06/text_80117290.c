@@ -862,9 +862,9 @@ void St06_step_model_byte_cycle(StgRec *r) {
     } while (i < 0x20);
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80118E90(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801258E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1232,7 +1232,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     }
 }
 
-/* When f09 is 0: D_800AD146 = 0x7F, func_8001D854(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: func_8001DA8C(0x628), func_80031A4C(r). */
+/* When f09 is 0: D_800AD146 = 0x7F, func_8001D854(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: func_8001DA8C(0x628), Pool_defer_classE0_free(r). */
 void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     s32 count;
 
@@ -1249,7 +1249,7 @@ void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     STG_SET_HALF_PAIR_WORD(r->pos.x, r->pos.y, count);
     if (count == 0) {
         func_8001DA8C(0x628U);
-        func_80031A4C((u8 *)r);
+        Pool_defer_classE0_free((u8 *)r);
     }
 }
 
@@ -1428,7 +1428,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         rec->f03 = 0xFF;
     }
     if (rec->f03 == 0xFF) {
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
         return;
     }
     for (index = 0; index < D_80125A04[rec->f03].count; index++) {
@@ -1453,14 +1453,14 @@ void Stg_route_group_step(StgRec *rec) {
     Stg_route_group_check_stops(rec);
 }
 
-/* For i below D_80125A04[f03].count: func_800318D8 on the record at D_8012BAC8[i]. Then func_80031A4C(r). */
+/* For i below D_80125A04[f03].count: func_800318D8 on the record at D_8012BAC8[i]. Then Pool_defer_classE0_free(r). */
 void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
         func_800318D8(PS1_P(u8, D_8012BAC8[i]));
     }
-    func_80031A4C((u8 *)r);
+    Pool_defer_classE0_free((u8 *)r);
 }
 
 /* Empty: the body does nothing. */
