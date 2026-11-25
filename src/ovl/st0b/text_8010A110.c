@@ -341,7 +341,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *state_data) {
  * byte [4 + i] >> 3, calls Stg_spark_entry_step_and_draw(state_data, i, j) for j < n, then increments that byte while
  * it is below 0x40. Flag clear: when that byte is >= 8, sets it to 7 and clears byte +4, byte +5
  * and the halfword at +6 of the eight 0x10-byte entries at state_data + i * 0x80 + 0x14. */
-void func_8010A2D4(StgRec *rec, s32 *state_data) {
+void Stg_spark_groups_step(StgRec *rec, s32 *state_data) {
     s32 flag;
     /* i, j and n stay u8 like the original's byte counters: widening them changes 43, 33 and 7 listing lines */
     u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */

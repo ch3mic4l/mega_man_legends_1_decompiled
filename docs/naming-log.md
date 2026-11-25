@@ -11786,3 +11786,7 @@ copy re-read (body, callers, callees, table slot from the unit's data).
     as scalar externs (`extern u32 D_80108C10;`, `extern s16 D_80108C14;`, ...) and passes their addresses: "is one scalar but its
     address is used" (refused R3 `scalar-extern`). The st1b pair is clean. A rename would bring the finding into its range, so the
     family stays a proposal until a repair task declares those globals as arrays.
+- **Family 358** (444 B, four copies; stgapply66's 357): applied as m7-stgpair6 r1's `Stg_spark_groups_step` for every copy. The
+  st17 copy is slot 2 of `D_8011AF14`, the same table whose slot 1 m7-stgapply55 r1 named `Stg_spark_groups_step_six`. The other
+  three copies are slot 2 of their own spark class tables. m7-stgsingle24 r1's `St17_rowtab_step_flagged_rows` is superseded. It
+  describes the same step in st17's row-table terms, so one family name is honest for every copy.
