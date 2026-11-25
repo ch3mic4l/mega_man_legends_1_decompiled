@@ -32,8 +32,9 @@ static u8 *at(u8 *e, u32 a) { return e + (a - PS1_KSEG0_BASE - REC); }
 static long long answer(unsigned n) { return n & 1 ? -(long long)(n + 3) : (long long)(0x2345 + n * 0x111 + mode); }
 /* a call's side effects (PS1-layout: record +0x88, block +0, +6, +8 and +0xA) */
 static void effects(u8 *e, unsigned n) {
+    u8 *link = e + 0x88; /* PS1-layout: the record's +0x88 word */
     if (mode == 0) return;
-    p32(e + 0x88, g32(e + 0x88) ^ (0x01020304u * (n + 1))); /* PS1-layout */
+    p32(link, g32(link) ^ (0x01020304u * (n + 1)));
     if (mode == 2) {
         p16(e + T + 0, g16(e + T + 0) ^ (0x8001u + n * 0x1234u)); /* PS1-layout */
         p16(e + T + 6, g16(e + T + 6) ^ (0x4002u + n * 0x0F0Fu)); /* PS1-layout */
