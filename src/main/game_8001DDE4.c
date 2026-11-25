@@ -77,18 +77,20 @@ void Scene_idle_handler(TitleCtl *ctl) {
 }
 
 extern s32 Scene_spawned_actor_mask;
-extern s32 Scene_spawned_actor_last_address;
+/* The actor address of each of the 32 tracked slots (0x800ACD40..0x800ACDBF). Slot 31's word also carries its own linked label,
+ * Scene_spawned_actor_last_address (0x800ACDBC), where the clear below starts. */
+extern u32 D_800ACD40[32];
 
 /* Clears the scene's tracked-slot mask and 32 saved actor addresses.
  * Stage setup calls this before applying the area lock flags.
- * Walk backward from the final linked address, translating each store. */
+ * Walk backward from slot 31's word, translating each store. */
 void Scene_clear_spawned_actor_tracking(void) {
     u32 slot_address;
     s32 slot_index;
 
     Scene_spawned_actor_mask = 0;
     slot_index = 0x1F;
-    slot_address = PS1_A(&Scene_spawned_actor_last_address);
+    slot_address = PS1_A(&D_800ACD40[0x1F]);
     do {
         *PS1_P(s32, slot_address) = 0;
         slot_index--;
@@ -97,7 +99,6 @@ void Scene_clear_spawned_actor_tracking(void) {
 }
 
 extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
  * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
