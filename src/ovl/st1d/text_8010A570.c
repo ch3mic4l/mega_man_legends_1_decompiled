@@ -2472,11 +2472,10 @@ void St1d_actor_hop_launch_on_fa6(StgRec *rec) {
     }
 }
 
-/* Hop mode state 1 of the alt foe (D_80114EC4 slot 1), the airborne arc: as Stg_actor_hop_airborne. */
 /* Calls func_8002FEA4(rec, f44, f46, 0), then f46 += f4E. When f46 is >= 0 (signed), turns f56
  * toward D_800B51C4 with func_80031BEC (limit 0x10, masked 0xFFF) if f1DC == 2, and clears mask
  * 0x40 of fCA. */
-void Stg_actor_hop_airborne_alt(StgRec *rec) {
+void func_8010F074(StgRec *rec) {
     s16 vertical_velocity;
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0); /* NEEDED (formlint): reread rec->f46 x2 cached in a new local of the field's own type: 27 differing lines, size 156 -> 164 B. */

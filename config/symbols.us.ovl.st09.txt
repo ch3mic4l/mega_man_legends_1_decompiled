@@ -265,4 +265,3 @@ Stg_tile_trigger_restore_node_3 = 0x8011A070; // type:func
 Stg_actor_close_wait_event = 0x8010C6DC; // type:func
 Stg_actor_close_ramp_up = 0x8010C6F8; // type:func
 Stg_actor_close_ramp_down = 0x8010C720; // type:func
-Stg_actor_hop_airborne = 0x8010CCE0; // type:func

@@ -1582,11 +1582,10 @@ void Stg_actor_hop_start(StgRec *rec) {
     }
 }
 
-/* Hop mode state 1 (D_80115BB4 slot 1), the airborne arc: moves by f44 / f46 under the gravity f4E; from the top of the arc turns toward the player (up to 0x10) when f1DC is 2. */
 /* func_8002FEA4(rec, f44, f46, 0); f46 += f4E; when the new f46 >= 0 (signed): when f1DC ==
  * 2, f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x10)) & 0xFFF; then fCA &= 0xBF
  * (clears mask 0x40) whether or not f1DC == 2. */
-void Stg_actor_hop_airborne(StgRec *rec) {
+void func_8010AE34(StgRec *rec) {
     s16 next;
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);

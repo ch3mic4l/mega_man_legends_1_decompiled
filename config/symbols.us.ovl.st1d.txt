@@ -213,5 +213,3 @@ Stg_actor_close_ramp_up = 0x80109E7C; // type:func
 Stg_actor_close_ramp_up_b = 0x8010EA8C; // type:func
 Stg_actor_close_ramp_down = 0x80109EA4; // type:func
 Stg_actor_close_ramp_down_b = 0x8010EAB4; // type:func
-Stg_actor_hop_airborne = 0x8010A464; // type:func
-Stg_actor_hop_airborne_alt = 0x8010F074; // type:func
