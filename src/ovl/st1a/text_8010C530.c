@@ -1937,9 +1937,7 @@ extern u32 D_80098844;
  * damage (low 24 bits of the word +0x368) and a hit mode (mask 0x38000000) it takes the damage off f6E, adds it to the counter f354 and
  * stores func_80031F84's result for +0x370 in the f354 word; it returns -1 (sound 0xA2) when the counter passes the limit byte +9 of the
  * kind descriptor or f6E reaches 0, else 1 (sound 0xA0), 0 without a hit. The callers test the signed byte. */
-/* FAKEMATCH(ps1-split, D7, edited body): the hit word over f368/f36A/f36B is read through PS1_GET_HALF_BYTE_BYTE_WORD and the f354
- * x/y word through PS1_GET_HALF_PAIR_WORD (R1, user 2026-11-19); the StgSubTail view of +0x348 is formed before the calls and used
- * after them (D7). */
+/* FAKEMATCH(ps1-split, D7, edited body): the hit word over f368/f36A/f36B read through PS1_GET_HALF_BYTE_BYTE_WORD and the f354 x/y word through PS1_GET_HALF_PAIR_WORD (R1, user 2026-11-19); the StgSubTail view of +0x348 formed before the calls and used after them (D7). */
 s32 Stg_enemy_hit_step(StgRec *rec) {
     StgSubTail *tail;
     u32 hit_word;
