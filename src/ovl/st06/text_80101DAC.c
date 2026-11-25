@@ -253,7 +253,7 @@ void Stg_scene_slot_start(s32 entry_idx, s32 src_idx) {
 }
 
 /* Clears byte 0 of the 12-byte entry entry_idx (low byte) in the table D_8012B990. */
-void func_801023D0(s32 entry_idx) {
+void Stg_scene_slot_stop(s32 entry_idx) {
     D_8012B990[(entry_idx & 0xFF) * 0xC] = 0;
 }
 
