@@ -327,7 +327,7 @@ void Stg_actor_init_on_floor(StgRec *rec) {
     rec->state = 0;
 }
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 D_8011CAE8[4]; /* the camera copies four words from its target (Camera_move_start): this handler updates x, y, z and preserves the fourth */
@@ -356,7 +356,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
         D_8011CAE8[0] = rec->f180[0].vx;
         D_8011CAE8[1] = rec->f180[0].vy - 0x20;
         D_8011CAE8[2] = rec->f180[0].vz;
-        Camera_move_start_scene_hold(D_8011CAE8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8011CAE8, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

@@ -191,9 +191,9 @@ void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
 void Stg_run_queued_obj_handlers(void);
-void func_8010602C(s32, s32);
-void func_80106074(s32);
-void func_80106098(void);
+void Stg_scene_slot_start(s32, s32);
+void Stg_scene_slot_stop(s32);
+void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
@@ -201,8 +201,6 @@ s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
 extern u32 D_80130638[];
-void func_8010602C(s32 arg0, s32 arg1);
-void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
@@ -1826,7 +1824,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * sub.f4 = f56; sub.f2 = fAC; D_800B51B9 = 0x10; D_800B51BA = 0; clears mask 0x02 of the player's f00. Builds v =
- * (pos.x, pos.y - 0x30, pos.z, 0 on the host) and calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&pos
+ * (pos.x, pos.y - 0x30, pos.z, 0 on the host) and calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&pos
  * copy, player pos), D_800A396C + 0x6C). Then fAC = func_8010FCC8(f02), sub.f6 = |turn| >> 3 where turn =
  * (s16)func_80031BEC(&pos, player pos, f56, 0x800), and sub.cnt += 1. */
 void Stg_near_mode7_camera_begin(StgRec *obj) {
@@ -1845,7 +1843,7 @@ void Stg_near_mode7_camera_begin(StgRec *obj) {
     v[1] = obj->pos.y - 0x30;
     v[2] = obj->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     obj->fAC = func_8010FCC8(obj->f02);
     sub = &obj->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

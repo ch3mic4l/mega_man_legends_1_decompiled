@@ -52,7 +52,7 @@ void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
-void func_80100D14(s8 arg0);
+void Stg_spawn_queue_run_slot(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
@@ -654,10 +654,10 @@ s32 St09_mode_pick_weighted(StgRec *r) {
     return 1;
 }
 
-s32 func_80031198(SVECTOR *, SVECTOR *);
+s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 extern StgPos D_8010014C;
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
-/* Damage handler; returns 1. Does nothing unless the word at +0x35C & PSX_TAG_ADDR_MASK (call it a) is nonzero. With sub flags mask 0x400 clear and that word's mask 0x38000000 set: fB2 = f6E, f6E -= a; when f6E <= 0, sub flags = (flags & 0xFFFD) | 8 and a = byte +9 of the per-kind record D_80098844[f02]. With flags mask 8 set: f352 += a; if flags mask 0x200 is clear, the word's mask 0x20000000 is clear and (s16)f352 < that byte, sound 0xA0, and f09 = 3 with state and f0B = 0 unless f09 is 3 already; otherwise sound 0xA2, f56 is turned with func_80031198 against the point at sub +0x1C (from pos when the halfword at sub +0x22 has mask 1, else from a local copy of D_8010014C), f09 = 4, state and f0B = 0, the halfword at sub +0xA = 0. With flags mask 8 clear only the sound is played (0xA0 under the same conditions on f352, else 0xA2). Then f15E = 0x7FFF, f108 = 6. When a is nonzero but the 0x400 / 0x38000000 test fails, only sound 0xA3 is played. */
+/* Damage handler; returns 1. Does nothing unless the word at +0x35C & PSX_TAG_ADDR_MASK (call it a) is nonzero. With sub flags mask 0x400 clear and that word's mask 0x38000000 set: fB2 = f6E, f6E -= a; when f6E <= 0, sub flags = (flags & 0xFFFD) | 8 and a = byte +9 of the per-kind record D_80098844[f02]. With flags mask 8 set: f352 += a; if flags mask 0x200 is clear, the word's mask 0x20000000 is clear and (s16)f352 < that byte, sound 0xA0, and f09 = 3 with state and f0B = 0 unless f09 is 3 already; otherwise sound 0xA2, f56 is turned with Bearing_between_svec against the point at sub +0x1C (from pos when the halfword at sub +0x22 has mask 1, else from a local copy of D_8010014C), f09 = 4, state and f0B = 0, the halfword at sub +0xA = 0. With flags mask 8 clear only the sound is played (0xA0 under the same conditions on f352, else 0xA2). Then f15E = 0x7FFF, f108 = 6. When a is nonzero but the 0x400 / 0x38000000 test fails, only sound 0xA3 is played. */
 s32 St09_damage_take_with_stun(StgRec *rec) {
     StgPos ref = D_8010014C;
     u32 w = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */;
@@ -688,14 +688,14 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
                 } else {
                     func_8001A050(0xA2, &rec->pos);
                     if (*(u16 *)(s + 0x22) & 1) { /* PS1-layout */
-                        ang = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
+                        ang = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
                         if ((((rec->f56 - ang) + 0x400) & 0xFFF) < 0x800) {
                             rec->f56 = ang;
                         } else {
                             rec->f56 = (ang + 0x800) & 0xFFF;
                         }
                     } else {
-                        ang = func_80031198((SVECTOR *)&ref, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
+                        ang = Bearing_between_svec((SVECTOR *)&ref, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
                         if ((((ang - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f56 = (ang + 0x800) & 0xFFF;
                         } else {
@@ -969,7 +969,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *r) {
 
 /* Entry 2 of the f09 table of the actor with children (st09 D_8011DF18; entries 0 and 1 Stg_actor_with_children_turn_in_place and
  * _defeat): turns its launch angle +0x36E by 0x40 a frame until it lines up on a quarter turn, waits 15 frames, then launches two
- * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; func_8002FFC4, 0x600 out, -0x7C0 up)
+ * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; Position_add_rotated_offset, 0x600 out, -0x7C0 up)
  * and starts over. Stays on the ground. */
 void Stg_actor_with_children_launch_pair(StgRec *obj) {
     StgGrp328 *grp;
@@ -1005,7 +1005,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
                             ang = (u16)obj->f56 + (u16)grp->f46;
                             fx->f64 = ang & 0xFFF;
                         }
-                        func_8002FFC4((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
+                        Position_add_rotated_offset((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
                     }
                     i = i + 1;
                 } while (i < 2);
@@ -1341,7 +1341,7 @@ extern s16 D_8011DF68[4][4];
 extern StgPos D_8011E968[1];
 extern StgPos32 D_8011E970[1];
 
-/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, func_8001DA8C(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with func_8002FFC4 from pos and fix, angle f56 + 0x800 and values from D_8011DF68[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
+/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, func_8001DA8C(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with Position_add_rotated_offset from pos and fix, angle f56 + 0x800 and values from D_8011DF68[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
 void Stg_step_husband_scene_approach(StgRec *r) {
     Stg09Tail *s;
     StgFx *fx;
@@ -1383,7 +1383,7 @@ void Stg_step_husband_scene_approach(StgRec *r) {
                 fx->f3 = 0;
                 D_8011E968[0] = r->pos;
                 D_8011E970[0] = ((StgMove *)r)->fix;
-                func_8002FFC4((s16 *)D_8011E968, (s32 *)D_8011E970, (r->f56 + 0x800) & 0xFFF, D_8011DF68[*(u16 *)((u8 *)s + 2) & 3][0], /* PS1-layout: the halfword over f2 and cnt (the asm reads it with lhu) */
+                Position_add_rotated_offset((s16 *)D_8011E968, (s32 *)D_8011E970, (r->f56 + 0x800) & 0xFFF, D_8011DF68[*(u16 *)((u8 *)s + 2) & 3][0], /* PS1-layout: the halfword over f2 and cnt (the asm reads it with lhu) */
                               -((rand() & 0x1F) * 0x10), D_8011DF68[*(u16 *)((u8 *)s + 2) & 3][2]); /* PS1-layout */
                 fx->f1C = D_8011E968[0].x;
                 fx->f1E = D_8011E968[0].y;
@@ -2024,7 +2024,7 @@ s32 Stg_react_pick_weighted(StgRec *r) {
 /* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by this overlay's Stg_kind_actor_update (st09, above) when group flag mask 0x02 is set; always returns 1): the word +0x35C gives the
  * damage (low 24 bits) and the hit modes (0x38000000; none: sound 0xA3). The damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the group flag 2 is cleared and
  * 0x88 set, and the damage becomes the step length of the descriptor (D_80098844 by the byte +2, byte +9). With group flag 8 the step counter +0x352 runs up by the damage:
- * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: func_80031198 gives the bearing to the target (the record's position, or the
+ * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: Bearing_between_svec gives the bearing to the target (the record's position, or the
  * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of st00's Stg_actor_take_hit for the group at +0x348.
  * The same function as st00's Stg_slot_hit_reaction (identical asm: tools/families.py). */
@@ -2053,14 +2053,14 @@ s32 Stg_slot_hit_reaction(StgRec *rec) {
                 } else {
                     func_8001A050(0xA2, &rec->pos);
                     if (rec->f36A & 1) {
-                        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        bearing = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
                         if ((((rec->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
                             rec->f56 = bearing;
                         } else {
                             rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = func_80031198(to_origin, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        bearing = Bearing_between_svec(to_origin, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
                         rec->f56 = bearing;
                     }
                     rec->f09 = 4;

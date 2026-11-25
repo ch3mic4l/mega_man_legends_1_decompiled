@@ -503,7 +503,7 @@ void Stg_set_slot01_flags(u8 *rec, u8 on) {
     }
 }
 
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 D_8011CAA8[4];
@@ -534,7 +534,7 @@ s32 Stg_talk_npc_wait_select(u8 *rec) {
         D_8011CAA8[0] = obj->f180[0].vx;
         D_8011CAA8[1] = obj->f180[0].vy - 0x20;
         D_8011CAA8[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(D_8011CAA8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8011CAA8, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -649,11 +649,11 @@ typedef struct {
 PS1_LAYOUT(Quad4, 0x10);
 extern u8 D_801170F8[];
 extern Quad4 D_8011CAB8[];
-void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
+void Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 
 /* Init step of the stage object: flag bit 1, its stage-bank entry (keyed by f03 when that is set), the words +0x158/+0x15C, the sub-record at +0x348
- * cleared, the fixed-point position (+0x1C) copied to D_8011CAB8 and the position (+0x14) to +0x354, both handed to func_8002FFC4 with the turn f56 and
+ * cleared, the fixed-point position (+0x1C) copied to D_8011CAB8 and the position (+0x14) to +0x354, both handed to Position_add_rotated_offset with the turn f56 and
  * 0x100; f6E, fB0, fB2 = 0x80, f78 = D_801170F8, the words +0x10, +0x44, +0x48 and f54/f58 cleared, state 1; then func_800322A8 and the per-frame
  * step St03_slow_walk_actor_frame_update. */
 void St03_init_slow_walk_actor(StgRec *rec) {
@@ -673,7 +673,7 @@ void St03_init_slow_walk_actor(StgRec *rec) {
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
     D_8011CAB8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)sub + 0xC), &D_8011CAB8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &D_8011CAB8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;

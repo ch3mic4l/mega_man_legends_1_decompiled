@@ -3,13 +3,13 @@
  * the camera) and `st03__Stg_step_city_gate_unlock_scene` (the title controller's state 0). Both build a target vector of three words on their stack and pass it; the helper copies FOUR words (a Vec16, the
  * struct assignment at CAMW(0x88)), so a three-word buffer is a stack over-read (AddressSanitizer: stack-buffer-overflow, READ of size 16) and the fourth camera word comes from unrelated host
  * stack storage. The callers now declare four words and set the fourth through PS1_RESIDUE (zero on the host; the PS1 keeps its residue). This test runs the real callers into the real helper
- * on synthetic data (the real func_80031198, func_8003A13C and Moji_read_u16 too; no double) and checks the camera block they leave:
+ * on synthetic data (the real Bearing_between_svec, func_8003A13C and Moji_read_u16 too; no double) and checks the camera block they leave:
  *
  *   - CAMW(0x88..0x90) = the target's three words, CAMW(0x94) = 0 (the residue word, zero on the host: on the old code it is whatever the host stack held, normally not zero);
  *   - CAMW(0x3C) = the distance, CAMW(0x40) / CAMW(0x28) = the goal yaw and the current yaw after the short-way-round rule, CAMW(0x44) = the pitch;
  *   - the defaults the helper loads (byte +1 = 1, +0xA = 0x40, +9 = 0xFC, D_80097D2C = 0x200, +0x24 = +0xC, +0x2C = +0x14) and the copy of +0x48..+0x57 to +0x68..+0x77;
  *   - the caller's own effects (the script's flags, the position step and the byte stored at D_800987B0 + 1 for Moji_cmd_A5_aim_camera; the player flags and the state step for func_8010263C).
- * The values are literal (hand-derived); the bearing func_80031198 is checked only through the straight-ahead cases (dx = 0: 0x800 for a player ahead in z), where it is exact.
+ * The values are literal (hand-derived); the bearing Bearing_between_svec is checked only through the straight-ahead cases (dx = 0: 0x800 for a player ahead in z), where it is exact.
  * The third caller is st0d's `func_8010757C` (the stage object's look at the player; t9zz2 review P1 of m7-card-t9zz): it kept a `s32 v[3]` until the same change (bdb3f6f6),
  * so the run through it is the one that reads past a three-word buffer; its own effects (the record's +0x348 group, the player's flags, the scene bytes saved by Camera_move_start_scene_hold) are checked too.
  * Under `make pc-san-test` every function test runs with ASan: on the old code (a `s32 look[3]` in both callers) this test stops with the stack-buffer-overflow report, and in a plain

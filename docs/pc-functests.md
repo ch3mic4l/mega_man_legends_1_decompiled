@@ -216,14 +216,14 @@ stores on the count, the mask, the new entry, `D_800A32E0[n]` and the source); t
 also against a construction from the description, and 12,068 overlap scenes of 12 kinds) with coverage asserts; 39 substantive hand mutants of the C, 34 caught and 5
 equivalent survivors, one of which (`f & 0xFFFFFF` for `f & 0x7FFFFF`) is equivalent only for a main-RAM `f` (a scratchpad `f` would show it; no fixture has one).
 `Player_hit_react` (760 B, FUNCTIONAL; 8 checks): 72 literal rows (complete images) + a goto model of the asm over the production callees (`func_8005D8C4`, `func_8005D938`,
-`func_8005D98C`, `Actor_hit_reaction_start`, `func_80031198`, `ratan2`, `psyq_rand`) + 40,000 seeded cases with 46 path counters, each at least 150. The record is placed three ways: A
+`func_8005D98C`, `Actor_hit_reaction_start`, `Bearing_between_svec`, `ratan2`, `psyq_rand`) + 40,000 seeded cases with 46 path counters, each at least 150. The record is placed three ways: A
 (apart), B (the callees' globals `D_800BBD81..94` inside it, `D85` = `rec[0x71]`, which pins the loads of `rec[0x73]` and the health halfword after the calls) and C
 (`D81` = `rec[0x71]`, one row, which pins the last `rec[0x71]` load after the state-helper calls; the sweep does not reach place C). Four flawed-model controls (the
 multiplier unsigned; the final `rec[0x71]` read after the angle block but before the helpers, which only the place-C row fails; `rec[0x73]` hoisted; the `ratan2`
 arguments swapped), each failed by rows; 130 hand mutants of the C, 125 caught and 5 equivalent (the sign of two halfwords under `& 0xFFF`, the order of two pure callee
 tests, `flags` for `flags & 0x41000000` into `Actor_hit_reaction_start`, `<= 0` for `< 0` where 0 is stored back as 0). `catan` is a stand-in of the test (the library function has no
 HLE: `psyq_catan` aborts if reached; not covered: the real `catan`, the BIOS `rand` sequence beyond the formula seeds, the compile-order differences). `Actor_action_choose_idle`,
-`func_80040AEC`, `func_80031198`, `Actor_hit_reaction_start` and the four `D_800BBD8x` helpers are matching C and need no test. `Actor_seek_target` (788 B; 111,037 checks),
+`func_80040AEC`, `Bearing_between_svec`, `Actor_hit_reaction_start` and the four `D_800BBD8x` helpers are matching C and need no test. `Actor_seek_target` (788 B; 111,037 checks),
 `func_800414F0` (604 B; 309,739), `Stage_idx_save_choices` (312 B; 20,196), `Pool_take_classE0_object_at` (120 B; 66,426) and `Hud_draw_weapon_gauge` (520 B; 101,464): literal rows with complete expected
 images and a collateral-store control (a flipped untouched byte in every compared window of copies of both results; for `func_800414F0` both windows), an asm model equal to
 the literal rows and the C, flawed-model controls, seeded sweeps with path-coverage asserts, and mutation runs of the C (r1: 41 run, 40 caught and 1 equivalent for

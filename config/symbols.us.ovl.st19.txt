@@ -362,6 +362,7 @@ St19_turn_start_animation_1_then_unpack_pose = 0x80113B78; // type:func
 St19_turn_start_animation_1_then_unpack_pose_b = 0x80114800; // type:func
 Stg_route_actor_hit_on_contact = 0x8010BD20; // type:func
 Stg_request_stage_7_entry = 0x80111FE4; // type:func
+Stg_script_pair_advance_player = 0x80111C6C; // type:func
 St19_rebuild_actor_pose_yaw = 0x80115734; // type:func
 Stg_event_object_run = 0x8010CB64; // type:func
 Stg_puff_fx_step = 0x8010ED28; // type:func

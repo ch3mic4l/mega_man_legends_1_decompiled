@@ -47,7 +47,7 @@ void Flutter_step_facing_dialogue(u8 *header) {
             camera_pos[1] = obj->f180[0].vy - 0x20;
             camera_pos[2] = obj->f180[0].vz;
             PS1_RESIDUE(camera_pos[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
-            Camera_move_start_scene_hold(camera_pos, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+            Camera_move_start_scene_hold(camera_pos, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
             pl->f00 &= 0xFD;
             obj->state++;
         }

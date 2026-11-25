@@ -1775,7 +1775,7 @@ s32 Stg_drift_pick_weighted(StgRec *rec) {
 }
 
 extern SVECTOR D_80100244;
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
+s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
 /* Hit check of the roaming actor, run by Stg_roamer_step while group flag 0x04 is set; returns 1. On damage this frame (the low 24
  * bits of the +0x35C word, a kind in mask 0x38000000) with group flag 0x08 set it adds it to f352: a strong hit (0x20000000), f352
@@ -1804,7 +1804,7 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
                     || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]
                     || rec->pos.y != func_80048E6C((u8 *)rec)) {
                     if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
-                        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         if ((((rec->f56 - (s16)bearing) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xB;
@@ -1814,7 +1814,7 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
                             rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = func_80031198(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing = Bearing_between_svec(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
                         if (((((s16)bearing - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xA;
@@ -3017,7 +3017,7 @@ extern s32 D_800A396C;
 /* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
  * Saves f56 in sub.f4 and fAC in sub.f2, sets D_800B51B9 = 0x10, D_800B51BA = 0 and clears mask
  * 0x02 of PL_WORK f00. Builds a vector from pos (y minus 0x30) and calls
- * Camera_move_start_scene_hold(v, 0x100, func_80031198(pos, player pos), D_800A396C + 0x6C).
+ * Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(pos, player pos), D_800A396C + 0x6C).
  * Then sets fAC = func_8010A44C(f02), sub.f6 = the absolute value of the (s16) turn
  * func_80031BEC(pos, player pos, f56, 0x800) >> 3, and increments sub.cnt. */
 void Stg_near_mode7_camera_begin(StgRec *rec) {
@@ -3036,7 +3036,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[1] = rec->pos.y - 0x30;
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     rec->fAC = func_8010A44C(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

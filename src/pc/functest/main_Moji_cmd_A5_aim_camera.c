@@ -204,7 +204,7 @@ void functest_main_Moji_cmd_A5_aim_camera(void) {
     static const u32 results[] = {0, 1, 0xFFFFFFFFu};
     unsigned s, f, r, h;
     active = 1;
-    ft_hook_func_80031198 = bearing;
+    ft_hook_Bearing_between_svec = bearing;
     ft_hook_func_8003A13C = busy;
     ft_hook_camera_hold = hold;
     for (s = 0; s < 3; ++s)
@@ -214,6 +214,6 @@ void functest_main_Moji_cmd_A5_aim_camera(void) {
                     run(scenes[s], flags[f], results[r], h);
     ft_hook_camera_hold = NULL;
     ft_hook_func_8003A13C = NULL;
-    ft_hook_func_80031198 = NULL;
+    ft_hook_Bearing_between_svec = NULL;
     active = 0;
 }

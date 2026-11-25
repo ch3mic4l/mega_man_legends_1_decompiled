@@ -397,7 +397,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             player->savedFix.y = (u32)(s32)player->savedPos.y << 0x10;
             player->savedFix.z = (u32)(s32)player->savedPos.z << 0x10;
             player->savedRot.x = 0;
-            player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
+            player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
             player->savedRot.z = 0;
             player->f448 = 0x30;
             func_8001A008(0x18F, 1, 0);

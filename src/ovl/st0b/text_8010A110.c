@@ -119,7 +119,7 @@ extern u8 D_80119D3C[];
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
 void func_80102234(StgRec *arg0);
-void func_801024DC(StgRec *h);
+void Stg_scene_run_until_fade_done(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
@@ -1710,7 +1710,7 @@ void func_8010CC58(ObjHdr *hdr) {
 void St0b_step_lake_multipart_companion(StgRec *);
 extern StgPos32Arr D_80120350[];
 
-/* The record's second position at +0x354 (StgRec f354) as an array, for func_8002FFC4 (main), which indexes its pos argument [0..2]
+/* The record's second position at +0x354 (StgRec f354) as an array, for Position_add_rotated_offset (main), which indexes its pos argument [0..2]
  * (PS1-layout view over the record, as StgMotionArr). */
 typedef struct {
     u8 pad0[0x354];
@@ -1723,7 +1723,7 @@ STATIC_ASSERT(STG_OFF(St0bPos354Arr, pos354) == 0x354, st0bpos354arr_pos354);
 
 /* Entry 0 of D_8011B42C, the mode table of kind 0x31 (D_801190DC[0x31]): the companion record that
  * Stg_init_lake_multipart_actor takes and places at its own pos/fix/rot. Scale 0x200 and colour 0x4210,
- * clears sub; copies fix to D_80120350 and pos to f354, then calls func_8002FFC4(&f354, D_80120350, f56,
+ * clears sub; copies fix to D_80120350 and pos to f354, then calls Position_add_rotated_offset(&f354, D_80120350, f56,
  * 0x100, 0, 0). Clears the angles and the motion fields, sets f08 = 1, f09 = 0, then calls func_800322A8
  * and St0b_step_lake_multipart_companion (its next step). */
 void St0b_init_lake_multipart_companion(StgRec *rec) {
@@ -1735,7 +1735,7 @@ void St0b_init_lake_multipart_companion(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_80120350[0].point = ((StgMove *)rec)->fix;
     ((St0bPos354Arr *)rec)->pos354.point = ((StgMove *)rec)->pos;
-    func_8002FFC4(((St0bPos354Arr *)rec)->pos354.values, D_80120350[0].values, rec->f56, 0x100, 0, 0);
+    Position_add_rotated_offset(((St0bPos354Arr *)rec)->pos354.values, D_80120350[0].values, rec->f56, 0x100, 0, 0);
     rec->f54 = 0;
     rec->f58 = 0;
     ((StgMove *)rec)->ang.x = 0;

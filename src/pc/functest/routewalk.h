@@ -4,11 +4,11 @@
  *   if (s16)+0x44 != (s16)+0xEA: +0x44 = +0x44 + +0x4C (halfword store). func_8002FEA4(rec, (s16)+0x44, 0, 0); the step callee(rec).
  *   +0xE0 = word +0xDC (stored in the delay slot of the call); d = func_800302E4(rec + 0x14, RW_TAB + byte(+0xEC) * 8); +0xDC = d.
  *   if word +0xE0 (read after the call) < d (signed): byte +0xEC += 1 (stored); when it is then 0xD: byte +9 = 3, +0x4C = 0x200, func_8001A050(0x180, rec + 0x14), return.
- *   otherwise byte +9 = 2; a = func_80031198(rec + 0x14, RW_TAB + byte(+0xEC) * 8) & 0xFFF; +0xE4 = a; t = |(s16)+0x56 (read after the call) - a| & 0xFFF;
+ *   otherwise byte +9 = 2; a = Bearing_between_svec(rec + 0x14, RW_TAB + byte(+0xEC) * 8) & 0xFFF; +0xE4 = a; t = |(s16)+0x56 (read after the call) - a| & 0xFFF;
  *   +0xE6 = t, then 0x1000 - t when t >= 0x800; +0xE8 = (s16)+0xE6 / 2 (rounded toward zero).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (ft_hook_func_8002FEA4, the step callee through
- * ft_gen_hook, func_800302E4 through ft_hook_solsw105, ft_hook_func_80031198, ft_hook_func_8001A050_word): one log record per call (callee, arguments with pointers as RAM
+ * ft_gen_hook, func_800302E4 through ft_hook_solsw105, ft_hook_Bearing_between_svec, ft_hook_func_8001A050_word): one log record per call (callee, arguments with pointers as RAM
  * offsets, the value it returns, a snapshot of the record at the call). Each double may then **scribble** on record fields the asm reads after that call (+0xDC, +0xE0,
  * +0xEC, +0x56), so a read moved across a call shows. The C's call log and the whole of ps1ram afterwards equal the model's. (2) By construction (independent of the
  * model): the calls and their order, their arguments, +0xDC = the distance, the end-point and bearing fields. (Reading +0x56 unsigned, or dropping the |.|, is
@@ -217,13 +217,13 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     clog.n = 0;
     curlog = &clog;
     ft_hook_func_8002FEA4 = h_move;
-    ft_hook_func_80031198 = h_bear;
+    ft_hook_Bearing_between_svec = h_bear;
     ft_hook_func_8001A050_word = h_snd;
     ft_gen_hook = h_gen;
     ft_hook_solsw105 = h_dist;
     step((StgRec *)(ps1ram + REC));
     ft_hook_func_8002FEA4 = NULL;
-    ft_hook_func_80031198 = NULL;
+    ft_hook_Bearing_between_svec = NULL;
     ft_hook_func_8001A050_word = NULL;
     ft_gen_hook = NULL;
     ft_hook_solsw105 = NULL;
@@ -304,7 +304,7 @@ void RW_ENTRY(void) {
             fprintf(stderr, RW_NAME ": the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    FT_CHECK(ft_hook_func_8002FEA4 == NULL && ft_hook_func_80031198 == NULL && ft_hook_func_8001A050_word == NULL && ft_gen_hook == NULL && ft_hook_solsw105 == NULL);
+    FT_CHECK(ft_hook_func_8002FEA4 == NULL && ft_hook_Bearing_between_svec == NULL && ft_hook_func_8001A050_word == NULL && ft_gen_hook == NULL && ft_hook_solsw105 == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);

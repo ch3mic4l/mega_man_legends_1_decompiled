@@ -3,12 +3,12 @@
  * The asm, in its order, on the record r (r+N = the byte offset N), h(N) = signed halfword r+N:
  *   - h(0x32E) == 0: r+9 := 1, r+0x336 := 0, r+0x33B := 0, return;
  *   - t := signed byte r+0x330; t == 0: func_8001A050(0xDB, r+0x14) and r+0x330 := 0x30; else r+0x330 := t - 1;
- *   - func_8002FFC4(r+0x14, r+0x1C, h(0x56) + 0x800, h(0x44), 0, 0);
+ *   - Position_add_rotated_offset(r+0x14, r+0x1C, h(0x56) + 0x800, h(0x44), 0, 0);
  *   - func_8004B414(r) & 0x3000 == 0: y := func_80048E6C(r); the halfword r+0x16 := y (the low 16 bits) and the word r+0x20 := (s16)y << 16;
  *   - the halfword r+0x32E := r+0x32E - 1 (u16 wrap).
  *
  * Expectations. `model()` replays that on a copy of the fixture image and logs the callee calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for
- * func_8001A050, func_8002FFC4 (this one also leaves a case-scripted position in r+0x14.. and words in r+0x1C.., so the later steps see changed values), func_8004B414 (answers a case value)
+ * func_8001A050, Position_add_rotated_offset (this one also leaves a case-scripted position in r+0x14.. and words in r+0x1C.., so the later steps see changed values), func_8004B414 (answers a case value)
  * and func_80048E6C (answers a case value of up to 32 bits: the store truncates it). The call logs (kind and arguments, a pointer as its RAM offset) and the whole image must be equal.
  * Model-only controls: each flawed copy of the model must differ from the asm model on at least three cases (see FLAW below). */
 #include "functest.h"
@@ -50,7 +50,7 @@ typedef struct {
     s16 h56, h44;
     s32 probe;     /* what func_8004B414 answers */
     s32 height;    /* what func_80048E6C answers */
-    s16 after[3];  /* what func_8002FFC4 leaves in r+0x14.. */
+    s16 after[3];  /* what Position_add_rotated_offset leaves in r+0x14.. */
     u32 fixv[3];   /* and in r+0x1C.. */
 } Case;
 
@@ -239,12 +239,12 @@ void functest_st0a_Stg_timed_retreat_step(void) {
         g_c = &cs;
         g_log = &cl;
         ft_hook_func_8001A050 = h_sound;
-        ft_hook_func_8002FFC4 = h_move;
+        ft_hook_Position_add_rotated_offset = h_move;
         ft_hook_func_8004B414 = h_probe;
         ft_hook_func_80048E6C = h_height;
         st0a__Stg_timed_retreat_step((StgRec *)(ps1ram + REC));
         ft_hook_func_8001A050 = NULL;
-        ft_hook_func_8002FFC4 = NULL;
+        ft_hook_Position_add_rotated_offset = NULL;
         ft_hook_func_8004B414 = NULL;
         ft_hook_func_80048E6C = NULL;
         FT_CHECK(same_log(&lg, &cl));
