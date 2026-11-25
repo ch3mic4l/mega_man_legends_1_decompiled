@@ -1120,7 +1120,7 @@ extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr a
 
 /* Frees every live record of the 0x50-byte pool D_800BF118 (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
  * address is handed to func_80052528, then the pool's release function runs on it. */
-void func_8012BB3C(void) {
+void St05_free_pool_kinds_0E_18_19_21(void) {
     u8 *rec = D_800BF118;
     u32 bits = D_800989CC;
     s32 i;
@@ -1143,22 +1143,22 @@ void func_8012BB3C(void) {
 }
 
 void func_8001D854(u8);
-void func_8012BB3C(void);
+void St05_free_pool_kinds_0E_18_19_21(void);
 extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
 
-/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and func_8012BB3C(),
+/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
  * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
  * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls func_8001A008(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
  * f0E = 0 and f09 = 0 and does f08++. */
-void func_8012BBF8(StgRec *obj) {
+void St05_step_timed_trial_opening(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         func_8001D854(0x10);
         func_8001DA8C(0x7E0);
-        func_8012BB3C();
+        St05_free_pool_kinds_0E_18_19_21();
         obj->f09 = obj->f09 + 1;
         return;
     case 1:

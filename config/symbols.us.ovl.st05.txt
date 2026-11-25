@@ -545,3 +545,5 @@ St05_step_chase_mode = 0x80111F80; // type:func
 St05_init_mode_object = 0x8010FE4C; // type:func
 St05_step_scene_actor_frame = 0x8011F660; // type:func
 St05_step_phase_object_frame = 0x80118DE0; // type:func
+St05_step_timed_trial_opening = 0x8012BBF8; // type:func
+St05_free_pool_kinds_0E_18_19_21 = 0x8012BB3C; // type:func

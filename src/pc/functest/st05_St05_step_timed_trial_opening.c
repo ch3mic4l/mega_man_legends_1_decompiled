@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic PS1-layout record and flag values, no game data.
- * st05 func_8012BBF8 (308 B asm, MATCHING; m7-stgapply68 r1): lbu +9 (f09) picks the case. 0: D854(0x10), DA8C(0x7E0),
- * func_8012BB3C() (its own TU's pool walk, run for real with no live slot), then lbu +9 (after the calls) + 1, sb +9.
+ * st05 St05_step_timed_trial_opening (308 B asm, MATCHING; m7-stgapply68 r1): lbu +9 (f09) picks the case. 0: D854(0x10), DA8C(0x7E0),
+ * St05_free_pool_kinds_0E_18_19_21() (its own TU's pool walk, run for real with no live slot), then lbu +9 (after the calls) + 1, sb +9.
  * 1: when 42238(D_800B51B0) is nonzero, the same f09 step. 2: when lh D_80098A72 and lbu D_80098788 are 0: sh 0x50 to
  * D_800AD146, A008(0x1D, 1, 0), 53A08(0, 0x2F), the same f09 step. 3: when lw D_80098A58 & 0x08000000 is 0: lbu +8,
  * sb 0 to +0xE and +9, sb f08 + 1 to +8. Any other f09: nothing. Callees rewrite the record, so each reload shows. */
@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_8012BBF8(StgRec *);
+void st05__St05_step_timed_trial_opening(StgRec *);
 extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
@@ -44,7 +44,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     effects(active, cursor++);
     return kind == FTG_42238 ? ret : 0;
 }
-void functest_st05_func_8012BBF8(void) {
+void functest_st05_St05_step_timed_trial_opening(void) {
     static const s32 rets[] = {0, 1, -1, 0x100};
     static const s16 waits[] = {0, 1, -1};
     static const u8 msgs[] = {0, 1, 0x80};
@@ -58,7 +58,7 @@ void functest_st05_func_8012BBF8(void) {
     unsigned state, v, w, i;
     active = ps1ram + REC;
     memcpy(saved, active, WIN);
-    D_800989CC[0] = 0; /* no live slot: func_8012BB3C frees nothing */
+    D_800989CC[0] = 0; /* no live slot: St05_free_pool_kinds_0E_18_19_21 frees nothing */
     ft_gen_hook = call; ft_st05_collision_wrap = 1;
     for (state = 0; state < 256; state++) for (v = 0; v < 4; v++) for (w = 0; w < 3; w++) for (mode = 0; mode < 3; mode++) {
         u8 *e = expected;
@@ -86,7 +86,7 @@ void functest_st05_func_8012BBF8(void) {
                 e[8] = (u8)(e[8] + 1); /* PS1-layout */
             }
         }
-        st05__func_8012BBF8((StgRec *)active);
+        st05__St05_step_timed_trial_opening((StgRec *)active);
         FT_CHECK(cursor == count && D_800AD146 == fade && memcmp(active, expected, WIN) == 0);
     }
     ft_gen_hook = oldhook; ft_st05_collision_wrap = oldwrap;
