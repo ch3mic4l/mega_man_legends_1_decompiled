@@ -2240,7 +2240,7 @@ void Stg_actor_dash_recover_wait(StgRec *r) {
 }
 
 /* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 func_8010E3D0, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF, and func_8002FEA4 (record, f44, f46, f48). */
-void func_8010E168(StgRec *r) {
+void Stg_actor_back_off_facing_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 timer; /* u16 kept: u32 or s32 each give 8 differing lines, 160 -> 156 B */
 

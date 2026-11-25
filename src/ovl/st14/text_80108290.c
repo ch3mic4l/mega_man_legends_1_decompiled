@@ -2327,7 +2327,7 @@ void Stg_actor_dash_recover_wait(StgRec *rec) {
 /* pl = Player_work (D_800B51B0). When mask 0x05 of the word at +0x35C is set: f44 = 0. f382 -=
  * 1 (halfword); when it reaches 0, func_8010C524(rec) and return. Otherwise f56 = (f56 +
  * func_80031BEC(&pos, &pl->pos, f56, 0x80)) & 0xFFF and func_8002FEA4(rec, f44, f46, f48). */
-void func_8010C2BC(StgRec *rec) {
+void Stg_actor_back_off_facing_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 left; /* left stays u16 (the asm's width): u32 changes 8 differing lines, size 160 -> 156 B (formlint NEEDED) */
 

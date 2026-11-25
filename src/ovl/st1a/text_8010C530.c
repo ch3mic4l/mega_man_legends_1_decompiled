@@ -1102,7 +1102,7 @@ void Stg_actor_dash_recover_wait(StgRec *obj) {
 /* Sets f44 = 0 when the word at +0x35C has mask 0x5 set. Decrements f382; at 0 it calls
  * func_8010E5F8(rec) and returns; else f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x80))
  * & 0xFFF and func_8002FEA4(rec, f44, f46, f48). */
-void func_8010E390(StgRec *rec) {
+void Stg_actor_back_off_facing_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* Widening the countdown gives 8 differing lines (160 to 156 B). */
     u16 remaining;
