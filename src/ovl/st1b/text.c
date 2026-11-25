@@ -1015,7 +1015,7 @@ void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
 }
 
 /* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
-void func_80101C70(StgHdlRec *obj) {
+void Stg_run_row_handler_b(StgHdlRec *obj) {
     if (obj->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
     }
@@ -1078,7 +1078,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         }
         /* fall through */
     case 5:
-        func_80101C70((StgHdlRec *)obj);
+        Stg_run_row_handler_b((StgHdlRec *)obj);
         func_8001EC0C();
         func_8001F070();
         if ((obj->f04 == 5) && (D_80098A72 == 0)) {
@@ -1279,7 +1279,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
 }
 
 /* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
-void func_80102294(StgHdlRec *obj) {
+void Stg_run_row_handler_c(StgHdlRec *obj) {
     if (obj->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
     }

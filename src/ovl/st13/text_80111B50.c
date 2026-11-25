@@ -112,7 +112,7 @@ void func_80107338(StgRec *);
 void Stg_obj_child_release(u8 *arg0);
 extern u32 D_80117838[];
 void func_80107DA0(ObjHdr *arg0);
-void func_80108824(StgRec *arg0);
+void Stg_obj_squash_init(StgRec *arg0);
 extern u32 D_80118208[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -201,7 +201,7 @@ s32 func_8010B7DC(s32 arg0);
 extern u8 D_8011818C[];
 void func_8010C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
-void func_8010D85C(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_801184E4[];
 void func_8010E048(StgRec *arg0);
@@ -1274,7 +1274,7 @@ void St13_install_scene_38_script(StgHdlRec *controller) {
 
 /* When f08 != 0xFF, calls the function whose address is the second word (index 1) of the table
  * at fA4, with the record. */
-void func_801139A8(StgHdlRec *rec) {
+void Stg_run_row_handler(StgHdlRec *rec) {
     if (rec->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
     }
@@ -1357,7 +1357,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         }
         /* fallthrough */
     case 10:
-        func_801139A8((StgHdlRec *)gate);
+        Stg_run_row_handler((StgHdlRec *)gate);
         func_8001EC0C();
         func_8001F070();
         if (gate->step == 0xA && D_80098A72 == 0) {

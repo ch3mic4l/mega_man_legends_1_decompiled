@@ -26,7 +26,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
-void func_801267B0(StgRec *, s32);
+void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
@@ -59,7 +59,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
-void func_801013E0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
@@ -75,7 +75,7 @@ extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
-void func_80101BE4(StgHdlRec *arg0);
+void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
@@ -97,7 +97,7 @@ void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
-void func_80102150(TitleCtl *h);
+void Title_cue_actor_state_3(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
@@ -380,7 +380,7 @@ void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8010FF58(StgRec *arg0);
+void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
@@ -404,11 +404,11 @@ void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80111430(u8 *arg0, u8 arg1);
-void func_80111450(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80112230(StgRec *arg0);
+void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 #ifdef NON_MATCHING
 extern u32 D_80138078, D_80138080, D_80138020;
@@ -1827,7 +1827,7 @@ PS1_LAYOUT(St05SupportArea, 0x14);
 
 /* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
- * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step func_80116B70. */
+ * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step St05_update_support_choice_actor. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the fixed-point position is copied to D_80137F58 through a snapshot, since the two overlap partly when the record sits just
  * below D_80137F58 (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
@@ -1865,7 +1865,7 @@ void Stg_init_support_choice_actor(StgRec *rec) {
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
-    func_80116B70(rec);
+    St05_update_support_choice_actor(rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_init_support_choice_actor);
@@ -1875,10 +1875,14 @@ extern u32 D_80131808[];
 
 void func_80051B68(u8 *, s32, s32, u32);
 
+/* St05_update_support_choice_actor, the per-frame step of the support-choice actor (D_801317FC[1], after its init
+ * Stg_init_support_choice_actor, which also runs it once): saves the motion, runs the mode handler D_80131808[f09], resets the
+ * mode when the handler asks, then runs the animation and the calls func_8003346C,
+ * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls D_80131808[f09](rec). When mask 0x01 of the
  * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else func_80032538(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
  * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
-void func_80116B70(StgRec *rec) {
+void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
 
     rec->fAD = rec->fAC;

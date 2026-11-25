@@ -31,7 +31,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
-void func_801267B0(StgRec *, s32);
+void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
@@ -64,7 +64,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
-void func_801013E0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
@@ -80,7 +80,7 @@ extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
-void func_80101BE4(StgHdlRec *arg0);
+void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
@@ -102,7 +102,7 @@ void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
-void func_80102150(TitleCtl *h);
+void Title_cue_actor_state_3(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
@@ -385,7 +385,7 @@ void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8010FF58(StgRec *arg0);
+void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
@@ -409,8 +409,8 @@ void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80111430(u8 *arg0, u8 arg1);
-void func_80111450(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 extern u32 D_80131398[];
@@ -496,9 +496,9 @@ void func_8011214C(StgRec *obj) {
     }
 }
 
-/* Mode 2 of the stage object's mode table D_80131380: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
+/* St05_free_actor_and_companion, mode 2 of the stage object's mode table D_80131380: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
  * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in Stg_update_actor_and_companion does). */
-void func_80112230(StgRec *obj) {
+void St05_free_actor_and_companion(StgRec *obj) {
     func_80031824((u8 *)obj);
     func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
 }

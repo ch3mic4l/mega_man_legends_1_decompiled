@@ -229,8 +229,8 @@ void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80107008(u8 *arg0, u8 arg1);
-void func_80107028(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
@@ -539,7 +539,7 @@ void func_80110BA0(ObjHdr *hdr) {
 extern u32 D_801143A0[];
 
 /* Calls the handler D_801143A0[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
-void func_80110BDC(ObjHdr *h) {
+void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);

@@ -297,4 +297,7 @@ Stg_actor_close_wait_event = 0x8010E12C; // type:func
 Stg_actor_close_ramp_up = 0x8010E148; // type:func
 Stg_actor_close_ramp_down = 0x8010E170; // type:func
 Stg_step_exit_to_stage16_on_scene_flag = 0x801150F4; // type:func
+Stg_run_row_handler = 0x801139A8; // type:func
 Stg_hit_switch_press = 0x80107340; // type:func
+Stg_obj_squash_init = 0x80108824; // type:func
+Stg_actor_patrol_wait_timer = 0x8010D85C; // type:func

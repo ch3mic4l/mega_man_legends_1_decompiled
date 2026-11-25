@@ -954,7 +954,7 @@ void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_d
 void func_80124BA8(StgRec *h, void *arg1, void *arg2);
 void MainGate_apply_actor_scale_and_rotation(StgRec *, s16 *);
 void MainGate_spawn_kind_1C_effect(StgRec *arg0);
-void func_80125B34(StgRec *arg0);
+void Stg_obj_squash_init(StgRec *arg0);
 void MainGate_step_kind_31_vertical_effect(ObjHdr *h);
 void MainGate_init_kind_31_vertical_effect(StgRec *arg0, void *arg1, void *arg2);
 void func_801262EC(StgRec *h, void *arg1, void *arg2);

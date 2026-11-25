@@ -26,7 +26,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
-void func_801267B0(StgRec *, s32);
+void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
@@ -59,7 +59,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
-void func_801013E0(StgHdlRec *arg0);
+void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
@@ -75,7 +75,7 @@ extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
-void func_80101BE4(StgHdlRec *arg0);
+void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
@@ -97,7 +97,7 @@ void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
-void func_80102150(TitleCtl *h);
+void Title_cue_actor_state_3(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
 void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
@@ -534,12 +534,15 @@ void St05_steer_with_ground_limit(StgRec *rec) {
     }
 }
 
+/* St05_step_high_hop, entry 5 of the handler table D_80130B48 (run by func_8010C37C): a hop that rises (f46 = -0x40 and a
+ * step that starts negative: negative Y is up), falls as the step grows and lands on the floor with animation 0x23 and sound 0xD8;
+ * St05_step_low_hop is the same hop with a smaller rise. */
 /* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
  * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two
  * ticks, then reloads it with 12 and goes to animation 0x22; state 2 moves it with a step that grows as the countdown runs (f46 = (4 - f4) * 8), zeroes f44 on
  * a wall hit (bits 0xF00) and, on a floor hit (bit 0x1000) once the countdown is spent, reloads it with 0x12, goes to animation 0x23 and plays sound 0xD8;
  * state 3 counts sub.f4 down and then goes to group 6 with flag bits 0 and 3 set. */
-void func_8010CFC4(StgRec *h) {
+void St05_step_high_hop(StgRec *h) {
     StgSub *sub = &h->sub; /* states 1 and 2 reach the tail through this pointer (s1), states 0 and 3 through the record (s0) */
     s32 reload = 0xC;      /* the state-1 reload, held in a register from the entry: a1 is loaded at the top, a literal is loaded at the store */
     s32 step;
@@ -2117,7 +2120,7 @@ PS1_LAYOUT(St05Sub368, 0x14);
 
 /* Step 0 of a stage object (table D_80131320, dispatched by func_8010FE10 on f08): sets mask 0x02 of f00, looks its entry up
  * (func_8002F9C4, key f03 when nonzero), sets scale 0x200 and colour 0x4210, clears sub-record +0x368 (its position set to
- * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs func_8010FF58. Object kind unknown.
+ * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs St05_update_mode_object. Object kind unknown.
  * codegen: the dead copy of fix into a local is the original's (without it 29 lines, 268 -> 236 B). */
 void func_8010FE4C(StgRec *obj) {
     St05Sub368 *sub = (St05Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
@@ -2152,7 +2155,7 @@ void func_8010FE4C(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
-    func_8010FF58(obj);
+    St05_update_mode_object(obj);
 }
 
 extern u32 D_8013132C[];
@@ -2161,13 +2164,17 @@ void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 
+/* St05_update_mode_object, the per-frame step of this stage object (entry 1 of D_80131320, run by func_8010FE10 after the
+ * init func_8010FE4C, which also runs it once): saves the motion, runs the mode handler D_8013132C[f09], releases the record
+ * when the handler asks, then runs the animation and the calls func_8003346C,
+ * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as St05_offset_actor_frame_update); f15E = 0x4210; the
  * f36A/f36B halfword = rand(); calls
  * D_8013132C[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
  * = 0, clears that mask. Then Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAD != fAC, else func_80032538(rec). Then scratchpad
  * halfword 0x132 = the halfword at +0x372, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30, 0x200, 0) when mask 0x02
  * of f00 is set, and func_80051B68(rec, 1, -1, 0). */
-void func_8010FF58(StgRec *obj) {
+void St05_update_mode_object(StgRec *obj) {
     /* NEEDED (formlint): local `animation`: u8 -> u32: 2 differing lines. */
     /* NEEDED (formlint): local `animation`: u8 -> s32: 2 differing lines. */
     u8 animation;

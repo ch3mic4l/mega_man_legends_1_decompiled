@@ -1227,8 +1227,8 @@ void func_8010B6C8(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
-/* The hit switch's press state: f09 slot 1 of D_80110680; f09 = 2 hands over to Stg_hit_switch_hold_release
- * after f0B frames (m7-stgapply53 r1; same code as the st13 and st14 copies). */
+/* The hit switch's press state: f09 slot 1 of D_80110680; f09 = 2 hands over to Stg_hit_switch_hold_release at once,
+ * which counts f0B down on the later dispatches (m7-stgapply53 r1; same code as the st13 and st14 copies). */
 /* Equivalence test (kept): src/pc/functest/st0e_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void Stg_hit_switch_press(StgRec *rec) {
@@ -2085,8 +2085,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
 }
 
 
-/* f00 |= 2 and f08++. */
-void func_8010D0FC(StgRec *rec) {
+/* Slot 0 of the squash object's state table D_80110B24: f00 |= 2 and f08++. */
+void Stg_obj_squash_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
 }
@@ -2687,8 +2687,8 @@ void func_8010E3CC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110C58[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f09 = 0, state = 0, f0B = 0, f08++. */
-void func_8010E408(StgRec *rec) {
+/* Slot 0 of the VRAM strip scroller's state table D_80110C58 (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08++. */
+void Stg_vram_strip_scroll_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;

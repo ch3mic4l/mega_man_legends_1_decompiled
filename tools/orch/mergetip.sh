@@ -52,6 +52,12 @@ if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
           echo "MERGE CONFLICT in $LANE: $f (the union merge fails tools/claimslint.py or copies a row master already has; see $L; merge left open for the orchestrator)"
           exit 1
         fi
+        # docs/naming.md, docs/naming-log.md (m7-uniondup1; t353 2026-11-24: the union put `### m7-stgapply38 r1` in twice): the union
+        # may hold no section more often than OURS and THEIRS allow (tools/orch/docunion.py); else the conflict stays open
+        if [ "$f" != docs/claims.md ] && ! .venv/bin/python tools/orch/docunion.py "$S/mt.base" "$S/mt.ours" "$S/mt.theirs" "$S/mt.u" >> "$L" 2>&1; then
+          echo "MERGE CONFLICT in $LANE: $f (the union merge copies a section or a row: tools/orch/docunion.py; see $L; merge left open for the orchestrator)"
+          exit 1
+        fi
         cp $S/mt.u $f; git add $f
         note="$note
 $f: both sides' rows kept (union)." ;;
@@ -123,6 +129,23 @@ if ! git diff --cached --quiet HEAD -- docs/claims.md; then
     exit 1
   fi
 fi
+# docs/naming.md and docs/naming-log.md however they merged (m7-uniondup1): a clean three-way merge copied naming-log.md sections too
+# (both sides held a section once, the merge base none, at different places); the staged file is checked against both parents and
+# every merge base (tools/orch/docunion.py: by section; it reads the bases but does not use them); refused before any build, the merge left staged
+for f in docs/naming.md docs/naming-log.md; do
+  git diff --cached --quiet HEAD -- "$f" && continue
+  DB=()  # one file per merge base (a file the base lacks is empty, like a side that lacks it)
+  for b in $(git merge-base --all HEAD $SHA); do
+    git show "$b:$f" > "$S/du.base${#DB[@]}" 2>> "$L" || : > "$S/du.base${#DB[@]}"
+    DB+=("$S/du.base${#DB[@]}")
+  done
+  { git show "HEAD:$f" > "$S/du.ours" || : > "$S/du.ours"; git show "$SHA:$f" > "$S/du.theirs" || : > "$S/du.theirs"; } 2>> "$L"
+  if [ ${#DB[@]} = 0 ] || ! git show ":$f" > "$S/du.out" 2>> "$L" \
+     || ! .venv/bin/python tools/orch/docunion.py "${DB[0]}" "$S/du.ours" "$S/du.theirs" "$S/du.out" "${DB[@]:1}" >> "$L" 2>&1; then
+    echo "MERGE CONFLICT in $LANE: $f (the merge copies a section or a row: tools/orch/docunion.py; see $L; merge left staged for the orchestrator)"
+    exit 1
+  fi
+done
 # the functest registry however it merged (m7-sceneal1; m7-harden8fix4 r1 review P2 #1: regmerge.py put an added entry inside a
 # backslash-continued comment, which compiles and drops the test): the registered tests of the merged functest.h and main.c, read from
 # preprocessed text, must be both sides' union less what a side removed (tools/orch/regcheck.py); else refused before any build, the

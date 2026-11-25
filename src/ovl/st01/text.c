@@ -59,7 +59,7 @@ void func_800322A8(StgRec *, s32, s32);
 void func_800319F4(u8 *);
 
 void St01_start_scene_script(TitleCtl *);
-void func_8010045C(TitleCtl *);
+void Stg_run_row_handler(TitleCtl *);
 void func_80100A70(StgRec *, s32, s32, u32);
 
 /* Stores the addresses of D_80100C88, D_80100CC8, D_80100CCC, D_80100CD0, D_80100CD4 and D_80100D58, in that order, into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
@@ -186,7 +186,7 @@ void St01_start_scene_script(TitleCtl *c) {
 }
 
 /* Call the callback record's per-frame code (entry 1) unless the controller's f08 says there is none. */
-void func_8010045C(TitleCtl *c) {
+void Stg_run_row_handler(TitleCtl *c) {
     if (c->f08 != 0xFF) {
         PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
     }
@@ -235,7 +235,7 @@ void func_8010049C(TitleCtl *ctl) {
         }
         /* fall through */
     case 10:
-        func_8010045C(ctl);
+        Stg_run_row_handler(ctl);
         func_8001EC0C();
         func_8001F070();
         if (ctl->state == 10 && D_80098A72 == 0) {

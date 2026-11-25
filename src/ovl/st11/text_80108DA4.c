@@ -129,8 +129,8 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80103EBC(s32 arg0);
 extern u8 D_8010A140[];
-void func_8010489C(u8 *arg0, u8 arg1);
-void func_801048BC(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8010A3FC[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80105214(StgRec *arg0);
@@ -261,8 +261,8 @@ void func_80109050(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8010E26C[obj->f08])(obj);
 }
 
-/* f09 = 0; state = 0; f0B = 0; f08++. */
-void func_8010908C(StgRec *obj) {
+/* Slot 0 of the VRAM strip scroller's state table D_8010E26C (slot 1 Stg_vram_strip_scroll): f09 = 0; state = 0; f0B = 0; f08++. */
+void Stg_vram_strip_scroll_init(StgRec *obj) {
     obj->f09 = 0;
     obj->state = 0;
     obj->f0B = 0;

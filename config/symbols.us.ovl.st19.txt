@@ -352,3 +352,4 @@ St19_spawn_list_set_FF_6C00_2 = 0x80100DDC; // type:func
 St19_spawn_list_set_FF_6C00_3 = 0x80100E28; // type:func
 St19_run_scene_script = 0x80110630; // type:func
 St19_step_actor_clip_06_script_cues = 0x80113460; // type:func
+Stg_run_row_handler = 0x80112CC0; // type:func
