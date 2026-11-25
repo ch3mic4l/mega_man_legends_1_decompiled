@@ -373,71 +373,70 @@ extern StgSpawnMap D_80114FD0[];
 extern StgSpawnTurn D_80114FF0[4];
 extern u8 D_800C1B8E[];
 
-/* The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80114FD0 has an entry for the stage
- * and entry point (Game_stage[0] and [1]), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the
- * entry's list of spawn rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x34,
- * state 5; the high nibble of kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset
- * pair, with the matrix at +0x18 turned about Y. The counter D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+/* Run by Subcity_step_spawn_rows_or_facing_tint (script 0xFF). When D_80114FD0 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+ * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x34 objects (Pool_take_classE0_object) at the tile's IDX position
+ * plus the row's offsets and the turn's offsets (D_80114FF0), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * The same loop as st0e and st1a Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
-    s32 ri;
-    StgRec *o;
-    StgPos pos; /* the tile's position, copied here and never read (the original's dead 8-byte copy to the stack at sp+0x10) */
+    s32 row;
+    StgRec *obj;
+    StgPos tile_pos; /* the tile's IDX position, copied here and never read (the original's dead 8-byte copy to the stack at sp+0x10) */
     s32 found = 0;
-    s32 mi;
-    s32 x0, x1, y0, y1, x, y, k, cnt, cell;
-    u32 nodekey;
-    StgSpawnRow *list = PS1_P(StgSpawnRow, D_80114FD0[0].rows);
+    s32 map;
+    s32 x0, x1, y0, y1, x, y, which, count, tile_index;
+    u32 node_key;
+    StgSpawnRow *rows = PS1_P(StgSpawnRow, D_80114FD0[0].rows);
 
-    for (mi = 0; D_80114FD0[mi].stage != 0xFF; mi++) {
-        if (Game_stage[0] == D_80114FD0[mi].stage && Game_stage[1] == D_80114FD0[mi].entry) {
-            list = PS1_P(StgSpawnRow, D_80114FD0[mi].rows);
+    for (map = 0; D_80114FD0[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == D_80114FD0[map].stage && Game_stage[1] == D_80114FD0[map].entry) {
+            rows = PS1_P(StgSpawnRow, D_80114FD0[map].rows);
             found = 1;
             break;
         }
     }
     if (found) {
-        cnt = D_800C1B8E[0];
+        count = D_800C1B8E[0];
         y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
         x0 = TILEWIN_X0;
         x1 = TILEWIN_X1;
         for (y = y0; y < y1; y++) {
             for (x = x0; x < x1; x++) {
-                cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
-                if (cell > 0) {
-                    nodekey = *PS1_P(u32, IDX_TILES[cell].rec.node);
-                    ri = 0;
+                tile_index = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
+                if (tile_index > 0) {
+                    node_key = *PS1_P(u32, IDX_TILES[tile_index].rec.node);
+                    row = 0;
                     do {
-                        if (list[ri].key == nodekey) {
-                            for (k = 0; k < 2; k++) {
-                                o = (StgRec *)Pool_take_classE0_object();
-                                if (o != NULL) {
-                                    o->f00 = 5;
-                                    o->f02 = 0x34;
-                                    o->f03 = list[ri].kind[k] >> 4;
-                                    func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
-                                    o->f0C = list[ri].kind[k] & 0xF;
-                                    o->f0D = cnt;
-                                    pos = IDX_TILES[cell].tile.pos;
-                                    o->f38.x = IDX_TILES[cell].rec.a + list[ri].dx + D_80114FF0[o->f0C].dx;
-                                    o->f38.z = D_80114FF0[o->f0C].dz + (IDX_TILES[cell].rec.c + list[ri].dz);
-                                    o->f38.y = IDX_TILES[cell].rec.b + list[ri].dy;
-                                    STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
-                                    o->f1C = 0;
-                                    o->f20 = 0x1000;
-                                    o->f24 = 0;
-                                    o->f28 = 0x1000;
-                                    RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                                    STG_SET_HALF_PAIR(o->f44, o->f46, cell, 0);
-                                    o->f2C = IDX_TILES[cell].rec.node;
-                                    o->f30 = func_8003AC24(list[ri].head);
+                        if (rows[row].key == node_key) {
+                            for (which = 0; which < 2; which++) {
+                                obj = (StgRec *)Pool_take_classE0_object();
+                                if (obj != NULL) {
+                                    obj->f00 = 5;
+                                    obj->f02 = 0x34;
+                                    obj->f03 = rows[row].kind[which] >> 4;
+                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    obj->f0C = rows[row].kind[which] & 0xF;
+                                    obj->f0D = count;
+                                    tile_pos = IDX_TILES[tile_index].tile.pos;
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + rows[row].dx + D_80114FF0[obj->f0C].dx;
+                                    obj->f38.z = D_80114FF0[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + rows[row].dz);
+                                    obj->f38.y = IDX_TILES[tile_index].rec.b + rows[row].dy;
+                                    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
+                                    obj->f1C = 0;
+                                    obj->f20 = 0x1000;
+                                    obj->f24 = 0;
+                                    obj->f28 = 0x1000;
+                                    RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
+                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    obj->f2C = IDX_TILES[tile_index].rec.node;
+                                    obj->f30 = func_8003AC24(rows[row].head);
                                 }
                             }
-                            cnt++;
+                            count++;
                             D_800C1B8E[0]++;
                         }
-                        ri++;
-                    } while (list[ri].head != 0);
+                        row++;
+                    } while (rows[row].head != 0);
                 }
             }
         }
