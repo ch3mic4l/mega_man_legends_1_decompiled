@@ -847,7 +847,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 void func_8010B500(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
-void func_8010B508(StgRec *rec) {
+void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     u16 x = rec->f38.x + 2;
     /* matching form: s16 `y` (as s32: 6 differing lines, 68 -> 56 B) */
     s16 y = rec->f38.y - 1;
@@ -863,7 +863,7 @@ void func_8010B508(StgRec *rec) {
 void func_8010B54C(StgRec *rec) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
-void func_8010B554(StgRec *rec) {
+void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     u16 x = rec->f38.x;
     /* matching form: s16 `y` (as s32: 2 differing lines, same size) */
     s16 y;
@@ -902,7 +902,7 @@ void func_8010B5C4(StgRec *r) {
 void func_8010B608(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
-void func_8010B610(StgRec *rec) {
+void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
     rec->f38.x += 2;
     rec->f38.y -= 1;
     if (rec->f38.x == 0) {
