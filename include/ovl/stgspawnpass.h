@@ -4,6 +4,8 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "memmap.h"
+#include "stagedata.h"
+#include "stgpos.h"
 
 /* The shared records of the stage spawn pass (st0e Stg_spawn_pass, st1a Stg_spawn_pass; two 932-byte functions with the same loop): per tile of the scratchpad window it walks a
  * list of spawn rows and makes two objects (class 0x2F, state 5) for each row whose key equals the tile's. Offsets are from the start of the record (PS1-layout). */
@@ -39,6 +41,27 @@ extern u8 D_8015C002[], D_8015C004[], D_8015C008[];
 #define IDX_TILE_Y(off) (*(u16 *)(D_8015C002 + (off)))
 #define IDX_TILE_Z(off) (*(u16 *)(D_8015C004 + (off)))
 #define IDX_TILE_NODE(off) (*(u32 *)(D_8015C008 + (off)))
+
+/* A row of the overlay's turn offset table (st1d D_80114FF0, 16 bytes: four rows, one per quarter turn): added to the tile's x and z when the spawn pass places an object
+ * turned that many quarters (the low nibble of the row's kind byte, the object's f0C). */
+typedef struct {
+    u16 dx;         /* 0x0 */
+    u16 dz;         /* 0x2 */
+} StgSpawnTurn;
+PS1_LAYOUT(StgSpawnTurn, 4);
+
+/* The IDX tile row (IdxRecord) seen as the spawn pass reads it: its fields one by one (rec), and its first 8 bytes as one position (tile.pos: x, y, z and the
+ * record's d word as w), which st1d Stg_spawn_pass copies whole to the stack (an unaligned 8-byte copy, lwl/lwr) before it reads the fields. A union of the
+ * record and that view, as MojiSlot's pad (include/mojislot.h) is a union of its two halfwords and their word. */
+typedef union {
+    IdxRecord rec;
+    struct {
+        StgPos pos; /* 0x0: rec.a .. rec.d */
+        u32 node;   /* 0x8: rec.node */
+    } tile;
+} IdxTileView;
+PS1_LAYOUT(IdxTileView, 12);
+#define IDX_TILES ((IdxTileView *)MEMMAP_PTR(STAGE_IDX))
 
 /* The tile window the spawn pass walks (scratchpad, set by the stage load): the bounds as bytes, the row length as a halfword and the address of the s16 map of tile indexes. */
 #define TILEWIN_X0 (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)))

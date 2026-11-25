@@ -369,30 +369,28 @@ void Subcity_step_spawn_rows_or_facing_tint(ObjHdr *object) {
     }
 }
 
-#ifdef NON_MATCHING
 extern StgSpawnMap D_80114FD0[];
-extern u16 D_80114FF0[];
+extern StgSpawnTurn D_80114FF0[4];
 extern u8 D_800C1B8E[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 56 differing lines, 932 B against 936
- * (docs/hard-m7-sweep70.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80114FD0 has an entry for the stage
- * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
- * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x34, state 5; the high nibble of
- * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
- * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+/* The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80114FD0 has an entry for the stage
+ * and entry point (Game_stage[0] and [1]), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the
+ * entry's list of spawn rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x34,
+ * state 5; the high nibble of kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset
+ * pair, with the matrix at +0x18 turned about Y. The counter D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
 void Stg_spawn_pass(void) {
-    StgSpawnMap *m;
-    StgSpawnRow *row;
+    s32 ri;
     StgRec *o;
-    s16 *tiles;
-    u32 rows = 0;
+    StgPos pos; /* the tile's position, copied here and never read (the original's dead 8-byte copy to the stack at sp+0x10) */
     s32 found = 0;
-    s32 x, y, x0, y0, x1, y1, k, cnt, cell, off, nodekey;
+    s32 mi;
+    s32 x0, x1, y0, y1, x, y, k, cnt, cell;
+    u32 nodekey;
+    StgSpawnRow *list = PS1_P(StgSpawnRow, D_80114FD0[0].rows);
 
-    for (m = D_80114FD0; m->stage != 0xFF; m++) {
-        if (Game_stage[0] == m->stage && D_800C1B61[0] == m->entry) {
-            rows = m->rows;
+    for (mi = 0; D_80114FD0[mi].stage != 0xFF; mi++) {
+        if (Game_stage[0] == D_80114FD0[mi].stage && Game_stage[1] == D_80114FD0[mi].entry) {
+            list = PS1_P(StgSpawnRow, D_80114FD0[mi].rows);
             found = 1;
             break;
         }
@@ -405,50 +403,46 @@ void Stg_spawn_pass(void) {
         x1 = TILEWIN_X1;
         for (y = y0; y < y1; y++) {
             for (x = x0; x < x1; x++) {
-                tiles = PS1_P(s16, TILEWIN_MAP);
-                cell = tiles[(y - y0) * TILEWIN_WIDTH + (x - x0)];
-                if (cell <= 0)
-                    continue;
-                off = cell * 12;
-                nodekey = *PS1_P(s32, IDX_TILE_NODE(off));
-                row = PS1_P(StgSpawnRow, rows);
-                do {
-                    if (row->key == (u32)nodekey) {
-                        for (k = 0; k < 2; k++) {
-                            o = (StgRec *)Pool_take_classE0_object();
-                            if (o == NULL)
-                                continue;
-                            o->f00 = 5;
-                            o->f02 = 0x34;
-                            o->f03 = row->kind[k] >> 4;
-                            func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
-                            o->f0D = cnt;
-                            o->f0C = row->kind[k] & 0xF;
-                            o->f38.x = D_80114FF0[o->f0C * 2] + IDX_TILE_X(off) + row->dx;
-                            o->f38.z = D_80114FF0[o->f0C * 2 + 1] + IDX_TILE_Z(off) + row->dz;
-                            o->f38.y = IDX_TILE_Y(off) + row->dy;
-                            *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
-                            o->f1C = 0;
-                            o->f20 = 0x1000;
-                            o->f24 = 0;
-                            o->f28 = 0x1000;
-                            RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                            *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
-                            o->f2C = IDX_TILE_NODE(off);
-                            o->f30 = func_8003AC24(row->head);
+                cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
+                if (cell > 0) {
+                    nodekey = *PS1_P(u32, IDX_TILES[cell].rec.node);
+                    ri = 0;
+                    do {
+                        if (list[ri].key == nodekey) {
+                            for (k = 0; k < 2; k++) {
+                                o = (StgRec *)Pool_take_classE0_object();
+                                if (o != NULL) {
+                                    o->f00 = 5;
+                                    o->f02 = 0x34;
+                                    o->f03 = list[ri].kind[k] >> 4;
+                                    func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    o->f0C = list[ri].kind[k] & 0xF;
+                                    o->f0D = cnt;
+                                    pos = IDX_TILES[cell].tile.pos;
+                                    o->f38.x = IDX_TILES[cell].rec.a + list[ri].dx + D_80114FF0[o->f0C].dx;
+                                    o->f38.z = D_80114FF0[o->f0C].dz + (IDX_TILES[cell].rec.c + list[ri].dz);
+                                    o->f38.y = IDX_TILES[cell].rec.b + list[ri].dy;
+                                    STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
+                                    o->f1C = 0;
+                                    o->f20 = 0x1000;
+                                    o->f24 = 0;
+                                    o->f28 = 0x1000;
+                                    RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
+                                    STG_SET_HALF_PAIR(o->f44, o->f46, cell, 0);
+                                    o->f2C = IDX_TILES[cell].rec.node;
+                                    o->f30 = func_8003AC24(list[ri].head);
+                                }
+                            }
+                            cnt++;
+                            D_800C1B8E[0]++;
                         }
-                        cnt++;
-                        D_800C1B8E[0]++;
-                    }
-                    row++;
-                } while (row->head != 0);
+                        ri++;
+                    } while (list[ri].head != 0);
+                }
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass);
-#endif
 
 void Stg_spawn_pass_nodes(void);
 
