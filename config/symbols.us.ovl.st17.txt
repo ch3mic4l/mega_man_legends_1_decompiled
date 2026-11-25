@@ -329,3 +329,4 @@ St17_text_pair_select_second_b = 0x801084E4; // type:func
 St17_text_pair_select_second_c = 0x801098D4; // type:func
 St17_timed_paired_script_actor_update = 0x8010787C; // type:func
 St17_group_0B_actor_update = 0x80109CA4; // type:func
+Stg_script_pair_advance_player = 0x80117B08; // type:func

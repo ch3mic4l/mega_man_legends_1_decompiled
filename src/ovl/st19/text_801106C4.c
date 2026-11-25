@@ -423,7 +423,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
     }
 }
 
-void func_80111C6C(u8 *);
+void Stg_script_pair_advance_player(u8 *);
 
 /* Sets the player's saved pose at frame 0xEB, then slides it along X.
  * While moving, plays sound 0x90 on 16-frame boundaries and advances the player script. */
@@ -455,7 +455,7 @@ void St19_phase_00_cue_00_slide_player(StgHdlRec *header) {
     if (frame >= 0xEC && (frame & 0xF) == 0) {
         func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
     }
-    func_80111C6C((u8 *)player);
+    Stg_script_pair_advance_player((u8 *)player);
 }
 
 
@@ -498,7 +498,7 @@ void St19_phase_00_cue_01_slide_player(StgHdlRec *header) {
     if ((scene->f10 & 0xF) == 0) {
         func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
     }
-    func_80111C6C((u8 *)player);
+    Stg_script_pair_advance_player((u8 *)player);
 }
 
 /* Empty: the body does nothing. */
@@ -538,7 +538,7 @@ void St19_phase_00_cue_03_set_player_script(StgHdlRec *header) {
         Stg_select_script_pair(8);
         break;
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 u8 *func_8001EAE8(u8 *arg0);
@@ -565,12 +565,12 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
         PS1_P(StgRec, scene->f24)->state = 0;
         break;
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 /* D_80118DA8 phase 0 cue 05: on its first tick sets the saved player Y to -5 (savedPos and its 16.16
  * copy savedFix) and restarts the actor linked at f24 in mode 2 (f09 = 2, state = 0). Unlike most cues
- * of the table it does not step the player script cursor (func_80111C6C). */
+ * of the table it does not step the player script cursor (Stg_script_pair_advance_player). */
 void St19_phase_00_cue_05_set_saved_y_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
@@ -583,18 +583,18 @@ void St19_phase_00_cue_05_set_saved_y_and_restart_actor(StgHdlRec *h) {
     }
 }
 
-/* When f10 is 0: D_800B55F8 = 0x83 and Stg_select_script_pair(0xA). Then func_80111C6C. */
+/* When f10 is 0: D_800B55F8 = 0x83 and Stg_select_script_pair(0xA). Then Stg_script_pair_advance_player. */
 void St19_phase_00_cue_06_select_player_script_0A(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55F8 = 0x83;
         Stg_select_script_pair(0xA);
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 /* Switch on f10. Case 0: the record at f24 gets f09 = 3 and state = 0, Stg_select_script_pair(0xA).
- * Case 10: D_800B55F8 = 0x84, Stg_select_script_pair(0xB). Case 0x14: Stg_select_script_pair(0xC). Then func_80111C6C. */
+ * Case 10: D_800B55F8 = 0x84, Stg_select_script_pair(0xB). Case 0x14: Stg_select_script_pair(0xC). Then Stg_script_pair_advance_player. */
 void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 v;
@@ -615,7 +615,7 @@ void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h
         Stg_select_script_pair(0xC);
         break;
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 /* D_80118DA8 phase 0 cue 08: on its first tick sets the saved player X to -0x12C (savedPos and its
@@ -634,7 +634,7 @@ void St19_phase_00_cue_08_set_saved_x_and_restart_actor(StgHdlRec *h) {
 }
 
 /* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, Stg_select_script_pair(0xE). Then
- * func_80111C6C. */
+ * Stg_script_pair_advance_player. */
 void St19_phase_00_cue_09_set_saved_x_and_select_script_0E(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
@@ -642,7 +642,7 @@ void St19_phase_00_cue_09_set_saved_x_and_select_script_0E(StgHdlRec *h) {
         D_800B55D8 = 0xFF4C0000;
         Stg_select_script_pair(0xE);
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 extern s32 D_800B55DC;
@@ -669,7 +669,7 @@ void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *cue) {
         Stg_select_script_pair(0x11);
         break;
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 /* D_80118DA8 phase 0 cue 0B: on its first tick sets the saved player X to -0x12C (savedPos and its
@@ -689,7 +689,7 @@ void St19_phase_00_cue_0B_set_saved_x_and_restart_actor(StgHdlRec *h) {
 
 /* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, D_800B55F8 = 0x86,
  * Stg_select_script_pair(0x11), and the record at f24 gets f09 = 7 and state = 0. When f10 is 0x14:
- * Stg_select_script_pair(0x12). Then func_80111C6C. */
+ * Stg_select_script_pair(0x12). Then Stg_script_pair_advance_player. */
 void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         D_800B55E8 = -0xB4;
@@ -702,7 +702,7 @@ void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x14) {
         Stg_select_script_pair(0x12);
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 /* D_80118DA8 phase 0 cue 0D: on its first tick sets the saved player X to -0x12C (savedPos and its
@@ -747,7 +747,7 @@ extern s32 D_800B55E0;
 
 /* When f10 is 0: D_800B55E8 = -0xF0, D_800B55EC = 0x64, D_800B55D8 = -0xF00000, D_800B55E0 =
  * 0x640000, Stg_select_script_pair(0), and the record at f24 gets f09 = 0xA and state = 0. Then
- * func_80111C6C. */
+ * Stg_script_pair_advance_player. */
 void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
@@ -760,7 +760,7 @@ void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f09 = 0xA;
         PS1_P(StgRec, r->f24)->state = 0;
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 0xB and state = 0. When f10 is 0x82: the record at
@@ -777,7 +777,7 @@ void St19_phase_00_cue_10_restart_actor_modes_0B_and_0C(StgHdlRec *h) {
 }
 
 /* Switch on f10. Case 0: D_800B55F8 = 0x87, Stg_select_script_pair(0x14). Case 0x18: Stg_select_script_pair(0x19).
- * Cases 0x4A and 0x64: Stg_select_script_pair(0x15). Then func_80111C6C. */
+ * Cases 0x4A and 0x64: Stg_select_script_pair(0x15). Then Stg_script_pair_advance_player. */
 void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 step;
@@ -796,7 +796,7 @@ void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h) {
         Stg_select_script_pair(0x15);
         break;
     }
-    func_80111C6C(D_800B51B0);
+    Stg_script_pair_advance_player(D_800B51B0);
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 0xD and state = 0. */
@@ -906,7 +906,7 @@ void St19_step_phase_02_stage_request(StgHdlRec *h) {
         pl->savedPos.z += 3;
         pl->savedFix.z = (u32)pl->savedPos.x << 16;
     }
-    func_80111C6C((u8 *)pl);
+    Stg_script_pair_advance_player((u8 *)pl);
 }
 
 /* Phase 3 activates and restarts two linked actors, then switches the f2C actor to mode 3 at tick 60.
@@ -1145,7 +1145,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * the same advance for cur->f5 over the fC table and sets cur->f4 and cur->f3 from the fC table
  * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. The script addresses are 0 until Stg_select_script_pair sets them,
  * so a first call reads low RAM through them (PS1_P_LOW, as st17's twin; m7-stagefix3). */
-void func_80111C6C(u8 *pl) {
+void Stg_script_pair_advance_player(u8 *pl) {
     s8 code;
     /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
     StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_8011F4B8)); /* PS1-layout: D_8011F4B8 is the first byte of the 0x10-byte cursor */
@@ -1277,7 +1277,7 @@ PS1_LAYOUT(StgByteCur, 0x14);
 
 extern StgByteCur D_8011F4C8[];
 
-/* Advances the byte cursor D_8011F4C8 (StgByteCur) the way func_80111C6C advances its cursor, but
+/* Advances the byte cursor D_8011F4C8 (StgByteCur) the way Stg_script_pair_advance_player advances its cursor, but
  * over the strings at f4 and f8 with the position bytes fE and f11 (D_8011F4D6 and D_8011F4CC
  * reset by Stg_script_cursor1_select). Finally pl->f168 = cur->fC and pl->f169 = cur->fF. */
 void Stg_script_cursors_advance(void) {

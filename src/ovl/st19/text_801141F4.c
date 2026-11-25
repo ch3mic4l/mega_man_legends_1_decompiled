@@ -340,7 +340,7 @@ void func_80110AB8(StgHdlRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
-void func_80111C6C(u8 *);
+void Stg_script_pair_advance_player(u8 *);
 void St19_phase_00_cue_06_select_player_script_0A(StgHdlRec *h);
 void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h);
 void St19_phase_00_cue_09_set_saved_x_and_select_script_0E(StgHdlRec *h);
