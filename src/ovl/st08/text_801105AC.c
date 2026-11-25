@@ -92,7 +92,7 @@ typedef struct {
 u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-void func_80101478();
+void func_80101478(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
@@ -325,7 +325,7 @@ extern u32 D_80114224[];
 void func_80110084(ObjHdr *arg0);
 void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
-void func_801100C0();
+void func_801100C0(s32, s32, s32, s32);
 void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
 void Stg_step_trial_start(StgRec *arg0);
