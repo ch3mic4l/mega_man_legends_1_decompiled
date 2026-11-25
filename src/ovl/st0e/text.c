@@ -589,6 +589,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_801010D8(void *obj, void *blk) {
     StgSelPair *r = blk;
 
+    /* r->fC is read again for each use, as the asm loads it: one cached local of its own type changes 5 lines (formlint NEEDED) */
     if (PS1_P(s16, r->fC)[r->f4 + 1] != 0x3FFF) {
         if (PS1_P(s16, r->fC)[r->f4 + 1] == 0x7FFF) {
             r->f4 = 0;
@@ -601,6 +602,7 @@ void func_801010D8(void *obj, void *blk) {
         func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
+    /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
     if (PS1_P(s16, r->f10)[r->fA + 1] != 0x3FFF) {
         if (PS1_P(s16, r->f10)[r->fA + 1] == 0x7FFF) {
             r->fA = 0;
