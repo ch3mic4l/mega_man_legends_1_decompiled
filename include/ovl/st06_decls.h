@@ -710,7 +710,7 @@ void Stg_leash_obj_wander(StgRec *arg0, s32 arg1);
 void Stg_leash_obj_release(StgRec *arg0, s32 arg1);
 void Stg_leash_obj_hover(StgRec *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-void func_80115F34(ObjHdr *h);
+void St06_table_cue_actor_update(ObjHdr *h);
 void St06_start_anim_1_select_table_0(StgRec *arg0);
 void St06_step_anim_3_table_cues(StgRec *arg0);
 void St06_place_actor_and_select_table_C(StgRec *arg0);

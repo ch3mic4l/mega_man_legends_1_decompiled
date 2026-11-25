@@ -43,7 +43,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st06 func_80112C9C` | 0 | 0 | FUNCTIONAL unchanged | 284 / 284 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80112F34` | 0 | 0 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80114988` | 0 | 0 | FUNCTIONAL unchanged | 352 / 352 | Recorded exclusion: unused frame local (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st06 func_80115F34` | 11 | 11 | FUNCTIONAL unchanged | 108 / 116 | Own-lane family: st0b copy, frozen this task (includes conservative unverified candidate) |
+| `st06 St06_table_cue_actor_update` | 11 | 11 | FUNCTIONAL unchanged | 108 / 116 | Own-lane family: st0b copy, frozen this task (includes conservative unverified candidate) |
 | `st06 St06_step_flyer_launch_child` | 0 | 0 | FUNCTIONAL unchanged | 516 / 516 | Recorded exclusion: early counter preload (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80119B78` | 3 | 3 | FUNCTIONAL unchanged | 276 / 276 | Recorded exclusion: recorded store/read order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80119EFC` | 0 | 0 | FUNCTIONAL unchanged | 536 / 536 | Foreign family: st05, st08 |
@@ -83,7 +83,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st17 Stg_row_table_alloc` | 0 | 0 | FUNCTIONAL unchanged | 428 / 428 | Foreign family: st0a, st0b, st0d; Recorded exclusion: recorded read/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_801028D0` | 0 | 0 | FUNCTIONAL unchanged | 164 / 164 | Foreign family: st0a, st0b, st0d; Recorded exclusion: early pointer/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_80106848` | 0 | 0 | FUNCTIONAL unchanged | 164 / 164 | Foreign family: st0a, st0b, st0d; Recorded exclusion: early pointer/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st17 func_8010787C` | 0 | 0 | FUNCTIONAL unchanged | 116 / 116 | Foreign family: st0b (includes conservative unverified candidate); Recorded exclusion: early pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st17 St17_timed_paired_script_actor_update` | 0 | 0 | FUNCTIONAL unchanged | 116 / 116 | Foreign family: st0b (includes conservative unverified candidate); Recorded exclusion: early pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 St17_apply_first_hit` | 2 | 2 | FUNCTIONAL unchanged | 160 / 160 | Recorded exclusion: parked mask constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 St17_orbit_actor_append_near_points` | 20 | 20 | FUNCTIONAL unchanged | 328 / 328 | Recorded exclusion: Two held table addresses banned by D7; hard-m7-farmhits24 |
 | `st17 func_8010B68C` | 10 | 10 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: target omits real sixth argument (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |

@@ -620,7 +620,7 @@ void functest_st19_St19_choose_direction(void);
 void functest_st06_St06_step_intro(void);
 void functest_st06_St06_queue_joint_4_near_entry(void);
 void functest_st19_St19_start_clip_01_with_sound_1B4(void);
-void functest_st06_func_80115F34(void);
+void functest_st06_St06_table_cue_actor_update(void);
 void functest_st06_Stg_child_refresh_or_release(void);
 void functest_st06_Stg_step_saved_path_return(void);
 void functest_st19_St19_step_actor_clip_06_script_cues(void);
@@ -713,9 +713,9 @@ void functest_st05_St05_step_ground_wave(void);
 
 
 
-void functest_st17_func_8010787C(void);
+void functest_st17_St17_timed_paired_script_actor_update(void);
 
-void functest_st17_func_80109CA4(void);
+void functest_st17_St17_group_0B_actor_update(void);
 
 void functest_st06_Stg_talker_init_keep_f09_51A4(void);
 
@@ -762,11 +762,11 @@ void functest_st0b_St0b_step_cued_jitter(void);
 
 
 
-void functest_st0b_func_801028E8(void);
+void functest_st0b_St0b_variant_script_actor_update(void);
 
-void functest_st0b_func_80102F24(void);
+void functest_st0b_St0b_script_actor_A570_update(void);
 
-void functest_st0b_func_8010355C(void);
+void functest_st0b_St0b_lake_cued_actor_update(void);
 
 void functest_st0b_func_80103D5C(void);
 

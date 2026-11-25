@@ -347,3 +347,6 @@ St0b_init_lake_multipart_companion = 0x8010CC94; // type:func
 Stg_slot_emitter_init = 0x80115530; // type:func
 Stg_draw_slot_single = 0x8011602C; // type:func
 Stg_step_stage_exit_when_bound = 0x8011285C; // type:func
+St0b_variant_script_actor_update = 0x801028E8; // type:func
+St0b_script_actor_A570_update = 0x80102F24; // type:func
+St0b_lake_cued_actor_update = 0x8010355C; // type:func

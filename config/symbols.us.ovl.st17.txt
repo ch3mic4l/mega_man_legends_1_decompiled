@@ -326,3 +326,5 @@ St17_text_pair_select_first_c = 0x801098B4; // type:func
 St17_text_pair_select_second = 0x80107498; // type:func
 St17_text_pair_select_second_b = 0x801084E4; // type:func
 St17_text_pair_select_second_c = 0x801098D4; // type:func
+St17_timed_paired_script_actor_update = 0x8010787C; // type:func
+St17_group_0B_actor_update = 0x80109CA4; // type:func

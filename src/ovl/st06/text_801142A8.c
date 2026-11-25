@@ -927,9 +927,10 @@ void Stg_leash_obj_pick_wander(StgRec *r) {
     r->f66 = (rand() & 0xF) - 8;
 }
 
+/* Per-frame update of the table-cue actor (state table D_801255A0, entry 0 St06_init_table_cue_actor); slot 0 of D_80121BB4. */
 /* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls Stg_step_model_row_halfword_script_pair_2A_40(rec, &f4E0). */
 /* FAKEMATCH(D7, edited body): hold f4E0's address across the state handler and optional update (R2 scope 2026-11-11). */
-void func_80115F34(ObjHdr *hdr) {
+void St06_table_cue_actor_update(ObjHdr *hdr) {
     u8 *tab_rec = ((StgRec *)hdr)->f4E0;
 
     PS1_FN(StgFn, D_801255A0[((StgRec *)hdr)->f09])((StgRec *)hdr);

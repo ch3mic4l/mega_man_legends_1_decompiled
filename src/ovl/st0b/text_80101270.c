@@ -914,10 +914,11 @@ void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
 
+/* Per-frame update of the variant script actor (state table D_8011A420, entry 0 St0b_init_variant_script_actor); D_8011908C +0x20. */
 /* Calls the handler D_8011A420[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls func_80102DD8 with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
-void func_801028E8(ObjHdr *h) {
+void St0b_variant_script_actor_update(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
 
@@ -1118,10 +1119,11 @@ void func_80032488(void *rec);
 void func_80103410(void *arg0, void *arg1);
 extern u32 D_8011A570[];
 
+/* Per-frame update of the scripted actor of state table D_8011A570; D_8011908C +0x24. */
 /* Calls the handler D_8011A570[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls func_80103410 with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
-void func_80102F24(ObjHdr *h) {
+void St0b_script_actor_A570_update(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
 
@@ -1316,10 +1318,11 @@ void func_80103410(void *rec, void *blk) {
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 D_8011A75C[];
 
+/* Per-frame update of the lake cued actor (state table D_8011A75C, entry 0 Stg_init_lake_cued_actor); D_801190B4 +0x14. */
 /* Calls the handler D_8011A75C[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls Stg_step_model_row_halfword_script_pair_2A_40_a with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
-void func_8010355C(ObjHdr *h) {
+void St0b_lake_cued_actor_update(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
 
