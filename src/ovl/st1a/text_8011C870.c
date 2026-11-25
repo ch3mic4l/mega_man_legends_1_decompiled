@@ -1682,11 +1682,11 @@ void func_8011FA80(ObjHdr *hdr) {
  * halfwords of f1C, f20 and f24, copying them to the halfwords at record offsets 0x90, 0x92 and
  * 0x94, copies fix and pos to fix2 and pos2, and sets fCC to ratan2 of the differences (the
  * value at D_800B51C4 minus pos.x, the value at D_800B51C8 minus pos.z). */
-void func_8011FABC(StgRec *rec) {
+void Stg_spark_emitter_init(StgRec *rec) {
     StgMove *m;
-    u16 y;
-    u16 z;
-    u16 x;
+    u32 y;
+    u32 z;
+    u32 x;
 
     m = (StgMove *)rec;
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */

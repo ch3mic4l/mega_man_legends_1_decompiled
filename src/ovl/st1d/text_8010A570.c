@@ -619,7 +619,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_po
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
-void func_8010B8D0(ObjHdr *h) {
+void Stg_gunner_run(ObjHdr *h) {
     u8 *raw = (u8 *)h;
     *(Bytes8U *)&raw[0x2C] = *(Bytes8U *)&raw[0x14]; /* PS1-layout: an unaligned 8-byte copy from +0x14 to +0x2C (see the comment above the function) */
     ((StgRec *)raw)->f34 = (u32)((StgRec *)raw)->f1C;
@@ -628,7 +628,7 @@ void func_8010B8D0(ObjHdr *h) {
     ((StgRec *)raw)->f40 = ((StgRec *)raw)->f28;
     *(Bytes8U *)&raw[0x5C] = *(Bytes8U *)&raw[0x54]; /* PS1-layout: an unaligned 8-byte copy from +0x54 to +0x5C (see the comment above the function) */
     ((StgRec *)raw)->f15E = 0x4210;
-    ((StgRec *)raw)->f3B2 = (s16)rand();
+    ((StgRec *)raw)->f3B2 = rand();
     PS1_FN(StgFn, D_80114DC0[((StgRec *)raw)->f08])((StgRec *)raw);
     *(u32 *)&raw[0x350] = 0; /* PS1-layout: a word over f350 and f352 */
 }

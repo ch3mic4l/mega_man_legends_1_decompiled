@@ -1909,7 +1909,7 @@ void Stg_actor_update(StgRec *obj) {
     }
 }
 
-void func_8010DA68(void *arg);
+void Stg_actor_hit_hop_start(void *arg);
 
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: the kind reads f386/f387 as one halfword). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
@@ -1969,7 +1969,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         ((StgRec386 *)r)->f386 = t; /* PS1-layout */
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->fAC = 5;
-            func_8010DA68(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 8;
             r->state = 0;
             return;
@@ -1982,7 +1982,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
             r->fB2 = 0;
             ((StgRec386 *)r)->f386 = 0; /* PS1-layout */
             *(u32 *)((u8 *)r + 0x378) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000; /* PS1-layout: the word over f378 and f37A */
-            func_8010DA68(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 6;
             r->state = 0;
             return;
@@ -1991,9 +1991,9 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
     }
 }
 
-void func_8010E360(StgRec *arg0);
-/* Sound 0x197 at pos; temp = func_80031F84 (pos, +0x370, f56, 0); f56 = temp, or (temp + 0x800) & 0xFFF when temp has bits in its upper halfword; f44 = 0x80, f46 = -0x280, f4E = 0x40, func_8010E360. */
-void func_8010DA68(void *arg) {
+void Stg_actor_airborne_move(StgRec *arg0);
+/* Sound 0x197 at pos; temp = func_80031F84 (pos, +0x370, f56, 0); f56 = temp, or (temp + 0x800) & 0xFFF when temp has bits in its upper halfword; f44 = 0x80, f46 = -0x280, f4E = 0x40, Stg_actor_airborne_move. */
+void Stg_actor_hit_hop_start(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *posp;
     s32 angle;
@@ -2009,7 +2009,7 @@ void func_8010DA68(void *arg) {
     rec->f44 = 0x80;
     rec->f46 = -0x280;
     rec->f4E = 0x40;
-    func_8010E360(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 /* The word at f368 = 0; the position at +0x360 = pos; f362 -= 0x50; func_800341BC (+0x360, 0x50, 0, 0x8000, f01, +0x368, the word at f378 | 0x04080000, 0x800000, 0). */
@@ -2271,7 +2271,7 @@ void func_8010E208(StgRec *r) {
 
 void Stg_actor_hop_wall_stop(StgRec *arg0);
 
-/* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
+/* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then Stg_actor_airborne_move.
  * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
 /* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E248(StgRec *r) {
@@ -2292,10 +2292,10 @@ void func_8010E248(StgRec *r) {
         } while (0);
         r->state += 1;
     }
-    func_8010E360(r);
+    Stg_actor_airborne_move(r);
 }
 
-/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise Stg_actor_start_turn_around; when f74 is nonzero, func_8010E360. */
+/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise Stg_actor_start_turn_around; when f74 is nonzero, Stg_actor_airborne_move. */
 void Stg_actor_hit_hop_land(StgRec *r) {
     Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
@@ -2308,7 +2308,7 @@ void Stg_actor_hit_hop_land(StgRec *r) {
         Stg_actor_start_turn_around(r);
         return;
     }
-    func_8010E360(r);
+    Stg_actor_airborne_move(r);
 }
 
 /* When the word at +0x35C has mask 1: f44 = 0, f48 = 0. */
@@ -2320,7 +2320,7 @@ void Stg_actor_hop_wall_stop(StgRec *r) {
 }
 
 /* f74 = 1; func_8002FEA4 (record, f44, f46, f48); f46 += f4E. */
-void func_8010E360(StgRec *r) {
+void Stg_actor_airborne_move(StgRec *r) {
     r->f74 = 1;
     func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
     r->f46 = (u16) r->f46 + (u16) r->f4E;
@@ -2854,14 +2854,15 @@ void Stg_ground_obj_mode5_hop_back(StgRec *rec) {
     }
 }
 
-/* Forward drift that spawns an effect or sets the mode when the animation ends. */
-void func_8010F1B8(StgRec *r) {
-    StgSub *sub;
+/* Forward drift: pos.x / pos.z move by 5 along the heading word at +0x354 (rsin / rcos). When the animation ends (fA7 < 0):
+ * with f6E zero it spawns a kind-5 effect at pos (func_80031618) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
+ * with sub flags mask 0x08, sub.f4 = 0 and f09 advances. Twins: st13 Stg_ground_obj_mode5_slide, st1a Stg_ground_obj_mode5_slide. */
+void Stg_ground_obj_mode5_slide(StgRec *r) {
+    StgSub *sub = &r->sub; /* typed sub-record, two fields (flags, f4) used through it (10-26 rule) */
     StgFx *fx;
 
-    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
-    r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
-    sub = &r->sub;
+    r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
+    r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
     if (r->fA7 < 0) {
         if (r->f6E == 0) {
             fx = (StgFx *)func_80031618();
@@ -2871,18 +2872,11 @@ void func_8010F1B8(StgRec *r) {
                 fx->f3 = 0x41;
                 fx->f38 = r->pos;
             }
-            /* The two arms are identical on purpose: they reproduce the original's two return paths; one shared return changes the code. */
-            if (sub) {
-                r->f08 = 7;
-                r->f09 = 0;
-                return;
-            } else {
-                r->f08 = 7;
-                r->f09 = 0;
-                return;
-            }
+            r->f08 = 7;
+            r->f09 = 0;
+            return;
         }
-        if (!(r->sub.flags & 8)) {
+        if (!(sub->flags & 8)) {
             r->fAC = 0xC;
         } else {
             r->fAC = 0xF;
@@ -3086,7 +3080,7 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the ground object (after func_8010F1B8's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
+/* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *rec) {
     u8 *raw = (u8 *)rec;

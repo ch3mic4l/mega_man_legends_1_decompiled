@@ -258,3 +258,5 @@ Stg_cue_linked_actor_phases_1_to_3 = 0x80100B88; // type:func
 Stg_actor_back_off_facing_player = 0x8010C2BC; // type:func
 Stg_actor_start_walk = 0x8010C524; // type:func
 Stg_actor_start_turn_around = 0x8010C550; // type:func
+Stg_actor_hit_hop_start = 0x8010BBBC; // type:func
+Stg_actor_airborne_move = 0x8010C4B4; // type:func
