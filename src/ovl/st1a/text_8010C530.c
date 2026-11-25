@@ -1819,7 +1819,7 @@ void Stg_ground_obj_mode6_start(StgRec *rec) {
  * rsin(f56 + 0x800) shifted right by 12, and the same for pos.z, the halfword at +0x39C and
  * rcos. When fA7 is negative and f03 is 0, it sets sub.f4 = (the halfword at +0x34A & 0x1F) +
  * 0x1E. In both cases it then sets fAC = 8 and increments f09. */
-void func_8010F744(StgRec *rec) {
+void Stg_ground_obj_mode6_set_walk_frames(StgRec *rec) {
     SeekTail *sub;
     s16 vx; /* NEEDED: s32 gives 12 differing lines, size 612 -> 596 B (formlint) */
     s16 vz; /* NEEDED: s32 gives 12 differing lines, size 612 -> 596 B (formlint) */

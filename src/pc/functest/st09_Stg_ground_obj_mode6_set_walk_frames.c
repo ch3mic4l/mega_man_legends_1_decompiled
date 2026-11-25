@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic fixtures. Family 446 (612 B, MATCHING, three copies: st09 func_8010F51C, st13 func_80110070,
- * st1a func_8010F744; the st09 and st1a bodies changed in m7-stgunblock4 r1's formlint repair). The model is written
+/* DATA-OK: synthetic fixtures. Family 446 (612 B, MATCHING, three copies: st09 Stg_ground_obj_mode6_set_walk_frames, st13 Stg_ground_obj_mode6_set_walk_frames,
+ * st1a Stg_ground_obj_mode6_set_walk_frames; the st09 and st1a bodies changed in m7-stgunblock4 r1's formlint repair). The model is written
  * from the st09 asm with the record's asm offsets (PS1-layout), never from the C:
  *   lbu +0x03 != 0: v = func_80031BEC(rec+0x14, rec+0x398, lh +0x56, 0x100); sh (lhu +0x56 + v) & 0xFFF at +0x56.
  *   lb +0xA7 >= 0: return. lbu +0x03 == 0: sh (lhu +0x34A & 0x1F) + 0x1E at +0x34C, then the tail.
@@ -15,9 +15,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__func_8010F51C(StgRec *);
-void st13__func_80110070(StgRec *);
-void st1a__func_8010F744(StgRec *);
+void st09__Stg_ground_obj_mode6_set_walk_frames(StgRec *);
+void st13__Stg_ground_obj_mode6_set_walk_frames(StgRec *);
+void st1a__Stg_ground_obj_mode6_set_walk_frames(StgRec *);
 s32 rsin(s32 a);
 s32 rcos(s32 a);
 
@@ -126,11 +126,11 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_stg_ground_obj_mode6_set_walk_frames(void) {
+void functest_st09_Stg_ground_obj_mode6_set_walk_frames(void) {
     FtTurn *old_turn = ft_hook_func_80031BEC;
     ft_hook_func_80031BEC = wf_turn;
-    run(st09__func_8010F51C);
-    run(st13__func_80110070);
-    run(st1a__func_8010F744);
+    run(st09__Stg_ground_obj_mode6_set_walk_frames);
+    run(st13__Stg_ground_obj_mode6_set_walk_frames);
+    run(st1a__Stg_ground_obj_mode6_set_walk_frames);
     ft_hook_func_80031BEC = old_turn;
 }

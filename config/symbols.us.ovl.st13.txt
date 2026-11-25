@@ -319,3 +319,4 @@ Stg_leaper_pick_action = 0x80103A4C; // type:func
 Stg_spark_emitter_spawn_step = 0x80101E4C; // type:func
 Stg_actor4e0_pick_wander = 0x8011341C; // type:func
 Stg_spark_wander_step = 0x80104C9C; // type:func
+Stg_ground_obj_mode6_set_walk_frames = 0x80110070; // type:func
