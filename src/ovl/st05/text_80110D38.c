@@ -206,7 +206,7 @@ void func_8010602C(s32 arg0, s32 arg1);
 void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
-void func_80106524(StgHdlRec *arg0);
+void Stg_run_row_handler_c(StgHdlRec *arg0);
 void func_80017C30(u32);
 extern u32 D_80098A58;
 void St05_scene_cue_message_78_then_fade(TitleCtl *h);

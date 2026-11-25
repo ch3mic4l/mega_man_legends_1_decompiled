@@ -188,5 +188,6 @@ Stg_bob_frame_update_no_hit = 0x80104F40; // type:func
 Stg_bob_hover_or_hold = 0x80105058; // type:func
 Stg_slot_emitter_run_variant = 0x8010AF94; // type:func
 St0d_init_boat_shop_script_actor = 0x80102B14; // type:func
+St0d_run_scene_animation_actor = 0x80103828; // type:func
 Stg_draw_slot_single = 0x8010BB48; // type:func
 Stg_step_stage_exit_when_bound = 0x80104C9C; // type:func

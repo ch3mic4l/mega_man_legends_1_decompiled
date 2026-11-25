@@ -210,7 +210,7 @@ void func_8010602C(s32 arg0, s32 arg1);
 void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
-void func_80106524(StgHdlRec *arg0);
+void Stg_run_row_handler_c(StgHdlRec *arg0);
 void func_80017C30(u32);
 extern u32 D_80098A58;
 void St05_scene_cue_message_78_then_fade(TitleCtl *h);
@@ -503,9 +503,9 @@ void func_80112230(StgRec *obj) {
     func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
 }
 
-/* Calls func_80112284(rec). */
+/* Calls St05_turn_to_point_ahead_of_linked_object(rec). */
 void func_80112264(StgRec *obj) {
-    func_80112284(obj);
+    St05_turn_to_point_ahead_of_linked_object(obj);
 }
 
 extern s16 D_80137F30[4];
@@ -516,7 +516,7 @@ extern s32 D_80137F38[4];
  * (func_80031BEC from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns
  * by +0x66, else the object goes to state 2 and takes the heading of the near-object entry at sub-record +0x34. State 2: only the last test. Last (states 0 to 2): bit 0 of the sub-record's
  * flags is set when bit 8 of the flags or bit 0 of +0xF or bit 0 of +0xE is set. */
-void func_80112284(StgRec *obj) {
+void St05_turn_to_point_ahead_of_linked_object(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 
     switch (obj->state) {
