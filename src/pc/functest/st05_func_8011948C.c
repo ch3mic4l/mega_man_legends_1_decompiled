@@ -37,6 +37,7 @@ static void model(u8 *e) {
     s16 c;
     want_calls = 0;
     if (a1 & 0x10) {
+        /* PS1-layout: the sub-block's counter at +6 */
         c = (s16)g16(sb + 6);
         if (c > 0) { p16(sb + 6, (unsigned)(c - 1)); return; }
         p16(sb, a1 & 0xFFEF);
@@ -67,7 +68,7 @@ void functest_st05_func_8011948C(void) {
         flip = flips[xi / 4];
         for (n = 0; n < WIN; n++) expected[n] = (u8)(n * 37 + fi * 5 + ci * 11 + ai * 3 + xi * 17);
         p16(expected + SUB, flags[fi]);
-        p16(expected + SUB + 6, counters[ci]);
+        p16(expected + SUB + 6, counters[ci]); /* PS1-layout */
         p16(expected + 0x56, angles[ai]); /* PS1-layout */
         p16(expected + 0x14, 0x8000u ^ (ai * 0x1111u + xi)); /* PS1-layout: x */
         p16(expected + 0x18, 0x7F00u + ci * 0x40u - xi); /* PS1-layout: z */
