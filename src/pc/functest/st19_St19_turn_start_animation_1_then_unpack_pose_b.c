@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st19 func_80114800 (100 B asm, MATCHING; family 1056 with func_80113B78, m7-stgunblock2 r1; master repaired the body in 514c257c91):
+/* DATA-OK: synthetic fixtures. st19 St19_turn_start_animation_1_then_unpack_pose_b (100 B asm, MATCHING; family 1056 with St19_turn_start_animation_1_then_unpack_pose, m7-stgunblock2 r1; master repaired the body in 514c257c91):
  * lbu +0xA; when it is 0, the halfword +0x56 = -0x600 (sh in the delay slot, so before the call),
  * func_800322A8(rec, 1, 0), then reload +0xA (after the call), add 1 and sb it back; then always
  * func_80033A28(rec) and Actor_pose_build_yaw(rec). Cases: the state byte 0 in every third case, else 1..255;
@@ -6,7 +6,7 @@
  * the store order are observed; every call (order, arguments, record at the call) and every RAM and
  * scratch byte compared. */
 #include "ftcov1d_fixture.h"
-void st19__func_80114800(StgRec *);
+void st19__St19_turn_start_animation_1_then_unpack_pose_b(StgRec *);
 static void setup(void) { ps1ram[FC_REC + 0xA] = fc_case % 3 == 0 ? 0 : fc_case; }
 static void callee_write(int kind) {
     if (kind == FTG_22A8) {
@@ -24,8 +24,8 @@ static void model(unsigned char *im) {
     fc_event(FTG_33A28, FC_REC, 0, 0, 0);
     fc_event(FTG_346C, FC_REC, 0, 0, 0);
 }
-static void step(void) { st19__func_80114800((StgRec *)(ps1ram + FC_REC)); }
-void functest_st19_func_80114800(void) {
+static void step(void) { st19__St19_turn_start_animation_1_then_unpack_pose_b((StgRec *)(ps1ram + FC_REC)); }
+void functest_st19_St19_turn_start_animation_1_then_unpack_pose_b(void) {
     (void)fc_w32; /* the fixture's word writer: these stores are halfwords and bytes */
     fc_setup = setup;
     fc_callee_write = callee_write;

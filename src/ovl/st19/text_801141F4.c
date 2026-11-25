@@ -615,9 +615,10 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     sc->f10 = sc->fF;
 }
 
-/* When state is 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
- * and Actor_pose_build_yaw. */
-void func_80114800(StgRec *r) {
+/* Slot 0 of the step table D_80119D50, the copy of St19_turn_start_animation_1_then_unpack_pose (D_80119D20). On
+ * state 0 turns the actor to yaw f56 = -0x600, starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every
+ * call then unpacks the pose (func_80033A28) and builds it (Actor_pose_build_yaw). */
+void St19_turn_start_animation_1_then_unpack_pose_b(StgRec *r) {
     if (r->state == 0) {
         r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
