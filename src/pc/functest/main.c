@@ -1131,6 +1131,7 @@ static const struct {
     {"st06_St06_setup_scene_with_cd_loads", functest_st06_St06_setup_scene_with_cd_loads},
     {"st02_func_80104AB8", functest_st02_func_80104AB8},
     {"st05_func_80118D1C", functest_st05_func_80118D1C},
+    {"st05_func_8010BAD0", functest_st05_func_8010BAD0},
     {"st02_St02_scene_step_actor_turn", functest_st02_St02_scene_step_actor_turn},
     {"st02_St02_scene_arm_spin_countdown", functest_st02_St02_scene_arm_spin_countdown},
     {"st02_St02_scene_move_y_until_frame_11", functest_st02_St02_scene_move_y_until_frame_11},

@@ -670,7 +670,7 @@ void func_8010BAD0(StgRec *obj) {
     case 1:
         func_800322A8((u8 *)obj, 0xE, 0);
 advance_state:
-        obj->f09 = (u8)(obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         return;
     case 2:
         if (obj->fA7 == -1) {

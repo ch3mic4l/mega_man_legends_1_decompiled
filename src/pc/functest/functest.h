@@ -1170,6 +1170,7 @@ void functest_st06_St06_setup_city_hall_intro(void);
 void functest_st06_St06_setup_scene_with_cd_loads(void);
 void functest_st02_func_80104AB8(void);
 void functest_st05_func_80118D1C(void);
+void functest_st05_func_8010BAD0(void);
 void functest_st02_St02_scene_step_actor_turn(void);
 void functest_st02_St02_scene_arm_spin_countdown(void);
 void functest_st02_St02_scene_move_y_until_frame_11(void);
