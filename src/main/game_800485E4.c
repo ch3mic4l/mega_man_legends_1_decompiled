@@ -2598,56 +2598,37 @@ s32 Map_clip_wall_left_bottom(s16 *box, s32 type) {
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
 /* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard-m7-mainretry4.md. */
 s32 Map_clip_diamond(s16 *box) {
-    typedef struct {
-        s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
-        s16 xl; u16 reserved32; s16 yt; u16 reserved36;
-        s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
-        u16 x1, x0, y1, y0;
-    } DiamondWork;
-    PS1_LAYOUT(DiamondWork, 0x6C);
-    DiamondWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
-    typedef struct {s16 x0, x1, y0, y1;} Bounds;
-    PS1_LAYOUT(Bounds, 8);
-    Bounds *bounds = (Bounds *)box;
-    s16 x0, x1, y0, y1, px, py;
+    s32 x0, x1, y0, y1;
     s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
 
-    x0 = bounds->x0;
-    x1 = bounds->x1;
-    y0 = bounds->y0;
-    y1 = bounds->y1;
-    bounds->x0 = x0 = x0 - work->x0;
-    bounds->x1 = x1 = x1 - work->x1;
-    bounds->y0 = y0 = y0 - work->y0;
-    bounds->y1 = y1 = y1 - work->y1;
+    x0 = box[0] -= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+    x1 = box[1] -= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+    y0 = box[2] -= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+    y1 = box[3] -= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
     dy = y1 - y0;
-    py = work->py;
     m = y0 + dy / 2;
-    d = m - py;
+    d = m - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     if (d < 0) {
-        d = -d;
+        d = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - m;
     }
-    cx = (s32)((u32)d * (u32)(x1 - x0)) / dy;
+    cx = PS1_DIV((s32)((u32)d * (u32)(x1 - x0)), dy);
     dx = x1 - x0;
-    px = work->px;
     m = x0 + dx / 2;
-    d = m - px;
+    d = m - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     if (d < 0) {
-        d = -d;
+        d = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) - m;
     }
-    cy = (s32)((u32)d * (u32)(y1 - y0)) / dx;
-    px = work->px;
+    cy = PS1_DIV((s32)((u32)d * (u32)(y1 - y0)), dx);
     xl = (s32)((u32)x0 + (u32)cx);
     xr = (s32)((u32)x1 - (u32)cx);
-    if (xl < px && px < xr) {
+    if (xl < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < xr) {
         yt = (s32)((u32)y0 + (u32)cy);
-        py = work->py;
         yb = (s32)((u32)y1 - (u32)cy);
-        if (yt < py && py < yb) {
-            work->xl = xl;
-            work->xr = xr;
-            work->yt = yt;
-            work->yb = yb;
+        if (yt < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < yb) {
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
             return 1;
         }
     }
@@ -3070,46 +3051,34 @@ s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_diagonal);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_wall_resolve_corner.c); 88 differing lines (the shape of Map_wall_resolve_diagonal without the division). A callee of
- * Map_edge_move.
- * For `mode` (0..3; another mode returns 0) the distances to the scratchpad's edges, 16-bit values subtracted in 32 bits: dx = S+0xF8 (modes 0, 2) or S+0xF0 (1, 3)
- * minus x, dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus z (x and z the halfwords at pos +0 and +4; the loads are in this order: edge x, x, edge z, z). Of the two the smaller
- * in size keeps its sign pattern: |dz| < |dx| gives e[0] = +|dz| when dx > 0 else -|dz|, e[2] = dz; otherwise e[0] = dx, e[2] = +|dx| when dz > 0 else -|dx|.
- * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero and |e[0]| >= |e[1]| the y move is made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1;
- * every other case pos[0] += e[0], pos[2] += e[2], Map_record_move_x(e), Map_record_move_z(e), result 0. */
-/* mainretry4: FUNCTIONAL, 88 differing lines, 532 bytes; see docs/hard-m7-mainretry4.md. */
+/* Resolves a diagonal/corner wall push for `mode` (0..3; another mode returns 0): computes dx/dz from the scratchpad edges (0xF8/0xF0, 0xF4/0xFC)
+ * minus pos[0]/pos[2], clamps the larger axis to the smaller magnitude keeping signs, computes e[1] from 0xF2/0xFA minus 0xC2 based on 0xD2,
+ * and either applies the X/Z push (calling Map_record_move_x/z, returning 0) when 0xD2 == 0 or |e[0]| < |e[1]|, or applies the Y push (0xFF = 0x20,
+ * 0x102 = -e[1], returning 1). Equivalence test: src/pc/functest/Map_wall_resolve_corner.c. */
 s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
     s16 e[3];
-    s32 fx, fz, dx, dz, ax, az;
+    s32 dx, dz, ax, az;
 
     switch (mode) {
     case 0:
-        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
-        dx = pos[0];
-        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - pos[0];
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pos[2];
         break;
     case 1:
-        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
-        dx = pos[0];
-        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - pos[0];
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pos[2];
         break;
     case 2:
-        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
-        dx = pos[0];
-        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - pos[0];
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - pos[2];
         break;
     case 3:
-        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
-        dx = pos[0];
-        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - pos[0];
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - pos[2];
         break;
     default:
         return 0;
     }
-    dz = pos[2];
-    dx = fx - dx;
-    dz = fz - dz;
     ax = dx;
     if (ax < 0) {
         ax = -ax;
@@ -3119,18 +3088,18 @@ s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
         az = -az;
     }
     if (az < ax) {
-        if (dx > 0) {
-            e[0] = az;
-        } else {
+        if (dx <= 0) {
             e[0] = -az;
+        } else {
+            e[0] = az;
         }
         e[2] = dz;
     } else {
         e[0] = dx;
-        if (dz > 0) {
-            e[2] = ax;
-        } else {
+        if (dz <= 0) {
             e[2] = -ax;
+        } else {
+            e[2] = ax;
         }
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
@@ -3138,28 +3107,18 @@ s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
     } else {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0) {
-        s32 dy = e[1];
-        ax = e[0];
-        if (ax < 0) {
-            ax = -ax;
-        }
-        if (dy >= 0 ? ax >= dy : ax >= -dy) {
-            pos[1] += e[1];
-            *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
-            return 1;
-        }
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) == 0 || (e[0] < 0 ? -e[0] : e[0]) < (e[1] < 0 ? -e[1] : e[1])) {
+        pos[0] += e[0];
+        pos[2] += e[2];
+        Map_record_move_x(e);
+        Map_record_move_z(e);
+        return 0;
     }
-    pos[0] += e[0];
-    pos[2] += e[2];
-    Map_record_move_x(e);
-    Map_record_move_z(e);
-    return 0;
+    pos[1] += e[1];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_corner);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move_nearer.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
