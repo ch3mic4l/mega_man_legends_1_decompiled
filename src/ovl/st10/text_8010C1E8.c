@@ -181,7 +181,7 @@ void func_8010B760(ObjHdr *arg0);
 void func_8010BD78(StgRec *arg0);
 void func_8010BD80(StgRec *arg0);
 extern u32 D_80114920[];
-void Stg_event_object_run(StgRec *arg0);
+void func_8010C05C(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern s32 D_8008CACC[];
 extern s32 D_8008CE00;
