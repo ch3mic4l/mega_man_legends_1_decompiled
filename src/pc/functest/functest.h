@@ -1179,3 +1179,6 @@ void functest_st19_func_80107608(void);
 void functest_st16_func_80101210(void);
 void functest_st19_func_80113BDC(void);
 void functest_st19_func_801151B8(void);
+void functest_st06_func_80110734(void);
+void functest_st06_func_80111BE0(void);
+void functest_st14_func_8010D890(void);

@@ -566,9 +566,9 @@ void func_8010D890(StgPos *at) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = (u16)at->x;
-        fx->f38.y = (u16)at->y;
-        fx->f38.z = (u16)at->z;
+        fx->f38.x = at->x;
+        fx->f38.y = at->y;
+        fx->f38.z = at->z;
     }
 }
 

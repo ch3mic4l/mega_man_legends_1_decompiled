@@ -283,9 +283,9 @@ void func_80111BE0(StgPos *vec) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = (u16)vec->x;
-        fx->f38.y = (u16)vec->y;
-        fx->f38.z = (u16)vec->z;
+        fx->f38.x = vec->x;
+        fx->f38.y = vec->y;
+        fx->f38.z = vec->z;
     }
 }
 
