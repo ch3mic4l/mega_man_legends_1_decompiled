@@ -1781,7 +1781,7 @@ void St14_boss_turn_to_target_pos(StgRec *r) {
     r->f56 = (r->f56 + turn) & 0xFFF;
 }
 
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 
@@ -1790,7 +1790,7 @@ extern u8 D_80098788;
 void St14_boss_finish_and_set_flag_50(StgRec *boss) {
     if (boss->f09 == 0) {
         if (D_80098788 == 0) {
-            func_8001D854(0x10);
+            Sound_request_mix_fade(0x10);
             boss->f09 = boss->f09 + 1;
         }
     } else if (D_80098788 == 0) {

@@ -1217,14 +1217,14 @@ void St17_step_orbit_turn_to_pose_restore(StgRec *actor) {
     }
 }
 
-void func_8001D854(u8 arg0);
+void Sound_request_mix_fade(u8 arg0);
 void Hud_life_gauge_blink_clear(void);
 extern u8 D_80098788;
 
 /* Mode 3 of the orbit actor (D_8011BCE0[3]; St17_cursor_effect_start enters it when its life runs out): runs
- * St17_step_cursor_effect_group and counts down the +0x4E0 timer. Gated on D_80098788 == 0, state 0 calls func_8001D854(0x10)
+ * St17_step_cursor_effect_group and counts down the +0x4E0 timer. Gated on D_80098788 == 0, state 0 calls Sound_request_mix_fade(0x10)
  * and Hud_life_gauge_blink_clear once, and at timer 0 it sets f0C = 1, f08 = 2 and returns f09 and state to 0. */
-/* FAKEMATCH(D7): the f4E0 sub-record view is taken before func_8001D854 and Hud_life_gauge_blink_clear and its one field f02 read and written after them (D7, refused 2026-10-26 / 11-02; R2 covers exactly one call) */
+/* FAKEMATCH(D7): the f4E0 sub-record view is taken before Sound_request_mix_fade and Hud_life_gauge_blink_clear and its one field f02 read and written after them (D7, refused 2026-10-26 / 11-02; R2 covers exactly one call) */
 void St17_step_orbit_actor_defeated(StgRec *obj) {
     s16 timer;
     StgTabRec *sub;
@@ -1232,7 +1232,7 @@ void St17_step_orbit_actor_defeated(StgRec *obj) {
     St17_step_cursor_effect_group((u8 *)obj);
     sub = (StgTabRec *)obj->f4E0; /* PS1-layout */
     if ((obj->state == 0) && (D_80098788 == 0)) {
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         Hud_life_gauge_blink_clear();
         obj->state = obj->state + 1;
     }

@@ -1939,7 +1939,7 @@ void Music_request_area_sequence_change(void);
 extern u32 D_80098958;
 
 /* The hand-over from the SUPPORT screen to the stage the Support Car menu picked (Support_roll_car_menu sub-step 2, after it
- * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and func_8001D854(0x10); step 1 runs the stage start
+ * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and Sound_request_mix_fade(0x10); step 1 runs the stage start
  * (Sound_wait_for_fade_and_key_off, Music_request_area_sequence_change, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
  * (Support_set_player_start, table D_801DC138) and the screen result Support_screen_result = -1. Name: behaviour (leaves for the stage). */
 void Support_roll_car_leave(void) {
@@ -1948,7 +1948,7 @@ void Support_roll_car_leave(void) {
     switch (*step) {
     case 0:
         func_80017C30(0x17);
-        func_8001D854(0x10);
+        Sound_request_mix_fade(0x10);
         (*step)++;
         break;
     case 1:

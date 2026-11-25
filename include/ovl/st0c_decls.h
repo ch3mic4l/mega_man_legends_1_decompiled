@@ -187,7 +187,7 @@ void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Sound_key_off_voices_15_to_23(void);
 void Cd_enqueue_7_id(u32);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);

@@ -395,7 +395,7 @@ void St0b_enter_mode_5_when_health_bar_empty(StgRec *);
 extern u8 D_800B526D[];
 void Stg_lake_wait_encounter_cue(StgRec *arg0);
 void func_8001A008(u16, s32, s32);
-void func_8001D854(u8);
+void Sound_request_mix_fade(u8);
 void Actor_action_flags_reset(u8 *);
 void func_80053AA4();
 extern s8 D_800B5325;
@@ -429,7 +429,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *);
 extern u8 D_80098788;
 extern s8 Game_stage[];
 
-/* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: func_8001D854(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
+/* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: Sound_request_mix_fade(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
  * 0x2000000E. 1: when Cd_is_reading() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: Stg_stage_start_setup_cue_script(rec), f04++, then 4 runs in the same pass. 4: when D_80098A72 is 0 and byte
  * *fA4 is 0xFF or func_8001DE84() is not 0: func_80017C30(0xA), f04++; then 5 runs in the same pass in any case. 5: Stg_run_row_handler(rec), Stg_cue_player_run(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
  * of the player's savedFix and D_800C356A its savedRot.y; Camera_step_scene_script(), Scene_step_script_record(). When still in step 5 with D_80098A72 and D_80098788 both 0, D_800C356C = 2
@@ -440,7 +440,7 @@ void func_80118D40(StgHdlRec *rec) {
     switch (((StgRec *)rec)->f04) {
     case 0:
         if (func_80042238((u8 *)D_800B51B0) != 0) {
-            func_8001D854(0x10U);
+            Sound_request_mix_fade(0x10U);
             Sound_key_off_voices_15_to_23();
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 Cd_enqueue_4_id(0x20010013);

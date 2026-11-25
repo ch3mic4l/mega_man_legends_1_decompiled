@@ -241,7 +241,7 @@ extern u8 D_801155EC[];
 extern StgPos D_8011A698;
 extern StgPos32 D_8011A6A0;
 extern s8 Game_stage[];
-void func_8001D854(u8 arg0);
+void Sound_request_mix_fade(u8 arg0);
 s32 Sce_flag_test(u32 n);
 void func_8001DA8C(u32);
 void Game_advance_pending_chapter(void);
