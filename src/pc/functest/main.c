@@ -1141,6 +1141,7 @@ static const struct {
     {"st05_St05_step_halfword_table_pair", functest_st05_St05_step_halfword_table_pair},
     {"st05_func_8011FA7C", functest_st05_func_8011FA7C},
     {"st05_func_8011FBA4", functest_st05_func_8011FBA4},
+    {"st05_func_8011FEC8", functest_st05_func_8011FEC8},
     {"st09_func_80106904", functest_st09_func_80106904},
     {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
     {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},

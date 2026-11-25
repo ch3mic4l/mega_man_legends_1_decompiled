@@ -3674,8 +3674,7 @@ void func_8011FD90(StgRec *obj, void *sub_record) {
  * to the byte +0x15 and returns; else it calls func_80032488. */
 void func_8011FEC8(StgRec *obj, void *sub_record) {
     s32 table_index;
-    /* NEEDED (formlint): local `timer`: u8 -> u32: 2 differing lines. */
-    u8 timer;
+    s32 timer;
 
     if (obj->f09 == 0) {
         *(u16 *)&obj->f56 += 0x200;
@@ -3685,12 +3684,12 @@ void func_8011FEC8(StgRec *obj, void *sub_record) {
         *((u8 *)sub_record + 0x15) = 0;
         /* PS1-layout: record views use the explicit byte offsets below. */
         *((u8 *)sub_record + 0x16) = 0;
-        obj->f09 = (u8)(obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         return;
     }
     if (obj->fA7 == -1) {
         obj->f09 = 0;
-        obj->f08 = (u8)(obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
     /* PS1-layout: record views use the explicit byte offsets below. */
     timer = *((u8 *)sub_record + 0x16);
