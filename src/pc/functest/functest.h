@@ -1226,3 +1226,4 @@ void functest_st06_Stg_talker_turn_to_player_request_513C(void);
 void functest_st06_Stg_talker_turn_to_player_request_51A4(void);
 void functest_st06_Stg_talker_turn_to_player_request_53DC(void);
 void functest_st14_Stg_actor_hop_airborne(void);
+void functest_st03_Stg_follow_waypoint_route(void);
