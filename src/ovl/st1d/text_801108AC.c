@@ -370,7 +370,7 @@ void Subcity_step_spawn_rows_or_facing_tint(ObjHdr *object) {
 }
 
 extern StgSpawnMap D_80114FD0[];
-extern StgSpawnTurn D_80114FF0[4];
+extern StgSpawnTurn D_80114FF0[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
 /* Run by Subcity_step_spawn_rows_or_facing_tint (script 0xFF). When D_80114FD0 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,

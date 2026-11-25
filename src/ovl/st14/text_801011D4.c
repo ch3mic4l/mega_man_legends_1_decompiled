@@ -2026,7 +2026,7 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
 }
 
 extern StgSpawnMap D_80115878[];
-extern StgSpawnTurn D_801159B8[4];
+extern StgSpawnTurn D_801159B8[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
 /* Run by Stg_obj_squash_run when its object's f03 is 0xFF. When D_80115878 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,

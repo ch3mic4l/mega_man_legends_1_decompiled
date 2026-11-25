@@ -43,7 +43,8 @@ extern u8 D_8015C002[], D_8015C004[], D_8015C008[];
 #define IDX_TILE_NODE(off) (*(u32 *)(D_8015C008 + (off)))
 
 /* A row of the overlay's turn offset table (st1d D_80114FF0, st14 D_801159B8, st1a D_80133598; 16 bytes: four rows, one per quarter turn): added to the tile's x and z when the spawn pass places an object
- * turned that many quarters (the low nibble of the row's kind byte, the object's f0C). */
+ * turned that many quarters (the low nibble of the row's kind byte, the object's f0C). The code does not bound that nibble (0..15; the game's
+ * rows use 0..3), so the three externs are unsized. */
 typedef struct {
     u16 dx;         /* 0x0 */
     u16 dz;         /* 0x2 */
