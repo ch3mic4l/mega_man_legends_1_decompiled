@@ -8289,10 +8289,6 @@ clause saying the function keeps its address name was dropped where it was named
 Named 29 finished main functions (5,732 linked bytes) and nine data symbols. Clarified comments or local identifiers in 57 more functions.
 The [Names table](naming.md#names) records the linked callers, dispatch entries and field evidence. The report at
 `.team/m7-mainname9-r1-report.md` records the deferred proposals, lane sections, review range and checks.
-Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
-The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
-records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
-for the applied names, proposals and tested revision.
 ## m7-stgsingle7 r1
 
 Named 59 single-copy stage functions, covering 17,616 original bytes. The new entries in `docs/naming.md` cite the dispatch tables, callers and body evidence. Corrected two matching-form comments in the epilogue and punctuation in the earlier naming entry.
