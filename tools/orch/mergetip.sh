@@ -53,7 +53,7 @@ if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
           exit 1
         fi
         # docs/naming.md, docs/naming-log.md (m7-uniondup1; t353 2026-11-24: the union put `### m7-stgapply38 r1` in twice): the union
-        # may hold no heading or line more often than OURS and THEIRS allow (tools/orch/docunion.py); else the conflict stays open
+        # may hold no section more often than OURS and THEIRS allow (tools/orch/docunion.py); else the conflict stays open
         if [ "$f" != docs/claims.md ] && ! .venv/bin/python tools/orch/docunion.py "$S/mt.base" "$S/mt.ours" "$S/mt.theirs" "$S/mt.u" >> "$L" 2>&1; then
           echo "MERGE CONFLICT in $LANE: $f (the union merge copies a section or a row: tools/orch/docunion.py; see $L; merge left open for the orchestrator)"
           exit 1
@@ -131,7 +131,7 @@ if ! git diff --cached --quiet HEAD -- docs/claims.md; then
 fi
 # docs/naming.md and docs/naming-log.md however they merged (m7-uniondup1): a clean three-way merge copied naming-log.md sections too
 # (both sides held a section once, the merge base none, at different places); the staged file is checked against both parents and
-# every merge base (tools/orch/docunion.py, a line's base count the smallest of them); refused before any build, the merge left staged
+# every merge base (tools/orch/docunion.py: by section; it reads the bases but does not use them); refused before any build, the merge left staged
 for f in docs/naming.md docs/naming-log.md; do
   git diff --cached --quiet HEAD -- "$f" && continue
   DB=()  # one file per merge base (a file the base lacks is empty, like a side that lacks it)

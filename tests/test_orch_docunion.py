@@ -1,8 +1,9 @@
 """tools/orch/docunion.py and its two calls in tools/orch/mergetip.sh (m7-uniondup1): a merge of docs/naming.md or docs/naming-log.md
-may hold no heading or line more often than OURS and THEIRS allow. t353 (2026-11-24, merged as 42fe69e015) put `### m7-stgapply38 r1`
-into docs/naming.md twice through `git merge-file --union`; clean three-way merges copied naming-log.md sections. Unit cases on texts,
-the t353 case from its real stage blobs (read from this repo's objects), and tmp repos with fake build tools (configure.py, ninja and
-make are no-ops) for mergetip. Nothing here needs game data."""
+may hold no section more often than OURS and THEIRS allow (by section since m7-uniondup1fix r1). t353 (2026-11-24, merged as
+42fe69e015) put `### m7-stgapply38 r1` into docs/naming.md a second time through `git merge-file --union`; clean three-way merges
+copied naming-log.md sections. Unit cases on texts (the m7-uniondup1 r1 review's two probes among them), today's real copies and
+the two historical false refusals from their real blobs (read from this repo's objects), and tmp repos with fake build tools
+(configure.py, ninja and make are no-ops) for mergetip. Nothing here needs game data."""
 import os
 import shutil
 import subprocess
@@ -64,45 +65,118 @@ def test_a_union_that_copies_a_section_is_refused(tmp_path):
     assert union.count("### m7-x r1") == 2
     res = run_tool(tmp_path, base, ours, theirs, union)
     assert res.returncode == 1, res.stdout + res.stderr
-    assert "docunion: heading 2 times in the union, at most 1 allowed: ### m7-x r1" in res.stdout
-    assert "docunion: line 2 times in the union, at most 1 allowed: | `x1` | `Name_x1` | func | m7-x r1 |" in res.stdout
-    assert res.stdout.rstrip().endswith("line(s) copied by the union")
+    assert res.stdout.splitlines() == ["docunion: section 2 times in the union, at most 1 allowed: ### m7-x r1",
+                                       "docunion: REFUSED: 1 section(s) copied by the union"]
 
 
-def test_a_union_that_copies_a_row_is_refused(tmp_path):
-    """One duplicated row, no heading: ours adds r1 then x, theirs y then r1."""
-    base = HEAD + "| `a` | A |\n"
-    ours, theirs = base + "| `r1` | R1 |\n| `x` | X |\n", base + "| `y` | Y |\n| `r1` | R1 |\n"
+# The review's two probes (m7-uniondup1 r1 review, finding 1), verbatim: BASE `# Names`, X one table section.
+PROBE_BASE = "# Names\n\n"
+PROBE_HDR = "| Address | Name | Kind | Source |\n|---|---|---|---|\n"
+
+
+def probe_section(name, *rows):
+    return f"### {name}\n\n{PROBE_HDR}" + "".join(f"| `{r}` | `Name_{r}` | func | {name} |\n" for r in rows) + "\n"
+
+
+def test_review_probe_a_a_union_that_raises_a_repeated_section_is_refused(tmp_path):
+    """OURS = BASE + X + X + A, THEIRS = BASE + B + X + X: the union holds X three times, two on either side; refused."""
+    x = probe_section("m7-x r1", "x1", "x2")
+    ours = PROBE_BASE + x + x + probe_section("m7-a r1", "a1")
+    theirs = PROBE_BASE + probe_section("m7-b r1", "b1") + x + x
+    union = union_of(tmp_path, PROBE_BASE, ours, theirs)
+    assert union.count("### m7-x r1") == 3
+    assert docunion.excess(PROBE_BASE, ours, theirs, union) == [("section", "### m7-x r1", 3, 2)]
+    res = run_tool(tmp_path, PROBE_BASE, ours, theirs, union)
+    assert res.returncode == 1
+    assert "docunion: section 3 times in the union, at most 2 allowed: ### m7-x r1" in res.stdout
+
+
+def test_review_probe_b_distinct_first_time_table_appends_pass(tmp_path):
+    """BASE holds only `# Names`; each side appends a different section with its first table header: one copy of each, accepted
+    (the line rule refused the header, 2 copies with 1 allowed)."""
+    ours = PROBE_BASE + probe_section("m7-a r1", "a1")
+    theirs = PROBE_BASE + probe_section("m7-b r1", "b1")
+    union = union_of(tmp_path, PROBE_BASE, ours, theirs)
+    assert union.count("| Address | Name | Kind | Source |") == 2 and union.count("### m7-a r1") == union.count("### m7-b r1") == 1
+    res = run_tool(tmp_path, PROBE_BASE, ours, theirs, union)
+    assert res.returncode == 0, res.stdout
+    assert res.stdout.strip() == "docunion: ok (no section copied by the union)"
+
+
+def test_the_same_boilerplate_heading_in_two_sections_passes(tmp_path):
+    """2d55c726b0's shape: both sides add a `### Fix round 1` under different tasks, with different bodies."""
+    base = HEAD + section("m7-a r1", "a1")
+    ours = base + "## m7-b r1\n\nB.\n\n### Fix round 1\n\nFixed b.\n\n"
+    theirs = base + "## m7-c r1\n\nC.\n\n### Fix round 1\n\nFixed c.\n\n"
     union = union_of(tmp_path, base, ours, theirs)
+    assert union.count("### Fix round 1") == 2
+    assert docunion.excess(base, ours, theirs, union) == []
+
+
+def test_a_lone_row_copy_is_not_counted(tmp_path):
+    """Lines are not counted on their own: one row both sides add to different tables (15cbdee8b8's shape) passes."""
+    base = HEAD + "### m7-a r1\n\n| `a` | A |\n\n### m7-b r1\n\n| `b` | B |\n"
+    ours = base.replace("| `a` | A |\n", "| `a` | A |\n| `r1` | R1 |\n")
+    theirs = base + "| `r1` | R1 |\n"
+    assert docunion.excess(base, ours, theirs, ours + "| `r1` | R1 |\n") == []
+
+
+def test_a_stray_heading_is_refused(tmp_path):
+    """A cut copy: the section once in full and once as its heading alone (t353 at 42fe69e015)."""
+    x = section("m7-x r1", "x1", "x2")
+    base, ours, theirs = HEAD, HEAD + x, HEAD + x
+    union = HEAD + x + section("m7-y r1", "y1") + "### m7-x r1\n\n"
+    assert docunion.excess(base, ours, theirs, union) == [("cut copy", "### m7-x r1", 2, 1)]
     res = run_tool(tmp_path, base, ours, theirs, union)
     assert res.returncode == 1
-    assert res.stdout.splitlines() == ["docunion: line 2 times in the union, at most 1 allowed: | `r1` | R1 |",
-                                       "docunion: REFUSED: 1 line(s) copied by the union"]
+    assert "docunion: cut copy of a section, its heading 2 times in the union, at most 1 allowed: ### m7-x r1" in res.stdout
 
 
-def test_a_repeated_line_is_held_to_the_three_way_bound():
-    """A line held more than once on a side (a table header) may grow by what each side added, not more."""
-    hdr = "| Address | Name | Kind | Source |\n"
-    base, ours, theirs = hdr * 2, hdr * 3, hdr * 3
-    assert docunion.excess(base, ours, theirs, hdr * 4) == []
-    assert docunion.excess(base, ours, theirs, hdr * 5) == [(hdr.strip(), 5, 4)]
+def test_two_versions_of_a_section_from_the_two_sides_are_refused():
+    """t360's shape (e0af70ba6b): each side holds the section once, in different places, one longer; the union keeps both. Each copy
+    is a side's own unit, so only the heading count shows it."""
+    short = section("m7-x r1", "x1", "x2")
+    long_ = short.rstrip("\n") + "\n| `x3` | `Name_x3` | func | m7-x r1 |\n\n"
+    a, b = section("m7-a r1", "a1"), section("m7-b r1", "b1")
+    ours, theirs = HEAD + a + b + long_, HEAD + short + a + b
+    union = HEAD + short + a + b + long_
+    assert docunion.excess(HEAD + a + b, ours, theirs, union) == [("cut copy", "### m7-x r1", 2, 1)]
 
 
-def test_blank_and_separator_lines_are_not_counted():
-    assert docunion.excess("", "x\n", "x\n", "x\n\n\n|---|---|\n| --- | :---: |\n|---|---|\n") == []
+def test_a_nested_copy_names_the_section_and_its_children():
+    """A unit runs to the next heading of the same or a higher level, so a copied `##` with a `###` child is two copied units."""
+    x = "## m7-x r1\n\nX.\n\n### Fix round 1\n\nFixed x.\n\n"
+    a = "## m7-a r1\n\nA.\n\n"
+    assert sorted(docunion.excess(HEAD, HEAD + x, HEAD + x + a, HEAD + x + a + x)) == [
+        ("section", "## m7-x r1", 2, 1), ("section", "### Fix round 1", 2, 1)]
+
+
+def test_blank_lines_and_trailing_spaces_do_not_split_a_unit():
+    x = section("m7-x r1", "x1")
+    spaced = x.replace("\n", "  \n\n")
+    assert docunion.excess(HEAD, HEAD + x, HEAD + x, HEAD + x + spaced) == [("section", "### m7-x r1", 2, 1)]
+
+
+def test_the_text_before_the_first_heading_is_one_unit():
+    """It is one unit, like a section without a heading: its lines are not counted on their own, and it is never a cut copy."""
+    pre = "Intro line.\n\n"
+    assert docunion.units(pre + HEAD) == ["Intro line.", "# Naming\n## Names", "## Names"]
+    assert docunion.excess("", pre, pre, pre + pre) == []
+    assert docunion.excess("", pre + "B.\n", pre + "C.\n", pre + "B.\nC.\n") == []
 
 
 def test_a_copy_already_on_a_side_is_not_counted():
     """A section THEIRS already holds twice (carried from a lane's merge) is the cleanup's business, not this merge's."""
     x = section("m7-x r1", "x1")
     assert docunion.excess(HEAD, HEAD + x, HEAD + x + x, HEAD + x + x) == []
+    assert docunion.excess(HEAD, HEAD + x, HEAD + x + x, HEAD + x + x + x) == [("section", "### m7-x r1", 3, 2)]
 
 
-def test_the_smallest_base_count_is_used():
-    """Criss-cross: with two merge bases, a line's base count is the smaller one (the lenient bound)."""
-    hdr = "| Address | Name | Kind | Source |\n"
-    assert docunion.excess(hdr * 2, hdr * 3, hdr * 3, hdr * 5) == [(hdr.strip(), 5, 4)]
-    assert docunion.excess(hdr * 2, hdr * 3, hdr * 3, hdr * 5, hdr * 1) == []
+def test_the_merge_bases_are_not_used():
+    """The bound is the larger side alone: any BASE, and any further merge base, gives the same verdict."""
+    x = section("m7-x r1", "x1")
+    for bases in ((HEAD,), (HEAD + x + x + x,), (HEAD, HEAD + x)):
+        assert docunion.excess(*bases[:1], HEAD + x, HEAD + x, HEAD + x + x, *bases[1:]) == [("section", "### m7-x r1", 2, 1)]
 
 
 def test_usage_and_unreadable_input(tmp_path):
@@ -112,12 +186,7 @@ def test_usage_and_unreadable_input(tmp_path):
     assert res.returncode == 2 and "docunion: cannot read" in res.stderr
 
 
-# --- t353 from its real blobs ---------------------------------------------------------------------------------------------------
-
-T353 = {"base": "3c5b5a53b549bd1b982bf492f55665360a89abc4", "ours": "2eaf1837dfdbc6125ab9adb8588cfbbfd6023462",
-        "theirs": "86d85d4dae0303012b0161cbea79175855be3a4e"}
-T353_MERGE = "42fe69e015"
-
+# --- real merges from their blobs (read from this repo's objects) --------------------------------------------------------------
 
 def blob(sha):
     res = subprocess.run(["git", "-C", str(ROOT), "cat-file", "blob", sha], capture_output=True, text=True)
@@ -126,20 +195,61 @@ def blob(sha):
     return res.stdout
 
 
+def committed(rev, path):
+    res = subprocess.run(["git", "-C", str(ROOT), "show", f"{rev}:{path}"], capture_output=True, text=True)
+    if res.returncode:
+        pytest.skip(f"{rev} not in this clone")
+    return res.stdout
+
+
+# The stages `git merge-tree --write-tree FIRST-PARENT SECOND-PARENT` gives for docs/naming.md (base, ours, theirs).
+UNION_MERGES = {
+    "42fe69e015": ("3c5b5a53b549bd1b982bf492f55665360a89abc4", "2eaf1837dfdbc6125ab9adb8588cfbbfd6023462",
+                   "86d85d4dae0303012b0161cbea79175855be3a4e"),
+    "8aaec1e227": ("4c4100b87b2701f38d627875b2304fb8124ee957", "f46306a9a97df470cd257b16648b19fedd56ecc8",
+                   "dd9a12501e50fce5b4125041fed8bd6569281414"),
+    "e0af70ba6b": ("3cf24cbce6c3fde0cb35dc150312fe5de13536c2", "6055bb9d72fb57372169319d3367dc879c105faa",
+                   "b49fefb7c9f93916baac21dca207b0acf76e97cb"),
+    "2d55c726b0": ("853496fe02c969ac83ceaf671ca8ffff6a28f80f", "78044ef5b5c33df3605c10df27b926a9b56d4e6b",
+                   "5e2dfcc9b766c6d185e6d031fc953cb674c306e9"),
+}
+
+
 def test_t353_reconstructed_is_refused(tmp_path):
-    """The stages `git merge-tree` gives for 42fe69e015's docs/naming.md (master df531658be, lane4 d942d41820); their union is the
-    committed file byte for byte, and docunion refuses it."""
-    base, ours, theirs = (blob(T353[k]) for k in ("base", "ours", "theirs"))
-    union = union_of(tmp_path, base, ours, theirs)
-    committed = subprocess.run(["git", "-C", str(ROOT), "show", f"{T353_MERGE}:docs/naming.md"], capture_output=True, text=True)
-    if committed.returncode:
-        pytest.skip(f"{T353_MERGE} not in this clone")
-    assert union == committed.stdout
-    res = run_tool(tmp_path, base, ours, theirs, union)
+    """42fe69e015 (t353, master df531658be + lane4 d942d41820): the union is the committed file byte for byte; it kept
+    `### m7-stgapply38 r1` once in full and once as its heading alone."""
+    union = union_of(tmp_path, *(blob(s) for s in UNION_MERGES["42fe69e015"]))
+    assert union == committed("42fe69e015", "docs/naming.md")
+    res = run_tool(tmp_path, *(blob(s) for s in UNION_MERGES["42fe69e015"]), union)
     assert res.returncode == 1
-    assert ("docunion: heading 2 times in the union, at most 1 allowed: ### m7-stgapply38 r1: new names for 2- and 3-copy stage "
-            "families (ruling 23, live claims only)") in res.stdout
-    assert res.stdout.rstrip().endswith("docunion: REFUSED: 8 line(s) copied by the union")
+    assert res.stdout.splitlines() == [
+        "docunion: cut copy of a section, its heading 2 times in the union, at most 1 allowed: ### m7-stgapply38 r1: new names for "
+        "2- and 3-copy stage families (ruling 23, live claims only)",
+        "docunion: REFUSED: 1 section(s) copied by the union"]
+
+
+def test_todays_other_union_copies_are_refused(tmp_path):
+    """8aaec1e227 (lane3 stgapply43: the stgapply38 copy 2 -> 3) and e0af70ba6b (t360: stgapply43 kept from both sides)."""
+    head38 = "### m7-stgapply38 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)"
+    stages = [blob(s) for s in UNION_MERGES["8aaec1e227"]]
+    assert sorted(docunion.excess(*stages, union_of(tmp_path, *stages))) == [("cut copy", head38, 3, 2), ("section", head38, 2, 1)]
+    stages = [blob(s) for s in UNION_MERGES["e0af70ba6b"]]
+    union = union_of(tmp_path, *stages)
+    assert union == committed("e0af70ba6b", "docs/naming.md")
+    assert docunion.excess(*stages, union) == [("cut copy", "### m7-stgapply43 r1: new 2-copy family names", 2, 1)]
+
+
+def test_the_two_historical_false_refusals_now_pass(tmp_path):
+    """m7-uniondup1 r1 named two merges the line rule refused with no section copied: 2d55c726b0 (`### Fix round 1` new on both
+    sides, union) and 15cbdee8b8 (one `arg0` -> `rec` row in two tasks' tables, clean naming-log.md merge, one merge base)."""
+    stages = [blob(s) for s in UNION_MERGES["2d55c726b0"]]
+    assert docunion.excess(*stages, union_of(tmp_path, *stages)) == []
+    base, ours, theirs, merged = (blob(s) for s in ("49f5f34b4d639bc51bbf7757df3677e68db96ce1",
+                                                     "eb41ea84b7b3000f3efc0fdcd96be4e5c3b64923",
+                                                     "94eb851c11a1c3a35a13b2a2e22b8db246f7a49d",
+                                                     "a1012b65eb97f078fd36db927a4868d2976145db"))
+    assert merged == committed("15cbdee8b8", "docs/naming-log.md")
+    assert docunion.excess(base, ours, theirs, merged) == []
 
 
 # --- mergetip.sh ----------------------------------------------------------------------------------------------------------------
@@ -215,7 +325,7 @@ def test_mergetip_refuses_a_union_that_copies_a_section(repo, path):
     assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", path)
     assert "<<<<<<<" in (r / path).read_text()
     assert git(r, "log", "-1", "--format=%s") == "master"
-    assert "docunion: heading 2 times in the union, at most 1 allowed: ### m7-x r1" in (r / ".team/orch/mergetip.log").read_text()
+    assert "docunion: section 2 times in the union, at most 1 allowed: ### m7-x r1" in (r / ".team/orch/mergetip.log").read_text()
 
 
 def test_mergetip_refuses_a_clean_merge_that_copies_a_section(repo):
