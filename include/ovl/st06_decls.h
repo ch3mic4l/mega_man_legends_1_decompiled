@@ -776,7 +776,7 @@ void func_8011F504(ObjHdr *arg0);
 void Stg_route_actor_step(StgRec *);
 void func_8011F968(StgRec *);
 void Stg_route_point_event(StgRec *r);
-void func_80120368(StgMove *arg0);
+void Stg_route_actor_hit_on_contact(StgMove *arg0);
 void Stg_route_actor_check_links(StgRec *);
 extern u8 D_8012509C[];
 extern u8 D_801250BC[];

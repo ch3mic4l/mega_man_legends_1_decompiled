@@ -272,3 +272,4 @@ St08_step_painter_talk_camera_on_kind_50 = 0x801082F0; // type:func
 Stg_walker_wait_select = 0x801093EC; // type:func
 Stg_walker_fall_to_ground = 0x801094A4; // type:func
 Stg_walker_turn_back_after_hits = 0x80109530; // type:func
+Stg_route_actor_hit_on_contact = 0x8010B774; // type:func
