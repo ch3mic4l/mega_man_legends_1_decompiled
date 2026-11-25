@@ -850,7 +850,7 @@ extern u8 D_80137840[], D_80137842[], D_80137844[];
 /* Step the scene from D_80137754 row 2. Position the linked object and start the effect.
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
  * The scene's identity is still open. */
-void func_8012AB24(StgRec *record) {
+void St05_step_scene_670(StgRec *record) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
