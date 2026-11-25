@@ -892,7 +892,6 @@ void func_801094A4(StgRec *arg0, u32 arg1);
 void func_80109530(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 s32 func_8004B414(u8 *);
-s32 func_80030254(u8 *, StgRec *);
 
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when mask 0x20000000
  * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
@@ -921,7 +920,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254(D_800B51B0, obj);
+    sub->dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -1015,7 +1014,7 @@ void Stg_walker_wake_when_near(StgRec *r) {
     u32 dist;
     u32 state;
 
-    dist = func_80030254(D_800B51B0, r);
+    dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)r);
     state = r->f09;
     *(u32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
     switch (state) {

@@ -251,13 +251,12 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 code) {
     *(s16 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
-s32 func_80030254(u8 *, StgRec *);
 /* d = func_80030254(D_800B51B0, rec). d >= 0x258: when f08 is not 1 or 2, f08 = 1 and func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1). d < 0x190: f08 = 4. Otherwise: when f08 is not 3, f08 = 3 and func_800322A8(rec, 2, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1).
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *rec) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, rec);
+    dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)rec);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (rec->f08 != 4) {

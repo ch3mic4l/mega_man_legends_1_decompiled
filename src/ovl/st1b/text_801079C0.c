@@ -45,7 +45,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254(D_800B51B0, obj);
+    sub->dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -141,7 +141,7 @@ void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 
-    distance = func_80030254(D_800B51B0, obj);
+    distance = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
     step = obj->f09;
     *(u32 *)((u8 *)obj + 0x350) = distance; /* PS1-layout */
     switch (step) {

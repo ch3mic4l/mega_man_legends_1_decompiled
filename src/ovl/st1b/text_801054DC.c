@@ -270,7 +270,7 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
 void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, obj);
+    dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (obj->f08 != 4) {

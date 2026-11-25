@@ -569,7 +569,6 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_8002EE90(s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *, s32, s32, s32);
-s32 func_80030254(u8 *, StgRec *);
 s32 Math_horizontal_distance(s16 *, s16 *);
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);

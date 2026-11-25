@@ -3652,7 +3652,7 @@ void St0e_dispatch_mode_saving_rotation(StgRec *rec) {
 void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
     s16 probe_pos[3];
 
-    if ((func_80030254(D_800B51B0, rec) < 0x384) && (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
+    if ((func_80030254((Pos14 *)D_800B51B0, (Pos14 *)rec) < 0x384) && (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
         rec->f09 = 1;
         if (rec->f0C == 0) {
             probe_pos[0] = -0x900;

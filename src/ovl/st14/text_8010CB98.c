@@ -2281,7 +2281,6 @@ void func_80110934(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115E74[obj->f08])(obj);
 }
 
-s32 func_80030254(u8 *, StgRec *);
 s32 Contact_probe_actor(u8 *);
 /* f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22. x, y, z = the halfwords at
  * +0x1E, +0x22, +0x26: pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z; fix2 =
@@ -2336,7 +2335,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f0B = 0x78;
         rec->f0E = 0;
         rec->f44 = (u32)(-rsin(rec->f64) * 9) >> 10;
-        rec->f46 = (pl->f3EA - rec->pos.y) / ((func_80030254((u8 *)rec, (StgRec *)pl) + 0x24) / 36);
+        rec->f46 = (pl->f3EA - rec->pos.y) / ((func_80030254((Pos14 *)rec, (Pos14 *)pl) + 0x24) / 36);
         rec->f48 = (u32)(-rcos(rec->f64) * 9) >> 10;
         rec->f4C = 0;
         rec->f4E = 0;

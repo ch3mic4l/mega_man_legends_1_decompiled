@@ -219,7 +219,6 @@ s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
 void func_80111474(StgRec *arg0, u32 arg1);
 s32 Stg_walker_wait_select(StgRec *arg0);
-s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_801115A8(StgRec *arg0, u32 arg1);
 void func_80111634(StgRec *arg0, s32 arg1);
@@ -252,7 +251,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254(D_800B51B0, obj);
+    sub->dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -348,7 +347,7 @@ void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 v;
 
-    d = func_80030254(D_800B51B0, rec);
+    d = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)rec);
     v = rec->f09;
     *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
     switch (v) {

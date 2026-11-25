@@ -267,7 +267,6 @@ void func_8010F7EC(StgRec *rec, u32 bits);
 void func_8010F878(StgRec *rec, s32 go);
 s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
-s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
 
 
@@ -298,7 +297,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254(D_800B51B0, obj);
+    sub->dist = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -393,7 +392,7 @@ void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 step;
 
-    d = func_80030254(D_800B51B0, rec);
+    d = func_80030254((Pos14 *)D_800B51B0, (Pos14 *)rec);
     step = rec->f09;
     *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
     switch (step) {

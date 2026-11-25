@@ -175,7 +175,6 @@ void func_8002CA10(void *, s32, s32, s32);
 u32 *Effect_take_sprite_primitive(void);
 void func_8002EE90(s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-s32 func_80030254(u8 *arg0, StgRec *arg1);
 s32 func_800302E4(u8 *, u8 *);
 u8 *func_80031418(void);
 u8 *Pool_take_class40_actor(void);
