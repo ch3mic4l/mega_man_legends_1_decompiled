@@ -219,7 +219,6 @@ s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
 void func_80111474(StgRec *arg0, u32 arg1);
 s32 Stg_walker_wait_select(StgRec *arg0);
-s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
@@ -252,7 +251,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = func_80030254(D_800B51B0, obj);
+    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -341,14 +340,14 @@ void Stg_walker_step(StgRec *obj) {
     }
 }
 
-/* Stores d = func_80030254(Player_work, record) in the word at +0x350. With f09 0: when d < 0x12C,
+/* Stores d = Actor_position_distance(Player_work, record) in the word at +0x350. With f09 0: when d < 0x12C,
  * func_800322A8(record, 4, 0), f0B = 0, f09 += 1. With f09 1: when (s8)fA7 < 0,
  * func_800322A8(record, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
 void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 v;
 
-    d = func_80030254(D_800B51B0, rec);
+    d = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
     v = rec->f09;
     *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
     switch (v) {

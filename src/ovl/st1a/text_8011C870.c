@@ -1804,7 +1804,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f0B = 0x78;
         rec->f0E = 0;
         rec->f44 = (u32)(-rsin(rec->f64) * 9) >> 10;
-        rec->f46 = (pl->f3EA - rec->pos.y) / ((func_80030254((u8 *)rec, (StgRec *)pl) + 0x24) / 36);
+        rec->f46 = (pl->f3EA - rec->pos.y) / ((Actor_position_distance((Pos14 *)rec, (Pos14 *)pl) + 0x24) / 36);
         rec->f48 = (u32)(-rcos(rec->f64) * 9) >> 10;
         rec->f4C = 0;
         rec->f4E = 0;

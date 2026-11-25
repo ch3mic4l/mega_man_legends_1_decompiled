@@ -2,14 +2,14 @@
 /* Equivalence test of the FUNCTIONAL `func_80031F84` (src/main/game_80031618.c, a stop of the stage 9 contact code seen by the seeded walks of m7-stops9): the quadrant of the bearing
  * between two positions against an angle. Arguments a, b (two SVECTOR pointers), angle (a halfword), flag (a word, only its low 16 bits count). The asm (func_80031F84.s of the matching
  * build's split), in its order:
- *   - the result s0 = 0; the halfword at b + 6 is read: when its bit 0 is CLEAR the call is func_80031198(b, &D_80097CF4), else func_80031198(a, b); t = the callee's result (the full word);
+ *   - the result s0 = 0; the halfword at b + 6 is read: when its bit 0 is CLEAR the call is func_80031198(b, &Bearing_default_target), else func_80031198(a, b); t = the callee's result (the full word);
  *   - flag & 0xFFFF == 0: bearing = (s16)t, d = bearing - (s16)angle; ((d + 0x400) & 0xFFF) < 0x800: result = (bearing + 0x800) & 0xFFF, else result = (t & 0xFFF) | 0x10000;
  *   - otherwise bearing and d the same, the windows in order: ((d + 0x200) & 0xFFF) < 0x400: (bearing + 0x800) & 0xFFF; ((d + 0x600) & 0xFFF) < 0x400: ((bearing - 0x400) & 0xFFF) | 0x30000;
  *     ((d + 0xA00) & 0xFFF) < 0x400: (t & 0xFFF) | 0x10000; ((d + 0xE00) & 0xFFF) < 0x400: ((bearing + 0x400) & 0xFFF) | 0x20000; none: 0 (the four windows cover all of d modulo 0x1000, so
  *     none cannot happen).
  * Independent of the model: (1) the literal rows (a bearing, an angle, a flag, a pad halfword and the result word as numbers, derived by hand from the windows above); (2) `construct()`, the
  * result by sector of (bearing - angle) modulo 0x1000 (A [0xE00, 0x1FF], D [0x200, 0x5FF], C [0x600, 0x9FF], B [0xA00, 0xDFF]); (3) `model()`, the asm's code with its registers. The callee
- * func_80031198 is a recording double (wraps.c: ft_hook_func_80031198) that returns the case's scripted word and logs its two pointers, which must be (a, b) or (b, D_80097CF4) by the pad bit.
+ * func_80031198 is a recording double (wraps.c: ft_hook_func_80031198) that returns the case's scripted word and logs its two pointers, which must be (a, b) or (b, Bearing_default_target) by the pad bit.
  * Nothing may be written: all of PS1 RAM is compared before and after. The sweep: every bearing 0..0xFFF against a list of angles and the flags, the boundaries of every window, scripted words with
  * bits above 0xFFF, random cases. Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
@@ -30,7 +30,7 @@ s32 func_80031F84(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag);
 
 #define POS_A 0x000C0000u
 #define POS_B 0x000C0100u
-extern u8 D_80097CF4[]; /* the static position the callee gets when b's pad bit 0 is clear: compared by address (a data symbol of the build) */
+extern u8 Bearing_default_target[]; /* the static position the callee gets when b's pad bit 0 is clear: compared by address (a data symbol of the build) */
 
 static u32 rng_state = 0x31F84u;
 static u32 rng(void) {
@@ -146,7 +146,7 @@ static void run_case(const char *tag, s32 t, s32 angle, s32 flag, u32 pad, int64
     mod = model(OK, t, angle, flag, pad, &swap);
     one_call = rec.calls == 1;
     if ((pad & 1) == 0) {
-        args = rec.a == (SVECTOR *)(ps1ram + POS_B) && rec.b == (SVECTOR *)D_80097CF4;
+        args = rec.a == (SVECTOR *)(ps1ram + POS_B) && rec.b == (SVECTOR *)Bearing_default_target;
     } else {
         args = rec.a == (SVECTOR *)(ps1ram + POS_A) && rec.b == (SVECTOR *)(ps1ram + POS_B);
     }
@@ -205,7 +205,7 @@ static const Row rows[] = {
     {0x000, 0, 0x10000, 1, 0x800},    /* a flag with the low half zero is flag 0 */
     {0x200, 0, 0x10001, 1, 0x20600},  /* a flag with the low half 1 is not */
     {0x200, 0, 0xFFFF, 1, 0x20600},
-    {0x200, 0, 0, 0, 0xA00},          /* pad bit clear: the callee gets (b, D_80097CF4); flag 0, d = 0x200 */
+    {0x200, 0, 0, 0, 0xA00},          /* pad bit clear: the callee gets (b, Bearing_default_target); flag 0, d = 0x200 */
     {0x000, 0, 1, 0xFFFE, 0x800},     /* pad bit 0 clear, the other bits set */
     {0x600, 0, 1, 2, 0x10600},        /* pad bit 1 set only: bit 0 clear */
     {0x600, 0, 1, 3, 0x10600},        /* pad bit 0 set */

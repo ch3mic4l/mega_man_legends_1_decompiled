@@ -245,7 +245,6 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_80030150(s32 *fix, s16 *pos);
-s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
