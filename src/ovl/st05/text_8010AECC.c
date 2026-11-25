@@ -568,8 +568,11 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
 }
 
 extern u32 D_80130AF0[];
-/* Saves pos2, fix2 and rot2; calls D_80130AF0[f08]. */
-void func_8010B814(ObjHdr *h) {
+/* Per-frame entry of st05's scene-cue actor (slot 3 of the kind table D_8012D8C4): copies pos, fix and rot to pos2,
+ * fix2 and rot2, then runs mode f08 of its table D_80130AF0 (St05_play_anim_C_on_ground_once,
+ * St05_step_actor_animation_pair, then 0x8010BAD0: sets Scene_work byte 7 to 3 and frees the record). The st05 copy
+ * of family 13 (Stg_npc_rise_away_run, Stg_sprite_drop_run). */
+void St05_scene_cue_actor_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;

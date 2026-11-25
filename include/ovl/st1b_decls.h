@@ -406,7 +406,7 @@ void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
-void func_80105E94(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_npc_rise_away_init(StgRec *arg0);
 void Stg_npc_rise_away_step(StgRec *r);
 void Flutter_init_actor_model_anim_0_b(StgRec *arg0);

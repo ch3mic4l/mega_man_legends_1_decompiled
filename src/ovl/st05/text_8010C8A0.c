@@ -266,7 +266,7 @@ extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
 void Stg_actor_shadow_release(StgRec *h);
 extern u32 D_80130AF0[];
-void func_8010B814(ObjHdr *arg0);
+void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
