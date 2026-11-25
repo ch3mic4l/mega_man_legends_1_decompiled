@@ -193,4 +193,3 @@ Stg_actor_close_ramp_up = 0x80103F30; // type:func
 Stg_actor_close_ramp_down = 0x80103F58; // type:func
 Stg_floater_clear_flag_02 = 0x80105D6C; // type:func
 Stg_actor_hop_airborne = 0x80104518; // type:func
-Stg_actor_ground_follow = 0x80104D34; // type:func
