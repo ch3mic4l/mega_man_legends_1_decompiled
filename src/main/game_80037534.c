@@ -578,7 +578,7 @@ void Camera_scene_reset(void) {
     CAMW(0x40) = 0;
     CAMW(0x28) = 0;
     CAMW(0x10) = 0;
-    *(s32 *)(b + 0xE0) = 0;
+    cam->fE0 = 0;
     CAMW(0x88) = x;
     CAMW(0x68) = x;
     CAMW(0x48) = x;
@@ -595,7 +595,7 @@ void Camera_scene_reset(void) {
     b[6] = 0;
     b[7] = 0;
     b[4] = 1;
-    ((s8 *)b)[0xA] = -1;
+    cam->ticks = -1;
     D_80098668 = 0;
     D_8009866C = 0;
     D_80098670 = 0;
