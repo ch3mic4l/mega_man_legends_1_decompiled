@@ -12038,3 +12038,41 @@ m7-stgapply42 r1 is in master). The m7-stgnamesw1 r1 pool rows are still blocked
   m7-stgapply51 review's P3).
 - Proposed, not applied (formlint `PLAIN MATCHES` at BASE): st06 `func_80102EB8` `St06_step_city_hall_scene_script`, st05
   `func_8011466C` `St05_step_paired_actor_wait_60_frames`.
+
+## m7-stgapply61 r1
+
+Single-copy st00-st0f renames (ruling 23, live claims only), 2026-11-24: 34 functions, 7,008 B, all proposals of earlier passes
+(the pass is in each `docs/naming.md` row and in the m7-stgapply61 r1 section there). Names applied (old -> new):
+- st05 (25, 4,204 B): `St05_step_raid_actor_animation_13` (was `func_801100FC`), `St05_step_offset_actor_animation_21`
+  (`func_8010BFA4`), `St05_update_objcall_mode_object` (`func_80110850`), `St05_update_objcall_counter_object` (`func_801103D8`),
+  `St05_step_vertical_accelerate` (`func_801107D8`), `St05_spawn_eight_effects` (`func_80120268`), `St05_spawn_eight_effects_above`
+  (`func_80120348`), `St05_spawn_effect_at_fixed_y` (`func_80120434`), `St05_step_actor_follow_player_pose` (`func_8012551C`),
+  `St05_step_slot_actor_launch` (`func_80125124`), `St05_init_scaled_model` (`func_80127914`), `St05_init_scaled_model_on_signal`
+  (`func_80127A0C`), `St05_init_scaled_model_on_ground` (`func_8012A96C`), `St05_update_hit_spin_actor` (`func_80125678`),
+  `St05_update_kind9_scene_actor` (`func_8011DDF8`), `St05_spawn_shot_effect` (`func_8011D044`), `St05_step_actor_turn_and_advance_z`
+  (`func_801187DC`), `St05_select_talk_message` (`func_80117300`), `St05_step_chase_timed_wait` (`func_80114AE0`),
+  `St05_wait_object_interaction_target` (`func_8012B298`), `St05_end_message_step` (`func_8012B8FC`), `Title_cue_three_actors_state_2`
+  (`func_80102008`), `St05_step_attack_mode_reset` (`func_8011214C`), `Stg_obj_phase0_step` (`func_80119E3C`),
+  `St05_step_scene_actor_exit_animation` (`func_80120050`).
+- st09 (3, 1,280 B): `Stg_step_junk_shop_husband_scene` (was `func_80100788`; stgapply58's branchclash conflict and the D16 hold are
+  gone), `St09_mode_pick_weighted` (`func_80106C44`), `St09_init_three_tile_offsets` (`func_80117248`).
+- st00 (2, 212 B): `St00_tick_scroll_and_spawn_side_effects` (was `func_80113A6C`), `St00_copy_f38_from_indexed_record`
+  (`func_80113BF0`); both were reverted by m7-stgapply29 r1 for swfix m7-d16sweep6 r1's claim, now done and merged.
+- st0d (1, 880 B): `Stg_step_boat_shop_opening` (was `func_80101644`; its D16 hold cleared). st02 (1, 84 B):
+  `St02_init_flight_motion_object` (`func_80103F08`). st0a (1, 152 B): `St0a_woods_boss_release` (`func_8010CB1C`). st0e (1,
+  196 B): `St0e_start_child_move_substate_3` (`func_80105228`).
+
+Master held the long comments above st09 `func_80100788` and st0d `func_80101644` twice (merge copies); each rename keeps one copy
+under its new short comment.
+
+Not applied (the reasons in the task report): the formlint `PLAIN MATCHES` rows of the m7-stgnamesw1 r1 pool (22 functions in st02,
+st05, st06 and st0b); the st05 "declared 2 times" rows (5); the scalar-extern rows (st02 2, st05 5); rows with two names; the
+rows earlier passes found not honest; family copies (lane4's and the families lanes); the st00 holds. Item 3 (new names for
+unproposed MATCHING functions) was not reached within the time box. Three candidates read in this task, proposed here and not applied:
+- st07 `func_80100598` `Title_wait_intro_confirm` (the m7-solsw89 r1 name, so far only in a code comment): runs the title callback
+  until the fade ends, then waits for the confirm bit (`D_800C0C2A` mask 8) and plays sound 0xA, or with no callback plays 0x14;
+  state 2 both ways.
+- st0b `func_8010CD90` `St0b_step_lake_multipart_companion`: entry 1 of `D_8011B42C`, after `St0b_init_lake_multipart_companion`
+  (kind 0x31): saves the motion, runs the sub-state `D_8011B438[f09]`, resets to sub-state 0 on its done bit, then the animation.
+- st05 `func_80106B28` `St05_apply_chapter_lock_rows`: called by the st05 stage set-up; `Scene_apply_area_lock_rows` for the chapter
+  `D_800C1B62` (plus rows 13 / 12 by flags 1 / 2 in chapter 0), the window node bind in chapters 9 and 10 of area 0.
