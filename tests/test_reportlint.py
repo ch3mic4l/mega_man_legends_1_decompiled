@@ -1740,3 +1740,33 @@ def test_retrotool4fix_u1_a_cited_failed_closed_run_is_no_pass(tree):
     found, _ = new_rules(tree, "- make mergetests-range: PASS (`.team/m7-x-r1-mt-uncapped.txt`)\n")
     assert [r for r, _ in found] == ["U1"] and "failed closed" in found[0][1], found
     assert [r for r, _ in new_rules(tree, "- make mergetests-range: PASS (`.team/m7-x-r1-mt-capped.txt`)\n")[0]] == []
+
+
+# --- m7-lane4harden1 r1 (retrotool4fix review P2 #1): cited exit claims K3 cannot resolve stay covered by K4 ---
+
+
+def test_harden1_item3_continuation_and_basename_cited_exit_claims(tree):
+    """Paired controls: a continuation-line citation (full path or basename) and a same-line basename citation cannot be
+    resolved by K3, so K4 must check them: differing exit is K4, matching exit is silent."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-make-hygiene.txt", "make hygiene", "chain_table: ok", exit=0, rev=head)
+    forms = [
+        "- make hygiene: exit {n}\n  (`.team/m7-x-r1-make-hygiene.txt`)\n",
+        "- make hygiene: exit {n} (`m7-x-r1-make-hygiene.txt`)\n",
+        "- make hygiene: exit {n}\n  (`m7-x-r1-make-hygiene.txt`)\n",
+    ]
+    for tpl in forms:
+        found, notes = new_rules(tree, tpl.format(n=1))
+        assert [r for r, _ in found] == ["K4"] and "m7-x-r1-make-hygiene.txt` exit 0" in found[0][1], (tpl, found, notes)
+        assert new_rules(tree, tpl.format(n=0)) == ([], []), tpl
+
+
+def test_harden1_item3_cited_exit_picks_the_named_run_among_disagreeing_runs(tree):
+    """With two tip runs that disagree (exit 1 vs exit 0), a continuation-line basename citation judges against the cited
+    run alone: false exit is K4, matching exit is silent."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-hyg-fail.txt", "make hygiene", "chain_table: ok", exit=1, rev=head)
+    rec(tree, "m7-x-r1-hyg-ok.txt", "make hygiene", "chain_table: ok", exit=0, rev=head)
+    found, _ = new_rules(tree, "- make hygiene: exit 0\n  (`m7-x-r1-hyg-fail.txt`)\n")
+    assert [r for r, _ in found] == ["K4"] and "m7-x-r1-hyg-fail.txt` exit 1" in found[0][1], found
+    assert new_rules(tree, "- make hygiene: exit 1\n  (`m7-x-r1-hyg-fail.txt`)\n") == ([], [])

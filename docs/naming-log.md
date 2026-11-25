@@ -11824,3 +11824,7 @@ against the functions the live rows of other lanes name, then devicelint / exten
   (`src/main/game_800155A4.c`), where decomp's live m7-mainname32 r1 has two call-line hunks.
 - Kept (empty hooks, multi-copy): shl_04 `func_800D8ADC`, shl_06 `func_800D8CB8`, shl_07 `func_800D8C20`, support `func_801D86BC`,
   `func_801D881C`, `func_801D9524`.
+## m7-mainpromo2 r1
+
+- `main:Map_wall_resolve_corner` (`src/main/game_800485E4.c`, 536 B): promoted FUNCTIONAL -> MATCHING (plain C: per-case edge differences, flipped sign branches, X/Z push before Y push); locals `edge_delta`, `dx`, `dz`, `abs_dx`, `abs_dz`.
+- `main:Contact_run_queue` (`src/main/game_800485E4.c`, 804 B): promoted FUNCTIONAL -> MATCHING (plain C: separate case 4/6 and 5/7 arms, `work` hoisted before the outer loop, `continue` on self-hit, in-place `<<= 16`); locals `retry_count`, `target_ptr`, `hit_rec`, `work`, `hit`, `pos_x`, `pos_y`, `pos_z`, `kind`, `arg`, `val`.

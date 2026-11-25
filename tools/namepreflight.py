@@ -1474,8 +1474,9 @@ def manifest_renames(repo, base, tip, commits):
     return out
 
 
-def grep_files(repo, rev, word, paths):
-    out = git(repo, "grep", "-l", "-w", "-e", word, rev, "--", *paths, check=False)
+def grep_files(repo, rev, word, paths, whole=True):
+    flag = "-w" if whole else "-F"
+    out = git(repo, "grep", "-l", flag, "-e", word, rev, "--", *paths, check=False)
     return [l.split(":", 1)[1] for l in out.splitlines() if ":" in l]
 
 
@@ -1563,11 +1564,12 @@ def manifest_entry_details(repo, base, tip, e, cache):
             callers += [f"{path}:{fn}" for fn in sorted(hits)]
         elif path.startswith("include/"):
             decls.append(path)
-    # m7-retrotool3 (item 2): the PC-only functest fixtures that call or name the function (an overlay's by its objcopy
-    # prefix `unit__NAME`, main's and logo's by NAME) are callers too; a fixture naming it only outside a function body (a
-    # `#define DG_SYM st05__NAME` line) is a caller as a whole file, `path:(file)`
+    # m7-retrotool3 (item 2) + m7-lane4harden1 (item 1): the PC-only functest fixtures that call or name the function
+    # (an overlay's by its objcopy prefix `unit__NAME`, main's and logo's by NAME) are callers too; a fixture naming it
+    # only outside a function body (a `#define DG_SYM st05__NAME` line) is a caller as a whole file, `path:(file)`.
+    # For overlays, `-w` misses `unit__NAME` because `_` is a word char, so grep fixed-string and filter with `registry_rx`.
     rx = registry_rx(e["unit"], e["new"])
-    for path in grep_files(repo, tip, e["new"], ["src/pc/functest/"]):
+    for path in grep_files(repo, tip, e["new"], ["src/pc/functest/"], whole=e["unit"] in ("main", "logo")):
         if not path.endswith((".c", ".h")) or path in REGISTRY:
             continue
         text = file_at(repo, tip, path, cache)
@@ -2302,17 +2304,21 @@ def run_manifest(a, base, tip, own, r):
         base_bad = [x for x in (bdev if isinstance(bdev, list) else []) + (bfake if isinstance(bfake, list) else [])]
         if isinstance(bf, str) and "finding(s)" in bf:
             base_bad.append(f"formlint {bf}")
-        # review P2 #4, widened by m7-retrotool3 item 4: any lint (devicelint, fakematch, formlint) that did not measure at
-        # BASE or at the tip leaves eligibility UNRESOLVED with each tool's status, never yes; a BASE finding still says no
+        # review P2 #4, widened by m7-retrotool3 item 4 + m7-lane4harden1 item 2: any lint (devicelint, fakematch, formlint)
+        # that did not measure at BASE or at the tip leaves eligibility UNRESOLVED with each tool's status and records B2
+        # independently of any BASE finding, so a B1 ack can never turn an unmeasured run into OK / exit 0
         unmeasured = [x for x in (bdev, bfake, bf, res["tip"][0], res["tip"][1], tf_) if isinstance(x, Unmeasured)]
-        if base_bad:
-            verdict = "no (BASE finding)"
-        elif unmeasured:
-            verdict = "UNRESOLVED (" + "; ".join(u.label() for u in unmeasured) + ")"
+        if unmeasured:
             unresolved_n += 1
             findings.append(("B2", f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: "
                                    + "; ".join(f"{u.side} {u.tool} did not measure (status {u.status}: {cell(u.why, 160)})"
                                                for u in unmeasured) + ": eligibility UNRESOLVED, never yes"))
+        if base_bad and unmeasured:
+            verdict = "no (BASE finding); UNRESOLVED (" + "; ".join(u.label() for u in unmeasured) + ")"
+        elif base_bad:
+            verdict = "no (BASE finding)"
+        elif unmeasured:
+            verdict = "UNRESOLVED (" + "; ".join(u.label() for u in unmeasured) + ")"
         else:
             verdict = "yes"
         if base_bad:

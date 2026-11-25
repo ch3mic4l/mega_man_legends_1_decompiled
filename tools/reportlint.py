@@ -1471,32 +1471,81 @@ def u_exit_claims(seg):
     return out
 
 
+def _logical_span(lines, i, in_fence):
+    """Physical lines of the logical line starting at 1-based line I (same continuation rule as `logical_lines`)."""
+    skip = lambda n, y: in_fence(n) or DIAG_PREFIX_RE.match(y) and re.search(r"reportlint(?:\.py)?`?\s*(?::|\s+ack\b)", y)
+    phys, k = [lines[i - 1]], i
+    while (k < len(lines) and re.match(r"\s+\S", lines[k]) and not skip(k + 1, lines[k])
+           and not re.match(r"\s*(?:[-*+]\s|#|\||```|\d+\.\s)", lines[k])):
+        phys.append(lines[k])
+        k += 1
+    return phys
+
+
+def _k3_resolves_exit(phys, cited, words, tree):
+    """True when K3 (`retained_results` / `k_segment`) already resolves this exit claim on a single physical line: an
+    attachment path (`ATTACH_RE`) pointing to one of CITED sits in the same physical `K_SENTENCE_RE` segment as WORDS."""
+    cited_paths = {Path(o["path"]).resolve() for o in cited}
+    for pl in phys:
+        for pseg in K_SENTENCE_RE.split(pl):
+            wpos = pseg.find(words)
+            if wpos < 0:
+                continue
+            atts = [(m.start(), m.group(1).rstrip(".")) for m in ATTACH_RE.finditer(pseg)]
+            resolved = []
+            for pos, p in atts:
+                cands = [Path(p).expanduser()] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
+                cands.append(Path.cwd() / p)
+                if any(c.is_file() and c.resolve() in cited_paths for c in cands):
+                    resolved.append((pos, p))
+            if not resolved:
+                continue
+            if len(atts) == 1:
+                return True
+            if any(pos < wpos + len(words) for pos, _p in resolved) or re.search(r"\b(?:both|all|each)\b", pseg[:wpos + len(words)], re.I):
+                return True
+    return False
+
+
 def exit_claims(lines, runs, in_fence):
-    """[K4] findings and unchecked notes (m7-retrotool4fix r1, retrotool4 review P2 #1): a stated exit status for a check
-    (`- make hygiene: exit 0`) on a line that names none of that check's outputs is compared with the check's retained runs
-    of the revision it is about (the tip, or BASE when the claim says so), the task's own `.team/` records included. An
-    exit no such run recorded is a finding; runs that recorded different exits, one of them the stated one, are an unchecked
-    note (the line names no output to choose by). A line that names an output of the check is [K3]'s (it binds each exit
-    to the output it names)."""
+    """[K4] findings and unchecked notes (m7-retrotool4fix r1, retrotool4 review P2 #1; m7-lane4harden1 r1, retrotool4fix
+    review P2 #1): a stated exit status for a check (`- make hygiene: exit 0`) is compared with the check's retained runs
+    (the cited runs when the logical line names an output that K3 cannot resolve, e.g. on an indented continuation line or
+    by basename; otherwise the runs of the revision the claim is about). A single-line attachment path K3 already resolves
+    stays [K3]'s so the same line is not reported twice."""
     found, notes = [], []
     for i, x in logical_lines(lines, in_fence):
+        phys = _logical_span(lines, i, in_fence)
         for seg in u_segments(x):
             for kind, label, n, words in u_exit_claims(seg):
-                if u_cited(runs, kind, x):
+                cited = u_cited(runs, kind, x)
+                if cited and _k3_resolves_exit(phys, cited, words, runs.tree):
                     continue
-                here = [o for o in runs.of(kind) if runs.at(o, label) and o["exit"] is not None]
+                if cited:
+                    here = [o for o in cited if o["exit"] is not None]
+                else:
+                    here = [o for o in runs.of(kind) if runs.at(o, label) and o["exit"] is not None]
                 exits = sorted({o["exit"] for o in here})
                 if not exits or exits == [n]:
                     continue
                 rev = "BASE" if label == "base" else f"the tip {runs.head[:10]}" if runs.head else "the tip"
                 kept = ", ".join(f"`{u_name(runs.tree, o)}` exit {o['exit']}" for o in here[:3])
                 if n in exits:
-                    notes.append(("K4", i, f"the line says `{words[:90]}`; the retained runs of {kind} at {rev} recorded "
-                                  f"different exits ({kept}) and the line names none of them: unchecked; name the output"))
+                    if cited:
+                        notes.append(("K4", i, f"the line says `{words[:90]}`; the cited runs of {kind} recorded "
+                                      f"different exits ({kept}): unchecked; state each output's own exit"))
+                    else:
+                        notes.append(("K4", i, f"the line says `{words[:90]}`; the retained runs of {kind} at {rev} recorded "
+                                      f"different exits ({kept}) and the line names none of them: unchecked; name the output"))
                 else:
-                    found.append(("K4", i, f"the line says `{words[:90]}`, but the retained run(s) of {kind} at {rev} "
-                                  f"recorded {kept}: state the exit status the run recorded (paste `tools/checksummary.py "
-                                  "summary`'s line)"))
+                    if cited:
+                        found.append(("K4", i, f"the line says `{words[:90]}`, but the cited run(s) of {kind} "
+                                      f"recorded {kept}: state the exit status the run recorded (paste `tools/checksummary.py "
+                                      "summary`'s line)"))
+                    else:
+                        found.append(("K4", i, f"the line says `{words[:90]}`, but the retained run(s) of {kind} at {rev} "
+                                      f"recorded {kept}: state the exit status the run recorded (paste `tools/checksummary.py "
+                                      "summary`'s line)"))
     return found, notes
 
 
