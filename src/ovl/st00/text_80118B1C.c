@@ -625,8 +625,8 @@ void func_80117B68(u8 *rec);
 void func_80117CCC(StgRec *rec);
 void func_80118264(StgRec *rec);
 void Stg_advance_record_state_d(u8 *record_bytes);
-void func_80118520(StgFx *arg0);
-void func_80118AA0(ObjHdr *h);
+void StgFx_idle_source_or_child_update(StgFx *arg0);
+void St00_step_piece_emitter_or_piece(ObjHdr *h);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),

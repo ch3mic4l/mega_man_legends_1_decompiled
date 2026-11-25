@@ -1119,7 +1119,7 @@ void func_80102BEC(StgRec *r) {
 void func_80102C50(StgRec *r) {}
 
 /* When f0D == 0: func_80102C50(rec) and return. Otherwise func_8010299C(rec). */
-void func_80102C58(StgRec *r) {
+void StgFx_idle_source_or_child_update(StgRec *r) {
     if (r->f0D == 0) {
         func_80102C50(r);
         return;

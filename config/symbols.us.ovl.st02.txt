@@ -145,3 +145,4 @@ Stg_run_row_handler = 0x80101C80; // type:func
 Stg_step_sequence_triggers_ab = 0x80102C44; // type:func
 Stg_step_sequence_triggers_cd = 0x801035F4; // type:func
 Stg_start_sequence_a = 0x801029F4; // type:func
+StgFx_idle_source_or_child_update = 0x80105258; // type:func

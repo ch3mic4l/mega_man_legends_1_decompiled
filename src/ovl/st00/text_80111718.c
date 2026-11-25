@@ -4036,7 +4036,7 @@ void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 void func_80118518(StgRec *rec) {}
 
 /* D_8011CE50 handler: dispatches to func_80118518 when f0D is zero, otherwise func_80118264. */
-void func_80118520(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+void StgFx_idle_source_or_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         func_80118518((StgRec *)fx);
         return;
@@ -4227,7 +4227,7 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011A604[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80118AA0(ObjHdr *h) {
+void St00_step_piece_emitter_or_piece(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         St00_step_effect_piece_emitter((StgRec *)h);
         return;

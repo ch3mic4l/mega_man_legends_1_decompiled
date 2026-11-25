@@ -962,12 +962,12 @@ void func_801051EC(StgRec *rec) {
     func_80104F9C(rec);
 }
 
-/* Empty source-state callback used by func_80105258. The subtype identity is unknown. */
+/* Empty source-state callback used by StgFx_idle_source_or_child_update. The subtype identity is unknown. */
 void func_80105250(StgRec *rec) {}
 
 /* Runs an empty callback for source records and the expanding-child update for children.
- * The subtype meaning is unknown, so its address name is retained. */
-void func_80105258(StgRec *rec) {
+ * Slot 3 of Stg_fx6_handlers, which Stg_fx6_dispatch indexes by subtype f03. */
+void StgFx_idle_source_or_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
         func_80105250(rec);
         return;

@@ -397,3 +397,5 @@ Stg_start_sprite_sequence_a = 0x8010D8C0; // type:func
 Stg_start_sprite_alt_sequence_a = 0x8010E5F8; // type:func
 Stg_interactive_object_facing_test = 0x801073F0; // type:func
 Stg_interactive_object_available = 0x801073A4; // type:func
+StgFx_idle_source_or_child_update = 0x80118520; // type:func
+St00_step_piece_emitter_or_piece = 0x80118AA0; // type:func
