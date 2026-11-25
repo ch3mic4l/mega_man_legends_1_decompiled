@@ -64,7 +64,12 @@ def test_a_clean_report(tree, capsys):
     evidence(tree, "run-abc", head)
     p = report(tree, head)
     assert rp.lint(p, tree / "brief.md", tree) == []
-    assert rp.main([str(p), "--brief", str(tree / "brief.md")]) == 0 and capsys.readouterr().out == "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\nreportlint: 0 findings\n"   # the tree is found from the report
+    # the tree is found from the report; its PASS claims, with no recorded run kept, are printed unchecked (m7-retrotool4 r1)
+    assert rp.main([str(p), "--brief", str(tree / "brief.md")]) == 0 and capsys.readouterr().out == (
+        "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\n"
+        f"reportlint: unchecked [U1] {p}:7: 3 PASS claim(s) (line(s) 7, 8, 9) and the task retains no recorded runs "
+        "(`tools/checksummary.py run`): unchecked, not a pass\n"
+        "reportlint: 1 claim note(s) unchecked (no finding, and no pass)\nreportlint: 0 findings\n")
     assert rp.lint(report(tree, head[:9]), tree / "brief.md", tree) == []          # a short sha that is HEAD
 
 
@@ -1231,7 +1236,8 @@ def test_pre_review_counts_only_findings_the_report_does_not_account_for(tree, c
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = capsys.readouterr().out.splitlines()
     assert out[1].startswith("reportlint: [D1] ") and out[-1].startswith("reportlint: pre-review: 1 not accounted for (0 accounted); fix each")
-    assert len(out) == 3   # the advisory line, the finding, the summary
+    # the advisory line, the finding, the summary; and (m7-retrotool4 r1) the unchecked PASS claims' note and its count line
+    assert len(out) == 5 and out[2].startswith("reportlint: unchecked [U1] ") and "claim note(s) unchecked" in out[3]
     base = "- make check: OK\n- make pc-check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- branchclash.py: no conflict\n" \
            "- pytest trio: 12 passed\n- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"
     p = report(tree, head, summary=undone, checks=base + "- reportlint: 0 findings (run last)\n")
@@ -1487,3 +1493,181 @@ def test_retrotool2_e4_an_output_named_for_its_revision(ntree):
           f"`.team/fm-head-{base[:10]}.txt`)\n")
     assert e_rules(ntree, tip, good(base, tip, fm=fm.format(t=2, b=3))) == []
     assert [r for r, _ in e_rules(ntree, tip, good(base, tip, fm=fm.format(t=3, b=2)))] == ["E4"]
+
+
+# --- m7-retrotool4 r1 (retro 2026-11-25 #3): [K4] [U1] [U2] [F1] paired controls, synthetic fixtures ---------------------------
+
+
+def new_rules(tree, checks, brief=None, base=None, head=None, tested=True):
+    """([(rule, text)] of the K4/K3/U1/U2/F1 findings, [(rule, text)] of the unchecked notes) for a report holding CHECKS."""
+    head = head or git(tree, "rev-parse", "HEAD")
+    base = base or git(tree, "rev-parse", "HEAD~1")
+    p = report(tree, head, checks=f"Review range: `{base}..{head}`.\n{checks}", tested=tested)
+    notes = []
+    found = rp.lint_text(p.read_text(), brief, tree, report_path=p, notes=notes)
+    return [(r, x) for r, _, x in found if r in ("K3", "K4", "U1", "U2", "F1")], [(r, x) for r, _, x in notes]
+
+
+def test_retrotool4_k4_a_required_checks_exit_is_stated(tree):
+    """Item 1 (retrotool2 review P2 #1): a required check's retained run that exited 1 must have its result stated, with or
+    without a count. Failing: the report names the output with no exit, failure or count; or does not name it at all.
+    Passing: the exit, a FAIL, or checksummary's own line. Without a brief nothing is required."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-make-hygiene.txt", "make hygiene", "chain_table: ok", exit=1, rev=head)
+    brief = "Checks: `make hygiene`.\n"
+    at = "`.team/m7-x-r1-make-hygiene.txt`"
+    for bad in (f"- make hygiene: see {at}\n", "- nothing about it\n"):
+        found, _ = new_rules(tree, bad, brief)
+        assert [r for r, _ in found] == ["K4"] and "recorded exit 1, and no line states it" in found[0][1], found
+    for good_line in (f"- make hygiene: exit 1 ({at})\n", f"- make hygiene: FAIL, inherited ({at})\n"):
+        assert new_rules(tree, good_line, brief)[0] == []
+    assert new_rules(tree, f"- make hygiene: see {at}\n", None)[0] == []
+
+
+def test_retrotool4_k3_each_exit_binds_to_its_own_output(tree):
+    """A sentence naming two outputs: each `exit N` is the output named last before it; `both exit N` is every one's."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-fm-base.txt", "fakematch", "fakematch --check: 3 finding(s)", exit=1, label="base")
+    rec(tree, "m7-x-r1-fm-tip.txt", "fakematch", "fakematch --check: 3 finding(s)", exit=1, label="tip", rev=head)
+    b, t = "`.team/m7-x-r1-fm-base.txt`", "`.team/m7-x-r1-fm-tip.txt`"
+    assert new_rules(tree, f"- fakematch: BASE {b} exit 1, tip {t} exit 1\n")[0] == []
+    assert new_rules(tree, f"- fakematch: 3 findings at BASE and at tip ({b}, {t}; both exit 1)\n")[0] == []
+    found, _ = new_rules(tree, f"- fakematch: BASE {b} exit 1, tip {t} exit 0\n")
+    assert [r for r, _ in found] == ["K3"] and "exit 0 for `.team/m7-x-r1-fm-tip.txt`" in found[0][1], found
+    found, _ = new_rules(tree, f"- fakematch: 3 findings at BASE and at tip ({b}, {t}; both exit 0)\n")
+    assert [r for r, _ in found] == ["K3", "K3"], found
+
+
+@pytest.mark.parametrize("exit", [0, 1])
+def test_retrotool4_u1_a_pass_its_retained_run_does_not_back(tree, exit):
+    """Item 3a: `fakematch: PASS` with the tip's retained fakematch run exit 0 is silent; exit 1 is U1."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-fakematch.txt", "fakematch", "fakematch --check: 0 finding(s)", exit=exit, rev=head)
+    found, _ = new_rules(tree, "- fakematch: PASS (`.team/m7-x-r1-fakematch.txt`)\n")
+    assert [r for r, _ in found] == (["U1"] if exit else []), found
+    if exit:
+        assert "recorded exit 1" in found[0][1]
+
+
+def test_retrotool4_u1_a_missing_run_of_a_required_check(tree):
+    """Item 3a: a PASS for a check the brief requires and the task does not retain is U1 (the task keeps recorded runs); the same
+    claim for a check the brief does not require, or at a revision with no run of a check it does not require, is unchecked."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-devicelint.txt", "devicelint", "devicelint --range: 0 finding(s)", rev=head)
+    found, notes = new_rules(tree, "- make check: green\n- devicelint: 0 findings\n", "Checks: `make check`, devicelint.\n")
+    assert [r for r, _ in found] == ["U1"] and "a check the brief requires" in found[0][1] and notes == [], (found, notes)
+    found, notes = new_rules(tree, "- make check: green\n", "Checks: devicelint.\n")
+    assert found == [] and len(notes) == 1 and "not a check the brief requires" in notes[0][1], (found, notes)
+    found, notes = new_rules(tree, "- devicelint clean at BASE\n", "Checks: devicelint.\n")
+    assert [r for r, _ in found] == ["U1"] and "is of BASE" in found[0][1], found
+    found, notes = new_rules(tree, "- devicelint clean at BASE\n", "Checks: `make check`.\n")
+    assert found == [] and "is of BASE" in notes[0][1], (found, notes)
+
+
+def test_retrotool4_u1_without_recorded_runs_is_unchecked(tree):
+    """A task from before the retained-run rule (no record header anywhere): its PASS claims are one unchecked note, no pass."""
+    found, notes = new_rules(tree, "- make check: green\n- make pc-check: OK\n", "Checks: `make check`, `make pc-check`.\n")
+    assert found == [] and len(notes) == 1 and notes[0][1].startswith("2 PASS claim(s)"), (found, notes)
+
+
+def test_retrotool4_u1_a_negated_or_failed_word_is_no_pass(tree):
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-fakematch.txt", "fakematch", "fakematch --check: 2 finding(s)", exit=1, rev=head)
+    for line in ("- fakematch: not clean (2 findings; exit 1)\n", "- fakematch: FAIL, then clean after the fix? no\n",
+                 "- `make mergetests-range BASE=abc`: not run\n"):
+        assert [r for r, _ in new_rules(tree, line)[0] if r == "U1"] == [], line
+
+
+@pytest.mark.parametrize("exit", [0, 1])
+def test_retrotool4_u1_a_committed_doc_line(tree, exit):
+    """Item 3a, the m7-stgfamsw1 r1 case: a doc line the range added that names the task and says the check passes, against the
+    tip's retained run; a doc line that does not name the task is not read."""
+    base = git(tree, "rev-parse", "HEAD")
+    (tree / "docs").mkdir()
+    (tree / "docs/naming.md").write_text("| a | Applied by m7-x r1: renames (`tools/fakematch.py --check --range` passes) |\n"
+                                         "| b | other: `make check` green |\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[docs] naming")
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-fakematch.txt", "fakematch", "fakematch --check: 0 finding(s)", exit=exit, rev=head)
+    rec(tree, "m7-x-r1-make-check.txt", "make check", "make check: all 3 files byte-identical", exit=1, rev=head)
+    found, _ = new_rules(tree, "- fakematch: see `.team/m7-x-r1-fakematch.txt` (exit 1)\n" if exit else "- none\n", base=base)
+    u1 = [x for r, x in found if r == "U1"]
+    assert len(u1) == exit and all(x.startswith("docs/naming.md:1: the committed line says") for x in u1), found
+
+
+def chron_tree(tree):
+    """BASE, TIP, and a commit SIDE on another line of history whose commit date is before both."""
+    base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    side = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit-tree", f"{base}^{{tree}}", "-m", "side"],
+                          cwd=tree, check=True, capture_output=True, text=True,
+                          env={**__import__("os").environ, "GIT_COMMITTER_DATE": "2000-01-01T00:00:00Z"}).stdout.strip()
+    return base[:10], tip[:10], side[:10]
+
+
+@pytest.mark.parametrize("claim,bad", [
+    ("`{b}` precedes `{t}`", False), ("`{t}` precedes `{b}`", True), ("`{b}`, then `{t}`", False), ("`{t}`, then `{b}`", True),
+    ("`{t}` came after `{b}`", False), ("`{b}` came after `{t}`", True), ("`{t}` followed by `{b}`", True),
+    ("`{b}` came first, `{t}` later", False), ("`{t}` came first, `{b}` later", True),
+    ("`{t}` and `{t}` were committed **before** `{b}`, which first listed their files", True),
+    ("`{b}` was committed before `{t}`, which first listed it", False),
+    ("`{s}` precedes `{t}` (another line, by date)", False), ("`{t}` precedes `{s}` (another line, by date)", True)])
+def test_retrotool4_u2_chronology_against_history(tree, claim, bad):
+    """Item 3b (the m7-mainname29 r1 case): a stated order of two commits is checked against ancestry, else commit date."""
+    b, t, s = chron_tree(tree)
+    found, _ = new_rules(tree, "- " + claim.format(b=b, t=t, s=s) + ".\n")
+    assert [r for r, _ in found] == (["U2"] * (2 if "and `" in claim else 1) if bad else []), found
+
+
+def test_retrotool4_u2_what_cannot_be_checked_is_unchecked(tree):
+    """`every extension preceded edits to its listed files` (the mainname29 sentence) names no commit: unchecked, not a pass;
+    a bare `before each commit` is no chronology of two commits."""
+    found, notes = new_rules(tree, "- every extension preceded edits to its listed files\n- make check before each commit\n")
+    assert found == [] and [r for r, _ in notes if r == "U2"] == ["U2"] and "names 0 commit(s)" in notes[-1][1], notes
+
+
+FARM_BRIEF = "Checks: `make check`; one `make pc-test-farm` on the final tip.\n"
+
+
+def farm_line(rev):
+    return f"pc-functest FARM: PASS (12 checks, 3 function(s); 1 job(s) in group(s) abc123de, 5 s wall, peak 9 MB, rev {rev[:12]})"
+
+
+def test_retrotool4_f1_the_farm_run_is_of_the_final_tip(tree):
+    """Item 4 (the m7-maincopy1 r1 case): a brief that requires a farm check needs a passing farm run of the tip, or of a
+    commit with the tip's tree. Failing: the run of an earlier tip; a lane-tip delegation with no run. Passing: the tip's
+    run, retained or quoted on `Tested:`; the run of a commit with the same tree."""
+    base, head = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-farm.txt", "farm", farm_line(base), rev=base)
+    found, _ = new_rules(tree, "- farm: `.team/m7-x-r1-farm.txt` (exit 0)\n", FARM_BRIEF)
+    assert [r for r, _ in found] == ["F1"] and f"`.team/m7-x-r1-farm.txt` at {base[:10]}" in found[0][1], found
+    assert new_rules(tree, "- farm\n", None)[0] == []                       # no brief: nothing required
+    rec(tree, "m7-x-r1-farm.txt", "farm", farm_line(head), rev=head)
+    assert new_rules(tree, "- farm: `.team/m7-x-r1-farm.txt` (exit 0)\n", FARM_BRIEF)[0] == []
+    git(tree, "commit", "-q", "--allow-empty", "-m", "[docs] nothing")
+    tip = git(tree, "rev-parse", "HEAD")
+    assert new_rules(tree, "- farm: `.team/m7-x-r1-farm.txt` (exit 0)\n", FARM_BRIEF, base=base, head=tip)[0] == []
+
+
+def test_retrotool4_f1_tested_line_forms(tree):
+    head = git(tree, "rev-parse", "HEAD")
+    deleg = f"Tested: {head} (make check, make pc-check; farm test: lane tip, orchestrator)\n"
+    found, _ = new_rules(tree, deleg, FARM_BRIEF, tested=False)
+    assert [r for r, _ in found] == ["F1"] and "hands it to the lane-tip test" in found[0][1], found
+    quoted = f"Tested: {head} (make check; `{farm_line(head)}`)\n"
+    assert new_rules(tree, quoted, FARM_BRIEF, tested=False)[0] == []
+    dirty = f"Tested: {head} (make check; `{farm_line(head)[:-1]}+dirty)`)\n"
+    assert [r for r, _ in new_rules(tree, dirty, FARM_BRIEF, tested=False)[0]] == ["F1"]
+
+
+@pytest.mark.parametrize("worker,bad", [("memory cap 16384 MiB (systemd user scope, MemoryMax)", False),
+                                        ("no memory cap (neither systemd-run --user --scope nor prlimit works)", True)])
+def test_retrotool4_item5_a_failed_closed_run_is_no_pass(tree, worker, bad):
+    """Item 5 (the m7-parpytest1 r1 case): a mergetests run that exited 0 without its memory cap failed closed: its `passed`
+    line is U1, and a report that does not say so is K4; the capped run is silent."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-mergetests.txt", "make mergetests-range",
+        f"mergetests: 8 xdist workers (-n 8 --dist loadgroup), {worker}\nmergetests: 3 test files passed (12 s)", rev=head)
+    found, _ = new_rules(tree, "- make mergetests-range: `mergetests: 3 test files passed (12 s)` (exit 0; "
+                               "`.team/m7-x-r1-mergetests.txt`)\n", "Checks: `make mergetests-range BASE=x`.\n")
+    assert sorted(r for r, _ in found) == (["K4", "U1"] if bad else []), found
