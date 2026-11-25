@@ -1937,25 +1937,24 @@ extern u32 D_80098844;
  * damage (low 24 bits of the word +0x368) and a hit mode (mask 0x38000000) it takes the damage off f6E, adds it to the counter f354 and
  * stores func_80031F84's result for +0x370 in the f354 word; it returns -1 (sound 0xA2) when the counter passes the limit byte +9 of the
  * kind descriptor or f6E reaches 0, else 1 (sound 0xA0), 0 without a hit. The callers test the signed byte. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the historical equivalence proof; the functest st1a_Stg_enemy_hit_step (src/pc/functest/st1a_Stg_enemy_hit_step.c) now models the asm. */
+/* FAKEMATCH(ps1-split, D7, edited body): the hit word over f368/f36A/f36B is read through PS1_GET_HALF_BYTE_BYTE_WORD and the f354
+ * x/y word through PS1_GET_HALF_PAIR_WORD (R1, user 2026-11-19); the StgSubTail view of +0x348 is formed before the calls and used
+ * after them (D7). */
 s32 Stg_enemy_hit_step(StgRec *rec) {
-    u8 *ext;
+    StgSubTail *tail;
     u32 flags;
     u32 step;
     s32 hit;
     s32 lim; /* int, not u8: the compare below is signed (slt) */
-    /* kept s8: widening replaces the return-path byte sign extension and shrinks the function by 4 bytes */
-    s8 ret;
+    s8 ret; /* the callers test the signed byte */
 
     ret = 0;
-    ext = (u8 *)rec + 0x348 /* PS1-layout */; /* kept in a register from the start, the tail reads +0x354 through it */
-    flags = *(u32 *)((u8 *)rec + 0x368) /* PS1-layout */;
-    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    flags = PS1_GET_HALF_BYTE_BYTE_WORD(rec->f368, rec->f36A, rec->f36B);
+    step = flags & 0x00FFFFFF; /* the low 24 bits of the hit word: the damage */
     lim = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
     if (step != 0 && (flags & 0x38000000)) {
         u32 left;
-        /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
         rec->f354.w = (u16)rec->f354.w + step;
         rec->fB2 = (u16)rec->f6E;
         left = (u16)rec->f6E - step;
@@ -1963,15 +1962,14 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
         if ((s16)left < 0) {
             rec->f6E = 0;
         }
-        hit = func_80031F84(&rec->pos, (u8 *)rec + 0x370 /* PS1-layout */, rec->f56, 0);
-        *(u32 *)&rec->f354 = hit;
+        hit = func_80031F84(&rec->pos, (u8 *)&rec->f370, rec->f56, 0);
+        STG_SET_HALF_PAIR_WORD(rec->f354.x, rec->f354.y, hit);
         rec->f15E = 0x7FFF;
-        /* assignment inside the short-circuit condition kept: a plain ret = 1 before the if changes the scheduling */
         if (lim < (s32)(u16)rec->f354.w || (ret = 1, rec->f6E == 0)) {
             ret = -1;
             rec->f354.w = 0;
             func_8001A050(0xA2, &rec->pos);
-            if (*(u32 *)&rec->f354 & 0xFFFF0000) {
+            if (PS1_GET_HALF_PAIR_WORD(rec->f354.x, rec->f354.y) & 0xFFFF0000) {
                 rec->sub.flags |= 0x10;
             } else {
                 rec->sub.flags |= 8;
@@ -1979,18 +1977,14 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
         } else {
             func_8001A050(0xA0, &rec->pos);
         }
-        hit = *(u32 *)(ext + 0xC) /* PS1-layout */;
+        hit = tail->fC;
         if (hit & 0xFFFF0000) {
-            *(u32 *)(ext + 0xC) = hit + 0x800; /* PS1-layout */
+            tail->fC = hit + 0x800;
         }
-        /* word-wide high-half clear kept: a halfword store sh replaces the lhu/nop/sw and shrinks the function by 8 bytes */
-        *(u32 *)(ext + 0xC) = *(u16 *)(ext + 0xC); /* PS1-layout */
+        tail->fC = (u16)tail->fC;
     }
     return ret;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_enemy_hit_step);
-#endif
 
 /* Push-hit test of the ground object (modes 3 and 6): a hit in the word at +0x378 with mask 0x38000000 adds its low 24 bits to f35E,
  * takes the push heading f354 from the hit (func_80031F84) and plays sound 0xA3. Past the kind's descriptor byte 0xA (or with mask
