@@ -1173,7 +1173,7 @@ void functest_st05_St05_play_paprika_animation_11(void);
 void functest_st05_St05_step_actor_cue_scene_3_then_free(void);
 void functest_st05_St05_step_actor_halt_then_wait_companion(void);
 void functest_st05_St05_step_actor_turn_to_next_waypoint(void);
-void functest_st0b_func_8010E5F0(void);
+void functest_st0b_St0b_step_lake_sway_phase_0(void);
 void functest_st02_St02_scene_step_actor_turn(void);
 void functest_st02_St02_scene_arm_spin_countdown(void);
 void functest_st02_St02_scene_move_y_until_frame_11(void);

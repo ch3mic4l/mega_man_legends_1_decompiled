@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st0b func_8010E5F0 (168 B asm, MATCHING; m7-stgapply65 r1): lbu +0xA; when it is 0,
+/* DATA-OK: synthetic fixtures. st0b St0b_step_lake_sway_phase_0 (168 B asm, MATCHING; m7-stgapply65 r1): lbu +0xA; when it is 0,
  * func_800322A8(rec, 0, 0), then lbu D_800C4C50 (after the call): when it is 2, lbu +0xD, +1, sb +0xD, else sb 0 to +0xD;
  * then lbu +0xA (after the call), +1, sb +0xA. Then always: lbu D_800C4C48[8] (the byte D_800C4C50 is) and, when it is 2,
  * lw of the word at D_800C4C48 + 0x10: when that is 0xDE, sb 0 to +0xD.
@@ -6,7 +6,7 @@
  * shows); the word D_800C4C58 is 0xDE, 0xDE with a high byte set, or other; the callee also writes +0xA and +0xD (0xFF:
  * the wrap). Every call (arguments, record at the call) and every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"
-void st0b__func_8010E5F0(StgRec *);
+void st0b__St0b_step_lake_sway_phase_0(StgRec *);
 static unsigned fc_r32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); return v; }
 static void setup(void) {
     static const unsigned word[] = {0xDE, 0x010000DE, 0xDF, 0xDE};
@@ -31,8 +31,8 @@ static void model(unsigned char *im) {
     }
     if (im[0xC4C48 + 8] == 2 && fc_r32(im + 0xC4C48 + 0x10) == 0xDE) r[0xd] = 0;
 }
-static void step(void) { st0b__func_8010E5F0((StgRec *)(ps1ram + FC_REC)); }
-void functest_st0b_func_8010E5F0(void) {
+static void step(void) { st0b__St0b_step_lake_sway_phase_0((StgRec *)(ps1ram + FC_REC)); }
+void functest_st0b_St0b_step_lake_sway_phase_0(void) {
     fc_setup = setup;
     fc_callee_write = callee_write;
     fc_run(model, step);

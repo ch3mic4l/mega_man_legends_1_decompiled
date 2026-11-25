@@ -311,7 +311,7 @@ void St0b_step_lake_advance_and_turn_flags(StgRec *arg0, u8 *arg1);
 void func_8010E34C(StgRec *arg0, s32 *arg1);
 void Stg_init_lake_scene_sway(StgRec *arg0);
 extern u8 D_800C4C48[];
-void func_8010E5F0(StgRec *arg0);
+void St0b_step_lake_sway_phase_0(StgRec *arg0);
 void St0b_step_lake_sway_phase_1(StgRec *actor);
 void St0b_step_lake_sway_phase_2(StgRec *actor);
 void St0b_step_lake_sway_phase_3(StgRec *actor);
