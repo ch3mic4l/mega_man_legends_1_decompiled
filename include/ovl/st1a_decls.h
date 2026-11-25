@@ -830,7 +830,7 @@ void func_8010E430(StgRec *arg0);
 void func_8010E470(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *arg0);
 void Stg_actor_hop_wall_stop(StgRec *arg0);
-void func_8010E588(StgRec *arg0);
+void Stg_actor_airborne_move(StgRec *arg0);
 void func_8010E5D8(StgRec *);
 void Stg_actor_start_walk(StgRec *arg0);
 void Stg_actor_start_turn_around(StgRec *arg0);

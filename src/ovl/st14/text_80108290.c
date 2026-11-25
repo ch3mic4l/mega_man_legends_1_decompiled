@@ -2054,10 +2054,10 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
     }
 }
 
-void func_8010C4B4(StgRec *);
+void Stg_actor_airborne_move(StgRec *);
 /* func_8001A050(0x197, &pos); v = func_80031F84(&pos, arg + 0x370, f56, 0); f56 = (v + 0x800)
  * & 0xFFF when the upper halfword of v is nonzero, else (s16)v. Then f44 = 0x80, f46 = -0x280,
- * f4E = 0x40 and func_8010C4B4(rec). */
+ * f4E = 0x40 and Stg_actor_airborne_move(rec). */
 void Stg_actor_hit_hop_start(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *at;
@@ -2074,7 +2074,7 @@ void Stg_actor_hit_hop_start(void *arg) {
     rec->f44 = 0x80;
     rec->f46 = -0x280;
     rec->f4E = 0x40;
-    func_8010C4B4(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 
@@ -2374,11 +2374,11 @@ void func_8010C39C(StgRec *rec) {
             rec->state++;
         } while (0);
     }
-    func_8010C4B4(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 /* Stg_actor_hop_wall_stop(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
- * and return; otherwise Stg_actor_start_turn_around(rec) and return. When f74 != 0: func_8010C4B4(rec). */
+ * and return; otherwise Stg_actor_start_turn_around(rec) and return. When f74 != 0: Stg_actor_airborne_move(rec). */
 void Stg_actor_hit_hop_land(StgRec *rec) {
     Stg_actor_hop_wall_stop(rec);
     if ((s8) rec->f74 == 0) {
@@ -2391,7 +2391,7 @@ void Stg_actor_hit_hop_land(StgRec *rec) {
         Stg_actor_start_turn_around(rec);
         return;
     }
-    func_8010C4B4(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 /* When mask 0x01 of the word at +0x35C is set: f44 = 0 and f48 = 0. */
@@ -2404,7 +2404,7 @@ void Stg_actor_hop_wall_stop(StgRec *rec) {
 
 
 /* f74 = 1; func_8002FEA4(rec, f44, f46, f48); f46 = (u16)f46 + (u16)f4E. */
-void func_8010C4B4(StgRec *rec) {
+void Stg_actor_airborne_move(StgRec *rec) {
     rec->f74 = 1;
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     rec->f46 = (u16) rec->f46 + (u16) rec->f4E;

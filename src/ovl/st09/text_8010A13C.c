@@ -1991,8 +1991,8 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
     }
 }
 
-void func_8010E360(StgRec *arg0);
-/* Sound 0x197 at pos; temp = func_80031F84 (pos, +0x370, f56, 0); f56 = temp, or (temp + 0x800) & 0xFFF when temp has bits in its upper halfword; f44 = 0x80, f46 = -0x280, f4E = 0x40, func_8010E360. */
+void Stg_actor_airborne_move(StgRec *arg0);
+/* Sound 0x197 at pos; temp = func_80031F84 (pos, +0x370, f56, 0); f56 = temp, or (temp + 0x800) & 0xFFF when temp has bits in its upper halfword; f44 = 0x80, f46 = -0x280, f4E = 0x40, Stg_actor_airborne_move. */
 void Stg_actor_hit_hop_start(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *posp;
@@ -2009,7 +2009,7 @@ void Stg_actor_hit_hop_start(void *arg) {
     rec->f44 = 0x80;
     rec->f46 = -0x280;
     rec->f4E = 0x40;
-    func_8010E360(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 /* The word at f368 = 0; the position at +0x360 = pos; f362 -= 0x50; func_800341BC (+0x360, 0x50, 0, 0x8000, f01, +0x368, the word at f378 | 0x04080000, 0x800000, 0). */
@@ -2271,7 +2271,7 @@ void func_8010E208(StgRec *r) {
 
 void Stg_actor_hop_wall_stop(StgRec *arg0);
 
-/* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
+/* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then Stg_actor_airborne_move.
  * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
 /* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E248(StgRec *r) {
@@ -2292,10 +2292,10 @@ void func_8010E248(StgRec *r) {
         } while (0);
         r->state += 1;
     }
-    func_8010E360(r);
+    Stg_actor_airborne_move(r);
 }
 
-/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise Stg_actor_start_turn_around; when f74 is nonzero, func_8010E360. */
+/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise Stg_actor_start_turn_around; when f74 is nonzero, Stg_actor_airborne_move. */
 void Stg_actor_hit_hop_land(StgRec *r) {
     Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
@@ -2308,7 +2308,7 @@ void Stg_actor_hit_hop_land(StgRec *r) {
         Stg_actor_start_turn_around(r);
         return;
     }
-    func_8010E360(r);
+    Stg_actor_airborne_move(r);
 }
 
 /* When the word at +0x35C has mask 1: f44 = 0, f48 = 0. */
@@ -2320,7 +2320,7 @@ void Stg_actor_hop_wall_stop(StgRec *r) {
 }
 
 /* f74 = 1; func_8002FEA4 (record, f44, f46, f48); f46 += f4E. */
-void func_8010E360(StgRec *r) {
+void Stg_actor_airborne_move(StgRec *r) {
     r->f74 = 1;
     func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
     r->f46 = (u16) r->f46 + (u16) r->f4E;

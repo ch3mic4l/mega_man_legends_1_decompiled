@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures. Family 542 (148 B, MATCHING, three copies: st09 Stg_actor_hit_hop_start, st14 Stg_actor_hit_hop_start, st1a
  * Stg_actor_hit_hop_start; the st14 body changed in m7-stgunblock5 r1's formlint repair: the two (s16) casts on the f56 stores
- * dropped). Each copy calls its own overlay's family-589 copy (st09 func_8010E360, st14 func_8010C4B4, st1a
- * func_8010E588), which runs for real here. The model is written from the st14 asm with the record's asm offsets
+ * dropped). Each copy calls its own overlay's copy of Stg_actor_airborne_move (family 589: st09 was func_8010E360, st14
+ * func_8010C4B4, st1a func_8010E588), which runs for real here. The model is written from the st14 asm with the record's asm offsets
  * (PS1-layout), never from the C:
  *   func_8001A050(0x197, r+0x14); v = func_80031F84(r+0x14, r+0x370, lh +0x56, 0); sh (v & 0xFFFF0000) ? (v + 0x800) &
  *   0xFFF : v at +0x56; sh 0x80 at +0x44, -0x280 at +0x46, 0x40 at +0x4E; then (589) sb 1 at +0x74,
