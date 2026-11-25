@@ -497,8 +497,9 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
     }
 }
 
-/* Calls D_8012B92C[f03](r) when f0D is 0, else D_8012B93C[f03](r). */
-void func_80120C9C(ObjHdr *h) {
+/* Calls D_8012B92C[f03](r) when f0D is 0, else D_8012B93C[f03](r).
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_8012B92C[((StgRec *)h)->f03])((StgRec *)h);
     } else {
@@ -739,8 +740,9 @@ void Stg_puff_particle_burst(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-/* Calls D_8012B94C[f03](r) when f0D is 0, else D_8012B950[f03](r). */
-void func_80121560(ObjHdr *h) {
+/* Calls D_8012B94C[f03](r) when f0D is 0, else D_8012B950[f03](r). The jittered-quad effect's step: the puff step's code
+ * (Stg_puff_fx_step) on one-entry tables, Stg_init_jittered_quad_effect then Stg_step_jittered_quad_effect. */
+void Stg_jittered_quad_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_8012B94C[((StgRec *)h)->f03])((StgRec *)h);
     } else {

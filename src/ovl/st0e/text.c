@@ -179,7 +179,8 @@ extern u8 D_8010FFC8[];
 extern u32 D_80110118[];
 extern u32 D_80110128[];
 
-/* State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
+/* Entry 0 of the cutscene table D_8010FF44 (then St0e_step_skippable_cutscene, St0e_finish_cutscene_and_advance_chapter): sets the cutscene up.
+ * State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
  * case 0: when func_80042238(player) is non-zero: func_8001D854(0x10), f05++.
  * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
  * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
@@ -187,7 +188,7 @@ extern u32 D_80110128[];
  * case 3: Cd_enqueue_4_id(0x20000016); func_80017C30(1); f05++.
  * case 4: when Cd_is_reading() is non-zero and D_80098A72 is 0: func_8001F1DC(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
  * After the switch: when func_8001DE84() is non-zero, state |= 1. */
-void func_801005A0(StgRec *rec) {
+void St0e_setup_cutscene(StgRec *rec) {
     u8 next; /* narrow like the byte it holds: widening it to u32 or s32 changes 5 lines */
 
     switch (rec->f05) {

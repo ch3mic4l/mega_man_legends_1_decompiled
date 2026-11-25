@@ -664,8 +664,8 @@ void Stg_start_animation_1_a(StgRec *r) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 2, 0), state++. */
-void func_801010B0(StgRec *r) {
+/* If state == 0: func_800322A8(rec, 2, 0), state++ (slot 1 of D_80102CE8: animation 2 once). */
+void Stg_start_animation_2_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
         r->state++;
@@ -812,8 +812,8 @@ void Stg_start_animation_1_b(StgRec *r) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 2, 0), state++. */
-void func_801015EC(StgRec *r) {
+/* If state == 0: func_800322A8(rec, 2, 0), state++ (slot 1 of D_80102E88: animation 2 once). */
+void Stg_start_animation_2_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
         r->state++;
