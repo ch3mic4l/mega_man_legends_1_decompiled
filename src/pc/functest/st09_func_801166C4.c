@@ -26,12 +26,13 @@ static void model(u8 *ram, u8 *r) {
     (void)ram;
     tilt = lp_s16(r + 0x54);
     if (tilt != 0) {
+        /* PS1-layout: asm record offsets, as above */
         lp_w16(r + 0x54, tilt < 0x800 ? tilt - 0x20 : tilt + 0x20);
         lp_w16(r + 0x54, lp_r16(r + 0x54) & 0xFFF);
     }
+    /* PS1-layout: asm record offsets, as above */
     n = lp_r16(r + 0xD0);
     FT_CHECK(n != 0); /* the zero-counter branch is not driven (see above) */
-    /* PS1-layout: asm record offsets, as above */
     lp_w16(r + 0xD0, n - 1);
     if (r[0x09] == 2 && lp_r32(r + 0xE8) != 0) {
         /* PS1-layout: func_801160BC's stores */
