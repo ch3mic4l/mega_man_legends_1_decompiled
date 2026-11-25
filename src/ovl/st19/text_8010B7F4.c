@@ -983,8 +983,10 @@ void Stg_event_object_wait_trigger(StgRec *r) {
 
 extern u32 D_80118264[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118264 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010CB64(StgRec *obj) {
+/* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
+ * event kind's handler from D_80118264 by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * 3 Stg_chance_event_step), with the record as its argument. */
+void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, D_80118264[obj->f09])(obj);
 }
 
@@ -2209,8 +2211,9 @@ void func_8010ED08(StgRec *rec) {
 extern u32 D_80118328[];
 extern u32 D_80118338[];
 
-/* If f0D == 0, calls D_80118328[f03](rec); else calls D_80118338[f03](rec). */
-void func_8010ED28(ObjHdr *h) {
+/* If f0D == 0, calls D_80118328[f03](rec); else calls D_80118338[f03](rec).
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_80118328[((StgRec *)h)->f03])((StgRec *)h);
     } else {

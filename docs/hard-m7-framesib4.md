@@ -397,3 +397,64 @@ Excluded, `branch-changed` (23 rows, 13,804 B; the branches in brackets: `st06:S
 Resumed (2026-11-25 05:04), `branch-changed` at that test: `main:Map_trigger_lookup`, `main:Moji_cmd_CE_name_entry`, `main:Moji_build_window_prims`, `main:Map_edge_move`, `main:Map_ground_height` (decomp, `src/main/game_800485E4.c`), `st06:St06_step_intro` (lane3).
 
 All the pool's rows not `branch-changed` were examined (the last four in the resumed pass's last half hour).
+
+## m7-promo2 r1
+
+The pool and the figures are in [the promo2 log](hard-m7-promo2.md) (BASE `edc6cf08b9`; census `functriage.py --measure`, then
+`--inplace` over the 47 rows no branch changes).
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `st09:Stg_init_actor_with_children` | 968 | FUNCTIONAL | not edited: table-word copy (refused 11-10) |
+| `st0b:St0b_step_cued_jitter` | 200 | FUNCTIONAL | not edited: alias-class cast (Small Q4) |
+| `st1d:St1d_init_actor_and_child` | 512 | MATCHING | plain C through St1dFx3E0 fields and a field copy for f0E, diff.py MATCH |
+| `st09:Stg_slot_hit_reaction` | 576 | FUNCTIONAL | not edited: 1 line; pointer to a local (D7) |
+| `main:Memory_range_is_clear` | 40 | FUNCTIONAL | not edited: 3 lines; farm hits refused (mainretry7) |
+| `st17:Stg_select_script_pair` | 100 | FUNCTIONAL | not edited: carry temp (D15) and byte-offset table reads |
+| `st0a:Stg_woods_boss_step_circle` | 1092 | FUNCTIONAL | not edited: 4 lines; unprototyped argument (R3) |
+| `st1a:Stg_enemy_hit_step` | 384 | FAKEMATCH | ps1-split (new PS1_GET_HALF_BYTE_BYTE_WORD) + D7, diff.py MATCH (was 4 lines) |
+| `st1a:Stg_init_actor_record` | 356 | FUNCTIONAL | MATCH in place; the +0x1D8 pointer before the call (D7 R2 question) and the +0x348 view |
+| `st0a:Stg_launch_from_third_point` | 260 | FUNCTIONAL | not edited: 6 lines; farm rrz67tm8 nothing better |
+| `st0b:Stg_update_multi_part_actor` | 2076 | FUNCTIONAL | 4 lines in place (score 30), not edited; farm smyjt63d no hit |
+| `main:func_8005382C` | 476 | FUNCTIONAL | 11 lines in place (one s2/s3 swap); a parked 0x40000 local 25 lines; permsweep1 best 30 |
+| `main:Moji_sub_0A_frame_flash` | 644 | FUNCTIONAL | not edited: 3 lines; OT order, permsweep1 best 235 |
+| `main:Stage_effect_pickup_test` | 296 | skipped | `branch-changed` after the census: decomp `1feb0301eb` in `game_80043F34.c` |
+| `st17:St17_cursor_effect_start` | 280 | FUNCTIONAL | not edited: 9 lines; unset callee argument |
+| `main:Map_draw_queued_tiles` | 380 | FUNCTIONAL | 2 lines; PS1_RESIDUE pad 22, memmap address 32 |
+| `st1a:St1a_step_table_object` | 504 | MATCHING | pair, quad and scale-z macros, diff.py MATCH (was 11 scratch lines) |
+| `main:Map_wall_resolve_diagonal` | 724 | FUNCTIONAL | not edited: 4 lines; farm hit only with D2 |
+| `st1d:Subcity_request_area_reentry` | 304 | FUNCTIONAL | typed row 24 lines, u16 index 45 lines; the MATCH needs byte-offset reads |
+| `main:StgFx_spray` | 764 | skipped | `branch-changed` after the census: decomp `1feb0301eb` in `game_80043F34.c` |
+| `st1d:Stg_spawn_pass_nodes` | 1248 | FUNCTIONAL | 5 lines (1 real) with STG_SET_HALF_PAIR_WORD; two i = 1 forms 6 and 8; farm permuter `vyy9eszb` best 290, no hit |
+
+Skipped by the brief: `st00:Stg_scaling_object_init`.
+
+Excluded, `branch-changed` at the census (67 rows, 30,036 B; the branches in brackets, farmhits = lane1): `st00:Stg_entry_setup` (lane3), `st02:St02_step_tumbling_arc_fx` (farmhits), `st05:Stg_run_turn_countdown` (lane3+lane6+farmhits), `st05:St05_init_landing_actor` (lane3+lane6+farmhits), `st05:St05_set_message_value_by_count` (lane3+lane6+farmhits), `st05:St05_step_message_35` (lane3+lane6+farmhits), `st06:Stg_path_mover_step` (lane3), `st06:Stg_linked_slot_create` (lane6), `st13:Stg_init_entry_object` (swfix), `st13:Stg_row_spawn_walk` (swfix), `st19:St19_init_part_record` (lane3), `st19:Stg_select_script_pair` (swfix), `st1d:Stg_init_actor_with_children` (swfix), `st03:func_8010D3E4` (lane6), `st05:St05_step_ground_wave` (lane3+lane6+farmhits), `st1d:Stg_init_object_with_children` (swfix), `st02:Stg_init_sequence_actor_cd` (farmhits), `st14:Stg_title_controller_init` (decomp+lane3), `st08:Stg_update_bouncing_actor` (decomp+lane3), `st09:Stg_jump_toward_player_step` (decomp), `st09:Stg_enemy_hit_step` (swfix), `st13:Stg_enemy_hit_step` (swfix), `st14:St14_step_walk_and_turn` (decomp+lane3), `st05:Stg_spawn_player_orbit_shot` (lane3+lane6+farmhits), `st13:Stg_ground_obj_run` (swfix), `st1d:Stg_init_actor_record` (swfix), `st06:Stg_route_check_entry` (lane6), `st06:St06_step_damage_and_death_fx` (lane6), `st08:Stg_route_check_entry` (decomp+lane3+lane6), `st11:Stg_launch_from_third_point` (decomp), `st0b:Stg_lake_trigger_row_reached` (lane6+farmhits), `st0c:Stg_launch_from_third_point` (decomp+lane6), `st10:Stg_launch_from_third_point` (decomp), `st19:St19_init_eight_point_actor` (lane3), `st1a:Stg_colour_fade_step` (decomp), `st1a:Stg_colour_fade_step_alt` (decomp), `st07:Stg_entry_setup` (swfix), `st02:Stg_scene_phase_step` (farmhits), `st05:Stg_route_check_entry` (lane3+lane6+farmhits), `main:Model_draw_jointed_pools_unflagged` (decomp), `st05:St05_step_tossed_bounce` (lane3+lane6+farmhits), `st14:func_8010D9F8` (decomp+lane3), `st19:St19_choose_direction` (lane3), `st1a:St1a_init_carrier_attachment` (decomp), `st00:Stg_jump_toward_player_step` (lane3), `st13:func_8010D9F8` (swfix), `st03:Stg_face_near_obj_step` (lane6), `st0c:Stg_track_player_pitch` (decomp+lane6), `st10:Stg_track_player_pitch` (decomp), `st05:Stg_landing_sequence_step` (lane3+lane6+farmhits), `st13:Stg_chase_player_timed` (swfix), `st1a:St1a_step_spinning_fade` (decomp), `st05:Stg_track_place_record` (lane3+lane6+farmhits), `st08:Stg_track_place_record` (decomp+lane3+lane6), `st1b:Stg_route_turn_advance` (lane6), `st03:Stg_route_turn_advance` (decomp+lane6), `st0c:Stg_route_turn_advance` (decomp+lane6), `st12:Stg_route_turn_advance` (decomp+lane6), `st14:Stg_actor_init` (lane3+swfix), `st09:Stg_actor_init` (swfix), `st0b:Stg_aim_state_start` (lane6+farmhits), `st19:Stg_route_turn_advance` (lane6), `st00:Stg_tile_trigger_wait` (lane3), `st00:St00_palette_anim_step` (lane3), `st05:St05_step_dash_to_point_face_player` (lane3+lane6+farmhits), `st14:St14_spawn_crossing_fx` (decomp+lane3), `st05:Stg_init_support_choice_actor` (lane3+lane6+farmhits)
+
+Not reached in the time box (26 rows; in-place lines in brackets): `main:Moji_cmd_call_selected` (10), `main:Model_split_quad` (15), `main:Model_split_quad_copy` (17), `main:Player_start_hit_effect` (17), `main:func_8004AC8C` (17), `st1a:Stg_player_in_box` (17), `st0a:Stg_track_player_pitch` (17), `main:Memory_copy_blocks16` (18), `main:func_8001B33C` (20), `main:Thread_init_slots` (19), `main:Map_walk_models_mode01` (20), `main:Map_walk_models_mode23` (error), `main:Map_edge_move_nearer` (11), `st0d:Stg_aim_state_start` (22), `st0b:St0b_step_turret_sweep_fire` (23), `main:Fade_draw_overlay` (21), `main:Tile_draw_by_depth` (18), `main:func_8004B414` (23), `main:Moji_frame_step` (24), `st17:Stg_spawn_linked_records` (25), `st1a:Stg_actor_init` (24), `st09:Stg_tile_trigger_wait` (26), `main:Moji_draw_window_background` (26), `st0b:Stg_waypoint_component_step` (25), `main:func_800176DC` (28), `main:Start_down_menu_step` (24).
+
+## m7-promo3 r1
+
+The pool and the figures are in [the promo3 log](hard-m7-promo3.md) (BASE `c4eeece0f5`; m7-promo2 r1's 67 `branch-changed` rows re-tested
+per file; `functriage.py --measure --inplace` over the 16 freed rows).
+
+| Function | Target bytes | Disposition | Evidence |
+|---|---:|---|---|
+| `st02:Stg_init_sequence_actor_cd` | 132 | FUNCTIONAL | not edited: in place MATCH only with the third argument through a cast function type (R3) |
+| `main:Model_draw_jointed_pools_unflagged` | 144 | FUNCTIONAL | not edited: 12 lines; numeric lui/ori addresses (memmap game record refused) |
+| `st06:Stg_linked_slot_create` | 276 | FUNCTIONAL | (s16) casts + STG_SET_HALF_PAIR_WORD 16 lines; MATCH needs the refused narrow copies |
+| `st11:Stg_launch_from_third_point` | 260 | FUNCTIONAL | STG_SET_BYTE_QUAD x2 for the D16 clears: 6 lines (s0 vs a0 base) |
+| `st0c:Stg_launch_from_third_point` | 260 | FUNCTIONAL | not edited: 7 lines by name; the st11 body |
+| `st06:St06_step_damage_and_death_fx` | 760 | FUNCTIONAL | 4 lines in place (1 real: sign extension before >> 6); five forms 4-65 lines; farm permuter w26po8pc best 10, no hit |
+| `st06:Stg_route_check_entry` | 456 | FUNCTIONAL | not edited: 5 lines; register choice, farm c55ixm51 best 60 |
+| `st1a:Stg_colour_fade_step` | 436 | FUNCTIONAL | not edited: 8 lines; needs a non-void func_800318D8 (refused) |
+| `st1a:Stg_colour_fade_step_alt` | 436 | FUNCTIONAL | not edited: 8 lines; as Stg_colour_fade_step |
+| `st02:Stg_scene_phase_step` | 360 | FUNCTIONAL | not edited: 10 lines; D7 pointer and a hand half store |
+| `st1a:St1a_init_carrier_attachment` | 480 | FUNCTIONAL | not edited: 12 lines; hand casts and views |
+| `st0c:Stg_track_player_pitch` | 456 | FUNCTIONAL | not edited: 17 lines (D7) |
+| `st1a:St1a_step_spinning_fade` | 300 | FUNCTIONAL | not edited: 22 lines |
+| `st0c:Stg_route_turn_advance` | 424 | FUNCTIONAL | not edited: 24 lines |
+| `st12:Stg_route_turn_advance` | 424 | FUNCTIONAL | not edited: 24 lines |
+| `st19:Stg_route_turn_advance` | 424 | FUNCTIONAL | not edited: 25 lines |
+
+Excluded, `branch-changed` at BASE (51 rows, 24,008 B; the branches in brackets, farmhits = lane1): `st00:Stg_entry_setup` (lane3, 524 B), `st02:St02_step_tumbling_arc_fx` (lane6+farmhits, 368 B), `st05:Stg_run_turn_countdown` (lane3+lane6+farmhits, 304 B), `st05:St05_init_landing_actor` (lane3+lane6+farmhits, 492 B), `st05:St05_set_message_value_by_count` (lane3+lane6+farmhits, 204 B), `st05:St05_step_message_35` (lane3+lane6+farmhits, 432 B), `st06:Stg_path_mover_step` (lane3, 1232 B), `st13:Stg_init_entry_object` (lane3+swfix, 1084 B), `st13:Stg_row_spawn_walk` (lane3+swfix, 700 B), `st19:St19_init_part_record` (lane3, 388 B), `st19:Stg_select_script_pair` (lane6, 100 B), `st1d:Stg_init_actor_with_children` (decomp+swfix, 968 B), `st03:func_8010D3E4` (lane6, 28 B), `st05:St05_step_ground_wave` (lane3+lane6+farmhits, 440 B), `st1d:Stg_init_object_with_children` (swfix, 404 B), `st14:Stg_title_controller_init` (lane3, 252 B), `st08:Stg_update_bouncing_actor` (lane3, 420 B), `st09:Stg_jump_toward_player_step` (lane6, 836 B), `st09:Stg_enemy_hit_step` (lane6+swfix, 384 B), `st13:Stg_enemy_hit_step` (lane3+swfix, 384 B), `st14:St14_step_walk_and_turn` (lane3, 1076 B), `st05:Stg_spawn_player_orbit_shot` (lane3+lane6+farmhits, 368 B), `st13:Stg_ground_obj_run` (lane3+swfix, 828 B), `st1d:Stg_init_actor_record` (swfix, 356 B), `st08:Stg_route_check_entry` (lane3, 456 B), `st0b:Stg_lake_trigger_row_reached` (lane3+lane6+farmhits, 316 B), `st10:Stg_launch_from_third_point` (lane6, 260 B), `st19:St19_init_eight_point_actor` (lane3, 684 B), `st07:Stg_entry_setup` (lane6+farmhits, 348 B), `st05:Stg_route_check_entry` (lane3+lane6+farmhits, 456 B), `st05:St05_step_tossed_bounce` (lane3+lane6+farmhits, 784 B), `st14:func_8010D9F8` (lane3, 56 B), `st19:St19_choose_direction` (lane3, 616 B), `st00:Stg_jump_toward_player_step` (lane3+farmhits, 836 B), `st13:func_8010D9F8` (lane3+swfix, 60 B), `st03:Stg_face_near_obj_step` (lane6, 192 B), `st10:Stg_track_player_pitch` (lane6, 456 B), `st05:Stg_landing_sequence_step` (lane3+lane6+farmhits, 792 B), `st13:Stg_chase_player_timed` (lane3+swfix, 208 B), `st05:Stg_track_place_record` (lane3+lane6+farmhits, 396 B), `st08:Stg_track_place_record` (lane3, 396 B), `st1b:Stg_route_turn_advance` (lane6, 424 B), `st03:Stg_route_turn_advance` (lane6, 424 B), `st14:Stg_actor_init` (lane3+swfix, 300 B), `st09:Stg_actor_init` (lane6+swfix, 300 B), `st0b:Stg_aim_state_start` (lane6+farmhits, 372 B), `st00:Stg_tile_trigger_wait` (lane3+lane6+farmhits, 372 B), `st00:St00_palette_anim_step` (lane3+lane6+farmhits, 540 B), `st05:St05_step_dash_to_point_face_player` (lane3+lane6+farmhits, 956 B), `st14:St14_spawn_crossing_fx` (lane3, 112 B), `st05:Stg_init_support_choice_actor` (lane3+lane6+farmhits, 324 B).

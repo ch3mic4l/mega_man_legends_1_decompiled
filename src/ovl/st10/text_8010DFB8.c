@@ -55,7 +55,7 @@ s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
 void func_80100BD4(StgRec *arg0);
-void func_80100E38(StgHdlRec *arg0);
+void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void func_80100E60(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
@@ -177,7 +177,7 @@ void func_8010B760(ObjHdr *arg0);
 void func_8010BD78(StgRec *arg0);
 void func_8010BD80(StgRec *arg0);
 extern u32 D_80114920[];
-void func_8010C05C(StgRec *arg0);
+void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8011494C[];
 void Stg_award_a_run(ObjHdr *arg0);
@@ -299,8 +299,9 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
 extern u32 D_80114A60[];
 extern u32 D_80114A70[];
 
-/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj). */
-void func_8010E264(ObjHdr *obj) {
+/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj).
+ * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
+void Stg_puff_fx_step(ObjHdr *obj) {
     if (((StgRec *)obj)->f0D == 0) {
         PS1_FN(StgFn, D_80114A60[((StgRec *)obj)->f03])((StgRec *)obj);
     } else {

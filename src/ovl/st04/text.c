@@ -1016,7 +1016,7 @@ void func_80101C1C(StgRec *rec) {
 }
 
 /* Calls Camera_step_scene_script(), then Scene_step_script_record(). */
-void func_80101E40(void) {
+void Stg_step_camera_and_scene_scripts(void) {
     Camera_step_scene_script();
     Scene_step_script_record();
 }

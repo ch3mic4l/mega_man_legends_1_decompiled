@@ -67,14 +67,14 @@ void Stg_start_animation_6(StgRec *obj) {
 }
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1b (the suffix rule, docs/naming.md). */
-/* Calls D_8010EA40[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). Then func_80109600(rec). */
+/* Calls D_8010EA40[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *obj) {
     PS1_FN(StgFn, D_8010EA40[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
         func_80032488(obj);
     }
-    func_80109600(obj);
+    Stg_trigger_slot6_vertex_scripts(obj);
 }
 
 void Flutter_init_scene_animation_tracks(StgRec *arg0);

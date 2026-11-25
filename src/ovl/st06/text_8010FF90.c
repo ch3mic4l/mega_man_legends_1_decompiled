@@ -18,7 +18,7 @@
 #include "ovl/st06_decls.h"
 /* Step machine on state (f0B marks a started step); each step sets fAC and f330, and the group timer at +0x328 ends it. Steps 0,
  * 2 and 3 move the actor with func_8002FEA4. Any hit (Contact_probe_actor) in step 2 restores pos, plays sound 0xEE and goes to step 3;
- * only when *D_800C4C48 is 0 does the hit also get Stage_idx_damage_hit_mask, plus the func_80110734 effect near f180 when Stage_idx_hit_mask_hp is
+ * only when *D_800C4C48 is 0 does the hit also get Stage_idx_damage_hit_mask, plus the Stg_fx_spawn_kind5_at_point effect near f180 when Stage_idx_hit_mask_hp is
  * not 0. The last step sets mask 0x801 in the group's f04. */
 /* Wind up and charge until the group timer expires or the actor hits a target.
  * Apply damage and feedback on contact, roll back the move and recoil before signalling completion. */
@@ -92,7 +92,7 @@ void Stg_step_charge_attack(StgRec *actor) {
                         effect_pos = *(StgPos *)&actor->f180[0];
                         effect_pos.x = effect_pos.x - (rsin(actor->f56) >> 5);
                         effect_pos.z = effect_pos.z - (rcos(actor->f56) >> 5);
-                        func_80110734(&effect_pos);
+                        Stg_fx_spawn_kind5_at_point(&effect_pos);
                     }
                 }
                 ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
@@ -263,8 +263,11 @@ void St06_step_fall_and_land_with_shake(StgRec *r) {
     }
 }
 
-/* Takes an (x, y, z) vector. When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the vector. */
-void func_80110734(StgPos *vec) {
+/* Takes a free effect record (func_80031618); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
+ * f38 = the x, y, z of the point it is given (Stg_fx_spawn_kind5_at_pos takes a record's pos instead).
+ * Callers: St06_step_timed_actor_pickup_drop, Stg_step_city_hall_terrain_probe, Stg_step_charge_attack.
+ * Copies: Stg_fx_spawn_kind5_at_point_b (St06_step_actor_effect_burst's), st14 Stg_fx_spawn_kind5_at_point. */
+void Stg_fx_spawn_kind5_at_point(StgPos *point) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -272,9 +275,9 @@ void func_80110734(StgPos *vec) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = (u16)vec->x;
-        fx->f38.y = (u16)vec->y;
-        fx->f38.z = (u16)vec->z;
+        fx->f38.x = point->x;
+        fx->f38.y = point->y;
+        fx->f38.z = point->z;
     }
 }
 
@@ -519,9 +522,9 @@ void St06_step_scene_path_actor(StgRec *r) {
 }
 
 void Stage_pickup_drop_first(void *, void *);
-void func_80111BE0(StgPos *);
+void Stg_fx_spawn_kind5_at_point_b(StgPos *);
 
-/* Switch on f09. 0: f330 = 3, func_80111BE0(&f180[0]), next f09. 1: f330 -= 1, func_80111BE0 on f180[3 - f330] and on f180[6 - f330]; at
+/* Switch on f09. 0: f330 = 3, Stg_fx_spawn_kind5_at_point_b(&f180[0]), next f09. 1: f330 -= 1, Stg_fx_spawn_kind5_at_point_b on f180[3 - f330] and on f180[6 - f330]; at
  * f330 == 0 next f09. 2: when func_80031418() returns a record d: f00 = 1, f02 = 0, f03 = 1, f04 = 1, f08..f0F = 0, pos = f180[0] with
  * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; regardless of the result: Stage_pickup_drop_first(record, f180[0] with y - 0x80) and ORs 1
  * into f0C. */
@@ -533,14 +536,14 @@ void St06_step_actor_effect_burst(StgRec *r) {
     switch (r->f09) {
     case 0:
         r->f330 = 3;
-        func_80111BE0((StgPos *)&r->f180[0]);
+        Stg_fx_spawn_kind5_at_point_b((StgPos *)&r->f180[0]);
         r->f09 = r->f09 + 1;
         return;
     case 1:
         n = r->f330 - 1;
         r->f330 = n;
-        func_80111BE0((StgPos *)&r->f180[3 - (s16)n]);
-        func_80111BE0((StgPos *)&r->f180[6 - r->f330]);
+        Stg_fx_spawn_kind5_at_point_b((StgPos *)&r->f180[3 - (s16)n]);
+        Stg_fx_spawn_kind5_at_point_b((StgPos *)&r->f180[6 - r->f330]);
         if (r->f330 == 0) {
             r->f09 = r->f09 + 1;
         }

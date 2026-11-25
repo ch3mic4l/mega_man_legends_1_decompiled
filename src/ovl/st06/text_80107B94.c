@@ -220,7 +220,7 @@ void St06_setup_scene_actors(StgHdlRec *h) {
 
 /* When f08 is not 0xFF, calls the function held at word [1] of the table that fA4 addresses, with
  * h. */
-void func_80108170(StgHdlRec *h) {
+void Stg_run_row_handler_e(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
@@ -228,7 +228,7 @@ void func_80108170(StgHdlRec *h) {
 
 /* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
  * Camera_step_scene_script(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
- * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
+ * when func_8001DE84() is nonzero; falls into case 2. Case 2: Stg_run_row_handler_e,
  * Stg_cue_player_run_b(D_800B51B0), Camera_step_scene_script(), Scene_step_script_record(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
@@ -252,7 +252,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
         }
         /* fallthrough */
     case 2:
-        func_80108170(h);
+        Stg_run_row_handler_e(h);
         Stg_cue_player_run_b(D_800B51B0);
         Camera_step_scene_script();
         Scene_step_script_record();
@@ -2335,23 +2335,23 @@ void Stg_talker_init_keep_f09_513C(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Sets f56 to (f56 + delta) & 0xFFF with delta = func_80031D5C(D_8012BA08, f56, f64) as an s16.
- * When delta is 0 and func_8003A13C() is 0: calls func_80063BC8(&pos, 3, 0, f0C) and
- * func_800322A8(r, 8, 0), sets f09 = 1, increments f08 and returns. Otherwise calls
- * func_80032488(r). */
-void func_8010C20C(StgRec *r) {
-    s16 delta;
+/* Slot 2 of the talker step table D_8012513C (after Stg_talker_wait_select_5130, which stored the bearing to the player
+ * in D_8012BA08). Turns f56 toward it by func_80031D5C(D_8012BA08, f56, f64), masked 0xFFF; once the turn's
+ * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
+ * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_513C); otherwise ticks the animation. Copies: _51A4, _53DC. */
+void Stg_talker_turn_to_player_request_513C(StgRec *rec) {
+    s32 delta;
 
-    delta = func_80031D5C((s32)D_8012BA08, (s32)r->f56, (s32)r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    delta = func_80031D5C((s32)D_8012BA08, (s32)rec->f56, (s32)rec->f64);
+    rec->f56 = (rec->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
-        func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
-        func_800322A8((u8 *)r, 8, 0);
-        r->f09 = 1;
-        r->f08 = (u8)(r->f08 + 1);
+        func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
+        func_800322A8((u8 *)rec, 8, 0);
+        rec->f09 = 1;
+        rec->f08 = rec->f08 + 1;
         return;
     }
-    func_80032488(r);
+    func_80032488(rec);
 }
 
 /* When D_800987B0[0] is 0: calls Camera_move_end_scene_restore() and func_800322A8(r, 1, 0),

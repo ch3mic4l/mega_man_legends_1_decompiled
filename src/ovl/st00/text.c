@@ -313,9 +313,12 @@ void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c) {
 void func_8010089C(TitleCtl *c) {
 }
 
-/* When c->f10 is 0: sets f09 and state of the record c->obj to 0. */
-void func_801008A4(TitleCtl *c) {
+/* A title cue entry (slot 9 of the cue table D_8011B2E8, which St00_init_title_scene_records installs):
+ * on the cue's tick 0 (c->f10 == 0) the cued record c->obj gets f09 = 0 and state = 0, so its step
+ * starts over. Copies: Title_cue_reset_actor_state_b (slot 31), _c (D_8011BE44 slot 19). */
+void Title_cue_reset_actor_state(TitleCtl *c) {
     if (c->f10 == 0) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 0;
         PS1_P(StgRec, c->obj)->state = 0;
     }
@@ -546,9 +549,11 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
     }
 }
 
-/* Same as func_801008A4: when c->f10 is 0, sets f09 and state of the record c->obj to 0. */
-void func_80100E9C(TitleCtl *c) {
+/* Slot 31 of the title cue table D_8011B2E8: the same code as Title_cue_reset_actor_state (on tick 0
+ * the cued record c->obj gets f09 = 0 and state = 0). */
+void Title_cue_reset_actor_state_b(TitleCtl *c) {
     if (c->f10 == 0) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 0;
         PS1_P(StgRec, c->obj)->state = 0;
     }

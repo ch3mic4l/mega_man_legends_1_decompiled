@@ -142,7 +142,7 @@ void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
-void func_801008A4(TitleCtl *c);
+void Title_cue_reset_actor_state(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
@@ -154,7 +154,7 @@ void St00_cue_main_object_mode_A(TitleCtl *c);
 void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
-void func_80100E9C(TitleCtl *c);
+void Title_cue_reset_actor_state_b(TitleCtl *c);
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
@@ -4036,7 +4036,7 @@ void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 void func_80118518(StgRec *rec) {}
 
 /* D_8011CE50 handler: dispatches to func_80118518 when f0D is zero, otherwise func_80118264. */
-void func_80118520(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+void StgFx_idle_source_or_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         func_80118518((StgRec *)fx);
         return;
@@ -4227,7 +4227,7 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011A604[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80118AA0(ObjHdr *h) {
+void St00_step_piece_emitter_or_piece(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         St00_step_effect_piece_emitter((StgRec *)h);
         return;
