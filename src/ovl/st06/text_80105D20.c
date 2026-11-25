@@ -25,7 +25,6 @@ typedef struct {
 PS1_LAYOUT(St06Req, 0x1A);
 
 extern St06Req D_800C3558[]; /* unsized: out of the gp window, as in main */
-extern u8 D_80123F4C[];
 
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
  * saved position), 4 to 9 wait for the pad words and call the record's own handler through Stg_run_row_handler_b (the common tail of those states runs
@@ -175,8 +174,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        func_8001EAE8(D_80123F4C);
-        func_8001EAE8(D_80123F4C + 0x14);
+        func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+        func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         func_8001DA8C(0x2C);
         func_8001DCD0(0x7E0);
         Game_advance_pending_chapter();
@@ -262,8 +261,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f34));
             func_80031824(PS1_P(u8, *(u32 *)&rec->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
             func_80031824(PS1_P(u8, rec->f30));
-            func_8001EAE8(D_80123F4C);
-            func_8001EAE8(D_80123F4C + 0x14);
+            func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+            func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
             func_8001DCD0(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
@@ -291,8 +290,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        func_8001EAE8(D_80123F4C);
-        func_8001EAE8(D_80123F4C + 0x14);
+        func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+        func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
         PS1_P(StgRec, rec->f24)->f0C = 0x46;
         PS1_P(StgRec, rec->f30)->f0C = 0x47;

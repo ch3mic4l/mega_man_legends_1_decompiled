@@ -507,3 +507,4 @@ St06_play_scene_actor_last_anim = 0x80114798; // type:func
 St06_turn_to_player_then_post_request = 0x80113B34; // type:func
 Stg_puff_fx_step = 0x80120C9C; // type:func
 Stg_jittered_quad_fx_step = 0x80121560; // type:func
+D_80123EFC = 0x80123EFC; // size:0x78 // six 0x14-byte spawn records (St06_cutscene_stage_step and St06_step_intro pass them from this one base, records 3 to 5 at +0x3C, +0x50 and +0x64)
