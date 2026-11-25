@@ -3762,7 +3762,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
-    func_80036478((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout */
+    func_80036478((u8 *)rec + 0x328, 0, -0x60);
     Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
