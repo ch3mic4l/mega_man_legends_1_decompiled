@@ -1672,3 +1672,71 @@ def test_retrotool4_item5_a_failed_closed_run_is_no_pass(tree, worker, bad):
     found, _ = new_rules(tree, "- make mergetests-range: `mergetests: 3 test files passed (12 s)` (exit 0; "
                                "`.team/m7-x-r1-mergetests.txt`)\n", "Checks: `make mergetests-range BASE=x`.\n")
     assert sorted(r for r, _ in found) == (["K4", "U1"] if bad else []), found
+
+
+# --- m7-retrotool4fix r1 (retrotool4 review P2 #1, #2): exit claims with no output named; a PASS bound to the output it names ---
+
+
+def test_retrotool4fix_k4_an_exit_claim_naming_no_output(tree):
+    """Review P2 #1, the reviewer's probe: a discovered tip record of make hygiene exit 1 and a report that says only
+    `- make hygiene: exit 0` (no output named, no count) is K4; `exit 1` is silent; with or without a brief. A claim about
+    BASE is not compared with the tip's run."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-make-hygiene.txt", "make hygiene", "chain_table: ok", exit=1, rev=head)
+    for brief in (None, "Checks: `make hygiene`.\n"):
+        found, _ = new_rules(tree, "- make hygiene: exit 0\n", brief)
+        assert [r for r, _ in found] == ["K4"] and "m7-x-r1-make-hygiene.txt` exit 1" in found[0][1], found
+        assert new_rules(tree, "- make hygiene: exit 1\n", brief) == ([], [])
+    assert new_rules(tree, "- make hygiene at BASE: exit 0\n")[0] == []
+
+
+def test_retrotool4fix_k4_exit_claims_against_disagreeing_runs(tree):
+    """Two tip records of one check that disagree (exit 1, exit 0): a stated exit one of them holds is an unchecked note (the
+    line names neither); an exit neither holds is K4; a line naming one output is K3's, against that output alone."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-synthetic-one.txt", "make hygiene", "chain_table: ok", exit=1, rev=head)
+    rec(tree, "m7-x-r1-synthetic-two.txt", "make hygiene", "chain_table: ok", exit=0, rev=head)
+    found, notes = new_rules(tree, "- make hygiene: exit 0\n")
+    assert found == [] and [r for r, _ in notes] == ["K4"] and "different exits" in notes[0][1], (found, notes)
+    found, _ = new_rules(tree, "- make hygiene: exit 2\n")
+    assert [r for r, _ in found] == ["K4"], found
+    found, _ = new_rules(tree, "- make hygiene: exit 0 (`.team/m7-x-r1-synthetic-one.txt`)\n")
+    assert [r for r, _ in found] == ["K3"], found
+    assert new_rules(tree, "- make hygiene: exit 1 (`.team/m7-x-r1-synthetic-one.txt`)\n")[0] == []
+
+
+def test_retrotool4fix_u1_a_pass_is_judged_against_the_output_it_names(tree):
+    """Review P2 #2, the reviewer's mixed-outcome probe: two tip records of make hygiene, synthetic-one exit 1 and
+    synthetic-two exit 0. Failing: `PASS (synthetic-one)`, also after a true `exit 1 (synthetic-one)` line. Passing:
+    `PASS (synthetic-two)`. A PASS naming neither is an unchecked note while they disagree, a pass with the failed record
+    gone, U1 with the passing one gone."""
+    head = git(tree, "rev-parse", "HEAD")
+    one, two = "`.team/m7-x-r1-synthetic-one.txt`", "`.team/m7-x-r1-synthetic-two.txt`"
+    rec(tree, "m7-x-r1-synthetic-one.txt", "make hygiene", "chain_table: ok", exit=1, rev=head)
+    rec(tree, "m7-x-r1-synthetic-two.txt", "make hygiene", "chain_table: ok", exit=0, rev=head)
+    for bad in (f"- make hygiene: PASS ({one})\n", f"- make hygiene: exit 1 ({one})\n- make hygiene: PASS ({one})\n"):
+        found, _ = new_rules(tree, bad)
+        assert [r for r, _ in found] == ["U1"] and "the output it names, `.team/m7-x-r1-synthetic-one.txt`" in found[0][1], \
+            (bad, found)
+    assert new_rules(tree, f"- make hygiene: PASS ({two})\n") == ([], [])
+    found, notes = new_rules(tree, "- make hygiene: PASS\n")
+    assert found == [] and [r for r, _ in notes] == ["U1"] and "names neither" in notes[0][1], (found, notes)
+    (tree / ".team/m7-x-r1-synthetic-one.txt").unlink()
+    assert new_rules(tree, "- make hygiene: PASS\n") == ([], [])
+    rec(tree, "m7-x-r1-synthetic-one.txt", "make hygiene", "chain_table: ok", exit=1, rev=head)
+    (tree / ".team/m7-x-r1-synthetic-two.txt").unlink()
+    found, _ = new_rules(tree, "- make hygiene: PASS\n")
+    assert [r for r, _ in found] == ["U1"] and "recorded exit 1" in found[0][1], found
+
+
+def test_retrotool4fix_u1_a_cited_failed_closed_run_is_no_pass(tree):
+    """A failed-closed record is no pass even when another run of the check passed: citing it is U1, citing the other is not."""
+    head = git(tree, "rev-parse", "HEAD")
+    w = "mergetests: 8 xdist workers (-n 8 --dist loadgroup), {}\nmergetests: 3 test files passed (12 s)"
+    rec(tree, "m7-x-r1-mt-uncapped.txt", "make mergetests-range", w.format("no memory cap (systemd-run and prlimit not found)"),
+        rev=head)
+    rec(tree, "m7-x-r1-mt-capped.txt", "make mergetests-range", w.format("memory cap 16384 MiB (systemd user scope, MemoryMax)"),
+        rev=head)
+    found, _ = new_rules(tree, "- make mergetests-range: PASS (`.team/m7-x-r1-mt-uncapped.txt`)\n")
+    assert [r for r, _ in found] == ["U1"] and "failed closed" in found[0][1], found
+    assert [r for r, _ in new_rules(tree, "- make mergetests-range: PASS (`.team/m7-x-r1-mt-capped.txt`)\n")[0]] == []

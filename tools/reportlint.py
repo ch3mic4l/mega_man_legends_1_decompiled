@@ -1253,15 +1253,59 @@ def u_name(tree, o):
     return checksummary.rel(tree, o["path"]) if tree else o["path"]
 
 
-def u_judge(runs, kind, label, where, words, required=None):
-    """(finding or None, unchecked note or None) for the claim WORDS that KIND passed at LABEL. A run that did not pass is
-    always a finding; a missing run is one for a check the brief requires (REQUIRED, the set of its kinds), else a note."""
+def u_cited(runs, kind, line):
+    """The retained runs of KIND whose output LINE names (its file name, as a whole name): the runs a claim on that line is
+    about (m7-retrotool4fix r1, retrotool4 review P2 #2)."""
+    out = []
+    for o in runs.of(kind):
+        name = Path(o["path"]).name
+        if name and re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", line):
+            out.append(o)
+    return out
+
+
+def u_judge(runs, kind, label, where, words, required=None, cited=None):
+    """(finding or None, unchecked note or None) for the claim WORDS that KIND passed at LABEL. A claim whose line names an
+    output (CITED, from `u_cited`) is judged against those runs only: a cited run that did not pass is a finding whatever
+    other run passed, a cited pass is one. Otherwise the runs of KIND at LABEL: a run that did not pass is a finding; runs
+    that disagree (one passed, one did not) are an unchecked note, since the claim names none of them; a missing run is a
+    finding for a check the brief requires (REQUIRED, the set of its kinds), else a note."""
     mine = runs.of(kind)
-    here = [o for o in mine if runs.at(o, label)]
     rev = "BASE" if label == "base" else f"the tip {runs.head[:10]}" if runs.head else "the tip"
-    if any(checksummary.passed(o) for o in here):
+    if cited:
+        # m7-retrotool4fix r1 (retrotool4 review P2 #2): the claim is about the output it names, not any run of the check
+        sel = [o for o in cited if runs.at(o, label)] or cited
+        states = [checksummary.passed(o) for o in sel]
+        bad = [o for o, st in zip(sel, states) if st is False]
+        if bad and True in states:
+            return None, (f"{where}says `{words[:90]}` and names outputs that disagree ("
+                          + ", ".join(f"`{u_name(runs.tree, o)}` {'passed' if checksummary.passed(o) else 'did not pass'}"
+                                      for o in sel[:3]) + "): unchecked, not a pass; state each output's own result")
+        if bad:
+            o = bad[0]
+            why = f"failed closed ({o['failed_closed']})" if o["failed_closed"] else f"recorded exit {o['exit']}"
+            return (f"{where}says `{words[:90]}`, but the output it names, `{u_name(runs.tree, o)}`, {why}: state the "
+                    "result that run recorded (paste `tools/checksummary.py summary`'s line), or rerun the check and cite "
+                    "the new output"), None
+        if True not in states:
+            return None, (f"{where}says `{words[:90]}`; the output it names, `{u_name(runs.tree, sel[0])}`, records no exit "
+                          "status: unchecked, not a pass")
+        if not any(runs.at(o, label) for o in sel):
+            return None, (f"{where}says `{words[:90]}`; the output it names, `{u_name(runs.tree, sel[0])}`, passed at "
+                          f"{(sel[0]['rev'] or 'an unrecorded revision')[:10]}, not at {rev}: unchecked, not a pass")
         return None, None
+    here = [o for o in mine if runs.at(o, label)]
+    good_runs = [o for o in here if checksummary.passed(o)]
     bad = [o for o in here if checksummary.passed(o) is False]
+    if good_runs and bad:
+        # m7-retrotool4fix r1: a passing run no longer masks a failed (or failed-closed) one the claim may be about
+        o = bad[0]
+        why = f"failed closed ({o['failed_closed']})" if o["failed_closed"] else f"recorded exit {o['exit']}"
+        return None, (f"{where}says `{words[:90]}`; at {rev} the retained run `{u_name(runs.tree, good_runs[0])}` passed "
+                      f"and `{u_name(runs.tree, o)}` {why}, and the line names neither: unchecked, not a pass; name the "
+                      "output the claim is about")
+    if good_runs:
+        return None, None
     if bad:
         o = bad[0]
         why = f"failed closed ({o['failed_closed']})" if o["failed_closed"] else f"recorded exit {o['exit']}"
@@ -1321,7 +1365,7 @@ def unsupported_passes(lines, runs, in_fence, doc_lines=(), brief=None):
         for seg in u_segments(x):
             for kind, label, words in u_pass_claims(seg):
                 f, note = u_judge(runs, kind, label, where + ("the line " if not where else "the committed line "), words,
-                                  required)
+                                  required, u_cited(runs, kind, x))
                 line = i or len(lines) or 1
                 if f:
                     found.append(("U1", line, f))
@@ -1402,6 +1446,58 @@ def exit_states(lines, runs, brief, in_fence):
                         f"{why}, and no line states it: paste `tools/checksummary.py summary`'s line for it (its exit status "
                         "counts on its own, with or without a count)"))
     return out
+
+
+def u_exit_claims(seg):
+    """[(kind, 'base'|'tip', the stated exit status, the claim's words)] SEG makes: an `exit N` (exit code / status N) after a
+    check's mention (or a run of mentions joined by and / commas), before the next one, not negated."""
+    ms, out, groups = u_mentions(seg), [], []
+    for a, b, k in ms:
+        if groups and U_JOIN_RE.match(seg[groups[-1][1]:a]):
+            groups[-1] = (groups[-1][0], b, groups[-1][2] + [k])
+        else:
+            groups.append((a, b, [k]))
+    for gi, (a, b, kinds) in enumerate(groups):
+        end = groups[gi + 1][0] if gi + 1 < len(groups) else len(seg)
+        window = seg[b:min(end, b + 90)]
+        m = K_EXIT_RE.search(window)
+        if not m or U_NEG_RE.search(window[:m.start()]):
+            continue
+        near = re.sub(r"`[^`\n]*`", " ", seg[a:b + m.end() + 25])
+        label = "base" if U_BASE_RE.search(near) else "tip"
+        for k in kinds:
+            if k != "reportlint":
+                out.append((k, label, int(m.group(1)), seg[a:b + m.end()].strip()))
+    return out
+
+
+def exit_claims(lines, runs, in_fence):
+    """[K4] findings and unchecked notes (m7-retrotool4fix r1, retrotool4 review P2 #1): a stated exit status for a check
+    (`- make hygiene: exit 0`) on a line that names none of that check's outputs is compared with the check's retained runs
+    of the revision it is about (the tip, or BASE when the claim says so), the task's own `.team/` records included. An
+    exit no such run recorded is a finding; runs that recorded different exits, one of them the stated one, are an unchecked
+    note (the line names no output to choose by). A line that names an output of the check is [K3]'s (it binds each exit
+    to the output it names)."""
+    found, notes = [], []
+    for i, x in logical_lines(lines, in_fence):
+        for seg in u_segments(x):
+            for kind, label, n, words in u_exit_claims(seg):
+                if u_cited(runs, kind, x):
+                    continue
+                here = [o for o in runs.of(kind) if runs.at(o, label) and o["exit"] is not None]
+                exits = sorted({o["exit"] for o in here})
+                if not exits or exits == [n]:
+                    continue
+                rev = "BASE" if label == "base" else f"the tip {runs.head[:10]}" if runs.head else "the tip"
+                kept = ", ".join(f"`{u_name(runs.tree, o)}` exit {o['exit']}" for o in here[:3])
+                if n in exits:
+                    notes.append(("K4", i, f"the line says `{words[:90]}`; the retained runs of {kind} at {rev} recorded "
+                                  f"different exits ({kept}) and the line names none of them: unchecked; name the output"))
+                else:
+                    found.append(("K4", i, f"the line says `{words[:90]}`, but the retained run(s) of {kind} at {rev} "
+                                  f"recorded {kept}: state the exit status the run recorded (paste `tools/checksummary.py "
+                                  "summary`'s line)"))
+    return found, notes
 
 
 # U2: the chronology words, as (pattern, which side is earlier). `A precedes B`, `A before B`, `A, then B`, `A followed by B`:
@@ -1649,6 +1745,9 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
     stem = task_stem_of(text, report_path)
     runs = Runs(tree, stem, text, (rbase, rtip) if rbase and rtip else rng, head)
     out += exit_states(lines, runs, brief, in_fence)
+    found, unchecked = exit_claims(lines, runs, in_fence)
+    out += found
+    notes += unchecked
     docs = added_doc_lines(tree, rbase, rtip, changed, re.sub(r"-r\d+$", "", stem)) if stem else []
     found, unchecked = unsupported_passes(lines, runs, in_fence, docs, brief)
     out += found
