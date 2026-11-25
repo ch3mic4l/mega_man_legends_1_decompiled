@@ -621,8 +621,10 @@ void func_8011600C(StgRec *r) {
     Stg_leaper_frame_update(r);
 }
 
-/* When the word at +0xE8 is nonzero: f54 = 0x40, f44 = 0xC8, the halfword at +0x10A = 0x20, the halfword at +0xD2 = 0x5A, f46 = 0, f4E = 0, f09 = 4, state = 0. */
-void func_801160BC(StgRec *r) {
+/* Start an approach (mode 4) when the probe word fE8 is set: tilt f54 = 0x40, forward speed f44 = 0xC8, the rock step
+ * +0x10A = 0x20, the approach count +0xD2 = 0x5A, f46 = f4E = 0, mode 4, state 0. Called from the walk step and the
+ * mode-2 wait. Copies: st09, st0e, st13 (family 604). */
+void Stg_leaper_start_approach(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0xE8) != 0) { /* PS1-layout */
         r->f54 = 0x40;
         r->f44 = 0xC8;
@@ -736,7 +738,7 @@ void Stg_leaper_tilt_forward(StgRec *r) {
 }
 
 s32 Stg_leaper_check_blocked(StgRec *);
-/* When Stg_leaper_check_blocked returns 0: the halfword at +0xCE is decremented, at 0 func_8011600C is called and the function returns. When rand() & 0xF is 0xA or more, f56 += 0x40 if the byte at +0xCD is nonzero and -= 0x40 otherwise, then f56 &= 0xFFF. Then func_8002FEA4(rec, f44, f46, f48) and func_801160BC. */
+/* When Stg_leaper_check_blocked returns 0: the halfword at +0xCE is decremented, at 0 func_8011600C is called and the function returns. When rand() & 0xF is 0xA or more, f56 += 0x40 if the byte at +0xCD is nonzero and -= 0x40 otherwise, then f56 &= 0xFFF. Then func_8002FEA4(rec, f44, f46, f48) and Stg_leaper_start_approach. */
 void Stg_leaper_walk_step(StgRec *r) {
     /* u16 kept: widening `cnt` to s32/u32 gives 6 differing lines (204 -> 196 B) (formlint) */
     u16 cnt;
@@ -758,7 +760,7 @@ void Stg_leaper_walk_step(StgRec *r) {
             r->f56 = r->f56 & 0xFFF;
         }
         func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
-        func_801160BC(r);
+        Stg_leaper_start_approach(r);
     }
 }
 
@@ -845,7 +847,7 @@ void func_8011661C(StgRec *r) {
 
 /* Modes 2 (wait) and 3 (rest after a landing): levels the tilt f54 by 0x20 toward 0 / 0x1000. When the counter (low
  * halfword at +0xD0) is already 0, picks the next action (func_8011600C) and returns; otherwise counts it down and, in
- * mode 2, tries to start an approach (func_801160BC; acts only when the probe word fE8 is set).
+ * mode 2, tries to start an approach (Stg_leaper_start_approach; acts only when the probe word fE8 is set).
  * Copies: st09, st0e, st13 (family 555). */
 void Stg_leaper_wait_step(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
@@ -866,7 +868,7 @@ void Stg_leaper_wait_step(StgRec *r) {
     }
     *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
     if (r->f09 == 2) {
-        func_801160BC(r);
+        Stg_leaper_start_approach(r);
     }
 }
 

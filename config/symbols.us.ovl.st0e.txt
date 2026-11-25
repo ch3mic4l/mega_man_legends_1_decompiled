@@ -203,3 +203,4 @@ Stg_leaper_turn_back_start = 0x80106788; // type:func
 Stg_leaper_leap_start = 0x801067E8; // type:func
 Stg_leaper_leap_air = 0x80106BE4; // type:func
 Stg_leaper_wait_step = 0x80106940; // type:func
+Stg_leaper_start_approach = 0x80106338; // type:func

@@ -1953,9 +1953,10 @@ void func_80103A4C(StgRec *rec) {
     Stg_leaper_frame_update(rec);
 }
 
-/* When the word at +0xE8 is nonzero: f54 = 0x40, f44 = 0xC8, the +0x10A halfword = 0x20, the +0xD2 halfword =
- * 0x5A, f46 = 0, f4E = 0, f09 = 4, state = 0. */
-void func_80103AFC(StgRec *rec) {
+/* Start an approach (mode 4) when the probe word fE8 is set: tilt f54 = 0x40, forward speed f44 = 0xC8, the rock step
+ * +0x10A = 0x20, the approach count +0xD2 = 0x5A, f46 = f4E = 0, mode 4, state 0. Called from the walk step and the
+ * mode-2 wait. Copies: st09, st0e, st13 (family 604). */
+void Stg_leaper_start_approach(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0xE8) != 0) { /* PS1-layout */
         rec->f54 = 0x40;
         rec->f44 = 0xC8;
@@ -2074,7 +2075,7 @@ void Stg_leaper_leap_start(StgRec *arg0);
 
 /* When Stg_leaper_check_blocked(rec) is 0, decrements the +0xCE halfword; when it reaches 0 calls func_80103A4C(rec) and
  * returns. Otherwise, when (rand() & 0xF) >= 0xA, adds 0x40 to f56 if the s8 at +0xCD is nonzero (else subtracts
- * 0x40) and masks f56 with 0xFFF. Then func_8002FEA4 and func_80103AFC(rec). */
+ * 0x40) and masks f56 with 0xFFF. Then func_8002FEA4 and Stg_leaper_start_approach(rec). */
 void Stg_leaper_walk_step(StgRec *rec) {
     u16 cnt;
 
@@ -2095,7 +2096,7 @@ void Stg_leaper_walk_step(StgRec *rec) {
             rec->f56 &= 0xFFF;
         }
         func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
-        func_80103AFC(rec);
+        Stg_leaper_start_approach(rec);
     }
 }
 
@@ -2184,7 +2185,7 @@ void func_8010405C(StgRec *r) {
 
 /* Modes 2 (wait) and 3 (rest after a landing): levels the tilt f54 by 0x20 toward 0 / 0x1000. When the counter (low
  * halfword at +0xD0) is already 0, picks the next action (func_80103A4C) and returns; otherwise counts it down and, in
- * mode 2, tries to start an approach (func_80103AFC; acts only when the probe word fE8 is set).
+ * mode 2, tries to start an approach (Stg_leaper_start_approach; acts only when the probe word fE8 is set).
  * Copies: st09, st0e, st13 (family 555). */
 void Stg_leaper_wait_step(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
@@ -2205,7 +2206,7 @@ void Stg_leaper_wait_step(StgRec *rec) {
     }
     *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
     if (rec->f09 == 2) {
-        func_80103AFC(rec);
+        Stg_leaper_start_approach(rec);
     }
 }
 

@@ -2614,8 +2614,10 @@ void func_80106288(StgRec *rec) {
     Stg_leaper_frame_update(rec);
 }
 
-/* When fE8 is non-zero: f54 = 0x40; f44 = 0xC8; the halfword at 0x10A = 0x20; the halfword at 0xD2 = 0x5A; f46 = 0; f4E = 0; f09 = 4; state = 0. */
-void func_80106338(StgRec *rec) {
+/* Start an approach (mode 4) when the probe word fE8 is set: tilt f54 = 0x40, forward speed f44 = 0xC8, the rock step
+ * +0x10A = 0x20, the approach count +0xD2 = 0x5A, f46 = f4E = 0, mode 4, state 0. Called from the walk step and the
+ * mode-2 wait. Copies: st09, st0e, st13 (family 604). */
+void Stg_leaper_start_approach(StgRec *rec) {
     if (rec->fE8 != 0) {
         rec->f54 = 0x40;
         rec->f44 = 0xC8;
@@ -2724,7 +2726,7 @@ void Stg_leaper_tilt_forward(StgRec *rec) {
 
 /* When Stg_leaper_check_blocked(rec) returns 0: the halfword at 0xCE decrements; when it reaches 0, func_80106288(rec) and return.
  * Otherwise, when (rand() & 0xF) >= 0xA: f56 += 0x40 if the byte at 0xCD is non-zero, else f56 -= 0x40; f56 &= 0xFFF.
- * Then func_8002FEA4(rec, f44, f46, f48); func_80106338(rec). */
+ * Then func_8002FEA4(rec, f44, f46, f48); Stg_leaper_start_approach(rec). */
 void Stg_leaper_walk_step(StgRec *rec) {
     u16 cnt;
 
@@ -2745,7 +2747,7 @@ void Stg_leaper_walk_step(StgRec *rec) {
             rec->f56 &= 0xFFF;
         }
         func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
-        func_80106338(rec);
+        Stg_leaper_start_approach(rec);
     }
 }
 
@@ -2825,7 +2827,7 @@ void func_80106898(StgRec *actor) {
 
 /* Modes 2 (wait) and 3 (rest after a landing): levels the tilt f54 by 0x20 toward 0 / 0x1000. When the counter (low
  * halfword at +0xD0) is already 0, picks the next action (func_80106288) and returns; otherwise counts it down and, in
- * mode 2, tries to start an approach (func_80106338; acts only when the probe word fE8 is set).
+ * mode 2, tries to start an approach (Stg_leaper_start_approach; acts only when the probe word fE8 is set).
  * Copies: st09, st0e, st13 (family 555). */
 void Stg_leaper_wait_step(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
@@ -2846,7 +2848,7 @@ void Stg_leaper_wait_step(StgRec *rec) {
     }
     *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
     if (rec->f09 == 2) {
-        func_80106338(rec);
+        Stg_leaper_start_approach(rec);
     }
 }
 
