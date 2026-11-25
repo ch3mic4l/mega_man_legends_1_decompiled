@@ -44,7 +44,7 @@ extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void Map_overlay_select_stage_row(s32);
-void func_80106B28(void);
+void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
@@ -85,7 +85,7 @@ typedef struct {
     s16 fA;         /* 0x0A */
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
-void func_801028D0(s32);
+void St05_set_stage_5_entry_request(s32);
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
@@ -94,7 +94,6 @@ extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void Title_cue_three_actors_state_2(TitleCtl *h);
-void func_801028D0(s32 arg0);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void Title_cue_actor_state_3(TitleCtl *h);
@@ -135,7 +134,7 @@ void func_80102944(void);
 extern u32 D_8012EF08[];
 void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
-void func_80103768(s32);
+void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
@@ -234,7 +233,7 @@ void St05_spawn_uptown_kind_32_pair(void);
 void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
-s32 func_80107D68(void);
+s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
@@ -413,7 +412,7 @@ extern u32 D_80138078, D_80138080, D_80138020;
 extern u32 D_80138028[], D_801380A0[], D_801380B8[];
 extern u32 D_80137F48, D_80137F4C, D_80137F50, D_80137F54;
 extern u8 D_801317C0[], D_801317C8[];
-void func_80116528(StgRec *);
+void St05_swap_route_descriptors(StgRec *);
 /* The actor's control block at +0x308: flag halfword, first countdown, the query block, second countdown. */
 typedef struct St05Ctrl {
     u16 flags;
@@ -491,7 +490,7 @@ void Stg_update_paired_actor(StgRec *obj) {
         case 1: obj->f09 = D_801317C8[obj->f03]; break;
         case 9:
             if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
-                    (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) func_80116528(obj);
+                    (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) St05_swap_route_descriptors(obj);
             else ctrl->flags &= ~0x20;
             obj->f09 = 5; break;
         case 6: case 7: obj->f09 = 5; break;
@@ -938,7 +937,7 @@ PS1_LAYOUT(St05WalkSub, 0x58);
 
 /* Walks the linked route and selects the next exit within the waypoint
  * threshold. The route flag and cooldown can trigger a descriptor swap
- * through func_80116528 after movement. */
+ * through St05_swap_route_descriptors after movement. */
 void St05_step_route_walk_and_swap(StgRec *obj) {
     St05WalkSub *sub;
     St05WalkRow *waypoint;
@@ -991,7 +990,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
         if (sub->cooldown == 0) {
             if (sub->flags & 0x10) {
                 sub->flags |= 0x21;
-                func_80116528(obj);
+                St05_swap_route_descriptors(obj);
             }
         }
         return;
@@ -1120,7 +1119,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
 /* Steps a route-following actor (route slot 0 of D_80131430, run by St05_set_state_and_dispatch_f03_b on f03): selects the
  * next row near a waypoint and turns while approaching it; re-entered after a turn (route flag 0x40) with
  * a link back from the previous row, it backs away from that row instead, then waits out a pause
- * (animation 6, 10 ticks), sets f09 = 5 and swaps the route (func_80116528). */
+ * (animation 6, 10 ticks), sets f09 = 5 and swaps the route (St05_swap_route_descriptors). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void St05_step_route_walk_and_retreat_0(StgRec *rec) {
     /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_2, func_801143D8 and
@@ -1214,7 +1213,7 @@ wait:
             if (!(route->flags & 0x40)) {
                 route->blocked |= 0x8000 >> ((route->direction + 2) & 3);
             }
-            func_80116528(rec);
+            St05_swap_route_descriptors(rec);
             route->cooldown = 0x78;
             route->flags &= ~0x40;
         }
@@ -1317,7 +1316,7 @@ wait:
             if (!(route->flags & 0x40)) {
                 route->blocked |= 0x8000 >> ((route->direction + 2) & 3);
             }
-            func_80116528(rec);
+            St05_swap_route_descriptors(rec);
             route->cooldown = 0x78;
             route->flags &= ~0x40;
         }
@@ -1640,10 +1639,10 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
 
 /* Swaps the descriptor pointers f340 and f344. Copies halfword 0 of the old f340 descriptor to byte +0x351, halfword 2 of the old f344 one to the flags at +0x348 and its halfword 3 to +0x34C, clears the halfword at +0x34A, and
  * advances byte +0x352 by 2 (mod 4). */
-void func_80116528(StgRec *r) {
+void St05_swap_route_descriptors(StgRec *r) {
     u32 old_descriptor;
     u32 cur;
-    u16 next_countdown;
+    u32 next_countdown;
 
     /* NEEDED (formlint): reread `r->f344` x3 cached in a new local of the field's own type: 8 differing lines,
      * size 80 -> 72 B. */
