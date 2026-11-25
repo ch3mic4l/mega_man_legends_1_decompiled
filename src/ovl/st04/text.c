@@ -690,7 +690,6 @@ void St04_spawn_actor_list_32_AE5C_5(StgRec *obj) {
 }
 
 void func_8001DA8C(u32 n);
-void func_8010207C(s8 arg0);
 
 /* Area 0 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
  * 0x1D through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).

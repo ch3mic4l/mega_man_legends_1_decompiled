@@ -86,7 +86,6 @@ void St04_spawn_actor_list_12_AE5C_3(StgRec *arg0);
 void St04_spawn_actor_list_16_AE5C_4(StgRec *arg0);
 void St04_spawn_actor_list_32_AE5C_5(StgRec *arg0);
 void func_8001DA8C(u32 n);
-void func_8010207C(s8 arg0);
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *arg0);
 void St04_spawn_actor_list_23_AE74_1(StgRec *arg0);
 void St04_spawn_area_list_26(StgRec *arg0);
