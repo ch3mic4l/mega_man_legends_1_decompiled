@@ -42,7 +42,7 @@ extern u8 D_8015C002[], D_8015C004[], D_8015C008[];
 #define IDX_TILE_Z(off) (*(u16 *)(D_8015C004 + (off)))
 #define IDX_TILE_NODE(off) (*(u32 *)(D_8015C008 + (off)))
 
-/* A row of the overlay's turn offset table (st1d D_80114FF0, 16 bytes: four rows, one per quarter turn): added to the tile's x and z when the spawn pass places an object
+/* A row of the overlay's turn offset table (st1d D_80114FF0, st14 D_801159B8, st1a D_80133598; 16 bytes: four rows, one per quarter turn): added to the tile's x and z when the spawn pass places an object
  * turned that many quarters (the low nibble of the row's kind byte, the object's f0C). */
 typedef struct {
     u16 dx;         /* 0x0 */
@@ -51,7 +51,7 @@ typedef struct {
 PS1_LAYOUT(StgSpawnTurn, 4);
 
 /* The IDX tile row (IdxRecord) seen as the spawn pass reads it: its fields one by one (rec), and its first 8 bytes as one position (tile.pos: x, y, z and the
- * record's d word as w), which st1d Stg_spawn_pass copies whole to the stack (an unaligned 8-byte copy, lwl/lwr) before it reads the fields. A union of the
+ * record's d word as w), which Stg_spawn_pass (st1d, st14, st1a) copies whole to the stack (an unaligned 8-byte copy, lwl/lwr) before it reads the fields. A union of the
  * record and that view, as MojiSlot's pad (include/mojislot.h) is a union of its two halfwords and their word. */
 typedef union {
     IdxRecord rec;
