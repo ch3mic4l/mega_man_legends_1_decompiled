@@ -390,7 +390,7 @@ void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
-void func_801100DC(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
@@ -439,7 +439,7 @@ void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void func_80116B70(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
-void func_80116CF0(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
@@ -449,7 +449,7 @@ void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void func_801175C8(StgRec *arg0);
-void func_801175E8(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_c(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
 void func_80118640(StgRec *arg0);
 extern u8 D_800B526D;
@@ -6393,8 +6393,9 @@ void func_801253B0(StgRec *obj) {
     PS1_FN(StgFn, D_801322A8[obj->f08])(obj);
 }
 
-/* Adds 1 to the byte f08 of the record. */
-void func_801253EC(StgRec *h) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;

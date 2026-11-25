@@ -223,7 +223,7 @@ void func_8010093C(TitleCtl *h) {}
 extern u8 D_80110064[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80110064 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100944(TitleCtl *hdr) {
+void St10_spawn_list_set_FF_F98C_0(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80110064);
@@ -234,7 +234,7 @@ void func_80100944(TitleCtl *hdr) {
 extern u8 D_8011008C[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011008C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100990(TitleCtl *hdr) {
+void St10_spawn_list_set_FF_F98C_4(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
         Scene_spawn_list(D_8011008C);
@@ -245,7 +245,7 @@ void func_80100990(TitleCtl *hdr) {
 extern u8 D_8011006C[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011006C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_801009DC(TitleCtl *hdr) {
+void St10_spawn_list_set_FF_F9A4_0(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
         Scene_spawn_list(D_8011006C);
@@ -264,7 +264,7 @@ void func_80100A28(TitleCtl *h) {
 extern u8 D_80110074[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80110074 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100A44(TitleCtl *hdr) {
+void St10_spawn_list_set_FF_F9BC_0(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80110074);
@@ -275,7 +275,7 @@ void func_80100A44(TitleCtl *hdr) {
 extern u8 D_8011007C[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011007C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100A90(TitleCtl *hdr) {
+void St10_spawn_list_set_FF_F9D4_0(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
         Scene_spawn_list(D_8011007C);

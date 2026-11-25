@@ -1360,7 +1360,7 @@ hit's computed position with the entry's, which `Map_trigger_lookup` derives fro
    `+0x30` stored into the tile's IDX record** (the 12-byte records at `STAGE_IDX`, node word at `+8`, index `+0x44`): that tile's collision node is replaced.
  - state 3 `func_801127A0` (open): with 0x7B0 set and 0x7B1 clear, or with 0x7B0 clear and the player's tile no longer `+0x44` (then also clearing 0x7B1), it starts the closing (state 4, `+0xB` = 0x10, 0x7B2 set,
    sound 0x106); otherwise it stays open.
- - state 4 `Stg_tile_trigger_close` (closing): 0x10 passes, then state 5, sound 0x186, 0x7B2 cleared; state 5 `func_80112968` puts `+0x2C` back into the tile's IDX record and the state to 0.
+ - state 4 `Stg_tile_trigger_close` (closing): 0x10 passes, then state 5, sound 0x186, 0x7B2 cleared; state 5 `Stg_tile_trigger_restore_node` puts `+0x2C` back into the tile's IDX record and the state to 0.
 So 0x7B1 is the request "open the door under the player's tile" and what it opens is local: it swaps the collision node of one tile; **it is not a refusal**, and absence of a stage change after it says
 nothing. That the swapped node removes the wall the walks met is **inferred, not measured** (no run set 0x7B1 or stood in a swapped tile).
 

@@ -200,7 +200,7 @@ extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void func_8010A8D4(StgRec *rec);
-void func_8010A8F4(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
@@ -730,8 +730,9 @@ void func_8010C934(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When state is 0: state = 1 and fAC = 0. */
-void func_8010C954(StgRec *rec) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family (its b copy in st03 by the suffix rule): ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->fAC = 0;
