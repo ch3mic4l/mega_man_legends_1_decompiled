@@ -247,6 +247,12 @@ def test_retrotool4_item2_one_farm_run_kept_twice_is_one_row(tree):
     code, out = summary(tree, "Checks: `make pc-test-farm`.\n")
     farm = [x for x in out if x.startswith("- farm:")]
     assert len(farm) == 1 and "the same farm run is retained as `.team/m7-x-r1-pc-san-test-farm.txt` too" in farm[0], out
+    # the m7-stgfamsw1 r1 case: a pasted summary file (no header) quoting the same run is that run, kept under the recorded one
+    (tree / ".team/m7-x-r1-checksummary.txt").write_text(f"- farm: `pc-san: {line.format(g='abc123de')}` at tip (exit 0)\n")
+    code, out = summary(tree, "Checks: `make pc-test-farm`.\n")
+    farm = [x for x in out if x.startswith("- farm:")]
+    assert len(farm) == 1 and farm[0].startswith("- farm: `pc-functest FARM") and "m7-x-r1-checksummary.txt` too" in farm[0], out
+    (tree / ".team/m7-x-r1-checksummary.txt").unlink()
     hrec(tree, "m7-x-r1-pc-san-test-farm.txt", "pc-san-test-farm", line.format(g="fff999aa"), rev=head)
     code, out = summary(tree, "Checks: `make pc-test-farm`.\n")
     assert len([x for x in out if x.startswith("- farm:")]) == 2, out

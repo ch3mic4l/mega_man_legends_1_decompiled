@@ -575,10 +575,11 @@ def cmd_summary(a):
           f"{'..'.join(x[:10] for x in rng) if rng else 'not given'}; brief {brief or 'none'}")
     missing, failed, unknown, shown = 0, 0, 0, set()
     # one farm run retained under two names (or named by the report and kept by the task) is one row (m7-retrotool4 r1)
+    # (a group id names one farm run, so the key is its tested rev and groups; a recorded output is kept over a pasted copy)
     ident = {}
-    for o in outs:
+    for o in sorted(outs, key=lambda o: not o["recorded"]):
         if o["kind"] == "farm" and o["rev"] and o["groups"]:
-            key = ((resolve(tree, o["rev"]) or o["rev"])[:12], o["groups"], o["line"])
+            key = ((resolve(tree, o["rev"]) or o["rev"])[:12], o["groups"])
             if key in ident:
                 shown.add(o["path"])
                 ident[key]["notes"].append(f"the same farm run is retained as `{rel(tree, o['path'])}` too")
