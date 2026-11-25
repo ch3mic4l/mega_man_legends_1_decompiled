@@ -12074,3 +12074,45 @@ against the functions the live rows of other lanes name, then devicelint / exten
   `func_8005D96C` / `func_8005D974` / `func_8004E488` / `func_80048BE4` / `func_8003BE38` / `func_800394A4` / `func_8003949C` /
   `func_800358E8` / `func_8002D318` / `func_8002AB68` / `func_8002A158` / `func_800272C8` stubs), `func_80039CA0` (two inputs'
   roles unresolved), `func_8003D6DC` (its action-table slot is not confirmed).
+
+## m7-mainname32 r1
+Main naming pass under ruling 23 (live claims only), BASE `cf63d66add` (the Step 0 master merge). Each rename was probed alone in a
+scratch worktree at BASE (the rename as a temporary commit there; `tools/branchclash.py --repo`, then a section check of its game-C
+hunks against the functions the live rows of other lanes name, then devicelint / extentlint / xdeclcheck on the probe commit);
+the two clean ones were then applied here, with formlint, tablecheck and fakematch (the same 42 findings as BASE) before each commit.
+Live at the start (`servbot ls --all --json`): running lane3 m7-stgunblock5, lane1 m7-stgapply72fix, lane6 m7-ovlpromo3, lane4
+m7-mainpromo2, swfix m7-swpromo2; m7-ovlpromo2fix and m7-swpromo1 are done and merged, so their rows no longer block.
+- Applied: `func_80017C30` -> `Fade_start_task` (`game_80017618.c`; the m7-mainname11 r1 proposal, held by swfix m7-swpromo1 in
+  st06 `St06_step_intro`); `func_8001DCD0` -> `Sce_flag_clear` (`game_80017618.c`; the clear sibling of TCRF's `Sce_flag_test`, held
+  earlier for one commit with its siblings and for other lanes' files).
+- The five rows of m7-mainname31 r1 held only by a live claim, re-probed:
+  - `Fade_start_task`: clean, applied (above).
+  - `Scene_advance_script_record` (`func_8001F158`): now branchclash CONFLICT (lane3 st06 `text_80103438.c`), and hunks inside lane3's
+    live st06 `func_801046DC` / `func_801055D0` (m7-stgunblock5, still running).
+  - `Bearing_in_opposed_windows_vec` (`func_80031DCC`): the lane6 row is released, but now branchclash CONFLICT with lane3 (st13
+    `text.c`, st1a `text_80113460.c`).
+  - `Nearobj_append_single` (`func_800341BC`): branchclash and section clean; devicelint 5 findings in callers the rename reaches (D16
+    st00 `func_801161D4`, st14 `func_8010BC50`; D7 st03 `func_8011006C`, st13 `Stg_actor_variant_step`; D5 st04 `func_801083E4`) and
+    extentlint 4 (st19 `text_8010B7F4.c` untagged byte views at three calls; st14 `func_8010BC50` reads past `f368`).
+  - `Actor_end_check` (`func_80042238`): branchclash and section clean; devicelint 4 (the D16 countdown word store over f0C..f0F in
+    st04 `func_80101C1C` and st10 `func_80100C10`), extentlint 2 (st08 `text_8010B248.c` declares it twice; st0e `func_801021D4`'s
+    empty-paren declaration) and xdeclcheck 3 (st01 `text.c` declares it with `void *`).
+- The six branchclash-CONFLICT rows, re-probed:
+  - `Sce_flag_clear`: clean, applied (above).
+  - `Scene_spawn_record` (`func_8001EAE8`): branchclash and section clean now; devicelint D5 in st00 `St00_setup_ruin_exit_scene` and
+    st02 `Stg_scene_init_script` (frame-slot siblings in other files), extentlint 5 (doubled declarations in st05 `text.c`, st0d
+    `text.c`, st19 `text_801106C4.c`, `text_80112D00.c`, `text_801141F4.c`).
+  - `Sce_flag_set` (`func_8001DA8C`): branchclash clean, but hunks inside lane3's live st05 `func_80123094` and st0e `func_80105FA0`.
+  - `Pool_release_small_effect` (`func_80031988`): CONFLICT swfix (st00 `text_80111718.c`, st16 `text_80100F68.c`).
+  - `Pool_take_small_effect` (`func_80031618`): CONFLICT lane3 (st13 `text_80104F90.c`).
+  - `Bearing_step_yaw` (`func_80031BEC`): CONFLICT lane3 (st13 `text.c`, st1a `text_80113460.c`).
+- Naming pass, next largest: `func_80037634` (promoted by lane4 m7-mainpromo1, merged at BASE) reads halfword 2 of the slot's weapon row
+  (`D_80089EAC[slot]`, row chosen by the slot byte +0x4F6), the fourth of the `Weapon_get_slot_hit_value` / `_max_charge` /
+  `_attack_frame_offset` siblings (+0x4F4/+0x4F5/+0x4F7, halfwords 0/1/3). Proposed `Weapon_get_slot_range`: the shell handlers use it
+  as the shot lifetime (`f0B` with slot 2 in shl_02 and the stage shot handlers; shl_03, shl_09), radius (shl_07) or speed (shl_06, shl_0a). Probe: branchclash and
+  section clean, but devicelint D5 in shl_03 `Shl03_update_shot` (the `Camera_set_shake_from_distance` blocker) and extentlint 1
+  (untagged `rec[0xB]` view in `game_800426F8.c`), so it stays a proposal. Its comment and parameters were already written.
+- Left as proposals by the brief (user questions): `func_80042044` -> `Actor_turn_step`, `Actor_work_clear`,
+  `Camera_init_scene_motion`, and the 5 devicelint-held rows of m7-mainname31 item 2 (not re-probed).
+- The rest of the pool has no honest name: the thirteen 8 / 12-byte stubs m7-mainname31 r1 listed and `func_80039CA0` (two inputs'
+  roles unresolved). The pool of address-named main MATCHING / FAKEMATCH functions is spent for this pass.
