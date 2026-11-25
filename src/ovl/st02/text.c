@@ -2132,7 +2132,7 @@ void func_80103818(StgRec *rec) {
 /* f0C-- (a byte). When it reaches 0: f08++ in the record whose address the word at f44 holds. */
 /* Proposed: Stg_scene_advance_link_after_countdown. */
 void func_80103850(StgRec *rec) {
-    u8 timer;
+    u32 timer;
     StgRec *linked;
 
     timer = *(u8 *)&rec->f0C - 1; /* PS1-layout */
