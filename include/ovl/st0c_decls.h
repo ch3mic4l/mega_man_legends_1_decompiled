@@ -375,7 +375,7 @@ void Stg_sprite_fx_fade_grow(StgRec *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 void Stg_sprite_fx_fade_spread(StgRec *arg0);
 void func_8010B500(StgRec *arg0);
-void func_8010B508(StgRec *arg0);
+void Stg_turn_z_offset_slide_xplus_up(StgRec *arg0);
 void func_8010B54C(StgRec *arg0);
 void func_8010B554(StgRec *arg0);
 void func_8010B580(StgRec *arg0);

@@ -1315,7 +1315,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_scroll_vram_strips
 void func_801183FC(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
-void func_80118404(StgRec *rec) {
+void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     u16 x = rec->f38.x + 2;
     s16 y = rec->f38.y - 1; /* y stays s16 (the asm's width): s32 changes 6 differing lines, size 68 -> 56 B (formlint NEEDED) */
 

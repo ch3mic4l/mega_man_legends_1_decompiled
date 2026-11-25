@@ -847,7 +847,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 void func_8010B500(StgRec *rec) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
-void func_8010B508(StgRec *rec) {
+void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
     u16 x = rec->f38.x + 2;
     /* matching form: s16 `y` (as s32: 6 differing lines, 68 -> 56 B) */
     s16 y = rec->f38.y - 1;
