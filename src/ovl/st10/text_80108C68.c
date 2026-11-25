@@ -64,7 +64,7 @@ s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
 void func_80100BD4(StgRec *arg0);
-void func_80100E38(StgHdlRec *arg0);
+void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void func_80100E60(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
@@ -1826,8 +1826,10 @@ void Stg_event_object_wait_trigger(StgRec *obj) {
 
 extern u32 D_80114920[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114920 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010C05C(StgRec *obj) {
+/* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
+ * event kind's handler from D_80114920 by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * 3 Stg_chance_event_step), with the record as its argument. */
+void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, D_80114920[obj->f09])(obj);
 }
 

@@ -1561,7 +1561,7 @@ void St17_spawn_orbit_homing_shot(StgRec *actor) {
 
 /* Update the object through St17_step_cursor_effect_group, then advance its animation.
  * The object kind is not identified. */
-void func_8010BEF0(StgRec *h) {
+void St17_step_cursor_effect_group_and_anim(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     St17_step_cursor_effect_group(record_bytes);
     func_80032488(record_bytes);

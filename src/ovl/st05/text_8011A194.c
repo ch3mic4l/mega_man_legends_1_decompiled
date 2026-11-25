@@ -203,7 +203,7 @@ void func_80106074(s32);
 void func_80106098(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
-void func_80105BF0(TitleCtl *arg0);
+void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
@@ -222,7 +222,7 @@ void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 void func_801068A4(StgRec *arg0);
-void func_801068F4(StgHdlRec *arg0);
+void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
@@ -244,7 +244,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 func_80107D68(void);
-extern s32 D_80130984;
+extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -277,7 +277,7 @@ void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8010BAD0(StgRec *arg0);
+void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
@@ -422,13 +422,13 @@ void func_801143D8(StgRec *arg0);
 void func_801144D4(StgRec *arg0);
 void func_8011466C(StgRec *arg0);
 extern u32 D_80131424[];
-void func_801146EC(StgRec *arg0);
+void St05_set_state_and_dispatch_f03(StgRec *arg0);
 extern u32 D_80131430[];
-void func_8011472C(StgRec *arg0);
+void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
 void func_80114B8C(StgRec *arg0);
 void func_80114CA0(StgRec *arg0);
-void func_80115DD8(StgRec *r);
+void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -462,7 +462,7 @@ void St05_run_paprika_scene(StgRec *arg0);
 void St05_step_actor_turn_and_advance_z(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80118D1C(StgRec *arg0);
+void St05_play_paprika_animation_11(StgRec *arg0);
 extern u32 D_801318F4[];
 s32 func_8004B414(u8 *);
 typedef void St05ObjFn(u8 *, u8 *);
@@ -568,12 +568,9 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
-void func_80119A90(u8 *, u16 *);
-void func_80119BE0(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
@@ -1447,7 +1444,7 @@ void Stg_step_targeted_jump(StgRec *actor) {
 }
 
 void Stg_spawn_downtown_actor_shot(StgRec *);
-s32 func_8011D0E8(StgRec *, s32, s32);
+s32 St05_turn_by_direction_test(StgRec *, s32, s32);
 
 /* Selects the windup, burst or finish animation and keeps turning.
  * The sub-record and actor flags select the shot count and firing mode.
@@ -1530,16 +1527,15 @@ void Stg_step_downtown_burst_fire(StgRec *obj) {
     if (!(*(u16 *)burst & 0x400)) {
         step_size = 8;
     }
-    func_8011D0E8(obj, 2, step_size);
+    St05_turn_by_direction_test(obj, 2, step_size);
 }
 
 void St05_step_ground_wave(StgRec *);
-s32 func_8011D0E8(StgRec *, s32, s32);
 
 /* A state handler of a stage object (PS1-layout: flags in the halfword at +0x440, a halfword counter at +0x444). The first call of a state sets the animation fAC to 8 for state 0, 0xA for
  * state 0xFF, else 9 (state 1 also plays sound 0xCF at the position). In state 0, once fA7 is -1, it moves on, clears the counter and sets the flag 0x40. In state 0xFF it sets the flag 1 when fA7
  * is -1. In other states it moves the state up by 1 and counts the counter up; when the count is even it calls St05_step_ground_wave(rec) and, if the flag 0x40 is clear, sets the state to 0xFF and f0B to 0.
- * Last it calls func_8011D0E8(rec, 2, 6), or 2 when the flag 0x400 is clear. */
+ * Last it calls St05_turn_by_direction_test(rec, 2, 6), or 2 when the flag 0x400 is clear. */
 void St05_step_ground_wave_states(StgRec *obj) {
     u16 *sub_words;
     s32 step_size;
@@ -1604,7 +1600,7 @@ void St05_step_ground_wave_states(StgRec *obj) {
     if (!(sub_words[0] & 0x400)) {
         step_size = 2;
     }
-    func_8011D0E8(obj, 2, step_size);
+    St05_turn_by_direction_test(obj, 2, step_size);
 }
 
 void Stg_spawn_player_orbit_shot(StgRec *);
@@ -1654,15 +1650,15 @@ void Stg_run_periodic_spawn(StgRec *rec) {
     if (!(cycle->flags & 0x400)) {
         mode = 4;
     }
-    func_8011D0E8(rec, 2, mode);
+    St05_turn_by_direction_test(rec, 2, mode);
 }
 
 /* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with flags +0, a halfword +2, a counter +4, mode bytes +0xE8/+0xE9, and the halfword spin f52). The first call of
  * a state sets the animation fAC to 2, 3 (with sound 0xCC) or 4 for state 0, 1 or 3. State 0, once fA7 is -1, sets the counter to 0x3C (0x78 when the flag 0x400 is set), clears the spin and
  * goes to state 1. State 1 runs the counter down (calling St05_spawn_kind3_fx_at_four_points on odd values) and at 0 goes to state 2 with the counter 0x70 or 0x90 by the mode byte (the low bit of the halfword +2);
- * it calls func_8011D0E8(rec, 2, 0x10 or 8) and, when that returns the mask 2 and the byte +0xE9 is 0, goes to state 4 with the counter 0x40. State 2 runs the counter down, plays sound 0xCD every 10th
+ * it calls St05_turn_by_direction_test(rec, 2, 0x10 or 8) and, when that returns the mask 2 and the byte +0xE9 is 0, goes to state 4 with the counter 0x40. State 2 runs the counter down, plays sound 0xCD every 10th
  * count, ramps the spin up (by 4 to 0x80, or by 2 to 0x40), then sets f44 from the halfword +2 (masked 0x3FF or 0x1FF) unless the flag 0x200 is set, may call Stg_spawn_downtown_actor_shot late in the count, adds the spin to the heading
- * f56 and moves with func_8002FEA4(rec, f44, 0, 0); at the end it clears f44 and the spin and goes to state 3. State 3 sets the flag 1 when fA7 is -1. State 4 calls func_8011D0E8(rec, 2, 0x20 or 0x10), counts
+ * f56 and moves with func_8002FEA4(rec, f44, 0, 0); at the end it clears f44 and the spin and goes to state 3. State 3 sets the flag 1 when fA7 is -1. State 4 calls St05_turn_by_direction_test(rec, 2, 0x20 or 0x10), counts
  * down, calls Stg_spawn_downtown_actor_shot every fourth count and at the end clears f44 and the spin and returns to state 3. */
 /* Wind up the spinning attack, increase turn speed and move during the timed spin.
  * Switch to the alternate timed effect on its mode cue, then wait for the final animation. */
@@ -1730,7 +1726,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
             if (!(*(u16 *)work & 0x400)) {
                 step_size = 8;
             }
-            if ((func_8011D0E8(actor, 2, step_size) & 2) && (work[0xE9] == 0)) { /* PS1-layout */
+            if ((St05_turn_by_direction_test(actor, 2, step_size) & 2) && (work[0xE9] == 0)) { /* PS1-layout */
                 *(u16 *)(work + 4) = 0x40; /* PS1-layout */
                 work[0xE8] = 0; /* PS1-layout */
                 actor->state = 4;
@@ -1803,7 +1799,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
             if (!(*(u16 *)work & 0x400)) {
                 step_size = 0x10;
             }
-            func_8011D0E8(actor, 2, step_size);
+            St05_turn_by_direction_test(actor, 2, step_size);
             count = *(u16 *)(work + 4); /* PS1-layout */
             next_spin = count - 1;
             *(u16 *)(work + 4) = next_spin; /* PS1-layout */
@@ -2182,8 +2178,8 @@ extern u8 D_800B5558[];
 /* Adjusts the record's heading by the answer of Actor_probe_target_direction (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
  * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls Actor_probe_target_direction with the record, the player record, the halfwords at +0x508
  * and the words at +0x510. Unless bit 1 of its result is set, the heading f56 (12 bits) goes down by turn_step when bit 0 is set and up otherwise (kept to 12 bits). Returns the result. What
- * Actor_probe_target_direction computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
-s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
+ * Actor_probe_target_direction computes is not known, so the name says only that the record turns by the test's answer; query_value is only known to be passed through. */
+s32 St05_turn_by_direction_test(StgRec *obj, s32 query_value, s32 turn_step) {
     s32 result;
 
     D_800B5274 = *(StgPos *)D_800B5558;
@@ -2377,7 +2373,7 @@ void St05_step_actor_response_transition(StgRec *obj) {
     } else {
         obj->f09 = (action_row = D_80131A34[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-        if (obj->f09 != 9 && !(func_8011D0E8(obj, 9, 0) & 2)) {
+        if (obj->f09 != 9 && !(St05_turn_by_direction_test(obj, 9, 0) & 2)) {
             *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos; /* PS1-layout */
             *(StgPos *)(actor_bytes + 0x500) = D_80131A14[((u8 *)obj)[0x52E]]; /* PS1-layout */
             *(s16 *)((u8 *)obj + 0x506) = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&player->pos); /* PS1-layout */
@@ -5264,12 +5260,13 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-/* A mode handler of the overlay's table (the hop of a falling record): in state 0 it sets state 1, the speed f46 = -0x32, the acceleration f4E = 4 and bit 1 of the flags byte f00. Each frame the speed f46 is added to
- * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (Stg_floater_mode_step
- * then sends the record back to mode 0). */
-void func_80122FE4(StgRec *obj) {
+/* Slot 3 of the floater's f09 table D_80132190 (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
+ * that ends on the floor. State 0: state 1, speed f46 = -0x32, acceleration f4E = 4, bit 1 of f00; each frame
+ * pos.y += f46 (negative Y is up: it rises first), the word +0x20 = pos.y << 16, f46 += f4E; when func_8004B414
+ * reports the floor (bit 12), state 2 and bit 0 of fBC (the mode step then returns the record to mode 0). Copy: st0e's. */
+void Stg_floater_hop_to_floor(StgRec *obj) {
     s32 state;
-    u16 y;
+    u16 y; /* matching: y stays an unsigned halfword (an s32 y turns the position/velocity loads from lhu into lh) */
 
     state = obj->state;
     if (state != 1) { /* the two-case switch written as the compare chain the original dispatch produces (see Stg_move_hit_step) */
@@ -6671,7 +6668,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
 #endif
 
 /* Calls func_80052528 with the record's address, then frees the record with func_800318D8. */
-void func_80125C54(StgRec *obj) {
+void St05_clear_carry_links_and_free(StgRec *obj) {
     func_80052528(PS1_A(obj));
     func_800318D8((u8 *)obj);
 }
@@ -6734,19 +6731,18 @@ void St05_step_actor_waypoint_approach(StgRec *actor) {
 
 /* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (D_801322E4[state] byte 3). When func_80031BEC
  * returns 0 the state goes up by 1 (back to 0 once it reaches 0xE) and f09 becomes 1. */
-void func_80125E58(StgRec *obj) {
+void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
     SVECTOR sp;
     u8 *route_entry;
     s32 turn_step;
-    /* NEEDED (formlint): local `next_state`: u8 -> s32: 1 differing line. */
-    u8 next_state;
+    u32 next_state;
 
     route_entry = D_801322E4 + obj->state * 4;
     sp.vx = D_801322CC[route_entry[3] * 2] << 8;
     sp.vz = D_801322CD[route_entry[3] * 2] << 8;
     sp.vy = *(u16 *)&obj->pos.y; /* PS1-layout */
     turn_step = func_80031BEC((SVECTOR *)&obj->pos, &sp, obj->f56, obj->f64);
-    *(u16 *)&obj->f56 = (u16)((*(u16 *)&obj->f56 + turn_step) & 0xFFF); /* PS1-layout */
+    *(u16 *)&obj->f56 = (*(u16 *)&obj->f56 + turn_step) & 0xFFF; /* PS1-layout */
     if (turn_step == 0) {
         next_state = obj->state + 1;
         obj->state = next_state;
@@ -7886,8 +7882,10 @@ void Stg_event_object_wait_trigger(StgRec *obj) {
 
 extern u32 D_80137664[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137664 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80127F1C(StgRec *obj) {
+/* Slot 2 of the event object's state table, after Stg_event_object_init and Stg_event_object_wait_trigger: runs the
+ * event kind's handler from D_80137664 by the record's f09 (0 and 1 Stg_message_event_step, 2 Stg_paid_heal_event_step,
+ * 3 Stg_chance_event_step), with the record as its argument. */
+void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, D_80137664[obj->f09])(obj);
 }
 

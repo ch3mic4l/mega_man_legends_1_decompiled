@@ -1398,16 +1398,15 @@ void St02_init_turning_actor(StgRec *rec) {
 }
 
 /* f0C-- (a byte); state++ when it reaches 0; f56 += 5. */
-/* Proposed: Stg_scene_step_actor_turn. */
-void func_801022F0(StgRec *rec) {
+void St02_scene_step_actor_turn(StgRec *rec) {
     u8 n;
 
     n = rec->f0C - 1;
     rec->f0C = n;
     if (((u32)n << 0x18) == 0) {
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
-    rec->f56 = (s16) (rec->f56 + 5);
+    rec->f56 = rec->f56 + 5;
 }
 
 /* Empty: the body does nothing. */
@@ -1431,15 +1430,14 @@ void St02_init_spin_actor_angles(StgRec *rec) {
 }
 
 /* f0C-- (a byte); when it reaches 0: f0C = 0x2D and state++. */
-/* Proposed: Stg_scene_arm_spin_countdown. */
-void func_801023C0(StgRec *rec) {
+void St02_scene_arm_spin_countdown(StgRec *rec) {
     u8 n;
 
     n = rec->f0C - 1;
     rec->f0C = n;
     if (((u32)n << 0x18) == 0) {
         rec->f0C = 0x2D;
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
@@ -1771,7 +1769,7 @@ void St02_init_object_anim_10_and_trigger_cursors(StgRec *rec) {
 }
 
 /* A scene step of D_801076FC: starts animation 0x10 (func_800322A8), clears the count f0B that the next step
- * (func_80102E1C) raises to 4, and moves to the next state. */
+ * (St02_scene_move_y_count_frame_1B) raises to 4, and moves to the next state. */
 void St02_scene_start_animation_10_clear_count(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->f0B = 0;
@@ -1779,15 +1777,15 @@ void St02_scene_start_animation_10_clear_count(StgRec *rec) {
 }
 
 /* f20 += 0x23333. When the byte at the address in f98 is 0x1B: f0B++. When f0B == 4: func_800322A8(rec, 0x11, 0) and state++. */
-/* Proposed: Stg_scene_wait_four_animation_events. */
-void func_80102E1C(StgRec *rec) {
+void St02_scene_move_y_count_frame_1B(StgRec *rec) {
     rec->f20 = rec->f20 + 0x23333;
     if (*PS1_P(u8, rec->f98) == 0x1B) {
-        rec->f0B = (u8) (rec->f0B + 1);
+        rec->f0B = rec->f0B + 1;
     }
+    /* NEEDED: f0B is read again here (the asm's second lbu +0xB); a cached local instead builds 14 differing lines, 128 B (formlint). */
     if (rec->f0B == 4) {
         func_800322A8((u8 *) rec, 0x11, 0);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
@@ -1802,14 +1800,13 @@ void St02_scene_wait_animation_frame_07(StgRec *rec) {
 }
 
 /* f20 += 0x30000. When the byte at the address in f98 is 0x11: state++. */
-/* Proposed: Stg_scene_rise_until_frame_11. */
-void func_80102ED4(StgRec *r) {
+void St02_scene_move_y_until_frame_11(StgRec *r) {
     u8 *p;
 
     r->f20 += 0x30000;
     p = PS1_P(u8, r->f98);
     if (*p == 0x11) {
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
     }
 }
 
@@ -1903,23 +1900,21 @@ void St02_scene_start_animation_1A_clear_timer(StgRec *rec) {
 }
 
 /* f0C++ (a signed byte). When the byte at the address in f98 is 0x10: state++. */
-/* Proposed: Stg_scene_wait_animation_frame_10. */
-void func_801031F8(StgRec *rec) {
-    rec->f0C = (s8) (rec->f0C + 1);
+void St02_scene_wait_animation_frame_10(StgRec *rec) {
+    rec->f0C = rec->f0C + 1;
     if (*PS1_P(u8, rec->f98) == 0x10) {
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
 /* f24 += 0x268000. When the byte at the address in f98 is 0x18: state++. */
-/* Proposed: Stg_scene_advance_until_frame_18. */
-void func_80103230(StgRec *rec) {
+void St02_scene_move_z_until_frame_18(StgRec *rec) {
     u8 *b;
 
     rec->f24 += 0x268000;
     b = PS1_P(u8, rec->f98);
     if (*b == 0x18) {
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
@@ -2112,26 +2107,23 @@ void Stg_start_animation_1(StgRec *rec) {
 }
 
 /* func_800322A8(rec, 7, 0), f0C = 0x5A, state++. */
-/* Proposed: Stg_scene_arm_animation_07. */
-void func_801037D4(StgRec *rec) {
+void St02_scene_start_animation_07_set_timer_5A(StgRec *rec) {
     func_800322A8((u8 *)rec, 7, 0);
     rec->f0C = 0x5A;
-    rec->state = (u8) (rec->state + 1);
+    rec->state = rec->state + 1;
 }
 
 /* f0C-- (a signed byte). When the byte at the address in f98 is 0x1C: state++. */
-/* Proposed: Stg_scene_wait_animation_frame_1C. */
-void func_80103818(StgRec *rec) {
-    rec->f0C = (s8) (rec->f0C - 1);
+void St02_scene_wait_animation_frame_1C(StgRec *rec) {
+    rec->f0C = rec->f0C - 1;
     if (*PS1_P(u8, rec->f98) == 0x1C) {
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
 /* f0C-- (a byte). When it reaches 0: f08++ in the record whose address the word at f44 holds. */
-/* Proposed: Stg_scene_advance_link_after_countdown. */
-void func_80103850(StgRec *rec) {
-    u8 timer;
+void St02_advance_linked_phase_on_timer(StgRec *rec) {
+    u32 timer;
     StgRec *linked;
 
     timer = *(u8 *)&rec->f0C - 1; /* PS1-layout */
@@ -2165,11 +2157,10 @@ void func_801038E0(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0x22: func_800322A8(rec, 4, 0) and state++. */
-/* Proposed: Stg_scene_start_animation_04_at_frame_22. */
-void func_80103934(StgRec *rec) {
+void St02_scene_start_animation_04_at_frame_22(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x22) {
         func_800322A8((u8 *)rec, 4, 0);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
@@ -2185,20 +2176,18 @@ void func_80103990(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(rec, 3, 0) and state++. */
-/* Proposed: Stg_scene_start_animation_03_at_frame_00. */
-void func_801039CC(StgRec *rec) {
+void St02_scene_start_animation_03_at_frame_00(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 3, 0);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(rec, 1, 0) and state++. */
-/* Proposed: Stg_scene_start_animation_01_at_frame_00. */
-void func_80103A20(StgRec *rec) {
+void St02_scene_start_animation_01_at_frame_00(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 1, 0);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 
@@ -2270,14 +2259,13 @@ void St02_scene_wait_animation_frame_12(StgRec *rec) {
 }
 
 /* f24 += 0x2C0000. When the byte at the address in f98 is 0x17: state++. */
-/* Proposed: Stg_scene_advance_until_frame_17. */
-void func_80103C58(StgRec *rec) {
+void St02_scene_move_z_until_frame_17(StgRec *rec) {
     u8 *b;
 
     rec->f24 += 0x2C0000;
     b = PS1_P(u8, rec->f98);
     if (*b == 0x17) {
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 

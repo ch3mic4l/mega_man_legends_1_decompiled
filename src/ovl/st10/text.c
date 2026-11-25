@@ -409,7 +409,7 @@ void func_80100C10(StgRec *rec) {
 }
 
 /* Calls Camera_step_scene_script() and Scene_step_script_record(). */
-void func_80100E38(StgHdlRec *obj) {
+void Stg_step_camera_and_scene_scripts(StgHdlRec *obj) {
     Camera_step_scene_script();
     Scene_step_script_record();
 }

@@ -93,12 +93,14 @@ typedef struct {
     u8 pad0C[4];
     s16 pos[4];
     St1dEffect eff18, eff20, eff28, eff30;
-    u8 pad38[0xE];
+    u8 pad38[0xA];
+    s16 f422;       /* Cleared by St1d_init_actor_and_child (halfword store; stored-lane ruling 2026-11-19). */
+    u8 pad44[2];
     s16 f426;       /* Turn rate used by func_80101904 and func_80102E10. */
     s16 f428;       /* Angle used by func_80101904 and func_80102E10. */
-    u8 pad4A[2];
+    s16 f42A;       /* Set to 0xA00 by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
     s16 f42C;
-    u8 pad4E[2];
+    s16 f42E;       /* Set to 0x3C by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
     s16 f430;       /* Frame timer tested by func_8010253C and Stg_start_sequence_a (st02). */
     u16 f432;
     u16 f434;
@@ -486,6 +488,9 @@ STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 STATIC_ASSERT(STG_OFF(StgRec, st1dFx) == 0x3E0, stgrec_off_st1dfx);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f426) == 0x46, st1dfx_off_426);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f428) == 0x48, st1dfx_off_428);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f422) == 0x42, st1dfx_off_422);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f42A) == 0x4A, st1dfx_off_42A);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f42E) == 0x4E, st1dfx_off_42E);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f430) == 0x50, st1dfx_off_430);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f432) == 0x52, st1dfx_off_432);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f58) == 0x58, st1dfx_off_438);

@@ -798,10 +798,11 @@ extern u8 D_8010CC3C[];
 extern u8 D_8010CD3C[];
 extern u8 D_8010CE4C[];
 
-/* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when
- * *Game_stage == STAGE_LAKE_JYUN, else D_8010CC3C; fA4 = the address of D_8010CE4C; func_8001EAE8 on the ten
- * 0x14-byte entries from D_8010CC00; player kind = 3, f09 = 1, word at +0x0C = 0. */
-void func_8010189C(StgHdlRec *rec) {
+/* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
+ * camera stop-word address D_800BC7F0 = D_8010CD3C at Lake Jyun (stage 0xB), else D_8010CC3C; the cue script D_8010CE4C goes
+ * into fA4 (run by the step handler each frame); func_8001EAE8 on the ten 0x14-byte spawn records at D_8010CC00; then
+ * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0b (family 907). */
+void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     PL_WORK *pl;
     s32 i;
     u8 *p;
@@ -837,7 +838,7 @@ void func_80101968(StgHdlRec *rec) {
 
 /* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls func_8001D854 (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
- * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
+ * word at +0xC with 0x17, 2 counts it down to 0, 3 runs Stg_stage_start_setup_cue_script on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
  * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), Stg_cue_player_run on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_step_scene_script and Scene_step_script_record and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
@@ -870,7 +871,7 @@ void func_801019A8(StgHdlRec *hdl) {
         }
         return;
     case 3:
-        func_8010189C(hdl);
+        Stg_stage_start_setup_cue_script(hdl);
         ((StgRec *)hdl)->f04 += 1;
         /* fallthrough */
     case 4:

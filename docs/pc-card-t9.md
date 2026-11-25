@@ -697,7 +697,7 @@ The Leave run showed a crash before it showed the next stop (below). Screenshots
 |---|---|---|---|---|---|---|
 | 1 | `st05:func_80111898` | 1,108 B | MATCHING (first real attempt; `u8` casts on `fAC`, no `comp` local, the expression order of the asm). Over 1,000 B, so FUNCTIONAL-first by the rule, but it matched inside the time box | none needed | entry of `D_8012D95C` (`ObjCall`, shared declaration in `include/ovl/st05obj.h`, `FT_SAME_TYPE` assert in `src/pc/functest/wraps.c`) | keeps its name (comment, `naming.md`) |
 | 2 | `st05:func_80111CEC` | 660 B | MATCHING | none needed | entry 0 of the mode table `D_80131380` (`StgFn`) | keeps its name |
-| 3 | `st05:func_8011214C` | 228 B | MATCHING | none needed | entry 5 of `D_80131380` | keeps its name |
+| 3 | `st05:St05_step_attack_mode_reset` | 228 B | MATCHING | none needed | entry 5 of `D_80131380` | renamed by m7-stgapply65 r1 (first by m7-stgapply61 r1, reverted by its fix round) |
 | 4 | `st05:func_801134E0` | 396 B | MATCHING | none needed | entry 4 of the sub-state table `D_80131398` | keeps its name |
 | 5 | `main:func_80031CA4` | 184 B | MATCHING | none needed | called by `func_801134E0` (declared in `include/stgturn.h`) | keeps its name (the pitch twin of `func_80031BEC`) |
 | 6 | `main:func_80053AA4` | 156 B | MATCHING (the flags store before the `D_80098A58` store; the mask kept in a local `v`) | none needed | called by the SUPPORT overlay | keeps its name |
@@ -1134,7 +1134,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | `Hud_draw_sprite_coloured`, `func_80048A40` | `st05:Stg_actor_apply_hit_damage` (1,004 B, the damage step; called by `func_8011AFA0` while bit 1 of `f440` is set) | 10,320 |
 | `func_8011DA0C` | `st05:func_8011B3CC` (48 B, entry 0 of the handler table `D_80131998`) | 10,320 |
 | `func_8011B3CC` | `st05:func_8011D6F8` (312 B, reached by `func_8011B3FC` state 2) | 10,410 |
-| `func_8011D6F8` | `main:func_80030418` (492 B, `game_8002D004.c`, called by `func_8011D0E8`; neither `decomp` nor `swfix` had a commit on the file since the fork points, checked) | 10,410 |
+| `func_8011D6F8` | `main:func_80030418` (492 B, `game_8002D004.c`, called by `St05_turn_by_direction_test`; neither `decomp` nor `swfix` had a commit on the file since the fork points, checked) | 10,410 |
 | `func_80030418` | `main:func_800302E4` (144 B, `game_8002D004.c`, called by `st05:St05_step_ground_wave` from `func_8011BF0C`) | 10,550 |
 
 | # | Function | Size | Tier | Test | Table / type | Name |
