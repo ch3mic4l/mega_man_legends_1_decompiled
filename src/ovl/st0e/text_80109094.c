@@ -24,6 +24,7 @@
 #include "gamehelpers.h"
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
+#include "ovl/stgsparkline.h"
 #include "stage_id.h"
 extern u8 D_80110CD8[];
 extern u8 D_80110CD9;
@@ -2592,7 +2593,7 @@ void func_8010DE44(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
@@ -2617,10 +2618,13 @@ void Stg_fx_sparks_update(StgRec *effect) {
             p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
             p1.vy = owner->f38.y + height;
             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
-            /* The target passes the unwritten pads as the z words' upper halves; the
-             * callee consumes only each low half. */
-            Stg_fx_spark_line((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
-                          (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
+            {
+                /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
+                 * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
+                StgSparkPt end = {(u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz, 0};
+                StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
+                Stg_fx_spark_line(end, start, brightness);
+            }
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
                 ents[i].f4--;
             ents[i].f6 -= ents[i].f4;
@@ -2646,41 +2650,23 @@ void func_8010E2B4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-#ifdef NON_MATCHING
-/* Queues one shaded 3D line (code 0x52) in a Effect_take_line_primitive slot: three rand() colour bytes scaled by bright, the endpoints start_xy and end_xy, z from start_z and end_z. */
-typedef struct {
-    u32 xy0;  /*0x00*/
-    u32 rgb0; /*0x04, colour | code 0x52*/
-    u32 xy1;  /*0x08*/
-    u32 rgb1; /*0x0C*/
-    u32 z;    /*0x10*/
-    u32 f14;
-    u32 tpage; /*0x18*/
-    u32 f1C;
-} St0eSparkLine;
-PS1_LAYOUT(St0eSparkLine, 0x20);
-u32 *Effect_take_line_primitive(void);
-void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
-    St0eSparkLine *line;
-    u32 r, g, b;
+/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start to end (each an x/y word and a
+ * depth), each colour channel a random 6..13 times `bright`; called by Stg_fx_sparks_update for each live spark. */
+void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
+    StgSparkLine *line;
+    u32 red, green, blue;
 
-    r = (rand() & 7) + 6;
-    r = r * bright;
-    g = (rand() & 7) + 6;
-    g = g * bright;
-    b = (rand() & 7) + 6;
-    b = b * bright;
-    line = (St0eSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
-    line->xy0 = start_xy;
+    red = ((rand() & 7) + 6) * bright;
+    green = ((rand() & 7) + 6) * bright;
+    blue = ((rand() & 7) + 6) * bright;
+    line = (StgSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
+    line->xy0 = start.xy;
+    line->xy1 = end.xy;
+    line->rgb0 = 0x52000000 | ((red & 0xFF) << 16) | ((green & 0xFF) << 8) | (blue & 0xFF);
     line->rgb1 = 0x10101;
-    line->xy1 = end_xy;
-    line->rgb0 = ((r & 0xFF) << 16) | (((g & 0xFF) << 8) | 0x52000000) | (b & 0xFF);
+    line->z = ((u32)start.z << 16) + (u16)end.z;
     line->tpage = 0xE1000020;
-    line->z = ((u32)(s32)start_z << 16) + end_z;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_spark_line);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010E3CC(ObjHdr *hdr) {
