@@ -863,7 +863,7 @@ void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
 void func_8010B54C(StgRec *rec) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
-void func_8010B554(StgRec *rec) {
+void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     u16 x = rec->f38.x;
     /* matching form: s16 `y` (as s32: 2 differing lines, same size) */
     s16 y;

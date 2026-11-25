@@ -1331,7 +1331,7 @@ void Stg_turn_z_offset_slide_xplus_up(StgRec *rec) {
 void func_80118448(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
-void func_80118450(StgRec *rec) {
+void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     u16 x = rec->f38.x;
     s16 y; /* y stays s16 (the asm's width): s32 changes 2 differing lines (formlint NEEDED) */
 
