@@ -2245,7 +2245,7 @@ void Stg_start_animation_8(StgRec *rec) {
 void func_80103BE8(StgRec *rec) {
     u8 *rec_bytes = (u8 *)rec;
     func_800322A8(rec_bytes, 9, 0);
-    rec_bytes[0xA] = (u8) (rec_bytes[0xA] + 1);
+    rec_bytes[0xA] = rec_bytes[0xA] + 1;
 }
 
 /* When the byte at the address in f98 is 0x12: state++. */

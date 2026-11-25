@@ -1175,6 +1175,7 @@ static const struct {
     {"st02_St02_advance_linked_phase_on_timer", functest_st02_St02_advance_linked_phase_on_timer},
     {"st02_St02_scene_start_animation_04_at_frame_22", functest_st02_St02_scene_start_animation_04_at_frame_22},
     {"st02_func_80102914", functest_st02_func_80102914},
+    {"st02_func_80103BE8", functest_st02_func_80103BE8},
     {"st02_St02_scene_start_animation_03_at_frame_00", functest_st02_St02_scene_start_animation_03_at_frame_00},
     {"st02_St02_scene_start_animation_01_at_frame_00", functest_st02_St02_scene_start_animation_01_at_frame_00},
     {"st02_St02_scene_move_z_until_frame_17", functest_st02_St02_scene_move_z_until_frame_17},
