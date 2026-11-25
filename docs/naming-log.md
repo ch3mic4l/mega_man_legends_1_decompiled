@@ -11634,15 +11634,6 @@ Main naming pass under ruling 23 (live claims only), BASE `3157ac3fff` (the Step
     DE5/DE6/DE7 through lui/%lo, unsized); one array needs an `absolute_externs` entry, a D1 amendment (user gate).
 - **Carried, not re-measured:** `Thread_reopen_entry`, `Boot_task_state`, `Camera_shake_offset` and `Stage_choice_groups` (their
   m7-mainname28 r1 blockers).
-## m7-stgapply65 r1
-
-Left proposals (claimed, not renamed): st05 `func_8011953C` (swfix m7-stgfamsw1 r1's live claim, its fix round m7-stgfamsw1fix2 r1
-running); st05 `func_801193C8` (`St05_apply_hit_damage`), `func_80119A90` (`St05_turn_tilt_or_sway`) and `func_80119BE0`
-(`St05_ease_height_to_selected_level`): renamed, then renamed back, because the rename rewrites the calls in their only caller
-`func_80119188`, whose own formlint PLAIN finding (local `a` u16 -> u32) needs a repair and a functest first (the byte-identical repairs
-of `func_801193C8` and `func_80119A90`, each with its functest, stay); st05 `func_8010C8A0` (504 B), `func_8012BBF8` / `func_8012BB3C` (the caller's PLAIN casts), st06 `func_80114798` and
-`func_80113B34`: their repairs need functests with more callee doubles than the time box left (no edit made; the next pass can take them).
-
 ## m7-stgapply67 r1
 
 The conflicting proposals of the 4+-copy stage families (family numbers: 0-based indexes of `tools/families.py --min-copies 4 --extent
