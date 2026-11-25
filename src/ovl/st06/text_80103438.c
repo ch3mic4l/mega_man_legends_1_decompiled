@@ -498,7 +498,7 @@ void func_8010400C(StgHdlRec *h) {
 
     if (r->f10 == 0x1E) {
         func_8001EAE8(D_80123EFC);
-        PS1_P(StgRec, r->f24)->f03 = 0;
+        PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 11 lines, 120 -> 100 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
         PS1_P(StgRec, r->f24)->f56 = 0x800;
@@ -890,7 +890,7 @@ void func_80104DF8(StgHdlRec *h) {
 
     if (r->f10 == 0x1E) {
         func_8001EAE8(D_80123EFC);
-        PS1_P(StgRec, r->f24)->f03 = 0;
+        PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 11 lines, 120 -> 100 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
         PS1_P(StgRec, r->f24)->f56 = 0x800;
