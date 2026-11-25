@@ -1645,7 +1645,7 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
 void func_80116528(StgRec *r) {
     u32 old_descriptor;
     u32 cur;
-    u16 next_countdown;
+    u32 next_countdown;
 
     /* NEEDED (formlint): reread `r->f344` x3 cached in a new local of the field's own type: 8 differing lines,
      * size 80 -> 72 B. */
