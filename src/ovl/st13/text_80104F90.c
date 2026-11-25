@@ -3775,7 +3775,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->fB2 = descriptor_value;
 }
 
-s32 func_8010C420(StgRec *);
+s32 Stg_interactive_object_available(StgRec *);
 s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* Switch on f08 (cases 0-10); case 0 runs Stg_interactive_object_setup first and cases 0 and 1 fall through into
@@ -3795,7 +3795,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_8010C420(obj) & 0xFF) {
+        if (Stg_interactive_object_available(obj) & 0xFF) {
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
@@ -3839,7 +3839,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 7:
-        if (func_8010C420(obj) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
+        if (Stg_interactive_object_available(obj) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
             s8 kind = obj->f0D; /* s8: as an s32, 36 differing lines, 1072 B (tools/formlint.py) */
 
             if (kind == 0) {
@@ -4087,7 +4087,7 @@ void func_8010C400(StgRec *rec) {
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
  * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
  * early return: a single `return a && b` form turns into gcc's store-flag tail. */
-s32 func_8010C420(StgRec *obj) {
+s32 Stg_interactive_object_available(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }

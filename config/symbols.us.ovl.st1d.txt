@@ -218,3 +218,4 @@ Stg_actor_patrol_wait_timer_b = 0x8010E1AC; // type:func
 Stg_sprite_drop_run = 0x8010F918; // type:func
 Stg_install_object_tables = 0x80100288; // type:func
 Stg_interactive_object_facing_test = 0x80113B18; // type:func
+Stg_interactive_object_available = 0x80113ACC; // type:func

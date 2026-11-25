@@ -303,3 +303,4 @@ Stg_actor_patrol_wait_timer = 0x8010D85C; // type:func
 Stg_walker_wait_select = 0x801114F0; // type:func
 Stg_interactive_object_state = 0x8010BB8C; // type:func
 Stg_interactive_object_facing_test = 0x8010C46C; // type:func
+Stg_interactive_object_available = 0x8010C420; // type:func

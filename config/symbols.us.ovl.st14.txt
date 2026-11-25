@@ -250,3 +250,4 @@ Stg_actor_phase_update = 0x8010E728; // type:func
 Stg_hit_switch_press = 0x80103810; // type:func
 St14_boss_update_contact_flags = 0x8010EFF8; // type:func
 Stg_interactive_object_facing_test = 0x80108B70; // type:func
+Stg_interactive_object_available = 0x80108B24; // type:func

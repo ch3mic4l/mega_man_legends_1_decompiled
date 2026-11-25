@@ -269,7 +269,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_8010D468(rec) & 0xFF) {
+        if (Stg_interactive_object_available(rec) & 0xFF) {
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
@@ -313,7 +313,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_8010D468(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
+        if (Stg_interactive_object_available(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
             s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
@@ -547,7 +547,7 @@ void func_8010D448(StgRec *obj) {
  * signed byte f0E is set (not -1), else 0. States 1 and 7 of Stg_interactive_object_state wait on it; they
  * test only the low byte. Written as an early return: a single `return a && b` form turns
  * into gcc's store-flag tail. */
-s32 func_8010D468(StgRec *obj) {
+s32 Stg_interactive_object_available(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }

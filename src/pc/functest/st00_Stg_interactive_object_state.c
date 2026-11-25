@@ -5,7 +5,7 @@
  *
  *   - the state byte S = rec[8] (lbu) picks a block by the jump table jtbl_801000D4 (sltiu 0xB: 11 or more goes to the tail; the slots, decoded from the .word list: 0 ->
  *     6B5C, 1 -> 6B74, 2 -> 6BC8, 3 -> 6C00, 4 -> 6C58, 5 -> 6C64, 6 -> 6E70, 7 -> 6CB4, 8 -> 6E0C, 9 -> 6E70, 10 -> 6EA0); s0 = rec, s1 = the player (D_800B51B0), s2 = rec + 0x308;
- *   - 0: Stg_interactive_object_setup(rec), then rec[8] = rec[8] + 1 (reloaded after the call) and on into 1; 1: func_801073A4(rec) & 0xFF nonzero: func_800322A8(rec, 0, 0); zero:
+ *   - 0: Stg_interactive_object_setup(rec), then rec[8] = rec[8] + 1 (reloaded after the call) and on into 1; 1: Stg_interactive_object_available(rec) & 0xFF nonzero: func_800322A8(rec, 0, 0); zero:
  *     func_800322A8(rec, 2, 0x10) and the halfword +0x308 |= 2 (reloaded after the call); then rec[8] + 1 (reloaded) and on into 2;
  *   - 2: the player's word +0x184 must equal rec's PS1 address (anything else: the tail, no store); then Stg_interactive_object_facing_test(rec) & 0xFF nonzero: rec[8] = rec[8] + 1
  *     (reloaded), zero: the word +0x184 = 0; then the tail;
@@ -14,7 +14,7 @@
  *   - 5: the halfword +0x308 & 2 clear: func_800322A8(rec, 1, 0) and func_8001A050(0x103, rec + 0x14); set: rec[8] + 1; then in both rec[8] = rec[8] + 1 (reloaded);
  *     8: the same with the word D_80098A58 & 0x08000000 clear (set: straight to the tail), func_800322A8(rec, 2, 0) and the sound 0x104;
  *   - 6 and 9: the signed byte +0xA7 negative: rec[8] + 1; then func_80032488(rec) and the tail;
- *   - 7: func_801073A4(rec) & 0xFF zero: func_8005C150(2, 2, 0, 0). Otherwise by the signed byte d = +0xD: 0: func_80063BC8(rec + 0x14, 2, 0, signed +0xE); 1:
+ *   - 7: Stg_interactive_object_available(rec) & 0xFF zero: func_8005C150(2, 2, 0, 0). Otherwise by the signed byte d = +0xD: 0: func_80063BC8(rec + 0x14, 2, 0, signed +0xE); 1:
  *     func_80063BC8(rec + 0x14, 2, 0, 0); a negative d: func_8005C150(2, 1, ((d & 0x7F) << 8 | +0xE), 0) (the asm multiplies by 10 and divides by 10 again) and
  *     func_8001DA8C(signed +0xC + 0x400); else the signed byte +0xE equal to -1: func_8005C150(2, 2, 0, 0); else by the signed byte +0xC, 0x40 or 0x42: func_80063BC8(rec + 0x14, 2, 0, 0xC), any
  *     other: func_8005C150(2, 0, +0xE (unsigned), 0); then func_8001DA8C(signed +0xC + 0x400) and the player's byte +0x448 = 0x35 (the store sits in the delay slot of the jump); every
@@ -478,7 +478,7 @@ static void rows_init(void) {
     Case c;
     Row *r;
 
-    /* state 0: Stg_interactive_object_setup, state 1, on into 1 (func_801073A4 = 1: animation 0), state 2, on into 2 (the player bound: Stg_interactive_object_facing_test = 1: state 3) */
+    /* state 0: Stg_interactive_object_setup, state 1, on into 1 (Stg_interactive_object_available = 1: animation 0), state 2, on into 2 (the player bound: Stg_interactive_object_facing_test = 1: state 3) */
     r = row("state 0: through 1 and 2 to state 3", mk(0));
     evt(r, EV_6974, 0, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_73A4, 1, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -490,7 +490,7 @@ static void rows_init(void) {
     c = mk(0);
     c.r73A4 = 0x100; /* only the low byte counts: zero */
     c.r73F0 = 0x200;
-    r = row("state 0, func_801073A4 = 0x100 (low byte zero): animation 2, group flag 2; Stg_interactive_object_facing_test low byte zero: unbind", c);
+    r = row("state 0, Stg_interactive_object_available = 0x100 (low byte zero): animation 2, group flag 2; Stg_interactive_object_facing_test low byte zero: unbind", c);
     evt(r, EV_6974, 0, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_73A4, 1, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_22A8, 1, 1, 0x12345678u, REC, 2, 0x10, 0, 0, 0, 0, 0, 0);
@@ -664,7 +664,7 @@ static void rows_init(void) {
 
     c = mk(7);
     c.r73A4 = 0;
-    r = row("state 7, func_801073A4 zero: func_8005C150(2, 2, 0, 0)", c);
+    r = row("state 7, Stg_interactive_object_available zero: func_8005C150(2, 2, 0, 0)", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_5C150, 7, 1, 0x12345678u, 2, 2, 0, 0, 0, 0, 0, 0, 0);
     patch(r, REC + 8, 1, 8);

@@ -86,7 +86,7 @@ void func_80106418(u8 *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80042314(u8 *);
 void Stg_interactive_object_setup(StgRec *);
-s32 func_80108B24(StgRec *);
+s32 Stg_interactive_object_available(StgRec *);
 s32 Stg_interactive_object_facing_test(StgRec *arg0);
 
 /* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st0e, st13, st1a and st1d.
@@ -105,7 +105,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_80108B24(obj) & 0xFF) {
+        if (Stg_interactive_object_available(obj) & 0xFF) {
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
@@ -151,7 +151,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         obj->f08 = obj->f08 + 1;
         break;
     case 7:
-        if (func_80108B24(obj) & 0xFF) {
+        if (Stg_interactive_object_available(obj) & 0xFF) {
             s8 v = obj->f0D; /* matching form: a signed byte copy; an s32 local changes 36 listing lines and shrinks the function from 1080 to 1072 bytes */
 
             if (v == 0) {
@@ -397,7 +397,7 @@ void func_80108B04(StgRec *h) {
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
  * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
  * early return: a single `return a && b` form turns into gcc's store-flag tail. */
-s32 func_80108B24(StgRec *obj) {
+s32 Stg_interactive_object_available(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }

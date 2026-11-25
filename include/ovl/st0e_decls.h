@@ -227,7 +227,7 @@ void func_801010D8(void *, void *);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_interactive_object_setup(StgRec *rec);
 void func_80101D00(StgRec *);
-s32 func_80101D20(StgRec *obj);
+s32 Stg_interactive_object_available(StgRec *obj);
 void func_80063BC8(s32, s32, s32, s32);
 s32 Stg_interactive_object_facing_test(StgRec *arg0);
 void Stg_interactive_object_take_damage(StgRec *);
