@@ -11472,3 +11472,21 @@ A naming pass on main's finished functions that are still called `func_`. It fol
 - **Dropped before commit (formlint in callers):** `Actor_anim_select_no_yaw_pose` (`func_80032304`; PLAIN MATCHES in st09 / st1d `Stg_obj_links_update` and st0a / st10 / st11 `Stg_turning_actor_recoil`), `Sound_request_mix_fade` (`func_8001D854`; st05 `func_8012BBF8`).
 - **Not retried (blocker unchanged):** `Math_distance_3d` (`func_800302E4`; accepted fakematch history entries keyed on caller bodies, an orchestrator ruling); `Sce_flag_clear` (`func_8001DCD0`; 116 files, meant for one commit with its unnamed siblings `func_8001DA58` / `func_8001DA8C`); `Player_build_view_matrix` (`func_800355F0`; a ruling); the D16 countdowns (`func_8001EC0C`, `func_8001F070`, `func_80042238`, `func_80042314`, `func_8001F1DC`, `func_8001E6C0`; `docs/hard-m7-d16macros1.md` question 2 open).
 - **Measured and left (probe):** branchclash CONFLICT against an open lane: `func_80031198` (lane3 st09 / st1d, also lane6 live st06), `func_8003346C`, `func_80048E6C`, `func_80030254`, `func_80033A28`, `func_80031BEC`, `func_8002D404`, `func_8002D320` (a new conflict at the re-probe). Hunks in a live function of another lane: `func_8002FFC4` (st14 `Stg_hoverer_idle`), `func_8002FE74`, `func_80063BC8`. Devicelint findings the rename brings into range: `func_8003D6DC` and `func_80042044` (D12), `func_800665FC` (D15), `func_8002DE04` (D5 st18), `func_80037634` (D5 shl_03), `func_8005C150` (D5 st13), `func_8003AC24` and `func_8005D298` (D16), `func_80047228`, `func_8002CA10`, `func_80031DCC`, `func_80036294`. No honest name yet: `func_80039CA0`, `func_80020A40` (`D_80097C3C` is only written).
+## m7-stgapply56 r1
+Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **No renames: the pool is still exhausted.**
+- **BASE:** `1f468589fa` (the Step 0 `git merge --no-edit master` was a no-op: master `1ebfa2751c` was already in).
+- **Method:** each ELF symbol extent masked with `dupes.mask_function` and hashed, for the 10,020 function symbols above 16 B in
+  `build/us/ovl/*.elf` and `build/us/main.elf`, then the same for the symbols of 16 B or less. 30 MATCHING / FAKEMATCH C functions in
+  st10-st1f still called `func_` have a hash of their own (with the two FUNCTIONAL st13 / st14 `func_8010D9F8` tails, out of
+  scope), the list m7-stgapply52 r1 left. Proposal rows were read in both row forms (`st1x 0xADDR` and `st1x:func_ADDR`).
+- **Blockers re-checked at BASE, all still standing:** devicelint D16 `cast-wide-store` at st10 `text.c:379` / `:391`
+  (0x80100C10); D5 at st18 `text.c:1133` (0x80101CE8); extentlint scalar-extern-by-address for st17 0x80114DD0 (`D_800989FC`)
+  and st19 0x80113548 (`D_800C4C58`); formlint PLAIN MATCHES at st17 `text_8010702C.c:471` (0x80107AEC) and st19
+  `text_80112D00.c:707` (0x80113548). st19 0x80113930 and st1d 0x80101DFC keep their fakematch range-check refusal (bodies
+  unchanged since m7-stgapply52 r1). The conflicting, family-lane, cross-unit and faulted rows of m7-stgapply52 r1 are unchanged.
+- **Added to the record:** st16 0x801003D8 also has the m7-stgsingle15 r1 row `st16:func_801003D8` ->
+  `Stg_cue_start_linked_flight_phase`, so besides the dishonest `Stg_cue_clear_two_flight_links` it has conflicting proposals
+  (left). st17 `func_80105CF8` (12 B, the one single copy of 16 B or less) stays unnamed: no caller, and the record behind the
+  +0x94 halfword is unknown (as m7-stgprop1 r1 found).
+- **Stale proposal rows:** 55 `(proposed)` rows of the `st1x 0xADDR` form (54 functions) name functions that already carry an applied name
+  (for example st1a 0x80124B18, now `MainGate_init_quad_actor_transform`); nothing to apply.
