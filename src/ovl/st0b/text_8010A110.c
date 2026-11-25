@@ -5700,13 +5700,13 @@ void Stg_effect_rise_to_apex(u8 *b) {
     /* PS1-layout: b is the record, viewed as its mover block with offsets from 0x1C */
     u32 vel_y;
 
-    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28);
+    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28); /* PS1-layout */
     vel_y = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E); /* PS1-layout */
     *(u16 *)(b + 0x2A) = vel_y; /* PS1-layout */
     *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + vel_y; /* PS1-layout */
-    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C);
+    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C); /* PS1-layout */
     if ((s16)*(u16 *)(b + 0x2A) >= 0) {
-        b[0x8] = b[0x8] + 1;
+        b[0x8] = b[0x8] + 1; /* PS1-layout */
     }
 }
 
