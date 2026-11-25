@@ -2839,11 +2839,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
  * Then the record steps: +0x14 / +0x18 move by the distance along the axis (0 on the other), the new actor Y +0x16 is floor + 0x98 (+0x20 its 16.16 form),
  * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, Camera_replace_queued_command is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
  * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
- * FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_try_ledge_step.c (pc_functest: the truth table of every test and boundary, a model of the asm
- * over the real callee chain, random scenes; 61 mutations of this C all rejected but two equivalent ones: the logical shift of the direction (only its low two
- * bits are used) and the second read of the height (nothing writes it between)). mainretry4: 125 differing lines, 760 against 724 bytes (the
- * compiler orders the two probe points' stores and keeps the vector pointer in a register where the asm reloads it), not matched. */
-#ifdef NON_MATCHING
+ * The first floor is a temporary of its own (lim), the ±1 sits inside the wall sum and |dist| is not written back: each as the asm has it. */
 s32 Actor_try_ledge_step(u8 *rec) {
     SVECTOR b1;
     SVECTOR b2;
@@ -2854,8 +2850,9 @@ s32 Actor_try_ledge_step(u8 *rec) {
     s32 dist;
     s32 floor;
     s32 chk;
+    s32 lim;
 
-    *(Bytes8 *)&b2 = *(Bytes8 *)(rec + 0x14); /* PS1-layout: eight position bytes at actor +0x14 */
+    b2 = *(SVECTOR *)(rec + 0x14); /* PS1-layout: the position (x, y, z, pad halfwords) at actor +0x14 */
     b1 = b2;
     if (*(s8 *)(rec + 0x74) == 0) {
         return 0;
@@ -2864,40 +2861,37 @@ s32 Actor_try_ledge_step(u8 *rec) {
         return 0;
     }
     y = *(s16 *)(rec + 0x16);
-    floor = func_80048E6C(rec) - 0x30;
-    if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) {
+    lim = func_80048E6C(rec) - 0x30;
+    if (lim - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) {
         return 0;
     }
     dist = Map_wall_probe_actor(rec);
     dir = (*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116) + 0x200) >> 10;
     turn = dir & 3;
     if (dir & 1) {
-        dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
         b1.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4);
+        dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+        b2.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6);
         d.vx = dist;
         d.vz = 0;
-        b2.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6);
         if (dir & 2) {
-            b1.vx = b2.vx = b2.vx + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist);
+            b1.vx = b2.vx = b2.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist + 1);
         } else {
-            b1.vx = b2.vx = b2.vx - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist);
+            b1.vx = b2.vx = b2.vx + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist - 1);
         }
     } else {
-        dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
         b1.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0);
+        dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        b2.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2);
         d.vx = 0;
         d.vz = dist;
-        b2.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2);
         if (dir & 2) {
-            b1.vz = b2.vz = b2.vz + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist);
+            b1.vz = b2.vz = b2.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist + 1);
         } else {
-            b1.vz = b2.vz = b2.vz - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist);
+            b1.vz = b2.vz = b2.vz + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist - 1);
         }
     }
-    if (dist < 0) {
-        dist = -dist;
-    }
-    if (dist >= 0x41) {
+    if ((dist < 0 ? -dist : dist) >= 0x41) {
         return 0;
     }
     b1.vy -= 0x98;
@@ -2907,28 +2901,24 @@ s32 Actor_try_ledge_step(u8 *rec) {
     if (floor != chk) {
         return 0;
     }
-    y = *(s16 *)(rec + 0x16);
-    if (!(floor < y - 0x68)) {
+    if (!(floor < *(s16 *)(rec + 0x16) - 0x68)) {
         return 0;
     }
-    if (!(y - 0x98 < floor)) {
+    if (!(*(s16 *)(rec + 0x16) - 0x98 < floor)) {
         return 0;
     }
     *(s16 *)(rec + 0x14) += d.vx;
+    *(s16 *)(rec + 0x18) += d.vz;
     *(s16 *)(rec + 0x16) = floor + 0x98;
     *(s32 *)(rec + 0x20) = (s32)((u32)(floor + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
     *(s16 *)(rec + 0x56) = (u32)turn << 10; /* PS1-layout: actor heading */
     *(s16 *)(rec + 0x116) = 0;
     rec[0x112] = 0;
-    *(s16 *)(rec + 0x18) += d.vz;
     Camera_replace_queued_command(PS1_A(D_80097D9C));
     rec[9] = 0xD;
     *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_try_ledge_step);
-#endif
 
 
 /* Enter action 0xE with its phase cleared when the aim button is held
