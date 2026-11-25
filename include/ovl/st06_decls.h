@@ -479,7 +479,7 @@ void St06_set_spawned_actors_state_2(void);
 void Stg_run_queued_obj_slot(s8 which);
 void Stg_scene_slot_start(s32 arg0, s32 arg1);
 void Stg_scene_slot_stop(s32 arg0);
-void func_801023F4(void);
+void Stg_scene_slots_reset(void);
 void func_80102430(StgRec *arg0);
 void St06_step_intro_cues_until_skip(StgRec *arg0);
 void func_80102878(StgHdlRec *arg0);

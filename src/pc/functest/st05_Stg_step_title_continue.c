@@ -13,7 +13,7 @@
  * The expectation is `model()`, the asm of Stg_step_title_continue step by step in its order (Stg_step_title_continue.s of the matching build's split) on the same start image, with its registers: the
  * state byte is loaded once for the dispatch and RELOADED where the asm reloads it (after the calls of states 0, 2, 3, 4, 6 for the increment, at the join, and for the second range
  * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before Stg_spawn_list_by_index(3), the state byte before func_8001F158 / func_8001DA8C(0x60C),
- * the 0x430 word before func_80030150, the byte at 0x448 before func_80106098, the controller's +0xC word before the join). It makes the calls through the same record function, so
+ * the 0x430 word before func_80030150, the byte at 0x448 before Stg_scene_slots_reset, the controller's +0xC word before the join). It makes the calls through the same record function, so
  * the call log (count, order, arguments, snapshots) and the final 2 MiB image must equal the C run's.
  *
  * Independent of the model: (1) **literal rows** (16): the expected call list (callee, arguments) and the expected stores as numbers; the expected complete image is the initial image plus
@@ -366,7 +366,7 @@ static void model(u32 c) {
                 if (flaw == F_STORE16) {
                     wr16(PW + 0x448, 0);
                 } else {
-                    wb(PW + 0x448, 0); /* the delay slot of the jal func_80106098 */
+                    wb(PW + 0x448, 0); /* the delay slot of the jal Stg_scene_slots_reset */
                 }
                 call(FTG_6098, 0, 0, 0);
             }

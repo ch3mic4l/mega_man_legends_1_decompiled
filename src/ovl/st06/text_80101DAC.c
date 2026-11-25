@@ -259,7 +259,7 @@ void Stg_scene_slot_stop(s32 entry_idx) {
 
 /* Initialises the eight 12-byte entries of D_8012B990: flags = 0, pad1[0] = the entry index, pad1[1] and pad1[2] = 0;
  * then clears the byte just past the table. */
-void func_801023F4(void) {
+void Stg_scene_slots_reset(void) {
     ObjSlot *s;
     s32 i;
 

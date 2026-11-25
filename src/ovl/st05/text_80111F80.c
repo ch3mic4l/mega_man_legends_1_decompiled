@@ -198,7 +198,7 @@ void Sound_key_off_voices_15_to_23(void);
 void Stg_run_queued_obj_handlers(void);
 void Stg_scene_slot_start(s32, s32);
 void Stg_scene_slot_stop(s32);
-void func_80106098(void);
+void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
