@@ -1,7 +1,7 @@
-/* DATA-OK: synthetic fixtures. Family 1062 (96 B, MATCHING, two copies: st0b func_80114F54, st0e func_8010D8E4;
- * both bodies changed in m7-stgunblock6 r1's formlint repair: the (u16)/(u8) casts on the four halfword adds and the
- * f08 increment dropped, the u16 local -> u32). The model is written from the st0b asm with the record's asm offsets
- * (PS1-layout), never from the C:
+/* DATA-OK: synthetic fixtures. Family 1062 Stg_effect_rise_to_apex (96 B, MATCHING, two copies: st0b (was
+ * func_80114F54), st0e (was func_8010D8E4); both bodies changed in m7-stgunblock6 r1's formlint repair: the
+ * (u16)/(u8) casts on the four halfword adds and the f08 increment dropped, the u16 local -> u32). The model is
+ * written from the st0b asm with the record's asm offsets (PS1-layout), never from the C:
  *   sh lhu +0x1C + lhu +0x28 at +0x1C; v = lhu +0x2A + lhu +0x2E; sh v at +0x2A; sh lhu +0x1E + v at +0x1E;
  *   sh lhu +0x20 + lhu +0x2C at +0x20; then, when lh +0x2A >= 0 (bltz skips it), sb lbu +0x08 + 1 at +0x08.
  * No calls. The cases cover a new +0x2A of -1, 0, 1, 0x7FFF, -0x8000 (a wrap from 0x7FFF + 1) and others, with
@@ -13,8 +13,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80114F54(u8 *);
-void st0e__func_8010D8E4(StgRec *);
+void st0b__Stg_effect_rise_to_apex(u8 *);
+void st0e__Stg_effect_rise_to_apex(StgRec *);
 
 #define RA_REC 0x150000u
 #define RA_LEN 0x40u
@@ -62,9 +62,9 @@ static void run(void (*fn)(u8 *)) {
     free(want);
 }
 
-static void st0e_fn(u8 *r) { st0e__func_8010D8E4((StgRec *)r); }
+static void st0e_fn(u8 *r) { st0e__Stg_effect_rise_to_apex((StgRec *)r); }
 
-void functest_st0b_func_80114F54(void) {
-    run(st0b__func_80114F54);
+void functest_st0b_Stg_effect_rise_to_apex(void) {
+    run(st0b__Stg_effect_rise_to_apex);
     run(st0e_fn);
 }

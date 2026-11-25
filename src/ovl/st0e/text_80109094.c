@@ -2330,9 +2330,11 @@ void Stg_effect_init_lifetime(StgRec *r) {
     r->f08++;
 }
 
-/* Halfword adds at record offsets: +0x1C += +0x28; +0x2A += +0x2E; +0x1E += the new +0x2A; +0x20 += +0x2C. When
- * (s16) the halfword at +0x2A is >= 0: f08++. */
-void func_8010D8E4(StgRec *r) {
+/* State 1 of the effect record's state table D_80110BF0 (the st0b copy's twin): moves the effect by its velocity
+ * each tick (x +0x1C += +0x28; the vertical velocity +0x2A += the acceleration +0x2E, then y +0x1E += it; z +0x20
+ * += +0x2C, all halfwords). Once the vertical velocity is no longer negative (it has stopped rising, negative Y is
+ * up) f08++ moves on to the fade step. */
+void Stg_effect_rise_to_apex(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
     u32 sum_2a;
 
