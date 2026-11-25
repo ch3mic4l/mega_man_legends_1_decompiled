@@ -8835,9 +8835,6 @@ the lowest-address unnamed copy takes the plain name when the unit lacks it, eve
 | `st02 0x80103894`, `st02 0x80103B50` | `Stg_start_animation_7` (was `func_80103894`), `Stg_start_animation_7_b` (was `func_80103B50`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (76 B) as the named copies st07, st15, st18, st1e |
 | `st1b 0x80109104` | `Stg_idle_anim_wait_b` (was `func_80109104`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (28 B) as the named copies st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
 
-### m7-stgapply35 r1: single-copy st00-st0f names with no earlier row (item 3, 2026-11-24)
-Each function is unique under the full-extent masked hash (`dupes.mask_function` over every ELF function symbol above 16 B), lint-clean at BASE (formlint, devicelint, extentlint), in a file no live claim of another lane names (ruling 23), and had no `(proposed)` row before this pass.
-
 ### m7-stgapply39 r1: 4+-copy stage families, proposed and applied (ruling 23, live claims only)
 
 Proposed and applied by m7-stgapply39 r1 under ruling 23 (live claims only). Each family has the same masked full-extent hash (`tools/families.py --extent`) in every copy; every copy was read with its callers. Copies that share a unit take `_a`, `_b` by address, as m7-stgapply37 r1 did for st17.
