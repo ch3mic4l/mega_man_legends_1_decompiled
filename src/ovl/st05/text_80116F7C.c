@@ -1420,7 +1420,7 @@ void func_80032488(void *rec);
 void func_80118D1C(StgRec *obj) {
     if (obj->f09 == 0) {
         func_800322A8((u8 *)obj, 0x11, 0);
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         return;
     }
     func_80032488(obj);
