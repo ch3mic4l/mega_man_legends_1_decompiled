@@ -2084,7 +2084,7 @@ void Stg_init_sequence_actor_cd(StgRec *h) {
     St02Bytes140 *bytes = (St02Bytes140 *)((u8 *)h + 0x140); /* PS1-layout */
 
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a
-     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as func_80103F08 does.
+     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as St02_init_flight_motion_object does.
      * Open question (m7-retry25d): an extra argument through a cast function type is not covered by the rulings (11-02 refused one
      * through an unprototyped declaration); the plain two-argument call is 4 lines short (128 vs 132 B), so the function stays
      * FUNCTIONAL; with this call it MATCHES. */
