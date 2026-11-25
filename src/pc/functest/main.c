@@ -1109,7 +1109,7 @@ static const struct {
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},
     {"st0b_func_80105790", functest_st0b_func_80105790},
-    {"st0b_func_801170A8", functest_st0b_func_801170A8},
+    {"st0b_Stg_lake_finish_spawn_waves", functest_st0b_Stg_lake_finish_spawn_waves},
     {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
     {"func_80031CA4", functest_func_80031CA4},
     {"st00_func_80117D80", functest_st00_func_80117D80},
