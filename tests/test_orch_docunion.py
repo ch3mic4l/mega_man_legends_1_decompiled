@@ -6,8 +6,8 @@ the two historical false refusals from their real blobs (read from this repo's o
 (configure.py, ninja and make are no-ops) for mergetip. m7-uniondup3: `--resolve` keeps OURS' copy of a moved section (t393, t400,
 t402, finished by hand: their real stages resolve to the committed file, or to master's layout), and mergetip resolves every other
 conflicted file before it stops, listing the refused ones in one line. m7-uniondup4: a heading path held more often than either side,
-over text that is no side's unit at that path, is refused (bbc2c7eafe, a clean `merge=union` naming-log.md merge, synthetic and from
-its real blobs), and mergetip checks clean claims.md merges with docunion too. Nothing here needs game data."""
+over text that is no side's unit at that path, is refused (bbc2c7eafe's shape, a clean `merge=union` naming-log.md merge, on
+synthetic text only), and mergetip checks clean claims.md merges with docunion too. Nothing here needs game data."""
 import os
 import shutil
 import subprocess
@@ -399,17 +399,6 @@ def test_one_boilerplate_heading_from_both_sides_under_one_parent_passes():
     a, b = "### Notes\n\nOne note.\n\n", "### Notes\n\nAnother note.\n\n"
     assert docunion.excess(HEAD + task, HEAD + task + a, HEAD + task + b, HEAD + task + a + b) == []
 
-
-def test_bbc2c7eafe_reconstructed_is_refused():
-    """bbc2c7eafe (decomp mainname29, 2026-11-25; one merge base 8aa9f0d982): Git's clean `merge=union` merge of naming-log.md,
-    the committed file byte for byte, kept a stray second `## m7-stgapply65 r1` over stgapply68's body; docunion passed it until
-    m7-uniondup4. --resolve refuses it (stgapply68's lines are not in OURS' stgapply65)."""
-    base, ours, theirs, merged = (committed(r, "docs/naming-log.md") for r in ("8aa9f0d982", "bbc2c7eafe^1", "bbc2c7eafe^2",
-                                                                                 "bbc2c7eafe"))
-    assert docunion.excess(base, ours, theirs, merged) == [("heading", "## m7-stgapply65 r1", 2, 1)]
-    text, _, refusals = docunion.resolve(ours, theirs, merged)
-    assert text is None and len(refusals) == 1 and refusals[0].startswith(
-        "docunion: cannot resolve the moved section ## m7-stgapply65 r1: 45 THEIRS line(s) not in OURS' copy")
 
 # --- --resolve: a moved section (m7-uniondup3) ----------------------------------------------------------------------------------
 
