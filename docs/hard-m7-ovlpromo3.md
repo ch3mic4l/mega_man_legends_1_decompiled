@@ -32,7 +32,7 @@ No row of the pool is under a live claim of another lane (lane3 m7-stgunblock5, 
 | st06 `Stg_track_place_record` | 66 | skipped: branch-changed (lane3) |
 | st05 `Stg_hit_spin_step` | 67 | skipped: branch-changed |
 | st04 `St04_step_face_player_message` | 71 | stays FUNCTIONAL: 71 -> 43 lines measured, not applied (below) |
-| st0b `Stg_fx_spawn_radial_burst` | 72 | FAKEMATCH(ps1-split, edited body), with st0e (below) |
+| st0b `Stg_fx_spawn_radial_burst` | 72 | stays FUNCTIONAL: matched as FAKEMATCH, refused by the split rule, reverted (below) |
 | st05 `Stg_route_choose_move_state` | 73 | skipped: branch-changed |
 | st0e `Stg_watch_update` | 82 | not reached (time) |
 | st0d `Stg_draw_slot_pair_spread` | 82 measured (90 by name in place) | FAKEMATCH(ps1-split, edited body), with st0b (below) |
@@ -45,7 +45,7 @@ No row of the pool is under a live claim of another lane (lane3 m7-stgunblock5, 
 | st05 `Stg_update_paired_actor` | 114 | skipped: tried by ovlpromo2 |
 | st0b `Stg_draw_slot_pair_spread` | 118 (by name) | FAKEMATCH, with st0d |
 | st0d `Stg_draw_slot_pair_spiral` | 128 | stays FUNCTIONAL: 128 -> 33 lines (628 B against 620), not applied (below) |
-| st0e `Stg_fx_spawn_radial_burst` | 133 | FAKEMATCH, with st0b |
+| st0e `Stg_fx_spawn_radial_burst` | 133 | stays FUNCTIONAL, with st0b |
 | st08 `Stg_update_score_scene` | 140 | skipped: branch-changed (farmhits) |
 | st09 `Stg_spawn_pass` | 145 | not reached (time) |
 | st0b `Stg_draw_slot_pair_spiral` | 145 | stays FUNCTIONAL: same asm as st0d's; the st0d best form not applied |
@@ -59,13 +59,6 @@ None of these rows has a MATCHING sibling in another overlay.
 
 ## Promoted
 
-**`Stg_fx_spawn_radial_burst` (st0b, st0e; 2 x 520 B), commit `ea1ace68fb`.** The form of its MATCHING sibling
-`Stg_fx_spawn_arc_burst` (commit 939ce6d598): one `StgSparkRow *row` union pointer set in both arms (form 2, per-kind record
-casts), and `PS1_SET_WORD_HALF` for the four halfword stores into the StgFx words `f28` and `f2C` (R1, user 2026-11-19). The
-union is 0x14 bytes over the 0x10-byte A rows; every access is a member that lies inside the A row, as in arc_burst. st0e keeps
-its `count == 0` `PC_HOOK(break_trap)` guard. Refused: separate b/a pointers plus a `head` cast (97 lines); a nested
-`StgSparkHead head` member in the row types (radial 113 lines, and arc_burst went from MATCH to 3 lines).
-
 **`Stg_draw_slot_pair_spread` (st0b, st0d; 2 x 660 B), commit `92865fee8d`.** The form of `Stg_draw_slot_single` in the same
 files: plain `StgPos` math, p's words read through `PS1_GET_HALF_PAIR_WORD` and the never-set `p.w` through `PS1_RESIDUE`
 (R1/R2). Path: without the `sx`/`sz` temps 74 lines (616 B); with them 51 (652 B); the first packet's words stored directly
@@ -76,6 +69,19 @@ takes no permuter text, only the plain two-local idea, which matches whether `si
 store. (The brief limits the permuter to near-misses of 1-4 lines; this job ran at 33 lines of register renaming.)
 
 ## Kept FUNCTIONAL
+
+**`Stg_fx_spawn_radial_burst` (st0b, st0e; 2 x 520 B): MATCH as FAKEMATCH(ps1-split), refused, back to FUNCTIONAL.**
+Commit `ea1ace68fb` took the form of the MATCHING sibling `Stg_fx_spawn_arc_burst` (commit 939ce6d598): one
+`StgSparkRow *row` union pointer set in both arms of the kind test (form 2), and `PS1_SET_WORD_HALF` for the four halfword
+stores into the StgFx words `f28` and `f2C` (R1). diff.py MATCH for both copies, `make check` green, functests PASS. Its
+marker ran over two lines, so `fakematch --check` saw no marker and the body went unchecked until `016462836c` put the marker
+on one line. Then `fakematch --check` and devicelint refused it (5 findings per copy): `row` is set in each arm and read after
+the join, and the split rule proves no set there (`tools/devicelint.py` `_Flow`: "two arms that both set it" is not proven).
+A set that dominates the reads moves the table address above the branch: `row` set to the B row before the `if` and to the A
+row in the else arm, 8 lines (`lui`/`addiu`/`addu` of `D_8011BE0C` hoisted); `row` set to the A row before the `if`, 14
+lines; a `?:` before the `if`, 33 lines (532 B); the five tail statements in both arms, 39 lines (524 B, no cross-jump).
+`f6ed1d4e4b` reverts both commits; both bodies are BASE's again. Refused earlier: separate b/a pointers plus a `head` cast (97
+lines); a nested `StgSparkHead head` member in the row types (radial 113 lines, and arc_burst went from MATCH to 3 lines).
 
 **st04 `St04_step_face_player_message` (744 B): 71 -> 43 lines (score 2559 -> 1705), not applied.** A: `tail` declared before
 `player` 64 (2310). B: `extern VECTOR D_800A39D0;` in place of the three s32 externs (main memcpys 16 B into it,
