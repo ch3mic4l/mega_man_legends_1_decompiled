@@ -12,16 +12,18 @@ The count is by section (m7-uniondup1fix r1). Each text is split into units: a h
 the next heading of the same or a higher level (so a unit holds its sub-sections), and the text before the first heading as one
 more unit. A unit's key is its whole text, normalized: trailing spaces cut, blank lines dropped. A unit the merged file holds more
 often than max(OURS, THEIRS, 1) is refused. The 1 is there because every merge makes new units (the parents of the place each side
-wrote, now holding both sides' text): such a unit is in neither side, and one copy of it is what a merge produces. A **cut copy** is
-held to its heading instead: a unit whose lines are a strict prefix of another unit of the merged file with the same heading line
-(a stray heading, or a section the union kept twice in two versions, one cut short) is refused when the merged file holds that
-heading line more often than max(OURS, THEIRS) does. t353 (42fe69e015) left `### m7-stgapply38 r1` once in full and once as its
-heading alone; t360 (e0af70ba6b) kept `### m7-stgapply43 r1` from both sides, the lane's 12 lines and master's 18, in two places,
-each one a side's unit, so only the heading count shows the copy. Two different sections under one boilerplate heading (two tasks'
-`### Fix round 1`) are not prefixes of each other and stay apart (the cost: such a heading with an empty body, a prefix of every
-other one, is refused when both sides add one). Lines are never counted on their own, so a table header or a `### Fix round 1`
-heading that both sides add in different sections is never refused; a copied row outside a copied section is not caught either
-(the cost: a lone row copy is left for the cleanup). A unit already
+wrote, now holding both sides' text): such a unit is in neither side, and one copy of it is what a merge produces. A section kept
+in **two versions** is held to its heading instead: when the merged file holds a heading line more often than max(OURS, THEIRS)
+does, and two of its units under that heading are versions of one section (one a strict prefix of the other, which takes in a stray
+heading; or at least half of the shorter one's body lines, table headers and separators left out, also in the longer one), it is
+refused. t353 (42fe69e015) left `### m7-stgapply38 r1` once in full and once as its heading alone; t360 (e0af70ba6b) kept
+`### m7-stgapply43 r1` from both sides, the lane's 12 lines and master's 18, in two places, each one a side's unit, so only the
+heading count shows the copy; 14c79c4711 kept `### m7-stgapply28 r1` twice, 18 lines each, differing in rows. Two different
+sections under one boilerplate heading (two tasks' `### Fix round 1`) share few body lines and stay apart (the cost: two such
+sections with mostly the same body, or one with an empty body, are refused when both sides add one). Lines are never counted on
+their own, so a table header or a `### Fix round 1` heading that both sides add in different sections is never refused; a copied
+row outside a copied section is not caught either (the cost: a lone row copy, or rows copied into another section, are left for
+the cleanup). A unit already
 repeated on a side keeps that count (a copy a lane's own merge made is the cleanup's business, not this merge's). BASE (and any
 further merge base) is read but not used: a section's count in the merged file is held to the larger side alone.
 
@@ -56,10 +58,26 @@ def label(unit):
     return head if HEADING.match(head) else PREAMBLE
 
 
-def cut(unit, headed):
-    """True when UNIT is a cut copy: its lines a strict prefix of another unit in HEADED (the merged file's units by heading line)."""
-    lines = unit.split("\n")
-    return any(len(v) > len(lines) and v[:len(lines)] == lines for v in headed.get(lines[0], ()))
+SEPARATOR = re.compile(r"\|?(\s*:?-+:?\s*\|)+\s*(:?-+:?\s*)?")
+
+
+def body(lines):
+    """A unit's body lines without its heading, table separators and table header rows (a row right above a separator)."""
+    out = []
+    for k, line in enumerate(lines[1:], 1):
+        if SEPARATOR.fullmatch(line) or (k + 1 < len(lines) and SEPARATOR.fullmatch(lines[k + 1])):
+            continue
+        out.append(line)
+    return set(out)
+
+
+def versions(a, b):
+    """True when units A and B (line lists, the same heading) are two versions of one section."""
+    short, long_ = sorted((a, b), key=len)
+    if len(short) < len(long_) and long_[:len(short)] == short:
+        return True
+    sa, sb = body(a), body(b)
+    return bool(sa and sb) and 2 * len(sa & sb) >= min(len(sa), len(sb))
 
 
 def heads(us):
@@ -67,23 +85,22 @@ def heads(us):
 
 
 def excess(base, ours, theirs, union, *more_bases):
-    """[(kind, unit's first line, count, allowed)] for every unit the union holds more often than max(OURS, THEIRS, 1)
-    (kind "section", the unit counted), and every cut copy whose heading line it holds more often than max(OURS, THEIRS) (kind
-    "cut copy", the heading line counted)."""
+    """[(kind, unit's first line, count, allowed)] for every unit the union holds more often than max(OURS, THEIRS, 1) (kind
+    "section", the unit counted), and every heading line the union holds more often than max(OURS, THEIRS) with two versions of one
+    section under it (kind "versions", the heading line counted)."""
     uo, ut, uu = units(ours), units(theirs), units(union)
     o, t, u = Counter(uo), Counter(ut), Counter(uu)
     ho, ht, hu = heads(uo), heads(ut), heads(uu)
-    headed = {}
-    for unit in u:
-        if label(unit) != PREAMBLE:
-            headed.setdefault(label(unit), []).append(unit.split("\n"))
     out = []
     for unit, n in u.items():
-        head = label(unit)
         if n > max(o[unit], t[unit], 1):
-            out.append(("section", head, n, max(o[unit], t[unit], 1)))
-        elif head != PREAMBLE and cut(unit, headed) and hu[head] > max(ho[head], ht[head]):
-            out.append(("cut copy", head, hu[head], max(ho[head], ht[head])))
+            out.append(("section", label(unit), n, max(o[unit], t[unit], 1)))
+    for head, n in hu.items():
+        if n <= max(ho[head], ht[head]):
+            continue
+        group = [x.split("\n") for x in u if label(x) == head]
+        if any(versions(a, b) for k, a in enumerate(group) for b in group[k + 1:]):
+            out.append(("versions", head, n, max(ho[head], ht[head])))
     return out
 
 
@@ -98,7 +115,7 @@ def main(argv):
         return 2
     bad = excess(*texts)
     for kind, head, n, allowed in bad:
-        what = "section" if kind == "section" else "cut copy of a section, its heading"
+        what = "section" if kind == "section" else "two versions of a section, its heading"
         print(f"docunion: {what} {n} times in the union, at most {allowed} allowed: {head[:160]}")
     if bad:
         print(f"docunion: REFUSED: {len(bad)} section(s) copied by the union")

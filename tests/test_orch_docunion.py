@@ -122,14 +122,14 @@ def test_a_lone_row_copy_is_not_counted(tmp_path):
 
 
 def test_a_stray_heading_is_refused(tmp_path):
-    """A cut copy: the section once in full and once as its heading alone (t353 at 42fe69e015)."""
+    """Two versions, one a prefix of the other: the section once in full and once as its heading alone (t353 at 42fe69e015)."""
     x = section("m7-x r1", "x1", "x2")
     base, ours, theirs = HEAD, HEAD + x, HEAD + x
     union = HEAD + x + section("m7-y r1", "y1") + "### m7-x r1\n\n"
-    assert docunion.excess(base, ours, theirs, union) == [("cut copy", "### m7-x r1", 2, 1)]
+    assert docunion.excess(base, ours, theirs, union) == [("versions", "### m7-x r1", 2, 1)]
     res = run_tool(tmp_path, base, ours, theirs, union)
     assert res.returncode == 1
-    assert "docunion: cut copy of a section, its heading 2 times in the union, at most 1 allowed: ### m7-x r1" in res.stdout
+    assert "docunion: two versions of a section, its heading 2 times in the union, at most 1 allowed: ### m7-x r1" in res.stdout
 
 
 def test_two_versions_of_a_section_from_the_two_sides_are_refused():
@@ -140,7 +140,25 @@ def test_two_versions_of_a_section_from_the_two_sides_are_refused():
     a, b = section("m7-a r1", "a1"), section("m7-b r1", "b1")
     ours, theirs = HEAD + a + b + long_, HEAD + short + a + b
     union = HEAD + short + a + b + long_
-    assert docunion.excess(HEAD + a + b, ours, theirs, union) == [("cut copy", "### m7-x r1", 2, 1)]
+    assert docunion.excess(HEAD + a + b, ours, theirs, union) == [("versions", "### m7-x r1", 2, 1)]
+
+
+def test_two_versions_differing_in_rows_are_refused():
+    """14c79c4711's shape: the union keeps a section twice, the copies differing in a row in the middle (neither a prefix)."""
+    x1 = section("m7-x r1", "x1", "x2", "x3", "x4")
+    x2 = section("m7-x r1", "x1", "y2", "x3", "x4")
+    a, b = section("m7-a r1", "a1"), section("m7-b r1", "b1")
+    assert docunion.excess(HEAD + a + b, HEAD + a + b + x1, HEAD + x2 + a + b, HEAD + x2 + a + b + x1) == [
+        ("versions", "### m7-x r1", 2, 1)]
+
+
+def test_one_boilerplate_heading_with_different_bodies_passes():
+    """Two `### Fix round 1` sections that share less than half their body lines are two sections, not two versions."""
+    fix = "### Fix round 1\n\n| Address | Name |\n|---|---|\n| `{0}1` | A |\n| `{0}2` | B |\n| `x` | C |\n\n"
+    a, b = fix.format("a"), fix.format("b")
+    ua, ub = (docunion.units(x)[0].split("\n") for x in (a, b))
+    assert docunion.versions(ua, ub) is False
+    assert docunion.excess(HEAD, HEAD + a, HEAD + b, HEAD + a + b) == []
 
 
 def test_a_nested_copy_names_the_section_and_its_children():
@@ -223,8 +241,8 @@ def test_t353_reconstructed_is_refused(tmp_path):
     res = run_tool(tmp_path, *(blob(s) for s in UNION_MERGES["42fe69e015"]), union)
     assert res.returncode == 1
     assert res.stdout.splitlines() == [
-        "docunion: cut copy of a section, its heading 2 times in the union, at most 1 allowed: ### m7-stgapply38 r1: new names for "
-        "2- and 3-copy stage families (ruling 23, live claims only)",
+        "docunion: two versions of a section, its heading 2 times in the union, at most 1 allowed: ### m7-stgapply38 r1: new names "
+        "for 2- and 3-copy stage families (ruling 23, live claims only)",
         "docunion: REFUSED: 1 section(s) copied by the union"]
 
 
@@ -232,11 +250,11 @@ def test_todays_other_union_copies_are_refused(tmp_path):
     """8aaec1e227 (lane3 stgapply43: the stgapply38 copy 2 -> 3) and e0af70ba6b (t360: stgapply43 kept from both sides)."""
     head38 = "### m7-stgapply38 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)"
     stages = [blob(s) for s in UNION_MERGES["8aaec1e227"]]
-    assert sorted(docunion.excess(*stages, union_of(tmp_path, *stages))) == [("cut copy", head38, 3, 2), ("section", head38, 2, 1)]
+    assert sorted(docunion.excess(*stages, union_of(tmp_path, *stages))) == [("section", head38, 2, 1), ("versions", head38, 3, 2)]
     stages = [blob(s) for s in UNION_MERGES["e0af70ba6b"]]
     union = union_of(tmp_path, *stages)
     assert union == committed("e0af70ba6b", "docs/naming.md")
-    assert docunion.excess(*stages, union) == [("cut copy", "### m7-stgapply43 r1: new 2-copy family names", 2, 1)]
+    assert docunion.excess(*stages, union) == [("versions", "### m7-stgapply43 r1: new 2-copy family names", 2, 1)]
 
 
 def test_the_two_historical_false_refusals_now_pass(tmp_path):
