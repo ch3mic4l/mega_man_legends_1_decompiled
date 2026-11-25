@@ -2594,54 +2594,79 @@ void Stg_track_place_record(u8 *rec) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_track_place_record);
 #endif
 
-/* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_update_speed.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
-#ifdef NON_MATCHING
+/* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
+typedef struct {
+    s32 f00;       /* 0x00 (StgRec +0xCC) */
+    s32 f04;       /* 0x04 (+0xD0) */
+    s16 f08;       /* 0x08 (+0xD4) */
+    s16 f0A;       /* 0x0A (+0xD6) */
+    u8 f0C;        /* 0x0C (+0xD8) */
+    u8 f0D;        /* 0x0D (+0xD9) */
+    u8 f0E;        /* 0x0E (+0xDA) */
+    u8 f0F;        /* 0x0F (+0xDB) */
+    s16 f10;       /* 0x10 (+0xDC) */
+    s16 f12;       /* 0x12 (+0xDE) */
+    s16 f14;       /* 0x14 (+0xE0) */
+    s16 f16;       /* 0x16 (+0xE2) */
+    s16 heading;   /* 0x18 (+0xE4) */
+    s16 turn_rem;  /* 0x1A (+0xE6) */
+    s16 turn_half; /* 0x1C (+0xE8) */
+    u8 pad1E[2];
+    u8 point;      /* 0x20 (+0xEC) */
+    u8 pad21[3];
+} St06RouteCC;
+PS1_LAYOUT(St06RouteCC, 0x24);
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    St06RouteCC route; /* 0xCC..0xEF */
+} St06RouteRec;
+PS1_LAYOUT(St06RouteRec, 0xF0);
+
+/* Updates route speed and acceleration toward target_speed (fDC): measures Manhattan distance to route entry fCC[fDA],
+ * writes distance + 0x1FF to fE0, sets braking flag mask 0x10 (mode != 0) or 0x01 (mode 0) when within braking distance,
+ * and steps f4C/f44 toward target_speed (clamped by accel_limit 8 or 0x20 when fDB has mask 0x04). */
 void Stg_route_update_speed(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
-    StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
+    St06RouteCC *route = &((St06RouteRec *)obj)->route; /* early addiu t1, a2, 0xcc; no call in function (D7 R1) */
     u8 flags = obj->fDB;
     s16 target_speed = obj->fDC;
     s32 accel_limit = 8;
-    u8 *row = PS1_P(u8, obj->fCC) + obj->fDA * 8;
-    s32 dx = ((row[0] - 0x40) * 512) - obj->pos.x; /* PS1-layout */
-    s32 dz = ((row[1] - 0x40) * 512) - obj->pos.z; /* PS1-layout */
-    s32 distance_sum;
+    s16 distance_sum;
     s32 braking_distance;
-    u32 route_mode = row[2] & 0xE0; /* PS1-layout */
+    u8 row_mode;
 
-    if (dx < 0) {
-        dx = -dx;
-    }
-    if (dz < 0) {
-        dz = -dz;
-    }
-    distance_sum = dx + dz;
+    distance_sum = abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8] - 0x40) * 512) - obj->pos.x);
+    distance_sum += abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8 + 1] - 0x40) * 512) - obj->pos.z);
+    row_mode = PS1_P(u8, obj->fCC)[obj->fDA * 8 + 2];
     obj->fE0 = distance_sum + 0x1FF;
     if (flags & 4) {
         accel_limit = 0x20;
     }
     if ((flags & 0x11) == 0) {
+        u32 route_mode = row_mode & 0xE0;
         if (route_mode != 0) {
-            s32 speed_term = obj->f44;
+            s32 base;
 
-            s32 base = (speed_term * ((speed_term >> 4) + 6)) >> 4;
-
+            braking_distance = obj->f44;
+            base = (braking_distance * ((braking_distance >> 4) + 6)) >> 4;
             braking_distance = base + 0x180;
             if (route_mode == 0x40) {
                 braking_distance = base + 0x380;
             } else if (route_mode == 0x60) {
                 braking_distance = base + 0x580;
             }
-            if (braking_distance >= (s16)distance_sum) {
-                sub->f0F |= 0x10;
+            if (braking_distance >= distance_sum) {
+                route->f0F |= 0x10;
                 obj->f4C = 0;
             }
         } else {
-            s32 speed_term = obj->f44 - 0x140;
-
-            braking_distance = ((speed_term * speed_term) >> 7) - speed_term + 0x400;
-            if (braking_distance >= (s16)distance_sum) {
+            braking_distance = obj->f44 - 0x140;
+            braking_distance = (((braking_distance * braking_distance) >> 7) - braking_distance) + 0x400;
+            if (braking_distance >= distance_sum) {
                 obj->fDB = flags | 1;
                 if (obj->f4C > 0) {
                     obj->f4C = 0;
@@ -2653,7 +2678,7 @@ void Stg_route_update_speed(u8 *record_bytes) {
         if (obj->f4C < 0) {
             obj->f4C = 0;
         }
-        if (obj->f44 < target_speed - 0xD) {
+        if (obj->f44 < (target_speed - 0xD)) {
             if (obj->f4C < accel_limit) {
                 obj->f4C++;
             }
@@ -2672,7 +2697,7 @@ void Stg_route_update_speed(u8 *record_bytes) {
         if (obj->f4C > 0) {
             obj->f4C = 0;
         }
-        if (target_speed + 0xD < obj->f44) {
+        if ((target_speed + 0xD) < obj->f44) {
             if (-accel_limit < obj->f4C) {
                 obj->f4C--;
             }
@@ -2689,9 +2714,6 @@ void Stg_route_update_speed(u8 *record_bytes) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_update_speed);
-#endif
 
 /* Tilts the track actor to the ground slope: samples Map_ground_height step apart along x or z (f56 bit 10) around its position and
  * adds three times the height difference, signed by f56 bit 11, to the pitch f54, less the speed f4C (halved when positive, else
@@ -3992,38 +4014,6 @@ void Stg_route_walk_to_point(StgRec *r) {
         *(s16 *)((u8 *)r + 0xE8) /* PS1-layout */ = *(s16 *)((u8 *)r + 0xE6) / 2; /* PS1-layout */
     }
 }
-
-/* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
-typedef struct {
-    s32 f00;       /* 0x00 (StgRec +0xCC) */
-    s32 f04;       /* 0x04 (+0xD0) */
-    s16 f08;       /* 0x08 (+0xD4) */
-    s16 f0A;       /* 0x0A (+0xD6) */
-    u8 f0C;        /* 0x0C (+0xD8) */
-    u8 f0D;        /* 0x0D (+0xD9) */
-    u8 f0E;        /* 0x0E (+0xDA) */
-    u8 f0F;        /* 0x0F (+0xDB) */
-    s16 f10;       /* 0x10 (+0xDC) */
-    s16 f12;       /* 0x12 (+0xDE) */
-    s16 f14;       /* 0x14 (+0xE0) */
-    s16 f16;       /* 0x16 (+0xE2) */
-    s16 heading;   /* 0x18 (+0xE4) */
-    s16 turn_rem;  /* 0x1A (+0xE6) */
-    s16 turn_half; /* 0x1C (+0xE8) */
-    u8 pad1E[2];
-    u8 point;      /* 0x20 (+0xEC) */
-    u8 pad21[3];
-} St06RouteCC;
-PS1_LAYOUT(St06RouteCC, 0x24);
-
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;
-    STG_REC_010
-    STG_REC_0C4_GENERIC
-    St06RouteCC route; /* 0xCC..0xEF */
-} St06RouteRec;
-PS1_LAYOUT(St06RouteRec, 0xF0);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= or += f4C (by turn_rem vs turn_half),
