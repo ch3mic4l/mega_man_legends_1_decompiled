@@ -57,7 +57,7 @@ extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
 void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
-void func_80100708(StgRec *arg0);
+void Stg_area_step_mark_done(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;

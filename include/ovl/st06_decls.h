@@ -458,7 +458,7 @@ void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h);
 void St06_start_scene_12_once_by_flag_630(TitleCtl *h);
 void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *h);
 void St06_spawn_area_list_03_and_start_slot_actors(TitleCtl *h);
-void func_80100D78(TitleCtl *h);
+void Stg_area_step_mark_done(TitleCtl *h);
 void St06_spawn_area_list_04_and_start_slot_actors(TitleCtl *h);
 void St06_spawn_area_list_05_and_start_slot_actors(TitleCtl *h);
 void St06_spawn_area_list_06_and_start_slot_actors(TitleCtl *h);

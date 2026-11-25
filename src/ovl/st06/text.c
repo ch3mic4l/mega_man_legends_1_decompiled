@@ -297,8 +297,9 @@ void St06_spawn_area_list_03_and_start_slot_actors(TitleCtl *ctl) {
     }
 }
 
-/* When f04 is 0, f04 = 0xFF. */
-void func_80100D78(TitleCtl *h) {
+/* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step tables: D_80122538 and its seven siblings to D_801225E0, slots 1 and 4. */
+void Stg_area_step_mark_done(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
         stg->f04 = 0xFF;

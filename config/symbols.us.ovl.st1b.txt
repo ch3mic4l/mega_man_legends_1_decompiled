@@ -243,3 +243,4 @@ St1b_spawn_list_set_FF_D198_0 = 0x8010116C; // type:func
 St1b_spawn_list_set_FF_D198_1 = 0x801011B8; // type:func
 St1b_spawn_list_set_FF_D198_2 = 0x80101204; // type:func
 Stg_step_exit_to_stage16_on_scene_flag = 0x8010C3EC; // type:func
+Stg_area_step_mark_done = 0x80101104; // type:func

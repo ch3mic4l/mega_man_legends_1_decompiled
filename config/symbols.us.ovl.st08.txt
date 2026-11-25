@@ -266,3 +266,4 @@ St08_spawn_list_set_FF_2FF8_1 = 0x80100C48; // type:func
 St08_spawn_list_set_FF_3010_1 = 0x80100D48; // type:func
 St08_spawn_list_set_FF_3028_1 = 0x80100E48; // type:func
 St08_step_painter_talk_camera_on_kind_50 = 0x801082F0; // type:func
+Stg_area_step_mark_done = 0x80100708; // type:func

@@ -517,8 +517,9 @@ void St1b_spawn_list_set_FF_D174_2(StgRec *obj) {
     }
 }
 
-/* If f04 == 0: f04 = 0xFF. */
-void func_80101104(StgRec *obj) {
+/* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: D_8010D174 slot 5. */
+void Stg_area_step_mark_done(StgRec *obj) {
     if (obj->f04 == 0) {
         obj->f04 = 0xFF;
     }

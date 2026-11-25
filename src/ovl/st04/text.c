@@ -335,8 +335,9 @@ void St04_spawn_area_list_0D(StgRec *area) {
     }
 }
 
-/* when f04 == 0: sets f04 to 0xFF (no other effect). */
-void func_80100AE0(StgRec *obj) {
+/* Area step with nothing to spawn: while f04 is 0, sets f04 to 0xFF, the done mark that the spawn-once
+ * steps (St<unit>_spawn_list_set_FF_*) set after Scene_spawn_list. Area step table: D_8010ADCC slot 2. */
+void Stg_area_step_mark_done(StgRec *obj) {
     if (obj->f04 == 0) {
         obj->f04 = 0xFF;
     }

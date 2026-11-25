@@ -295,7 +295,7 @@ void St1b_spawn_list_set_FF_D150_2(StgRec *arg0);
 void St1b_spawn_list_set_FF_D174_0(StgRec *arg0);
 void St1b_spawn_list_set_FF_D174_1(StgRec *arg0);
 void St1b_spawn_list_set_FF_D174_2(StgRec *arg0);
-void func_80101104(StgRec *arg0);
+void Stg_area_step_mark_done(StgRec *arg0);
 void St1b_spawn_list_set_FF_D174_7(StgRec *arg0);
 void St1b_spawn_list_set_FF_D198_0(StgRec *arg0);
 void St1b_spawn_list_set_FF_D198_1(StgRec *arg0);
