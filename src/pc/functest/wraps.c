@@ -2969,12 +2969,12 @@ void st0c__func_80101968(StgHdlRec *a) {
     else
         __real_st0c__func_80101968(a);
 }
-void __real_st0c__func_801014BC(u8 *);
-void st0c__func_801014BC(u8 *a) {
+void __real_st0c__Stg_cue_player_run(u8 *);
+void st0c__Stg_cue_player_run(u8 *a) {
     if (ft_hook_st0c_camera != NULL)
         ft_hook_st0c_camera(FTG_ST0C_14BC, FTG_ARG(a), 0, 0);
     else
-        __real_st0c__func_801014BC(a);
+        __real_st0c__Stg_cue_player_run(a);
 }
 FTG_SOLSW118_D(FTG_ST04_NEAR_STEP, st04__Stg_near_actor_step, StgRec)
 FTG_SOLSW118_D(FTG_ST05_NEAR_STEP, st05__Stg_near_actor_step, StgRec)
