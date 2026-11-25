@@ -242,7 +242,7 @@ void St05_spawn_uptown_kind_32_pair(void);
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
 void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
-s32 func_80048E18();
+s32 Map_cell_tile_attr();
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);

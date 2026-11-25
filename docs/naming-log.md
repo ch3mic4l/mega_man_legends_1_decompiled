@@ -11967,3 +11967,10 @@ not yet in master).
 Skipped in m7-stgapply51 r1 (reasons; figures in the task report): a piece family in `tools/dupes.py --list` (st0e `func_801005A0`),
 lint findings in the function or a caller (formlint PLAIN MATCHES, extentlint scalar externs, "declared 2 times"), 16 B pool rows with
 multi-copy names (the family lane's), and functions whose object or global is not identified (st02 `func_801009D4`).
+## m7-mainname25 r1
+A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix, and lane4's m7-maincopy2 r1 scope (`func_800318D8`, `func_80032488`, the takeoff copies) to lane4.
+- **BASE:** `c6220bf5a6` (the Step 0 master merge).
+- **Method:** as in m7-mainname24 r1: each candidate's rename applied alone in a scratch worktree on a temporary commit; `tools/branchclash.py` against master and every open lane branch; each hunk mapped to its enclosing function and checked against the live claim rows (and for FAKEMATCH bodies); devicelint, extentlint and xdeclcheck on that commit. Formlint ran on the lane tree after `make expected`, `make check` was green before every commit, and fakematch ran after each rename commit against the BASE baseline (40 lines).
+- **Comment only:** `func_8003A13C` (24 B, `game_80037534.c`): returns 1 while the camera blend counter `ticks` (CameraWork +0xA, `D_800A3962`) is 0 or more. Proposed `Camera_is_blending`, not applied: its callers include lane6's live m7-stgapply55 r1 functions (st0a `func_80108794`, st0b `func_8010A110`) and carry devicelint findings (D5 in st04 `Stg_step_north_gate_camera`, D7 in st0f `Stg_step_player_turn_sequence`).
+- **Named:**
+  - `func_80048E18` -> `Map_cell_tile_attr` (84 B, `game_800485E4.c`): the low 12 bits of the halfword at +6 of the point's tile record (the table at scratchpad 0x4C), 0 for a tile at or below 0; st05 / st06 area handlers compare it with 0x100 or 0x4B. Its lane6 conflicts (m7-mainname19-24 r1) are gone.
