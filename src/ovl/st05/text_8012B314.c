@@ -380,8 +380,8 @@ extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
-void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
+void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
@@ -464,8 +464,8 @@ typedef void St05ObjFn(u8 *, u8 *);
 /* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
  * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
- * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (func_80032304 or func_80032538), puts the
- * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs func_8003346C. It stores the collision flags
+ * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or func_80032538), puts the
+ * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs Actor_pose_build_yaw. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
  * starts the effect func_800341BC on +0x180. FUNCTIONAL: 14 lines differ from the target (the argument set-up of the last call is scheduled
  * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:

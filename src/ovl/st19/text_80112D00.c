@@ -17,7 +17,7 @@
 #include "ovl/titlectl.h"
 #include "stgreq_ids.h"
 extern u16 Game_stage;
-void func_8003346C(u8 *arg0);
+void Actor_pose_build_yaw(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
@@ -203,7 +203,7 @@ s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
 void St19_walk_and_snap_to_waypoint(StgRec *arg0);
-void func_80032304(u8 *, s32, s32);
+void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
@@ -529,7 +529,7 @@ void func_80113A2C(void *arg0, void *arg1);
 /* Per-frame step of st19's early script actor (an outer ObjCall handler, `D_801161F0[12]`): runs its state handler
  * D_80119858[f09] (slot 0 St19_init_early_script_actor), then snapshots the position, fixed-point position and rotation that
  * handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
- * func_8003346C) and its script cursors at +0x4E0 (func_80113A2C).
+ * Actor_pose_build_yaw) and its script cursors at +0x4E0 (func_80113A2C).
  * Same family as St19_group_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_early_script_actor_frame_update(ObjHdr *h) {
@@ -545,7 +545,7 @@ void St19_early_script_actor_frame_update(ObjHdr *h) {
         func_80032488((u8 *)obj);
     } else {
         func_80033A28((u8 *)obj);
-        func_8003346C((u8 *)obj);
+        Actor_pose_build_yaw((u8 *)obj);
     }
     func_80113A2C(obj, blk);
 }
@@ -891,15 +891,15 @@ void func_80113A2C(void *rec, void *tab) {
     t->f08 = (s16)t->f06;
 }
 
-/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then func_80033A28(rec), func_8003346C(rec). */
+/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then func_80033A28(rec), Actor_pose_build_yaw(rec). */
 void func_80113B78(StgRec *r) {
     if (r->state == 0) {
         r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
     func_80033A28((u8 *)r);
-    func_8003346C((u8 *)r);
+    Actor_pose_build_yaw((u8 *)r);
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. Then func_80032488(rec). */
@@ -925,7 +925,7 @@ void St19_group_09_step_clip_02(StgRec *actor) {
         /* fallthrough */
     case 1:
         func_80033A28((u8 *)actor);
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
         func_80032488(actor);
@@ -1085,7 +1085,7 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
         break;
     case 2:
         func_80033A28((u8 *)actor);
-        func_8003346C((u8 *)actor);
+        Actor_pose_build_yaw((u8 *)actor);
         break;
     case 3:
         func_80032488((u8 *)actor);

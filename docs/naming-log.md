@@ -11564,3 +11564,32 @@ No rename was applied; all candidates were probed without a commit (`tools/renam
     (1,084 B), `func_80072D48` / `func_8001BCC8` (800 B), `func_80072A40` / `func_8001CDE0` (712 B) (libspu-area code the SDK
     signatures do not name), main `func_800705A8` / `func_80070694` (140 B), main `func_80031DCC` / `func_80031EF0` (148 B; a
     mainname26 candidate); main `func_80045FE4` / `func_80046008` (36 B) are named on decomp's branch (mainname26).
+
+## m7-mainname26 r1
+A naming pass on main's finished functions that are still called `func_`, under ruling 23 (live claims only). It leaves swfix's fnname5-9 rows
+(`func_80031EF0`) to swfix and lane4's m7-maincopy3 scope (main `func_8001DCD0`, `func_80031824`, `func_800318D8`, `func_80032488`, the takeoff copies) to lane4.
+- **BASE:** `d604e8cdf7` (the Step 0 master merge).
+- **Method:** the census of the 83 plain-C main `func_` definitions (MATCHING and FAKEMATCH), sized from `build/us/main.elf`. Each of 59 candidate
+  renames (45 at BASE, 14 re-probed at the later tip) was applied alone in a scratch worktree on a temporary commit and checked with `tools/branchclash.py` (master and every open lane branch),
+  devicelint, extentlint and xdeclcheck on that commit, and a hunk-to-function map against the live claim rows. The clean ones were applied in the
+  lane, with formlint `--range BASE` and `make check` before each commit and branchclash, the lints and fakematch again after it.
+- **Named:**
+  - `func_80032304` -> `Actor_anim_select_no_yaw_pose` (72 B, `actor_anim.c`): the twin of `func_800322A8` without the yaw-matrix call
+    (`func_8003346C`). The m7-mainname25 r1 proposal; its blocker (formlint PLAIN MATCHES in five callers) is resolved by the byte-identical commit
+    `c5c3cdfb86` (st09 / st1d `Stg_obj_links_update`: three casts removed; st0a / st10 / st11 `Stg_turning_actor_recoil`: local `yy` as `s32`). The
+    declarations it would have doubled in st05 were made single first (`50e3dcd765`). One new formlint NEEDED comment in st05 `func_801137AC`.
+  - `func_80045FE4` -> `Actor_get_id_class` and `func_80046008` -> `Actor_get_id_class_b` (36 B each, `game_80043F34.c`, FAKEMATCH, identifiers
+    and comments only): `func_8002FE74(record[1])`, the pool class of the actor's id byte +1, the value `func_80036294` switches on to pick the
+    record's pool. The old comments called it an animation class. No caller was found in the asm; the twin takes the `_b` suffix.
+  - `func_8003346C` -> `Actor_pose_build_yaw` (88 B, `actor_anim.c`): the yaw-only twin of `Actor_pose_build_yxz` (`RotMatrix` of the halfword +0x56,
+    then `Actor_joint_pose_build`); the m7-mainname25 r1 proposal, whose swfix conflict in st19 is gone. Prep commits: the second declarations in st05
+    `text_80113E6C.c` and st19 `text_801141F4.c` removed (`a9edd5888f`); formlint plain forms in st10 `Stg_turning_actor_update` (three `u32` locals),
+    st19 `func_80113B78` / `func_80114800` (a `(u8)` cast each) and a NEEDED comment in st0c `Stg_turning_actor_update` (`514c257c91`).
+- **Applied and reverted:** `Chase_init` (`func_80036478`; `16c4a6ddc4`, reverted in `3dfdad480d`, with its declaration and tag prep `8a0988e3ea`
+  reverted in `9b4af111a8`): the probe was clean, but lane6 committed m7-stgapply59 r1's family 158 rename on the adjacent line of st06
+  `text_80107B94.c` meanwhile, and branchclash found the CONFLICT after the commit.
+- **New proposals:** `Pool_class_of_id` (`func_8002FE74`; devicelint D5 in main `Contact_move_target`, whose ruled frame sibling is FUNCTIONAL),
+  `Pool_record_of_id` (`func_80036294`; live hunks in st03, devicelint D5 / D7 in shl_04 and st0d).
+- **Measured and left (probes at `d604e8cdf7`, `c5c3cdfb86` and `119feffd76`):** every other proposal still has a branchclash CONFLICT, a hunk in a live-claimed
+  function, or a devicelint finding the rename brings into the range (the report lists each). The empty stubs and `func_80020A40` have no honest
+  name beyond what they do (nothing, or one clear).
