@@ -1259,6 +1259,28 @@ void Stg_burst_spawn(s16 x, s16 y, s16 aux_value) {
 
 void func_8002CA10(void *, s32, s32, s32);
 
+/* The record St02_step_tumbling_arc_fx steps (a class-E0 pool object with the StgFx head; PS1-layout): its yaw and roll
+ * halfwords, the scaled rotation matrix it builds each frame, the position the ground follow moves and a 16.16 vertical
+ * speed. A kind type (docs/record-kinds.md, form 2): the function casts at each access. */
+typedef struct {
+    u8 kind;       /* 0x00: mask 6 set at the start */
+    u8 pad01[7];
+    u8 f08;        /* 0x08: the step counter */
+    u8 pad09[5];
+    s16 yaw;       /* 0x0E */
+    s16 roll;      /* 0x10 */
+    u8 pad12[6];
+    MATRIX matrix; /* 0x18 */
+    StgPos pos;    /* 0x38 */
+    u32 f40;       /* 0x40 */
+    s32 fall;      /* 0x44: the 16.16 vertical speed */
+} St02TumbleFx;
+PS1_LAYOUT(St02TumbleFx, 0x48);
+STATIC_ASSERT(STG_OFF(St02TumbleFx, yaw) == 0x0E, st02_tumble_fx_off_0e);
+STATIC_ASSERT(STG_OFF(St02TumbleFx, matrix) == 0x18, st02_tumble_fx_off_18);
+STATIC_ASSERT(STG_OFF(St02TumbleFx, pos) == 0x38, st02_tumble_fx_off_38);
+STATIC_ASSERT(STG_OFF(St02TumbleFx, fall) == 0x44, st02_tumble_fx_off_44);
+
 /* Effect update: initializes yaw and downward velocity, builds a rotated half-scale
  * matrix, integrates its signed motion and angles, then follows the ground.
  * The effect kind and the meaning of its auxiliary initialization byte are unknown. */
