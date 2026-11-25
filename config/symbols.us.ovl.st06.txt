@@ -483,4 +483,3 @@ Stg_advance_from_state_0_clear_fAC = 0x801121C8; // type:func
 Stg_run_row_handler = 0x801033F8; // type:func
 Stg_run_row_handler_b = 0x80105CE0; // type:func
 Stg_run_row_handler_d = 0x80107B54; // type:func
-Stg_run_row_handler_e = 0x80108170; // type:func

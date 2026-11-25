@@ -2962,12 +2962,12 @@ FTG_SOLSW118_D(FTG_ST04_55F0, st04__Stg_watcher_frame_update, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
 /* st0c_func_801019A8.c: the case-5 callees of st0c func_801019A8 (the fA4 table handler and the player step), scoped to their own hook */
 FtGenHook *ft_hook_st0c_camera;
-void __real_st0c__Stg_run_row_handler(StgHdlRec *);
-void st0c__Stg_run_row_handler(StgHdlRec *a) {
+void __real_st0c__func_80101968(StgHdlRec *);
+void st0c__func_80101968(StgHdlRec *a) {
     if (ft_hook_st0c_camera != NULL)
         ft_hook_st0c_camera(FTG_ST0C_1968, FTG_ARG(a), 0, 0);
     else
-        __real_st0c__Stg_run_row_handler(a);
+        __real_st0c__func_80101968(a);
 }
 void __real_st0c__func_801014BC(u8 *);
 void st0c__func_801014BC(u8 *a) {

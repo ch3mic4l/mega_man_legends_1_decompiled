@@ -179,4 +179,3 @@ Stg_cue_request_entry_clear_link = 0x801016DC; // type:func
 Stg_request_entry_in_current_stage = 0x80101350; // type:func
 St0c_spawn_list_set_FF_C7A8_0 = 0x80100F58; // type:func
 St0c_spawn_list_set_FF_C7B8_0 = 0x80100FAC; // type:func
-Stg_run_row_handler = 0x80101968; // type:func

@@ -181,7 +181,7 @@ typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 
-extern FtGenHook *ft_hook_st0c_camera; /* st0c_func_801019A8.c: st0c Stg_run_row_handler and func_801014BC; forwards when NULL */
+extern FtGenHook *ft_hook_st0c_camera; /* st0c_func_801019A8.c: st0c func_80101968 and func_801014BC; forwards when NULL */
 extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_St1a_bob_one_cycle_then_set_flag_58 opts into the shared tone double */
