@@ -208,7 +208,7 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_80119890) and f04 = 0xFF. */
-void func_801007BC(StgRec *rec) {
+void St0b_spawn_list_set_FF_97D4_2(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_80119890);
         rec->f04 = 0xFF;
@@ -227,7 +227,7 @@ void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 void func_80017C30(u32);
 void func_8002EE90(s32 a, s32 b);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
@@ -293,7 +293,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         }
         break;
     case 4:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_801199B0);
             ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119CAC); /* PS1-layout */

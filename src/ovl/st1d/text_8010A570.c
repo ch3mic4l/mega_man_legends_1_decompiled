@@ -1925,8 +1925,9 @@ void Stg_actor_patrol_look_start_alt(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* If f385 == 0 sets state = 1, otherwise decrements f385. */
-void func_8010E1AC(StgRec *rec) {
+/* Slot 4 of the second patrol actor's state table D_80114E78 (after Stg_actor_patrol_look_start_alt):
+ * If f385 == 0 sets state = 1, otherwise decrements f385. */
+void Stg_actor_patrol_wait_timer_b(StgRec *rec) {
     if (rec->f385 == 0) {
         rec->state = 1;
         return;
@@ -2243,24 +2244,26 @@ void Stg_actor_close_face_player_alt(StgRec *rec) {
     }
 }
 
-/* When fA6 == 2, sets state = 2. */
-void func_8010EA70(StgRec *rec) {
+/* State 1 of the foe's close-range mode: when the animation event fA6 is 2, state = 2 (the ramp-up).
+ * The Stg_actor_close_wait_event family (its b copy in st1d by the suffix rule): six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_wait_event_b(StgRec *rec) {
     if (rec->fA6 == 2) {
         rec->state = 2;
     }
 }
 
-/* Adds 8 to f395; when fA6 == 1 sets state = 3. */
-void func_8010EA8C(StgRec *rec) {
+/* State 2 of the foe's close-range mode: f395 += 8 each frame; when the animation event fA6 is 1, state = 3 (the ramp-down).
+ * The Stg_actor_close_ramp_up family (its b copy in st1d by the suffix rule): six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_up_b(StgRec *rec) {
     rec->f395 += 8;
     if (rec->fA6 == 1) {
         rec->state = 3;
     }
 }
 
-/* Subtracts 8 from f395; when f395 is below 0x21 (unsigned) sets state = 4 and clears mask 0x02 of
- * fCA. */
-void func_8010EAB4(StgRec *rec) {
+/* State 3 of the foe's close-range mode: f395 -= 8 each frame; once f395 is below 0x21, state = 4 (Stg_actor_close_end) and fCA mask 2 cleared.
+ * The Stg_actor_close_ramp_down family (its b copy in st1d by the suffix rule): six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_down_b(StgRec *rec) {
     rec->f395 -= 8;
     if (rec->f395 < 0x21) {
         rec->state = 4;

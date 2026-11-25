@@ -9,13 +9,13 @@ Start and end are **production** lines off, freshly compiled with the unit compi
 
 | Function | Start | End | Production form | Bytes / expected | New attempt and remaining difference |
 |---|---:|---:|---|---:|---|
-| `st19 func_80110630` | 1 | 1 | FUNCTIONAL, unchanged | 148 / 148 | New typed handler-table/handler-local and split-flow probes stay at 1 (148 B). Farm zero reads an uninitialized pointer in duplicate branches; rejected. |
+| `st19 St19_run_scene_script` | 1 | 1 | FUNCTIONAL, unchanged | 148 / 148 | New typed handler-table/handler-local and split-flow probes stay at 1 (148 B). Farm zero reads an uninitialized pointer in duplicate branches; rejected. |
 | `st19 func_80113048` | 1 | 1 | FUNCTIONAL, unchanged | 236 / 236 | New multi-use motion subrecord with late +0x4E0 argument: 12 lines, 228 B. Guarded 1-line form retains the known early single-use pointer; not promoted. |
 | `st06 func_80119B78` | 3 | 3 | FUNCTIONAL, unchanged | 276 / 276 | Typed peer-word view and prototyped definition can score zero only with the prior forbidden store/read order. Natural header and rotation order: 5 lines, 272 B. Tentative promotion restored in 8700956d9; no net source/header change. |
 | `st06 func_801067CC` | 5 | 5 | FUNCTIONAL, unchanged | 180 / 176 | Natural index/pointer loops, typed result and stride probes stay >=5. Farm zero changes the real void main callee to volatile unsigned int; rejected. Correct signature stays 5. |
 | `st06 func_80120968` | 9 | 9 | FUNCTIONAL, unchanged | 164 / 164 | Combined gate, saved kind byte, direct flags and goto probes stay >=9. Preserve the defined mask on all 256 child indices. |
 | `st19 func_80111458` | 10 | 10 | FUNCTIONAL, unchanged | 256 / 268 | Real f10 member added to a scratch handler record and signed/unsigned counter forms stay 10. A redundant range test reaches 5 but is a scheduling device; rejected. |
-| `st19 func_80113460` | 12 | 12 | FUNCTIONAL, unchanged | 120 / 132 | Switch/condition forms stay 12. Target saves a +0x4E0 address for a single later call; no new multi-field record use supports that pointer. |
+| `st19 St19_step_actor_clip_06_script_cues` | 12 | 12 | FUNCTIONAL, unchanged | 120 / 132 | Switch/condition forms stay 12. Target saves a +0x4E0 address for a single later call; no new multi-field record use supports that pointer. |
 | `st06 func_80104344` | 13 | 13 | FUNCTIONAL, unchanged | 176 / 176 | Inline player view and equivalent unsigned addition stay 13. Constant placement and caller register allocation differ. |
 | `st06 func_80105234` | 14 | 14 | FUNCTIONAL, unchanged | 180 / 180 | Inline player view and equivalent unsigned addition stay 14. Constant placement and caller register allocation differ. |
 | `st19 func_801046A0` | 16 | 16 | FUNCTIONAL, unchanged | 692 / 692 | Not retried: existing field-interior view and store-order device. Measured only; guarded form retained. |

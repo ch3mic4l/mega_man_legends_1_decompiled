@@ -189,7 +189,7 @@ void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
@@ -256,7 +256,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
-void func_80107950(TitleCtl *h);
+void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */

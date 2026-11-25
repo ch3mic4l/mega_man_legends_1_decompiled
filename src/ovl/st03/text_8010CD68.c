@@ -200,7 +200,7 @@ extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void func_8010A8D4(StgRec *rec);
-void func_8010A8F4(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
@@ -225,8 +225,8 @@ typedef struct {
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
 void Stg_actor_slot_run(ObjHdr *h);
-void func_8010C204(u8 *rec, u8 on);
-void func_8010C224(u8 *rec, u8 on);
+void Stg_set_slot2_flag(u8 *rec, u8 on);
+void Stg_set_slot01_flags(u8 *rec, u8 on);
 extern u32 D_801170CC[];
 void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];
@@ -234,7 +234,7 @@ void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 void func_8010C934(StgRec *rec);
-void func_8010C954(StgRec *rec);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8001F158(void);
@@ -752,8 +752,9 @@ void func_8010DC34(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When state == 0: state++ and fAC = 0. */
-void func_8010DC54(StgRec *rec) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family (its c copy in st03 by the suffix rule): ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->fAC = 0;

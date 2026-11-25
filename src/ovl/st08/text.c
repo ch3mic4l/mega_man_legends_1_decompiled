@@ -315,7 +315,7 @@ void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
 extern u8 D_80112F90[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F90 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100A48(StgRec *obj) {
+void St08_spawn_list_set_FF_2FC8_5(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80112F90);
         obj->f04 = 0xFF;
@@ -348,7 +348,7 @@ void St08_spawn_list_and_clear_slot_4_flags_2FE0(StgRec *r) {
 extern u8 D_80112F70[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F70 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100B48(StgRec *obj) {
+void St08_spawn_list_set_FF_2FE0_1(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80112F70);
         obj->f04 = 0xFF;
@@ -376,7 +376,7 @@ void St08_spawn_list_and_clear_slot_4_flags_2FF8(StgRec *r) {
 }
 
 /* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
-void func_80100C48(StgRec *r) {
+void St08_spawn_list_set_FF_2FF8_1(StgRec *r) {
     if (r->f04 == 0) {
         Scene_spawn_list(D_80112F70);
         r->f04 = 0xFF;
@@ -404,7 +404,7 @@ void St08_spawn_list_and_clear_slot_4_flags_3010(StgRec *r) {
 }
 
 /* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
-void func_80100D48(StgRec *r) {
+void St08_spawn_list_set_FF_3010_1(StgRec *r) {
     if (r->f04 == 0) {
         Scene_spawn_list(D_80112F70);
         r->f04 = 0xFF;
@@ -432,7 +432,7 @@ void St08_spawn_list_and_clear_slot_4_flags_3028(StgRec *r) {
 }
 
 /* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
-void func_80100E48(StgRec *r) {
+void St08_spawn_list_set_FF_3028_1(StgRec *r) {
     if (r->f04 == 0) {
         Scene_spawn_list(D_80112F70);
         r->f04 = 0xFF;
@@ -971,7 +971,7 @@ void Stg_update_score_scene(void *record) {
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             message = 0x1D;
-            if (D_80118510 < 3) { func_8005C24C(D_80118510 + 9); message = 0x1C; }
+            if (D_80118510 < 3) { Moji_set_text_param(D_80118510 + 9); message = 0x1C; }
             func_80053A08(0, message); controller->f04 = 9;
         }
         break;

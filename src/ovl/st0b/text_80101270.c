@@ -60,7 +60,7 @@ void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_80119890[];
-void func_801007BC(StgRec *arg0);
+void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
 extern u32 D_801198A0[];
 void func_80100808(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
@@ -105,7 +105,7 @@ extern u8 D_80119DDC[];
 extern u8 D_80119E2C[];
 extern u8 D_8011A238[];
 extern u8 D_8011A248[];
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001F1DC(void);
@@ -120,7 +120,7 @@ s32 func_80042238(u8 *);
  * func_80042238(player) to be nonzero, then sets the player kind to 3, f09 to 0, clears mask 0x03
  * of its f00 and sets mask 0x10 of fBD. Case 2 increments the player f09. Case 3 waits for
  * Cd_is_busy() to be 0, calls func_8001EAE8 on three entries of D_80119D14 (+0, +0x14, +0x28) and
- * Cd_enqueue_4_id(0x2000000C). Case 4 waits for func_8001D878() to be nonzero, calls
+ * Cd_enqueue_4_id(0x2000000C). Case 4 waits for Cd_is_reading() to be nonzero, calls
  * func_80017C30(2) and func_8001F1DC() and re-points D_800BC7F0 and fA4 at D_80119E2C and
  * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for D_80098A72 to be 0, then
  * clears f05, f06 and f07, masks state with 1 and increments f04. After the switch it sets mask
@@ -164,7 +164,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
         }
         break;
     case 4:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_80017C30(2);
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80119E2C);
@@ -439,7 +439,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
         }
         break;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             if (r->f10 == 0x14) {
                 for (i = 0; i < 4; i++) {
                     func_8001EAE8(D_80119D64 + i * 0x14);
@@ -1773,7 +1773,7 @@ void Table_lookup_entry_alt(u8 *rec, u8 *key);
 /* When the state is 0: writes constants into f158, f15C and f15E (one word store), sets bit 1 of f00, calls Table_lookup_entry_alt, starts animation 0,
  * calls func_80104404 with 0 on the block at +0x4E0 and advances f0D and the state. */
 /* FAKEMATCH(D7, edited body): the +0x4E0 sub-record address is saved across model and animation setup for the table call (2026-11-18 ruling). */
-void func_80104364(StgRec *rec) {
+void St0b_start_animation_0_script_row_0(StgRec *rec) {
     StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
 
     if (rec->state == 0) {
@@ -2330,8 +2330,9 @@ void St0b_free_multi_part_actor_and_child(StgRec *rec) {
     func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));
 }
 
-/* When state is 0, increments state and clears fAC. */
-void func_801053E4(StgRec *rec) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family: ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->fAC = 0;

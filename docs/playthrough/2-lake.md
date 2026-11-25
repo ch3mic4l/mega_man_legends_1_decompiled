@@ -212,7 +212,7 @@ explicitly says **PC-only: same-card Redux FAILs (P-S1.3); re-record when P-S1.3
 
 Further bounded routing did not yield a stronger accepted milestone. Chapter 6
 activates area-1/2 transfer handlers (`st14/text.c`, `func_801003F4`, table
-0x80114FB8, handlers `func_801004B4`/`func_801004E4`); chapter 5 permits these chest
+0x80114FB8, handlers `Stg_area_start_transition_0_on_flag_7B0_1`/`_2`); chapter 5 permits these chest
 pickups but does not activate those handlers. Connected chapter-6 attempts crossed
 area 1 to 2, then died or stalled among walls/pits before collecting all keys.
 Eleven boat aiming/fire policies failed to complete both encounters; one retained

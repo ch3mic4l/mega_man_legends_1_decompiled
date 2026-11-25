@@ -132,8 +132,8 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_801043D0(s32 arg0);
 extern u8 D_801090C4[];
-void func_80104DB0(u8 *arg0, u8 arg1);
-void func_80104DD0(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80109380[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -331,7 +331,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void func_8001DA8C(u32 n);
-/* temp = Contact_probe_actor(obj); when non-zero: func_80037BB4(obj), Stage_idx_damage_hit_mask(temp, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &obj->pos). */
+/* temp = Contact_probe_actor(obj); when non-zero: Stage_idx_hit_mask_hp(obj), Stage_idx_damage_hit_mask(temp, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &obj->pos). */
 void func_801075FC(StgMove *obj) {
     s32 object_rec;
 
@@ -339,7 +339,7 @@ void func_801075FC(StgMove *obj) {
 
     object_rec = Contact_probe_actor((u8 *)obj);
     if (object_rec != 0) {
-        func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(object_rec, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);

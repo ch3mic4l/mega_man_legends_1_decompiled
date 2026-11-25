@@ -60,15 +60,15 @@ void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
-void func_80100954(StgRec *arg0);
+void St19_spawn_list_set_FF_6BC0_2(StgRec *arg0);
 extern u8 D_80117188[];
-void func_801009A0(StgRec *arg0);
+void St19_spawn_list_set_FF_6BC0_3(StgRec *arg0);
 extern u8 D_801171B0[];
-void func_801009EC(StgRec *arg0);
+void St19_spawn_list_set_FF_6BD0_2(StgRec *arg0);
 extern u8 D_80117190[];
-void func_80100A38(StgRec *arg0);
+void St19_spawn_list_set_FF_6BD0_3(StgRec *arg0);
 extern u8 D_801171B8[];
-void func_80100A84(StgRec *arg0);
+void St19_spawn_list_set_FF_6BE0_2(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
 void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
@@ -78,9 +78,9 @@ extern u8 D_801171C0[];
 void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
-void func_80100DDC(StgRec *arg0);
+void St19_spawn_list_set_FF_6C00_2(StgRec *arg0);
 extern u8 D_801171A0[];
-void func_80100E28(StgRec *arg0);
+void St19_spawn_list_set_FF_6C00_3(StgRec *arg0);
 extern u32 D_80117794[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -765,8 +765,8 @@ void func_801103A0(StgRec *r) {
 }
 
 void Cd_enqueue_4_id(u32);
-void func_8001B314(void);
-s32 func_8001D878(void);
+void Sound_key_off_voices_15_to_23(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
@@ -797,11 +797,11 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
-/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), func_8001B314(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
+/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), Sound_key_off_voices_15_to_23(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls func_8001EAE8 on D_80118544[0] and [0x14], f05 += 1. 1: when
  * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
- * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
+ * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
 void St19_start_cd_scene(StgRec *r) {
@@ -810,7 +810,7 @@ void St19_start_cd_scene(StgRec *r) {
     switch (r->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         func_8001E6C0(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
@@ -850,7 +850,7 @@ void St19_start_cd_scene(StgRec *r) {
         }
         break;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_801185BC);
             ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118DA8);
@@ -869,13 +869,13 @@ void St19_start_cd_scene(StgRec *r) {
     func_8001F070();
 }
 
-/* Runs the stage wait callback unless f08 is 0xFF. An immediate or
- * completed wait calls func_80017C30, clears f05 and advances f04.
- * Both paths finish with func_8001EC0C and func_8001F070. */
-/* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
+/* The scene-script step of an st19 stage record (st0b's Stg_run_scene_script with one code): unless f08 is 0xFF it runs the
+ * handler at fA4[1]; with f08 0xFF, or once func_8001DE84() is non-zero or state is 1, it calls func_80017C30(0xA), clears
+ * f05 and advances the phase f04. Every path ends with func_8001EC0C and func_8001F070. */
+/* Equivalence test: st19_St19_run_scene_script. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
  * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
-void func_80110630(StgRec *rec) {
+void St19_run_scene_script(StgRec *rec) {
     s32 code;
 
     if (rec->f08 == 0xFF) {

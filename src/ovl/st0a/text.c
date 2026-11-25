@@ -197,7 +197,7 @@ void func_801006EC(StgRec *r) {}
 extern u8 D_80114EC8[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EC8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_801006F4(StgRec *obj) {
+void St0a_spawn_list_set_FF_4AF4_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80114EC8);
         obj->f04 = 0xFF;
@@ -207,7 +207,7 @@ void func_801006F4(StgRec *obj) {
 extern u8 D_80114ED0[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100740(StgRec *obj) {
+void St0a_spawn_list_set_FF_4AF8_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80114ED0);
         obj->f04 = 0xFF;
@@ -217,7 +217,7 @@ void func_80100740(StgRec *obj) {
 extern u8 D_80114ED8[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_8010078C(StgRec *obj) {
+void St0a_spawn_list_set_FF_4AFC_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80114ED8);
         obj->f04 = 0xFF;
@@ -227,7 +227,7 @@ void func_8010078C(StgRec *obj) {
 extern u8 D_80114EE0[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EE0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_801007D8(StgRec *obj) {
+void St0a_spawn_list_set_FF_4B00_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80114EE0);
         obj->f04 = 0xFF;
@@ -317,14 +317,14 @@ void func_80100860(StgRec *r) {
     func_8001F070();
 }
 
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001F1DC(void);
 extern u8 D_80115044[];
 extern u8 D_80115470[];
 
 /* First sets mask 0x01 of state when func_8001DE84() is nonzero. Then, on f05: state 0 calls func_8001EC0C() and, when
- * func_8001D878() is nonzero, func_8001F1DC(), D_800BC7F0 = the address of D_80115044, fA4 = the address of D_80115470, clears
+ * Cd_is_reading() is nonzero, func_8001F1DC(), D_800BC7F0 = the address of D_80115044, fA4 = the address of D_80115470, clears
  * mask 0x80 of state and f05 += 1. State 1: when f08 is 0xFF, f05 = 0 and f04 += 1; otherwise it calls the function at index 1
  * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then func_8001EC0C().
  * func_8001F070() runs after the switch. */
@@ -337,7 +337,7 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
     switch (r->f05) {
     case 0:
         func_8001EC0C();
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80115044);
             ((StgHdlRec *)r)->fA4 = PS1_A(D_80115470);
@@ -655,7 +655,7 @@ void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 
-/* Steps on f05. Case 0 calls func_8001EC0C and, once func_8001D878() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
+/* Steps on f05. Case 0 calls func_8001EC0C and, once Cd_is_reading() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
  * addresses of D_801155B4 and D_801158BC and advances f05. Case 1 with f08 not 0xFF calls the function at word 1 of the table at fA4 with the record,
  * and when func_8001DE84() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
  * adds 1 to f04 at once; it then calls func_8001EC0C. Every call ends with func_8001F070. */
@@ -663,7 +663,7 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     switch (r->f05) {
     case 0:
         func_8001EC0C();
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             Hud_rows_clear();
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801155B4);

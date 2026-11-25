@@ -60,16 +60,16 @@ void func_801006DC(StgRec *arg0);
 void func_801006E4(StgRec *arg0);
 void func_801006EC(StgRec *arg0);
 extern u8 D_80114EC8[];
-void func_801006F4(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AF4_0(StgRec *arg0);
 extern u8 D_80114ED0[];
-void func_80100740(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AF8_0(StgRec *arg0);
 extern u8 D_80114ED8[];
-void func_8010078C(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
 extern u8 D_80114EE0[];
-void func_801007D8(StgRec *arg0);
+void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
 void func_80100824(StgRec *arg0);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -171,7 +171,7 @@ void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
-void func_801043D8(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 extern u32 D_80115EF0[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -263,8 +263,8 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 void Stg_step_woods_rising_actor(ObjHdr *h);
-void func_80107ECC(u8 *arg0, u8 arg1);
-void func_80107EEC(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
 void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
@@ -276,7 +276,7 @@ void Stg_spark_entry_step_and_draw(void *, s32, s32);
  * switched on by mask 0x01, 0x02 or 0x04 of the record byte at 0x0C (i = 0..2) or 0x0D (i = 3..5). A group that is on calls Stg_spark_entry_step_and_draw(tab, i, j) for
  * j below its count / 8 and then raises the count byte (table byte 4 + i) by 1, up to 0x40. A group that is off and has a count of 8 or more resets the
  * count to 7 and zeroes bytes 4..7 of each of its 8 entries (16-byte entries at 0x14 + i * 0x80). */
-void func_80108794(StgRec *rec, s32 *tab) {
+void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
     u8 *record_bytes = (u8 *)rec; /* the table calls this as (StgRec *, s32 *); the bytes are read through byte views */
     u8 *table_bytes = (u8 *)tab;
     u8 on = 0;

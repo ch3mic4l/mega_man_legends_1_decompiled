@@ -68,7 +68,7 @@ typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
-void func_8010C5D0(StgRec *, s32);
+void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
@@ -78,7 +78,7 @@ PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte 
 extern u8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
-void func_8010C820(StgRec *);
+void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
@@ -124,7 +124,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -181,7 +181,7 @@ void func_801010C4(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             ctl->f0C = 0x37;
             ctl->state++;
         }
@@ -565,7 +565,7 @@ void func_8010190C(TitleCtl *c) {
 /* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once D_80098A72
  * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
  * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
- * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
+ * to 0x1E once Cd_is_reading returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
  * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
  * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
@@ -593,7 +593,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             ctl->f0C = 0x1E;
             ctl->state++;
         }
@@ -832,7 +832,7 @@ void Player_refill_life(void);
 
 /* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls Hud_rows_clear
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
- * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
+ * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once Cd_is_reading returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
  * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
@@ -853,7 +853,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             ctl->f0C = 0x1E;
             ctl->state++;
         }

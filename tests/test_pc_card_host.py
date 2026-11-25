@@ -20,6 +20,10 @@ import frame_run  # noqa: E402,F401
 import game_run  # noqa: E402
 import ramhash_run  # noqa: E402,F401
 
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); its tests share build/pc/card-host-test (removed and made again by a fixture) and build/pc/cards (compared whole), so the tests of this file share
+# one xdist_group and run on one worker, one after another, as they did serially.
+pytestmark = pytest.mark.xdist_group("pc_card_host_cards")
+
 PROGRAM = ROOT / "build" / "pc" / "pc_game"
 needs_game = pytest.mark.skipif(not PROGRAM.is_file(), reason="run `make pc-game` first")
 WORK = ROOT / "build" / "pc" / "card-host-test"

@@ -198,7 +198,7 @@ void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100954(StgRec *obj) {
+void St19_spawn_list_set_FF_6BC0_2(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_801171A8);
         obj->f04 = 0xFF;
@@ -208,7 +208,7 @@ void func_80100954(StgRec *obj) {
 extern u8 D_80117188[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117188 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_801009A0(StgRec *obj) {
+void St19_spawn_list_set_FF_6BC0_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80117188);
         obj->f04 = 0xFF;
@@ -218,7 +218,7 @@ void func_801009A0(StgRec *obj) {
 extern u8 D_801171B0[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_801009EC(StgRec *obj) {
+void St19_spawn_list_set_FF_6BD0_2(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_801171B0);
         obj->f04 = 0xFF;
@@ -228,7 +228,7 @@ void func_801009EC(StgRec *obj) {
 extern u8 D_80117190[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117190 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100A38(StgRec *obj) {
+void St19_spawn_list_set_FF_6BD0_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80117190);
         obj->f04 = 0xFF;
@@ -238,7 +238,7 @@ void func_80100A38(StgRec *obj) {
 extern u8 D_801171B8[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100A84(StgRec *obj) {
+void St19_spawn_list_set_FF_6BE0_2(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_801171B8);
         obj->f04 = 0xFF;
@@ -352,7 +352,7 @@ void St19_release_scene_actors_by_flag_52(StgRec *scene) {
 extern u8 D_801171C8[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100DDC(StgRec *obj) {
+void St19_spawn_list_set_FF_6C00_2(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_801171C8);
         obj->f04 = 0xFF;
@@ -362,7 +362,7 @@ void func_80100DDC(StgRec *obj) {
 extern u8 D_801171A0[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100E28(StgRec *obj) {
+void St19_spawn_list_set_FF_6C00_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_801171A0);
         obj->f04 = 0xFF;
@@ -3584,17 +3584,17 @@ body:
 }
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 func_80037BB4(s32);
+s32 Stage_idx_hit_mask_hp(s32);
 s32 Contact_probe_actor(u8 *);
 
-/* Calls Contact_probe_actor(rec); when the result is nonzero calls func_80037BB4 with the record and
+/* Calls Contact_probe_actor(rec); when the result is nonzero calls Stage_idx_hit_mask_hp with the record and
  * Stage_idx_damage_hit_mask(result, 0x8000). */
 void St19_damage_probed_hit_8000(StgMove *rec) {
     s32 hit;
 
     hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
-        func_80037BB4(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
     }
 }

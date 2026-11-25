@@ -36,11 +36,11 @@ extern u8 D_801162B4[];
 extern u8 D_80116304[];
 extern u8 D_8011638C[];
 void Stg_install_kind_handlers(void);
-void func_801007D0(TitleCtl *);
+void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void func_80100800(TitleCtl *);
 void Scene_spawn_list(void *);
 extern u8 D_80117294[];
-void func_80100808(TitleCtl *);
+void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
@@ -112,7 +112,7 @@ void func_80107338(StgRec *);
 void Stg_obj_child_release(u8 *arg0);
 extern u32 D_80117838[];
 void func_80107DA0(ObjHdr *arg0);
-void func_80108824(StgRec *arg0);
+void Stg_obj_squash_init(StgRec *arg0);
 extern u32 D_80118208[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -201,13 +201,13 @@ s32 func_8010B7DC(s32 arg0);
 extern u8 D_8011818C[];
 void func_8010C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
-void func_8010D85C(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_801184E4[];
 void func_8010E048(StgRec *arg0);
-void func_8010E12C(StgRec *arg0);
-void func_8010E148(StgRec *arg0);
-void func_8010E170(StgRec *arg0);
+void Stg_actor_close_wait_event(StgRec *arg0);
+void Stg_actor_close_ramp_up(StgRec *arg0);
+void Stg_actor_close_ramp_down(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80118570[];
@@ -1283,7 +1283,7 @@ void func_801139A8(StgHdlRec *rec) {
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void func_80017C30(u32);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -1333,7 +1333,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         Cd_enqueue_4_id(0x20010020);
         break;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             gate->wait = 5;
             gate->step++;
         }

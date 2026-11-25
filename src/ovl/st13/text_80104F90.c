@@ -50,11 +50,11 @@ extern u8 D_801162B4[];
 extern u8 D_80116304[];
 extern u8 D_8011638C[];
 void Stg_install_kind_handlers(void);
-void func_801007D0(TitleCtl *);
+void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void func_80100800(TitleCtl *);
 void Scene_spawn_list(void *);
 extern u8 D_80117294[];
-void func_80100808(TitleCtl *);
+void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
@@ -2061,8 +2061,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* ORs mask 0x02 into f00 and increments f08. */
-void func_80108824(StgRec *rec) {
+/* Slot 0 of the squash object's state table D_80117C94: ORs mask 0x02 into f00 and increments f08. */
+void Stg_obj_squash_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
 }
@@ -2176,7 +2176,7 @@ void Stg_obj_regrow_x(StgRec *rec) {
 }
 
 /* Stores the word at +0x2C into the .node of STAGE_IDX record [word at +0x44] and clears f08. */
-void func_80108B44(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -4741,8 +4741,9 @@ void Stg_actor_patrol_look_start(StgRec *rec) {
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
 }
 
-/* When f385 is 0 sets state = 1; otherwise decrements f385. */
-void func_8010D85C(StgRec *rec) {
+/* Slot 4 of the patrol actor's state table D_801184B4 (after Stg_actor_patrol_look_start, which sets f385 = 0xA):
+ * When f385 is 0 sets state = 1; otherwise decrements f385. */
+void Stg_actor_patrol_wait_timer(StgRec *rec) {
     if (rec->f385 == 0) {
         rec->state = 1;
         return;
@@ -5059,23 +5060,26 @@ void Stg_actor_close_face_player(StgRec *rec) {
     }
 }
 
-/* Sets state = 2 when fA6 == 2. */
-void func_8010E12C(StgRec *rec) {
+/* State 1 of the foe's close-range mode: when the animation event fA6 is 2, state = 2 (the ramp-up).
+ * The Stg_actor_close_wait_event family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_wait_event(StgRec *rec) {
     if (rec->fA6 == 2) {
         rec->state = 2;
     }
 }
 
-/* Adds 8 to f395, then sets state = 3 when fA6 == 1. */
-void func_8010E148(StgRec *rec) {
+/* State 2 of the foe's close-range mode: f395 += 8 each frame; when the animation event fA6 is 1, state = 3 (the ramp-down).
+ * The Stg_actor_close_ramp_up family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_up(StgRec *rec) {
     rec->f395 += 8;
     if (rec->fA6 == 1) {
         rec->state = 3;
     }
 }
 
-/* Subtracts 8 from the byte f395; when it is then < 0x21: state = 4 and mask 0x02 cleared in fCA. */
-void func_8010E170(StgRec *rec) {
+/* State 3 of the foe's close-range mode: f395 -= 8 each frame; once f395 is below 0x21, state = 4 (Stg_actor_close_end) and fCA mask 2 cleared.
+ * The Stg_actor_close_ramp_down family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_down(StgRec *rec) {
     rec->f395 -= 8;
     if (rec->f395 < 0x21) {
         rec->state = 4;

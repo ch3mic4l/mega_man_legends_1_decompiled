@@ -189,7 +189,7 @@ void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
@@ -256,7 +256,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
-void func_80107950(TitleCtl *h);
+void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
@@ -382,7 +382,7 @@ void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
-void func_801100DC(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
@@ -404,8 +404,8 @@ void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80111430(u8 *arg0, u8 arg1);
-void func_80111450(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
@@ -1917,8 +1917,9 @@ void func_80116CD0(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When state == 0: state = 1, fAC = 0. */
-void func_80116CF0(StgRec *obj) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family (its b copy in st05 by the suffix rule): ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *obj) {
     if (obj->state == 0) {
         obj->state++;
         obj->fAC = 0;

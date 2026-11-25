@@ -65,12 +65,12 @@ extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
 void Scene_spawn_list(void *);
 extern u8 D_80112F90[];
-void func_80100A48(StgRec *arg0);
+void St08_spawn_list_set_FF_2FC8_5(StgRec *arg0);
 extern u8 D_80112F70[];
-void func_80100B48(StgRec *arg0);
-void func_80100C48(StgRec *arg0);
-void func_80100D48(StgRec *arg0);
-void func_80100E48(StgRec *arg0);
+void St08_spawn_list_set_FF_2FE0_1(StgRec *arg0);
+void St08_spawn_list_set_FF_2FF8_1(StgRec *arg0);
+void St08_spawn_list_set_FF_3010_1(StgRec *arg0);
+void St08_spawn_list_set_FF_3028_1(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
@@ -229,8 +229,8 @@ void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80107008(u8 *arg0, u8 arg1);
-void func_80107028(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
@@ -345,7 +345,7 @@ s32 St08_trial_round_over(StgRec *);
  * up in step 1 and taken down in step 3). Step 0 first line; 1 reset the counter word at +0x48, queue the CD request 0x2001000E and
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
- * reply and advance D_800C1C60 up to 3; 5 reply line, with func_8005C24C(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
+ * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
  * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
@@ -449,7 +449,7 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
             if (D_80118598 < 3) {
-                func_8005C24C(D_80118598 + 0xC);
+                Moji_set_text_param(D_80118598 + 0xC);
                 func_80053A08(0, 0x24);
             } else {
                 func_80053A08(0, 0x1D);
@@ -539,7 +539,7 @@ void func_80110BA0(ObjHdr *hdr) {
 extern u32 D_801143A0[];
 
 /* Calls the handler D_801143A0[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
-void func_80110BDC(ObjHdr *h) {
+void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);

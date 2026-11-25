@@ -45,7 +45,7 @@ extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_8010071C(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
 void func_8010074C(StgRec *arg0);
 void func_80100AF8(void);
@@ -85,13 +85,13 @@ typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
-void func_8010BE0C(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
 void func_8010C5F8(StgRec *arg0);
-void func_8010C6DC(StgRec *arg0);
-void func_8010C6F8(StgRec *arg0);
-void func_8010C720(StgRec *arg0);
+void Stg_actor_close_wait_event(StgRec *arg0);
+void Stg_actor_close_ramp_up(StgRec *arg0);
+void Stg_actor_close_ramp_down(StgRec *arg0);
 s32 func_80048E6C(u8 *rec);
 extern u32 D_8011E07C[];
 void Stg_actor_hop_step(StgRec *arg0);
@@ -167,7 +167,7 @@ extern u32 D_8011E3BC[];
 void func_8011720C(ObjHdr *arg0);
 extern u32 D_8011E41C[];
 void func_80117488(ObjHdr *arg0);
-void func_801174C4(StgRec *arg0);
+void Stg_vram_strip_scroll_init(StgRec *arg0);
 extern u32 D_8011E424[];
 void func_80117878(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
@@ -798,7 +798,7 @@ void Stg_tile_trigger_close(StgRec *door) {
 }
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
-void func_80118B04(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1081,8 +1081,8 @@ void St09_obj_squash_run_E5CC(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* f00 |= 2; f08 += 1. */
-void func_80119374(StgRec *r) {
+/* Slot 0 of the squash object's state table D_8011E5CC: f00 |= 2; f08 += 1. */
+void Stg_obj_squash_init_E5CC(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
 }
@@ -1187,7 +1187,7 @@ void Stg_obj_regrow_x_E5CC(StgRec *r) {
 }
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
-void func_80119694(StgRec *door) {
+void Stg_tile_trigger_restore_node_2(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1371,8 +1371,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* f00 |= 2; f08 += 1. */
-void func_80119D50(StgRec *r) {
+/* Slot 0 of the squash object's state table D_8011E914: f00 |= 2; f08 += 1. */
+void Stg_obj_squash_init_E914(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
 }
@@ -1477,7 +1477,7 @@ void Stg_obj_regrow_x_E914(StgRec *r) {
 }
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
-void func_8011A070(StgRec *door) {
+void Stg_tile_trigger_restore_node_3(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

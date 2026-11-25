@@ -196,7 +196,7 @@ void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
@@ -263,7 +263,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
-void func_80107950(TitleCtl *h);
+void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
@@ -390,7 +390,7 @@ void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
-void func_801100DC(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
@@ -412,8 +412,8 @@ void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80111430(u8 *arg0, u8 arg1);
-void func_80111450(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
@@ -439,7 +439,7 @@ void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void func_80116B70(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
-void func_80116CF0(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
@@ -449,7 +449,7 @@ void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void func_801175C8(StgRec *arg0);
-void func_801175E8(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_c(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
 void func_80118640(StgRec *arg0);
 extern u8 D_800B526D;
@@ -2063,7 +2063,7 @@ void St05_step_ground_wave(StgRec *rec) {
     pos += 0x24; /* the effect's position copy at +0x38 */
     hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
     if (hit_mask != 0) {
-        if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
+        if ((s16)Stage_idx_hit_mask_hp(hit_mask) != 0) { /* The asm tests the low signed halfword. */
             Stage_idx_damage_hit_mask(hit_mask, 0x190);
             *flags &= 0xFFBF;
         } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
@@ -2125,7 +2125,8 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_spawn_player_orbit
 
 /* Tries to allocate four kind-3 effects with func_80031618; a full pool skips that effect.
  * Reads x/z halfwords at obj + 0x198/0x19C, then every 0x18 bytes, and sets each effect's y to -0x14.
- * Called by the landing, dash, targeted-jump and spinning-attack states of this file (on odd counter frames).
+ * Called on odd counter frames by the landing, dash and spinning-attack states of this file, and once on landing (no parity
+ * test) by Stg_landing_sequence_step and Stg_step_targeted_jump.
  * The name says what it does: what kind 3 looks like on screen is not known. */
 void St05_spawn_kind3_fx_at_four_points(StgRec *obj) {
     s16 i; /* NEEDED (formlint): s32 gives 39 differing lines, 184 -> 172 B; the asm sign-extends the counter by 16. */
@@ -4557,11 +4558,11 @@ void Stg_cell_select_next(StgRec *rec) {
 
 
 extern u32 D_80132170[];
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 
 /* Runs the handler that the table D_80132170 holds at f08 with the record. When the mask 1 of f03 is clear f0F moves up by 1; when f0F is 6 it
  * is cleared. The halfwords f90, +0x92 and f94 are gathered into a position; when the mask 1 of f03 is clear, func_800341BC registers a
- * 0x20 area there (flag 0x4000 when the state byte is not 0, else 0x8000, handle word +0x9C) and func_80051BAC(rec) is called. Ends with
+ * 0x20 area there (flag 0x4000 when the state byte is not 0, else 0x8000, handle word +0x9C) and Hit_queue_target(rec) is called. Ends with
  * func_8002C8CC(rec, 0x3C, 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_80132170 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
@@ -4575,7 +4576,7 @@ void Stg_throwable_run(ObjHdr *h) {
     if (!(obj->f03 & 1)) {
         /* NEEDED (formlint): reread `obj->f0F` x2 cached in a new local of the field's own type: 10 differing
          * lines, size 296 -> 292 B. */
-        obj->f0F = (u8)(obj->f0F + 1);
+        obj->f0F = obj->f0F + 1;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     if ((s8)obj->f0F == 6) {
@@ -4591,7 +4592,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)effect_pos, 0x20, 0, 0x8000, (s32)obj->f01, (u8 *)obj + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         }
-        func_80051BAC((u8 *)obj);
+        Hit_queue_target((u8 *)obj);
     }
     func_8002C8CC((u8 *)obj, 0x3C, 0x200, 0);
 }
@@ -5795,7 +5796,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void func_8001DA8C(u32 n);
-/* If Contact_probe_actor reports a hit on the record, it calls func_80037BB4 with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
+/* If Contact_probe_actor reports a hit on the record, it calls Stage_idx_hit_mask_hp with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
 void func_80123F4C(StgMove *obj) {
     s32 hit;
@@ -5804,7 +5805,7 @@ void func_80123F4C(StgMove *obj) {
 
     hit = Contact_probe_actor((u8 *)obj);
     if (hit != 0) {
-        func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
@@ -6394,8 +6395,9 @@ void func_801253B0(StgRec *obj) {
     PS1_FN(StgFn, D_801322A8[obj->f08])(obj);
 }
 
-/* Adds 1 to the byte f08 of the record. */
-void func_801253EC(StgRec *h) {
+/* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
+ * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
+void Stg_advance_record_state(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;
@@ -7101,10 +7103,10 @@ void func_801267B0(StgRec *obj, s32 variant) {
 
 extern u32 D_80132400[];
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C. */
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_80132400[((StgRec *)h)->f08])((StgRec *)h);
-    func_80051BAC((u8 *)(StgRec *)h);
+    Hit_queue_target((u8 *)(StgRec *)h);
 }
 
 
@@ -9319,7 +9321,7 @@ void func_8012A83C(StgRec *obj) {
 extern u32 D_80137754[];
 
 /* Calls the handler that D_80137754 holds at f08 with the record, then clears the word at f48. */
-void func_8012A920(ObjHdr *h) {
+void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_80137754[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);

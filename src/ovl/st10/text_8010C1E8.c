@@ -45,16 +45,16 @@ void St10_spawn_list_0084_once(TitleCtl *h);
 void St10_spawn_list_0054_once(TitleCtl *h);
 void func_8010093C(TitleCtl *h);
 extern u8 D_80110064[];
-void func_80100944(TitleCtl *h);
+void St10_spawn_list_set_FF_F98C_0(TitleCtl *h);
 extern u8 D_8011008C[];
-void func_80100990(TitleCtl *h);
+void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
 extern u8 D_8011006C[];
-void func_801009DC(TitleCtl *h);
+void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
 void func_80100A28(TitleCtl *h);
 extern u8 D_80110074[];
-void func_80100A44(TitleCtl *h);
+void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
 extern u8 D_8011007C[];
-void func_80100A90(TitleCtl *h);
+void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
@@ -152,8 +152,8 @@ extern u8 D_801143A8[];
 extern u32 D_8011465C[];
 void func_80104D48(ObjHdr *arg0);
 void func_80105068(StgRec *arg0);
-void func_80105C84(u8 *arg0, u8 arg1);
-void func_80105CA4(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80114684[];
 void Stg_npc_rise_away_run(ObjHdr *arg0);
 void func_801065FC(u8 *arg0);
@@ -1173,7 +1173,7 @@ s32 Stg_award_b_ready(StgRec *obj) {
 extern u32 D_801149A8[];
 
 /* Calls D_801149A8[f08](rec), then the word at 0x48 = 0. */
-void func_8010DBD0(ObjHdr *h) {
+void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn, D_801149A8[rec->f08])(rec);

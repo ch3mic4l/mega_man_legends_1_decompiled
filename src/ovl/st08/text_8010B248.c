@@ -68,12 +68,12 @@ extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
 void Scene_spawn_list(void *);
 extern u8 D_80112F90[];
-void func_80100A48(StgRec *arg0);
+void St08_spawn_list_set_FF_2FC8_5(StgRec *arg0);
 extern u8 D_80112F70[];
-void func_80100B48(StgRec *arg0);
-void func_80100C48(StgRec *arg0);
-void func_80100D48(StgRec *arg0);
-void func_80100E48(StgRec *arg0);
+void St08_spawn_list_set_FF_2FE0_1(StgRec *arg0);
+void St08_spawn_list_set_FF_2FF8_1(StgRec *arg0);
+void St08_spawn_list_set_FF_3010_1(StgRec *arg0);
+void St08_spawn_list_set_FF_3028_1(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
@@ -232,8 +232,8 @@ void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80107008(u8 *arg0, u8 arg1);
-void func_80107028(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
@@ -473,13 +473,13 @@ void Stg_route_curve_to_point(StgRec *r) {
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void func_8001DA8C(u32 n);
-/* When Contact_probe_actor(rec) returns non-zero: func_80037BB4(rec), Stage_idx_damage_hit_mask(result, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C) and func_8001A050(0x17F, &pos). */
+/* When Contact_probe_actor(rec) returns non-zero: Stage_idx_hit_mask_hp(rec), Stage_idx_damage_hit_mask(result, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C) and func_8001A050(0x17F, &pos). */
 void func_8010B774(StgMove *mv) {
     s32 hit;
 
     hit = Contact_probe_actor((u8 *)mv);
     if (hit != 0) {
-        func_80037BB4(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);

@@ -24,7 +24,7 @@ The five store-width candidates started from their historical 1-line independent
 | `st0e func_80107C94` | 1 | 0 | MATCHING | 332 / 332 | Typed marker block accesses enable byte and hit word; pointer serves both fields. |
 | `st0e func_801080AC` | 1 | 0 | MATCHING | 256 / 256 | Named marker flag; plain word spin and removed optional angle cast. |
 | `st19 St19_track_target_and_turn` | 1 | 0 | MATCHING | 260 / 260 | Named high bytes; typed saved-position pointer formed after lookup. Halfword turn is required (wide: 3 lines, 256 B). |
-| `st19 func_80110630` | 1 | 1 | FUNCTIONAL (unchanged) | 148 / 148 | One call delay slot: record argument move versus nop. |
+| `st19 St19_run_scene_script` | 1 | 1 | FUNCTIONAL (unchanged) | 148 / 148 | One call delay slot: record argument move versus nop. |
 | `st19 func_80113048` | 1 | 1 | FUNCTIONAL (unchanged) | 236 / 236 | Guarded body retains a single-use early +0x4E0 pointer; no promotion. |
 | `st06 St06_step_flyer_launch_child` | 0 | 3 | FUNCTIONAL (unchanged) | 516 / 516 | Typed halfword flags/child/count/timer view matches only with an early counter preload; ordinary += has 3 scheduling lines. Guard retained. Farm input used byte flags (8 lines), before the halfword refinement. |
 | `st06 func_80119B78` | 3 | 3 | FUNCTIONAL (unchanged) | 276 / 276 | Link-word store moves past record initialization; K&R narrow arguments remain. Not reached beyond measurement. |
@@ -33,7 +33,7 @@ The five store-width candidates started from their historical 1-line independent
 | `st06 func_80120968` | 9 | 9 | FUNCTIONAL (unchanged) | 164 / 164 | Constant and kind-byte register allocation around the mode branches. |
 | `st19 func_80111458` | 10 | 10 | FUNCTIONAL (unchanged) | 256 / 268 | Counter load/test scheduling; three fewer instructions. |
 | `st06 func_80114988` | 0 | 11 | FUNCTIONAL (unchanged) | 352 / 352 | Removing the forbidden private pad leaves frame/register differences; production guard retained. |
-| `st19 func_80113460` | 12 | 12 | FUNCTIONAL (unchanged) | 120 / 132 | Saved +0x4E0 pointer and helper argument scheduling; three fewer instructions. |
+| `st19 St19_step_actor_clip_06_script_cues` | 12 | 12 | FUNCTIONAL (unchanged) | 120 / 132 | Saved +0x4E0 pointer and helper argument scheduling; three fewer instructions. |
 | `st06 func_80104344` | 13 | 13 | FUNCTIONAL (unchanged) | 176 / 176 | Constants and caller argument registers around record initialization. |
 | `st06 func_80105234` | 14 | 14 | FUNCTIONAL (unchanged) | 180 / 180 | Constants and caller argument registers around record initialization. |
 | `st06 func_80105D20` | 0 | 16 | FUNCTIONAL (unchanged) | 2296 / 2296 | Removing the forbidden private pad leaves frame/register differences; production guard retained. |

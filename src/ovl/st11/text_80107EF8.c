@@ -130,8 +130,8 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80103EBC(s32 arg0);
 extern u8 D_8010A140[];
-void func_8010489C(u8 *arg0, u8 arg1);
-void func_801048BC(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8010A3FC[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80105214(StgRec *arg0);
@@ -515,7 +515,7 @@ void func_801089B4(StgRec *unused) {}
 extern u32 D_8010E178[];
 
 /* Calls D_8010E178[f08](rec), then the word at 0x48 = 0. */
-void func_801089BC(ObjHdr *hdr) {
+void Stg_run_state_clear_f48(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E178[r->f08])(r);
     STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);

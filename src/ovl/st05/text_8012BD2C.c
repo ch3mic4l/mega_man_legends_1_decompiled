@@ -191,7 +191,7 @@ void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
@@ -258,7 +258,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
-void func_80107950(TitleCtl *h);
+void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
@@ -384,7 +384,7 @@ void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
-void func_801100DC(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
@@ -406,8 +406,8 @@ void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80111430(u8 *arg0, u8 arg1);
-void func_80111450(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
+void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
@@ -433,7 +433,7 @@ void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void func_80116B70(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
-void func_80116CF0(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
@@ -443,7 +443,7 @@ void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void func_801175C8(StgRec *arg0);
-void func_801175E8(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC_c(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
 void func_80118640(StgRec *arg0);
 extern u8 D_800B526D;
@@ -675,7 +675,7 @@ void func_80125354(StgRec *arg0);
 void func_80125390(StgRec *arg0);
 extern u32 D_801322A8[];
 void func_801253B0(StgRec *arg0);
-void func_801253EC(StgRec *arg0);
+void Stg_advance_record_state(StgRec *arg0);
 extern u32 D_801322B8[];
 void func_80125600(StgRec *arg0);
 extern u32 D_801322C4[];
@@ -704,7 +704,7 @@ void func_80039820(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
 void func_80042314(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 D_80132400[];
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
 extern u32 D_80132408[];
@@ -830,7 +830,7 @@ extern u32 D_80137744[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
-void func_8012A920(ObjHdr *h);
+void Stg_run_state_clear_f48(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
@@ -1064,13 +1064,13 @@ void St05_step_message_34(StgRec *obj) {
 
 void Scene_add_fade_step(s32 which);
 void Moji_set_call_index(s32 value);
-void func_8005C24C(s32 value);
+void Moji_set_text_param(s32 value);
 
 void St05_set_message_value_by_count(StgRec *);
 
 /* Sequence step of the st05 record like St05_step_message_37 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
  * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
- * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3;
+ * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after Moji_set_text_param(index * 3 + D_80138018); state 2 requests message index + 3;
  * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
  * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
@@ -1095,7 +1095,7 @@ void St05_step_message_35(StgRec *rec) {
     case 1:
         if (D_80138018 < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_8005C24C((s8)rec->f0F * 3 + D_80138018);
+                Moji_set_text_param((s8)rec->f0F * 3 + D_80138018);
                 func_80053A08(0, 2);
                 rec->f0B += 1;
             }
@@ -1140,7 +1140,7 @@ void St05_step_message_36(StgRec *trial) {
         if (D_80138018 < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                func_8005C24C((s8)trial->f0F * 3 + D_80138018);
+                Moji_set_text_param((s8)trial->f0F * 3 + D_80138018);
                 func_80053A08(0, 2);
                 trial->f0B += 1;
             }
@@ -1189,7 +1189,7 @@ void St05_step_message_37(StgRec *obj) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8005C24C((s8)obj->f0F * 3 + D_80138018);
+            Moji_set_text_param((s8)obj->f0F * 3 + D_80138018);
             func_80053A08(0, 2);
             obj->f0B += 1;
         }
@@ -1229,7 +1229,7 @@ void St05_step_message_4D(StgRec *trial) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8005C24C((s8)trial->f0F * 3 + D_80138018);
+            Moji_set_text_param((s8)trial->f0F * 3 + D_80138018);
             func_80053A08(0, 2);
             trial->f0B += 1;
         }

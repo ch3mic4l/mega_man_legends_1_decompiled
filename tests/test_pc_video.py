@@ -13,7 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PROGRAM = ROOT / "build/pc/pc_videotest"
 WORK = ROOT / "build/pc/videotest-work-pytest"
 
-pytestmark = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_videotest is not built (make pc)")
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); the module fixture `files` runs once per worker against the one WORK directory, where pc_videotest makes and removes the same links (videotest.c), so the tests of this file share
+# one xdist_group and run on one worker, one after another, as they did serially.
+pytestmark = [pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_videotest is not built (make pc)"),
+              pytest.mark.xdist_group("pc_videotest_work")]
 
 
 def decode_png(data):

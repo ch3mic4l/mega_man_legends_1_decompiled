@@ -42,8 +42,8 @@ extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_801004B4(StgRec *arg0);
-void func_801004E4(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
 void func_80100C94(StgHdlRec *h);
@@ -75,7 +75,7 @@ void func_80103604(StgFx *arg0);
 void func_801037E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
-void func_801047EC(StgRec *arg0);
+void Stg_obj_squash_init(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
@@ -88,13 +88,13 @@ void func_80105D08(StgRec *arg0);
 void func_80106418(u8 *arg0);
 void func_80108B04(StgRec *arg0);
 void func_80109AEC(u8 *arg0);
-void func_80109F60(StgRec *arg0);
+void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
 void func_8010A74C(StgRec *arg0);
-void func_8010A830(StgRec *arg0);
-void func_8010A84C(StgRec *arg0);
-void func_8010A874(StgRec *arg0);
+void Stg_actor_close_wait_event(StgRec *arg0);
+void Stg_actor_close_ramp_up(StgRec *arg0);
+void Stg_actor_close_ramp_down(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80115BD4[];
@@ -1289,7 +1289,7 @@ s32 func_800302E4(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St14_boss_apply_hits(StgRec *);
 void St14_boss_update_near_slots(StgRec *);
-void func_8010EFF8(StgRec *);
+void St14_boss_update_contact_flags(StgRec *);
 extern u32 D_80115DC8[];
 extern u32 D_80115DE4[];
 
@@ -1322,7 +1322,7 @@ void St14_boss_step_combat(StgRec *boss) {
         } else {
             func_80032488(boss);
         }
-        func_8010EFF8(boss);
+        St14_boss_update_contact_flags(boss);
         St14_boss_update_near_slots(boss);
         if (boss->f00 & 2) {
             func_8002C8CC((u8 *)boss, 0x138, 0x200, 0);
@@ -1419,11 +1419,11 @@ void St14_boss_update_near_slots(StgRec *boss) {
     } while (i < 6U);
 }
 
-/* Records the boss's collision and ground results in work.flags.
- * When the ground check runs, copies the measured height or restores
- * the saved position if the height differs and restoration is enabled. */
+/* Called by St14_boss_step_combat each frame: rebuilds the boss's contact flags in work.flags. Mask 0x01: a wall contact
+ * (func_8004B414, x/z mask 0xF00). Unless f74 is set, the ground check (func_80048E6C) sets mask 0x02 and either takes the
+ * height when it equals pos2.y, or, unless f75 is set, restores pos/fix from pos2/fix2 and sets mask 0x04. */
 /* FAKEMATCH(D7, edited body): the boss flags address is held across calls (2026-11-18 F3 ruling). */
-void func_8010EFF8(StgRec *rec) {
+void St14_boss_update_contact_flags(StgRec *rec) {
     u32 *flags = &((St14BossRec *)rec)->work.flags;
     s32 h;
 
@@ -1797,13 +1797,13 @@ void St14_boss_finish_and_set_flag_50(StgRec *boss) {
     }
 }
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 D_80115E60[];
 
 /* Calls D_80115E60[f08](rec). When f03 has mask 0x01 clear: f0F += 1. When (s8)f0F == 6: f0F = 0.
  * A local pos is built from the halfwords at +0x90, +0x92 and +0x94 (its w is never written). When
  * f03 has mask 0x01 clear: func_800341BC(&pos, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec
- * + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec). Always last: func_8002C8CC(rec, 0x3C,
+ * + 0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(rec). Always last: func_8002C8CC(rec, 0x3C,
  * 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_80115E60 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
@@ -1812,6 +1812,7 @@ void Stg_throwable_run(ObjHdr *h) {
 
     PS1_FN(StgFn, D_80115E60[r->f08])(r);
     if (!(r->f03 & 1)) {
+        /* NEEDED (formlint): reread `r->f0F` x2 cached in a new local of the field's own type: 13 differing lines. */
         r->f0F = r->f0F + 1;
     }
     if (*(s8 *)&r->f0F == 6) {
@@ -1828,7 +1829,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)&pos, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
         }
-        func_80051BAC((u8 *)r);
+        Hit_queue_target((u8 *)r);
     }
     func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
 }
@@ -3230,8 +3231,8 @@ void func_80112810(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801161EC[obj->f08])(obj);
 }
 
-/* f09 = 0, state = 0, f0B = 0, f08 += 1. */
-void func_8011284C(StgRec *rec) {
+/* Slot 0 of the VRAM strip scroller's state table D_801161EC (slot 1 Stg_vram_strip_scroll): f09 = 0, state = 0, f0B = 0, f08 += 1. */
+void Stg_vram_strip_scroll_init(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
