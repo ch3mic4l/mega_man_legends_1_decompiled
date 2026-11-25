@@ -2120,7 +2120,7 @@ PS1_LAYOUT(St05Sub368, 0x14);
 
 /* Step 0 of a stage object (table D_80131320, dispatched by func_8010FE10 on f08): sets mask 0x02 of f00, looks its entry up
  * (func_8002F9C4, key f03 when nonzero), sets scale 0x200 and colour 0x4210, clears sub-record +0x368 (its position set to
- * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs func_8010FF58. Object kind unknown.
+ * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs St05_update_mode_object. Object kind unknown.
  * codegen: the dead copy of fix into a local is the original's (without it 29 lines, 268 -> 236 B). */
 void func_8010FE4C(StgRec *obj) {
     St05Sub368 *sub = (St05Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
@@ -2155,7 +2155,7 @@ void func_8010FE4C(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
-    func_8010FF58(obj);
+    St05_update_mode_object(obj);
 }
 
 extern u32 D_8013132C[];
@@ -2164,13 +2164,17 @@ void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 
+/* St05_update_mode_object, the per-frame step of this stage object (entry 1 of D_80131320, run by func_8010FE10 after the
+ * init func_8010FE4C, which also runs it once): saves the motion, runs the mode handler D_8013132C[f09], releases the record
+ * when the handler asks, then runs the animation and the calls func_8003346C,
+ * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as St05_offset_actor_frame_update); f15E = 0x4210; the
  * f36A/f36B halfword = rand(); calls
  * D_8013132C[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
  * = 0, clears that mask. Then func_80032304(rec, fAC, 0) when fAD != fAC, else func_80032538(rec). Then scratchpad
  * halfword 0x132 = the halfword at +0x372, func_8003346C(rec), func_8002C8CC(rec, 0x30, 0x200, 0) when mask 0x02
  * of f00 is set, and func_80051B68(rec, 1, -1, 0). */
-void func_8010FF58(StgRec *obj) {
+void St05_update_mode_object(StgRec *obj) {
     /* NEEDED (formlint): local `animation`: u8 -> u32: 2 differing lines. */
     /* NEEDED (formlint): local `animation`: u8 -> s32: 2 differing lines. */
     u8 animation;
