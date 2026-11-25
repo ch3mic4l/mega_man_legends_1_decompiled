@@ -1213,7 +1213,7 @@ void func_8010E624(StgRec *rec) {
     }
     rec->f09 = 2;
     rec->state = 0;
-    *(s16 *)((u8 *)rec + 0x384) = (s16) (((u16) rec->f56 + 0x800) & 0xFFF); /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0x384) = ((u16) rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 
 /* Sets fAC = 2, f44 = -0x80, f382 = 0xC, f46 = 0, f4E = 0, f09 = 5, state = 0. */

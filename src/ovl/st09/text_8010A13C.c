@@ -2355,7 +2355,7 @@ void func_8010E3FC(StgRec *r) {
     }
     r->f09 = 2;
     r->state = 0;
-    *(s16 *)((u8 *)r + 0x384) = (s16) (((u16) r->f56 + 0x800) & 0xFFF); /* PS1-layout */
+    *(s16 *)((u8 *)r + 0x384) = ((u16) r->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 
 /* fAC = 2, f44 = -0x80, f382 = 0xC, f46 = 0, f4E = 0, f09 = 5, state = 0. */
