@@ -45,7 +45,7 @@ static long long call(int kind, long long a, long long b, long long c) { return 
 static u32 busy_call(void) { take(FTG_BUSY3A13C, 0, 0, 0); return busy; }
 void functest_st06_St06_turn_to_player_then_post_request(void) {
     static const s32 turns[] = {0, 1, -1, 0x10000, (s32)0xFFFF0000, 0x7FF, -0x800, 0x12345678};
-    static const u32 busys[] = {0, 1, 0x80000000u};
+    static const u32 busys[] = {0, 1, 1u << 31}; /* the top bit alone */
     static const u16 angles[] = {0, 0xFFF, 0x1000, 0x8000, 0xFFFF, 0x0123};
     u8 saved[WIN];
     s16 oldtarget = D_8012BA88;
