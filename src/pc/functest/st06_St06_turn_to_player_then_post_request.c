@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record, no game data.
- * st06 func_80113B34 (168 B asm, MATCHING; m7-stgapply68 r1): t = 1D5C(lh D_8012BA88, lh +0x56, lh +0x64);
+ * st06 St06_turn_to_player_then_post_request (168 B asm, MATCHING; m7-stgapply68 r1): t = 1D5C(lh D_8012BA88, lh +0x56, lh +0x64);
  * lhu +0x56 (after the call) + t, & 0xFFF, sh +0x56. When t << 16 is 0 and A13C() is 0: 63BC8(rec + 0x14 as a
  * PS1 address, 1, 0, lb +0xC (after A13C)), 22A8(rec, 8, 0), sb 1 to +9, lbu +8 (after the call) + 1, sb +8.
  * Else 2488(rec). Every callee rewrites the record, so each reload after a call shows; images at each call check order. */
@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_80113B34(StgRec *);
+void st06__St06_turn_to_player_then_post_request(StgRec *);
 extern s16 D_8012BA88;
 #define REC 0x140000u
 #define WIN 0x200
@@ -43,7 +43,7 @@ static long long take(int kind, long long a, long long b, long long c) {
 }
 static long long call(int kind, long long a, long long b, long long c) { return take(kind, a, b, c); }
 static u32 busy_call(void) { take(FTG_BUSY3A13C, 0, 0, 0); return busy; }
-void functest_st06_func_80113B34(void) {
+void functest_st06_St06_turn_to_player_then_post_request(void) {
     static const s32 turns[] = {0, 1, -1, 0x10000, (s32)0xFFFF0000, 0x7FF, -0x800, 0x12345678};
     static const u32 busys[] = {0, 1, 0x80000000u};
     static const u16 angles[] = {0, 0xFFF, 0x1000, 0x8000, 0xFFFF, 0x0123};
@@ -76,7 +76,7 @@ void functest_st06_func_80113B34(void) {
             }
             emit(FTG_2488, (long long)(intptr_t)active, 0, 0);
         run:
-            st06__func_80113B34((StgRec *)active);
+            st06__St06_turn_to_player_then_post_request((StgRec *)active);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
     ft_gen_hook = oldhook; ft_hook_func_8003A13C = oldbusy; D_8012BA88 = oldtarget;

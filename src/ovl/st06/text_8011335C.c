@@ -277,7 +277,7 @@ void St06_init_facing_talk_npc(StgRec *r) {
 
 /* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
  * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
-void func_80113B34(StgRec *r) {
+void St06_turn_to_player_then_post_request(StgRec *r) {
     s32 delta;
 
     delta = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);

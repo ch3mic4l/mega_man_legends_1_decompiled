@@ -673,7 +673,7 @@ void St06_talk_npc_13_setup(StgRec *);
 void func_8011370C(StgRec *arg0);
 void func_80113748(StgRec *arg0);
 void St06_init_moving_talk_npc(StgRec *arg0);
-void func_80113B34(StgRec *arg0);
+void St06_turn_to_player_then_post_request(StgRec *arg0);
 void func_801140DC(StgRec *arg0);
 void Stg_state_dispatch_frame_update_b(ObjHdr *obj);
 void func_80114430(StgRec *arg0, s32 arg1);
