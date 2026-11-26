@@ -3,6 +3,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/titlectl.h"
 #include <stdlib.h>
 #include <string.h>
@@ -30,9 +31,9 @@ void functest_st00_Title_step_cue_00_timed_actor_modes(void) {
         b = alias == 1 ? a : alias == 3 ? OBJ : B;
         for (i = CTL; i < B+0x400; i++) ps1ram[i] = (u8)(i*37+tick);
         put32(ps1ram, CTL+0x10, (u32)count);
-        put32(ps1ram, CTL+0x24, 0x80000000u+obj);
-        put32(ps1ram, CTL+0x2c, 0x80000000u+a);
-        put32(ps1ram, CTL+0x30, 0x80000000u+b);
+        put32(ps1ram, CTL+0x24, PS1_KSEG0_BASE+obj);
+        put32(ps1ram, CTL+0x2c, PS1_KSEG0_BASE+a);
+        put32(ps1ram, CTL+0x30, PS1_KSEG0_BASE+b);
         memcpy(want, ps1ram, PS1_RAM_SIZE);
         if (count == 0) put16(want, obj+0x15e, 0x2108);
         if (count == 0x14a) { want[b+12] = 1; want[a+12] = 1; }

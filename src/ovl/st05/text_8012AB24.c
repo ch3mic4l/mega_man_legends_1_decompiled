@@ -1048,7 +1048,7 @@ PS1_LAYOUT(St05TurnedModelRec, 0x50);
 STATIC_ASSERT(STG_OFF(St05TurnedModelRec, matrix) == 0x18, st05_turned_matrix);
 STATIC_ASSERT(STG_OFF(St05TurnedModelRec, colour) == 0x40, st05_turned_colour);
 STATIC_ASSERT(STG_OFF(St05TurnedModelRec, f48) == 0x48, st05_turned_tail);
-/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix/halfword split stores (11-19); unused frame slot refused for MATCHING (11-07). Per-kind view spans the real matrix, colour and tail fields of this 0x50-byte class-E0 record. */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix/halfword split stores (11-19); unused frame slot of sibling Stg_step_aimed_signal refused for MATCHING (11-07). Per-kind view spans the real matrix, colour and tail fields of this 0x50-byte class-E0 record. */
 void St05_init_turned_model_object(StgRec *obj) {
     MATRIX *m = &((St05TurnedModelRec *)obj)->matrix; /* PS1-layout */
     /* Sibling Stg_step_aimed_signal in st05/text_80111F80 has the same

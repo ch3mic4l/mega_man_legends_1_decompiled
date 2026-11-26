@@ -4,6 +4,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/titlectl.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -28,7 +29,7 @@ static long long record_call(int kind, long long a, long long b, long long c) {
         ps1ram[RECORD+12] = expected[RECORD+12] = 0xb1+calls;
     }
     calls++;
-    if (calls == 1) { word(0xbc7f0, 0x8011bb3c); expected[0xc3588] = 2; }
+    if (calls == 1) { word(0xbc7f0, (PS1_KSEG0_BASE+0x11bb3cu)); expected[0xc3588] = 2; }
     return 0; /* spawn results are ignored by this handler */
 }
 void functest_st00_St00_setup_ruin_exit_scene(void) {
@@ -48,7 +49,7 @@ void functest_st00_St00_setup_ruin_exit_scene(void) {
         expected[0xb51b0] &= 0xfc;
         calls = 0;
         st00__St00_setup_ruin_exit_scene((TitleCtl *)(ps1ram+RECORD));
-        word(RECORD+0xa4, 0x8011be44);
+        word(RECORD+0xa4, (PS1_KSEG0_BASE+0x11be44u));
         expected[RECORD+10] = expected[RECORD+11] = 0;
         word(RECORD+12, 0);
         FT_CHECK(calls == 3);

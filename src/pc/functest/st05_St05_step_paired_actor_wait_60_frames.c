@@ -12,10 +12,10 @@ static void put16(u8 *p, unsigned o, unsigned v) { p[o]=v; p[o+1]=v>>8; }
 static unsigned get16(const u8 *p, unsigned o) { return p[o]|((unsigned)p[o+1]<<8); }
 static void oracle(u8 *p) {
     unsigned n;
-    if(p[10]==0) {
-        p[10]=1;p[0xac]=0;put16(p,0x44,0);put16(p,0x30c,60);
+    if(p[10]==0) { /* PS1-layout: synthetic record bytes +10. */
+        p[10]=1;p[0xac]=0;put16(p,0x44,0);put16(p,0x30c,60); /* PS1-layout: synthetic record bytes +10, +0xac. */
         put16(p,0x310,0);put16(p,0x308,get16(p,0x308)&0xfeff);
-    } else if(p[10]!=1) return;
+    } else if(p[10]!=1) return; /* PS1-layout: synthetic record bytes +10. */
     n=(get16(p,0x30c)-1)&65535;put16(p,0x30c,n);
     if(n&0x8000) put16(p,0x308,get16(p,0x308)|1);
 }

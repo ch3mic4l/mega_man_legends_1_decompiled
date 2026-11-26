@@ -1284,7 +1284,7 @@ STATIC_ASSERT(STG_OFF(St00PointActorRec, matrix) == 0x18, st00_point_matrix);
 STATIC_ASSERT(STG_OFF(St00PointActorRec, position) == 0x38, st00_point_position);
 STATIC_ASSERT(STG_OFF(St00PointActorRec, colour) == 0x40, st00_point_colour);
 
-/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix word-store macros (2026-11-19); same-file sibling frame slots retained. Per-kind member casts use form 2 (2026-11-18). */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix word-store macros (2026-11-19); same-file sibling St00_step_slot0_offset_attachment frame slots retained. Per-kind member casts use form 2 (2026-11-18). */
 void St00_place_at_actor_point(StgRec *rec) {
     MATRIX *matrix = &((St00PointActorRec *)rec)->matrix; /* PS1-layout: the record's MATRIX at 0x18..0x37 (St00_set_matrix_at_slot0_actor_midpoint builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);

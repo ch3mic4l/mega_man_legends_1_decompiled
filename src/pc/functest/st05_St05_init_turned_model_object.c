@@ -21,7 +21,7 @@ typedef struct { int kind; u32 angle; u8 rec[SIZE]; } Event;
 static Event events[3];
 static void word(u8 *p,unsigned o,u32 v){memcpy(p+o,&v,4);}
 static void effect(unsigned k,u8 *p){
-    if(mutate){p[15]=(u8)(p[15]+97);p[8]=(u8)(p[8]+113);}
+    if(mutate){p[15]=(u8)(p[15]+97);p[8]=(u8)(p[8]+113);} /* PS1-layout: synthetic record bytes +15, +8. */
     if(k==1)word(p,0x24,0x12345678);
     if(k==2)word(p,0x2c,0x87654321);
 }

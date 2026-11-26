@@ -5,6 +5,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -24,13 +25,13 @@ static long long hook(int kind, long long a, long long b, long long c) {
     calls++;
     /* A callback may change this byte; the final store must overwrite it. */
     want[0x10a5e0]=ps1ram[0x10a5e0]=0x5a;
-    if(kind==FTG_E6C0) w32(want,0xbc7f0,0x80106c30u);
+    if(kind==FTG_E6C0) w32(want,0xbc7f0,(PS1_KSEG0_BASE+0x106c30u));
     return kind==FTG_31618 && effect_ok ? (long long)(uintptr_t)(ps1ram+EFFECT) : 0;
 }
 static unsigned take(u32 *bits) {
     unsigned i,o;
-    for(i=0;i<16;i++) if(!(*bits&(0x80000000u>>i))) {
-        *bits|=0x80000000u>>i;
+    for(i=0;i<16;i++) if(!(*bits&((1u<<31)>>i))) {
+        *bits|=(1u<<31)>>i;
         w32(want,0x987ec,*bits);
         o=0xa2d08+i*0x24;memset(want+o+2,0,0x12);want[o+6]=3;return o;
     }
@@ -47,7 +48,7 @@ void functest_st02_Stg_scene_init_script(void) {
     ft_gen_hook=hook;ft_hook_debris=hook;ft_st1a_wrap=1;
     for(free_count=0;free_count<=16;free_count++) for(pattern=0;pattern<2;pattern++) for(effect_ok=0;effect_ok<2;effect_ok++) {
         u32 bits=pattern?0xffffu:0x5aa5u;
-        for(i=0;i<16-free_count;i++) bits|=0x80000000u>>(pattern?(15-i):i);
+        for(i=0;i<16-free_count;i++) bits|=(1u<<31)>>(pattern?(15-i):i);
         for(i=0;i<16*0x24;i++) ps1ram[0xa2d08+i]=(u8)(i*37+free_count);
         for(i=0;i<sizeof(StgHdlRec);i++) ps1ram[SCENE+i]=(u8)(i*19+pattern);
         for(i=0;i<sizeof(StgFx);i++) ps1ram[EFFECT+i]=(u8)(i*11+free_count);
@@ -55,7 +56,7 @@ void functest_st02_Stg_scene_init_script(void) {
         memcpy(want,ps1ram,PS1_RAM_SIZE);calls=0;
         __real_st02__Stg_scene_init_script((StgHdlRec *)(ps1ram+SCENE));
         if(effect_ok) {
-            w32(want,0x10a5d4,0x80000000u+EFFECT);
+            w32(want,0x10a5d4,PS1_KSEG0_BASE+EFFECT);
             want[EFFECT]=want[EFFECT+2]=want[EFFECT+0xc]=want[EFFECT+0xd]=1;
             w16(want,EFFECT+0x1c,0x50);w16(want,EFFECT+0x1e,0x40);
         }
@@ -64,7 +65,7 @@ void functest_st02_Stg_scene_init_script(void) {
             if(k) want[o+3]=k+9; else want[o+0xf]=0;
             want[o+6]|=0x20;
         }
-        want[0x10a5e0]=0;w32(want,SCENE+0xa4,0x8010738cu);
+        want[0x10a5e0]=0;w32(want,SCENE+0xa4,(PS1_KSEG0_BASE+0x10738cu));
         FT_CHECK(calls==7);FT_CHECK(!memcmp(want,ps1ram,PS1_RAM_SIZE));
     }
     ft_gen_hook=old_hook;ft_hook_debris=old_debris;ft_st1a_wrap=old_wrap;
