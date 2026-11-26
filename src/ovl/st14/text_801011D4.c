@@ -1918,7 +1918,6 @@ void Stg_obj_squash_init(StgRec *rec) {
 }
 
 /* If Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile of the player position (PL_WORK pos): f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
-#ifdef NON_MATCHING
 void func_80104808(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -1930,9 +1929,6 @@ void func_80104808(StgRec *rec) {
         func_8001A050(0x105, &rec->f38);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104808);
-#endif
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
@@ -2451,7 +2447,6 @@ typedef struct {
 PS1_LAYOUT(Stg5898Ent, 8);
 
 /* Init: f08 = 1; f09, state, f0B, f0D, f0E, f0F = 0. Fills four 8-byte entries at +0x28 with rand(): f0 = rand() & 0x1F, f1 = rand() & 0xF, f2 = (rand() & 0x3F) + 1, f3 = D_80115A64[f03].val + (rand() & 0x1F), f4 = D_80115A64[f03].h2, f6 = D_80115A64[f03].h4 + (rand() & 0x3F). */
-#ifdef NON_MATCHING
 void func_80105898(StgRec *rec) {
     s32 i;
     Stg5898Ent *e;
@@ -2479,9 +2474,6 @@ void func_80105898(StgRec *rec) {
         e->f6 = D_80115A64[rec->f03].h4 + (rand() & 0x3F);
     } while ((u32)(i & 0xFF) < 4U);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105898);
-#endif
 
 void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
 #ifdef NON_MATCHING
