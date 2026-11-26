@@ -1,3 +1,7 @@
+void functest_st14_Stg_title_controller_phase_2_cue_row_1(void);
+void functest_st14_Stg_title_controller_phase_3_cue_rows_2_to_4(void);
+void functest_st14_Stg_title_controller_phase_4_start_row_5(void);
+void functest_st14_Stg_title_controller_phase_5_sequences(void);
 void functest_st05_St05_step_message_0B_camera(void);
 void functest_st05_Stg_talk_npc_wait_select_b(void);
 void functest_st05_func_801037CC(void);
@@ -897,6 +901,10 @@ static const struct {
     {"st14_Stg_chase_player_timed", functest_st14_Stg_chase_player_timed},
     {"st1d_Stg_chase_player_timed_b", functest_st1d_Stg_chase_player_timed_b},
     {"st14_Stg_title_controller_init", functest_st14_Stg_title_controller_init},
+    {"st14_Stg_title_controller_phase_2_cue_row_1", functest_st14_Stg_title_controller_phase_2_cue_row_1},
+    {"st14_Stg_title_controller_phase_3_cue_rows_2_to_4", functest_st14_Stg_title_controller_phase_3_cue_rows_2_to_4},
+    {"st14_Stg_title_controller_phase_4_start_row_5", functest_st14_Stg_title_controller_phase_4_start_row_5},
+    {"st14_Stg_title_controller_phase_5_sequences", functest_st14_Stg_title_controller_phase_5_sequences},
     {"st14_Stg_actor_variant_init", functest_st14_Stg_actor_variant_init},
     {"st1d_Stg_actor_variant_init", functest_st1d_Stg_actor_variant_init},
     {"st14_Stg_actor_update", functest_st14_Stg_actor_update},

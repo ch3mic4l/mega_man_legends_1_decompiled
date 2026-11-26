@@ -28,7 +28,7 @@ void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800322A8(u8 *, s32, s32);
-void Stg_init_script_pair_cursor(s32 arg0, StgRec *r, s32 arg2);
+void Stg_init_script_pair_cursor(s32 arg0, StgTabRec *r, s32 arg2);
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801144F4[];
 extern u8 D_80114634[];
@@ -924,9 +924,8 @@ extern s32 D_800C4C58;
 
 /* When state == 0: func_800322A8(rec, 0x10, 0), state += 1. Every call, when D_800C4C58 == 0x4B:
  * Stg_init_script_pair_cursor(rec, the sub-record at +0x500, 1). */
-#ifdef NON_MATCHING
 void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
-    StgRec *subrecord = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *subrecord = &((StgTitleRec *)rec)->script;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x10, 0);
@@ -936,18 +935,15 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
         Stg_init_script_pair_cursor((s32)PS1_A(rec), (void *)subrecord, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_2_cue_row_1);
-#endif
 
 /* When state == 0: func_800322A8(rec, 0x11, 0), the bytes at +0x10B and +0x117 = -1, the bytes at
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
  * Case 0xBF: Stg_init_script_pair_cursor(rec, sub, 2). Case 0xC9: Stg_init_script_pair_cursor(rec, sub, 3). Case 0xCD:
  * Stg_init_script_pair_cursor(rec, sub, 4), then the bytes at +0x14B and +0x14F = 0. Other values do nothing. */
 void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
-    StgRec *sub;
+    StgTabRec *sub;
 
-    sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    sub = &((StgTitleRec *)r)->script;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
         r->f10B = -1;
@@ -973,18 +969,14 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 
 /* When state == 0: func_800322A8(rec, 0x12, 0), Stg_init_script_pair_cursor(rec, the sub-record at +0x500, 5),
  * state += 1. */
-#ifdef NON_MATCHING
 void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
-    StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *r = &((StgTitleRec *)rec)->script;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
         Stg_init_script_pair_cursor((s32)PS1_A(rec), r, 5);
         rec->state += 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_4_start_row_5);
-#endif
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
@@ -992,10 +984,10 @@ extern u8 D_800C4C48[]; /* main's scene record */
  * first pass, and resets its +0x500 sub-record through Stg_init_script_pair_cursor with table index 8. On every
  * pass the scene word at +0x10 may re-reset the sub-record with index 6, 7 or 8. */
 void Stg_title_controller_phase_5_sequences(StgRec *r) {
-    StgRec *sub;
+    StgTabRec *sub;
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 
-    sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    sub = &((StgTitleRec *)r)->script;
     if (r->state == 0) {
         if (r->f03 == 0) {
             r->f56 = 0x100;
@@ -1028,25 +1020,21 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
     }
 }
 
-extern s32 D_80115D54[];
-extern s32 D_80115D78[];
+extern s32 D_80115D54[9]; /* ends at D_80115D78, +0x24; indices 0..8 */
+extern s32 D_80115D78[9]; /* ends at D_80115D9C, +0x24; indices 0..8 */
 
 /* Resets the sub-record r: the halfwords at +0, +4, +6 and +0xA = 0, the halfwords at +2 and +8 =
  * -1, the word at +0xC = D_80115D54[table_index], the word at +0x10 = D_80115D78[table_index]. the first parameter is unused. */
-#ifdef NON_MATCHING
-void Stg_init_script_pair_cursor(s32 unused, StgRec *r, s32 table_index) {
-    STG_SET_BYTE_PAIR(r->f04, r->f05, 0, 0);
-    STG_SET_BYTE_PAIR(r->f00, r->f01, 0, 0);
-    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-    STG_SET_BYTE_PAIR(r->f06, r->f07, 0, 0);
-    *(s16 *)((u8 *)r + 0x08) = -1; /* PS1-layout */
-    *(s16 *)((u8 *)r + 0x02) = -1; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x0C) = D_80115D54[table_index]; /* PS1-layout */
+void Stg_init_script_pair_cursor(s32 unused, StgTabRec *r, s32 table_index) {
+    r->f04 = 0;
+    r->f00 = 0;
+    r->f0A = 0;
+    r->f06 = 0;
+    r->f08 = -1;
+    r->f02 = -1;
+    r->f0C = D_80115D54[table_index];
     r->f10 = D_80115D78[table_index];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_init_script_pair_cursor);
-#endif
 
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);

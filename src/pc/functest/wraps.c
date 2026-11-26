@@ -2593,7 +2593,7 @@ s32 __wrap_func_800302E4(u8 *a, u8 *b) { if ((ft_st09_e94c_wrap || ft_st1a_damag
 s32 __real_st09__Stg_enemy_hit_step(StgRec *a);
 s32 st09__Stg_enemy_hit_step(StgRec *a) { return ft_st09_e94c_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST09_F8E8, FTG_ARG(a), 0, 0) : __real_st09__Stg_enemy_hit_step(a); }
 
-FTG_D(FTG_ST14_E594, st14__Stg_init_script_pair_cursor, (s32 a, StgRec *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST14_E594, st14__Stg_init_script_pair_cursor, (s32 a, StgTabRec *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST14_91D8, st14__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 
