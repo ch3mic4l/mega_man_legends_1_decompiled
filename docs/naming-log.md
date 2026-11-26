@@ -12030,8 +12030,9 @@ demotions) is not in master yet, so its function rows were treated as live.
     `text_801060D4.c` and the functest's untagged slot-record runs, each repaired in its own commit first.
 - Demotions (orchestrator 2026-11-25 20:40, item 2): 2 functions, 0x9C + 0x154 = 496 bytes back to FUNCTIONAL (st00
   `St00_setup_ruin_exit_scene` 7da02f118c, st02 `Stg_scene_init_script` fdc07db32a), each C body unchanged under `NON_MATCHING`.
-- Still proposals, each with the blocker its last probe found (the pool, `Bearing_step_yaw`, `Camera_init_scene_motion` and
-  `Sce_flag_set` probes ran after the second merge `056de72521`, the rest at BASE):
+- Still proposals, each with the blocker its last probe found (`Pool_release_small_effect`, `Pool_take_small_effect`,
+  `Pool_record_of_id`, `Bearing_step_yaw`, `Camera_init_scene_motion` and `Sce_flag_set` were probed after the second merge
+  `056de72521`, the rest at BASE):
   - `Pool_release_small_effect` (`func_80031988`): devicelint D5 in st0b `St0b_age_phased_sprite_fx` (a demotion would clear it),
     a doubled declaration in main `game_80043F34.c`, and extentlint's signed shifts in st00 `func_80117094` (`t << 7`,
     `(u16)e->f24 << 8`), whose fix changes a game-C body that has no functest yet: three repairs plus a new st00 functest.
