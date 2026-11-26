@@ -6,6 +6,7 @@
 #include "wraps.h"
 #include "runtime.h"
 #include "ovl/stgrec.h"
+#include <stdint.h>
 #include <string.h>
 #define REC 0x140000u
 #define ACT 0x150000u
@@ -27,10 +28,10 @@ static long long gen(int k,long long a,long long b,long long c){
 }
 StgFx *st02__func_80105724(u32 a,s32 x,s32 y,s32 z,u8 kind){
     if(!active)return __real_st02__func_80105724(a,x,y,z,kind);
-    FT_CHECK(a==0x80150000u&&x==400&&y==-100&&z==300&&kind==1);at_call();return NULL;
+    FT_CHECK(a==PS1_A(ps1ram+ACT)&&x==400&&y==-100&&z==300&&kind==1);at_call();return NULL;
 }
 void functest_st02_St02_step_flight_reset_and_effect_ramp(void){
-    static const u32 frames[]={0,1,0x72,0x73,0x74,0xFFFFFFFFu,0x80000000u};
+    static const u32 frames[]={0,1,0x72,0x73,0x74,0xFFFFFFFFu,(u32)INT32_MIN};
     static const u16 values[]={0,0x7FFF,0x8000,0xFFF5,0xFFFF};
     FtGenHook *old=ft_gen_hook;
     u8 scratch[PS1_SCRATCH_SIZE], expected_scratch[PS1_SCRATCH_SIZE];unsigned f,v,k,i;
@@ -38,7 +39,7 @@ void functest_st02_St02_step_flight_reset_and_effect_ramp(void){
     ft_gen_hook=gen;active=1;
     for(f=0;f<7;++f)for(v=0;v<5;++v)for(k=0;k<16;++k){
         for(i=0;i<0x600;++i){ps1ram[REC+i]=(u8)(i*11+k);ps1ram[ACT+i]=(u8)(i*7+v);}
-        w32(ps1ram+REC+0x10,frames[f]);w32(ps1ram+REC+0x30,0x80150000u);
+        w32(ps1ram+REC+0x10,frames[f]);w32(ps1ram+REC+0x30,PS1_A(ps1ram+ACT));
         w16(ps1ram+0xBBC00,values[v]);w16(ps1ram+0xBBC02,values[4-v]);w16(g_scratch+2,k);
         memcpy(expected_scratch,g_scratch,sizeof(expected_scratch));
         memcpy(expected,ps1ram,sizeof(expected));calls=0;wanted_calls=0;

@@ -41,9 +41,9 @@ void functest_st0e_Stg_init_flagged_model_effect(void){
     for(kind=0;kind<4;++kind)for(f=0;f<2;++f)for(k=0;k<16;++k){
         restored=f;tile=k;node=0x12345678u+k*0x1020304u;hed=0x89ABCDEFu+k;
         for(i=0;i<sizeof(StgRec);++i)ps1ram[R+i]=(u8)(i*13+k*7);
-        ps1ram[R+3]=kind;word(ps1ram+R+0x14,0x80150000u);
-        word(ps1ram+MODEL+0x70,0x80151000u);word(ps1ram+BLOCK+0x24,0x80152000u);
-        word(ps1ram+BLOCK+0x1C,0x80153000u);word(ps1ram+IDX+tile*12+8,node);
+        ps1ram[R+3]=kind;word(ps1ram+R+0x14,PS1_A(ps1ram+MODEL));
+        word(ps1ram+MODEL+0x70,PS1_A(ps1ram+BLOCK));word(ps1ram+BLOCK+0x24,PS1_A(ps1ram+VTX));
+        word(ps1ram+BLOCK+0x1C,PS1_A(ps1ram+COLOURS));word(ps1ram+IDX+tile*12+8,node);
         word(ps1ram+0x110698,0x12345678);
         for(i=0;i<16;++i)for(j=0;j<12;++j)ps1ram[COLOURS+i*12+j]=(u8)(i*17+j+k);
         for(i=0;i<512;++i)ps1ram[CACHE+i]=(u8)(i*7+k*3);
