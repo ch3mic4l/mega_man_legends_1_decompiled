@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic records, expected calls derived by hand from the asm. m7-stgfamsw3 r1: st13 Stg_actor_anim_then_return_to_chase and
- * Stg_actor_anim_then_return_to_chase_b (family 426, two copies in st13), tested for their extentlint repair (`&rec->f00` passed to func_80101BD8
+ * Stg_actor_anim_then_return_to_chase_b (family 426, two copies in st13), tested for their extentlint repair (`&rec->f00` passed to Stg_actor_return_to_chase
  * became `(u8 *)rec`). The asm of each (0x40 bytes): lb v0, 0xA7(a0); beqz v0 -> jal func_80032488 (a0 = the record);
- * else jal func_80101BD8 (a0 = the record); then return. Both callees are recording doubles (FTG_2488, a --wrap of main;
+ * else jal Stg_actor_return_to_chase (a0 = the record); then return. Both callees are recording doubles (FTG_2488, a --wrap of main;
  * FTG_ST13_1BD8, a FUNCTEST_OVL_DOUBLES entry). The record window must stay unchanged. Model-only controls (each must differ
  * from the asm model on some case): the test as signed `> 0`, a test of bit 0x01 only, a test of +0xA6 instead of +0xA7. */
 #include "functest.h"

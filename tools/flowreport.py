@@ -234,7 +234,8 @@ def load_config(path):
 
 
 def _servbot_panes(repo):
-    """{lane: branch-or-None} from config/servbot.yaml `panes:` (coder panes only: those with a `lane:`)."""
+    """{lane: branch-or-None} from config/servbot.yaml `panes:` (enabled coder panes only: those with a `lane:` and not
+    `enabled: false`)."""
     p = Path(repo) / "config" / "servbot.yaml"
     try:
         doc = yaml.safe_load(p.read_text())
@@ -244,7 +245,7 @@ def _servbot_panes(repo):
         raise CollectError(f"{p}: no `panes:` mapping")
     lanes = {}
     for pane in (doc.get("panes") or {}).values():
-        if isinstance(pane, dict) and pane.get("lane"):
+        if isinstance(pane, dict) and pane.get("lane") and pane.get("enabled") is not False:
             lanes[pane["lane"]] = pane.get("branch")
     return lanes
 

@@ -728,3 +728,85 @@ def test_item4_an_ack_cannot_dispose_of_an_unresolved_result(tmp_path, monkeypat
     code, out = manifest(repo, base, "--formlint", "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
     assert any("ack [B2] refused" in l for l in out.splitlines()), out
     assert "ACKNOWLEDGED" not in out and code == 3, out
+
+
+# --- m7-lane4harden1 (retrotool3 r1 review #1 and #2) -------------------------------------------------------------------
+
+def overlay_fixture_setup(tmp_path, fixture_text, edit):
+    """An overlay (st0c) rename where a fixture contains only prefixed symbols (no unprefixed mention anywhere)."""
+    sym = "config/symbols.us.ovl.st0c.txt"
+    ovl_def = "src/ovl/st0c/text.c"
+    fx = "src/pc/functest/famport1_angles.c"
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    write(repo, sym, "func_80101234 = 0x80101234; // type:func\n")
+    write(repo, ovl_def, "void func_80101234(void) {\n    D_800B0000 = 1;\n}\n")
+    write(repo, fx, fixture_text)
+    claims(repo, ("lane3", f"m7-other r1: `{fx}`", "in progress (lane3)"))
+    base = commit(repo, "base")
+    git(repo, "checkout", "-q", "-b", "swfix")
+    task = lane3_work(repo, base, tmp_path, *edit, path=fx)
+    own_claim(repo, f"m7-mine r1: `{sym}`, `{ovl_def}`, `{fx}`")
+    for p in (sym, ovl_def, fx):
+        fp = repo / p
+        fp.write_text(fp.read_text().replace("func_80101234", "Stg_step_angle_away"))
+    commit(repo, "[sym] st0c rename")
+    return repo, base, task, fx
+
+
+def test_harden1_item1_prefixed_overlay_fixture_caller_is_found(tmp_path, monkeypatch, capsys):
+    """Item 1 failing control: a fixture holding only the overlay-prefixed symbol `st0c__Stg_step_angle_away` (no unprefixed
+    mention) is listed as a manifest caller and a LIVE edit of that function is C1."""
+    fx_text = "void functest_angles(void) {\n    st0c__func_80101234();\n}\n"
+    repo, base, task, fx = overlay_fixture_setup(
+        tmp_path, fx_text, ("    st0c__func_80101234();\n", "    st0c__func_80101234(); /* x */\n"))
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    mrow = next(l for l in out.splitlines() if l.startswith("| st0c | 80101234 |"))
+    assert f"{fx}:functest_angles" in mrow, mrow
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{fx}` |"))
+    assert "pc functest_angles" in row and row.endswith("| competing, LIVE (counted) |"), row
+    assert any(l.startswith("namepreflight: [C1]") for l in out.splitlines()) and code == 1, out
+
+
+def test_harden1_item1_unrelated_longer_identifier_is_not_a_caller(tmp_path, monkeypatch, capsys):
+    """Item 1 passing control: a fixture holding only unrelated longer identifiers containing the new name is not a caller."""
+    fx_text = "void functest_angles(void) {\n    st0c__Stg_step_angle_away_extra();\n    other_Stg_step_angle_away();\n}\n"
+    repo, base, task, fx = overlay_fixture_setup(
+        tmp_path, fx_text, ("    st0c__Stg_step_angle_away_extra();\n", "    st0c__Stg_step_angle_away_extra(); /* x */\n"))
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    mrow = next(l for l in out.splitlines() if l.startswith("| st0c | 80101234 |"))
+    assert f"{fx}:functest_angles" not in mrow and f"{fx}:(file)" not in mrow, mrow
+    assert "[C1]" not in out and code == 0, out
+
+
+def test_harden1_item2_base_finding_and_unmeasured_tip_exits_3_even_with_b1_ack(tmp_path, monkeypatch, capsys):
+    """Item 2 paired controls: a measured BASE finding plus an unmeasured tip lint records both B1 and B2 and exits 3;
+    acknowledging B1 still exits 3 (never 0). When tip measures clean, acknowledging B1 exits 0."""
+    repo, base = make_repo(tmp_path, body=PADDED)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    report = tmp_path / "report.md"
+    report.write_text("- namepreflight ack [B1] `main 80031734 func_80031734`: tracked in follow-up task\n")
+    monkeypatch.setattr(namepreflight, "formlint_runs", lambda repo, root, jobs, nproc, work=None:
+                        {j[0]: ("error: compile failed" if j[0][2] == "tip" else "clean") for j in jobs})
+    # Without B1 ack: both B1 and B2 open, exit 3 (not 1)
+    code, out = manifest(repo, base, "--formlint", monkeypatch=monkeypatch, capsys=capsys)
+    cells = eligible_row(out)
+    assert "no (BASE finding)" in cells[8] and "UNRESOLVED (tip formlint status 2: error: compile failed)" in cells[8], cells
+    assert any(l.startswith("namepreflight: [B1]") for l in out.splitlines()), out
+    assert any(l.startswith("namepreflight: [B2]") for l in out.splitlines()), out
+    assert ": UNRESOLVED 1 function(s)" in out.strip().splitlines()[-1] and code == 3, out
+    # With B1 ack: B1 acknowledged, B2 still open, exit 3 (never 0)
+    code, out = manifest(repo, base, "--formlint", "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
+    assert any("ACKNOWLEDGED" in l and "[B1]" in l for l in out.splitlines()), out
+    assert any(l.startswith("namepreflight: [B2]") for l in out.splitlines()), out
+    assert ": UNRESOLVED 1 function(s)" in out.strip().splitlines()[-1] and code == 3, out
+    # Control: when tip formlint is clean, B1 ack gives OK and exit 0
+    monkeypatch.setattr(namepreflight, "formlint_runs", lambda repo, root, jobs, nproc, work=None:
+                        {j[0]: "clean" for j in jobs})
+    code, out = manifest(repo, base, "--formlint", "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
+    assert any("ACKNOWLEDGED" in l and "[B1]" in l for l in out.splitlines()), out
+    assert "[B2]" not in out and code == 0, out

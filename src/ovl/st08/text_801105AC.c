@@ -316,7 +316,7 @@ extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
 void Stg_group_release_members(StgRec *arg0);
 void func_8010F324(StgRec *arg0);
-void func_8010FD94(StgRec *);
+void Stg_route_member_check_stop(StgRec *);
 extern u8 D_8009CF88[];
 extern u8 D_80118588[];
 void Stg_route_group_check_stops(StgRec *arg0);

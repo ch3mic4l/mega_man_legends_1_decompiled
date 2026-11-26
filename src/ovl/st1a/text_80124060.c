@@ -1079,95 +1079,81 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
     door->f08 = 0;
 }
 
-#ifdef NON_MATCHING
 extern StgSpawnMap D_80133458[];
-extern u16 D_80133598[];
+extern StgSpawnTurn D_80133598[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c, its sixth and seventh units). Same asm as st13 Stg_spawn_pass under masking of the relocations (932 B); the best hand form of that
- * body was 167 to 181 differing lines (docs/hard-m7-sweep71.md); this form is 149 (docs/hard-m7-stagebig1.md, stagebig2 r1). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st13 Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80133458 has an entry for the stage
- * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
- * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
- * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
- * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+/* Run by Stg_obj_squash_run when its object's f03 is 0xFF. When D_80133458 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+ * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x2F objects (Pool_take_classE0_object) at the tile's IDX position
+ * plus the row's offsets and the turn's offsets (D_80133598), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * The same loop as st1d Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
-    s32 x0, x1, y0, y1;
-    s32 y;
-    s32 count;
-    s32 key;
-    StgSpawnRow *rows;
-    StgSpawnRow *row;
-    s32 mi;
-    StgRec *o;
-    u8 *rec;
+    s32 row;
+    StgRec *obj;
+    StgPos tile_pos; /* the tile's IDX position, copied here and never read (the original's dead 8-byte copy to the stack at sp+0x10) */
     s32 found;
-    s32 x;
-    s32 cell;
-    s32 off;
-    s32 i;
+    s32 map;
+    s32 x0, x1, y0, y1, x, y, which, count, tile_index;
+    u32 node_key;
+    u32 rows; /* the address of the entry's spawn list (PS1_P); its first value 1 is never followed (a found entry overwrites it, a miss returns) */
 
-    rows = 0;
+    rows = 1;
     found = 0;
-    for (mi = 0; D_80133458[mi].stage != 0xFF; mi++) {
-        if (Game_stage[0] == D_80133458[mi].stage && D_800C1B61[0] == D_80133458[mi].entry) {
+    for (map = 0; D_80133458[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == D_80133458[map].stage && Game_stage[1] == D_80133458[map].entry) {
+            rows = D_80133458[map].rows;
             found = 1;
-            rows = PS1_P(StgSpawnRow, D_80133458[mi].rows);
             break;
         }
     }
     if (found) {
         count = D_800C1B8E[0];
-        y = y0 = TILEWIN_Y0;
+        y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
         x0 = TILEWIN_X0;
         x1 = TILEWIN_X1;
-        for (; y < y1; y++) {
+        for (y = y0; y < y1; y++) {
             for (x = x0; x < x1; x++) {
-                cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
-                if (cell > 0) {
-                    off = cell * 12;
-                    key = *PS1_P(u32, IDX_TILE_NODE(off));
-                    row = rows;
+                tile_index = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
+                if (tile_index > 0) {
+                    node_key = *PS1_P(u32, IDX_TILES[tile_index].rec.node);
+                    row = 0;
                     do {
-                        if (row->key == key) {
-                            for (i = 0; i < 2; i++) {
-                                rec = Pool_take_classE0_object();
-                                if (rec != NULL) {
-                                    o = (StgRec *)rec;
-                                    o->f00 = 5;
-                                    o->f02 = 0x2F;
-                                    o->f03 = row->kind[i] >> 4;
-                                    func_8002F9C4(rec, &o->f03);
-                                    o->f0C = row->kind[i] & 0xF;
-                                    o->f0D = count;
-                                    o->f38.x = IDX_TILE_X(off) + row->dx + D_80133598[o->f0C * 2];
-                                    o->f38.z = IDX_TILE_Z(off) + row->dz + D_80133598[o->f0C * 2 + 1];
-                                    o->f38.y = IDX_TILE_Y(off) + row->dy;
-                                    *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
-                                    o->f1C = 0;
-                                    o->f20 = 0x1000;
-                                    o->f24 = 0;
-                                    o->f28 = 0x1000;
-                                    RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                                    *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
-                                    o->f2C = IDX_TILE_NODE(off);
-                                    o->f30 = func_8003AC24(row->head);
+                        if (PS1_P(StgSpawnRow, rows)[row].key == node_key) {
+                            for (which = 0; which < 2; which++) {
+                                obj = (StgRec *)Pool_take_classE0_object();
+                                if (obj != NULL) {
+                                    obj->f00 = 5;
+                                    obj->f02 = 0x2F;
+                                    obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
+                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
+                                    obj->f0D = count;
+                                    tile_pos = IDX_TILES[tile_index].tile.pos;
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + D_80133598[obj->f0C].dx;
+                                    obj->f38.z = D_80133598[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
+                                    obj->f38.y = IDX_TILES[tile_index].rec.b + PS1_P(StgSpawnRow, rows)[row].dy;
+                                    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
+                                    obj->f1C = 0;
+                                    obj->f20 = 0x1000;
+                                    obj->f24 = 0;
+                                    obj->f28 = 0x1000;
+                                    RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
+                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    obj->f2C = IDX_TILES[tile_index].rec.node;
+                                    obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
                                 }
                             }
                             count++;
                             D_800C1B8E[0]++;
                         }
                         row++;
-                    } while (row->head != 0);
+                    } while (PS1_P(StgSpawnRow, rows)[row].head != 0);
                 }
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_spawn_pass);
-#endif
 
 /* Runs the vertical effect's current state, then applies its yaw matrix. */
 void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {

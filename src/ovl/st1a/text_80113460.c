@@ -1920,11 +1920,11 @@ void Stg_actor_idle_until_hit(StgRec *r) {
 }
 
 /* The hit reaction's second state (after Stg_actor_idle_until_hit, mode 0): ticks the animation (func_80032488) until the
- * tick it ends (fA7 set), then goes back to the chase (func_801177AC, the proposed Stg_actor_return_to_chase). The plain copy of a
+ * tick it ends (fA7 set), then goes back to the chase (Stg_actor_return_to_chase). The plain copy of a
  * family of four, two per unit in st13 and st1a (tools/families.py --extent); the _b copy ends the spark attack. */
 void Stg_actor_anim_then_return_to_chase(StgRec *record) {
     if (record->fA7 != 0) {
-        func_801177AC((u8 *)record);
+        Stg_actor_return_to_chase((u8 *)record);
         return;
     }
     func_80032488(record);
@@ -1953,7 +1953,7 @@ void Stg_actor_chase_lead_in(StgRec *record) {
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
- * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80117820 or Stg_actor_start_charge);
+ * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (Stg_actor_start_spark_attack or Stg_actor_start_charge);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (Stg_actor_set_anim_keep_frame) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
@@ -1986,7 +1986,7 @@ void Stg_actor_chase_player(StgRec *rec) {
         tail->f36 = action_wait - 1;
     } else if ((tail->f38 >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (in_window != 0)) {
         if ((rand() & 0xF) < 7) {
-            func_80117820(rec);
+            Stg_actor_start_spark_attack(rec);
             return;
         }
         Stg_actor_start_charge(rec);
@@ -2023,20 +2023,20 @@ void Stg_actor_chase_player(StgRec *rec) {
 }
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x10 of f4E0
- * is nonzero and f06 has mask 0x80: func_80117820 and return if rand() & 1, else func_801177AC,
+ * is nonzero and f06 has mask 0x80: Stg_actor_start_spark_attack and return if rand() & 1, else Stg_actor_return_to_chase,
  * func_8002FEA4(rec, f44, f46, f48) and return. Otherwise: func_80032488, func_8002FEA4(...), and
  * func_8001A050(0x1B7, pos) when fA4 is 5 or 0x13. */
-void func_801170E0(StgRec *rec) {
+void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 is_match;
-    u8 kind;
+    u32 kind;
 
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF); /* PS1-layout */
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
     if ((*(u32 *)&rec->f4E0[0x10] != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
-            func_80117820(rec);
+            Stg_actor_start_spark_attack(rec);
             return;
         }
-        func_801177AC((u8 *)rec);
+        Stg_actor_return_to_chase((u8 *)rec);
         func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
         return;
     }
@@ -2056,9 +2056,9 @@ void func_801170E0(StgRec *rec) {
  * The owning object is unidentified. */
 void func_801171E0(StgRec *unused) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
 
-void func_801172D8(StgRec *arg0);
+void Stg_actor_spark_attack_backstep(StgRec *arg0);
 void Stg_actor_anim_then_return_to_chase_b(StgRec *arg0);
-/* Switch on state. Case 0 calls func_801172D8. Case 1 takes func_80031518()'s record; when it is
+/* Switch on state. Case 0 calls Stg_actor_spark_attack_backstep. Case 1 takes func_80031518()'s record; when it is
  * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
  * with fix = pos << 16 per axis. Regardless of that, func_8001A050(0x1BA, pos) and state++. Case 2
  * and any other value call Stg_actor_anim_then_return_to_chase_b. */
@@ -2068,7 +2068,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
 
     switch (record->state) {
     case 0:
-        func_801172D8(record);
+        Stg_actor_spark_attack_backstep(record);
         return;
     case 1:
         spawned = func_80031518();
@@ -2097,13 +2097,14 @@ void Stg_actor_spark_attack_run(StgRec *record) {
  * func_800322A8(rec, 5, 0), state++ and return. Otherwise three independent tests set f44 = -0x600
  * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then func_80032488 and func_8002FEA4(rec, f44,
  * f46, f48). */
-void func_801172D8(StgRec *rec) {
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF);
+void Stg_actor_spark_attack_backstep(StgRec *rec) {
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 5, 0);
-        rec->state = (u8)(rec->state + 1);
+        rec->state++;
         return;
     }
+    /* matching form: `rec->fA4` read 3 times (cached in a local: 6 differing lines, 216 -> 212 B) */
     if (rec->fA4 == 3) {
         rec->f44 = -0x600;
     }
@@ -2118,11 +2119,11 @@ void func_801172D8(StgRec *rec) {
 }
 
 /* State 2 of Stg_actor_spark_attack_run: ticks the animation (func_80032488) until the tick it ends (fA7 set), then goes
- * back to the chase (func_801177AC, the proposed Stg_actor_return_to_chase). The _b copy (suffix rule) of
+ * back to the chase (Stg_actor_return_to_chase). The _b copy (suffix rule) of
  * Stg_actor_anim_then_return_to_chase, the same body; two copies per unit in st13 and st1a. */
 void Stg_actor_anim_then_return_to_chase_b(StgRec *record) {
     if (record->fA7 != 0) {
-        func_801177AC((u8 *)record);
+        Stg_actor_return_to_chase((u8 *)record);
         return;
     }
     func_80032488(record);
@@ -2217,11 +2218,11 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     func_80032488(rec);
 }
 
-/* When fA7 != 0: f56 -= 0x400 (s16), func_801177AC(rec), return. Otherwise func_80032488(rec). */
+/* When fA7 != 0: f56 -= 0x400, Stg_actor_return_to_chase(rec), return. Otherwise func_80032488(rec). */
 void func_801176B0(StgRec *rec) {
     if (rec->fA7 != 0) {
-        rec->f56 = (s16) (rec->f56 - 0x400);
-        func_801177AC((u8 *) rec);
+        rec->f56 -= 0x400;
+        Stg_actor_return_to_chase((u8 *) rec);
         return;
     }
     func_80032488(rec);
@@ -2252,7 +2253,7 @@ void Stg_actor_enter_phase1_clip_0F(void *record) {
 }
 
 /* Clears the halfword at +0x516, then calls Stg_actor_enter_phase1_clip_0F. */
-void func_801177AC(u8 *record_bytes) {
+void Stg_actor_return_to_chase(u8 *record_bytes) {
     /* PS1-layout: halfword at +0x516 of an unidentified record */
     *(s16 *)(record_bytes + 0x516) = 0;
     Stg_actor_enter_phase1_clip_0F(record_bytes);
@@ -2272,7 +2273,7 @@ void Stg_actor_enter_phase2_clip_01(StgRec *record) {
 }
 
 /* func_800322A8(rec, 6, 0); f44 = 0; f46 = 0; f4E = 0; f09 = 4; state = 0. */
-void func_80117820(StgRec *record) {
+void Stg_actor_start_spark_attack(StgRec *record) {
     func_800322A8((u8 *)record, 6, 0);
     record->f44 = 0;
     record->f46 = 0;

@@ -11813,3 +11813,18 @@ against the functions the live rows of other lanes name, then devicelint / exten
   `func_8005D96C` / `func_8005D974` / `func_8004E488` / `func_80048BE4` / `func_8003BE38` / `func_800394A4` / `func_8003949C` /
   `func_800358E8` / `func_8002D318` / `func_8002AB68` / `func_8002A158` / `func_800272C8` stubs), `func_80039CA0` (two inputs'
   roles unresolved), `func_8003D6DC` (its action-table slot is not confirmed).
+
+## m7-stgapply73 r1
+- Scope: the single-copy `func_` functions of shl_02-shl_0d and support (ruling 23, live claims only). Nine `func_` definitions
+  were left there at BASE: two named here, one left a proposal, six empty 8 B hooks (multi-copy trivial bodies, family work).
+- Renamed: shl_07 `func_800D8840` -> `Shl07_initialize_attraction` (the m7-solsw92 r1 proposal; FAKEMATCH(frame-pad), identifier
+  only; its functest moved with the name); support `func_801DBD78` -> `Support_roll_splash_mine_step` (new: screen handler 5 starts
+  `SUPPORT_TEXT` entry 0x1E, which `docs/pc-playthrough.md` decodes as Roll's Splash Mine development, and stores weapon slot 11).
+- Still a proposal: support `func_801D816C` (`Support_step_screen`): its call is inside main's `Support_screen_state`
+  (`src/main/game_800155A4.c`), where decomp's live m7-mainname32 r1 has two call-line hunks.
+- Kept (empty hooks, multi-copy): shl_04 `func_800D8ADC`, shl_06 `func_800D8CB8`, shl_07 `func_800D8C20`, support `func_801D86BC`,
+  `func_801D881C`, `func_801D9524`.
+## m7-mainpromo2 r1
+
+- `main:Map_wall_resolve_corner` (`src/main/game_800485E4.c`, 536 B): promoted FUNCTIONAL -> MATCHING (plain C: per-case edge differences, flipped sign branches, X/Z push before Y push); locals `edge_delta`, `dx`, `dz`, `abs_dx`, `abs_dz`.
+- `main:Contact_run_queue` (`src/main/game_800485E4.c`, 804 B): promoted FUNCTIONAL -> MATCHING (plain C: separate case 4/6 and 5/7 arms, `work` hoisted before the outer loop, `continue` on self-hit, in-place `<<= 16`); locals `retry_count`, `target_ptr`, `hit_rec`, `work`, `hit`, `pos_x`, `pos_y`, `pos_z`, `kind`, `arg`, `val`.
