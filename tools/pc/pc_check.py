@@ -339,10 +339,9 @@ KNOWN_CALLEE_BYTES = {
     "Scene_spawn_list": 8,
 }
 
-# Verified 1-byte / in-bounds callees for &scalar u8/s8 arguments.
+# CD command helpers: only a one-byte Setmode parameter is exempt below.
 ONE_BYTE_CALLEES = {
     "CdControl", "CdControlB", "CdControlF", "CdControlN", "Cd_control_b_retry",
-    "ps1_from_host", "ps1_to_host",
 }
 
 MEM_FUNCS = {"memcpy": (0, 1, 2), "memmove": (0, 1, 2), "memset": (0, None, 2), "bzero": (0, None, 1)}
@@ -991,7 +990,9 @@ def extern_bounds(ast, rel, in_tree, types, main_syms, ovl_syms):
                         record_access(g, off, acc_w, not param_is_const, dyn, line, "call-arg")
 
                         if not einc and esz is not None:
-                            if callee in ONE_BYTE_CALLEES:
+                            if (callee in ONE_BYTE_CALLEES and i == 1 and esz == 1
+                                    and off == 0 and args_list
+                                    and sizer.eval_const(args_list[0]) == 0x0E):
                                 pass
                             elif reach is not None and (
                                 (off is not None and off + reach > esz)
