@@ -1381,11 +1381,19 @@ void Stg_scene_flag_wait_and_shrink(u8 *);
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
 /* Initializes the object and its child, then runs the next setup step.
  * The child purpose and the remaining offset fields are unidentified. */
-#ifdef NON_MATCHING
+/* Class-E0 kind 0x16: the allocator returns a 0x50-byte slot.
+ * This initializer uses only the header and the position at +0x38. */
+typedef struct {
+ STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010_B STG_REC_02C_GENERIC
+ StgPos f38;
+} StgChild16Rec;
+PS1_LAYOUT(StgChild16Rec,0x40);
+STATIC_ASSERT(STG_OFF(StgChild16Rec,f38)==0x38,child16_position);
+
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *timer = &obj->f2C; /* D7 R2 (2026-11-11): addiu s2,s0,0x2C before func_8002F9C4; real member, one later store. */
-    StgRec *child;
+    StgChild16Rec *child;
 
     PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     obj->f1C = 0;
@@ -1406,7 +1414,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f09 = 0;
     obj->state = 0;
     *timer = 0x1000;
-    child = (StgRec *)Pool_take_classE0_object();
+    child = (StgChild16Rec *)Pool_take_classE0_object();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x16;
@@ -1431,9 +1439,6 @@ void Stg_obj_init_child(u8 *obj_raw) {
     }
     Stg_scene_flag_wait_and_shrink((u8 *)obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
-#endif
 
 
 /* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605

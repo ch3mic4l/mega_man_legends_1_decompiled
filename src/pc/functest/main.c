@@ -1,3 +1,5 @@
+void functest_st13_Stg_obj_init_child(void);
+void functest_st14_Stg_obj_init_child(void);
 void functest_st14_Stg_title_controller_phase_2_cue_row_1(void);
 void functest_st14_Stg_title_controller_phase_3_cue_rows_2_to_4(void);
 void functest_st14_Stg_title_controller_phase_4_start_row_5(void);
@@ -900,6 +902,8 @@ static const struct {
     {"st0e_Stg_chase_player_timed", functest_st0e_Stg_chase_player_timed},
     {"st14_Stg_chase_player_timed", functest_st14_Stg_chase_player_timed},
     {"st1d_Stg_chase_player_timed_b", functest_st1d_Stg_chase_player_timed_b},
+    {"st13_Stg_obj_init_child", functest_st13_Stg_obj_init_child},
+    {"st14_Stg_obj_init_child", functest_st14_Stg_obj_init_child},
     {"st14_Stg_title_controller_init", functest_st14_Stg_title_controller_init},
     {"st14_Stg_title_controller_phase_2_cue_row_1", functest_st14_Stg_title_controller_phase_2_cue_row_1},
     {"st14_Stg_title_controller_phase_3_cue_rows_2_to_4", functest_st14_Stg_title_controller_phase_3_cue_rows_2_to_4},

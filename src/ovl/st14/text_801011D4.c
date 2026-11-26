@@ -1412,11 +1412,19 @@ void Stg_scene_flag_wait_and_shrink(u8 *h);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
-#ifdef NON_MATCHING
+/* Class-E0 kind 0x16: the allocator returns a 0x50-byte slot.
+ * This initializer uses only the header and the position at +0x38. */
+typedef struct {
+ STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010_B STG_REC_02C_GENERIC
+ StgPos f38;
+} StgChild16Rec;
+PS1_LAYOUT(StgChild16Rec,0x40);
+STATIC_ASSERT(STG_OFF(StgChild16Rec,f38)==0x38,child16_position);
+
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x80103A34 precedes func_8002F9C4. */
-    StgRec *child;
+    StgChild16Rec *child;
 
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     obj->f1C = 0;
@@ -1437,7 +1445,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f09 = 0;
     obj->state = 0;
     *scale_word = 0x1000;
-    child = (StgRec *)Pool_take_classE0_object();
+    child = (StgChild16Rec *)Pool_take_classE0_object();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x16;
@@ -1462,9 +1470,6 @@ void Stg_obj_init_child(u8 *obj_raw) {
     }
     Stg_scene_flag_wait_and_shrink((u8 *)obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
-#endif
 
 void Moji_work_stop_all(void);
 /* Test the lowered object position and advance the scene-flag transition.
