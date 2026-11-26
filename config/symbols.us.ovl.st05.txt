@@ -601,3 +601,4 @@ St05_defer_record_10C_free_4474 = 0x80124474; // type:func
 St05_defer_record_10C_free_4C8C = 0x80124C8C; // type:func
 St05_defer_record_10C_free_5390 = 0x80125390; // type:func
 St05_defer_classE0_free_7C28 = 0x80127C28; // type:func
+St05_turn_to_point_ahead_of_linked_object_2264 = 0x80112264; // type:func

@@ -12556,3 +12556,7 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 ## m7-stgfam5plus5 r1: st1e
 
 - `st1e:func_80101EA4` -> `St1e_defer_record_3C0_free_1EA4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: more-st05
+
+- `st05:func_80112264` -> `St05_turn_to_point_ahead_of_linked_object_2264`: New individual name, sole direct callee `St05_turn_to_point_ahead_of_linked_object`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
