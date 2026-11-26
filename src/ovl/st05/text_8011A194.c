@@ -871,7 +871,7 @@ s32 St05_append_attack_near_objects(StgRec *arg0);
 /* FUNCTIONAL: D7: raw +0x440 sub pointer retained across calls.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_8011A9EC(ObjHdr *h) {
+void St05_step_attack_actor_shadow(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *sub;
@@ -942,14 +942,14 @@ void func_8011A9EC(ObjHdr *h) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011A9EC);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_attack_actor_shadow);
 #endif
 
 extern u8 D_801319C8[];
 extern u32 D_8009884C;
 void Table_lookup_entry_alt(u8 *, u8 *);
 
-/* Entry 0 of D_80131988 (the mode table of func_8011A9EC): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
+/* Entry 0 of D_80131988 (the mode table of St05_step_attack_actor_shadow): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
  * from f0C when f03 is 0, bank func_8002F9C4 (Table_lookup_entry_alt for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
  * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, Chase_init on +0xA0), hit points from
  * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */

@@ -6309,7 +6309,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_80115E98` | `St05_select_actor_exit_direction` (proposed) | func | m7-stgsingle8 r1. Route-link selector; lane4 and lane6 both conflict in its PC wrapper. |
 | `st05:func_8011E92C` | `Stg_step_animation_block` (proposed) | func | m7-stgsingle8 r1. D_8012D9A4[6] ObjCall handler. Its PC fixture references touch the wrapper file under lane4 and lane6. |
 | `st0b:func_8010552C` | `Stg_step_lake_actor_animation_attack` | func | Applied by m7-stgapply12 r1 (ruling 23; the m7-stgsingle8 r1 proposal). m7-stgsingle8 r1. D_8011AB08[2]; local width and the +0x380 view need body work. |
-| `st05:func_8011A9EC` | `St05_step_attack_actor_shadow` (proposed) | func | m7-stgsingle8 r1. D_8012D9A0[0] dispatcher; raw +0x440 region hits D7. |
+| `st05:func_8011A9EC` | `St05_step_attack_actor_shadow` | func | Applied by m7-stgsingle32 r1; reviewed proposal and source: m7-stgsingle8 r1. D_8012D9A0[0] dispatcher; raw +0x440 region hits D7.|
 | `st05:func_801183FC` | `St05_step_paprika_voice_cue` (proposed) | func | m7-stgsingle8 r1. D_801318D8[3]; mandatory counter width and cast changes stay for body review. |
 | `st05:func_80118640` | `St05_step_paprika_scene_flag` (proposed) | func | m7-stgsingle8 r1. D_801318D8[5] signals 0x641. Its mandatory plain cast removal stays for body review. |
 | `st05:func_80118684` | `St05_finish_paprika_scene` (proposed) | func | m7-stgsingle8 r1. D_801318D8[6] returns to the idle handler. Its mandatory plain cast removal stays for body review. |

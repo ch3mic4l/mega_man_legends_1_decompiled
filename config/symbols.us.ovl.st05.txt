@@ -598,3 +598,4 @@ St05_spawn_actor_list_13_08F4_0 = 0x8010781C; // type:func
 St05_spawn_area_list_08_once = 0x80107054; // type:func
 St05_finish_title_player_handoff = 0x80101420; // type:func
 St05_init_scene_cue_script = 0x801068A4; // type:func
+St05_step_attack_actor_shadow = 0x8011A9EC; // type:func

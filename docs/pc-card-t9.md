@@ -1017,7 +1017,7 @@ Re-running the set-up (`f08` := 0 at calls 100 and 600) and `f08` := 2 (`func_80
 | 1 | `st05:Stg_hopper_wait_hit` | 108 B | MATCHING | none | entry 0 of `D_80130AB8`, `StgFn` | kept |
 | 2 | `main:Hud_rows_clear` | 132 B | MATCHING (`D_800BBDC0[i * 9 + k]`; a struct-array form left the loop unreduced) | none | called by `func_801038C4`, `void (void)` | kept |
 | 3 | `st05:Stg_floater_rise_and_bob` | 524 B | FUNCTIONAL (16 differing lines, score 325, the load order of the touch test; permuter 20 / 25 / 30 min; `docs/hard-ptrorder.md`) | `src/pc/functest/st05_Stg_floater_rise_and_bob.c`: 6,010 cases, 10 literal rows, 20 flawed models rejected, 6,065 checks; 12 of 12 hand mutations fail it | entry of `D_80132190`, `StgFn` (through `func_80122BA4`) | kept |
-| 4 | `st05:func_8011A9EC` | 968 B | MATCHING (the last line was the operand order of the 14-halfword loop: `(u8 *)obj + (i << 3) + 0x186`) | none | called by `Actor_step_pool_40` (the `D_800C3580` slots), `void (ObjHdr *)` (an ObjCall handler; the record is viewed as `StgRec` inside) | kept |
+| 4 | `st05:St05_step_attack_actor_shadow` | 968 B | MATCHING (the last line was the operand order of the 14-halfword loop: `(u8 *)obj + (i << 3) + 0x186`) | none | called by `Actor_step_pool_40` (the `D_800C3580` slots), `void (ObjHdr *)` (an ObjCall handler; the record is viewed as `StgRec` inside) | kept |
 | 5 | `st05:St05_init_landing_actor` | 492 B | MATCHING (second try: the switch needs one case per mode value) | none | entry 0 of `D_80131988`, `StgFn` | kept |
 | 6 | `main:func_8002F9EC` | 36 B | MATCHING | none | wrapper of `Table_lookup_entry` over `ENTRY_TABLE_ALT` (0x80190000, `memmap.h`) | kept |
 
