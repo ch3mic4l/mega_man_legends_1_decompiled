@@ -618,9 +618,10 @@ Stg_start_second_script_cursor_f = 0x801190EC; // type:func
 Stg_clear_entry_word = 0x8010097C; // type:func
 Stg_fx_sparks_init = 0x80128E1C; // type:func
 Stg_set_mode_1 = 0x8012C1B4; // type:func
-
 St1a_step_model_row_script_pair_rows_04_06 = 0x80111C40; // type:func
 Stg_step_model_row_script_pair_7E = 0x801144C8; // type:func
+St1a_step_model_row_script_pair_rows_0D_0F = 0x80119114; // type:func
+St1a_spawn_heading_effects_and_fade = 0x80122A24; // type:func
 Stg_dispatch_subtype = 0x80124BA8; // type:func
 Stg_dispatch_subtype_b = 0x801262EC; // type:func
 Stg_dispatch_subtype_c = 0x80126514; // type:func
@@ -647,3 +648,5 @@ St1a_defer_record_48_free_A6D4 = 0x8012A6D4; // type:func
 St1a_defer_record_48_free_A964 = 0x8012A964; // type:func
 St1a_step_actor_animation_801C = 0x8011801C; // type:func
 St1a_defer_record_24_free_B95C = 0x8012B95C; // type:func
+Stg_actor_hit_hop_launch = 0x8010E470; // type:func
+Stg_ground_obj_mode1_watch = 0x8010EB74; // type:func

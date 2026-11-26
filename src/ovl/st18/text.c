@@ -1116,7 +1116,7 @@ PS1_LAYOUT(StgStepRec, 0x20);
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
 #ifdef NON_MATCHING
-void func_80101CE8(ObjHdr *h) {
+void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
     StgStepRec *rec = (StgStepRec *)h;
     s32 words[4];
     u8 slot[8]; /* unused here; shared frame slot of the sibling handlers st1e Stg_texture_sequence_pair7, st17 Stg_texture_sequence_pair7, st02 Stg_texture_sequence_pair7 (they fill it); without it the frame is 0x28, not 0x30: 6 lines off */
@@ -1134,7 +1134,7 @@ void func_80101CE8(ObjHdr *h) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", St18_play_four_frame_uv_anim_once);
 #endif
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */

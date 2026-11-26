@@ -40,7 +40,7 @@ extern FtNormalColour *ft_hook_NormalColorCol;
 
 /* Cone probe for st19_St19_step_aim_release_child. */
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
-extern FtCone *ft_hook_func_80031DCC;
+extern FtCone *ft_hook_Bearing_in_opposed_windows_vec;
 typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
 extern FtShortCone *ft_hook_func_80031EF0;
 
@@ -143,7 +143,7 @@ s32 ft_real_func_8003AC24(s32 key);
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
 extern FtBearing *ft_hook_Bearing_between_svec;
 
-/* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of func_80031DCC). */
+/* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of Bearing_in_opposed_windows_vec). */
 typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
 extern FtBearingW *ft_hook_Bearing_between_vec;
 
@@ -237,7 +237,7 @@ enum {
     FTG_SHL05_94C0, FTG_SHL05_90B0, FTG_SHL06_8C2C, FTG_SHL06_8D28, FTG_SHL06_8DD8, FTG_SHL06_8E44, FTG_NEARCLEAR, FTG_39B80,
     FTG_ST0F_3C28, FTG_ST0F_3CD8, FTG_ST0F_3E08, FTG_TURN1D5C, FTG_BUSY3A13C,
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
-    /* st05_func_80118FF8.c (the kind-0 set-up handler) */
+    /* st05_St05_init_kind0_stage_object.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
     /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its same-unit callee Stg_setup_area_locks */
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
@@ -267,9 +267,9 @@ enum {
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
     /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step St05_update_support_choice_actor, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
-    /* st09_func_8010E248.c (a stage object's setup step): its two callees Stg_actor_hop_wall_stop and Stg_actor_airborne_move, C in its own overlay (FTG_D) */
+    /* st09_Stg_actor_hit_hop_launch.c (a stage object's setup step): its two callees Stg_actor_hop_wall_stop and Stg_actor_airborne_move, C in its own overlay (FTG_D) */
     FTG_ST09_E33C, FTG_ST09_E360,
-    /* st1a_func_8010E470.c (the same setup step in st1a): its callees Stg_actor_hop_wall_stop and Stg_actor_airborne_move (FTG_D) */
+    /* st1a_Stg_actor_hit_hop_launch.c (the same setup step in st1a): its callees Stg_actor_hop_wall_stop and Stg_actor_airborne_move (FTG_D) */
     FTG_ST1A_E564, FTG_ST1A_E588,
     /* Player_change_life, the second pick-up routine (the first is FTG_43294), used by the Stage_effect_pickup_test fixture */
     FTG_43340,
@@ -543,7 +543,7 @@ enum {
     FTG_ST06_201C, FTG_ST06_7290,
     /* st05_St05_init_offset_actor_b.c: the per-frame update its set-up ends with */
     FTG_ST05_7490,
-    /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
+    /* st05_St05_init_offset_actor.c, st05_St05_init_variant_actor.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
     /* st05_St05_step_message_37.c, st05_St05_step_message_35.c, st05_St05_step_timed_trial.c: the same-overlay helpers of the 8012xxxx machines */
     FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
@@ -622,7 +622,7 @@ extern FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
- * generic hook (FTG_30150); Contact_read_part_positions (C now), Map_set_probe_vector and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
+ * generic hook (FTG_30150); Contact_read_part_positions (C now), Map_set_probe_vector and Pool_class_of_id run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
 typedef s32 FtHitMove(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* Contact_push_out */

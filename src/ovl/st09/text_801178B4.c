@@ -49,7 +49,7 @@ void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
@@ -101,7 +101,7 @@ extern u32 D_8011E09C[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
 void Stg_dispatch_state_b(StgRec *arg0);
-void func_8010E248(StgRec *);
+void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
@@ -252,7 +252,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             ObjHdr *object;
 
-                            switch (func_8002FE74(code[0])) {
+                            switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_8011E9D4, code[0]) != 0) {
@@ -307,7 +307,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     u32 cur, prev;
 
-                    switch (func_8002FE74(code[0])) {
+                    switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
                         prev = D_8011E9D4;

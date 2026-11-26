@@ -49,7 +49,7 @@ void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
@@ -543,7 +543,7 @@ void Stg_step_actor_hop(StgRec *actor) {
 
 
 /* State 0: state = 1, fAC = 1, countdown 0x78, f350 = 0. State 1: Hud_life_gauge_blink_once, f56 turned toward the player with func_80031BEC (step 0x20), func_8002FEA4 with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C. When pos.y - pos2.y >= 0x21: f09 = 6, state and f0B = 0, pos/fix restored from pos2/fix2, return. Otherwise, when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored. On the path that does not return, the countdown is decremented and, when negative, sets sub flags |= 0x81. */
-void func_80106904(StgRec *r) {
+void St09_step_chase_player_hop_at_drop(StgRec *r) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
     s32 diff;
@@ -1672,7 +1672,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
 
 /* State 2 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Chases the player: like
  * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
- * f09 = 4. Within distance 0x1E847 and facing the player (func_80031DCC) it goes to f09 = 5 (the leap). */
+ * f09 = 4. Within distance 0x1E847 and facing the player (Bearing_in_opposed_windows_vec) it goes to f09 = 5 (the leap). */
 void Stg_kind_actor_chase(StgRec *rec) {
     Stg09Tail *s;
     PL_WORK *pl;
@@ -1722,7 +1722,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
         if ((u32)rec->f80 <= 0x1E847) {
-            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                 rec->f09 = 5;
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one halfword store on the PS1 (two named byte clears change the code and grow the function) */
                 rec->fAC = rec->fAD;
@@ -1739,7 +1739,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
 INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", D_8010014C);
 
 
-/* State 0: state 1, fAC = 7, sub f4 = 0xC, f8 = 0, Chase_reset on sub +0x24; falls through. State 1: sub f4 counts down; when negative: state 2, fAC = (halfword at sub +2 & 1) + 0xC, f4 = 6, sub flags |= 0x20 and falls through; otherwise, while f4 >= 3, func_8002FEA4 (-0x50, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC += 2, f4 = (halfword at sub +2 & 7) + 8, f6 = (that & 3) + 1 when func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x800) is nonzero, else (that & 7) + 3. State 3: sub f4 counts down; when negative, f6 counts down; when that is negative too: state 4, fAC += 2, f4 = 0xD and falls through; otherwise fAC ^= 1, f4 = (halfword at sub +2 & 7) + 7, return. While f4 is not negative: f6 = 0 when sub flags mask 0x10 is set, then return. State 4: func_8002FEA4 (0x33, 0, 0), func_8004B414, the pos.y reset and restore as in state 1; sub f4 counts down; when negative, sub flags |= 1. */
+/* State 0: state 1, fAC = 7, sub f4 = 0xC, f8 = 0, Chase_reset on sub +0x24; falls through. State 1: sub f4 counts down; when negative: state 2, fAC = (halfword at sub +2 & 1) + 0xC, f4 = 6, sub flags |= 0x20 and falls through; otherwise, while f4 >= 3, func_8002FEA4 (-0x50, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC += 2, f4 = (halfword at sub +2 & 7) + 8, f6 = (that & 3) + 1 when Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x800) is nonzero, else (that & 7) + 3. State 3: sub f4 counts down; when negative, f6 counts down; when that is negative too: state 4, fAC += 2, f4 = 0xD and falls through; otherwise fAC ^= 1, f4 = (halfword at sub +2 & 7) + 7, return. While f4 is not negative: f6 = 0 when sub flags mask 0x10 is set, then return. State 4: func_8002FEA4 (0x33, 0, 0), func_8004B414, the pos.y reset and restore as in state 1; sub f4 counts down; when negative, sub flags |= 1. */
 void Stg_kind_actor_back_off_advance(StgRec *r) {
     Stg09Tail *sub;
     PL_WORK *pl;
@@ -1782,7 +1782,7 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
         r->state = 3;
         r->fAC += 2;
         sub->f4 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout: f2 and cnt read together as a halfword (lhu) */ & 7) + 8;
-        if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout */, r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+        if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout */, r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
             sub->f6 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 3) + 1;
         } else {
             sub->f6 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 7) + 3;

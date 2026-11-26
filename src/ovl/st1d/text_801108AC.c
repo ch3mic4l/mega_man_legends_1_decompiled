@@ -100,7 +100,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             ObjHdr *object;
 
-                            switch (func_8002FE74(code[0])) {
+                            switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_8011A6CC, code[0]) != 0) {
@@ -155,7 +155,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     u32 cur, prev;
 
-                    switch (func_8002FE74(code[0])) {
+                    switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
                         prev = D_8011A6CC;

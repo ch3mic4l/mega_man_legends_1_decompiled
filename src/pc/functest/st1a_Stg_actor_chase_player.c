@@ -90,7 +90,7 @@ void functest_st1a_Stg_actor_chase_player(void) {
     static const s32 turns[]={-33,0,32,0x12345};
     unsigned row,angle,t,i,flag;
     memcpy(saved,ps1ram,sizeof(saved)); memset(D_800B51B0,0x5A,0x100); D_800B5206[0]=-12345;
-    ft_gen_hook=hook; ft_hook_func_80031BEC=turn; ft_hook_func_80031DCC=cone;
+    ft_gen_hook=hook; ft_hook_func_80031BEC=turn; ft_hook_Bearing_in_opposed_windows_vec=cone;
     ft_hook_func_8002FEA4=move; ft_hook_func_8001A050=sound;
     for(row=0;row<120;row++) for(angle=0;angle<9;angle++) for(t=0;t<4;t++) for(flag=0;flag<2;flag++) for(mode=0;mode<3;mode++) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*43u+(i>>3)+row*29u);
@@ -104,6 +104,6 @@ void functest_st1a_Stg_actor_chase_player(void) {
         st1a__Stg_actor_chase_player((StgRec *)(ps1ram+BASE));
         FT_CHECK(cursor==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
-    ft_gen_hook=NULL; ft_hook_func_80031BEC=NULL; ft_hook_func_80031DCC=NULL;
+    ft_gen_hook=NULL; ft_hook_func_80031BEC=NULL; ft_hook_Bearing_in_opposed_windows_vec=NULL;
     ft_hook_func_8002FEA4=NULL; ft_hook_func_8001A050=NULL; memcpy(ps1ram,saved,sizeof(saved));
 }

@@ -639,8 +639,8 @@ void Stg_actor_ground_follow(StgRec *arg0);
  * when that test is false, sound 0xA0 and f1DC/f1DD handling that can set f09 = 5 or 6. With
  * dmg == 0, f09 not 2, 3, 4, 5 or 8 and fCA mask 0x10 clear: decrements the signed byte at
  * +0x386 when nonzero, then with fCA mask 0x08 set and f09 != 1 picks f09 (0, 3 or 4) and
- * state (0, 5 or 6) from func_80031DCC, f80 (0x80000, 0x1E847) and that byte (f09 = 1 and
- * state = 0 for a nonzero func_80031DCC result with f80 above 0x80000), and afterwards, when f09 == 0,
+ * state (0, 5 or 6) from Bearing_in_opposed_windows_vec, f80 (0x80000, 0x1E847) and that byte (f09 = 1 and
+ * state = 0 for a nonzero Bearing_in_opposed_windows_vec result with f80 above 0x80000), and afterwards, when f09 == 0,
  * state == 6 and fAC != 1, sets fAC = 1 and calls func_800322A8(record_bytes, 1, 0); with the mask clear
  * and f09 == 0, state == 6 it resets f44 (0x50), state, f0F, bytes +0x384/+0x385 and fCA &= 0x7E. Then in every path:
  * calls D_80115B44[f09](record_bytes);
@@ -722,7 +722,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
                 } else {
                     ((StgRec *)record_bytes)->f1DD = 0x1E;
                     ((StgRec *)record_bytes)->f1DC = 0;
-                    if (func_80031DCC((VECTOR *)(record_bytes + 0x1C) /* PS1-layout */, ((StgRec *)record_bytes)->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && ((StgRec *)record_bytes)->f09 != 8) {
+                    if (Bearing_in_opposed_windows_vec((VECTOR *)(record_bytes + 0x1C) /* PS1-layout */, ((StgRec *)record_bytes)->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && ((StgRec *)record_bytes)->f09 != 8) {
                         ((StgRec *)record_bytes)->f09 = 6;
                         ((StgRec *)record_bytes)->state = 4;
                         func_80031BEC((SVECTOR *)&((StgRec *)record_bytes)->pos, (SVECTOR *)&pl->pos, ((StgRec *)record_bytes)->f56, ((StgRec *)record_bytes)->f382);
@@ -740,7 +740,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
             }
             if (((StgRec *)record_bytes)->fCA & 8) {
                 if (((StgRec *)record_bytes)->f09 != 1) {
-                    if (func_80031DCC((VECTOR *)(record_bytes + 0x1C) /* PS1-layout */, ((StgRec *)record_bytes)->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                    if (Bearing_in_opposed_windows_vec((VECTOR *)(record_bytes + 0x1C) /* PS1-layout */, ((StgRec *)record_bytes)->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                         if ((u32)((StgRec *)record_bytes)->f80 > 0x80000U) {
                             ((StgRec *)record_bytes)->f09 = 1;
                             ((StgRec *)record_bytes)->state = 0;
@@ -1200,7 +1200,7 @@ extern s16 D_800B5206[];
 void Stg_actor_approach_give_up(StgRec *arg0);
 extern u32 D_80098844;
 void Stg_actor_update_fade(StgRec *);
-/* When func_80031DCC(&f1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0 or f1DE == 0: if
+/* When Bearing_in_opposed_windows_vec(&f1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0 or f1DE == 0: if
  * f03 == 2 and f1DE == 0: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40
  * and return; else state = 3, f385 = 0x14, fCB = 0, fCA |= 0x80, Stg_actor_approach_give_up(rec) and
  * return. Otherwise f1DE--; when f80 <= 0x1387F (unsigned): fAC = 4, f09 = 2, fCA |= 2,
@@ -1208,7 +1208,7 @@ void Stg_actor_update_fade(StgRec *);
  * the descriptor D_80098844[f02], Stg_actor_update_fade(rec) and return; else Stg_chase_player_timed(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
-    if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;
@@ -2203,7 +2203,7 @@ void Stg_actor_turn_to_heading(StgRec *rec) {
 
 /* pl = Player_work (D_800B51B0). When mask 0x05 of the word at +0x35C is set:
  * Stg_actor_start_turn_around(rec) and return. Otherwise f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
- * 0x40)) & 0xFFF, func_8002FEA4(rec, f44, f46, f48), and when func_80031DCC(&+0x1C, f56,
+ * 0x40)) & 0xFFF, func_8002FEA4(rec, f44, f46, f48), and when Bearing_in_opposed_windows_vec(&+0x1C, f56,
  * 0x400, &pl->fix, D_800B5206[0], 0x800) != 0 and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2,
  * f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *rec) {
@@ -2215,7 +2215,7 @@ void Stg_actor_chase_until_dash_range(StgRec *rec) {
     }
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
-    if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)rec->f80 <= 0xF4240U)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)rec->f80 <= 0xF4240U)) {
         rec->f380 = 0x10;
         rec->fAC = 2;
         rec->f09 = 4;
@@ -2352,14 +2352,14 @@ void Stg_actor_back_off_facing_player(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-void func_8010C39C(StgRec *);
+void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 
-/* Calls func_8010C39C(rec) when state == 0, else Stg_actor_hit_hop_land(rec). */
+/* Calls Stg_actor_hit_hop_launch(rec) when state == 0, else Stg_actor_hit_hop_land(rec). */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
 void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
-        func_8010C39C(rec);
+        Stg_actor_hit_hop_launch(rec);
     } else {
         Stg_actor_hit_hop_land(rec);
     }
@@ -2368,7 +2368,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *rec) {
 void Stg_actor_hop_wall_stop(StgRec *arg0);
 /* Applies the landing impulse, then advances the actor. */
 /* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
-void func_8010C39C(StgRec *rec) {
+void Stg_actor_hit_hop_launch(StgRec *rec) {
     Stg_actor_hop_wall_stop(rec);
     if ((s8)rec->f74 == 0) {
         if (rec->f09 == 6) {

@@ -101,7 +101,7 @@ extern u32 D_80115BD4[];
 void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
 void Stg_dispatch_state_b(StgRec *arg0);
-void func_8010C39C(StgRec *);
+void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
@@ -623,7 +623,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_spawn_crossing_fx
 
 #ifdef NON_MATCHING
 /* Not a function: the PS1 symbol is the tail of St14_spawn_crossing_fx (whose C above covers it), code that runs on that
- * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80102F6C
+ * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in St14_call_stale_tail_at_square_offsets
  * (text_801011D4.c), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
 void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
@@ -925,7 +925,7 @@ extern s32 D_800C4C58;
 /* When state == 0: func_800322A8(rec, 0x10, 0), state += 1. Every call, when D_800C4C58 == 0x4B:
  * func_8010E594(rec, the sub-record at +0x500, 1). */
 #ifdef NON_MATCHING
-void func_8010E28C(StgRec *rec) {
+void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     StgRec *subrecord = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
     if (rec->state == 0) {
@@ -937,7 +937,7 @@ void func_8010E28C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E28C);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_2_cue_row_1);
 #endif
 
 /* When state == 0: func_800322A8(rec, 0x11, 0), the bytes at +0x10B and +0x117 = -1, the bytes at
@@ -974,7 +974,7 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 /* When state == 0: func_800322A8(rec, 0x12, 0), func_8010E594(rec, the sub-record at +0x500, 5),
  * state += 1. */
 #ifdef NON_MATCHING
-void func_8010E3EC(StgRec *rec) {
+void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
     StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
@@ -983,7 +983,7 @@ void func_8010E3EC(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E3EC);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_4_start_row_5);
 #endif
 
 extern u8 D_800C4C48[]; /* main's scene record */

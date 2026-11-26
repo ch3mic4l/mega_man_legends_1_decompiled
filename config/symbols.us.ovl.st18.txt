@@ -59,3 +59,4 @@ Stg_clear_entry_word = 0x801001D8; // type:func
 Stg_spawn_type_0B = 0x80101D94; // type:func
 St18_defer_record_48_free_05B0 = 0x801005B0; // type:func
 St18_defer_record_48_free_06A0 = 0x801006A0; // type:func
+St18_play_four_frame_uv_anim_once = 0x80101CE8; // type:func

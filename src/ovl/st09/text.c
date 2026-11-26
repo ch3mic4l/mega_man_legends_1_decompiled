@@ -364,7 +364,7 @@ void St09_load_entry_actor_slots(s8 mode) {
     }
 }
 
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 
 /* Runs the queued stage objects: each set bit of the queue mask (D_8011DD60, bit 31 first) names a record in D_8011EA60; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
 void Stg_run_queued_obj_handlers(void) {
@@ -376,7 +376,7 @@ void Stg_run_queued_obj_handlers(void) {
                 /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
                 u8 *p = PS1_P(u8, D_8011EA60[i]);
 
-                switch (func_8002FE74(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
                 case 0x20:
                     p[8] = 2; /* PS1-layout */
                     PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
@@ -394,7 +394,7 @@ void Stg_run_queued_obj_handlers(void) {
 }
 
 
-/* If the flag (0x80000000 >> slot) is set in D_8011DD60: takes the record D_8011EA60[slot], and if func_8002FE74(f01) returns 0x20 or 0x60 sets f08 = 2 and calls the handler tab[f04], where tab = the table at word f02 of the table whose address is in scratchpad 0x58. Then clears the flag. */
+/* If the flag (0x80000000 >> slot) is set in D_8011DD60: takes the record D_8011EA60[slot], and if Pool_class_of_id(f01) returns 0x20 or 0x60 sets f08 = 2 and calls the handler tab[f04], where tab = the table at word f02 of the table whose address is in scratchpad 0x58. Then clears the flag. */
 void Stg_spawn_queue_run_slot(s8 slot) {
     s32 kind;
     StgRec *rec;
@@ -403,7 +403,7 @@ void Stg_spawn_queue_run_slot(s8 slot) {
 
     if (D_8011DD60 & ((1U << 31) >> slot)) {
         rec = PS1_P(StgRec, D_8011EA60[slot]);
-        kind = func_8002FE74(rec->f01);
+        kind = Pool_class_of_id(rec->f01);
         if ((kind == 0x20) || (kind == 0x60)) {
             rec->f08 = 2;
             disp = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)));
@@ -838,7 +838,7 @@ void Stg_walk_chase_player(StgRec *r) {
             return;
         }
         if ((r->f03 == 0) && (g->f36 == 0)) {
-            if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
                 switch (Stg_branch_pick_weighted(r)) {
                 case 0:
                     g->flags |= 0x40;
@@ -856,7 +856,7 @@ void Stg_walk_chase_player(StgRec *r) {
             }
         }
         if ((r->f03 == 1) && (g->f34 == 0)) {
-            if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), (r->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), (r->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
                 g->f54 = PS1_A(func_80031518());
                 if (g->f54 != 0) {
                     /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
@@ -1531,7 +1531,7 @@ snap_back:
             if (g->flags & 0x200) {
                 StgRec *target = PS1_P(StgRec, g->f58);
 
-                if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), (r->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x300) != 0) {
+                if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), (r->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x300) != 0) {
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {

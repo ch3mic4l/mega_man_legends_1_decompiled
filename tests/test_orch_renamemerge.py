@@ -465,7 +465,8 @@ def test_tables_read_units_and_skip_psyq(repo):
     write(r, {"config/symbols.us.main.psyq.txt": HDR + fn("CdInit", 0x80090000)})
     git(r, "commit", "-qm", "psyq")
     mb = git(r, "rev-parse", "HEAD")
-    write(r, {MAIN: HDR + fn("Cd_read", 0x80012000), ST1D: HDR + fn("Stg_x", 0x8010EB88),
+    write(r, {"config/symbols.us.main.extern.txt": fn("Zz_overlay", 0x80100100),
+              MAIN: HDR + fn("Cd_read", 0x80012000), ST1D: HDR + fn("Stg_x", 0x8010EB88),
               "config/symbols.us.main.psyq.txt": HDR + fn("CdInit2", 0x80090000)})
     git(r, "commit", "-qm", "side")
     cwd = os.getcwd()
@@ -474,8 +475,11 @@ def test_tables_read_units_and_skip_psyq(repo):
         t = rm.tables(mb, "HEAD")
     finally:
         os.chdir(cwd)
-    assert set(t) == {"main", "st1d"}
+    assert set(t) == {"main", "main.extern", "st1d"}
     assert t["main"][2] == {"func_80012000": ("Cd_read", 0x80012000)}
+    assert t["main.extern"][2] == {"func_80100100": ("Zz_overlay", 0x80100100)}
+    with pytest.raises(rm.Refused, match="external overlay alias"):
+        rm.resolve("src/ovl/st05/text.c", "", "", "", t, {})
     assert t["st1d"][2] == {"func_8010EB88": ("Stg_x", 0x8010EB88)}
 
 

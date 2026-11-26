@@ -3079,7 +3079,7 @@ extern s16 D_80133160[5];
  * actor at zero; the countdown also supplies the packed color channels.
  * The stage object kind is unknown. */
 #ifdef NON_MATCHING
-void func_80122A24(StgRec *rec) {
+void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
     s32 unused[4];
     s32 heading;
     s32 effect_count;
@@ -3114,7 +3114,7 @@ void func_80122A24(StgRec *rec) {
     rec->fB4 = 0x02000000 | (rec->state << 3) | (rec->state << 11) | (rec->state << 19);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_spawn_heading_effects_and_fade);
 #endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004B414` (src/main/game_800485E4.c): the position update of an actor record after its collision move. Stage rung of
- * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: Map_set_probe_vector, func_8002FE74, Map_collide_move
+ * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: Map_set_probe_vector, Pool_class_of_id, Map_collide_move
  * (C, its own test Map_collide_move.c) with Map_cells_around_point, Map_tile_by_index, Map_cell_index, Map_part_collide (C, its own test Map_part_collide.c, with its callees Map_edge_move,
  * F8BC, FBE8, FF14 and 501E8) and the box tests through the table D_8008AA24 as the game has it: indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top (all C),
  * 4..7 the FUNCTIONAL callees Map_clip_wall_right_bottom, ECD0, EF90, F150 (448 to 764 bytes, each with its own test; the scenes use only the first-part types 0x00..0x3F and >= 0x100, so
@@ -9,7 +9,7 @@
  * The expectation comes from the original asm, read instruction by instruction (func_8004B414.s of the matching build's split), record R (a byte pointer),
  * S the scratchpad:
  *
- *   - Map_set_probe_vector(the word at R+0x78: zero gives NULL, else that PS1 address); the class c = func_8002FE74(R[1]) (zero exactly for R[1] < 0x10);
+ *   - Map_set_probe_vector(the word at R+0x78: zero gives NULL, else that PS1 address); the class c = Pool_class_of_id(R[1]) (zero exactly for R[1] < 0x10);
  *     flag = (c == 0) << 15; r = Map_collide_move(R+0x14, R+0x2C, (signed byte R[0x74]), flag); zero returns 0 at once;
  *   - r > 0: when r & 0x300: the halfword R+0x14 = the halfword S+0xC0 and the word R+0x1C = (signed S+0xC0) << 16; when r & 0xC00: R+0x18 = S+0xC4 and
  *     R+0x24 = (signed S+0xC4) << 16; when r & 0x3000: R+0x16 = S+0xC2 and R+0x20 = (signed S+0xC2) << 16; then, unless the signed byte R[0x74] is 2,
@@ -50,7 +50,7 @@ typedef struct {
     s32 x, y, z;
 } Vec3i; /* the game file's own typedef, for the callee's declaration */
 void Map_set_probe_vector(Vec3i *arg0);
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 
 #define SP_LO 0x30u
 #define SP_LEN 0x110u

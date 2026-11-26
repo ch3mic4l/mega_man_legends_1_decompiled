@@ -95,7 +95,7 @@ extern u8 D_800989FC;
 
 /* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
 /* Proposed: Stg_set_entry_scene_flag. */
-void func_80100204(void) {
+void St02_set_scene_flag_600(void) {
     u8 *entry_flag;
 
     func_8001DA8C(0x600);
@@ -105,10 +105,10 @@ void func_80100204(void) {
 
 s32 Sce_flag_test(u32 arg0);
 void Scene_start_transition(s32 arg0);
-void func_80100204(void);
+void St02_set_scene_flag_600(void);
 extern u8 D_80106C28[];
 
-/* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
+/* When the byte D_800989FC is 0 calls St02_set_scene_flag_600(); then walks the 4-byte entries of
  * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
  * which Sce_flag_test(halfword) is nonzero, calls Scene_start_transition(byte at +2) and returns. */
 void St02_start_transition_by_scene_flag(void) {
@@ -117,7 +117,7 @@ void St02_start_transition_by_scene_flag(void) {
     u16 scene_flag;
 
     if (D_800989FC == 0) {
-        func_80100204();
+        St02_set_scene_flag_600();
     }
     entry = D_80106C28;
     scene_flag = *(u16 *)entry;
@@ -853,7 +853,7 @@ void Stg_scene_enable_actor_with_fill(StgHdlRec *scene) {
 /* When f10 == 0: f00 |= 2 on the records at f24 and f28, bit 1 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
  * D_800BBC00 = -0x50, D_800BBC02 = 0; func_8002EE90(0x40, 0x80). Always D_8010A5E4 = 0. */
 /* The original comment's bit 1 is mask 0x02. */
-void func_80101420(StgHdlRec *scene) {
+void St02_activate_flight_scene_links(StgHdlRec *scene) {
     StgRec *linked_actor;
     u8 *link34_flags;
 
@@ -1500,8 +1500,7 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
 
 /* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
  * When f0C == 0x5A: St02_spawn_kind_0D_at_offset(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
-/* Proposed: Stg_scene_step_actor_ascent. */
-void func_80102538(StgRec *rec) {
+void St02_scene_step_actor_pre_departure(StgRec *rec) {
     u32 t;
 
     t = *(u8 *)&rec->f0C + 1;

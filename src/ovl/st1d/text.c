@@ -891,8 +891,9 @@ void Stg_path_step_by_angle(StgRec *record) {
 /* Entry step for the object-waiting step St1d_path_wait_link_fa7_then_advance. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
  * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte st1dFx.f5A (+0x43A) and the named object gets mask 0x08
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
-/* FAKEMATCH(D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
-void func_80101DFC(StgRec *rec) {
+/* FUNCTIONAL (retained device: D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
+#ifdef NON_MATCHING
+void St1d_path_start_link_wait(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     StgRec *other;
 
@@ -917,6 +918,9 @@ void func_80101DFC(StgRec *rec) {
     }
     ((u8 *)rec)[0xA] += 1; /* PS1-layout: byte view of f0A */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_path_start_link_wait);
+#endif
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6

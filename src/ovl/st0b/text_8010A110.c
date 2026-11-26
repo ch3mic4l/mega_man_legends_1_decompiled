@@ -1370,12 +1370,12 @@ typedef struct {
 PS1_LAYOUT(StgChase, 0x1C);
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-void func_8010C264(StgRec *obj, StgChase *sub);
+void St0b_step_lake_actor_pair_spawn(StgRec *obj, StgChase *sub);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 
 /* State 2 of the lake actor (D_8011B410[2], run by St0b_step_lake_actor_states; StgFn2: the record and its group at +0x308, `sub`). After the asm helper
  * St0b_set_bob_height_from_counter a type-0 record (byte +3) advances the chase record at sub+0x3C with Chase_step_toward_player_with_yaw (heading sub+0x1A) and fires
- * through Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and fires through func_8010C264 (the two-effect paired shot). */
+ * through Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and fires through St0b_step_lake_actor_pair_spawn (the two-effect paired shot). */
 void St0b_step_lake_actor_shoot(StgRec *obj, s32 *sub) {
     St0b_set_bob_height_from_counter(obj, sub);
     if (obj->f03 == 0) {
@@ -1384,13 +1384,13 @@ void St0b_step_lake_actor_shoot(StgRec *obj, s32 *sub) {
         return;
     }
     func_8003648C((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
-    func_8010C264(obj, (StgChase *)sub);
+    St0b_step_lake_actor_pair_spawn(obj, (StgChase *)sub);
 }
 
-/* Three states of a stage object (obj->state): 0 waits for its byte +0xA4 to read 9; 1 spawns two kind-1 effects at its position, turned -0x100 and +0x100
+/* Three states of a stage object (obj->state): 0 waits for its byte +0xA4 to read 9; 1 spawns two kind-1, subtype-0x20 actors at its position, turned -0x100 and +0x100
  * from its heading (f56), plays sound 0x14A there, and moves on; 2 waits for byte +0xA7 to read -1, then sets flag 1 and clears flag 4 in the group `sub`
- * (the flags at +0x14). What the object is is not known; the function keeps its address name. */
-void func_8010C264(StgRec *obj, StgChase *sub) {
+ * (the flags at +0x14). The actor role is unknown; the name records the paired allocation. */
+void St0b_step_lake_actor_pair_spawn(StgRec *obj, StgChase *sub) {
     s32 i;
     s32 yaw;
     StgRec *spawned;

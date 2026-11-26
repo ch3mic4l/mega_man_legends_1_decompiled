@@ -286,6 +286,7 @@ Stg_dispatch_f04 = 0x80101FA4; // type:func
 Stg_dispatch_f04_b = 0x80102B58; // type:func
 Stg_run_scene_object_until_phase_B_a = 0x80106714; // type:func
 Stg_walker_enter_step = 0x80108EF0; // type:func
+St08_finish_painter_lipstick_scene = 0x80102A24; // type:func
 Stg_walker_pick_turn_rate = 0x80109370; // type:func
 Stg_dispatch_subtype = 0x8010A910; // type:func
 Stg_run_scene_object_until_phase_B_b = 0x8010C37C; // type:func

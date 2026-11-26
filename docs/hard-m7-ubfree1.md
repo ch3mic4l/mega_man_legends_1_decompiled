@@ -19,6 +19,6 @@ F2 (D12) are allowed; per-kind record casts allowed in matching C. Figures are `
 | main | `func_80026B04` | 1988 | unset-local | FUNCTIONAL | Triage measured (2026-11-19, no form edited): the current body with defined values is 199 lines (2000 vs 1988 B); the census's unset-local form is 198 lines, so the undefined value is not the blocker. The body is a twin of `func_80023EA8` and shares its blockers: the -G0 count and `&sxy` held in t9. Not reachable in the ~20 min per row. |
 | main | `func_80038894` | 2616 | unset-local | FUNCTIONAL | Triage measured (2026-11-19): with `vec[3] = 0` 208 lines (2628 vs 2616 B); without the store (the unset-local form, measured and reverted) 165 lines (2624 B). The defined fourth component is needed (the camera consumer reads `vec[3]`) and is not what blocks the match; the other 165 lines are codegen. Not reachable in the ~20 min per row. |
 
-Merge note: the master merge (`4850155ee`) left two stale lane functests (`st0e_func_8010B9D0.c`, `st14_func_80103B10.c`) that master had
-folded into `st13_func_80107640.c` (duplicate definitions), and the st13 zero-link hand row lacked master's new `step` argument; fixed
+Merge note: the master merge (`4850155ee`) left two stale lane functests (`st0e_Stg_scene_flag_wait_and_shrink.c`, `st14_Stg_scene_flag_wait_and_shrink.c`) that master had
+folded into `st13_Stg_scene_flag_wait_and_shrink.c` (duplicate definitions), and the st13 zero-link hand row lacked master's new `step` argument; fixed
 in `cfdec74a8` (functests PASS 720,599 checks for each of the three).

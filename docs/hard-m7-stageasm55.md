@@ -62,7 +62,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_8010335C` | 1 → 1 | FUNCTIONAL | 224 / 224 | stageasm45,51 | Foreign exact family: st0e:Stg_init_and_set_tile_node, st13:Stg_init_and_set_tile_node. |
 | st14 `func_80103810` | 2 → 2 | FUNCTIONAL | 208 / 208 | stageasm45,51 | Foreign exact family: st0e:Stg_hit_switch_press, st13:Stg_hit_switch_press. |
 | st14 `Stg_obj_init_child` | 7 → 7 | FUNCTIONAL | 308 / 308 | stageasm45,51 | Foreign exact family: st0e:Stg_obj_init_child, st13:Stg_obj_init_child. |
-| st14 `func_80103B10` | 15 → 15 | FUNCTIONAL | 628 / 628 | stageasm45,51 | Foreign exact family: st0e:func_8010B9D0, st13:func_80107640. |
+| st14 `func_80103B10` | 15 → 15 | FUNCTIONAL | 628 / 628 | stageasm45,51 | Foreign exact family: st0e:Stg_scene_flag_wait_and_shrink, st13:Stg_scene_flag_wait_and_shrink. |
 | st14 `func_80104058` | 100 → 100 | FUNCTIONAL | 688 / 700 | stageasm45,51 | Foreign exact family: st0e:Stg_row_spawn_walk, st13:Stg_row_spawn_walk. |
 | st14 `func_80104B38` | 185 → 185 | FUNCTIONAL | 860 / 932 | stageasm45,51 | Foreign exact family: st09:func_8011A09C, st0e:func_8010D448, st13:func_80108B70. |
 | st14 `func_80105578` | 7 → 7 | FUNCTIONAL | 708 / 708 | sweep100:16; stageasm28,45 | Excluded (searched): Prior 45m search r0c6flaq (133k iterations) improved only with an extra colour store/read. OR orders/types/branch and rotation-store order already tried; no repeat search. |
@@ -80,7 +80,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_8010B714` | 24 → 24 | FUNCTIONAL | 292 / 300 | stageasm45,51 | Foreign exact family: st09:Stg_actor_init. |
 | st14 `func_8010B840` | 6 → 6 | FUNCTIONAL | 332 / 332 | stageasm45,51 | Foreign exact family: st09:func_8010D6EC. |
 | st14 `func_8010BCD8` | 1 → 1 | FUNCTIONAL | 248 / 248 | stageasm45,51 | Foreign exact family: st09:func_8010DB84. |
-| st14 `func_8010C39C` | 8 → 8 | FUNCTIONAL | 124 / 128 | stageasm45,51 | Foreign exact family: st09:func_8010E248. |
+| st14 `func_8010C39C` | 8 → 8 | FUNCTIONAL | 124 / 128 | stageasm45,51 | Foreign exact family: st09:Stg_actor_hit_hop_launch. |
 | st14 `func_8010CDB0` | 4 → 4 | FUNCTIONAL | 1076 / 1076 | stageasm45,51 | Excluded (searched): Protected 30m j420/wjjumcnp (62027 iterations) did not improve four lines. Unsigned interpolation sum ties; mflo register choice remains at two sites. No repeat search. |
 | st14 `func_8010E03C` | 0 → 0 | FUNCTIONAL | 116 / 116 | stageasm45,51 | Foreign exact family: st0e:Stg_title_controller_run. |
 | st14 `func_8010E0B0` | 0 → 0 | FUNCTIONAL | 252 / 252 | stageasm45,51 | Foreign exact family: st0e:func_80100BAC. |

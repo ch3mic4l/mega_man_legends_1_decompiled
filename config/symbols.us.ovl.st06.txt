@@ -548,3 +548,6 @@ St06_step_actor_animation_5248 = 0x80115248; // type:func
 St06_step_actor_animation_55C8 = 0x801155C8; // type:func
 St06_spawn_kind5_effect_at_pos_BEC8 = 0x8011BEC8; // type:func
 St06_spawn_kind5_effect_at_pos_BEE8 = 0x8011BEE8; // type:func
+St06_step_city_hall_scene_script = 0x80102EB8; // type:func
+St06_step_actor_with_variant_dispatch = 0x80110BA4; // type:func
+St06_apply_hit_damage_step_2 = 0x80110AF0; // type:func

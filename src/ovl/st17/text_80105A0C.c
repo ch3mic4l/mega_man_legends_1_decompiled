@@ -169,7 +169,7 @@ void St17_effect_rows_run(ObjHdr *h) {
     PS1_FN(StgFn2, D_8011B4FC[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }
 
-void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
+void St17_step_and_draw_effect_entry(StgRec *arg0, s32 arg1, s32 arg2);
 
 /* The 9-row work record installed at +0x88 by St17_alloc_kind_effect. */
 typedef struct {
@@ -215,7 +215,7 @@ void St17_step_selected_effect_rows(StgRec *actor, s32 *group_words) {
         if (enabled != 0) {
             active_entries = groups->age[row] >> 3;
             for (entry = 0; entry < active_entries; entry++) {
-                func_80106120((StgRec *)groups, row, entry);
+                St17_step_and_draw_effect_entry((StgRec *)groups, row, entry);
             }
             if (groups->age[row] < 0x40) {
                 groups->age[row] = groups->age[row] + 1;
@@ -226,7 +226,7 @@ void St17_step_selected_effect_rows(StgRec *actor, s32 *group_words) {
 }
 
 /* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
- * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
+ * St17_step_and_draw_effect_entry(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
  * the loop adds 1 to the halfword at rec + 0x12. */
 void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
@@ -244,7 +244,7 @@ void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
         if (cnt != 0) {
             lim = cnt;
             do {
-                func_80106120(rec, i & 0xFF, j & 0xFF);
+                St17_step_and_draw_effect_entry(rec, i & 0xFF, j & 0xFF);
                 j += 1;
             } while ((u32)(j & 0xFF) < lim);
         }
@@ -258,7 +258,7 @@ void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
 }
 
 /* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
- * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
+ * St17_step_and_draw_effect_entry(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
  * the loop adds 1 to the halfword at rec + 0x12 (same body as St17_step_kind_1_effect_rows). */
 void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
@@ -276,7 +276,7 @@ void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
         if (cnt != 0) {
             lim = cnt;
             do {
-                func_80106120(rec, i & 0xFF, j & 0xFF);
+                St17_step_and_draw_effect_entry(rec, i & 0xFF, j & 0xFF);
                 j += 1;
             } while ((u32)(j & 0xFF) < lim);
         }
@@ -290,10 +290,10 @@ void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
 }
 
 
-/* As St17_step_kind_1_effect_rows but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls func_80106120(rec,
+/* As St17_step_kind_1_effect_rows but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls St17_step_and_draw_effect_entry(rec,
  * i, j) for j in 0..n-1; adds 1 to that byte if it is below 0x40; after the loop adds 1 to the
  * halfword at rec + 0x12. */
-void func_80106058(StgRec *unused_0, s32 *sub_words) {
+void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
     s32 i;
     s32 j;
@@ -309,7 +309,7 @@ void func_80106058(StgRec *unused_0, s32 *sub_words) {
         if (cnt != 0) {
             lim = cnt;
             do {
-                func_80106120(rec, i & 0xFF, j & 0xFF);
+                St17_step_and_draw_effect_entry(rec, i & 0xFF, j & 0xFF);
                 j += 1;
             } while ((u32)(j & 0xFF) < lim);
         }
@@ -331,7 +331,7 @@ typedef void StgFnSub(void *, s32);
  * function at D_8011B50C[signed byte at +0 of groups] with (groups, entry); then, when (halfword at
  * +0xC of groups >> i) & 1 is nonzero, calls the function at D_8011B524[signed byte at +0xE] with
  * (entry, word at +0x14). */
-void func_80106120(StgRec *groups, s32 group_index, s32 entry_index) {
+void St17_step_and_draw_effect_entry(StgRec *groups, s32 group_index, s32 entry_index) {
     s32 i;
     u8 *sub;
 
@@ -392,7 +392,7 @@ void St17_step_slow_growing_glow_spark(StgRec *unused, s32 *spark_words) {
  * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
  * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC +
  * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0. */
-void func_801062CC(StgRec *unused, s32 *spark_bytes) {
+void St17_step_glow_spark_rise_neg_x(StgRec *unused, s32 *spark_bytes) {
     u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
@@ -423,8 +423,8 @@ void func_801062CC(StgRec *unused, s32 *spark_bytes) {
  * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
  * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA += 0xC + (r & 7), fC -= 0xC +
  * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0
- * (like func_801062CC, but fA moves up instead of down). */
-void func_801063D8(StgRec *unused, s32 *spark_bytes) {
+ * (like St17_step_glow_spark_rise_neg_x, but X increases instead of decreasing; Y decreases in both). */
+void St17_step_glow_spark_rise_pos_x(StgRec *unused, s32 *spark_bytes) {
     u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 

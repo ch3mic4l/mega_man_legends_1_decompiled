@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the state/f0B halfword clears (STG_SET_BYTE_PAIR) of three st09
  * kind-actor steps in text_801059D4.c, each on the path that clears and returns:
- * - func_80106904, state 1: Hud_life_gauge_blink_once; f56 += func_80031BEC(&pos, &player pos, f56, 0x20) (mod 0x1000);
+ * - St09_step_chase_player_hop_at_drop, state 1: Hud_life_gauge_blink_once; f56 += func_80031BEC(&pos, &player pos, f56, 0x20) (mod 0x1000);
  *   func_8002FEA4(rec, 0x80, 0, 0); mask = func_8004B414(rec); pos.y = func_80048E6C(rec), the word +0x20 = pos.y << 16;
  *   the halfword +0x38C = 0; when pos.y - pos2.y >= 0x21: f09 = 6, state = f0B = 0, pos = pos2, fix = fix2, return.
  * - Stg_kind_actor_wander, state 1: sub f6--, at < 0 f6 = 0x19 and f44 = 0x30; f56 += f66; func_8002FEA4(rec, f44, 0, 0);
@@ -9,7 +9,7 @@
  * - Stg_kind_actor_chase, state 1: sub f4--, at < 0 f44 = 0x100 and f4 = 0xC; f56 += func_80031BEC(.., 0x30);
  *   func_8002FEA4(rec, (u8)fA6, 0, 0); f44 += f4C; hit, pos.y and +0x20 as above; on hit & 0xF00 the turn round;
  *   when pos.y - pos2.y > 0x20: pos/fix = pos2/fix2, f09 = 4, state = f0B = 0, fAC = fAD, return (site 1); else on
- *   |pos.y - pos2.y| > 0x20 the turn round; when f80 <= 0x1E847 and func_80031DCC(&fix, f56, 0x40, &player fix,
+ *   |pos.y - pos2.y| > 0x20 the turn round; when f80 <= 0x1E847 and Bearing_in_opposed_windows_vec(&fix, f56, 0x40, &player fix,
  *   player rot.y, 0x400) != 0: f09 = 5, state = f0B = 0, fAC = fAD, return (site 2).
  * The test hooks the callees (Hud_life_gauge_blink_once runs for real: its byte is saved and checked), checks their arguments and
  * the call order, and compares the whole record with a model built on a typed copy of it (the two cleared bytes +0xA and
@@ -26,7 +26,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st09__func_80106904(StgRec *);
+void st09__St09_step_chase_player_hop_at_drop(StgRec *);
 void st09__Stg_kind_actor_wander(StgRec *);
 void st09__Stg_kind_actor_chase(StgRec *);
 extern u8 Hud_life_gauge_blink[];
@@ -71,15 +71,15 @@ typedef struct {
 } KSave;
 static void k_begin(KSave *s) {
     s->turn = ft_hook_func_80031BEC; s->move = ft_hook_func_8002FEA4; s->b414 = ft_hook_func_8004B414;
-    s->e6c = ft_hook_func_80048E6C; s->cone = ft_hook_func_80031DCC;
+    s->e6c = ft_hook_func_80048E6C; s->cone = ft_hook_Bearing_in_opposed_windows_vec;
     memcpy(s->rec, ps1ram + K_REC, sizeof(StgRec));
     s->gauge = Hud_life_gauge_blink[0];
     ft_hook_func_80031BEC = k_turn_hook; ft_hook_func_8002FEA4 = k_move_hook; ft_hook_func_8004B414 = k_b414_hook;
-    ft_hook_func_80048E6C = k_8e6c_hook; ft_hook_func_80031DCC = k_cone_hook;
+    ft_hook_func_80048E6C = k_8e6c_hook; ft_hook_Bearing_in_opposed_windows_vec = k_cone_hook;
 }
 static void k_end(const KSave *s) {
     ft_hook_func_80031BEC = s->turn; ft_hook_func_8002FEA4 = s->move; ft_hook_func_8004B414 = s->b414;
-    ft_hook_func_80048E6C = s->e6c; ft_hook_func_80031DCC = s->cone;
+    ft_hook_func_80048E6C = s->e6c; ft_hook_Bearing_in_opposed_windows_vec = s->cone;
     memcpy(ps1ram + K_REC, s->rec, sizeof(StgRec));
     Hud_life_gauge_blink[0] = s->gauge;
 }
@@ -111,7 +111,7 @@ static void k_check_clear(const u8 *before, unsigned *ctl) {
 
 static const s32 k_ds[] = {-0x41, -0x21, -0x20, 0, 0x20, 0x21, 0x22, 0x100, 0x7FFF};
 
-void functest_st09_func_80106904(void) {
+void functest_st09_St09_step_chase_player_hop_at_drop(void) {
     KSave sv;
     u8 before[sizeof(StgRec)];
     unsigned seed, a, h, ctl = 0, kept = 0;
@@ -133,7 +133,7 @@ void functest_st09_func_80106904(void) {
         k_set16(m, 0x38C, 0); /* PS1-layout: the tail halfword f44 at +0x38C */
         Hud_life_gauge_blink[0] = 0x5A;
         k_nseq = 0;
-        st09__func_80106904(r);
+        st09__St09_step_chase_player_hop_at_drop(r);
         FT_CHECK(Hud_life_gauge_blink[0] == 1);
         FT_CHECK(k_nseq == 4 && memcmp(k_seq, want_seq, sizeof want_seq) == 0);
         if (m->pos.y - ((StgMove *)m)->pos2.y >= 0x21) {

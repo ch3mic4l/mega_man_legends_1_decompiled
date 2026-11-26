@@ -430,7 +430,7 @@ void Stg_watch_init(StgRec *obj) {
 extern u8 D_801224EC[], D_801224ED[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 void func_8001DA8C(u32);
 
 /* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_801224EC
@@ -461,7 +461,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             ObjHdr *object;
 
-                            switch (func_8002FE74(code[0])) {
+                            switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
@@ -516,7 +516,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     u32 cur, prev;
 
-                    switch (func_8002FE74(code[0])) {
+                    switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
                         prev = D_801224E0;
@@ -2687,7 +2687,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
 }
 
 /* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
- * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
+ * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (St00_step_shrink_y_scale_then_free does the same
  * with +0x2C). */
 void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
@@ -2705,8 +2705,8 @@ void Camera_set_shake_offset(s32 arg0);
 
 /* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
  * byte +0x08, calls Camera_set_shake_offset(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
- * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
-void func_80115BD8(StgRec *rec) {
+ * rises from 0x200 to 0x1000 over the eight frames. The actor identity is unverified. */
+void St00_step_grow_y_scale_then_shake(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         rec->f08++;
@@ -2717,8 +2717,8 @@ void func_80115BD8(StgRec *rec) {
 }
 
 /* A waiting step of an st00 actor: once the scene flag 0x61F is set, loads the countdown byte +0x0B with 0x40, advances the step byte +0x08, sets the scene flag 0x60A and starts the
- * sound or effect 0x119 at the position +0x38 (func_8001A050). What the actor is is not identified, so the name stays. */
-void func_80115C4C(StgRec *rec) {
+ * sound or effect 0x119 at the position +0x38 (func_8001A050). The actor identity is unverified. */
+void St00_wait_flag_61F_set_flag_60A(StgRec *rec) {
     if (Sce_flag_test(0x61FU) != 0) {
         rec->f0B = 0x40;
         rec->f08++;
@@ -2727,9 +2727,9 @@ void func_80115C4C(StgRec *rec) {
     }
 }
 
-/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
- * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
-void func_80115CA4(StgRec *obj) {
+/* The countdown step that follows St00_wait_flag_61F_set_flag_60A (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
+ * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. The actor identity is unverified. */
+void St00_step_shrink_y_scale_then_free(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words;
     /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
@@ -3375,7 +3375,7 @@ void func_80117094(StgFx *a) {
         e->f1C = a->f1C;
         e->f20 = a->f20;
         e->f1E = a->f1E;
-        if ((s8)e->f0E == 7) {
+        if ((s8)e->f0E == 7) { /* codegen: e->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
             e->f14 = 0x3C880006;
         } else {
             e->f14 = 0x3C880026;
@@ -3386,8 +3386,8 @@ void func_80117094(StgFx *a) {
         e->f0B = 0x20;
         e->f28 = 0x100;
         e->f23 = 0;
-        e->f18 = (t << 7) | 0x2E000000;
-        e->f2C = (u16)e->f24 << 8;
+        e->f18 = ((u32)t << 7) | 0x2E000000;
+        e->f2C = (u32)(u16)e->f24 << 8;
     }
     a->f0B++;
     if (a->f0B > 0x10) {
@@ -3771,14 +3771,14 @@ void StgFx_init_particle_emitter(StgFx *fx) {
 extern u8 D_8011CE10[];
 extern u8 D_8011CE11[];
 
-void func_80117D80(StgFx *);
+void StgFx_step_particle_emitter(StgFx *);
 
 /* Effect step: rotates the offset held at +0x2C..+0x30 about Y by the parent's yaw (f28 -> f56)
  * and sets the position to the parent's plus that offset. Advances the animation (f34, f26 ->
  * f22/f23 from the table); every 4th call spawns a child effect (func_80031618) that takes
  * over this one's offset state. The emitter's per-frame step after StgFx_init_particle_emitter.
  * Family 532: the same code in st02 and st16. */
-void func_80117D80(StgFx *fx) {
+void StgFx_step_particle_emitter(StgFx *fx) {
     s32 yaw_mtx[8];
     SVECTOR in;
     SVECTOR out;
@@ -3843,14 +3843,14 @@ void func_80117D80(StgFx *fx) {
 
 void StgFx_init_particle_emitter(StgFx *);
 /* A D_8011CE50 effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then
- * always its orbiting step func_80117D80. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * always its orbiting step StgFx_step_particle_emitter. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
  * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
 void StgFx_particle_source_or_radial_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             StgFx_init_particle_emitter(fx);
         }
-        func_80117D80(fx);
+        StgFx_step_particle_emitter(fx);
         return;
     }
     StgFx_child_step_radial((StgRec *)fx);
@@ -4072,10 +4072,10 @@ void Stg_fx6_dispatch(ObjHdr *h) {
     }
 }
 
-/* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
+/* The same function as st02's StgFx_spawn_attached (identical asm: tools/families.py). */
 /* Allocates a kind 1 effect and stores the supplied parent address,
  * local offset and subtype. Returns the effect pointer. */
-StgFx *func_801185BC(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
+StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -4097,7 +4097,7 @@ StgFx *func_801185BC(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_
  * 1, f0E = 0x1E, f14 = 0x3D48002E, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f18 =
  * 0x2E202020, f24 = 6. Adds rand() & 3 to each of position[0..2], then f28, f2C, f30 = those
  * halfwords (sign-extended) << 16, f38.x = pos38_x, f38.y = pos38_y and the word at f38.z = word3C. */
-void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
+void St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
     StgFx *e;
 
     e = (StgFx *)func_80031618();
@@ -4230,11 +4230,11 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
         if ((s8)emitter->f0E == 0xF) {
             emitter->f09++;
         }
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
         break;
     case 1:
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
         emitter->f0E++;
         emitter->f34 += 0x10000;
         if ((s8)emitter->f0E == 0x1E) {

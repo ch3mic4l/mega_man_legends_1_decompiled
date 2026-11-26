@@ -43,6 +43,19 @@ def extern_names(out):
     return [line.split("'")[1] for line in out.splitlines() if "[extern-ptr" in line]
 
 
+def bounds_keys(out):
+    """The keys reported by extern-bounds findings in `out`, in order."""
+    return [line.split("'")[1] for line in out.splitlines() if "[extern-bounds" in line]
+
+
+def check_bounds(tmp_path, capsys, text, **kw):
+    """(exit code, extern-bounds keys reported) for one file `a.c` holding `text`."""
+    make_tree(tmp_path, {"a.c": text}, **kw)
+    code, out, err = run(tmp_path, capsys)
+    assert code in (0, 1), err + out
+    return code, bounds_keys(out)
+
+
 def check(tmp_path, capsys, text, **kw):
     """(exit code, extern-ptr names reported) for one file `a.c` holding `text`."""
     make_tree(tmp_path, {"a.c": text}, **kw)
@@ -512,6 +525,101 @@ def test_compile_flags_include_type_limits_and_it_fires(tmp_path):
     diags = pc_check.compile_one(tmp_path, "bad.c", [])
     assert [(f, l) for f, l, _ in diags] == [("bad.c", 1)] and "type-limits" in diags[0][2]
     assert pc_check.compile_one(tmp_path, "ok.c", []) == []
+
+
+# --- m7-pcbounds2: extern-bounds (complete-type OOB, incomplete[] negative offset, decl-vs-decl overlap) --------
+
+@pytest.mark.parametrize("text, expected", [
+    # Pass 1: past-bounds indexing, wider cast, memcpy past size, scalar address to untyped callee
+    ("extern int D_80090000[4];\nvoid f(void) { D_80090000[4] = 1; }\n", ["D_80090000"]),
+    ("extern int D_80090000[4];\nint f(void) { return D_80090000[5]; }\n", ["D_80090000"]),
+    ("struct Big { int a[4]; };\nextern short D_80090000;\n"
+     "int f(void) { return ((struct Big *)&D_80090000)->a[0]; }\n", ["D_80090000"]),
+    ("void *memcpy(void *, const void *, unsigned long);\nextern int D_80090000;\n"
+     "void f(void *src) { memcpy(&D_80090000, src, 8); }\n", ["D_80090000"]),
+    ("void take(unsigned char *p);\nextern int D_80090000;\n"
+     "void f(void) { take((unsigned char *)&D_80090000); }\n", ["D_80090000"]),
+    # Pass 2: negative offset or decrement-from-0 on incomplete array extern T G[]
+    ("extern int D_8009A598[];\nvoid f(void) { (D_8009A598 - 15)[0] = 0; }\n", ["D_8009A598"]),
+    ("extern int D_800BE1B4[];\nvoid f(int n) { int *p = D_800BE1B4; while (n--) *p-- = 0; }\n", ["D_800BE1B4"]),
+])
+def test_extern_bounds_new_hazards_fail(tmp_path, capsys, text, expected):
+    code, keys = check_bounds(tmp_path, capsys, text)
+    assert code == 1 and keys == expected
+
+
+def test_extern_bounds_in_bounds_array_passes(tmp_path, capsys):
+    code, keys = check_bounds(tmp_path, capsys,
+                              "extern int D_80090000[4];\nint f(void) { D_80090000[3] = 1; return D_80090000[0]; }\n")
+    assert (code, keys) == (0, [])
+
+
+def test_extern_bounds_exclusions_pass(tmp_path, capsys):
+    # 1. PS1_SET_BYTE_PAIR on adjacent u8 externs at offset 0 (expands on VERSION_PC to two plain byte stores)
+    # 2. 1-byte CdControl* mode argument (&Cd_mode)
+    # 3. ps1_from_host / ps1_to_host (PS1_A)
+    text = (
+        "#define PS1_SET_BYTE_PAIR(lo, hi, v0, v1) ((lo) = (v0), (hi) = (v1))\n"
+        "extern unsigned char D_80098198;\n"
+        "extern unsigned char D_80098199;\n"
+        "extern unsigned char Cd_mode;\n"
+        "int CdControlB(unsigned char com, unsigned char *param, unsigned char *result);\n"
+        "unsigned int ps1_from_host(const void *p);\n"
+        "unsigned int f(void) {\n"
+        "    PS1_SET_BYTE_PAIR(D_80098198, D_80098199, 1, 2);\n"
+        "    CdControlB(0x0E, &Cd_mode, (unsigned char *)0);\n"
+        "    return ps1_from_host(&D_80098198);\n"
+        "}\n"
+    )
+    code, keys = check_bounds(tmp_path, capsys, text)
+    assert (code, keys) == (0, [])
+
+
+def test_extern_bounds_acknowledged_site_passes(tmp_path, capsys):
+    ack = "rules:\n  extern-bounds:\n    src/main/a.c: {\"D_80090000\": 1}\n"
+    code, keys = check_bounds(tmp_path, capsys,
+                              "extern int D_80090000[4];\nvoid f(void) { D_80090000[4] = 1; }\n", ack=ack)
+    assert (code, keys) == (0, [])
+
+
+def test_extern_bounds_two_adjacent_externs_read_as_one_block_fails(tmp_path, capsys):
+    # Mechanism 1 + 2: two adjacent s16 externs written separately, then read as an 8-byte block by func_80049C54
+    text = (
+        "extern short D_80098660;\n"
+        "extern short D_80098662;\n"
+        "int func_80049C54(unsigned char *a, unsigned char *b);\n"
+        "int f(void) {\n"
+        "    D_80098660 = 1;\n"
+        "    D_80098662 = 2;\n"
+        "    return func_80049C54((unsigned char *)&D_80098660, (unsigned char *)&D_80098660);\n"
+        "}\n"
+    )
+    code, keys = check_bounds(tmp_path, capsys, text)
+    assert code == 1 and sorted(keys) == ["D_80098660", "D_80098660+D_80098662"]
+
+
+def test_extern_bounds_decl_vs_decl_unsized_arrays_overlap_fails(tmp_path, capsys):
+    # Pure mechanism 2 (decl-vs-decl): two distinct unsized externs overlapping at 0x800B5260
+    text = (
+        "extern unsigned char D_800B51B0[];\n"
+        "extern unsigned char D_800B5260[];\n"
+        "int f(void) {\n"
+        "    D_800B51B0[0xB0] = 1;\n"
+        "    return D_800B5260[0];\n"
+        "}\n"
+    )
+    code, keys = check_bounds(tmp_path, capsys, text)
+    assert code == 1 and keys == ["D_800B51B0+D_800B5260"]
+
+
+def test_extern_bounds_disjoint_adjacent_externs_pass(tmp_path, capsys):
+    text = (
+        "extern short D_80098660;\n"
+        "extern short D_80098662;\n"
+        "int f(void) { D_80098660 = 1; D_80098662 = 2; return D_80098660 + D_80098662; }\n"
+    )
+    code, keys = check_bounds(tmp_path, capsys, text)
+    assert (code, keys) == (0, [])
 
 
 # --- the real tree ------------------------------------------------------------------------------------------------
