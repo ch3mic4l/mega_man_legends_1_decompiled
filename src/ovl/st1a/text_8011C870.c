@@ -3078,9 +3078,8 @@ extern s16 D_80133160[5];
  * direction effects toward the player. Later calls count down and free the
  * actor at zero; the countdown also supplies the packed color channels.
  * The stage object kind is unknown. */
+#ifdef NON_MATCHING
 void func_80122A24(StgRec *rec) {
-    /* Same-file sibling St1a_init_carrier_attachment: frame 0x40, no stack access or address at sp+0x10..0x37.
-     * This function leaves sp+0x10..0x27 unused; the sibling covers the same slot (11-07 rule). */
     s32 unused[4];
     s32 heading;
     s32 effect_count;
@@ -3114,6 +3113,9 @@ void func_80122A24(StgRec *rec) {
     }
     rec->fB4 = 0x02000000 | (rec->state << 3) | (rec->state << 11) | (rec->state << 19);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
+#endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
