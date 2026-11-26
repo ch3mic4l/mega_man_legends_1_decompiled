@@ -1,3 +1,6 @@
+void functest_st0e_Stg_lift_carry_player(void);
+void functest_st13_Stg_lift_carry_player(void);
+void functest_st14_Stg_lift_carry_player(void);
 void functest_st09_Stg_child_actor_step(void);
 void functest_support_state_menus(void);
 void functest_st05_St05_step_message_0B_camera(void);
@@ -88,6 +91,10 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st0e_Stg_lift_carry_player", functest_st0e_Stg_lift_carry_player},
+    {"st13_Stg_lift_carry_player", functest_st13_Stg_lift_carry_player},
+    {"st14_Stg_lift_carry_player", functest_st14_Stg_lift_carry_player},
+
     {"st09_Stg_child_actor_step", functest_st09_Stg_child_actor_step},
 
     {"support_Support_main_menu_step", functest_support_state_menus},
