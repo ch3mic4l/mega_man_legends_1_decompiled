@@ -1012,7 +1012,7 @@ void Stg_actor_setup(StgRec *rec) {
 
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void func_80047228(void *, void *, s32);
+void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 Stg_actor_take_hit(StgRec *);
 
@@ -1083,7 +1083,7 @@ void Stg_actor_mode_update(StgRec *rec) {
             }
             func_80031824((u8 *)rec);
             /* PS1-layout: rec + 0x180, s16 at s + 0x6 */
-            func_80047228(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
+            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
         }
     }

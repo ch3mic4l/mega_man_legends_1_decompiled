@@ -931,14 +931,14 @@ void Stg_shootable_object_die(StgRec *rec) {
             Pool_defer_classE0_free((u8 *)rec);
             hit_kind = rec->f03 & 0xF;
             if (hit_kind == 1) {
-                func_80047228(rec, &rec->f38, 2);
+                Stage_pickup_drop_row(rec, &rec->f38, 2);
                 func_8001DA8C(rec->f46);
                 return;
             }
             if (hit_kind == 2) {
                 func_8001DA8C(rec->f46);
             }
-            func_80047228(rec, &rec->f38, PS1_GET_WORD_HI_U16(*p2C) & 1);
+            Stage_pickup_drop_row(rec, &rec->f38, PS1_GET_WORD_HI_U16(*p2C) & 1);
             return;
         }
         rec->f40 += 0xFFDFDFE0;
