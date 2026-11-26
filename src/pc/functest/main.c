@@ -919,7 +919,7 @@ static const struct {
     {"st07_St07_step_spinning_transform", functest_st07_St07_step_spinning_transform},
     {"st03_St03_init_forest_dialog_partner", functest_st03_St03_init_forest_dialog_partner},
     {"st03_Stg_step_forest_cued_actor", functest_st03_Stg_step_forest_cued_actor},
-    {"st03_func_8010D020", functest_st03_func_8010D020},
+    {"st03_St03_init_forest_dialog_lead", functest_st03_St03_init_forest_dialog_lead},
     {"st0a_St0a_set_woods_actor_anim_19_wait_scene_5", functest_st0a_St0a_set_woods_actor_anim_19_wait_scene_5},
     {"st0a_St0a_set_woods_actor_anim_10_wait_scene_4", functest_st0a_St0a_set_woods_actor_anim_10_wait_scene_4},
     {"st0a_Stg_step_woods_actor_turn_entry", functest_st0a_Stg_step_woods_actor_turn_entry},

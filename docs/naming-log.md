@@ -12289,3 +12289,9 @@ demotions) is not in master yet, so its function rows were treated as live.
     `Sce_flag_set` (`func_8001DA8C`): D16 cast-wide stores in st04 `func_80101C1C` and st10 `func_80100C10` (and st00
     `func_801161D4`, st0e `func_8010BFB4` for `Sce_flag_set`), which a demotion ruling for D5/D7 does not cover; st10
     `func_80100C10` is also m7-devsweep7's. `Nearobj_append_single` stays held by its D16 class B site.
+
+## m7-stgsingle31 r1
+
+Identifier-only retries after exact-C demotions where necessary; negative Y is up. Original proposal provenance is retained in docs/naming.md.
+
+- `st03:func_8010D020` -> `St03_init_forest_dialog_lead` (148 B), from m7-stgnamesw1 r1 / m7-stgapply68 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
