@@ -12080,3 +12080,29 @@ Applied the m7-solsw90 r1 generic pool-allocation proposal `st18:func_80101D94` 
 Reapplied only `st1a:func_80111C40` -> `St1a_step_model_row_script_pair_rows_04_06` (m7-stgprop1 r1, 328 B). This helper has no PC wrapper dependency; its declaration, caller and scoped symbol follow the name, with readable cursor locals and unchanged C forms. `80119114` remains a proposal because lane3 conflicts in wraps.c.
 
 Census at merged BASE 18627b4c03: 32 single-copy default names, 8,452 B (24 MATCHING, 5 FUNCTIONAL, 3 FAKEMATCH), from whole-game full-extent masked hashes. Retained 3 MATCHING renames / 652 B: st17 244 B, st18 80 B, st1a 328 B. Deferred 29 / 7,800 B: 5 conflicting proposals, 14 unresolved faulted proposals, 4 inherited lint, 2 inherited history faults, 3 without an honest standalone name, 1 lane3 branch conflict. Census and dispositions accompany the m7-stgsingle28 r1 report. Released this task's claim; historical rows remain untouched except the explicitly requested devsweep7 P3 wording correction.
+
+## m7-stgapply78 r1
+
+Rechecked the m7-stgapply77 skipped families at merge BASE
+90f59ce9f26a028fa0793d529035ca1dc93de8b1. No new names or bytes were applied.
+The carried review's two P3s are fixed: st16's applied vertex-phase comments
+no longer say proposed, and the final st0c row-handler naming row has a header.
+
+| Family | Final disposition |
+| --- | --- |
+| 325 | Skipped whole family (FUNCTIONAL copies): all five copies, st09 8010D3A4, st0e 80104BDC, st13 8010EDF4, st14 8010B4F8, st1d 8010AB28, are FUNCTIONAL on BASE. devsweep7 and its fix are DONE; their old claims do not block. No partial rename. |
+| 260 | Skipped whole family (FUNCTIONAL copies): st0e 8010D118, st13 80108840, st14 80104808 and st1a 80125B50 remain FUNCTIONAL; the two st09 copies are MATCHING. devsweep7 ownership is historical. |
+| 130 | Skipped whole family: live mml-m7-stgunblock8-r1 owns reached callers st0e 80100D88/80100EE8 and st14 8010E28C/8010E3EC; live mml-m7-stgsingle29-r1 owns reached st19 80113548/80113930. The st14 8010E594 copy also remains FUNCTIONAL. |
+| 67 | Skipped whole family (inherited finding): fresh formlint measurement of FAKEMATCH caller st13 Stg_near_mode2_pick still gives mandatory PLAIN MATCHES for sel u8 -> s32 (and an optional cast removal). Identifier-only FAKEMATCH edits cannot apply that body change; no D5/D7 caller repair is involved. |
+| 96 | Already complete on BASE: all ten copies have lane6's m7-stgfam5plus1 names (Stg_step_timed_tracks, St15_step_vertex_scripts_0F_12/10_13, and Stg_step_slot5/6_vertex_scripts, with existing suffixes). Not counted as new work. |
+| 3 | Skipped whole family for live mml-m7-stgsingle29-r1: its swfix claim names reached caller st05 8012B15C, whose comment names dispatcher 8012B078. A complete rename would edit that live function. The inherited D5 in St05_init_turned_model_object is confirmed; no caller demotion or partial family rename is made across live ownership. |
+| 258 / 252 | Walker family remains assigned to lane6 mml-m7-stgfam5plus2-r1, regardless of its current parked state. |
+| 1 | Left unchanged as instructed: empty hooks have no honest common role. |
+| 2 | Left unchanged as instructed: wrappers with unrelated callees have no honest common role. |
+| 200 / 14 / 13 / 8 | Already applied completely by m7-stgapply77; no repeat renames. |
+
+St16 func_801003D8 and main func_8003D6DC remain reserved and unchanged.
+No claim row was needed or added because no rename was eligible; historical
+claims are unchanged. No game-C body repair, demotion, registry/configuration
+change, fixture or accepted-finding re-key was made. Final range gates and the
+mandatory own final-tip sanitizer farm run are recorded in the task report.
