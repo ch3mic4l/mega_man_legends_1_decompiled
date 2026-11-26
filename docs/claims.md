@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
+| swfix | m7-swpromo3fix r1: review retry of docs/hard-m7-swpromo3.md st10-st1f pool; owning per-kind region declarations in include/ovl/stgrec.h and eligible functions in the census source files, focused fixtures/declarations only as required; docs/hard-m7-swpromo3.md and docs/record-kinds.md | active: claim before first trial; no other-lane live sections |
 | lane1 | m7-cgen2b r1: eight stage codegen retries from f5811ac9b | in review: 1 FAKEMATCH (332 B), 7 FUNCTIONAL (4,400 B); figures in docs/hard-m7-cgen2b.md; farm test: lane tip (orchestrator) |
 | swfix | m7-partstore1 r1: 21 census partial-field stores from 5d4463fc9 | in review: 1 MATCHING (244 B), 17 FAKEMATCH (9,252 B), 1 FUNCTIONAL (804 B), 2 branch-changed (1,016 B). Linked results and the shared scene-state question in docs/hard-m7-partstore1.md. Farm test: lane tip (orchestrator) |
 | lane1 | m7-heldmatch1 r1: the 16 held-match and D7 cast-screen rows from 474858fd2 | in review: 5 FAKEMATCH (1,296 B), 11 FUNCTIONAL (4,072 B); linked results and held forms in docs/hard-m7-heldmatch1.md; farm test: lane tip (orchestrator) |
