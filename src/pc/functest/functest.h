@@ -871,7 +871,7 @@ void functest_st06_St06_cutscene_stage_step(void);
 
 
 void functest_st13_Stg_leaper_check_wall_and_ground(void);
-void functest_st19_func_80113930(void);
+void functest_st19_St19_step_actor_clip_01_slide_z(void);
 void functest_st19_St19_early_script_actor_frame_update(void);
 void functest_st19_St19_group_actor_frame_update(void);
 void functest_st19_St19_init_eight_point_actor(void);

@@ -822,7 +822,7 @@ void St19_select_late_actor_script_cues(StgRec *actor) {
  * pos.z. */
 /* FUNCTIONAL (retained device: D7): the raw +0x4E0 address is formed at the top and passed once to func_801139E4 after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
 #ifdef NON_MATCHING
-void func_80113930(StgRec *rec) {
+void St19_step_actor_clip_01_slide_z(StgRec *rec) {
     u8 *sub_rec;
 
     sub_rec = (u8 *)rec + 0x4E0; /* PS1-layout */
@@ -844,7 +844,7 @@ void func_80113930(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113930);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", St19_step_actor_clip_01_slide_z);
 #endif
 
 extern s32 D_80119AE0[];
