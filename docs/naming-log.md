@@ -12159,5 +12159,3 @@ spawn-pair and single-spawn helpers stay proposals under the section skip rule.
 - m7-stgsingle30: st00 80112AC0 -> `St00_scaling_object_step_toward_10_percent` (source: behaviour; complete identifier rename, tier retained).
 
 - m7-stgsingle30: st00 80112AF4 -> `St00_scaling_object_step_toward_100_percent` (source: behaviour; complete identifier rename, tier retained).
-
-- m7-stgsingle30: st0b 8010B6D8 -> `St0b_init_actor_chase_group` (source: behaviour; complete identifier rename, tier retained).
