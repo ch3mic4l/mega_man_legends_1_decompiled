@@ -7,13 +7,13 @@
  *     clears B+7 and returns 0 (x, then y, then z, no call made yet); VectorNormalS(sp30, sp20); Math_steer_direction(sp18, sp20, B+8, 0x165, 0xFF069DA); B+8/A/C := sp18; sp20 := B+0/2/4;
  *     sp18 := sp18 * 25 >> 10; B+0/2/4 += sp18 (halfwords wrap); func_80049C54(B, B, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; sp20 += sp18 >> 1 (signed halfwords);
  *     func_80049C54(sp20, sp20, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; B+0xE -= 1, zero clears B+7 and returns 0; B + 0/2/4 within 100 of the player (u16 (new - player + 0x64)
- *     below 0xC8 per axis, x then y then z; a miss returns 0 with B+7 and the moved position kept); then, with the scratchpad byte 0x75 == 2, func_8001A008(0x9C, 0, 0);
+ *     below 0xC8 per axis, x then y then z; a miss returns 0 with B+7 and the moved position kept); then, with the scratchpad byte 0x75 == 2, Sound_queue_command(0x9C, 0, 0);
  *     B+7 := 2, B+0xE := ROW[kind][1], return Player_get_camouflage_timer() < 1;
  *   - B+7 == 2: Player_get_camouflage_timer() > 0 (signed halfword Player_camouflage_timer): B+0xE := 0, B+7 := 0, return 0; else Hud_life_gauge_blink_once() (Hud_life_gauge_blink := 1), Actor_probe_player_direction(O, P, nines, sp30,
  *     (s16) arg2); bit 4 of its result set: B+0xE -= 1, zero clears B+7 and returns 0, else returns 1; bit 4 clear: B+0xE := ROW[kind][1], return 1;
  *   - any other B+7 (0, 3..255): Actor_probe_player_direction(O, P, zeros, sp30, (s16) arg2) with bit 4 set returns 0; else B+7 := 1, B+0 := O+0x14, B+2 := O+0x16 + ((signed byte B+0xF) << 4),
  *     B+4 := O+0x18, B+8/A/C := the player's position - B+0/2/4, B+0xE := ROW[kind][0], return 0.
- * The callees func_8001A008 (the queue record at D_80098938), Player_get_camouflage_timer and Hud_life_gauge_blink_once run for real (production C); VectorNormalS is the real HLE. Actor_probe_player_direction and
+ * The callees Sound_queue_command (the queue record at D_80098938), Player_get_camouflage_timer and Hud_life_gauge_blink_once run for real (production C); VectorNormalS is the real HLE. Actor_probe_player_direction and
  * Math_steer_direction (asm) and func_80049C54 (tested in its own file) are replaced through the hooks of wraps.h by recording doubles: **test doubles, not the production callees**.
  * The answers are the case's script (the probe's two answers, Actor_probe_player_direction's result); Math_steer_direction's output is the case's fixed vector or a formula of its inputs
  * (c0 + d0, c1 - d1, c2 ^ d2), so the steering argument and the direction are observed. What each double records at its entry: the pointers (as offsets into ps1ram, 0xFFFFFFFF for a

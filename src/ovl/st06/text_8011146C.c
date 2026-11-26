@@ -558,7 +558,7 @@ void St06_step_actor_walk_to_flag_608(StgRec *actor) {
         return;
     }
     if (actor->fA6 != 0) {
-        func_8001A008(0xD7, 0, 0);
+        Sound_queue_command(0xD7, 0, 0);
     }
     actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)D_8012539C + actor->f0D * 8), actor->f56, actor->f64)) & 0xFFF;
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);

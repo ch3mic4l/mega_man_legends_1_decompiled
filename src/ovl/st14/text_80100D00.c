@@ -135,7 +135,7 @@ void St14_step_scene_callback_until_input(StgRec *ctl) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Pool_defer_class40_free(u8 *);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
@@ -156,7 +156,7 @@ void St14_finish_lake_scene_and_restore_player(StgRec *controller) {
     Fog_first_setup();
     D_800A395C = 1;
     Camera_reset_to_player();
-    func_8001A008((s16)0x28, 0, 0);
+    Sound_queue_command((s16)0x28, 0, 0);
     controller->f00 = 0;
 }
 

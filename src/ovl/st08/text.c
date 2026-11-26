@@ -908,7 +908,7 @@ void Stg_update_score_scene(void *record) {
         break;
     case 1:
         if (D_80098A72 == 0 && D_80098788 == 0) {
-            func_8001A008(0x19, 1, 0); controller->f04 = 2;
+            Sound_queue_command(0x19, 1, 0); controller->f04 = 2;
         }
         break;
     case 2:
@@ -951,7 +951,7 @@ void Stg_update_score_scene(void *record) {
     case 7:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             if (D_800C4C52[0] < D_8011320C[D_800C1C30 * 8]) {
-                func_8001A008(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
+                Sound_queue_command(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
             } else {
                 D_80118510 = St08_insert_score_rank(D_800C1C24, D_800C4C52[0]);
                 Scene_add_fade_step(7);
@@ -960,12 +960,12 @@ void Stg_update_score_scene(void *record) {
                     if (!flag && D_800C1C30 == 3) {
                         Moji_set_call_index(100); func_80053A08(0, 7); func_8001DA8C(0x314);
                     } else { St08_set_message_value_by_count(); func_80053A08(0, 6); }
-                    func_8001A008(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
+                    Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
                 } else {
                     if (!flag && D_800C1C30 == 3) {
                         Moji_set_call_index(100); func_8001DA8C(0x314); func_80053A08(0, 5);
                     } else { St08_set_message_value_by_count(); func_80053A08(0, 4); }
-                    func_8001A008(0x1B, 1, 0);
+                    Sound_queue_command(0x1B, 1, 0);
                 }
                 if ((u32)D_800C1C30 < 3) ++D_800C1C30;
             }

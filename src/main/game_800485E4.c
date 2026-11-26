@@ -4957,7 +4957,7 @@ void Moji_run_windows(void) {
                         r->w6C++;
                         if (!(r->flags & 0x60000000)) {
                             if (!(r->flags & 0x40000)) {
-                                func_8001A008(0x84, 0, 0x64);
+                                Sound_queue_command(0x84, 0, 0x64);
                             }
                             r->flags |= 0x40000000;
                         }
@@ -5262,12 +5262,12 @@ s32 Moji_cmd_8D_wait_window(MojiSlot *slot) {
     return 0;
 }
 
-/* A MojiCmdFn: requests the sound whose id is the halfword after the command byte (func_8001A008, no further arguments); the parse position steps by 3. Returns 1. */
+/* A MojiCmdFn: requests the sound whose id is the halfword after the command byte (Sound_queue_command, no further arguments); the parse position steps by 3. Returns 1. */
 s32 Moji_cmd_8E_sound_request(MojiSlot *slot) {
 #ifdef VERSION_PC
     PC_HOOK(sound_request, Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF);
 #else
-    ((void (*)())func_8001A008)(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF, 0, 0); /* an unprototyped call: the original masks the id (andi) where the s16 parameter would sign-extend it */
+    ((void (*)())Sound_queue_command)(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF, 0, 0); /* an unprototyped call: the original masks the id (andi) where the s16 parameter would sign-extend it */
 #endif
     slot->w6C += 3;
     return 1;
@@ -5448,7 +5448,7 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
         slot->w74 = slot->draw + 3;
         slot->flags |= 0x800000;
         if (old != slot->b71) {
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
         }
     }
     slot->shade += 0x50;
@@ -5530,9 +5530,9 @@ s32 Moji_cmd_97_choice_select(MojiSlot *slot) {
     }
     if (((slot->pad.h.hBA & 0x1000) && (slot->flags & 0x8000)) || ((slot->pad.h.hBA & 8) && D_800C1B10[0] == 4)) {
         slot->b71 = slot->b72 - 1;
-        func_8001A008(0x83, 1, 0);
+        Sound_queue_command(0x83, 1, 0);
     } else {
-        func_8001A008(0x82, 1, 0);
+        Sound_queue_command(0x82, 1, 0);
     }
     script = PS1_P(u8, slot->w6C);
     D_80098A58 &= ~0xFF;
@@ -5959,7 +5959,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
                 slot->hBC = 0;
                 if (slot->b71 != (s8)slot->b72 - 1) {
                     if (*PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]) == 1) {
-                        func_8001A008(0x82, 1, 0);
+                        Sound_queue_command(0x82, 1, 0);
                     }
                     *PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]) = 0;
                 }
@@ -5967,7 +5967,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
                 slot->hBC = 0;
                 if (slot->b71 != (s8)slot->b72 - 1) {
                     if (*PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]) == 0) {
-                        func_8001A008(0x82, 1, 0);
+                        Sound_queue_command(0x82, 1, 0);
                     }
                     *PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]) = 1;
                 }
@@ -5975,7 +5975,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
                 var = PS1_P(u8, D_8008D0D4[PS1_P(u8, slot->draw)[3]]);
                 *var ^= 1;
                 if (slot->b71 != (s8)slot->b72 - 1) {
-                    func_8001A008(0x82, 1, 0);
+                    Sound_queue_command(0x82, 1, 0);
                     slot->pad.h.hBA &= 0xBFFF;
                 }
             }
@@ -6002,7 +6002,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
         slot->shade += 0;
         slot->flags |= 0x800000;
         if (old != slot->b71) {
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
         }
     }
     slot->shade += 0x80;
@@ -6304,12 +6304,12 @@ void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
                     choice_confirmed = 1;
                     slot->pad.h.hB8 = 0;
                     slot->pad.h.hBA = 0;
-                    func_8001A008(0x83, 1, 0);
+                    Sound_queue_command(0x83, 1, 0);
                 } else if (pressed_buttons & 0x10) {
                     slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
                     slot->hBC = 0;
                     if ((u32)D_800989A8 >= 6 && previous_cursor == slot->b71 && D_8009899C != 0) {
-                        func_8001A008(0x81, 1, 0);
+                        Sound_queue_command(0x81, 1, 0);
                         D_8009899C--;
                     }
                 } else {
@@ -6319,7 +6319,7 @@ void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
                             slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
                             slot->hBC = 12;
                             if ((u32)D_800989A8 >= 6 && previous_cursor == slot->b71 && D_8009899C != 0) {
-                                func_8001A008(0x81, 1, 0);
+                                Sound_queue_command(0x81, 1, 0);
                                 D_8009899C--;
                             }
                         } else {
@@ -6329,7 +6329,7 @@ void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
                         slot->b71 = PS1_P(u8, slot->draw)[2] & 0xF;
                         slot->hBC = 0;
                         if ((u32)D_800989A8 >= 6 && previous_cursor == slot->b71 && D_8009899C < (u32)(D_800989A8 - 5)) {
-                            func_8001A008(0x81, 1, 0);
+                            Sound_queue_command(0x81, 1, 0);
                             D_8009899C++;
                         }
                     } else if ((held_buttons & 0x400040) == 0x40) {
@@ -6337,7 +6337,7 @@ void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
                             slot->b71 = PS1_P(u8, slot->draw)[2] & 0xF;
                             slot->hBC = 12;
                             if ((u32)D_800989A8 >= 6 && previous_cursor == slot->b71 && D_8009899C < (u32)(D_800989A8 - 5)) {
-                                func_8001A008(0x81, 1, 0);
+                                Sound_queue_command(0x81, 1, 0);
                                 D_8009899C++;
                             }
                         } else {
@@ -6369,7 +6369,7 @@ void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
             slot->w74 = slot->draw + 3;
             slot->flags |= 0x800000;
             if (previous_cursor != slot->b71) {
-                func_8001A008(0x81, 1, 0);
+                Sound_queue_command(0x81, 1, 0);
             }
             if ((u32)D_800989A8 >= 6) {
                 Screen_fx_stop(0);
@@ -7100,11 +7100,11 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
                 ;
             slot->h86 = i;
         }
-        func_8001A008(0x82, 1, 0);
+        Sound_queue_command(0x82, 1, 0);
     } else if (buttons & 0x10800000) {
         if (cur != 0)
             slot->b71 = cur - 1;
-        func_8001A008(0x83, 1, 0);
+        Sound_queue_command(0x83, 1, 0);
         cur = NAME_CELL((s8)slot->b71)[2];
         for (i = 0; i < 0x25 && D_8008D0AC[i] != cur; i++)
             ;
@@ -7112,24 +7112,24 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     } else if (slot->pad.h.hBA & 0x10) {
         slot->hBC = 0;
         slot->h86++;
-        func_8001A008(0x81, 1, 0);
+        Sound_queue_command(0x81, 1, 0);
     } else if ((buttons & 0x100010) == 0x10) {
         if (slot->hBC >= 0xD) {
             slot->hBC = 0xC;
             slot->h86++;
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
         } else {
             slot->hBC++;
         }
     } else if (slot->pad.h.hBA & 0x40) {
         slot->hBC = 0;
         slot->h86--;
-        func_8001A008(0x81, 1, 0);
+        Sound_queue_command(0x81, 1, 0);
     } else if ((buttons & 0x400040) == 0x40) {
         if (slot->hBC >= 0xD) {
             slot->hBC = 0xC;
             slot->h86--;
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
         } else {
             slot->hBC++;
         }
@@ -7338,7 +7338,7 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
         slot->w74 = slot->draw + 5;
         slot->flags |= 0x800000;
         if (old != slot->b71) {
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
             D_80098B30 |= 0x20000u << (slot - Moji_work);
         }
     }
@@ -7509,7 +7509,7 @@ void Moji_draw_DD_list_cursor(MojiSlot *slot) {
                 slot->hBC = 0;
                 if (old == slot->b71 && D_8009899C != 0) {
                     D_80098B30 |= bit;
-                    func_8001A008(0x81, 1, 0);
+                    Sound_queue_command(0x81, 1, 0);
                     D_8009899C -= 2;
                 }
             } else {
@@ -7520,7 +7520,7 @@ void Moji_draw_DD_list_cursor(MojiSlot *slot) {
                         slot->hBC = 12;
                         if (old == slot->b71 && D_8009899C != 0) {
                             D_80098B30 |= bit;
-                            func_8001A008(0x81, 1, 0);
+                            Sound_queue_command(0x81, 1, 0);
                             D_8009899C -= 2;
                         }
                     } else {
@@ -7531,7 +7531,7 @@ void Moji_draw_DD_list_cursor(MojiSlot *slot) {
                     slot->hBC = 0;
                     if (old == slot->b71 && D_8009899C < D_800989D4) {
                         D_80098B30 |= bit;
-                        func_8001A008(0x81, 1, 0);
+                        Sound_queue_command(0x81, 1, 0);
                         D_8009899C += 2;
                     }
                 } else if ((held & 0x400040) == 0x40) {
@@ -7540,7 +7540,7 @@ void Moji_draw_DD_list_cursor(MojiSlot *slot) {
                         slot->hBC = 12;
                         if (old == slot->b71 && D_8009899C < D_800989D4) {
                             D_80098B30 |= bit;
-                            func_8001A008(0x81, 1, 0);
+                            Sound_queue_command(0x81, 1, 0);
                             D_8009899C += 2;
                         }
                     } else {
@@ -7574,7 +7574,7 @@ void Moji_draw_DD_list_cursor(MojiSlot *slot) {
         slot->w74 = slot->draw + 5;
         slot->flags |= 0x800000;
         if (old != slot->b71) {
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
             D_80098B30 |= 0x20000u << (slot - Moji_work);
         }
     }
@@ -7723,14 +7723,14 @@ s32 Moji_cmd_E2_answer_branch(MojiSlot *slot) {
     D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B9[0]] << 8) | 0x10000;
     if (slot->cnt <= 0) {
         if (slot->pad.w & 0x10080000) {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
             slot->flags &= 0xFEFFFFFF;
             slot->b79 = slot->b71;
             func_8005382C(PS1_P(u8, slot->w6C)[3], slot->w44, PS1_P(u8, slot->w6C)[4]);
             return 0;
         }
         if (slot->pad.h.hBA & 0x4000) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             slot->flags &= 0xFEFFFFFF;
             func_8005382C(PS1_P(u8, slot->w6C)[1], slot->w44, PS1_P(u8, slot->w6C)[2]);
             D_80098A58 |= 0x28000;
@@ -7777,11 +7777,11 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
         Screen_fx_stop(0);
         Screen_fx_stop(1);
         if (slot->pad.w & 0x10080000) {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
             goto answered;
         }
         if (slot->pad.h.hBA & 0x4000) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             entry = &D_800B5604[slot->b71 + D_8009899C];
             old = *entry;
             *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
@@ -7941,14 +7941,14 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         slot->cnt--;
     } else if (slot->pad.h.hBA & 0x4000) {
         if (D_800987E0 != 0) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             ret = 1;
             slot->flags &= 0xFEFFFFFF;
         } else {
-            func_8001A008(0x1C6, 1, 0);
+            Sound_queue_command(0x1C6, 1, 0);
         }
     } else if (slot->pad.h.hBA & 0x1000) {
-        func_8001A008(0x83, 1, 0);
+        Sound_queue_command(0x83, 1, 0);
         ret = 1;
         D_800987E0 = 0;
         slot->flags &= 0xFEFFFFFF;
@@ -7958,38 +7958,38 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
             for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != D_8008D028[i]; i++)
                 ;
             slot->h86 = i;
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
         } else {
             slot->b71 = slot->b72 - 2;
         }
     } else if (slot->pad.h.hBA & 0x80) {
         if (cur != 0)
             slot->b71 = cur - 1;
-        func_8001A008(0x83, 1, 0);
+        Sound_queue_command(0x83, 1, 0);
         for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != D_8008D028[i]; i++)
             ;
         slot->h86 = i;
     } else if (slot->pad.h.hBA & 0x10) {
         slot->hBC = 0;
         slot->h86++;
-        func_8001A008(0x81, 1, 0);
+        Sound_queue_command(0x81, 1, 0);
     } else if ((slot->pad.h.hB8 & 0x10) && !(slot->pad.h.hBA & 0x10)) {
         if (slot->hBC >= 0xD) {
             slot->hBC = 0xC;
             slot->h86++;
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
         } else {
             slot->hBC++;
         }
     } else if (slot->pad.h.hBA & 0x40) {
         slot->hBC = 0;
         slot->h86--;
-        func_8001A008(0x81, 1, 0);
+        Sound_queue_command(0x81, 1, 0);
     } else if ((slot->pad.h.hB8 & 0x40) && !(slot->pad.h.hBA & 0x40)) {
         if (slot->hBC >= 0xD) {
             slot->hBC = 0xC;
             slot->h86--;
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
         } else {
             slot->hBC++;
         }
@@ -8090,7 +8090,7 @@ s32 Moji_cmd_EC_swap_answers(MojiSlot *slot) {
         if (slot->pad.w & 0x10080000) {
             s32 script;
 
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
             slot->b79 = slot->b71;
             slot->flags &= 0xFEFFFFFF;
             script = slot->w6C;
@@ -8098,7 +8098,7 @@ s32 Moji_cmd_EC_swap_answers(MojiSlot *slot) {
             goto picked;
         }
         if (slot->pad.h.hBA & 0x4000) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             if (Moji_answer_marked_index != 0xFF) {
                 list = D_800B5604;
                 entry = list;

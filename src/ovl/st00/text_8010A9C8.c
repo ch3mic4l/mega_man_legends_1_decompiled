@@ -1397,16 +1397,16 @@ void St00_step_actor_move_z(StgRec *rec) {
 }
 
 extern u32 D_8011C474[];
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 
-/* Calls the handler D_8011C474[state]; then, when *f98 (the byte at the address in f98) is 2 or 0x16, func_8001A008(0x90, 0, 0x64). */
+/* Calls the handler D_8011C474[state]; then, when *f98 (the byte at the address in f98) is 2 or 0x16, Sound_queue_command(0x90, 0, 0x64). */
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec) {
     u32 phase;
 
     PS1_FN(StgFn, D_8011C474[rec->state])(rec);
     phase = *PS1_P(u8, rec->f98);
     if (phase == 2 || phase == 0x16) {
-        func_8001A008(0x90, 0, 0x64);
+        Sound_queue_command(0x90, 0, 0x64);
     }
 }
 
@@ -1632,13 +1632,13 @@ void St00_step_move_z_minus_20(StgRec *rec) {
 
 extern u32 D_8011C4BC[];
 
-/* Calls the handler D_8011C4BC[state]; then, when the object at f98 has f00 == 3 or 0xB, func_8001A008(0x91, 0, 0x64). */
+/* Calls the handler D_8011C4BC[state]; then, when the object at f98 has f00 == 3 or 0xB, Sound_queue_command(0x91, 0, 0x64). */
 void St00_step_with_frame_sound(StgRec *rec) {
     u32 k;
     PS1_FN(StgFn, D_8011C4BC[rec->state])(rec);
     k = PS1_P(StgRec, rec->f98)->f00;
     if (k == 3 || k == 0xB) {
-        func_8001A008(0x91, 0, 0x64);
+        Sound_queue_command(0x91, 0, 0x64);
     }
 }
 
@@ -1861,7 +1861,7 @@ void St00_step_states_with_cue_sound(StgRec *obj) {
     PS1_FN(StgFn, D_8011C6EC[obj->state])(obj);
     v = *PS1_P(u8, obj->f98);
     if (v == 6 || v == 0x16) {
-        func_8001A008(0x90, 0, 0x64);
+        Sound_queue_command(0x90, 0, 0x64);
     }
 }
 
@@ -1967,7 +1967,7 @@ void St00_step_actor_recede_with_pose_sound(StgRec *actor) {
     func_8002FEA4((u8 *)actor, -0x17, 0, 0);
     pose = *PS1_P(u8, actor->f98);
     if (pose == 2 || pose == 0x25) {
-        func_8001A008(0x90, 0, 0x64);
+        Sound_queue_command(0x90, 0, 0x64);
     }
 }
 
@@ -2279,7 +2279,7 @@ void St00_move_z_plus_until_frame(StgRec *obj) {
 void St00_step_actor_move_with_pose_sound(StgRec *actor) {
     u32 pose = *PS1_P(u8, actor->f98);
     if (pose == 4 || pose == 0xC) {
-        func_8001A008(0x91, 0, 0x64);
+        Sound_queue_command(0x91, 0, 0x64);
     }
     actor->f24 += 0x200000;
 }

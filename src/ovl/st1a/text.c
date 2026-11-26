@@ -443,7 +443,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 1;
-        func_8001A008(0x2D, 0, 0);
+        Sound_queue_command(0x2D, 0, 0);
         scene->f00 = 0;
         break;
     }
@@ -1742,7 +1742,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
 
     switch (controller->sub) {
     case 0:
-        func_8001A008(0x2E, 1, 0);
+        Sound_queue_command(0x2E, 1, 0);
         player->f00 &= 0xFD;
         func_8002EE90(0x17E, 0x80);
         func_8001E6C0(0, 0, 0);

@@ -497,7 +497,7 @@ void Stg_life_refill_wait_flag(StgRec *rec) {
 }
 
 void Player_change_life(s32 arg0, s32 arg1);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
@@ -525,7 +525,7 @@ void Stg_life_refill_run(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
             func_8005382C(0, D_8008CE04, -1);
-            func_8001A008(0x13F, 0, 0);
+            Sound_queue_command(0x13F, 0, 0);
             rec->f09++;
         }
         break;
@@ -638,7 +638,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
     s16 player_z;
 
     if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
-        func_8001A008(0x32, 0, 0);
+        Sound_queue_command(0x32, 0, 0);
         func_8001DA8C(0x64BU);
         Hud_life_gauge_blink_hold();
         player->kind = 3;
@@ -720,7 +720,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
 /* Waits for D_80098788 to clear, plays sound 0x31 and advances the boss sequence. */
 void St13_cue_boss_completion_sound(StgRec *controller) {
     if (D_80098788 == 0) {
-        func_8001A008(0x31, 0, 0);
+        Sound_queue_command(0x31, 0, 0);
         controller->f09++;
     }
 }

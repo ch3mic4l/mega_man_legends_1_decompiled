@@ -80,7 +80,7 @@ extern u8 D_80115044[];
 extern u8 D_80115470[];
 void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);

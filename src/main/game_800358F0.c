@@ -414,7 +414,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
                 return 0;
             }
             if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
-                func_8001A008(0x9C, 0, 0);
+                Sound_queue_command(0x9C, 0, 0);
             }
             chase[7] = 2; /* PS1-layout */
             chase[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */

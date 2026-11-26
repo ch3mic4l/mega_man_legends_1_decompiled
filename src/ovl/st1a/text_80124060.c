@@ -980,7 +980,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125B50);
 
 /* Sets the matrix words at +0x18, +0x20, +0x28 to 0x1000 and +0x1C, +0x24 to 0, then the halfword
  * at +0x18 = (u32)f0B << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18, and f0B -= 1. When
- * f0B is then 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and the
+ * f0B is then 0: f08 += 1, f00 &= 0xFD, Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2), and the
  * node of the STAGE_IDX record indexed by the word at +0x44 is set to the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -997,7 +997,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
     if (door->f0B == 0) {
         door->f08 += 1;
         door->f00 &= 0xFD;
-        func_8001A008(0x185, 0, 0);
+        Sound_queue_command(0x185, 0, 0);
         Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
@@ -1053,14 +1053,14 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
     }
 }
 
-/* f0B -= 1; when it is 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). Always
+/* f0B -= 1; when it is 0: f08++, Sound_queue_command(0x186, 0, 0), Sce_flag_clear(0x7B2). Always
  * after that: the matrix words at +0x18, +0x20, +0x28 = 0x1000 and +0x1C, +0x24 = 0, the halfword at
  * +0x18 = (u32)(0x10 - f0B) << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18. */
 void Stg_obj_regrow_x(StgRec *record) {
     record->f0B = record->f0B - 1;
     if (record->f0B == 0) {
         record->f08++;
-        func_8001A008(0x186, 0, 0);
+        Sound_queue_command(0x186, 0, 0);
         Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
@@ -1429,12 +1429,12 @@ void MainGate_step_key_shutter_0(StgFx *shutter) {
         break;
     case 3:
         if ((s8)((StgRec *)shutter)->f0E == 0x20) {
-            func_8001A008(0x105, 0, 0);
+            Sound_queue_command(0x105, 0, 0);
         }
         countdown = (u8)((StgRec *)shutter)->f0E - 1;
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
-            func_8001A008(0x185, 0, 0);
+            Sound_queue_command(0x185, 0, 0);
             Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
             Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
@@ -1483,12 +1483,12 @@ void MainGate_step_key_shutter_1(StgFx *shutter) {
         break;
     case 3:
         if ((s8)((StgRec *)shutter)->f0E == 0x20) {
-            func_8001A008(0x105, 0, 0);
+            Sound_queue_command(0x105, 0, 0);
         }
         countdown = (u8)((StgRec *)shutter)->f0E - 1;
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
-            func_8001A008(0x185, 0, 0);
+            Sound_queue_command(0x185, 0, 0);
             Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133624), 0x10060200);
             Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
@@ -1537,12 +1537,12 @@ void MainGate_step_key_shutter_2(StgFx *shutter) {
         break;
     case 3:
         if ((s8)((StgRec *)shutter)->f0E == 0x20) {
-            func_8001A008(0x105, 0, 0);
+            Sound_queue_command(0x105, 0, 0);
         }
         countdown = (u8)((StgRec *)shutter)->f0E - 1;
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
-            func_8001A008(0x185, 0, 0);
+            Sound_queue_command(0x185, 0, 0);
             Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
             Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
@@ -1567,11 +1567,11 @@ void MainGate_step_proximity_tile_pair(StgFx *fx) {
         break;
     case 1:
         if ((s8)record->f0E == 0x20) { /* (s8) kept: the original reads the byte signed; the plain u8 form changes 1 line */
-            func_8001A008(0x105, 0, 0);
+            Sound_queue_command(0x105, 0, 0);
         }
         record->f0E--;
         if ((s8)record->f0E == 0) { /* (s8) kept: plain u8 form changes 2 lines */
-            func_8001A008(0x185, 0, 0);
+            Sound_queue_command(0x185, 0, 0);
             Stage_idx_swap_node(Map_cell_tile((s16 *)D_80133634), 0x10060200);
             Stage_idx_swap_node(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x10060300);
             record->f09++;
@@ -1587,11 +1587,11 @@ void MainGate_step_proximity_tile_pair(StgFx *fx) {
         break;
     case 3:
         if ((s8)record->f0E == 0) { /* (s8) kept: plain u8 form changes 1 line */
-            func_8001A008(0x106, 0, 0);
+            Sound_queue_command(0x106, 0, 0);
         }
         record->f0E++;
         if ((s8)record->f0E == 0x20) { /* (s8) kept: plain u8 form changes 9 lines, 556 -> 552 B */
-            func_8001A008(0x186, 0, 0);
+            Sound_queue_command(0x186, 0, 0);
             record->f09 = 0;
         }
         break;
@@ -1641,12 +1641,12 @@ void MainGate_step_south_shutter(StgFx *shutter) {
         break;
     case 3:
         if ((s8)((StgRec *)shutter)->f0E == 0x20) {
-            func_8001A008(0x105, 0, 0);
+            Sound_queue_command(0x105, 0, 0);
         }
         countdown = (u8)((StgRec *)shutter)->f0E - 1;
         ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
-            func_8001A008(0x185, 0, 0);
+            Sound_queue_command(0x185, 0, 0);
             Stage_idx_swap_node(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
             Stage_idx_swap_node(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
             ((StgRec *)shutter)->f08 = 2;

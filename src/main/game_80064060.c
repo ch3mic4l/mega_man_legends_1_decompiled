@@ -1373,7 +1373,7 @@ s32 Card_format_step(ScreenWork *w) {
 extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[], D_8008CB30[], D_8008CB34[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
 extern u8 D_80098A04;
 extern u8 D_800C1B92[]; /* a byte of Game_work */
-void func_8001A008(u16 id, s32 word_a, s32 word_b);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 s32 Save_image_check(void);
 
 /* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then D_8008CB20's)
@@ -1413,7 +1413,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             if ((sel & 0xFF) == 5) {
                 w->sub = 0;
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
-                func_8001A008(0x83, 1, 0);
+                Sound_queue_command(0x83, 1, 0);
                 break;
             }
             rec = D_800BAF38 + (sel & 0xFF) * 0x180;
@@ -1432,9 +1432,9 @@ s32 Card_slot_save_load(ScreenWork *w) {
                     func_8005382C(3, D_8008CB4C[0], -1);
                 }
                 w->step++;
-                func_8001A008(0x82, 1, 0);
+                Sound_queue_command(0x82, 1, 0);
             } else {
-                func_8001A008(0x83, 1, 0);
+                Sound_queue_command(0x83, 1, 0);
             }
             break;
         }

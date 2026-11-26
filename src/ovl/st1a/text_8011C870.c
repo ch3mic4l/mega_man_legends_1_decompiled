@@ -23,7 +23,7 @@
 u8 *func_80031618(void);
 
 /* Per frame, switch on f09. Case 0 (and default) allocates a record with func_80031518 and fills
- * it in when non-NULL, calls func_8001A008(0x20C, 0, 0) and Hud_life_gauge_blink_clear(), clears the halfword
+ * it in when non-NULL, calls Sound_queue_command(0x20C, 0, 0) and Hud_life_gauge_blink_clear(), clears the halfword
  * at record offset 0x50E, sets f0B to 0x5A and advances f09. Case 1 spawns three func_80031618
  * effects per frame at positions from the table at record offset 0x180 (index from the 0x50E
  * cursor times 3), each coordinate jittered by (rand() & 0xFF) - 0x80; it bumps the cursor
@@ -51,7 +51,7 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
             o[0xB] = 0x20; /* PS1-layout; matching form: byte +0xB is stored before +0xA (forward order changes two lines) */
             o[0xA] = 0; /* PS1-layout */
         }
-        func_8001A008(0x20C, 0, 0);
+        Sound_queue_command(0x20C, 0, 0);
         Hud_life_gauge_blink_clear();
         *(s16 *)(s + 0xCE) = 0; /* PS1-layout */
         rec->f0B = 0x5A;
@@ -966,7 +966,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 secondary_effect->f0B = 0x1E;
                 secondary_effect->f0A = 0;
             }
-            func_8001A008(0x20C, 0, 0);
+            Sound_queue_command(0x20C, 0, 0);
             attack->f98 = 1;
             attack->f9A = 9;
             attack->f9B = 0;

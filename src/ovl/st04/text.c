@@ -2685,7 +2685,7 @@ void St04_step_walk_to_scene_mark(StgRec *obj) {
         break;
     }
     if (obj->fA6 == 1) {
-        func_8001A008(0x112, 0, 0);
+        Sound_queue_command(0x112, 0, 0);
     }
     if (((PL_WORK *)D_800B51B0)->f71 < 0) {
         if (!(*(u16 *)walk & 2)) {

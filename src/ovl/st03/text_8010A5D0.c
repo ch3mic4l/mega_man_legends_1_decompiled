@@ -419,7 +419,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
     }
 }
 
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
@@ -460,7 +460,7 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
             rec->state = rec->state + 1;
         }
         if (rec->fA6 == 1) {
-            func_8001A008(0x10B, 0, 0);
+            Sound_queue_command(0x10B, 0, 0);
         }
         break;
     }

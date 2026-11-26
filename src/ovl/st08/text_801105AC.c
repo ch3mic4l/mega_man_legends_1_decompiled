@@ -322,7 +322,7 @@ void Stg_route_group_check_stops(StgRec *arg0);
 void St08_init_static_model_once(StgFx *h);
 extern u32 D_80114224[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
 void St08_place_player_at_saved_pose_b(s32, s32, s32, s32);
 void Stg_spawn_trial_round_objects(void *);
@@ -408,7 +408,7 @@ void Stg_step_timed_trial(StgRec *trial) {
             round_ptr = D_800C1C60;
             if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x10);
-                func_8001A008(0x22, 1, 0);
+                Sound_queue_command(0x22, 1, 0);
                 D_80118598 = 0xFF;
             } else {
                 Scene_add_fade_step(7);
@@ -421,7 +421,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
                     }
-                    func_8001A008(0x23, 1, 0);
+                    Sound_queue_command(0x23, 1, 0);
                     D_80118598 = 0xFF;
                 } else {
                     verdict = St08_insert_trial_time_rank(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
@@ -429,12 +429,12 @@ void Stg_step_timed_trial(StgRec *trial) {
                     if (verdict == 0) {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x13);
-                        func_8001A008(0x24, 1, 0);
+                        Sound_queue_command(0x24, 1, 0);
                         func_8001A050(0x16E, (StgPos *)D_800B51C4);
                     } else {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
-                        func_8001A008(0x23, 1, 0);
+                        Sound_queue_command(0x23, 1, 0);
                     }
                 }
                 round_bump = D_800C1C60;

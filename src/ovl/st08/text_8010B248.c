@@ -2973,7 +2973,7 @@ s32 St08_trial_round_over(StgRec *r) {
     return 1;
 }
 
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
 s32 func_80042238(u8 *);
 void St08_place_player_at_saved_pose_b(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -2996,7 +2996,7 @@ void Stg_step_trial_start(StgRec *trial) {
         return;
     case 1:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
-            func_8001A008(0x21, 1, 0);
+            Sound_queue_command(0x21, 1, 0);
             func_80053A08(0, 0xD);
             trial->f09 = 0;
             trial->f08 = trial->f08 + 1;

@@ -6461,9 +6461,9 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
                 rec->f03 = 2;
                 D_800C1B6C = D_800C1B6E;
             }
-            func_8001A008(0x10, 0, 0);
+            Sound_queue_command(0x10, 0, 0);
         }
-        func_8001A008(0x100, 0, 0);
+        Sound_queue_command(0x100, 0, 0);
         Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
         St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {

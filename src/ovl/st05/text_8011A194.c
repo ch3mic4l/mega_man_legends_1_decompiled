@@ -190,7 +190,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -3620,7 +3620,7 @@ advance:
         func_80032488(actor);
     }
     if (actor->fA6 != 0) {
-        func_8001A008(0x111, 0, 0);
+        Sound_queue_command(0x111, 0, 0);
     }
     func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
 }
@@ -5217,7 +5217,7 @@ done:
     dy = rec->pos.y - player->pos.y;
     dz = rec->pos.z - player->pos.z;
     if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
-        func_8001A008(5, 0, 0);
+        Sound_queue_command(5, 0, 0);
         rec->f09 = 4;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }

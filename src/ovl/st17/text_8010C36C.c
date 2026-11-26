@@ -4034,8 +4034,8 @@ PS1_LAYOUT(Stg113C84Slot, 2);
  * ((rand() & 7) + 0xC) << 7, scale 0x19 with >> 6 and f24 = 0x64. Then with t = func_80036294(f0C):
  * f1C = t.pos.x + (rcos(ang) * radius >> 0xC), f20 = t.pos.z + (rsin(ang) * radius >> 0xC), f1E =
  * t.pos.y + dy; fills the 12 two-byte entries at +0x28 with (rand() & 0x1F, (rand() & 7) + 0xC);
- * then, when f0B has the mask 0x01, calls func_8001A008(0xA4, 0, 0) if rand() & 1 is nonzero, else
- * (0xA5, 0, 0); when it lacks that mask, calls func_8001A008(0xA4, 0, 0) if (rand() & 0xF) is 0. */
+ * then, when f0B has the mask 0x01, calls Sound_queue_command(0xA4, 0, 0) if rand() & 1 is nonzero, else
+ * (0xA5, 0, 0); when it lacks that mask, calls Sound_queue_command(0xA4, 0, 0) if (rand() & 0xF) is 0. */
 void St17_activate_delayed_random_effect(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     StgMove *t;
@@ -4080,12 +4080,12 @@ void St17_activate_delayed_random_effect(StgRec *rec) {
         }
         if (fx->f0B & 1) {
             if (rand() & 1) {
-                func_8001A008(0xA4, 0, 0);
+                Sound_queue_command(0xA4, 0, 0);
             } else {
-                func_8001A008(0xA5, 0, 0);
+                Sound_queue_command(0xA5, 0, 0);
             }
         } else if (!(rand() & 0xF)) {
-            func_8001A008(0xA4, 0, 0);
+            Sound_queue_command(0xA4, 0, 0);
         }
     }
 }
@@ -4646,7 +4646,7 @@ extern s8 D_800C1B11;
 /* Switch on f09. Case 0: calls Actor_action_flags_reset on the player, sets the player's f449 = 1 and its byte
  * +0x175 = 0, calls Sound_request_mix_fade(0x10); when D_80098A58 has the mask 0x08000000 also calls
  * func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
- * D_80098A58 lacks the mask 0x08000000: calls func_8001A008(0x182, 0, 0) and Sound_key_off_voice(0x10),
+ * D_80098A58 lacks the mask 0x08000000: calls Sound_queue_command(0x182, 0, 0) and Sound_key_off_voice(0x10),
  * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
 void St17_show_message_10_then_play_sound_182(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -4666,7 +4666,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001A008(0x182, 0, 0);
+            Sound_queue_command(0x182, 0, 0);
             Sound_key_off_voice(0x10);
             D_800C1B10 = 0xA;
             D_800C1B11 = 0;

@@ -2424,7 +2424,7 @@ done:
     dy = rec->pos.y - player->pos.y;
     dz = rec->pos.z - player->pos.z;
     if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
-        func_8001A008(5, 0, 0);
+        Sound_queue_command(5, 0, 0);
         rec->f09 = 4;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }

@@ -895,7 +895,7 @@ void Stg_life_refill_run(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
             func_8005382C(0, D_8008CE04, -1);
-            func_8001A008(0x13F, 0, 0);
+            Sound_queue_command(0x13F, 0, 0);
             rec->f09 += 1;
         }
         return;

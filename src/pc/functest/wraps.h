@@ -585,8 +585,8 @@ extern FtObjCall *ft_hook_st05_8011CF8C;
 typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
 extern FtPlProbe *ft_hook_Actor_probe_target_direction;
 
-/* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
-void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+/* Sound_queue_command's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
+void __real_Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 
 /* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, Position_add_rotated_offset) is not reached. */
@@ -657,7 +657,7 @@ extern FtApplyRot *ft_hook_Math_rotate_point_about_pivot;
  * callee runs unchanged). `ft_obs_pre(fn, a)` runs before the call with the arguments in `a` (a pointer as the host pointer cast to long long, a value sign-extended or zero-extended per its
  * declared type; the observer may change them: the call is made with what it leaves) and `ft_obs_post(fn)` after the production function returned. Four of the callees live in the translation
  * unit of their caller (FUNCTEST_DOUBLES: the functest-only copy of game_8003BE40.c is compiled without inlining, its symbols weakened, the production bodies kept as `__real_<name>`) and
- * wraps.c defines the strong symbols; func_8001A008 is reached by `--wrap`. A call made inside another observed call (Actor_stick_step's own fall) is observed too, the test tells the depth. */
+ * wraps.c defines the strong symbols; Sound_queue_command is reached by `--wrap`. A call made inside another observed call (Actor_stick_step's own fall) is observed too, the test tells the depth. */
 enum { FTO_423A0 = 1, FTO_423C8, FTO_41DDC, FTO_E068, FTO_A008, FTO_42044, FTO_N };
 typedef void FtObsPre(int fn, long long a[4]);
 typedef void FtObsPost(int fn);

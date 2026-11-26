@@ -1817,7 +1817,7 @@ void St14_boss_finish_and_set_flag_50(StgRec *boss) {
         }
     } else if (D_80098788 == 0) {
         func_8001DA8C(0x50);
-        func_8001A008(0x27, 0, 0);
+        Sound_queue_command(0x27, 0, 0);
         Pool_defer_class40_free((u8 *)boss);
     }
 }
