@@ -174,9 +174,9 @@ PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
 extern u32 D_8012F458[];
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
- * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
+ * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
@@ -204,7 +204,7 @@ extern u32 D_80130638[];
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern u32 D_80098A58;
 void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
@@ -441,8 +441,8 @@ s32 St05_select_talk_message(void);
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
  * 0, St05_select_talk_message()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
- * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also func_8001DCD0(0x546),
- * func_8001DCD0(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
+ * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also Sce_flag_clear(0x546),
+ * Sce_flag_clear(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
  * func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
  * func_80051B68(rec, 1, -1, 0). */
 void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
@@ -476,8 +476,8 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
             if (D_800987B5 == 0x48) {
-                func_8001DCD0(0x546U);
-                func_8001DCD0(0x235U);
+                Sce_flag_clear(0x546U);
+                Sce_flag_clear(0x235U);
                 func_8001DA8C(0x213U);
                 obj->f08 = 0xA;
             }

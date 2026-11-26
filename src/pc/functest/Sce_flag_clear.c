@@ -1,6 +1,6 @@
-/* Equivalence test of `func_8001DCD0` (MATCHING since m7-swfix21; src/main/game_80017618.c): clears scenario flag `arg0` in the bit area Sce_flag and, for
+/* Equivalence test of `Sce_flag_clear` (MATCHING since m7-swfix21; src/main/game_80017618.c): clears scenario flag `arg0` in the bit area Sce_flag and, for
  * the flags 0x500..0x51F, removes its entry (arg0 - 0x4FF) from the two lists D_800B5604 (32 bytes) and D_800B5600 (3 bytes).
- * The expectation comes from the original asm, read instruction by instruction (func_8001DCD0.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Sce_flag_clear.s of the matching build's split):
  *
  *   - the flag byte is Sce_flag + (arg0 >> 3) (logical shift of the whole 32-bit argument); the bit is 0x80 shifted right by arg0 & 7
  *     (arithmetic variable shift of the positive 0x80: bit 7 - (arg0 & 7), the flag 8k is the byte's top bit); the byte is loaded, and'ed with
@@ -37,7 +37,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 
 #define FLAG_OFF 0x000BE378u   /* Sce_flag: the flag bits */
 #define LIST3_OFF 0x000B5600u  /* D_800B5600: 3 bytes */
@@ -165,12 +165,12 @@ static void run_case(u32 arg0, u32 sc, u32 tag) {
     asm_model(arg0, shadow_f, shadow_l);
     FT_CHECK(memcmp(shadow_f, want_f, sizeof(want_f)) == 0 && memcmp(shadow_l, want_l, sizeof(want_l)) == 0);
 
-    func_8001DCD0(arg0);
+    Sce_flag_clear(arg0);
 
     ok = memcmp(ps1ram + AREA_F, want_f, sizeof(want_f)) == 0 && memcmp(ps1ram + AREA_L, want_l, sizeof(want_l)) == 0;
     if (!ok) {
         u32 j;
-        fprintf(stderr, "func_8001DCD0(0x%X, case %u): memory differs from the expected image\n", arg0, sc);
+        fprintf(stderr, "Sce_flag_clear(0x%X, case %u): memory differs from the expected image\n", arg0, sc);
         for (j = 0; j < AREA_F_LEN; j++)
             if (ps1ram[AREA_F + j] != want_f[j]) {
                 fprintf(stderr, "  flag area +0x%X: got 0x%02X want 0x%02X\n", j, ps1ram[AREA_F + j], want_f[j]);
@@ -215,14 +215,14 @@ static void run_random(u32 arg0, u32 tag) {
     asm_model(arg0, shadow_f, shadow_l);
     FT_CHECK(memcmp(shadow_f, want_f, sizeof(want_f)) == 0 && memcmp(shadow_l, want_l, sizeof(want_l)) == 0);
 
-    func_8001DCD0(arg0);
+    Sce_flag_clear(arg0);
     ok = memcmp(ps1ram + AREA_F, want_f, sizeof(want_f)) == 0 && memcmp(ps1ram + AREA_L, want_l, sizeof(want_l)) == 0;
     if (!ok)
-        fprintf(stderr, "func_8001DCD0(0x%X, random lists): memory differs from the expected image\n", arg0);
+        fprintf(stderr, "Sce_flag_clear(0x%X, random lists): memory differs from the expected image\n", arg0);
     FT_CHECK(ok);
 }
 
-void functest_func_8001DCD0(void) {
+void functest_Sce_flag_clear(void) {
     u32 a, sc, k, tag = 1;
 
     memset(ps1ram + AREA_F, 0, AREA_F_LEN);

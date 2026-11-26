@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `St19_run_scene_script` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is
  * st19__St19_run_scene_script): the per-frame step of a stage record s0 (148 bytes). The asm, in order: if the byte +8 is 0xFF the block below runs
  * without calling anything first; else the handler word [[s0+0xA4]+4] is called with s0 (jalr, argument in the delay slot), then
- * func_8001DE84(); if its result is nonzero, or the byte +0xA (read after the handler ran) is 1, the block runs. The block: func_80017C30(0xA);
+ * func_8001DE84(); if its result is nonzero, or the byte +0xA (read after the handler ran) is 1, the block runs. The block: Fade_start_task(0xA);
  * byte +5 = 0; byte +4 += 1. The tail, always: Camera_step_scene_script(); Scene_step_script_record().
  *
  * Expectations. (1) `model()`: the asm above on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook
@@ -10,7 +10,7 @@
  * call (callee, arguments, a snapshot of the record); the handler stand-in stores a scripted byte to +0xA (so the read order shows) and
  * func_8001DE84 returns a scripted word (0, 1, 0x100, a word with only the top bit, -1). The C's call log and the whole of ps1ram afterwards
  * must equal the model's. (2) By construction: the final fields. Model-only controls (each must differ from the asm model on >= 3 cases):
- * the state test dropped, the 0xFF skip not taken, byte +4 += 2, func_8001DE84's result ignored, byte +5 left, func_80017C30(0xB), the tail
+ * the state test dropped, the 0xFF skip not taken, byte +4 += 2, func_8001DE84's result ignored, byte +5 left, Fade_start_task(0xB), the tail
  * swapped, the state test against 2, the state read before the handler, func_8001DE84's result narrowed to a byte, byte +4 = 1, the
  * 0xFF test against 0xFE, Scene_step_script_record left out of the block case. */
 #include "functest.h"

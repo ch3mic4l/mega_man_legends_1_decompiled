@@ -37,7 +37,7 @@ PS1_LAYOUT(Stage1, 1);
 /* Init: f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = the word at index
  * D_800C1B61[0] of the table D_801331B4[Game_stage byte] (an address, followed with PS1_P), the
  * word at +0x18 = 0, D_8013975C = -1 (as s8), D_8013975D = 0xFF. Then a switch on the Game_stage
- * byte calls func_8001DCD0 with 0x630 (0), 0x610 (9 and 14), 0x620 (19), 0x609 (20), 0x605 (26) or
+ * byte calls Sce_flag_clear with 0x630 (0), 0x610 (9 and 14), 0x620 (19), 0x609 (20), 0x605 (26) or
  * 0x604 (29); other stages call nothing. Last: f08 = 1, Stg_watch_update(rec). */
 void Stg_watch_init(StgRec *record) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
@@ -50,25 +50,25 @@ void Stg_watch_init(StgRec *record) {
     D_8013975D = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
     case 0:
-        func_8001DCD0(0x630);
+        Sce_flag_clear(0x630);
         break;
     case 9:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case 14: /* a separate arm: the merged case 9/14 label changes lines and shrinks the function by 8 bytes */
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case 19:
-        func_8001DCD0(0x620);
+        Sce_flag_clear(0x620);
         break;
     case 20:
-        func_8001DCD0(0x609);
+        Sce_flag_clear(0x609);
         break;
     case 26:
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
         break;
     case 29:
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         break;
     }
     record->f08 = 1;
@@ -976,7 +976,7 @@ void func_80125B50(StgRec *rec) {
 
 /* Sets the matrix words at +0x18, +0x20, +0x28 to 0x1000 and +0x1C, +0x24 to 0, then the halfword
  * at +0x18 = (u32)f0B << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18, and f0B -= 1. When
- * f0B is then 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and the
+ * f0B is then 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and the
  * node of the STAGE_IDX record indexed by the word at +0x44 is set to the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -994,14 +994,14 @@ void Stg_obj_squash_x_hide(StgRec *door) {
         door->f08 += 1;
         door->f00 &= 0xFD;
         func_8001A008(0x185, 0, 0);
-        func_8001DCD0(0x7B2);
+        Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
 }
 
 /* When Sce_flag_test(0x7B0) != 0: only if Sce_flag_test(0x7B1) == 0 does the setup run. Otherwise
  * (0x7B0 clear): the setup runs when the word at +0x44 != Map_cell_tile(D_800B51C4), followed by
- * func_8001DCD0(0x7B1). Setup: f0B = 0x10; the matrix words at +0x18, +0x20, +0x28 = 0x1000, +0x1C
+ * Sce_flag_clear(0x7B1). Setup: f0B = 0x10; the matrix words at +0x18, +0x20, +0x28 = 0x1000, +0x1C
  * and +0x24 = 0, then the halfword at +0x18 = 0; f08 = (u8)(f08 + 1); RotMatrixY((s32)f0C << 10)
  * on the matrix at +0x18; f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). */
 void Stg_obj_regrow_start_on_flags(StgRec *r) {
@@ -1045,11 +1045,11 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
-        func_8001DCD0(0x7B1U);
+        Sce_flag_clear(0x7B1U);
     }
 }
 
-/* f0B -= 1; when it is 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Always
+/* f0B -= 1; when it is 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). Always
  * after that: the matrix words at +0x18, +0x20, +0x28 = 0x1000 and +0x1C, +0x24 = 0, the halfword at
  * +0x18 = (u32)(0x10 - f0B) << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18. */
 void Stg_obj_regrow_x(StgRec *record) {
@@ -1057,7 +1057,7 @@ void Stg_obj_regrow_x(StgRec *record) {
     if (record->f0B == 0) {
         record->f08++;
         func_8001A008(0x186, 0, 0);
-        func_8001DCD0(0x7B2U);
+        Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);

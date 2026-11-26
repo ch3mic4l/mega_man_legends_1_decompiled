@@ -192,12 +192,12 @@ void Scene_door_phase1(u8 *rec) {
         break;
     case 4:
     case 12:
-        func_8001DCD0(0x7B1);
+        Sce_flag_clear(0x7B1);
         rec[5] = rec[5] + 1;  /* PS1-layout */
         break;
     case 13:
         if (Sce_flag_test(0x7B2) == 0) {
-            func_8001DCD0(0x7B0);
+            Sce_flag_clear(0x7B0);
             func_8001DA8C(0x7B3);
             rec[5] = 0;  /* PS1-layout */
             rec[4] = rec[4] + 1;  /* PS1-layout */
@@ -223,7 +223,7 @@ void Scene_door_phase2(u8 *scene) {
     PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
     Camera_reset_to_player();
-    func_8001DCD0(0x7B3);
+    Sce_flag_clear(0x7B3);
     scene[0] = 0; /* PS1-layout */
 }
 
@@ -5632,7 +5632,7 @@ s32 Moji_cmd_9A_sce_flag_set(MojiSlot *slot) {
 
 /* A MojiCmdFn: clears the scene flag whose number is the halfword after the command byte (the counterpart of Moji_cmd_9A_sce_flag_set); the parse position steps by 3. Returns 1. */
 s32 Moji_cmd_9B_sce_flag_clear(MojiSlot *slot) {
-    func_8001DCD0((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
+    Sce_flag_clear((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
     slot->w6C += 3;
     return 1;
 }
@@ -6619,7 +6619,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
 
     if (Sce_flag_test(0x2EE) != 0) {
         Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
-        func_8001DCD0(D_80098930 | 0x500);
+        Sce_flag_clear(D_80098930 | 0x500);
         Buster_levels_rebuild();
     } else {
         Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);

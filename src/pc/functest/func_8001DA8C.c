@@ -1,6 +1,6 @@
 /* Equivalence test of the FUNCTIONAL `func_8001DA8C` (src/main/game_80017618.c): sets scene flag n and applies the flags that follow from it. Boot rung of
- * `build/pc/fncov/default.json`. Its callees are C and run for real: Sce_flag_test (reads a flag bit) and func_8001DCD0 (clears a flag bit, tested by
- * func_8001DCD0.c) and the function itself, recursively.
+ * `build/pc/fncov/default.json`. Its callees are C and run for real: Sce_flag_test (reads a flag bit) and Sce_flag_clear (clears a flag bit, tested by
+ * Sce_flag_clear.c) and the function itself, recursively.
  * The expectation comes from the original asm, read instruction by instruction (func_8001DA8C.s of the matching build's split), n the argument:
  *
  *   - the flag byte is Sce_flag + (n >> 3) (logical shift of the whole 32-bit argument), the bit 0x80 shifted right (arithmetic, a positive value) by
@@ -12,8 +12,8 @@
  *   - then n - 0x500 against 0x80 (unsigned): at or above it (n below 0x500, or 0x580 and up) the function goes to the 0x2A/0x51 tests; below it, in
  *     order: below 0x20 (0x500..0x51F): the function calls itself with n + 0x80 and then goes to the 0x2A/0x51 tests (which cannot match: n is
  *     0x500-based); 0x520..0x53F: none of the dependants below happens for the other values, and the function ends WITHOUT the 0x2A/0x51 tests: n == 0x528
- *     calls itself with 0x582..0x587, 0x5C1, 0x5C2 (in this order), then, independent tests in turn, n == 0x53A calls func_8001DCD0(0x5BA) and itself with
- *     0x5BB, n == 0x53B calls func_8001DCD0(0x5BB) and itself with 0x5BC, n == 0x53C calls func_8001DCD0(0x5BC); 0x540..0x543: itself with n + 0x80
+ *     calls itself with 0x582..0x587, 0x5C1, 0x5C2 (in this order), then, independent tests in turn, n == 0x53A calls Sce_flag_clear(0x5BA) and itself with
+ *     0x5BB, n == 0x53B calls Sce_flag_clear(0x5BB) and itself with 0x5BC, n == 0x53C calls Sce_flag_clear(0x5BC); 0x540..0x543: itself with n + 0x80
  *     and on to the 0x2A/0x51 tests; 0x544..0x557: return; 0x558..0x57F: itself with n + 0x80 and on to the tests;
  *   - the 0x2A/0x51 tests: n == 0x2A calls itself with 0x580, 0x581, 0x5C3; n == 0x51 with 0x5BA, 0x588, 0x589.
  *
@@ -22,7 +22,7 @@
  * of every argument up to 0xFFF), the two lists D_800B5600 (3) and D_800B5604 (32) with margins, the byte D_800B531C with margins; filled with zeros, ones,
  * a pattern or random bytes, the list with a number of used places that puts the free place first, in the middle, last or nowhere (full), the sum byte
  * 0, 1, 2, 3, 0x7F, 0x80, 0xFF. The full windows are compared. Arguments: every value 0..0xFFF in four state mixes, every special value in all states,
- * and random ones. Not called: an argument whose byte address leaves the 2 MiB of RAM (n >= 0xA0E440; as for func_8001DCD0: an unchecked access, not a
+ * and random ones. Not called: an argument whose byte address leaves the 2 MiB of RAM (n >= 0xA0E440; as for Sce_flag_clear: an unchecked access, not a
  * stop). Reachability: not audited for this function (see the report). */
 #include "functest.h"
 
@@ -72,7 +72,7 @@ static int flag_is_set(const Img *m, u32 n) {
     return (FB(m, n) & (0x80u >> (n & 7))) != 0;
 }
 
-/* func_8001DCD0 as the asm reads it (see func_8001DCD0.c): the flag bit is cleared; 0x500..0x51F also clears the first entry n - 0x4FF of each list */
+/* Sce_flag_clear as the asm reads it (see Sce_flag_clear.c): the flag bit is cleared; 0x500..0x51F also clears the first entry n - 0x4FF of each list */
 static void model_clear(Img *m, u32 n) {
     u32 i, e;
 

@@ -1805,7 +1805,7 @@ void Museum_step_relic_donation(StgRec *receptionist) {
             relic_index = St1c_first_set_flag_index_54B() & 0xFF;
             if (relic_index != 0xFF && *(u8 *)&D_80098A58 == 0) { /* low byte of the message-window flags (lbu) */
                 func_8001DA8C(relic_index + 0x38);
-                func_8001DCD0(relic_index + 0x54B);
+                Sce_flag_clear(relic_index + 0x54B);
                 Scene_add_fade_step(0x19);
             }
             player->f00 |= 2;
