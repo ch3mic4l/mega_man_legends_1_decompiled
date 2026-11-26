@@ -1277,4 +1277,3 @@ Actor_anim_unpack_pose = 0x80033A28; // type:func
 Scene_spawn_record = 0x8001EAE8; // type:func
 Pool_take_class20_actor = 0x80031418; // type:func
 Pool_class_of_id = 0x8002FE74; // type:func
-Pool_record_of_id = 0x80036294; // type:func

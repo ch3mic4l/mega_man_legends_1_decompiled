@@ -1217,7 +1217,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 #endif
 
 /* Returns the pool class of the actor record's id byte (+1): Pool_class_of_id's class (0 or 0x10 for an id below 0x20, else the top three bits,
- * 0xA0 folded into 0x80), the value Pool_record_of_id switches on to find the record's pool. No caller found in the asm (main or overlays); the local keeps its
+ * 0xA0 folded into 0x80), the value func_80036294 switches on to find the record's pool. No caller found in the asm (main or overlays); the local keeps its
  * old name. */
 /* Equivalence test: src/pc/functest/Actor_get_id_class.c. */
 /* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */

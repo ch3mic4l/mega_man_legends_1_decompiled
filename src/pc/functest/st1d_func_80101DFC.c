@@ -1,6 +1,6 @@
-/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record and object field offsets, pool addresses and strides derived by hand from the asm and from Pool_record_of_id's pools. */
+/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record and object field offsets, pool addresses and strides derived by hand from the asm and from func_80036294's pools. */
 /* Equivalence test of the FUNCTIONAL `func_80101DFC` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__func_80101DFC): the entry step of an st1d record that
- * waits for an object. The asm (func_80101DFC.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = Pool_record_of_id(i), the object an id names; "gen(R, b)" =
+ * waits for an object. The asm (func_80101DFC.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the object an id names; "gen(R, b)" =
  * func_800322A8(R, b, 0) (the generic hook FTG_22A8):
  *   - if ((s8)R+0x0D < 0 && (s8)R+0x0E < 0): R+0xAC = 5; R+0x43A = 0xFF (in the delay slot of the call); gen(R, lbu R+0xAC = 5).
  *   - else: R+0xAC = 0 (in the delay slot of the call); gen(R, 0); then
@@ -8,7 +8,7 @@
  *       else:                R+0x43A = R+0x0D; obj((s8)R+0x0D)+0x0E |= 0x08.
  *   - R+0x0A += 1 (a byte, wraps).
  *
- * Fixtures: the record at O_REC, the 2 MiB image filled with a pattern, the byte +0x0E of every object a case names written with a value of its own. Pool_record_of_id is the real one (the object
+ * Fixtures: the record at O_REC, the 2 MiB image filled with a pattern, the byte +0x0E of every object a case names written with a value of its own. func_80036294 is the real one (the object
  * address of each id is a literal table written by hand from the pools' bases and strides, not computed by the code under test); func_800322A8 is recorded by its hook with the registers at the
  * call and a snapshot of the bytes the asm writes before it (R+0xAC, R+0x43A, R+0x0A, and the +0x0E bytes of the objects the two ids name), so the order against the call is pinned. The
  * expectation is `model()`, the asm above on an image of ps1ram; the whole 2 MiB must equal it, and the call must be the model's. Cases: literal rows with their final bytes written by hand;
@@ -45,7 +45,7 @@ static Ev real_ev;
 static int extra;
 
 /* the ids and the physical offsets of their objects, by hand: pool base + slot * record size (class 0x00 0xB51B0 stride 0x5F4; 0x10 0xBFB20 0x10C; 0x20 0x9F108 0x3C0; 0x40 0xC3580 0x5A4;
- * 0x60 0x9CF88 0x10C; 0x80 and 0xA0 0xA3B40 0x48; 0xC0 0xA2D08 0x24; 0xE0 0xBF118 0x50). Pool_record_of_id takes the low byte of its argument, so the negative ids work too. */
+ * 0x60 0x9CF88 0x10C; 0x80 and 0xA0 0xA3B40 0x48; 0xC0 0xA2D08 0x24; 0xE0 0xBF118 0x50). func_80036294 takes the low byte of its argument, so the negative ids work too. */
 typedef struct {
     u8 id;
     u32 obj;

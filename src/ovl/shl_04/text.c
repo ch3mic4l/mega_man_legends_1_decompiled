@@ -71,7 +71,7 @@ void Shl04_update_follow(StgRec *rec) {
     s16 follow_x, follow_y, follow_z;
 
     PS1_RESIDUE(rot.pad);
-    obj = (Shl04Near *)Pool_record_of_id(rec->f0C);
+    obj = (Shl04Near *)func_80036294(rec->f0C);
     follow_x = obj->outx;
     rec->pos.x = follow_x + (follow_x - obj->x) * 4;
     follow_y = obj->outy;
@@ -117,7 +117,7 @@ INCLUDE_ASM("asm/us/ovl/shl_04/nonmatchings/text", Shl04_update_follow);
 #endif
 
 /* Registers the record in the near-object table (Nearobj_append_pair): the first position is the position +0x3C8 of the near-object of id +0xC
- * (Pool_record_of_id) extrapolated by four times its distance from the position +0x3C0, the second that position +0x3C8 itself (extents 8 and 0x14),
+ * (func_80036294) extrapolated by four times its distance from the position +0x3C0, the second that position +0x3C8 itself (extents 8 and 0x14),
  * then 0x200, the flag 0x4000, the record's byte +1, its area +0xC4 and the player's table value (Weapon_get_slot_hit_value, slot 4) | 0x88000000, 0, 0x80.
  * The words +0xC4 and +0xC8 of the record are then cleared. */
 /* Registers the followed object's transformed position and its extrapolated position.
@@ -131,7 +131,7 @@ void Shl04_register_follow_collision(void *record) {
 
     PS1_RESIDUE(predicted_pos[3]);
     contact_value = Weapon_get_slot_hit_value(D_800B51B0, 4);
-    followed = Pool_record_of_id(rec->f0C);
+    followed = func_80036294(rec->f0C);
     predicted_pos[0] = *(s16 *)(followed + 0x3C8) + (*(s16 *)(followed + 0x3C8) - *(s16 *)(followed + 0x3C0)) * 4; /* PS1-layout */
     predicted_pos[1] = *(s16 *)(followed + 0x3CA) + (*(s16 *)(followed + 0x3CA) - *(s16 *)(followed + 0x3C2)) * 4; /* PS1-layout */
     predicted_pos[2] = *(s16 *)(followed + 0x3CC) + (*(s16 *)(followed + 0x3CC) - *(s16 *)(followed + 0x3C4)) * 4; /* PS1-layout */

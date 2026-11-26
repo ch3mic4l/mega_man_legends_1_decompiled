@@ -1541,10 +1541,10 @@ void Stg_child_actor_step(StgRec *arg0);
 extern u8 D_8011E2F8[];
 
 /* The same function as st00's Stg_child_actor_init (identical asm: tools/families.py). */
-/* Initializes the actor record and stores in fF0 the record Pool_record_of_id returns for f0C.
+/* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
  * Sets the starting state, scale and colour and calls Stg_child_actor_step. */
 void Stg_child_actor_init(StgRec *r) {
-    r->fF0 = PS1_A(Pool_record_of_id(r->f0C));
+    r->fF0 = PS1_A(func_80036294(r->f0C));
     if (!(r->f0E & 1)) {
         r->f00 |= 2;
     }

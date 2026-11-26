@@ -737,7 +737,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec) {
     }
 }
 
-u8 *Pool_record_of_id(s32 arg);
+u8 *func_80036294(s32 arg);
 void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 /* Walks to the registered near object at speed 0x2C and plays the
@@ -763,7 +763,7 @@ void St03_step_slow_walk_to_near_object(StgRec *rec) {
         rec->fAC = 1;
         rec->f44 = 0x2C;
         rec->f64 = 0x20;
-        target = Pool_record_of_id(rec->f0C);
+        target = func_80036294(rec->f0C);
         *(Bytes8 *)&rec->f354 = *(Bytes8 *)(target + 0x14); /* PS1-layout */
     }
     turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64);

@@ -741,8 +741,8 @@ extern FtNearPair *ft_hook_near_pair;
 typedef SVECTOR *FtApplySV(MATRIX *, SVECTOR *, SVECTOR *);
 typedef u8 *FtObjectLookup(s32);
 extern FtApplySV *ft_hook_ApplyMatrixSV;
-/* Pool_record_of_id */
-extern FtObjectLookup *ft_hook_Pool_record_of_id;
+/* func_80036294 */
+extern FtObjectLookup *ft_hook_func_80036294;
 /* st0a heading family: one hook for each overlay's actor-step callee. */
 struct StgRec;
 typedef void FtStage34Step(struct StgRec *);

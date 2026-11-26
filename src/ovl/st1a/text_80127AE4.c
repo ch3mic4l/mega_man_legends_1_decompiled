@@ -790,9 +790,9 @@ void Stg_spark_wander_step(StgRec *h) {
     }
 }
 
-/* obj = Pool_record_of_id((s8)f0C); obj->f0C is decremented; func_80031988(rec). */
+/* obj = func_80036294((s8)f0C); obj->f0C is decremented; func_80031988(rec). */
 void Stg_spark_release_from_emitter(StgRec *rec) {
-    StgRec *obj = (StgRec *)Pool_record_of_id(*(s8 *)&rec->f0C);
+    StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
     obj->f0C = obj->f0C - 1;
     func_80031988((u8 *)rec);
 }
@@ -835,7 +835,7 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
  * and reseeds expired sparks from the stage configuration and RNG. */
 void Stg_fx_sparks_update(StgRec *effect) {
     Ent8 *ents = (Ent8 *)((u8 *)effect + 0x28); /* PS1-layout */
-    StgRec *owner = (StgRec *)Pool_record_of_id((s8)effect->f0C);
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
     u8 i;
     for (i = 0; i < 4; i++) {
         if (ents[i].b2 == 0) {
@@ -930,7 +930,7 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->f0F = 0;
     sprite->kind |= 2;
     sprite->f0D -= 3;
-    owner = (StgRec *)Pool_record_of_id(*(s8 *)&sprite->f0C);
+    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
     sprite->f1C = owner->f38.x + D_80138D24[*(s8 *)&sprite->f0D * 3];
     sprite->f1E = owner->f38.y + D_80138D26[*(s8 *)&sprite->f0D * 3];
     sprite->f20 = owner->f38.z + D_80138D28[*(s8 *)&sprite->f0D * 3];
@@ -1084,7 +1084,7 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->kind |= 2;
     sprite->f0E = D_80138D56[*(s8 *)&sprite->f0D * 4];
     sprite->f0F = 0; /* stored after f0E: store order kept for the match */
-    owner = (StgRec *)Pool_record_of_id(*(s8 *)&sprite->f0C);
+    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
     sprite->f1C = owner->pos.x + D_80138D48[*(s8 *)&sprite->f0D * 3];
     sprite->f1E = owner->pos.y + D_80138D4A[*(s8 *)&sprite->f0D * 3];
     sprite->f20 = owner->pos.z + D_80138D4C[*(s8 *)&sprite->f0D * 3];
@@ -1119,12 +1119,12 @@ void func_80129A24(StgFx *hdr) {
     PS1_FN(StgFn, D_80138DB0[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Pool_record_of_id((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
+/* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls MainGate_place_camera_offset_sprite(rec). */
 void MainGate_init_camera_offset_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
-    Pool_record_of_id(*(s8 *)&fx->f0C);
+    func_80036294(*(s8 *)&fx->f0C);
     fx->f08 = 1;
     fx->f09 = 0;
     fx->f0A = 0;
@@ -1137,13 +1137,13 @@ void MainGate_init_camera_offset_sprite(StgRec *h) {
     MainGate_place_camera_offset_sprite(fx);
 }
 
-/* obj = Pool_record_of_id(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
+/* obj = func_80036294(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
  * Then, separately: when mask 0x01 of obj's f00 is clear: func_80031988(rec); and when obj's f38.y
  * != 0: f08 = 2. */
 void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
     StgRec *obj;
 
-    obj = (StgRec *)Pool_record_of_id(h->f0C);
+    obj = (StgRec *)func_80036294(h->f0C);
     MainGate_place_camera_offset_sprite(h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 8) {
@@ -1157,10 +1157,10 @@ void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
     }
 }
 
-/* Pool_record_of_id((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
+/* func_80036294((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
  * f0B == 0: func_80031988(rec). */
 void func_80129B7C(StgRec *record) {
-    Pool_record_of_id(*(s8 *)&record->f0C);
+    func_80036294(*(s8 *)&record->f0C);
     MainGate_place_camera_offset_sprite(record);
     record->f0B -= 2;
     if (record->f0B == 0) {
@@ -1173,7 +1173,7 @@ extern s32 D_800A39F0[];
  * drop. Selects its texture frame and packs its current grayscale shade. */
 void MainGate_place_camera_offset_sprite(void *record) {
     StgFx *sprite = record;
-    StgRec *owner = (StgRec *)Pool_record_of_id((s8)sprite->f0C);
+    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
     StgPos camera;
     s32 angle;
     s32 axis_offset;
@@ -1203,12 +1203,12 @@ void func_80129D28(StgFx *hdr) {
     PS1_FN(StgFn, D_80138DBC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Pool_record_of_id((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
+/* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * kind |= 0x22; f0F = rand() & 1; calls Stg_place_owner_orbit_sprite(rec). */
 void MainGate_init_owner_orbit_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
-    Pool_record_of_id(*(s8 *)&fx->f0C);
+    func_80036294(*(s8 *)&fx->f0C);
     fx->f08 = 1;
     fx->f09 = 0;
     fx->f0A = 0;
@@ -1219,12 +1219,12 @@ void MainGate_init_owner_orbit_sprite(StgRec *h) {
 }
 
 /* Same shape as MainGate_follow_owner_camera_offset_sprite but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
- * = Pool_record_of_id(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
+ * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
 void MainGate_step_owner_orbit_sprite(StgRec *h) {
     StgRec *obj;
 
-    obj = (StgRec *)Pool_record_of_id(h->f0C);
+    obj = (StgRec *)func_80036294(h->f0C);
     Stg_place_owner_orbit_sprite((u8 *)h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 3) {
@@ -1238,10 +1238,10 @@ void MainGate_step_owner_orbit_sprite(StgRec *h) {
     }
 }
 
-/* Pool_record_of_id((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
+/* func_80036294((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
  * f0B == 0: func_80031988(rec). */
 void func_80129E68(StgRec *record) {
-    Pool_record_of_id(*(s8 *)&record->f0C);
+    func_80036294(*(s8 *)&record->f0C);
     Stg_place_owner_orbit_sprite((u8 *)record);
     record->f0B -= 2;
     if (record->f0B == 0) {
@@ -1261,7 +1261,7 @@ extern s16 D_80138DE8[], D_80138DEA[], D_80138DEC[];
  * Runs while the owning effect updates its visible sprite. */
 void Stg_place_owner_orbit_sprite(u8 *record) {
     StgFx *sprite = (StgFx *)record;
-    StgRec *owner = (StgRec *)Pool_record_of_id((s8)sprite->f0C);
+    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
     StgRec *player;
     s32 angle;
     s32 offset;

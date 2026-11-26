@@ -88,7 +88,7 @@ extern u32 D_80110CC8, D_80110CCC, D_80110CD0, D_80110CD4;
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_80110CD9 is 0xFF, for each pair of a class: the object Pool_record_of_id(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_80110CD9 is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -112,7 +112,7 @@ void Stg_watch_update(StgRec *rec) {
 
                             switch (Pool_class_of_id(code[0])) {
                             case 0x20:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -121,7 +121,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x40:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -130,7 +130,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0x60:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
                                     goto notify;
                                 }
@@ -139,7 +139,7 @@ void Stg_watch_update(StgRec *rec) {
                                 code += 2;
                                 break;
                             case 0xE0:
-                                object = (ObjHdr *)Pool_record_of_id(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
                                 notify:
                                     code += 2;
@@ -2596,7 +2596,7 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
  * and reseeds expired sparks from the stage configuration and RNG. */
 void Stg_fx_sparks_update(StgRec *effect) {
     Stg5898Ent *ents = (Stg5898Ent *)((u8 *)effect + 0x28); /* PS1-layout */
-    StgRec *owner = (StgRec *)Pool_record_of_id((s8)effect->f0C);
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
     u8 i;
     for (i = 0; i < 4; i++) {
         if (ents[i].f2 == 0) {

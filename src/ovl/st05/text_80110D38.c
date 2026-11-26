@@ -947,7 +947,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 0xB2;
-    near_entry = Pool_record_of_id(obj->f0D);
+    near_entry = func_80036294(obj->f0D);
     sub->f34 = PS1_A(near_entry);
     /* PS1-layout: chase record at sub+0x24 occupies 0x10 bytes through +0x33. */
     Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[near_entry[2]])[0xF], -0x60);

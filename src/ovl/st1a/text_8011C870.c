@@ -1713,7 +1713,7 @@ void Stg_spark_emitter_init(StgRec *rec) {
     rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
 }
 
-/* Gets a record from Pool_record_of_id((s8)f0F) and allocates a func_80031618 effect. When the
+/* Gets a record from func_80036294((s8)f0F) and allocates a func_80031618 effect. When the
  * effect is non-NULL, it fills it (f0C from f01, f0D, f28 from fCC, position from the halfwords
  * at 0x188 to 0x18C of the first record), increments f0C, decrements f0E and, when f0E reaches
  * 0, advances f08. Always increments f0D. */
@@ -1722,7 +1722,7 @@ void Stg_spark_emitter_spawn_step(StgRec *rec) {
     StgFx *fx;
     s8 left; /* left stays s8 (the asm's width): s32 changes 3 differing lines, size 228 -> 224 B (formlint NEEDED) */
 
-    anchor = (StgRec *)Pool_record_of_id((s8)rec->f0F);
+    anchor = (StgRec *)func_80036294((s8)rec->f0F);
     fx = (StgFx *)func_80031618();
     if (fx != 0) {
         fx->kind = 1;
@@ -2391,7 +2391,7 @@ void MainGate_step_owner_aimed_mover(StgRec *record) {
     St1a_register_motion_segments(record);
 }
 
-/* Gets the record Pool_record_of_id(f0C) and copies its matrix at 0x8C and its position. Builds the
+/* Gets the record func_80036294(f0C) and copies its matrix at 0x8C and its position. Builds the
  * matrix at 0x8C (diagonal 0x1000, zero translation), applies a RotMatrixYXZ of (0x400, 0,
  * (scratchpad halfword 0x2 & 0xF) << 8), ScaleMatrix by 0x1000 and MulMatrix2 with the copy.
  * Sets f44, f46, f48 from ApplyMatrix of (0, 0, -0x1000) times 15, sets fix from that position
@@ -2410,7 +2410,7 @@ void MainGate_place_along_owner_matrix(StgRec *rec) {
     s32 hy;
     s32 hz;
 
-    obj = Pool_record_of_id(rec->f0C);
+    obj = func_80036294(rec->f0C);
     base = *(MATRIX *)(obj + 0x8C); /* PS1-layout */
     opos = *(StgPos *)(obj + 0x14); /* PS1-layout */
     STG_SET_HALF_PAIR(mat->m[0][0], mat->m[0][1], 0x1000, 0);
@@ -3271,12 +3271,12 @@ void Stg_child_actor_run(ObjHdr *h) {
 extern u8 D_8013318C[];
 
 void Stg_step_owner_driven_part(StgRec *part);
-/* Init of a stage object (caller not visible in C): looks up the owner record with Pool_record_of_id(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then Stg_step_owner_driven_part. */
+/* Init of a stage object (caller not visible in C): looks up the owner record with func_80036294(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then Stg_step_owner_driven_part. */
 void Stg_init_owner_driven_part(StgRec *obj) {
     StgRec *p = obj;
     u8 *own;
 
-    own = Pool_record_of_id(obj->f0C);
+    own = func_80036294(obj->f0C);
     p->fF0 = PS1_A(own);
     p->f00 |= 0x26;
     STG_SET_HALF_PAIR(p->f54, p->f56, 0, 0);

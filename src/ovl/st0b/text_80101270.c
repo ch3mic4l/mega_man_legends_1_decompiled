@@ -1992,7 +1992,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
     sub->f08 = 0;
     Chase_init((u8 *)sub + 0x38, 0, -0x60); /* PS1-layout */
     sub->f0C = 0;
-    found = Pool_record_of_id(actor->f0C);
+    found = func_80036294(actor->f0C);
     sub->f0E = 0;
     PS1_SET_WORD_SCALAR(sub->fA4, 0); /* a scalar-view store, as the original: a field store is scheduled differently */
     PS1_SET_WORD_SCALAR(sub->fAC, 0); /* a scalar-view store, as the original: a field store is scheduled differently */

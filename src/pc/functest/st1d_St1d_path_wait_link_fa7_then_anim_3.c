@@ -1,6 +1,6 @@
-/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record and object field offsets, pool addresses and strides derived by hand from the asm and from Pool_record_of_id. */
+/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record and object field offsets, pool addresses and strides derived by hand from the asm and from func_80036294. */
 /* Retained equivalence test of `St1d_path_wait_link_fa7_then_anim_3` (MATCHING since 8f0b88b2e7; the test was written when it was FUNCTIONAL) of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_path_wait_link_fa7_then_anim_3): the "partner stops" step of an
- * st1d record. The asm (St1d_path_wait_link_fa7_then_anim_3.s of the matching build's split, 400 bytes), in order; R = a0, the record; "obj(i)" = Pool_record_of_id(i), the near-object entry an id names; "sound(p)" =
+ * st1d record. The asm (St1d_path_wait_link_fa7_then_anim_3.s of the matching build's split, 400 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the near-object entry an id names; "sound(p)" =
  * func_8001A050(0x1C5, p); "gen(R)" = func_800322A8(R, 3, 0) (the generic hook FTG_22A8):
  *   - if (lb R+0xA6 & 8) sound(R+0x14);
  *   - m = (s8)R+0xA7; if (m != -1) return;
@@ -10,7 +10,7 @@
  *       if ((s8)R+0x0E == lbu R+0x43A (reloaded)) { o2 = obj((s8)R+0x0D); o2+0x0E &= 0xFB }
  *   - else: R+0xAC = 3; gen(R); h(R+0x430) = 0; h(R+0x44) <<= 1; R+0x0B += 1; R+0x0C |= 0x80; h(R+0x426) <<= 1 (no obj() call).
  *
- * Fixtures: the record at O_REC, the 2 MiB image filled with a pattern, the fields of every object a case names written with values of its own. Pool_record_of_id is the real one (the object
+ * Fixtures: the record at O_REC, the 2 MiB image filled with a pattern, the fields of every object a case names written with values of its own. func_80036294 is the real one (the object
  * address of each id is a literal table written by hand from the pools' bases and strides, not computed by the code under test); func_8001A050 and func_800322A8 are recorded by their hooks
  * with the registers at the call and, for the generic one, a snapshot of the bytes the asm writes (so the order against the call is pinned). The expectation is `model()`, the asm above on an
  * image of ps1ram; the whole 2 MiB must equal it, and the events must be the model's, in order. Cases: literal rows read straight from the list above; a random sweep over the ids (a
@@ -77,7 +77,7 @@ static const Obj objs[] = {
     {0xFF, 0xBF118u + 0x1Fu * 0x50u},
 };
 #define NOBJ (sizeof objs / sizeof objs[0])
-#define NLOW 12u /* the first 12 entries have ids below 0x80: the only ones the asm can pass to Pool_record_of_id */
+#define NLOW 12u /* the first 12 entries have ids below 0x80: the only ones the asm can pass to func_80036294 */
 
 static u32 objof(u8 id) {
     unsigned i;
@@ -375,7 +375,7 @@ void functest_st1d_St1d_path_wait_link_fa7_then_anim_3(void) {
         if (NEXT() % 6u == 0)
             in.e = (u8)(in.id ^ 0x80u);
         if ((s8)in.e == (int)in.id) {
-            /* the asm passes (s8)R+0x0D to Pool_record_of_id here: keep it a pool id below 0x80 */
+            /* the asm passes (s8)R+0x0D to func_80036294 here: keep it a pool id below 0x80 */
             in.d = NEXT() % 3u == 0 ? in.id : objs[NEXT() % NLOW].id;
         }
         in.a6 = NEXT() % 3u == 0 ? 8 : (u8)NEXT();

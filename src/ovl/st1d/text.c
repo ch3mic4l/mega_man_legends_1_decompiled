@@ -316,7 +316,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
     }
     PS1_FN(StgFn, D_80114A74[fx->f5B])(rec);
     if (fx->f5B != 2) {
-        linked = Pool_record_of_id(fx->f59);
+        linked = func_80036294(fx->f59);
         memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
         memcpy(linked + 0x54, copy, 8); /* PS1-layout */
         memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
@@ -452,7 +452,7 @@ void Stg_path_step_by_position(StgRec *record) {
     if (bytes[0xC] & 1) { /* PS1-layout */
         return;
     }
-    animated_actor = Pool_record_of_id(bytes[0x439]); /* PS1-layout */
+    animated_actor = func_80036294(bytes[0x439]); /* PS1-layout */
     func_8002FEA4(bytes, (u32)(s32)*(s16 *)&bytes[0x44] << 4, 0, 0); /* PS1-layout */
     anim_frame = *(s16 *)&bytes[0x42C]; /* PS1-layout */
     if (anim_frame == 0x140) {
@@ -697,7 +697,7 @@ void Stg_path_step_by_position(StgRec *record) {
 }
 /* PS1-layout: per-frame step of a stage object that steps through the rows of a table (rows of 10 bytes at D_80114AB8, the row index is the byte at +0x438) while the
  * angle at +0x428 turns by the rate at +0x426 (always +-4, by the direction halfword at +0x64). The frame counter at +0x42C starts the animation change of the
- * object found by Pool_record_of_id at frames 0x40 and 0x100. The row's kind (byte 0) decides, for the angle reached, whether the object moves on to the next
+ * object found by func_80036294 at frames 0x40 and 0x100. The row's kind (byte 0) decides, for the angle reached, whether the object moves on to the next
  * row (Stg_path_load_row_position, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (St1d_path_step_arc). */
 /* Turn at the current route row and advance when its yaw target allows it.
  * The linked actor changes animation at the turn timing marks. */
@@ -711,7 +711,7 @@ void Stg_path_step_by_angle(StgRec *record) {
     if (bytes[0xC] & 1) { /* PS1-layout */
         return;
     }
-    animated_actor = Pool_record_of_id(bytes[0x439]); /* PS1-layout */
+    animated_actor = func_80036294(bytes[0x439]); /* PS1-layout */
     /* the store is written in each arm: a shared store of one selected value compiles to a skipped load of the constant */
     if (*(s16 *)&bytes[0x64] == 0) { /* PS1-layout */
         record->st1dFx.f426 = 4;
@@ -905,13 +905,13 @@ void func_80101DFC(StgRec *rec) {
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
             fx->f5A = rec->f0E;
-            other = (StgRec *)Pool_record_of_id((s8)rec->f0E);
+            other = (StgRec *)func_80036294((s8)rec->f0E);
             other->f0E |= 8;
-            other = (StgRec *)Pool_record_of_id(rec->f0D);
+            other = (StgRec *)func_80036294(rec->f0D);
             other->f0E |= 4;
         } else {
             fx->f5A = rec->f0D;
-            other = (StgRec *)Pool_record_of_id(rec->f0D);
+            other = (StgRec *)func_80036294(rec->f0D);
             other->f0E |= 8;
         }
     }
@@ -921,7 +921,7 @@ void func_80101DFC(StgRec *rec) {
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
  * (func_800322A8) and advances its state. With one that is also the object bytes f0E / f0D name, the same flags are handled on that object
- * (Pool_record_of_id looks it up) and, once its fA7 is -1, the record advances and the object gets bit 4 set and bit 3 cleared in its flag byte at +0xE.
+ * (func_80036294 looks it up) and, once its fA7 is -1, the record advances and the object gets bit 4 set and bit 3 cleared in its flag byte at +0xE.
  * With any other object the state just advances. What the object is is not read yet. */
 void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     StgRec *target;
@@ -941,7 +941,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
             func_800322A8((u8 *)rec, 6, 0);
         }
     } else if (((s8)rec->f0E == id) || (rec->f0D == id)) {
-        target = (StgRec *)Pool_record_of_id(id);
+        target = (StgRec *)func_80036294(id);
         if (target->fA6 & 4) {
             func_8001A050(0x1C4, &target->pos);
         }
@@ -958,18 +958,18 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
 }
 
 /* id = byte +0x43A. When id == 0xFF, or (s8)f0E == id, or f0D == id: v = this record's fA7 (id
- * == 0xFF) or fA7 of Pool_record_of_id(id) (otherwise), and state++ when v == -1. In the other
+ * == 0xFF) or fA7 of func_80036294(id) (otherwise), and state++ when v == -1. In the other
  * case the halfword +0x430 = 0x3C, state++ and return (so the cfg->f430 = 0 at the end is
  * skipped). Then, when state == 3 (after that increment): over the 16 entries of D_8009F108
  * (stride 0x3C0) whose first byte is nonzero, c37 counts those with byte 2 == 0x37 and c3
  * those with byte 2 == 3. When c3 + c37 < cfg->f5C (cfg = block at +0x3E0): id = cfg->f5A
- * (Pool_record_of_id(id) is called, result unused, when id != 0xFF) and one record o =
+ * (func_80036294(id) is called, result unused, when id != 0xFF) and one record o =
  * Pool_take_class20_actor() is made (the spawn is skipped when it is NULL). Kind A (f02 = 0x37, f03 = 1,
  * f0C = 0, y offset 0xC0) is used when c3 == c37 and cfg->f432 & 1 is set, or when c37 < c3;
  * kind B (f02 = 3, f03 = 0x41, f0C = 0x10, y offset 0x100) when c3 == c37 and that mask is
  * clear, or when c37 > c3. In both kinds f00 = 1, f04, f05, f0D, f0E, f0F = 0, f56 = (angle +
  * 0x800) & 0xFFF and pos = x, y + offset, z, taken from the near-object entry
- * Pool_record_of_id(id) (halfwords +0x56, +0x1B8, +0x1BA, +0x1BC) when id != 0xFF, else from this
+ * func_80036294(id) (halfwords +0x56, +0x1B8, +0x1BA, +0x1BC) when id != 0xFF, else from this
  * record's f56 and halfwords +0x1E0, +0x1E2, +0x1E4; f1C/f20/f24 = pos x/y/z << 16. cfg->f430 =
  * 0 ends every path except the early return above. */
 /* Check the current link before allocating a new actor near the chosen anchor.
@@ -989,7 +989,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
         if (link_id == 0xFF) {
             link_status = record->fA7;
         } else {
-            link_status = ((StgRec *)Pool_record_of_id(link_id))->fA7;
+            link_status = ((StgRec *)func_80036294(link_id))->fA7;
         }
         if (link_status == -1) {
             record->state++;
@@ -1018,7 +1018,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
         if (type3_count + type37_count < path->f5C) {
             link_id = path->f5A;
             if (link_id != 0xFF) {
-                Pool_record_of_id(link_id);
+                func_80036294(link_id);
             }
             /* The four spawn arms are kept apart on purpose: a shared body (or a condition merging the equal-count and fewer-0x37 cases) compiles to a different layout. */
             if (type3_count == type37_count) {
@@ -1038,7 +1038,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->f0F = 0;
                     link_id = path->f5A;
                     if (link_id != 0xFF) {
-                        anchor = Pool_record_of_id(link_id);
+                        anchor = func_80036294(link_id);
                         spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
                         spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
                         spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0xC0; /* PS1-layout: near-object entry */
@@ -1065,7 +1065,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->f0F = 0;
                     link_id = path->f5A;
                     if (link_id != 0xFF) {
-                        anchor = Pool_record_of_id(link_id);
+                        anchor = func_80036294(link_id);
                         spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
                         spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
                         spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0x100; /* PS1-layout: near-object entry */
@@ -1093,7 +1093,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                 spawned_actor->f0F = 0;
                 link_id = path->f5A;
                 if (link_id != 0xFF) {
-                    anchor = Pool_record_of_id(link_id);
+                    anchor = func_80036294(link_id);
                     spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
                     spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
                     spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0xC0; /* PS1-layout: near-object entry */
@@ -1120,7 +1120,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                 spawned_actor->f0F = 0;
                 link_id = path->f5A;
                 if (link_id != 0xFF) {
-                    anchor = Pool_record_of_id(link_id);
+                    anchor = func_80036294(link_id);
                     spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
                     spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
                     spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0x100; /* PS1-layout: near-object entry */
@@ -1141,7 +1141,7 @@ spawn_done:
     path->f430 = 0;
 }
 /* Waits for the halfword at +0x430 to count up to 0x3C. Then, if the byte at +0x43A is 0xFF, sets fAC to 7, calls func_800322A8(rec, 7, 0)
- * and sets bit 1 of f0C; otherwise, if that byte equals f0E or f0D, looks that record up (Pool_record_of_id) and clears bit 4 and sets bits 1
+ * and sets bit 1 of f0C; otherwise, if that byte equals f0E or f0D, looks that record up (func_80036294) and clears bit 4 and sets bits 1
  * and 5 of its byte +0xE. Then it clears the counter and adds 1 to the state (+0xA). */
 /* FAKEMATCH(D7, edited body): early subrecord pointer used once for the shared timer reset, reachable via either call or with no call (ruling 2026-11-02; R2 scope 2026-11-11). */
 void Stg_link_wait_step(StgRec *rec) {
@@ -1159,8 +1159,8 @@ void Stg_link_wait_step(StgRec *rec) {
             func_800322A8(rec_b, 7, 0);
             rec->f0C |= 2;
         } else if ((s8)rec->f0E == target || rec->f0D == target) {
-            target_obj = Pool_record_of_id(target);
-            target_obj[0xE] = (target_obj[0xE] & 0xEF) | 0x22; /* PS1-layout: +0xE of the u8 * that Pool_record_of_id returns: no record type */
+            target_obj = func_80036294(target);
+            target_obj[0xE] = (target_obj[0xE] & 0xEF) | 0x22; /* PS1-layout: +0xE of the u8 * that func_80036294 returns: no record type */
         }
         sub_rec->f430 = 0;
         rec->state++;
@@ -1196,8 +1196,8 @@ void Stg_path_step_clear_link(StgRec *record) {
             func_800322A8(bytes, 1, 0);
         }
     } else if (((s8)record->f0E == bytes[0x43A]) || (record->f0D == bytes[0x43A])) { /* PS1-layout */
-        linked_actor = Pool_record_of_id(bytes[0x43A]); /* PS1-layout */
-        if (linked_actor[0xA6] & 8) { /* PS1-layout: Pool_record_of_id returns a u8 *: no record type */
+        linked_actor = func_80036294(bytes[0x43A]); /* PS1-layout */
+        if (linked_actor[0xA6] & 8) { /* PS1-layout: func_80036294 returns a u8 *: no record type */
             func_8001A050(0x1C5, (StgPos *)(linked_actor + 0x14)); /* PS1-layout */
         }
         if ((s8)linked_actor[0xA7] == -1) { /* PS1-layout */
@@ -1208,13 +1208,13 @@ void Stg_path_step_clear_link(StgRec *record) {
             record->f0C = record->f0C & 0xFE;
             func_800322A8(bytes, 1, 0);
             if ((s8)record->f0E == bytes[0x43A]) { /* PS1-layout */
-                linked_actor = Pool_record_of_id(record->f0D);
+                linked_actor = func_80036294(record->f0D);
                 linked_actor[0xE] = linked_actor[0xE] & 0xFB; /* PS1-layout */
             }
         }
     } else {
         if (record->f0D > 0) {
-            linked_actor = Pool_record_of_id(record->f0D);
+            linked_actor = func_80036294(record->f0D);
             linked_actor[0xE] = linked_actor[0xE] & 0xFB; /* PS1-layout */
         }
         bytes[0xA] = 0; /* PS1-layout */
@@ -1225,7 +1225,7 @@ void Stg_path_step_clear_link(StgRec *record) {
 
 /* When byte +0x43A == 0xFF: fAC = 7, f0C |= 2, func_800322A8(h, 7, 0), f0B = 3. Otherwise: fAC
  * = 2, func_800322A8(h, 2, 0), and when (s8)f0E or (s8)(u8)f0D equals that byte, byte 0x0E of
- * Pool_record_of_id(byte) = 0x42. In both cases f0B = f0B + 1 last. */
+ * func_80036294(byte) = 0x42. In both cases f0B = f0B + 1 last. */
 void St1d_path_start_anim_by_link_byte(StgRec *h) {
     u8 *raw = (u8 *)h;
     u8 temp; /* kept u8: u32 or s32 gives 2 differing lines */
@@ -1240,7 +1240,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
         func_800322A8(raw, 2, 0);
         temp = raw[0x43A]; /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
         if (((s8)h->f0E == temp) || ((s8)(u8)h->f0D == temp)) {
-            Pool_record_of_id(temp)[0x0E] = 0x42;
+            func_80036294(temp)[0x0E] = 0x42;
         }
     }
     h->f0B = h->f0B + 1;
@@ -1260,7 +1260,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
     if (completion_marker == -1) {
         rec->f0C = rec->f0C & 0xFE;
         if ((s8)rec->f0E == rec->st1dFx.f5A || rec->f0D == rec->st1dFx.f5A) {
-            linked_record = Pool_record_of_id(rec->st1dFx.f5A);
+            linked_record = func_80036294(rec->st1dFx.f5A);
             if (linked_record[0xA6] & 8) { /* PS1-layout */
                 func_8001A050(0x1C5, (StgPos *)(linked_record + 0x14)); /* PS1-layout */
             }
@@ -1276,7 +1276,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
                 rec->f0B++;
                 rec->f0C |= 0x80;
                 if ((s8)rec->f0E == rec->st1dFx.f5A) {
-                    linked_record = Pool_record_of_id(rec->f0D);
+                    linked_record = func_80036294(rec->f0D);
                     linked_record[0xE] = linked_record[0xE] & 0xFB; /* PS1-layout */
                 }
             }
@@ -1528,7 +1528,7 @@ typedef struct {
 PS1_LAYOUT(St1dLinks, 8);
 
 /* First-mode handler of a stage record: func_8002F9C4, the scale, colour and group constants, Chase_init on +0x34C with byte 0xF of
- * its kind row (D_80098844[f02]), and three records found by Pool_record_of_id (by f0D, then by the first one's bytes +0xD and +0xE) stored
+ * its kind row (D_80098844[f02]), and three records found by func_80036294 (by f0D, then by the first one's bytes +0xD and +0xE) stored
  * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = D_80114BEC, mode 1, animation 0. The records are not known. */
 void Stg_obj_init_links(StgRec *obj) {
     s32 scale;
@@ -1554,10 +1554,10 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f35E = 0;
     obj->f364 = 0;
     obj->f360 = 4;
-    link_a = Pool_record_of_id(obj->f0D);
+    link_a = func_80036294(obj->f0D);
     links->link_a = PS1_A(link_a);
-    links->link_b = PS1_A(Pool_record_of_id((s8)link_a[0xD])); /* PS1-layout */
-    obj->f370 = PS1_A(Pool_record_of_id((s8)PS1_P(u8, links->link_a)[0xE])); /* PS1-layout */
+    links->link_b = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
+    obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE])); /* PS1-layout */
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
     obj->f78 = PS1_A(D_80114BEC);
     obj->f10 = 0;

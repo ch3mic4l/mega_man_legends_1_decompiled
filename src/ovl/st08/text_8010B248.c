@@ -997,12 +997,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
 
 extern u32 D_801140F4[];
 
-/* A handler of the table D_801140F4: the record and the object of its near-object id (Pool_record_of_id). */
+/* A handler of the table D_801140F4: the record and the object of its near-object id (func_80036294). */
 typedef void StgObjFn(StgRec *, u8 *);
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St08_run_trial_thrown_object(ObjHdr *h) {
-    PS1_FN(StgObjFn, D_801140F4[((StgRec *)h)->f08])((StgRec *)h, Pool_record_of_id(((StgRec *)h)->f0F));
+    PS1_FN(StgObjFn, D_801140F4[((StgRec *)h)->f08])((StgRec *)h, func_80036294(((StgRec *)h)->f0F));
 }
 
 extern u32 D_801140FC[];

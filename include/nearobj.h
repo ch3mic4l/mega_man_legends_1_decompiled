@@ -20,7 +20,7 @@ extern u8 D_8009A306[], D_8009A31A[], D_8009A32E[], D_8009A342[]; /* the first b
 
 /* The object of a near-object id (src/main/game_800358F0.c; a host pointer on the PC), 0 for none. The parameter is an s32 for the callers' sake: the stage
  * handlers pass a signed byte id as loaded (a u8 or s8 parameter would narrow it again with an andi/sll-sra at the call); the definition narrows it to u8 itself. */
-u8 *Pool_record_of_id(s32 id);
+u8 *func_80036294(s32 id);
 
 /* An unaligned-capable 8-byte copy unit (the source and the object records are copied 8 bytes at a time with lwl/lwr and swl/swr). */
 typedef struct {

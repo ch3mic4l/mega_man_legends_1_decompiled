@@ -1950,7 +1950,7 @@ typedef struct {
 PS1_LAYOUT(St19Sub2C8, 0x38);
 
 /* Slot 1 of the part table D_801179D8 (after St19_init_part_record): runs part damage, the record at 0x300 and the state
- * handlers D_801179E8 / D_801179FC / D_801179F4, copies model point 0 of the linked actor (Pool_record_of_id(f0C)) into pos,
+ * handlers D_801179E8 / D_801179FC / D_801179F4, copies model point 0 of the linked actor (func_80036294(f0C)) into pos,
  * then rebuilds the part's contacts (func_800341BC) at its own points f180[0..4]; the copies of points 1 and 3 at
  * 0x2D8 / 0x2E0 only while f32C / f32E are not negative. Finally clears the 3 contact entries at 0x2E8. */
 void St19_update_linked_part(u8 *part) {
@@ -1977,7 +1977,7 @@ void St19_update_linked_part(u8 *part) {
         PS1_FN(St19Rec344Fn, D_801179F4[((StgRec *)part)->sub.cnt])((St19Rec344 *)part);
     }
     point = (StgPos *)(part + 0x2D0); /* PS1-layout: working position */
-    linked = Pool_record_of_id(((StgRec *)part)->f0C);
+    linked = func_80036294(((StgRec *)part)->f0C);
     ((StgRec *)part)->pos = *(StgPos *)&((StgRec *)linked)->f180[0];
     ((StgMove *)part)->fix.x = (u32)(s32)((StgRec *)part)->pos.x << 16;
     ((StgMove *)part)->fix.y = (u32)(s32)((StgRec *)part)->pos.y << 16;
@@ -2188,7 +2188,7 @@ void St19_unwind_two_angles_then_mode_2(u8 *p) {
     }
 }
 
-/* D_801179E8[2]: copies the target's (Pool_record_of_id(f0C)) position to the saved point at +0x324 and its fixed-point words to
+/* D_801179E8[2]: copies the target's (func_80036294(f0C)) position to the saved point at +0x324 and its fixed-point words to
  * +0x314, moves the point 0xC00 along the target's heading (Position_add_rotated_offset), then turns f56 toward it with a nominal
  * step of 0x20 (func_80031BEC; a residual below 0x40 is taken whole). A finished turn clears f349, f0D, state and
  * f34D bit 3 unless the target is in state f09 5. */
@@ -2198,7 +2198,7 @@ void St19_track_target_and_turn(u8 *owner_bytes) {
     StgPos *saved_position;
     s16 turn; /* NEEDED: s32 gives 3 lines off, 256 vs 260 B. */
 
-    target = (StgRec *)Pool_record_of_id(owner->f0C);
+    target = (StgRec *)func_80036294(owner->f0C);
     saved_position = (StgPos *)((u8 *)owner + 0x324); /* PS1-layout: saved target position */
     *saved_position = ((StgMove *)target)->pos;
     *(StgPos32 *)((u8 *)owner + 0x314) = ((StgMove *)target)->fix; /* PS1-layout */
@@ -2348,7 +2348,7 @@ extern s16 D_80117A50[];
 
 /* State 0: when mask 0x04 of f0D is set: state++, halfwords at +0x33C = 0xC and +0x33E = 8, f334 =
  * 0, the first byte of sub = 0; otherwise copies the position and fixed words of the object
- * Pool_record_of_id(f0C) to +0x324 and +0x314, runs Position_add_rotated_offset on them and turns f56 toward it with
+ * func_80036294(f0C) to +0x324 and +0x314, runs Position_add_rotated_offset on them and turns f56 toward it with
  * func_80031BEC (step 0x20). Other states: only when mask 0x04 of f0D is set: f334++, advances the
  * first byte of sub (and reloads the halfword at +0x33C from D_80117A44) when f334 equals
  * D_80117A50[index] and the index is not 4, repeats the copy and turn (step = the halfword at
@@ -2366,7 +2366,7 @@ void St19_step_linked_actor_turn(StgRec *r) {
             *(u8 *)&r->sub = 0;
             return;
         }
-        obj = Pool_record_of_id(r->f0C);
+        obj = func_80036294(r->f0C);
         *(StgPos *)((u8 *)r + 0x324) = *(StgPos *)(obj + 0x14); /* PS1-layout */
         *(St19Fix4 *)((u8 *)r + 0x314) = *(St19Fix4 *)(obj + 0x1C); /* PS1-layout */
         Position_add_rotated_offset((s16 *)((u8 *)r + 0x324) /* PS1-layout */, (s32 *)((u8 *)r + 0x314) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
@@ -2385,7 +2385,7 @@ void St19_step_linked_actor_turn(StgRec *r) {
                 (*(u8 *)&r->sub)++;
             }
         }
-        obj = Pool_record_of_id(r->f0C);
+        obj = func_80036294(r->f0C);
         *(StgPos *)(s + 0x5C) = *(StgPos *)(obj + 0x14); /* PS1-layout */
         *(St19Fix4 *)(s + 0x4C) = *(St19Fix4 *)(obj + 0x1C); /* PS1-layout */
         Position_add_rotated_offset((s16 *)(s + 0x5C) /* PS1-layout */, (s32 *)(s + 0x4C) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
@@ -2986,7 +2986,7 @@ void func_80105E10(u8 *rec) {
 }
 
 
-/* Only when the player's pos.y >= the halfword at +0x16 of Pool_record_of_id(f0C) and
+/* Only when the player's pos.y >= the halfword at +0x16 of func_80036294(f0C) and
  * func_80031DCC(&+0x1C, f56, 0x400, &pl->fix, pl->rot.y, 0x800) is nonzero: k = 7 (4 when (s8)f366
  * is 0); turns the halfword at 0x350 + 2 * (s8)f366 toward f180[k] with func_80031BEC (step 0xC)
  * when the halfword at 0x358 + 2 * (s8)f366 is > 0; then when (s8)f364 is 0: byte 0x365 += 1 if
@@ -2999,7 +2999,7 @@ void St19_aim_muzzle_at_player(StgRec *r) {
     s32 k;
     s32 ang;
 
-    if (pl->pos.y >= *(s16 *)(Pool_record_of_id(r->f0C) + 0x16) /* PS1-layout */
+    if (pl->pos.y >= *(s16 *)(func_80036294(r->f0C) + 0x16) /* PS1-layout */
         && func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
         k = 7;
         if (*(s8 *)&r->f366 == 0) {
@@ -3341,7 +3341,7 @@ void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
  * index (byte 0x367) * 4, f30E = pos.y, turn = func_80031BEC(&pos, &+0x30C, f56, byte 0x368), f56
  * = (f56 + turn) & 0xFFF unless mask 0x10 of byte 0x363; when the s16 turn is nonzero and fAC !=
  * fAD sets both to 2 (turn > 0) or 3 and calls Actor_anim_select_no_yaw_pose(rec, fAC, 0); sets byte 0xD of
- * Pool_record_of_id(f0C) to 4 when mask 0x08 of fA6; steps the digit bytes at +0x369 and +0x368 (+= 8,
+ * func_80036294(f0C) to 4 when mask 0x08 of fA6; steps the digit bytes at +0x369 and +0x368 (+= 8,
  * / 10 + 0xC, % 10); then on fA7 == -1 either (turn 0) f09 += 1 and byte 0x363 = (b | 8) & 0xEF,
  * or (turn nonzero) clears mask 0x10 of byte 0x363, calls Actor_anim_select_no_yaw_pose and resets the two digit
  * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
@@ -3375,7 +3375,7 @@ void St19_step_turn_to_waypoint(StgRec *r) {
             Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
         }
         if ((u8)r->fA6 & 8) {
-            Pool_record_of_id(r->f0C)[0xD] = 4; /* PS1-layout */
+            func_80036294(r->f0C)[0xD] = 4; /* PS1-layout */
         }
         cnt = sub[0x81] + 8; /* PS1-layout */
         sub[0x81] = cnt; /* PS1-layout */
@@ -3525,7 +3525,7 @@ void St19_apply_body_and_part_damage(StgRec *r) {
 
     dmg = r->f314 & 0xFFFFFF;
     if (dmg != 0) {
-        owner = Pool_record_of_id(r->f0C);
+        owner = func_80036294(r->f0C);
         r->f6E = r->f6E - dmg;
         if (r->f6E < 0) {
             goto body;
@@ -3539,7 +3539,7 @@ void St19_apply_body_and_part_damage(StgRec *r) {
     if (r->f6E < 0) {
 body:
         if (r->f08 != 3) {
-            owner = Pool_record_of_id(r->f0C);
+            owner = func_80036294(r->f0C);
             r->f08 = 3;
             r->f09 = 0;
             r->state = 0;

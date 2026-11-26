@@ -1060,7 +1060,7 @@ void Stg_spark_emitter_init(StgRec *rec) {
     rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
 }
 
-/* anchor = Pool_record_of_id((s8)f0F) and fx = func_80031618(). When fx is non-NULL: fx kind = 1, f2 = 0x13, f3 = 0,
+/* anchor = func_80036294((s8)f0F) and fx = func_80031618(). When fx is non-NULL: fx kind = 1, f2 = 0x13, f3 = 0,
  * f0C = rec f01, f0D = rec f0D, f28 = rec fCC, f1C/f1E/f20 = the halfwords at anchor+0x188/0x18A/0x18C; then rec
  * f0C += 1 and f0E -= 1, and f08 += 1 when (s8)f0E reaches 0. Whether or not fx was allocated, f0D += 1. */
 void Stg_spark_emitter_spawn_step(StgRec *rec) {
@@ -1069,7 +1069,7 @@ void Stg_spark_emitter_spawn_step(StgRec *rec) {
     /* matching form: s8 `left` (as s32: 3 differing lines, 228 -> 224 B) */
     s8 left;
 
-    anchor = (StgRec *)Pool_record_of_id((s8)rec->f0F);
+    anchor = (StgRec *)func_80036294((s8)rec->f0F);
     fx = (StgFx *)func_80031618();
     if (fx != 0) {
         fx->kind = 1;
@@ -2760,9 +2760,9 @@ void Stg_spark_wander_step(StgRec *h) {
     }
 }
 
-/* obj = Pool_record_of_id((s8)f0C); decrements the byte at obj+0xC, then calls func_80031988(rec). */
+/* obj = func_80036294((s8)f0C); decrements the byte at obj+0xC, then calls func_80031988(rec). */
 void Stg_spark_release_from_emitter(StgRec *rec) {
-    StgRec *obj = (StgRec *)Pool_record_of_id(*(s8 *)&rec->f0C);
+    StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
     obj->f0C--;
     func_80031988((u8 *)rec);
 }
