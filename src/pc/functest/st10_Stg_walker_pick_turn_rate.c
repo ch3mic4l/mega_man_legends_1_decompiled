@@ -11,12 +11,12 @@
 #include "wraps.h"
 #include <string.h>
 
-void st03__func_8010F6B8(StgRec *, u32);
-void st08__func_80109370(StgRec *, u32);
-void st10__func_801096CC(StgRec *, u32);
-void st12__func_801063F8(StgRec *, u32);
-void st13__func_80111474(StgRec *, u32);
-void st1b__func_80108424(StgRec *, u32);
+void st03__Stg_walker_pick_turn_rate(StgRec *, u32);
+void st08__Stg_walker_pick_turn_rate(StgRec *, u32);
+void st10__Stg_walker_pick_turn_rate(StgRec *, u32);
+void st12__Stg_walker_pick_turn_rate(StgRec *, u32);
+void st13__Stg_walker_pick_turn_rate(StgRec *, u32);
+void st1b__Stg_walker_pick_turn_rate(StgRec *, u32);
 #define TURN_REC 0x1F0000u
 static unsigned turn_calls, turn_bad;
 static u16 turn_initial, turn_scratch;
@@ -32,7 +32,7 @@ static long long turn_hook(int kind, long long a, long long b, long long c) {
     return turn_rand;
 }
 
-void functest_st10_func_801096CC(void) {
+void functest_st10_Stg_walker_pick_turn_rate(void) {
     static u8 saved_ram[PS1_RAM_SIZE], want_ram[PS1_RAM_SIZE];
     static u8 saved_sp[PS1_SCRATCH_SIZE], want_sp[PS1_SCRATCH_SIZE];
     static const u32 masks[] = {0, 1, 0x100, 0x400, 0x200, 0x800, 0x500, 0xA00, 0xF00, 0xFFFFFFFFu};
@@ -41,12 +41,12 @@ void functest_st10_func_801096CC(void) {
     FtGenHook *saved_hook = ft_gen_hook;
     unsigned i, j, k, unit, n = 0;
     static void (*const turns[])(StgRec *, u32) = {
-        st03__func_8010F6B8,
-        st08__func_80109370,
-        st10__func_801096CC,
-        st12__func_801063F8,
-        st13__func_80111474,
-        st1b__func_80108424,
+        st03__Stg_walker_pick_turn_rate,
+        st08__Stg_walker_pick_turn_rate,
+        st10__Stg_walker_pick_turn_rate,
+        st12__Stg_walker_pick_turn_rate,
+        st13__Stg_walker_pick_turn_rate,
+        st1b__Stg_walker_pick_turn_rate,
     };
     u16 output, before_scratch;
     s32 value;

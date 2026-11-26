@@ -262,7 +262,7 @@ void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
 void func_8010EC34(StgRec *rec);
 s32 Stg_walker_wait_select(StgRec *rec);
-void func_8010F6B8(StgRec *rec, u32 bits);
+void Stg_walker_pick_turn_rate(StgRec *rec, u32 bits);
 void Stg_walker_fall_to_ground(StgRec *rec, u32 bits);
 void Stg_walker_turn_back_after_hits(StgRec *rec, s32 go);
 s32 Stg_walker_check_player_behind(StgRec *r);
@@ -330,7 +330,7 @@ void Stg_walker_step(StgRec *obj) {
             sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
             obj->f09 = 0xA;
         } else {
-            func_8010F6B8(obj, hit);
+            Stg_walker_pick_turn_rate(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
@@ -612,28 +612,28 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         break;
     }
 }
-
-/* Sets f66 = v. v starts as f66. With bits == 0 it becomes (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise mask 0x500 of bits set v = 0x10,
- * then mask 0xA00 negate v. */
-void func_8010F6B8(StgRec *rec, u32 bits) {
-    s32 v16;
-    s32 v;
+/* Pick f66 from collision flags and the current rate. Zero flags choose a random
+ * multiple of four using the scratchpad halfword; mask 0x500 selects +16.
+ * Mask 0xA00 then negates the signed 16-bit rate. Only f66 is stored. */
+void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
+    s32 signed_rate;
+    s32 rate;
 
     /* NEEDED (formlint): removing (u16) changes 1 assembly line (124 B unchanged). */
-    v = (u16)rec->f66;
-    if (bits == 0) {
-        v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    rate = (u16)record->f66;
+    if (hit_flags == 0) {
+        rate = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        if (bits & 0x500) {
-            v = 0x10;
+        if (hit_flags & 0x500) {
+            rate = 0x10;
         }
-        if (bits & 0xA00) {
+        if (hit_flags & 0xA00) {
             /* NEEDED (formlint): removing (s16) changes 4 assembly lines, 124 -> 120 B. */
-            v16 = (s16)v;
-            v = -v16;
+            signed_rate = (s16)rate;
+            rate = -signed_rate;
         }
     }
-    rec->f66 = v;
+    record->f66 = rate;
 }
 
 extern s32 D_8011CAF8[4];

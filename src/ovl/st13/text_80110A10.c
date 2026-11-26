@@ -217,7 +217,7 @@ void func_801109F0(StgRec *arg0);
 void Scene_add_fade_step(s32);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
-void func_80111474(StgRec *arg0, u32 arg1);
+void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void func_800322A8(u8 *, s32, s32);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
@@ -284,7 +284,7 @@ void Stg_walker_step(StgRec *obj) {
             sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
             obj->f09 = 0xA;
         } else {
-            func_80111474(obj, hit);
+            Stg_walker_pick_turn_rate(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
@@ -573,29 +573,28 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         break;
     }
 }
-
-/* Sets f66. With flags == 0: ((rand() * the halfword at scratchpad 0x2) & 0xF) - 8, times 4.
- * Otherwise starts from the old f66, becomes 0x10 when mask 0x500 of flags is set, then is negated
- * (as an s16) when mask 0xA00 is set. */
-void func_80111474(StgRec *rec, u32 flags) {
-    s32 old;
-    s32 v;
+/* Pick f66 from collision flags and the current rate. Zero flags choose a random
+ * multiple of four using the scratchpad halfword; mask 0x500 selects +16.
+ * Mask 0xA00 then negates the signed 16-bit rate. Only f66 is stored. */
+void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
+    s32 signed_rate;
+    s32 rate;
 
     /* matching form: the `(u16)` cast (without it: 1 differing line, same size) */
-    v = (u16)rec->f66;
-    if (flags == 0) {
-        v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    rate = (u16)record->f66;
+    if (hit_flags == 0) {
+        rate = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        if (flags & 0x500) {
-            v = 0x10;
+        if (hit_flags & 0x500) {
+            rate = 0x10;
         }
-        if (flags & 0xA00) {
+        if (hit_flags & 0xA00) {
             /* matching form: the `(s16)` cast (without it: 4 differing lines, 124 -> 120 B) */
-            old = (s16)v;
-            v = -old;
+            signed_rate = (s16)rate;
+            rate = -signed_rate;
         }
     }
-    rec->f66 = v;
+    record->f66 = rate;
 }
 
 extern s32 D_80118D1C[4];

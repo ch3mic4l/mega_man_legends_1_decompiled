@@ -269,3 +269,4 @@ Stg_dispatch_state = 0x80109048; // type:func
 Stg_dispatch_f04 = 0x8010076C; // type:func
 Stg_walker_enter_step = 0x80107FA4; // type:func
 Stg_set_mode_1 = 0x8010C1FC; // type:func
+Stg_walker_pick_turn_rate = 0x80108424; // type:func

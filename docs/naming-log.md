@@ -11995,3 +11995,12 @@ commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
+
+
+## m7-stgfam5plus2 r1 (2026-11-25)
+
+- Families 2, 7, 15 and 16: the 39, 35, 20 and 19 previously proposed renames are already named on the Step 0 master merge; retain those names. Family 15 now uses the reviewed `Stg_start_first_script_cursor` names, so do not overwrite them with the older competing init proposals. Full address mapping: `.team/m7-stgfam5plus2-r1-mapping.txt`.
+- Families 6, 11 and 12: skipped (a), exact live running claim `mml-m7-stgapply77-r1` on farmhits. Examples: st00 `func_80113010` / `func_80113EA4` and st0c `func_80101968`. Family 6/11 also reach caller st00 `func_801161D4`, which carries inherited D16 at the two-byte store through `&pos.b[2]` (e); the store is untouched. No partial family.
+- Family 252: choose `Stg_walker_pick_turn_rate` from m7-stgname13 r1 (family 247 there), superseding the competing m7-stgname11 set proposal. It selects randomness for mask zero, +16 for mask 0x500, then signed negation for mask 0xA00. The six complete 124-byte copies (st03/st08/st10/st12/st13/st1b, 744 B) and their consumers are renamed after separate measured st03/st08 cast-comment repairs and byte-identical st10 temporary widening. Six-copy assembly-derived synthetic fixture: 5,401 checks; a compiled 0x500 -> 0x100 production mutant fails 25 checks. No exact live claim; working-set branchclash clean against every open lane.
+- m7-stgfam5plus1 P3 carry: st07 stepper pair remains deferred (a), exact live `mml-m7-stgapply77-r1` claim on 801031F0 / 80103C6C; proposed consistent names remain `St07_step_vertex_scripts_0F_12` and `_10_13`. Paste the namepreflight heading and final line in this pass's report to resolve its report-evidence carry.
+- Main `func_8003D6DC`, st16 `func_801003D8`, and 2/3/4-copy families remain outside this pass.
