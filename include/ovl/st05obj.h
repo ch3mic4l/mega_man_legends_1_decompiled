@@ -93,7 +93,7 @@ typedef struct {
 } St05Rec328;
 PS1_LAYOUT(St05Rec328, 0x60);
 /* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of D_80131398, so StgFn): it calls St05_turn_to_point_ahead_of_linked_object. */
-void func_80112264(StgRec *obj);
+void St05_turn_to_point_ahead_of_linked_object_2264(StgRec *obj);
 /* What it calls (src/ovl/st05/text_80111F80.c): the approach of the object to the object linked at +0x35C. */
 void St05_turn_to_point_ahead_of_linked_object(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */

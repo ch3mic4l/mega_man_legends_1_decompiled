@@ -1289,3 +1289,5 @@ void functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12(void);
 void functest_st00_func_801161D4(void);
 
 void functest_st05_St05_defer_record_10C_free_2C34(void);
+
+void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);
