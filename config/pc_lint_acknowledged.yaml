@@ -85,7 +85,6 @@ rules:
     src/ovl/st12/text_801046B8.c: {"D_800B51B0+D_800B5334": 1}  # D_800B51B0+D_800B5334:R1(R1-exact-rw,Stg_talk_npc_wait_select)
     src/ovl/st13/text.c: {"D_8011729C": 1}  # D_8011729C:R3(R3-low,St13_start_entry_script_and_clear_scene_flags)
     src/ovl/st13/text_80104F90.c: {"D_800B51B0+D_800B526D": 1}  # R1-exact-rw: Stg_scene_flag_wait_and_shrink; live mml-m7-swpromo4-r1 FUNCTIONAL section excluded
-    src/ovl/st13/text_80111B50.c: {"D_80118D34+D_80118D42": 1}  # D_80118D34+D_80118D42:R1(R1-exact-rw,Stg_script_cursors_advance)
     src/ovl/st13/text_8011417C.c: {"D_80118D50+D_80118D54": 1, "D_80118D50+D_80118D58": 1}  # D_80118D50+D_80118D54:R2(R2-dyn-rw,St13_spawn_boss_actor_trio); D_80118D50+D_80118D58:R2(R2-dyn-rw,St13_spawn_boss_actor_trio)
     src/ovl/st14/text_801011D4.c: {"D_800B51B0+D_800B526D": 1}  # R1-exact-rw: Stg_scene_flag_wait_and_shrink; live mml-m7-swpromo4-r1 FUNCTIONAL section excluded
     src/ovl/st15/text.c: {"D_800BBA90+D_800BBAC8": 1}  # D_800BBA90+D_800BBAC8:R1(R1-exact-rw,St15_step_timed_epilogue_transitions)
