@@ -74,7 +74,7 @@ void Stg_step_scene_actor_reposition(StgRec *actor, s32 spare) {
 }
 
 /* Calls func_80031824(r); spare is unused. */
-void func_80114430(StgRec *r, s32 spare) {
+void St06_defer_record_3C0_free_4430(StgRec *r, s32 spare) {
     func_80031824((u8 *)r);
 }
 

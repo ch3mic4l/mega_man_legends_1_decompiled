@@ -147,7 +147,7 @@ void Stg_update_flyer(u8 *record) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80117784(u8 *rec) {
+void St06_defer_class40_free_7784(u8 *rec) {
     Pool_defer_class40_free(rec);
 }
 
@@ -863,7 +863,7 @@ void St06_step_model_byte_cycle(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80118E90(StgRec *rec) {
+void St06_defer_classE0_free_8E90(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -2400,7 +2400,7 @@ void Stg_track_actor_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8011C5B8(StgRec *rec) {
+void St06_defer_record_10C_free_C5B8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3299,7 +3299,7 @@ void Stg_run_route_phase(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8011E2D8(StgRec *rec) {
+void St06_defer_record_10C_free_E2D8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3918,7 +3918,7 @@ void Stg_route_actor_step(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8011F968(StgRec *rec) {
+void St06_defer_record_10C_free_F968(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
