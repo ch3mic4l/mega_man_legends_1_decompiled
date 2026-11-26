@@ -1557,7 +1557,6 @@ void Stg_near_mode6_behind_wait(StgRec *rec) {
     }
 }
 
-s32 func_80107C94(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When (s8)fA7 < 0: fAC = func_80107C94(f02), then fAC = sub.f2 (overwriting it), sub.flags |=

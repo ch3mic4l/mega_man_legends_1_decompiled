@@ -11981,12 +11981,12 @@ Group 446 is eligible despite unrelated D5/D7 elsewhere in st0d: all four defini
 
 The public queue reads succeed. Lane3 `mml-m7-stgunblock6-r1` was running at the eligibility check and covers the group-14 caller; lane6 `mml-m7-ovlpromo5-r1` and swfix `mml-m7-swpromo3-r1` scopes were checked by their exact task ids and named sections, rather than treating their overlay ranges as whole-file claims. The report retains those public reads, the complete member/function audit, per-family build/conflict results and final range checks. No private queue adapter or SQLite query was used for this fix round.
 
-## m7-stgapply74fix r1: retained FUNCTIONAL caller
+## m7-stgapply74fix r1: demoted FAKEMATCH to FUNCTIONAL caller
 
 The group-87 rename in `421ce205bf` left `func_80100460` declared in
 `include/ovl/st1d_decls.h` until `573ae4e1f9`. The final declaration is correct,
 but the FAKEMATCH history proof requires the complete rename in its original
-commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
+commit. st1d `Stg_entry_setup` was demoted FAKEMATCH → FUNCTIONAL in `ac1a707af3`, preserving its
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
@@ -11995,3 +11995,36 @@ from the two findings introduced by that incomplete transition. No history was r
 Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
 
 Completed the full five-overlay-or-larger inventory (17 families, 868 copies, 647 initially unnamed functions). Retained ten timed vertex-script names (2,960 B) in st07/st15/st18/st1b/st1e. All other complete attempts were reverted for counted branch conflicts, or skipped for exact live claims, competing proposals, or inherited findings inside an edited definition/caller. The 270-copy wrapper family has no single honest semantic name and its comment/local-only pass was withheld after an exact live caller claim appeared. The task report records per-family evidence, repair mutants and final tests. No FAKEMATCH body or accepted-finding key change is retained; func_8003D6DC and st16 func_801003D8 stay unchanged. Claim released by this commit.
+The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
+
+## m7-stgapply76 r1
+
+Applied family 257 in all six copies: `Stg_actor_ground_follow` (the second
+st1d copy has `_b`), 816 bytes. Counts: st09/st0e/st13/st14 each 1 function,
+136 bytes; st1d 2 functions, 272 bytes. Source: m7-stgname11 r1. The comments
+state that Y increases downward; the measured local is `ground_y`.
+
+| Family | Final disposition |
+| --- | --- |
+| 14 | Live function overlap with mml-m7-stgfam5plus1-r1, including st0c func_80101968/func_801019A8; proposal retained. The earlier stgunblock6 task is historical. |
+| 13 | Removed the duplicate st00 func_80113EA4 prototype. Live overlap with mml-m7-stgfam5plus1-r1; proposal retained. |
+| 67 | Removed 67 redundant predicate declarations (9 + 13 + 45). All-copy rename trial reverted: st13 Stg_near_mode2_pick is FAKEMATCH and its u8 sel -> s32 plain form matches; body edits are excluded here. Other inherited plain forms also found. |
+| 96 | Retained two st18 schedule PS1-layout annotations. Live overlap with mml-m7-stgfam5plus1-r1; proposal retained. |
+| 8 | Retained st13/st14 burst-init layout annotations. Live overlap with mml-m7-stgfam5plus1-r1; proposal retained. |
+| 258 | Live overlap with mml-m7-stgfam5plus1-r1. st03/st08 annotation trial reverted for lane6 section conflicts; measured st10 wider-local form left unapplied. |
+| 325 | Five measured D7 devices kept verbatim under NON_MATCHING (FUNCTIONAL). Complete rename trial reverted for swfix section conflicts; proposal retained. |
+| 257 | Applied six ground-follow names. The st13 Stg_actor_variant_step caller's measured D7 device is kept verbatim under NON_MATCHING (FUNCTIONAL). |
+| 130 | Proposed: typed StgTabRec experiment for st14 func_8010E594 matches, but not applied. Its st19 FAKEMATCH caller func_80113548 has a removable u8 cast (PLAIN MATCHES); identifier-only rule prevents clearing it. Four D7 caller experiments also differ. |
+| 260 | Four cross-file D5 padding devices kept verbatim under NON_MATCHING (FUNCTIONAL). Complete six-copy rename trial reverted for swfix section conflicts; proposal retained. Two same-file sibling copies remain MATCHING. |
+| 3 | Live exact dispatcher overlap with mml-m7-stgfam5plus1-r1 at st0e func_801085B4; proposal retained. No D5 edit applied. |
+| 200 | Faulted hopper proposal: d6e42b5e26 is not in BASE. No distinguishing fixture completed; no rename or repair claimed. |
+| 1 | Empty hooks have no honest shared role; unchanged. |
+| 2 | Wrappers with different callees have no honest shared role; unchanged. |
+
+St16 func_801003D8 remains reserved. See `docs/hard-m7-stgapply76.md` for
+plain-form measurements and exact-body demotions. No new FUNCTIONAL body or
+executable repair was authored. Historical claims and the inherited 41
+FAKEMATCH keys remain unchanged. Own rows for families 67/325/257/260/3 are
+released in this closing documentation commit. The earlier st1d Stg_entry_setup
+FAKEMATCH-to-FUNCTIONAL transition is recorded by the carry-over documentation
+fix, not counted as a new demotion in this range.
