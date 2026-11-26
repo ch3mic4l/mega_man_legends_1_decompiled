@@ -7,6 +7,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgring.h"
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "psyq/libc.h"
@@ -3310,107 +3311,114 @@ void Stg_row_prims_emit(u8 *obj) {
 
 extern s16 D_8011B668[][4];
 
-#ifdef NON_MATCHING
-/* Emit packets for the active rows of the expanding ring. */
+/* Draws the expanding ring: for each of the 24 rows of D_8011B668 (start count, radius, angle, height) whose window
+ * start < fCC < start + 16 holds, one sprite packet (Effect_take_sprite_primitive) at pos plus the row's shrinking radius turned by
+ * its angle (rsin/rcos), brightening for 8 counts; when fCC reaches start + 16 the row ends: f0B counts down and the ring kind's
+ * halfword f98 grows by 8. Called by the ring's state step while f0B is non-zero; the z and count arguments are unused. */
 void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
-    s32 i;
+    u8 i; /* u8: the asm masks the counter with `andi 0xFF` at each row index and at the `sltiu 0x18` loop test */
+
     (void)unused_z;
     (void)unused_count;
     for (i = 0; i < 24; i++) {
-        s16 t = (s16)r->fCC;
-        s16 base = D_8011B668[i][0];
-        if (base < t && t < base + 16) {
+        s16 phase = r->fCC; /* s16: the asm keeps phase as a halfword (`sh`/`lhu` at sp+0x18, `sll`/`sra` 16); s32: 79 differing lines, 648 B */
+
+        if (D_8011B668[i][0] < phase && phase < D_8011B668[i][0] + 16) {
             u32 *packet = Effect_take_sprite_primitive();
-            s32 delta = (u32)r->fCC - (u16)D_8011B668[i][0];
-            s16 d = (s16)delta;
-            s32 angle = ((u16)D_8011B668[i][2] + d * 24) & 0xfff;
-            s32 h = D_8011B668[i][3];
-            s32 radius = D_8011B668[i][1];
-            s32 rise = (u32)h - (u32)delta * (u32)(h / 16);
-            s16 radial = (u32)radius - (u32)delta * (u32)(radius / 16);
-            s32 red = d < 8 ? (d + 1) * 12 : 0x60;
-            s32 green = d < 8 ? (d + 1) * 28 : 0xe0;
-            s16 x = (u16)r->pos.x + ((rsin(angle) * (s32)radial) >> 12);
-            s16 z = (u16)r->pos.z + ((rcos(angle) * (s32)radial) >> 12);
-            s16 y = (u16)r->pos.y + (u32)rise;
-            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
-            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            s32 red, green, blue;
+            s16 height; /* s16 each (s32: height 46 differing lines, radial 72 (664 B), angle 57): radial's `sll`/`sra` 16 before the mult */
+            s16 radial;
+            s16 angle;
+            SVECTOR point;
+
+            phase = r->fCC - D_8011B668[i][0];
+            angle = (D_8011B668[i][2] + phase * 24) & 0xFFF;
+            height = D_8011B668[i][3] - phase * (D_8011B668[i][3] / 16);
+            radial = D_8011B668[i][1] - phase * (D_8011B668[i][1] / 16);
+            if (phase < 8) {
+                red = (phase + 1) * 12;
+                green = (phase + 1) * 28;
+                blue = red;
+            } else {
+                red = 0x60;
+                green = 0xE0;
+                blue = 0x60;
+            }
+            point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
+            point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
+            point.vy = r->pos.y + height;
+            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(s32)point.vy << 16) + point.vx;
+            packet[4] = point.vz;
             packet[3] = 0x3d482040;
-            packet[4] = (s32)z;
+            packet[7] = 0x3f40;
+            packet[9] = 0x3f5f;
             packet[5] = 0x2e205f;
             packet[6] = 0x40;
-            packet[7] = 0x3f40;
             packet[8] = 0;
-            packet[9] = 0x3f5f;
-            t = d;
         }
-        if (t == (s32)D_8011B668[i][0] + 16) {
-            u16 width;
+        if (phase == D_8011B668[i][0] + 16) {
             r->f0B--;
-            memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
-            width += 8;
-            memcpy((u8 *)r + 0x98 /* PS1-layout */, &width, sizeof(width));
+            ((StgRingRec *)r)->f98 += 8;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_ring_rows_emit_expand);
-#endif
 
 
-#ifdef NON_MATCHING
-/* Emit and fade the active rows of the packet ring. */
+/* Draws the fading ring: for each of the 24 rows of D_8011B668 (start count, radius, angle, height) with fCC < start + 16, one
+ * sprite packet (Effect_take_sprite_primitive) at pos plus the row's radius turned by its angle (rsin/rcos): growing at full colour
+ * before the start, then dimming and growing at half speed; f0B counts down as each row ends (fCC == start + 16). Called by the ring's
+ * state step (obj is the ring's StgRec). */
 void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
-    u8 i;
+    u8 i; /* u8: the asm masks the counter with `andi 0xFF` at each row index and at the `sltiu 0x18` loop test (s32: 85 differing lines, 748 B) */
+
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_8011B668[i][0] + 16)) {
             u32 *packet = Effect_take_sprite_primitive();
-            u32 elapsed = r->fCC;
-            s32 base = D_8011B668[i][0];
             s32 red, green, blue;
-            s32 height, radial;
-            s16 angle;
-            SVECTOR v;
-            if (elapsed < (u32)base) {
+            s16 height; /* s16: 45 differing lines as s32 (768 B) */
+            s16 radial; /* s16: the asm's `sll`/`sra` 16 before the mult (s32: 49 differing lines, 760 B) */
+            s16 angle; /* s16: the asm narrows it with `sll`/`sra` 16 at the join (s32: 34 differing lines, 756 B) */
+            SVECTOR point;
+
+            if ((u32)r->fCC < (u32)D_8011B668[i][0]) {
                 red = 0x60;
-                green = 0xe0;
+                green = 0xE0;
                 blue = 0x60;
                 angle = D_8011B668[i][2];
-                height = (D_8011B668[i][3] / 16) * elapsed;
-                radial = (D_8011B668[i][1] / 16) * elapsed;
+                height = (D_8011B668[i][3] / 16) * r->fCC;
+                radial = (D_8011B668[i][1] / 16) * r->fCC;
             } else {
-                u32 delta = elapsed - base;
-                s16 d = delta;
-                red = 0x60 - d * 6;
-                green = -0x20 - d * 14;
+                s16 phase = r->fCC - D_8011B668[i][0]; /* s16: the asm sign-extends it (`sll`/`sra` 16) for the colours (s32: 30 differing lines, 760 B) */
+
+                red = 0x60 - phase * 6;
+                green = -0x20 - phase * 14;
                 blue = red;
                 angle = D_8011B668[i][2];
-                height = base * (D_8011B668[i][3] / 16);
-                radial = base * (D_8011B668[i][1] / 16);
-                height += delta * (D_8011B668[i][3] / 32);
-                radial += delta * (D_8011B668[i][1] / 32);
+                height = D_8011B668[i][0] * (D_8011B668[i][3] / 16);
+                radial = D_8011B668[i][0] * (D_8011B668[i][1] / 16);
+                height += phase * (D_8011B668[i][3] / 32);
+                radial += phase * (D_8011B668[i][1] / 32);
             }
-            v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
-            v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
-            v.vy = r->pos.y + height;
-            packet[1] = ((blue & 0xff) << 16) | ((green & 0xff) << 8) | 0x2e000000 | (red & 0xff);
-            packet[2] = ((u32)(u16)v.vy << 16) + v.vx;
+            point.vx = r->pos.x + ((rsin(angle) * radial) >> 12);
+            point.vz = r->pos.z + ((rcos(angle) * radial) >> 12);
+            point.vy = r->pos.y + height;
+            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(s32)point.vy << 16) + point.vx;
+            packet[4] = point.vz;
+            packet[3] = 0x3d482040;
             packet[7] = 0x3f40;
             packet[9] = 0x3f5f;
-            packet[3] = 0x3d482040;
             packet[5] = 0x2e205f;
             packet[6] = 0x30;
             packet[8] = 0;
-            packet[4] = v.vz;
         }
-        if (r->fCC == D_8011B668[i][0] + 16)
+        if (r->fCC == D_8011B668[i][0] + 16) {
             r->f0B--;
+        }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_ring_rows_emit_fade);
-#endif
 
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);

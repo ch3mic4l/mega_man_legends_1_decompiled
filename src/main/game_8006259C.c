@@ -31,7 +31,7 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
  * of a conditional value: 13 differing lines, 48 B; the stage byte in a local: 10 lines, 72 B). Tested with src/pc/functest/Island_map_step.c. */
 void Island_map_reset(void) {
     PS1_SET_BYTE_QUAD(D_800987F0.step, D_800987F0.spare1, D_800987F0.spare2, D_800987F0.spare3, 0, 0, 0, 0); /* the step and its three spare bytes: one word store */
-    *(s32 *)&D_800987F0.mode = 0; /* PS1-layout: the mode, the cursor and the spare bytes as one word; D16 deferred (m7-d16sweep9 r1): the mode store below rewrites mode before any read or call, so no fixture can tell PS1_SET_BYTE_QUAD from a store of the other three bytes (the d16sweep5 hopper rule) */
+    PS1_SET_BYTE_QUAD(D_800987F0.mode, D_800987F0.cursor, D_800987F0.spare6, D_800987F0.spare7, 0, 0, 0, 0); /* mode, cursor and both spare bytes: one word store */
     if (D_800C1B62[0] < 9) {
         D_800987F0.mode = 0;
     } else {

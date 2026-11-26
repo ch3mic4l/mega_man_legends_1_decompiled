@@ -1,0 +1,80 @@
+# m7-devsweep5 r1 device sweep
+
+BASE: `3a3649599e6706197697f027557d613bca280ee3` (merge of master before editing).
+
+Scope: st00–st0f; 60 findings (35 D5, 16 D7, 9 D16). Live task snapshots and active claim rows were inspected before edits. File-level skips follow the task brief: 54 findings skipped, no edits in those files. The retained queue and disposition evidence is under `.team/m7-devsweep5-r1-*`.
+
+Five functions (1,204 PS1 bytes) become FUNCTIONAL. Original C is preserved except the measured plain local widening and its NEEDED comment in func_80110BA4, applied and verified while still MATCHING. No pre-existing FUNCTIONAL body or functest registration is edited. BASE make check proves the inherited C equivalence; the widened body also passed make check before demotion. No farm permuter was used.
+
+One false positive for tools/devicelint.py: st05 Stg_turn_relative_to_player already satisfies R2. `StgSub *sub = &record->sub` has its real member type and one flags use; the switch has no calls, the if/else calls exactly one func_80031BEC, and the default returns. Expected assembly forms s1 = s0 + 0x348 at +0x20 and uses 0(s1) after the call. The existing R2 comment stays unchanged; no tool change.
+
+Classification yields no permitted replacement macro at the three eligible D16 sites. Original-baseline formlint trials found no device-removing PLAIN match. Its prev widening and optional redundant cast removal are unrelated to D7; only mandatory prev widening was applied. Caching p->z differs in both spawn functions and already has NEEDED comments.
+
+| function | class | disposition | note |
+| --- | --- | --- | --- |
+| `src/ovl/st00/text_801010C4.c:246` `Title_step_cue_00_timed_actor_modes` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_801010C4.c:807` `St00_setup_ruin_exit_scene` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_801053B8.c:685` `Stg_step_bobbing_object` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_80111718.c:1249` `St00_set_matrix_at_slot0_actor_midpoint` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_80111718.c:1425` `func_801132EC` | D16 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_80111718.c:1438` `St00_dispatch_state` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_80111718.c:2967` `func_801161D4` | D16 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_80111718.c:3088` `Stg_step_ruin_model_pulse` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st00/text_80118B1C.c:998` `func_80119580` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st01/text.c:386` `func_80100A70` | D16 | demoted to FUNCTIONAL | C-prim classifier: computed color OR code has no allowed macro. Four byte stores: 16 differing lines, 248 -> 268 B. |
+| `src/ovl/st02/text.c:1145` `Stg_scene_init_script` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st02/text_80103D8C.c:1419` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/text_801048E0.c:1025` `Stg_turn_relative_to_player` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
+| `src/ovl/st03/text_8010A5D0.c:572` `Stg_player_dialog_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/text_8010B444.c:230` `Stg_step_forest_dialog_partner` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/text_8010CD68.c:250` `Stg_step_forest_dialog_lead` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/text_8010EC54.c:944` `func_8011006C` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/text_80111524.c:1340` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/text.c:984` `func_80101C1C` | D16 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/text.c:998` `func_80101C1C` | D16 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/text_801061D8.c:1452` `func_801083E4` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/text_801061D8.c:1524` `Stg_step_thrown_object` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/text_801061D8.c:1867` `Stg_award_a_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st04/text_801094D8.c:491` `Stg_award_b_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st05/text.c:364` `func_80101330` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
+| `src/ovl/st05/text_801060D4.c:1821` `Stg_turn_relative_to_player` | D7 | lint false positive: existing R2 | Real StgSub member, one use after one call on either branch; expected asm confirms saved address. No source change. |
+| `src/ovl/st05/text_80116F7C.c:796` `St05_step_downtown_contact_actor` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st05/text_8012AB24.c:1041` `St05_init_turned_model_object` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st05/text_8012BD2C.c:1620` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st06/text.c:461` `func_801010E4` | D16 | demoted to FUNCTIONAL | C-wide-computed classifier: no allowed macro. Four byte stores: 11 differing lines, 244 -> 284 B. |
+| `src/ovl/st06/text.c:488` `func_801011D8` | D16 | demoted to FUNCTIONAL | C-wide-computed classifier: no allowed macro. Four byte stores: 11 differing lines, 188 -> 228 B. |
+| `src/ovl/st06/text_8010FF90.c:398` `func_80110AF0` | D7 | demoted to FUNCTIONAL | Cast view is not a real member for R2; direct f32C: 19 differing lines, 180 -> 164 B. |
+| `src/ovl/st06/text_8010FF90.c:437` `func_80110BA4` | D7 | demoted to FUNCTIONAL | Cast view is not a real member for R2; direct f32C: 14 differing lines, 344 -> 328 B. Formlint prev u8 -> u32 matches; applied before demotion; cur widening needs 2 differing lines. |
+| `src/ovl/st06/text_8011146C.c:361` `func_80111DF0` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st06/text_80117290.c:2045` `Stg_homing_shot_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st07/text.c:2928` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st08/text_801105AC.c:577` `St08_init_y_turned_model_object` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st08/text_801105AC.c:926` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st09/text_8010A13C.c:1055` `Stg_chase_player_timed` | D7 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st09/text_8010A13C.c:1757` `func_8010D3A4` | D7 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0b/text_8010A110.c:2624` `Stg_homing_shot_init` | D5 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0b/text_8010A110.c:6281` `St0b_age_phased_sprite_fx` | D5 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0b/text_8010A110.c:6361` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0b/text_80116A88.c:1418` `func_801185D4` | D5 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0b/text_80116A88.c:1421` `func_801185D4` | D5 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0c/text.c:1270` `func_80102568` | D16 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0c/text_80109B1C.c:942` `func_8010B6D8` | D5 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0c/text_80109B1C.c:945` `func_8010B6D8` | D5 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0d/text_80104C9C.c:2908` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0d/text_80104C9C.c:3622` `func_8010B08C` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0e/text.c:470` `func_80100D88` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
+| `src/ovl/st0e/text.c:513` `func_80100EE8` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
+| `src/ovl/st0e/text_8010148C.c:1151` `Stg_chase_player_timed` | D7 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0e/text_8010148C.c:1852` `func_80104BDC` | D7 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0e/text_80109094.c:1308` `Stg_obj_init_child` | D7 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0e/text_80109094.c:1601` `func_8010BFB4` | D16 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0e/text_80109094.c:2099` `func_8010D118` | D5 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0e/text_80109094.c:2559` `func_8010DE44` | D7 | skipped: live file claim | m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgunblock6 /home/chris/MML1-lane3/docs/claims.md:2150; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st0f/text.c:2060` `Stg_step_player_turn_sequence` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
+
+Expected scoped counts after this pass: D5 35 -> 35; D7 16 -> 14; D16 9 -> 6; total 60 -> 55. Residuals are 54 live-claim findings and the one R2 lint false positive.
+
+## Review follow-up (m7-devsweep6 r1)
+
+The five demotions above (st01 func_80100A70; st06 func_801010E4, func_801011D8, func_80110AF0, func_80110BA4) have no registered functests. They rely on the inherited byte-identity proof only, as the sweep brief allows, rather than assembly-derived branch/call coverage. For func_80110BA4 the widened prev body was verified in the uncommitted plain-prev run; its equivalence also follows by inspection because the u8 source zero-extends. Its source comment now states that narrower proof accurately. Future assembly-derived fixtures remain separate work.
