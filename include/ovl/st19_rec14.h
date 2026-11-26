@@ -3,7 +3,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* st19's 0x14-byte record at +0x4E0, consumed by func_801139E4. */
+/* st19's 0x14-byte record at +0x4E0, consumed by Stg_init_script_pair_cursor. */
 typedef struct {
     s16 f00, f02, f04, f06, f08, f0A;
     s32 f0C, f10;

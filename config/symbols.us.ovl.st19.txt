@@ -391,3 +391,4 @@ St19_defer_record_48_free_0380 = 0x80110380; // type:func
 St19_spawn_kind5_effect_at_pos_9834 = 0x80109834; // type:func
 St19_spawn_kind5_effect_at_pos_9854 = 0x80109854; // type:func
 St19_step_group_0A_actor = 0x80114BDC; // type:func
+Stg_init_script_pair_cursor = 0x801139E4; // type:func

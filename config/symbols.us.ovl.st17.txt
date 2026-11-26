@@ -375,3 +375,4 @@ St17_defer_record_48_free_532C = 0x8010532C; // type:func
 St17_spawn_kind5_effect_at_pos_03F4 = 0x801103F4; // type:func
 St17_spawn_kind5_effect_at_pos_0414 = 0x80110414; // type:func
 St17_defer_record_24_free_5014 = 0x80115014; // type:func
+Stg_init_script_pair_cursor = 0x80107AA4; // type:func

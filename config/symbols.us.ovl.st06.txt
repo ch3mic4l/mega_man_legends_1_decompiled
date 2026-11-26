@@ -551,3 +551,4 @@ St06_spawn_kind5_effect_at_pos_BEE8 = 0x8011BEE8; // type:func
 St06_step_city_hall_scene_script = 0x80102EB8; // type:func
 St06_step_actor_with_variant_dispatch = 0x80110BA4; // type:func
 St06_apply_hit_damage_step_2 = 0x80110AF0; // type:func
+Stg_init_script_pair_cursor = 0x80116A8C; // type:func

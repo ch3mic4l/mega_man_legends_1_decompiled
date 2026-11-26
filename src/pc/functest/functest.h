@@ -1225,7 +1225,7 @@ void functest_st0a_func_80100860(void);
 void functest_st0a_func_801011B4(void);
 void functest_st0b_Stg_stage_start_setup_cue_script(void);
 void functest_st0b_Stg_turn_z_step(void);
-void functest_st14_func_8010E594(void);
+void functest_st14_Stg_init_script_pair_cursor(void);
 void functest_d16sweep6_spark_pair(void);
 void functest_st06_St06_setup_city_hall_intro(void);
 void functest_st06_St06_setup_scene_with_cd_loads(void);

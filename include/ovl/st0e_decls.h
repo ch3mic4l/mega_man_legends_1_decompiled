@@ -221,7 +221,7 @@ void St0e_finish_cutscene_and_advance_chapter(StgRec *rec);
 void func_80100AB8(StgRec *rec);
 void Stg_cue_cardon_actor_phase_5(StgRec *arg0);
 void Stg_title_controller_run(ObjHdr *h);
-void func_80101090(s32 rec_addr, StgTabRec *tab, s32 index);
+void Stg_init_script_pair_cursor(s32 rec_addr, StgTabRec *tab, s32 index);
 void Stg_step_model_row_sequence_pair(void *, void *);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_interactive_object_setup(StgRec *rec);

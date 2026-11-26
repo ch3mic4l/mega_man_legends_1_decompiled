@@ -401,7 +401,7 @@ typedef struct {
     s32 f10;
 } St19Rec14;
 PS1_LAYOUT(St19Rec14, 0x14);
-void func_801139E4(void *, St19Rec14 *, s32);
+void Stg_init_script_pair_cursor(void *, St19Rec14 *, s32);
 void St19_init_early_script_actor(StgRec *arg0);
 void St19_step_actor_negative_z_until_script_1_cue(StgRec *arg0);
 void St19_step_actor_clip_04_script_cues(StgRec *arg0);
@@ -416,7 +416,6 @@ void St19_select_late_actor_script_cues(StgRec *arg0);
 void St19_step_actor_clip_01_slide_z(StgRec *arg0);
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
-void func_801139E4(void *arg0, St19Rec14 *arg1, s32 arg2);
 void St19_group_09_step_clip_02(StgRec *arg0);
 void St19_group_09_step_clip_03(StgRec *h);
 void St19_group_09_step_clip_04(StgRec *h);
