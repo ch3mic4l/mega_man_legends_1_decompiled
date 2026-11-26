@@ -734,13 +734,12 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
  * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
+#ifdef NON_MATCHING
 void Stg_boss_step_release_linked_object(StgRec *record) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
     s32 st;
-    /* Same-file sibling St1a_init_carrier_attachment: frame 0x40, no stack access or address at sp+0x10..0x37.
-     * This function leaves sp+0x10..0x1F unused; the sibling covers the same slot (11-07 rule). */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
 
     st = record->state;
@@ -805,6 +804,9 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_boss_step_release_linked_object);
+#endif
 
 typedef struct {
     StgPos pos;      /* 0x00 */
