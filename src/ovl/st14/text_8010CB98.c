@@ -866,9 +866,7 @@ STATIC_ASSERT(STG_OFF(StgTitleRec, script) == 0x500, title_script);
 /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state.
  * The same function as st0e's Stg_title_controller_init (identical asm: tools/families.py). */
-/* FAKEMATCH(D7, edited body): the script address is held across two calls
- * for one use (2026-11-11 D7 R2 scope); direct member-at-use is 236 vs 252 B.
- * Equivalence test kept: st14_Stg_title_controller_init. */
+/* FAKEMATCH(D7, edited body): the script address is held across two calls for one use (2026-11-11 D7 R2 scope); direct member-at-use is 236 vs 252 B. Equivalence test kept: st14_Stg_title_controller_init. */
 void Stg_title_controller_init(StgRec *rec) {
     StgTabRec *sub = &((StgTitleRec *)rec)->script; /* PS1-layout */
     u32 i;
