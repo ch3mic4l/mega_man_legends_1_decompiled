@@ -12435,3 +12435,15 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st19:func_80110380` -> `St19_defer_record_48_free_0380`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
 - `st19:func_80109834` -> `St19_spawn_kind5_effect_at_pos_9834`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st19:func_80109854` -> `St19_spawn_kind5_effect_at_pos_9854`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st1d
+
+- `st1d:func_80100E38` -> `St1d_defer_class40_free_0E38`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_80105B78` -> `St1d_defer_record_3C0_free_5B78`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_8010B5B4` -> `St1d_defer_record_3C0_free_B5B4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_8010BE74` -> `St1d_defer_record_3C0_free_BE74`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_8010D084` -> `St1d_defer_record_3C0_free_D084`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_8010DD38` -> `St1d_defer_record_3C0_free_DD38`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_80111D4C` -> `St1d_defer_classE0_free_1D4C`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_80113AAC` -> `St1d_defer_record_3C0_free_3AAC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_80112B90` -> `St1d_defer_record_24_free_2B90`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.

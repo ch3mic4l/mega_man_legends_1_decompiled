@@ -1310,7 +1310,7 @@ void Stg_actor_mode_update(StgRec *rec) {
 }
 
 /* Calls func_80031824(rec). */
-void func_80105B78(StgRec *h) {
+void St1d_defer_record_3C0_free_5B78(StgRec *h) {
     u8 *rec = (u8 *)h;
     func_80031824(rec);
 }
