@@ -743,3 +743,23 @@ def test_a_rename_leaves_every_claim_row_byte_for_byte(tree, argv):
     assert rc in (0, 3), out
     assert read(tree, "docs/claims.md") == CLAIMS
     assert "docs/claims.md" not in out
+
+
+def test_overlay_rename_updates_only_matching_main_external_alias(tree):
+    external = tree / "config/symbols.us.main.extern.txt"
+    external.write_text("func_80100010 = 0x80100010; // type:func size:0x20\n")
+    other = read(tree, "src/ovl/st06/text.c")
+    rc, out = go(tree, "func", "func_80100010", "Zz_external", "--unit", "st05")
+    assert rc == 3 and "check by hand" in out, out
+    assert external.read_text() == "Zz_external = 0x80100010; // type:func size:0x20\n"
+    assert read(tree, "src/ovl/st06/text.c") == other
+    assert "Zz_external" not in read(tree, "config/symbols.us.main.txt")
+
+
+def test_overlay_rename_leaves_different_main_external_address(tree):
+    external = tree / "config/symbols.us.main.extern.txt"
+    text = "func_80100010 = 0x80101010; // type:func\n"
+    external.write_text(text)
+    rc, out = go(tree, "func", "func_80100010", "Zz_external", "--unit", "st05")
+    assert rc == 3 and "check by hand" in out, out
+    assert external.read_text() == text

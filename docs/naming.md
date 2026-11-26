@@ -588,6 +588,9 @@ by these names, never by a raw number.
 1. Add the line to the symbols file. `configure.py` re-runs splat when that file's mtime is newer than splat's stamp
    (`splat_inputs`: the yaml, the symbol files, the EXE), so a plain `make` does it, for the main unit and every overlay.
    Splat does **not** re-run for a change in a C file alone.
+   `config/symbols.us.main.extern.txt` holds overlay entry aliases needed by main callers; only main splat loads it.
+   These are external references, not main definitions or family members. An overlay rename must update a matching
+   name/address entry there too (`tools/rename.py` does this); inspect and update the main declaration and caller.
 2. Replace the name in every C file (`src/`, a word-boundary replace of `func_XXXXXXXX` / `D_XXXXXXXX`; asm callers need
    nothing: they are regenerated) and in the docs that name it (`docs/hard.md` bodies; its `###` headings are
    `INCLUDE_ASM` functions, which keep their `func_` names).
