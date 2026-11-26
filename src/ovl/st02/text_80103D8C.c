@@ -72,7 +72,7 @@ void St02_flight_scene_8_face_link24_actor_mode_6(StgHdlRec *h);
 extern s8 D_800BBB38;
 extern s8 D_800BBC18;
 void St02_flight_scene_9_set_layer_flags(StgHdlRec *h);
-StgFx *func_80105724(u32, s32, s32, s32, u8);
+StgFx *Stg_fx7_spawn(u32, s32, s32, s32, u8);
 void St02_flight_scene_A_set_actor_and_layer_flags(StgHdlRec *h);
 void func_80100F80(StgHdlRec *arg0);
 extern s16 D_800BBC02;
@@ -1139,7 +1139,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 
 /* Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z spread,
  * otherwise the coordinates are absolute. Returns NULL when full; proposed name: Stg_fx7_spawn (callers outside pool). */
-StgFx *func_80105724(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_z, u8 subtype) {
+StgFx *Stg_fx7_spawn(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_z, u8 subtype) {
     s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see StgFx_spawn_sprite_pair) */
     SVECTOR local_offset;
     SVECTOR world_offset;
