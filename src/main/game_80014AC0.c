@@ -213,7 +213,7 @@ void Motion_script_run(u8 *rec, u8 *sub) {
 
 typedef struct { u8 b[8]; } B8;   /* the 8- and 16-byte records, as the original copies them (B8 byte-aligned, B16 word-aligned) */
 typedef struct { u32 w[4]; } B16;
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Motion_script_run(u8 *rec, u8 *sub);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
@@ -257,7 +257,7 @@ void Motion_step_object(u8 *rec, u8 *sub) {
         switch ((s8)rec[0xE]) {
         case 0:
             if (((s8 *)rec)[0xF] == 0) {
-                func_8001A008(0xD6, 0, 0);
+                Sound_queue_command(0xD6, 0, 0);
                 rec[0xF] = 0x12;
             } else {
                 ((s8 *)rec)[0xF]--;
@@ -265,7 +265,7 @@ void Motion_step_object(u8 *rec, u8 *sub) {
             break;
         case 1:
             if (((s8 *)rec)[0xF] == 0) {
-                func_8001A008(0xD7, 0, 0);
+                Sound_queue_command(0xD7, 0, 0);
                 rec[0xF] = 0xA;
             } else {
                 ((s8 *)rec)[0xF]--;
@@ -273,18 +273,18 @@ void Motion_step_object(u8 *rec, u8 *sub) {
             break;
         case 2:
             if (((s8 *)rec)[0xF] == 0) {
-                func_8001A008(0xD7, 0, 0);
+                Sound_queue_command(0xD7, 0, 0);
                 rec[0xF] = 8;
             } else {
                 ((s8 *)rec)[0xF]--;
             }
             break;
         case 3:
-            func_8001A008(0xDA, 0, 0);
+            Sound_queue_command(0xDA, 0, 0);
             rec[0xD] = 0;
             break;
         case 4:
-            func_8001A008(0xD9, 0, 0);
+            Sound_queue_command(0xD9, 0, 0);
             rec[0xD] = 0;
             break;
         }

@@ -19,7 +19,7 @@
  *      ret 1: Moji_write_number(2, E0, D_800BE2F8), the same copy, cell k [1] = 0x80 for k < n, W += 2.
  *   5. flags |= 0x800000; return ret.
  *
- * func_8001A008 (the sound call) and Game_zenny_cannot_pay (the price check) are recording doubles (wraps.c: ft_gen_hook, FTG_A008 and FTG_4327C; the price check answers the case's zret); each call
+ * Sound_queue_command (the sound call) and Game_zenny_cannot_pay (the price check) are recording doubles (wraps.c: ft_gen_hook, FTG_A008 and FTG_4327C; the price check answers the case's zret); each call
  * saves the whole RAM and scratchpad (model run) or compares with it (C run, flawed models) so that a store on the wrong side of a call is seen. Moji_write_number (FUNCTIONAL) runs for real; the
  * model has its own copy (D_8008AF24 the places, D_8008AF3C the blanks, D_800986F0 the leading-zero state).
  *

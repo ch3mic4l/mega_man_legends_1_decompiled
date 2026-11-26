@@ -163,23 +163,23 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
 
                 s32 scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
 
-                func_8005C150(2, 1, scaled / 10, 0);
+                Moji_start_row_message(2, 1, scaled / 10, 0);
                 func_8001DA8C((s8)obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 c = obj->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, obj->f0E, 0);
+                    Moji_start_row_message(2, 0, obj->f0E, 0);
                 }
                 func_8001DA8C((s8)obj->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         obj->f08 = obj->f08 + 1;
         break;
@@ -2269,7 +2269,7 @@ void Stg_actor_dash_windup(StgRec *rec) {
 /* NEEDED: direct f380 accesses change 3 linked lines (312 B). Using STG_SET_HALF_PAIR_WORD
  * for the word at +0x378 changes 9 linked lines (312 to 304 B). */
 /* advance = 0. When mask 0x01 of the word at +0x35C is set: advance = 1, and when mask 0x80 of
- * f06 is set, func_800398F8(0x1E, 0x3E8, 0x1388, the position at +0x14). func_8001A050(0x196,
+ * f06 is set, Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, the position at +0x14). func_8001A050(0x196,
  * &pos) when byte +0xA4 is 0 or 4. advance = 1 when mask 0x04 of the word at +0x35C is set, and
  * when the halfword at +0x380 (counted down by 1) reaches 0. When advance: fAC = 0, the halfword
  * +0x380 = 0x30, the word at +0x378 = byte 0xB of the descriptor D_80098844[f02] | 0x01000000,
@@ -2288,7 +2288,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         advance = 1;
         if (rec->f06 & 0x80) {
-            func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
+            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
         }
     }
     b_a4 = *((u8 *)rec + 0xA4); /* PS1-layout */
@@ -2366,7 +2366,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *rec) {
 }
 
 void Stg_actor_hop_wall_stop(StgRec *arg0);
-/* Applies the landing impulse, then advances the actor. */
+/* Applies the hop launch impulse (upward f46), then advances the actor. */
 /* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
 void Stg_actor_hit_hop_launch(StgRec *rec) {
     Stg_actor_hop_wall_stop(rec);

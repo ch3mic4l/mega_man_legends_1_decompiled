@@ -65,7 +65,7 @@ s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
-void func_80119580(StgAnim *);
+void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
@@ -105,7 +105,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
-void func_80022FD4(u32 *);
+void Backdrop_load_layers(u32 *);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
@@ -293,7 +293,7 @@ void Stg_dispatch_state(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void St00_start_anim_16_once_a(StgRec *rec);
 void St00_start_anim_17_and_set_f108_f114(StgRec *rec);
@@ -935,7 +935,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_tile_trigger_wait)
 
 /* State 2 of the stage object that Stg_tile_trigger_wait opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
  * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
- * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (Sce_flag_clear) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
+ * loses the mask 0x02, sound 0x185 is played (Sound_queue_command), event 0x7B2 is cleared (Sce_flag_clear) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
 void Stg_tile_trigger_open(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -951,7 +951,7 @@ void Stg_tile_trigger_open(StgRec *door) {
     if (door->f0B == 0) {
         door->f08 += 1;
         door->f00 &= 0xFD;
-        func_8001A008(0x185, 0, 0);
+        Sound_queue_command(0x185, 0, 0);
         Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
@@ -1023,7 +1023,7 @@ void Stg_tile_trigger_close(StgRec *door) {
     door->f0B -= 1;
     if (door->f0B == 0) {
         door->f08 += 1;
-        func_8001A008(0x186, 0, 0);
+        Sound_queue_command(0x186, 0, 0);
         Sce_flag_clear(0x7B2);
     }
 }
@@ -2054,11 +2054,12 @@ typedef void StgOpFn(StgRec *, u8 *);
  * for each. */
 void func_80114504(StgRec *rec) {
     u8 *p = PS1_P(u8, D_8011CC9C[D_800C1B61[0]]);
+    /* Byte opcode: widening changes 25 lines and grows 208 to 228 bytes. */
     u8 op;
     u8 *cur;
 
-    rec->f38.x = (s32)((u16)D_800B51C4[0] << 16) >> 25;
-    rec->f38.y = (s32)((u16)D_800B51C8[0] << 16) >> 25;
+    rec->f38.x = (s32)((u32)(u16)D_800B51C4[0] << 16) >> 25;
+    rec->f38.y = (s32)((u32)(u16)D_800B51C8[0] << 16) >> 25;
     op = *p;
     if (*(s8 *)p != -1) {
         do {
@@ -2176,7 +2177,7 @@ extern s16 D_800B5206[];
  * player's facing. Releases the hold and sets flag 0x614 on close. */
 void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
@@ -2194,7 +2195,7 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001DA8C(0x614);
-                D_800B526D &= 0xBF;
+                PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
             }
@@ -2454,7 +2455,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
  * flag 0x61B. Releases the hold and sets 0x61C when the message closes. */
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
@@ -2472,7 +2473,7 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001DA8C(0x61C);
-                D_800B526D &= 0xBF;
+                PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
             }

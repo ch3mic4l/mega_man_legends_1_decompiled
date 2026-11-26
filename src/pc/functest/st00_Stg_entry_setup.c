@@ -131,7 +131,7 @@ void functest_st00_Stg_entry_setup(void) {
         put(initial + T22 + e * 4, PS1_KSEG0_BASE | (0x1000u + k * 0x2344u));
         put(initial + TEA + e * 4, PS1_KSEG0_BASE | (0x1800u + k * 0x1238u));
     }
-    ft_hook_func_80022FD4 = table; ft_gen_hook = gen;
+    ft_hook_Backdrop_load_layers = table; ft_gen_hook = gen;
     ft_hook_func_8002EA50 = spawn; ft_hook_Scene_apply_environment = block;
     ft_hook_Map_overlay_select_stage_row = mode;
     for (k = 0; k < NENT; k++) for (fx = 0; fx < 64; fx++) for (i = 0; i < 2; i++) {
@@ -150,7 +150,7 @@ void functest_st00_Stg_entry_setup(void) {
         FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0);
         FT_CHECK(memcmp(g_scratch, expected_scr, sizeof(expected_scr)) == 0);
     }
-    ft_hook_func_80022FD4 = NULL; ft_gen_hook = NULL;
+    ft_hook_Backdrop_load_layers = NULL; ft_gen_hook = NULL;
     ft_hook_func_8002EA50 = NULL; ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     memcpy(ps1ram, saved, sizeof(saved)); memcpy(g_scratch, saved_scr, sizeof(saved_scr));

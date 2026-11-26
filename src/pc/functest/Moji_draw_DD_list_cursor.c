@@ -13,7 +13,7 @@
  *   5. d = the word s+0x14 again: d[5] = 0x60, sh = 0x30, the word s+0x74 = d + 5, s.flags |= 0x800000; if old != (s8)c: sound(0x81, 1, 0), then D_80098B30 |= 0x20000 << (i & 31).
  *   6. sh = sh + 0x50, n = n + 1, the word s+0x14 = d + 5 (read again).
  *
- * func_8001A008 (the sound call) is a recording double (wraps.c: ft_gen_hook, FTG_A008); it saves the whole RAM and scratchpad (model run) or compares with it (C run) so that a store on the wrong side of
+ * Sound_queue_command (the sound call) is a recording double (wraps.c: ft_gen_hook, FTG_A008); it saves the whole RAM and scratchpad (model run) or compares with it (C run) so that a store on the wrong side of
  * the call is seen.
  *
  * Expectations: (1) the literal rows `rows` (complete expected images: the entry image plus exactly the row's stores, the sound log, the far-store controls); (2) `model()` against the C on seeded

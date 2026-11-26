@@ -56,7 +56,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
         if (D_80098A72 == 0) {
             func_80053A08(0, 0x12);
             actor->f09 = actor->f09 + 1;
-            func_8001A008(0x16F, 0, 0);
+            Sound_queue_command(0x16F, 0, 0);
         }
         break;
     case 1:
@@ -104,9 +104,9 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
             actor->f09 = 0;
         }
         if (actor->fA6 != 0) {
-            func_8001A008(0x112, 0, 0);
+            Sound_queue_command(0x112, 0, 0);
             if (!(rand() & 3)) {
-                func_8001A008(0x171, 0, 0);
+                Sound_queue_command(0x171, 0, 0);
             }
         }
         break;

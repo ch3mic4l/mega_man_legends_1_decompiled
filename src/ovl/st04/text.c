@@ -56,7 +56,7 @@ extern s8 D_800C356D;
 extern s8 D_800C1B62[];
 void St04_setup_area_locks(void);
 
-/* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010A8C8, the entry's rectangle
+/* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from D_8010A8C8, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, the player's byte f44E cleared; entry 0 also
  * sets D_8010AABB (1 when flag 6 is set and flag 0x2C is clear, else 0) and D_8010AAA2 (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (func_8002EA50), the block and
  * record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St04_setup_area_locks. */
@@ -66,7 +66,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    func_80022FD4(PS1_P(u32, D_8010A8C8[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_8010A8C8[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -2691,7 +2691,7 @@ void St04_step_walk_to_scene_mark(StgRec *obj) {
         break;
     }
     if (obj->fA6 == 1) {
-        func_8001A008(0x112, 0, 0);
+        Sound_queue_command(0x112, 0, 0);
     }
     if (((PL_WORK *)D_800B51B0)->f71 < 0) {
         if (!(*(u16 *)walk & 2)) {
@@ -2809,11 +2809,11 @@ extern s32 D_80111D50[4];
  * Bearing_between_svec(player pos, &pos) + 0x800, D_800A396C).
  * The same function as st03's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     SVECTOR *pos;
     SVECTOR *ppos;
 
-    if (D_800B5334 == PS1_A(obj)) {
+    if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(obj)) {
         pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */

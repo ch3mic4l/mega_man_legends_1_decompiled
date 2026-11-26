@@ -186,7 +186,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -1022,13 +1022,12 @@ u8 St05_test_gate_crossed(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed);
 #endif
 
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* The common end of the text_8012BD2C.c message steps (St05_step_message_32 and five more), once the window and sound slot 0
- * are done: plays sound 0x1D and resets the record to its next message. Calls func_8001A008(0x1D, 1, 0), then clears f09,
+ * are done: plays sound 0x1D and resets the record to its next message. Calls Sound_queue_command(0x1D, 1, 0), then clears f09,
  * the byte at +0xA and f0B and sets f0E = f0F + 1. */
 void St05_end_message_step(StgRec *obj) {
-    func_8001A008(0x1D, 1, 0);
+    Sound_queue_command(0x1D, 1, 0);
     obj->f09 = 0;
     /* PS1-layout: record views use the explicit byte offsets below. */
     ((u8 *)obj)[0x0A] = 0;
@@ -1143,7 +1142,7 @@ extern s16 D_800AD146;
 
 /* Switch on f09. Case 0 calls Sound_request_mix_fade(0x10), func_8001DA8C(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
  * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
- * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls func_8001A008(0x1D, 1, 0)
+ * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls Sound_queue_command(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
  * f0E = 0 and f09 = 0 and does f08++. */
 void St05_step_timed_trial_opening(StgRec *obj) {
@@ -1162,7 +1161,7 @@ void St05_step_timed_trial_opening(StgRec *obj) {
     case 2:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             D_800AD146 = 0x50;
-            func_8001A008(0x1D, 1, 0);
+            Sound_queue_command(0x1D, 1, 0);
             func_80053A08(0, 0x2F);
             obj->f09 = obj->f09 + 1;
         }

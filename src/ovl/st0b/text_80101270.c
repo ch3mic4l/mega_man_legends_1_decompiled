@@ -1593,11 +1593,11 @@ extern u32 D_8011A938[];
  * Then, only when the byte D_800C4C4F is 0, calls Stg_step_model_row_halfword_script_pair_2A_40_b with the record and the address at
  * +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for a conditional tail call (refused 2026-10-26, reaffirmed by R2). */
-void func_80103D5C(ObjHdr *h) {
+void St0b_step_mode_and_payload(ObjHdr *h) {
     u8 *sub;
 
     /* device: early address held across calls (D7), refused */
-    sub = (u8 *)(StgRec *)h + 0x4E0;
+    sub = (u8 *)(StgRec *)h + 0x4E0; /* PS1-layout: payload starts at +0x4E0. */
     PS1_FN(StgFn, D_8011A938[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
@@ -3183,7 +3183,7 @@ void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
  * Position_add_rotated_offset by a random distance (0x100 plus a multiple of 0x80, times 0x10) along the bearing
  * Bearing_between_svec (player pos, pos) plus a small random offset. Fills two effects from func_80031618
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
- * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
+ * calls Camera_set_shake_from_distance(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
 void St0b_spawn_burst_near_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3215,7 +3215,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    func_800398F8(0x10, 0x400, 0x2000, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
+    Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 

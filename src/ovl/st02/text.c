@@ -67,7 +67,7 @@ void Stg_entry_setup(void) {
     s32 x, y, w, h;
     u32 *extra;
     s32 entry;
-    func_80022FD4(PS1_P(u32, D_801068E0[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_801068E0[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -761,20 +761,20 @@ void St02_step_flight_actor_effect_cue(StgHdlRec *scene) {
 
 extern u16 D_800BBC00;
 
-/* When f10 == 0: D_800BBBE8, D_800BBBE4 and D_800BBC02 cleared, D_800BBC00 = -0x400; the record at f30 gets f1C = f20 = f24 = 0, f09 = 0,
- * state = 0 and f56 = 0; func_8002EE90(0x40, 0x80). From f10 >= 0x73 on, every frame: D_800BBC00 += 0xB and D_800BBC02 += 0x21.
- * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80101154(StgHdlRec *h) {
+/* Flight scene row 22 resets its linked actor and effect counters at frame zero.
+ * Ramp the counters from frame 0x73, then emit effect 7 on each eighth
+ * scratchpad tick through func_80105724. */
+void St02_step_flight_reset_and_effect_ramp(StgHdlRec *scene) {
     StgRec *rec;
-    u16 *p;
+    u16 *ramp_counter;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         D_800BBBE8 = 0;
         D_800BBBE4 = 0;
         D_800BBC02 = 0;
         *(s16 *)&D_800BBC00 = -0x400; /* signed view of the u16: the -0x400 constant is built with addiu (matching form) */
         /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
-        rec = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30)); /* PS1-layout */
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
         rec->f1C = 0;
         rec->f20 = 0;
         rec->f24 = 0;
@@ -783,13 +783,13 @@ void func_80101154(StgHdlRec *h) {
         rec->f56 = 0;
         func_8002EE90(0x40, 0x80);
     }
-    if (((StgRec *)h)->f10 >= 0x73) {
-        p = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
-        *p = (u16)(*p + 0xB);
-        D_800BBC02 = (u16) D_800BBC02 + 0x21;
+    if (((StgRec *)scene)->f10 >= 0x73) {
+        ramp_counter = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
+        *ramp_counter = (*ramp_counter + 0xB);
+        D_800BBC02 = D_800BBC02 + 0x21;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 

@@ -184,7 +184,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -529,11 +529,11 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
  * actor positions to record a turn amount and sets player fields before handing the actor's
  * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */
 s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     SVECTOR *actor_pos;
     SVECTOR *player_pos;
 
-    if (D_800B5334 == PS1_A(obj)) {
+    if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(obj)) {
         actor_pos = (SVECTOR *)&obj->pos;
         player_pos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
@@ -770,7 +770,7 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
         break;
     case 2:
         if (actor->fA6 != 0) {
-            func_8001A008(0x111, 0, 0);
+            Sound_queue_command(0x111, 0, 0);
         }
         actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64)) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
@@ -978,8 +978,8 @@ void St05_step_message_0B_camera(StgRec *obj) {
     step = obj->f09;
     switch (step) {
     case 0:
-        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
-        *D_800C4C48 = 1;
+        PS1_RAM_REF(u8, D_800C4C48[1]) = 0xFF; /* PS1-layout: Scene_work byte +1, the D_800C4C49 alias */
+        PS1_RAM_REF(u8, D_800C4C48[0]) = 1;
         player->f00 &= 0xFD;
         focus[0] = obj->f180[0].vx;
         focus[1] = obj->f180[0].vy - 0x20;
@@ -1009,8 +1009,8 @@ void St05_step_message_0B_camera(StgRec *obj) {
             player->f00 |= 2;
             obj->f08 = 1;
             obj->f0E = D_80131894[obj->f0D * 2];
-            D_800C4C49 = 0;
-            *D_800C4C48 = 0;
+            PS1_RAM_REF(u8, D_800C4C49) = 0;
+            PS1_RAM_REF(u8, D_800C4C48[0]) = 0;
         }
         break;
     }
@@ -1038,7 +1038,7 @@ void St05_step_paprika_scene_start(StgRec *obj) {
         break;
     case 1:
         if (D_80098788 == 0) {
-            func_8001A008(0xB, 0, 0);
+            Sound_queue_command(0xB, 0, 0);
             obj->f0B = 0;
             obj->f09++;
         }
@@ -1333,7 +1333,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         break;
     case 1:
         if (D_80098788 == 0) {
-            func_8001A008(0xB, 0, 0);
+            Sound_queue_command(0xB, 0, 0);
             rec->f0F++;
         }
         break;

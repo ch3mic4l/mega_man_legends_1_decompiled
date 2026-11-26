@@ -60,7 +60,7 @@ s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
-void func_80119580(StgAnim *);
+void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
@@ -100,7 +100,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
-void func_80022FD4(u32 *);
+void Backdrop_load_layers(u32 *);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
@@ -289,7 +289,7 @@ void Stg_dispatch_state(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void St00_start_anim_16_once_a(StgRec *rec);
 void St00_start_anim_17_and_set_f108_f114(StgRec *rec);
@@ -876,17 +876,17 @@ PS1_LAYOUT(StgImgList, 0x10);
 extern StgImgList D_8011CE88[4];
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
- * Table_copy_row8 / func_8002DE04, compensating when the phase wraps. */
+ * Table_copy_row8 / Table_set_row8, compensating when the phase wraps. */
 #ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
     union {
-        s32 w[2]; /* func_8002DE04 reads it as words */
+        s32 w[2]; /* Table_set_row8 reads it as words */
         u8 b[8];
     } ent;
     s32 wrapped = 0;
@@ -928,7 +928,7 @@ void St00_palette_anim_step(StgRec *rec) {
                 ent.b[4] -= 0x40;
                 ent.b[6] -= 0x40;
             }
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)list[2]), i, ent.w);
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)list[2]), i, ent.w);
         }
     }
 }
@@ -974,26 +974,27 @@ void St00_step_animation_script_switch(StgAnim *anim) {
         anim->entry = next_script;
         anim->script = next_script;
     }
-    func_80119580(anim);
+    Stg_anim_palette16_step(anim);
 }
 
-/* The Stg_anim_update family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_update. The second copy in st00 (the suffix rule, docs/naming.md), for the D_8011CF28 scripts: it frees a finished slot with func_80031988 (the 0x48-byte pool) where the named copies call func_800319F4, and calls func_80119580. */
-/* ticks_shown += 1; when entry_ticks < ticks_shown and Stg_anim_advance_b(a) is not 0 it calls func_80031988(slot); then func_80119580(a). */
+/* The Stg_anim_update family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_update. The second copy in st00 (the suffix rule, docs/naming.md), for the D_8011CF28 scripts: it frees a finished slot with func_80031988 (the 0x48-byte pool) where the named copies call func_800319F4, and calls Stg_anim_palette16_step. */
+/* ticks_shown += 1; when entry_ticks < ticks_shown and Stg_anim_advance_b(a) is not 0 it calls func_80031988(slot); then Stg_anim_palette16_step(a). */
 void Stg_anim_update_b(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && Stg_anim_advance_b(a) != 0) {
         func_80031988((u8 *)a);
     }
-    func_80119580(a);
+    Stg_anim_palette16_step(a);
 }
 
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
- * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. Proposed name
- * Stg_anim_palette16_step (the 16-colour twin of Stg_anim_palette_step). D_8011CF38 / D_8011CF3A: the palette slot and the fade
+ * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once.
+ * The 16-colour twin of Stg_anim_palette_step. D_8011CF38 / D_8011CF3A: the palette slot and the fade
  * flag of each script (pairs indexed by script_id * 2). */
-void func_80119580(StgAnim *anim) {
+void Stg_anim_palette16_step(StgAnim *anim) {
     /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling Stg_sprite_fx_fade_shrink (11-07 rule): its original frame is also 0x20,
-     * ra at 0x18, and nothing reads, writes or takes the address of sp+0x10..0x17. */
+     * ra at 0x18, and nothing reads, writes or takes the address of sp+0x10..0x17.
+     * Frame R1 permits its signed-narrow frame as a sibling (m7-frc2, docs/hard-m7-frc2.md:13). */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];
     s32 i;
@@ -1080,7 +1081,7 @@ void Stg_anim_update(StgAnim *a) {
     Stg_anim_palette_step(a);
 }
 
-/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+/* The sibling of Stg_anim_palette16_step on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words). */
 void Stg_anim_palette_step(StgAnim *a) {

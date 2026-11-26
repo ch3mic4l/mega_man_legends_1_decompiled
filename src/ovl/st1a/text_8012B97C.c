@@ -48,7 +48,7 @@ void MainGate_step_south_terminal(StgFx *terminal) {
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             if (Sce_flag_test(0x56) != 0) {
-                func_8001A008(0x208, 0, 0);
+                Sound_queue_command(0x208, 0, 0);
                 ((StgRec *)terminal)->state = 0;
                 ((StgRec *)terminal)->f1C = 0;
                 ((StgRec *)terminal)->f09 += 1;
@@ -60,7 +60,7 @@ void MainGate_step_south_terminal(StgFx *terminal) {
         return;
     case 4:
         if (MainGate_step_terminal_screen_effect((StgRec *)terminal) != 0) {
-            func_8001A008(0x209, 0, 0);
+            Sound_queue_command(0x209, 0, 0);
             ((StgRec *)terminal)->f09 += 1;
         }
         return;
@@ -293,7 +293,7 @@ s32 MainGate_step_terminal_screen_effect(StgRec *terminal) {
     result = 0;
     switch (state) {
     case 0:
-        func_800398F8(4, 0x200, 0x400, (s16 *)D_800B51C4);
+        Camera_set_shake_from_distance(4, 0x200, 0x400, (s16 *)D_800B51C4);
         terminal->state = terminal->state + 1;
         break;
     case 1:

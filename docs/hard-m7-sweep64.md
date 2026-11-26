@@ -1,6 +1,6 @@
 # m7-sweep64 (decomp lane, r1): the forged-stage re-sweep and the main stops
 
-Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached): `main:func_8001997C` (40 B, stage 10), `main:func_8001DF10` (220 B, stage 28), `st12:Stg_area_handler_run` (160 B, stage 18), `st0f:func_80100E3C` (280 B, stage 15), `st15:Stg_entry_setup` and `st16:Stg_entry_setup` (356 B each, stages 21 and 22).
+Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached): `main:func_8001997C` (40 B, stage 10), `main:func_8001DF10` (220 B, stage 28), `st12:Stg_area_handler_run` (160 B, stage 18), `st0f:Stg_step_city_hall_entry_transition` (280 B, stage 15), `st15:Stg_entry_setup` and `st16:Stg_entry_setup` (356 B each, stages 21 and 22).
 
 - **`func_8001997C`** is the sibling of `func_800199A4` (the stage hook table's next entry): the same register trick, the constant goes through `mode` to `value` in the flag branch; the plain forms (if/else, a pre-set default) give `a0` for `v0`.
 - **`func_8001DF10`** is the spawn-list loop of which `func_8001DFEC` is one iteration, plus the clearing of bit 5 of the actor's byte 6. Three things were needed: the chained store `word = D_800ACD40[slot] = D_800C4C6C[slot]` (the permuter's find, 780 -> 435), the record address as a `u32` sum (`addr = i * 0x14 + list[1]; rec = PS1_P(u8, addr)`; with the pointer sum `PS1_P(u8, list[1]) + i * 0x14` the product takes `v1` and the base `a0`, the original has them the other way round) and a **dead store in the loop test, `list[zero = 0]`** (the permuter's `list[word = 0]`; 35 -> 0 together with the sum). The dead store has no meaning I could find; a declared `zero = 0` used as the index gives 14 lines. `i` must be an `s16` (formlint: `s32` is 41 lines, 204 B).
@@ -29,7 +29,7 @@ Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached
 | 12 | `main:func_800199A4` | `st0c:Stg_entry_setup` (464 B) |
 | 13 | `main:func_8001FCA4` | `st0d:Stg_entry_setup` (364 B) |
 | 14 | `st0e:Stg_entry_setup` (408 B) | same |
-| 15 | `st0f:func_80100E3C` (280 B) | before: same; **after: none** |
+| 15 | `st0f:Stg_step_city_hall_entry_transition` (280 B) | before: same; **after: none** |
 | 16 | `main:func_8001FD3C` | `st10:Stg_entry_setup` (860 B) |
 | 17 | `main:func_8001FD90` | none |
 | 18 | `st12:Stg_area_handler_run` (160 B) | before: same; **after: abort** `pc_ps1_fn: R4: 0x20001300 is not a function entry` in `func_801003C8`: the forged card's entry 1 indexes past the one-word table `D_80108410` (the splat symbol; the next word is data). The original does the same call; not a port bug. |

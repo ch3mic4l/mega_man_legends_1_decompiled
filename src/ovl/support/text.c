@@ -86,7 +86,7 @@ void Support_open_step(void) {
         if (D_80098788 == 0) {
             *step = 0;
             Support_state_block[0] += 1;
-            func_8001A008(0x2B, 1, 0);
+            Sound_queue_command(0x2B, 1, 0);
         }
         break;
     }
@@ -770,7 +770,7 @@ void Support_roll_change_weapon_cursor(void) {
             if (D_800C0C2A & 0x4008) {
                 func_80053AA4(0);
                 func_8005382C(0, SUPPORT_TEXT, 0x65);
-                func_8001A008(0x88, 0, 0);
+                Sound_queue_command(0x88, 0, 0);
                 Support_model_b_anim_request = 8;
                 position = Support_menu_selection;
                 weapon_ptr = &D_801DC0C8[position];
@@ -1066,7 +1066,7 @@ void Support_draw_weapon_list(void) {
             SUPSCR->f0A = SUPSCR->f0A + 1;
         }
         if (SUPSCR->f0A == 0) {
-            func_8001A008(0x87, 0, 0);
+            Sound_queue_command(0x87, 0, 0);
         }
     }
     if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 5) {
@@ -1670,7 +1670,7 @@ void Support_roll_enhance_weapon(void) {
         Support_weapon_list_frame_2();
         Player_refill_selected_weapon();
         func_8005382C(0, SUPPORT_TEXT, 0x87);
-        func_8001A008(0x89, 0, 0);
+        Sound_queue_command(0x89, 0, 0);
         Support_sub_step_2 += 1;
         break;
     case 6:
@@ -1845,7 +1845,7 @@ s32 Support_develop_items(void) {
         got = 1;
         func_8001DA8C(Support_develop_recipes[i].other + 0x2F4);
     }
-    func_8001A008(got ? 0x8A : 0x8B, 0, 0);
+    Sound_queue_command(got ? 0x8A : 0x8B, 0, 0);
     return got;
 }
 

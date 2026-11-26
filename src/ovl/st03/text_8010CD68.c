@@ -200,7 +200,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
@@ -582,7 +582,7 @@ void St03_step_fast_walk_to_near_object(StgRec *rec) {
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     if (rec->fA6 == 1) {
-        func_8001A008(0x10D, 0, 0);
+        Sound_queue_command(0x10D, 0, 0);
     }
     dx = rec->pos.x - rec->f354.x;
     dz = rec->pos.z - rec->f354.z;
@@ -767,7 +767,7 @@ void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec) {
 
 /* State machine on state. 0: state++, fAC = 1, f44 = 0x3C, f64 = 0x20, f354 = (-0xBBB, -1, 0x53B), falls into 1.
  * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
- * func_8001A008(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
+ * Sound_queue_command(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
  * func_8001DA8C(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
     s32 dx;
@@ -793,7 +793,7 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
         rec->f56 = ((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
         if (rec->fA6 == 1) {
-            func_8001A008(0x10C, 0, 0);
+            Sound_queue_command(0x10C, 0, 0);
         }
         dx = rec->pos.x - *(s16 *)(sub + 0xC); /* PS1-layout */
         dz = rec->pos.z - *(s16 *)(sub + 0x10); /* PS1-layout */

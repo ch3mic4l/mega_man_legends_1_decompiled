@@ -15,7 +15,7 @@
  *   4. ret 0: cell k [1] = 0x50 for k < n, cell c [2] = T[h], cell c [1] = E0, E0 += E4 (bytes), and E4 = -E4 when E0 is then 0x90 or 0x60. ret 1: cell k [1] = 0x80 for k < n, W += 2.
  *   5. flags |= 0x800000; return ret.
  *
- * func_8001A008 (the sound call) is a recording double (wraps.c: ft_gen_hook, FTG_A008); it saves the whole RAM and scratchpad (model run) or compares with it (C run, flawed models) so that a store
+ * Sound_queue_command (the sound call) is a recording double (wraps.c: ft_gen_hook, FTG_A008); it saves the whole RAM and scratchpad (model run) or compares with it (C run, flawed models) so that a store
  * on the wrong side of the call is seen.
  *
  * Expectations: (1) the literal rows `rows` (complete expected images: the entry image plus exactly the row's stores, the sound log, the return value, the far-store controls); (2) `model()` against

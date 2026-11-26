@@ -84,7 +84,7 @@ extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects (st19's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup): the entry's rectangle (include/ovl/stgrect.h)
- * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list. Entry 0 sets D_800B55FE to 1;
+ * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list. Entry 0 sets D_800B55FE to 1;
  * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0)
  * and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
 void Stg_entry_setup(void) {
@@ -97,7 +97,7 @@ void Stg_entry_setup(void) {
     PL_WORK *pl;
     rect_off = D_800C1B61[0] * 8;
     rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + rect_off;
-    func_80022FD4(PS1_P(u32, D_80116820[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_80116820[D_800C1B61[0]]));
     w = STAGE_RECT_W(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
     h = STAGE_RECT_H(rect_off);
@@ -2519,7 +2519,7 @@ void St19_reset_speed_y_on_fA6_mask_01(StgRec *r) {
     }
 }
 
-void func_800398F8(s32, u32, u32, s16 *);
+void Camera_set_shake_from_distance(s32, u32, u32, s16 *);
 s32 func_8004B414(u8 *);
 
 /* Fall step in D_80117A00[2]. Moves the actor vertically and adds acceleration.
@@ -2536,7 +2536,7 @@ void St19_step_actor_fall_and_impact(StgRec *actor) {
         actor->fAC = 2;
         actor->f09++;
         func_800322A8((u8 *)actor, 2, 0);
-        func_800398F8(0xF, 0x7D0, 0x1388, ((StgMotionArr *)actor)->pos.values);
+        Camera_set_shake_from_distance(0xF, 0x7D0, 0x1388, ((StgMotionArr *)actor)->pos.values);
         actor->f334 = 0;
         actor->pos.y = ((u16) actor->pos.y + 0x120);
     }
@@ -2891,7 +2891,7 @@ s32 func_8001A050(s32, StgPos *);
  * != -1 and mask 0x04 of the byte at +0x363, func_80032538, scratchpad 0x14A/0x162 from the sub
  * halfwords, Actor_pose_build_yaw, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
  * Position_add_rotated_offset; f180[4] and f180[7] only when sub f70 / f72 > 0), and a sound/effect step on mask
- * 0x01 of fA6 or of sub f7B (func_8001A050(0x1B0), func_800398F8). When f08 is 3 only
+ * 0x01 of fA6 or of sub f7B (func_8001A050(0x1B0), Camera_set_shake_from_distance). When f08 is 3 only
  * func_80032538 and Actor_pose_build_yaw. Always: func_8002C8CC when mask 0x02 of f00, and clears the
  * first word of the four sub.grp entries. */
 /* Dispatch the actor state and update its model.
@@ -2956,11 +2956,11 @@ void St19_update_eight_point_actor(u8 *record) {
             contact->f7B = flags & 0xFD;
             if (flags & 1) {
                 if (D_800A395F == 0) {
-                    func_800398F8(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
+                    Camera_set_shake_from_distance(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
                 }
             } else {
                 func_8001A050(0x1B0, &actor->pos);
-                func_800398F8(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
+                Camera_set_shake_from_distance(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
             }
             contact->f7B |= 1;
         }

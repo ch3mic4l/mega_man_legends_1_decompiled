@@ -791,7 +791,7 @@ void Game_over_state(GameRec *game) {
 #ifdef VERSION_PC
         PC_HOOK(sound_request, 0x41);
 #else
-        ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
+        ((void (*)())Sound_queue_command)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
 #endif
         Fade_start_task(2);
         break;
@@ -861,7 +861,7 @@ void Game_over_alt_state(GameRec *game) {
 #ifdef VERSION_PC
         PC_HOOK(sound_request, 0x41);
 #else
-        ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
+        ((void (*)())Sound_queue_command)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
 #endif
         Fade_start_task(2);
         break;

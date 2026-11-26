@@ -871,7 +871,7 @@ void Load_screen_expand_ring(void) {
         break;
     case 1:
         ot_head = PS1_P(ShadeDB, D_80098934[0]);
-        scale = D_80098A6C * 4;
+        scale = PS1_RAM_REF(s8, D_80098A6C) * 4;
         D_80098810 = 0;
         for (i = 0; i < 32; i++) {
             next_vertex = i + 1;
@@ -889,10 +889,10 @@ void Load_screen_expand_ring(void) {
         }
         ot_end = PS1_P(ShadeDB, D_80098934[0]);
         addPrim(&ot_end->ot2, &D_80098160[buf_idx]);
-        D_80098A6C = D_80098A68.b4 + 1;
-        if (D_80098A6C >= 0x40) {
+        PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, D_80098A68).b4 + 1;
+        if (PS1_RAM_REF(s8, D_80098A6C) >= 0x40) {
             D_80098A70[0] = 1;
-            D_80098A68.kind = 0;
+            PS1_RAM_REF(FadeCtl, D_80098A68).kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
             D_80098A6A = D_80098A6A + 1;
@@ -1092,7 +1092,7 @@ void Load_screen_step_grey_overlay(void) {
             words[3] = 0x00F00140;
             SetDrawMode(&D_80098160[buffer_index], 1, 1, 0x140, NULL);
         }
-        D_80098A6C = 0x3F;
+        PS1_RAM_REF(s8, D_80098A6C) = 0x3F;
         D_80098A6B = D_80098A6B + 1;
         break;
     case 1: {
@@ -1102,10 +1102,10 @@ void Load_screen_step_grey_overlay(void) {
         addPrim(&db->ot2, &D_80098178[buffer]);
         addPrim(&db->ot2, &D_80098160[buffer]);
         D_80098810 = 0;
-        D_80098A6C = D_80098A68.b4 - 1;
-        if (D_80098A6C == 0) {
+        PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, D_80098A68).b4 - 1;
+        if (PS1_RAM_REF(s8, D_80098A6C) == 0) {
             D_80098A70[0] = 1;
-            D_80098A68.kind = 0;
+            PS1_RAM_REF(FadeCtl, D_80098A68).kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
             D_80098A6A += 1;
@@ -1447,7 +1447,7 @@ void Music_start_area_sequence(void) {
     sequence_table = D_80082320[Game_stage];
     has_sequence = sequence_table != 0 && (sequence_id = PS1_P(u16, sequence_table)[D_800C1B61[0]]) != 0xFFFF;
     if (has_sequence) {
-        func_8001A008(sequence_id, 0, 0);
+        Sound_queue_command(sequence_id, 0, 0);
     } else {
         func_8001B33C();
     }
@@ -1458,7 +1458,7 @@ extern s32 Sound_reverb_presets[]; /* 2 four-byte presets before D_80082200; [] 
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
 extern u32 D_80098958;
 extern u32 D_80098938; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
-extern u8 D_800BE4F8[]; /* the 0x14-byte command records func_8001A008/func_8001A050 append; D_80098938 is the write end */
+extern u8 D_800BE4F8[]; /* the 0x14-byte command records Sound_queue_command/func_8001A050 append; D_80098938 is the write end */
 
 /* One 8-byte sound-channel slot at D_800C1CC8: a halfword (-1 = free) and a byte (0xFF = none). */
 typedef struct {
@@ -1589,7 +1589,7 @@ void Music_request_area_sequence(void) {
 extern u8 D_800BE6D8[];
 
 /* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
-void func_8001A008(u16 id, s32 word_a, s32 word_b) {
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b) {
     u8 *queue_tail = PS1_P(u8, D_80098938);
     u8 *rec;
 
@@ -2005,7 +2005,7 @@ void Sound_command_start_sep(u8 *request) {
     s32 sep_offset;
     u8 *sound_work;
 
-    sound_work = D_800AD140;
+    sound_work = PS1_P(u8, PS1_A(D_800AD140));
     bank_index = Sound_find_bank_slot(cmd[0] & 0x3F); /* PS1-layout: command bank bits in byte 0. */
     if (bank_index == -1) {
         return;
@@ -2016,7 +2016,7 @@ void Sound_command_start_sep(u8 *request) {
     }
     slot = D_80098AF8 + (cmd[2] >> 4); /* PS1-layout: player slot from the high nibble at +2. */
     if (*(s32 *)(request + 4) == 0 && slot->played != 0 && slot->cmd == *(s16 *)(request + 2)) { /* PS1-layout */
-        D_800AD152[0] = 0x7F;
+        PS1_RAM_REF(s16, D_800AD152[0]) = 0x7F;
         return;
     }
     if ((cmd[2] & 0xF) < slot->prio) {

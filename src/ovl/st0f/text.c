@@ -554,7 +554,7 @@ extern u8 D_80106118[];
 /* Step of the entry-transition handler with the state byte f04: state 1 does nothing (returns 1). State 0 with the byte D_800C1B62 >= 2 spawns the object of D_80106144 (Scene_spawn_preserving_slot),
  * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of PL_WORK.fBD (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
  * the object of D_80106118; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
-s32 func_80100E3C(s32 *h) {
+s32 Stg_step_city_hall_entry_transition(s32 *h) {
     StgRec *rec = (StgRec *)h; /* called through D_80104E24 with the controller block */
     u8 *obj;
     u8 *flags;

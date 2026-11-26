@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic RAM records and function addresses; no game data.
- * Asm func_80103D5C: unsigned +9 indexes 8011A938; its callback precedes
+ * Asm St0b_step_mode_and_payload: unsigned +9 indexes 8011A938; its callback precedes
  * the signed +D zero check and optional animation step, then the +4F zero gate and tail call.
  * Whole-record call snapshots and callback mutations check the reloads and
  * all observable stores. Every valid table slot is replaced and exercised. */
@@ -13,7 +13,7 @@
 #include "r4.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__func_80103D5C(ObjHdr *);
+void st0b__St0b_step_mode_and_payload(ObjHdr *);
 extern u32 D_8011A938[];
 extern u8 D_800C4C4F;
 #define REC 0x140000u
@@ -59,7 +59,7 @@ static void h9(StgRec *p) { hook(HANDLER+9,(intptr_t)p,0,0); }
 static const Ps1FnEntry entries[]={{HBASE+0,(void (*)(void))h0},{HBASE+4,(void (*)(void))h1},{HBASE+8,(void (*)(void))h2},{HBASE+12,(void (*)(void))h3},{HBASE+16,(void (*)(void))h4},{HBASE+20,(void (*)(void))h5},{HBASE+24,(void (*)(void))h6},{HBASE+28,(void (*)(void))h7},{HBASE+32,(void (*)(void))h8},{HBASE+36,(void (*)(void))h9}};
 static const char *const names[]={"solsw100_h0","solsw100_h1","solsw100_h2","solsw100_h3","solsw100_h4","solsw100_h5","solsw100_h6","solsw100_h7","solsw100_h8","solsw100_h9"};
 static const Ps1FnTable table={entries,names,10,NULL,0};
-void functest_st0b_func_80103D5C(void) {
+void functest_st0b_St0b_step_mode_and_payload(void) {
     static const u8 bytes[]={0,1,127,128,255};
     u8 saved[SIZE],table_saved[N*4],table_expected[sizeof(table_saved)];
     u8 saved_gate=D_800C4C4F;
@@ -78,7 +78,7 @@ void functest_st0b_func_80103D5C(void) {
         count=seen=0;emit(HANDLER+(int)slot,0);
         if(expected[16+13]==0) emit(FTG_2488,0);
         if(model_gate==0) emit(TAIL,(intptr_t)(ps1ram+REC+0x4e0));
-        st0b__func_80103D5C((ObjHdr *)(ps1ram+REC));
+        st0b__St0b_step_mode_and_payload((ObjHdr *)(ps1ram+REC));
         FT_CHECK(seen==count);FT_CHECK(memcmp(ps1ram+REC-16,expected,SIZE)==0);
         FT_CHECK(D_800C4C4F==model_gate);
         FT_CHECK(memcmp(D_8011A938,table_expected,sizeof(table_expected))==0);
