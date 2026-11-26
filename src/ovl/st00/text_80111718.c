@@ -2012,7 +2012,7 @@ PS1_LAYOUT(StgRow, 0x10);
 
 extern u32 D_8011CC9C[];
 
-/* State 0 of the entry-op object (D_8011CB18[0]; state 1 is func_80114504, which runs the list D_8011CC9C[D_800C1B61[0]]): sets f08 = 1
+/* State 0 of the entry-op object (D_8011CB18[0]; state 1 is St00_run_entry_op_list, which runs the list D_8011CC9C[D_800C1B61[0]]): sets f08 = 1
  * with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every non-null entry points to a list of
  * 0x10-byte entries ending in tag -1, and each entry's word at +8 (f8, its state byte included) is cleared, so every entry's event can run again. */
 void St00_init_entry_op_lists(StgRec *rec) {
@@ -2033,7 +2033,7 @@ void St00_init_entry_op_lists(StgRec *rec) {
     }
 }
 
-/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
+/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of St00_run_entry_op_list steps by 0x10 and passes it): the opcode and a byte, the offsets from
  * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
 typedef struct {
@@ -2052,13 +2052,14 @@ typedef void StgOpFn(StgRec *, u8 *);
  * (arithmetic). Then walks the 0x10-byte entries from the address D_8011CC9C[D_800C1B61[0]]
  * until one whose first byte (signed) is -1, calling D_8011CB24[(s8)first byte](rec, entry)
  * for each. */
-void func_80114504(StgRec *rec) {
+void St00_run_entry_op_list(StgRec *rec) {
     u8 *p = PS1_P(u8, D_8011CC9C[D_800C1B61[0]]);
+    /* Byte opcode: widening changes 25 lines and grows 208 to 228 bytes. */
     u8 op;
     u8 *cur;
 
-    rec->f38.x = (s32)((u16)D_800B51C4[0] << 16) >> 25;
-    rec->f38.y = (s32)((u16)D_800B51C8[0] << 16) >> 25;
+    rec->f38.x = (s32)((u32)(u16)D_800B51C4[0] << 16) >> 25;
+    rec->f38.y = (s32)((u32)(u16)D_800B51C8[0] << 16) >> 25;
     op = *p;
     if (*(s8 *)p != -1) {
         do {

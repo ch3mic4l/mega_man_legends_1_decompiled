@@ -1309,7 +1309,7 @@ Changes in the three runs (pass: flag, writer `ra`):
    in `exit-r1-e1`, **0x637, 0x634** at 6741-6758 and **0x638** at 6771 (0x800BE43F), the pads of the north-end script.
  - Nothing wrote flag 0x7B0/0x7B1 (byte 0x800BE46E/F), the request/spawn record, or the request byte in any run.
 
-*Which st00 handlers set them.* `func_80114504` (st00) walks the stage's trigger list `D_8011CC9C[D_800C1B61[0]]` (indexed by the **area byte**: entries 1 and 2 are the first and second area of stage 0; 0x10-byte entries `{op, b1, ox, oy, w, h, ..., state@+8}`)
+*Which st00 handlers set them.* `St00_run_entry_op_list` (st00) walks the stage's trigger list `D_8011CC9C[D_800C1B61[0]]` (indexed by the **area byte**: entries 1 and 2 are the first and second area of stage 0; 0x10-byte entries `{op, b1, ox, oy, w, h, ..., state@+8}`)
 and calls `D_8011CB24[op]`. Ops 1, 2, 3, 4, 7 and 8 have the same shape: while their flag (and 0x622) is clear, **state 0**: when `func_801159F8` says the player is in
 the box (the player's `s16` x and z shifted right by 9, so cells of 512 units: `(u16)(cx - ox) < w` and `(u16)(cz - oy) < h`) it sets state 1 and shows the message
 `b1` (`func_80053A08(0, b1)`); **state 1**: once the message window has closed (`D_80098A58` bit 0x08000000 clear) it sets the flag and may start a voice

@@ -12559,3 +12559,12 @@ Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_pa
 Settled the non-shared conflicting proposal rows by their bodies: st04 quarter-turn hit check and animation chain, st05 scene-choice script (identical duplicate), aimed-signal handshake and dual cursors, and st02 flight reset/effect ramp. Losing rows are superseded; winners remain proposals where the fresh form/extent or section checks block application. The four m7-stgsingle33 shared rows are left to swfix under the brief's priority rule.
 
 The checked actor-walk rename cc3082e4d0 was reverted by 3aa9632c21 after branchclash found eight st05 declaration conflicts with lane6. The tilt trial was restored without a commit; its required consumers share those sections. Neither original game body changed in the resulting tree.
+
+## m7-stgsingle34 r1 entry-op list
+
+Applied st00 `func_80114504` -> `St00_run_entry_op_list` (208 B), the
+m7-stgsingle23 r1 proposal in naming.md. Assembly uses lhu/sll16/sra25/sh;
+unsigned promotion before both shifts removes signed-left-shift overflow with
+byte-identical linked output. The synthetic fixture sweeps every coordinate
+halfword and checks dispatch order, reloaded opcodes, sentinels and full RAM;
+fork isolates its private R4 registry. See the task report for mutant results.
