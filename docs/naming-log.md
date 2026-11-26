@@ -12549,3 +12549,7 @@ The first final PC check found the st1a shared-header declaration still at func_
 ### m7-stgsingle34 r1: palette16
 
 `st00:func_80119580` -> `Stg_anim_palette16_step` (460 B), m7-frc2 proposal (`docs/hard-m7-frc2.md`), supersedes m7-retry5a palette_fade: the unflagged path copies rather than fades. Original C demoted for D5: the cited sibling has no matching unused slot. No C body repair or promotion.
+
+## m7-stgsingle34 r1 — actor walk, hold and turn
+
+Applied m7-stgsingle9 r1 proposal `st05:func_80110A00` -> `St05_step_actor_walk_hold_turn` (376 B). The three states move at f44, alternate f110 at timer 5/10/15/20, or turn f56 by 0x100. Original body retained under NON_MATCHING because BASE formlint found two plain-C opportunities; no body repair. Section conflicts are clean on current open branches.

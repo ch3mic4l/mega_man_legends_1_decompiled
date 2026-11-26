@@ -676,7 +676,10 @@ void St05_init_mode_actor_anim_9(StgRec *obj) {
 
 /* First call (f0B == 0): f0B = 1, sub f4 = 0, then by state: 0 -> fAC = 9, f110 = 7, f44 = 0xC0, func_8002FEA4(rec, 0xC0, 0, 0); 1 -> fAC = 0, f110 = 6, f44 = 0; 2 -> fAC = 9, f110 = 7.
  * Later calls: sub f4++, then by state: 0 -> func_8002FEA4(rec, f44, 0, 0); 1 -> f110 = 7 when sub f4 is 5 or 0xF, f110 = 6 when it is 0xA or 0x14; 2 -> f56 = (f56 + 0x100) & 0xFFF. */
-void func_80110A00(StgRec *obj) {
+/* FUNCTIONAL: plain-C timer widening and cast removal match, so this body
+ * does not meet the allowed MATCHING form. Original C retained (m7-stgsingle34 r1). */
+#ifdef NON_MATCHING
+void St05_step_actor_walk_hold_turn(StgRec *obj) {
     StgSub *sub = &obj->sub;
     s16 signed_timer;
     /* NEEDED (formlint): local `timer`: u16 -> u32: 1 differing line. */
@@ -730,6 +733,9 @@ void func_80110A00(StgRec *obj) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", St05_step_actor_walk_hold_turn);
+#endif
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80110B78(StgRec *rec) {
