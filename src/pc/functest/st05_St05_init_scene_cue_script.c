@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic record bytes only. m7-d16sweep5 r1: st05 func_801068A4. ASM: store the address of D_801307FC
+/* DATA-OK: synthetic record bytes only. m7-d16sweep5 r1: st05 St05_init_scene_cue_script. ASM: store the address of D_801307FC
  * as the word at +0xA4, zero the bytes +0xB, +0xA, then the word +0xC (f0C..f0F: the D16 site, now STG_SET_BYTE_QUAD),
  * then +0x7 and +0xA again, then call func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). The test seeds the record's
  * bytes +0..+0xFF with non-zero values, calls the function with both callees through the generic hook (FTG_EE90,
@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_801068A4(StgRec *);
+void st05__St05_init_scene_cue_script(StgRec *);
 
 #define F68_REC 0x140000u /* a free area of ps1ram, saved and put back */
 #define F68_WIN 0x100u
@@ -35,7 +35,7 @@ static long long f68_hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-void functest_st05_func_801068A4(void) {
+void functest_st05_St05_init_scene_cue_script(void) {
     u8 saved[F68_WIN], alt[F68_WIN];
     FtGenHook *old = ft_gen_hook;
     unsigned seed, i, narrow = 0, spill = 0;
@@ -54,7 +54,7 @@ void functest_st05_func_801068A4(void) {
         f68_want[0xB] = 0;
         memset(f68_want + 0xC, 0, 4);
         f68_calls = 0;
-        st05__func_801068A4((StgRec *)(ps1ram + F68_REC));
+        st05__St05_init_scene_cue_script((StgRec *)(ps1ram + F68_REC));
         FT_CHECK(f68_calls == 2);
         for (i = 0; i < F68_WIN; i++) {
             FT_CHECK(ps1ram[F68_REC + i] == f68_want[i]);

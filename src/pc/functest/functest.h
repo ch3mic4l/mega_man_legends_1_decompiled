@@ -1090,7 +1090,7 @@ void functest_st13_Stg_interactive_object_state(void);
 void functest_st09_St09_init_three_tile_offsets(void);
 void functest_st0e_Stg_interactive_object_state(void);
 void functest_st14_Stg_interactive_object_state(void);
-void functest_st05_func_801068A4(void);
+void functest_st05_St05_init_scene_cue_script(void);
 void functest_st16_func_801024B8(void);
 void functest_st16_Stg_step_flight_actor_spawn_and_countdown(void);
 void functest_st10_Stg_hopper_bounce_drop(void);
