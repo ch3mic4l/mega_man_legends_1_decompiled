@@ -165,7 +165,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
@@ -243,7 +242,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
 void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
-void func_8010AEBC(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
 void func_8010C248(StgRec *arg0);
 extern u32 D_8011822C[];
@@ -457,7 +456,7 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
 extern u32 D_80118480[];
 
 /* Calls the function that D_80118480 holds at index f3, with the record. */
-void func_8010FAC4(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80118480[((StgFx *)h)->f3])(((StgFx *)h));
 }
 

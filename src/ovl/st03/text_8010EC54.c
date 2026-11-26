@@ -200,7 +200,6 @@ void Stg_near_mode8_face_track(StgRec *rec);
 void Stg_near_mode8_face_end(StgRec *rec);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
-s32 func_8010A44C(s32 kind);
 extern u8 D_80116DAC[];
 extern u32 D_80117060[];
 void func_8010A594(ObjHdr *h);
@@ -1313,7 +1312,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
 extern u32 D_8011734C[];
 
 /* Calls the handler D_8011734C[f3] with the record. */
-void func_80110BEC(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011734C[fx->f3])(fx);
 }

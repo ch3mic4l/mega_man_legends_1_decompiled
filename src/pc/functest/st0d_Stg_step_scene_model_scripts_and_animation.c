@@ -12,7 +12,7 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
-void st0d__func_80102068(ObjHdr *);
+void st0d__Stg_step_scene_model_scripts_and_animation(ObjHdr *);
 extern u32 D_8010D440[];
 extern u8 D_800C4C48[];
 #define REC 0x140000u
@@ -54,7 +54,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     step++;
     return 0;
 }
-void functest_st0d_func_80102068(void) {
+void functest_st0d_Stg_step_scene_model_scripts_and_animation(void) {
     static const u16 hs[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x80F3, 0xA7F3};
     static const Ps1FnEntry entries[] = {{GOOD, (void (*)(void))dispatched}, {BAD, (void (*)(void))wrong}};
     static const char *const names[] = {"expected row", "wrong row"};
@@ -73,7 +73,7 @@ void functest_st0d_func_80102068(void) {
         memcpy(ps1ram + REC, expected, WIN);
         memcpy(expected + 0x2C, expected + 0x14, 0x18);
         memcpy(expected + 0x5C, expected + 0x54, 8); expected[0xAD] = expected[0xAC]; step = 0;
-        st0d__func_80102068((ObjHdr *)(ps1ram + REC));
+        st0d__Stg_step_scene_model_scripts_and_animation((ObjHdr *)(ps1ram + REC));
         FT_CHECK(step == 3 && memcmp(expected, ps1ram + REC, WIN) == 0);
         for (i = 0; i < 256; i++) FT_CHECK(D_8010D440[i] == (i == n ? GOOD : BAD));
     }

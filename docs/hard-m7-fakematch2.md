@@ -50,3 +50,11 @@ This table is each function's newest hard row.
 | st14 | `func_80103B10` | 628 | FUNCTIONAL | as st0e `func_8010B9D0` |
 | st1d | `func_80113238` | 1080 | FUNCTIONAL | UB class: `*(u32 *)(grp + 0x18) = 0` over the SVECTOR f320 (D16) |
 | support | `func_801D9388` | 380 | FUNCTIONAL | UB class: `D_801DC212[0x44]` reaches the separate object D_801DC29A (bound-overrun) |
+
+## m7-stgapply76 r1: correction to the st1d tier history
+
+The st1d `Stg_entry_setup` F354 body was demoted FAKEMATCH → FUNCTIONAL by
+`ac1a707af3` (m7-stgapply74fix r1). Its body and registered equivalence fixture
+were kept. The group-87 rename omitted its declaration header until a later
+commit, so the original promotion-history proof no longer passed. This records
+the demotion explicitly; it does not promote the function again.

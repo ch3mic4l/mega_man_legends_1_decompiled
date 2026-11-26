@@ -85,20 +85,20 @@ extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
-void func_80104AF0(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
 void func_80104B2C(StgFx *arg0);
 extern u32 D_80117670[];
 void func_80104F54(ObjHdr *arg0);
 extern u32 D_80117720[];
-void func_801059E4(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_80117740[];
 void func_80105A20(StgFx *arg0);
 void func_80105EF4(StgRec *arg0);
 extern u32 D_80117764[];
 void func_801068E4(StgFx *arg0);
 extern u32 D_80117770[];
-void func_801069B8(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_801069F4(StgRec *arg0);
 void func_80106DD4(StgFx *arg0);
 void func_80106E10(StgFx *arg0);
@@ -197,7 +197,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010B7DC(s32 arg0);
 extern u8 D_8011818C[];
 void func_8010C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
@@ -1435,6 +1434,7 @@ extern u16 D_80118932[];
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words).
  * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
@@ -1465,6 +1465,9 @@ void Stg_anim_palette_step(StgAnim *a) {
         func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", Stg_anim_palette_step);
+#endif
 
 /* The command step of the animation record (called by Stg_anim_update).
  * Anim step. prev_image = cur_image. With the current command's ctl byte (s8) negative: -1

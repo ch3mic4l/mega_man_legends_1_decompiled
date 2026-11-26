@@ -734,12 +734,12 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
  * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
+#ifdef NON_MATCHING
 void Stg_boss_step_release_linked_object(StgRec *record) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
     s32 st;
-    /* unused frame slot shared with the sibling functions func_80111C40, func_80111F80, func_801144C8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
 
     st = record->state;
@@ -804,6 +804,9 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_boss_step_release_linked_object);
+#endif
 
 typedef struct {
     StgPos pos;      /* 0x00 */
@@ -3075,9 +3078,8 @@ extern s16 D_80133160[5];
  * direction effects toward the player. Later calls count down and free the
  * actor at zero; the countdown also supplies the packed color channels.
  * The stage object kind is unknown. */
+#ifdef NON_MATCHING
 void func_80122A24(StgRec *rec) {
-    /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling St1a_init_carrier_attachment (frame 0x40,
-     * nothing read, written or address-taken at sp+0x10..0x37) covers it at the same offsets (11-07 rule). */
     s32 unused[4];
     s32 heading;
     s32 effect_count;
@@ -3111,6 +3113,9 @@ void func_80122A24(StgRec *rec) {
     }
     rec->fB4 = 0x02000000 | (rec->state << 3) | (rec->state << 11) | (rec->state << 19);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
+#endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */

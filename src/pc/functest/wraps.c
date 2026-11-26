@@ -1939,11 +1939,11 @@ FTG_D(FTG_ST07_2CCC, st07__Stg_step_actor_animation, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST16_16B0, st16__Stg_select_flight_model_A_clip, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST16_2190, st16__Stg_select_flight_model_B_clip, (u8 * a), (a), a, 0, 0)
 /* st16_func_801012A0.c, st16_func_80101D24.c: the phase dispatchers and script callees of the two vertex steppers */
-FTG_D(FTG_ST16_1264, st16__func_80101264, (void *a), (a), a, 0, 0)
+FTG_D(FTG_ST16_1264, st16__Stg_dispatch_vertex_A_phase, (void *a), (a), a, 0, 0)
 FTG_D(FTG_ST16_14A4, st16__Stg_start_first_script_cursor, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_14CC, st16__Stg_start_second_script_cursor, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_14F4, st16__Stg_step_model_row_script_pair_33_37_a, (u8 * a, void *b), (a, b), a, b, 0)
-FTG_D(FTG_ST16_1CE8, st16__func_80101CE8, (void *a), (a), a, 0, 0)
+FTG_D(FTG_ST16_1CE8, st16__Stg_dispatch_vertex_B_phase, (void *a), (a), a, 0, 0)
 FTG_D(FTG_ST16_1F34, st16__Stg_start_first_script_cursor_b, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_1F5C, st16__Stg_start_second_script_cursor_b, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_1F84, st16__Stg_start_first_script_cursor_c, (void *a, void *b, s32 c), (a, b, c), a, b, c)
@@ -2538,27 +2538,27 @@ _Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step doub
 /* st19's callees of St19_step_group_09_actor_cues and St19_step_group_0B_actor_cues (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_4668, st19__Stg_start_first_script_cursor, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_4690, st19__Stg_start_second_script_cursor, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST19_41B8, st19__func_801141B8, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_41B8, st19__St19_dispatch_group_09_phase, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_46B8, st19__Stg_step_model_row_script_pair_rows_10_12, (StgRec * a, St19ScriptCur * b), (a, b), a, b, 0)
 FTG_D(FTG_ST19_6060, st19__Stg_start_first_script_cursor_b, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_6038, st19__Stg_start_second_script_cursor_b, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST19_5888, st19__func_80115888, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_5888, st19__St19_dispatch_group_0B_phase, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_6088, st19__Stg_step_model_row_script_pair_2A_40, (StgRec * a, St19ScriptCur * b), (a, b), a, b, 0)
 void func_80114668(void *, St19ScriptCur *, s32);
 void func_80114690(void *, St19ScriptCur *, s32);
-void func_801141B8(StgRec *);
+void St19_dispatch_group_09_phase(StgRec *);
 void Stg_step_model_row_script_pair_rows_10_12(StgRec *, St19ScriptCur *);
 void func_80116060(void *, St19ScriptCur *, s32);
 void func_80116038(void *, St19ScriptCur *, s32);
-void func_80115888(StgRec *);
+void St19_dispatch_group_0B_phase(StgRec *);
 void Stg_step_model_row_script_pair_2A_40(StgRec *, St19ScriptCur *);
 _Static_assert(FT_SAME_TYPE(st19__Stg_start_first_script_cursor, func_80114668), "st19 init A double type");
 _Static_assert(FT_SAME_TYPE(st19__Stg_start_second_script_cursor, func_80114690), "st19 init B double type");
-_Static_assert(FT_SAME_TYPE(st19__func_801141B8, func_801141B8), "st19 dispatch double type");
+_Static_assert(FT_SAME_TYPE(st19__St19_dispatch_group_09_phase, St19_dispatch_group_09_phase), "st19 dispatch double type");
 _Static_assert(FT_SAME_TYPE(st19__Stg_step_model_row_script_pair_rows_10_12, Stg_step_model_row_script_pair_rows_10_12), "st19 tail double type");
 _Static_assert(FT_SAME_TYPE(st19__Stg_start_first_script_cursor_b, func_80116060), "st19 init A2 double type");
 _Static_assert(FT_SAME_TYPE(st19__Stg_start_second_script_cursor_b, func_80116038), "st19 init B2 double type");
-_Static_assert(FT_SAME_TYPE(st19__func_80115888, func_80115888), "st19 dispatch2 double type");
+_Static_assert(FT_SAME_TYPE(st19__St19_dispatch_group_0B_phase, St19_dispatch_group_0B_phase), "st19 dispatch2 double type");
 _Static_assert(FT_SAME_TYPE(st19__Stg_step_model_row_script_pair_2A_40, Stg_step_model_row_script_pair_2A_40), "st19 tail2 double type");
 
 int ft_solsw100_entry_wrap;
@@ -2990,12 +2990,12 @@ FTG_SOLSW118_D(FTG_ST04_55F0, st04__Stg_watcher_frame_update, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
 /* st0c_Stg_stage_start_step.c: the case-5 callees of st0c Stg_stage_start_step (the fA4 table handler and the player step), scoped to their own hook */
 FtGenHook *ft_hook_st0c_camera;
-void __real_st0c__func_80101968(StgHdlRec *);
-void st0c__func_80101968(StgHdlRec *a) {
+void __real_st0c__Stg_run_row_handler(StgHdlRec *);
+void st0c__Stg_run_row_handler(StgHdlRec *a) {
     if (ft_hook_st0c_camera != NULL)
         ft_hook_st0c_camera(FTG_ST0C_1968, FTG_ARG(a), 0, 0);
     else
-        __real_st0c__func_80101968(a);
+        __real_st0c__Stg_run_row_handler(a);
 }
 void __real_st0c__Stg_cue_player_run(u8 *);
 void st0c__Stg_cue_player_run(u8 *a) {

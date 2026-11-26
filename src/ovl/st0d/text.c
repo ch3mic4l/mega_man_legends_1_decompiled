@@ -1207,7 +1207,7 @@ typedef void StgFnInit(StgRec *, s32, StgInitA *);
  * otherwise calls func_80032488(obj).
  */
 /* FAKEMATCH(D7): the +0x4E0 cursor is a raw u8 * + K view held across the handler call and func_8010288C and read after them; not a real member, so the 11-08 two-call rule does not cover it (D7, refused 2026-11-02) */
-void func_80102068(ObjHdr *obj) {
+void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
     /* The init cursor supplies f02 and the typed handler argument (D7, 2026-11-02). */
     u32 animation;
     StgInitA *init;

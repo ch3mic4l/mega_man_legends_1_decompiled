@@ -496,6 +496,7 @@ extern u16 D_80105B0E[];
  * palette base, colour count and fade mode. Updates D_800AD168 by blending previous/current
  * RGB15 colours by the tick fraction, or copying the previous colours once at tick zero.
  * Called by Stg_anim_update. */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgAnim *anim) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
@@ -526,6 +527,9 @@ void Stg_anim_palette_step(StgAnim *anim) {
         func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_anim_palette_step);
+#endif
 
 /* The command step of the animation record (called by Stg_anim_update).
  * Saves the current image, advances/jumps the command

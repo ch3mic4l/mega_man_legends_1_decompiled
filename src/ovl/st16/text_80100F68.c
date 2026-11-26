@@ -168,7 +168,7 @@ extern u32 D_80103BAC[];
 /* Proposed Stg_dispatch_vertex_A_phase: calls the handler at the record f09 index of the local phase
  * table. Other overlay copies defer the family rename.
  */
-void func_80101264(StgRec *r) {
+void Stg_dispatch_vertex_A_phase(StgRec *r) {
     PS1_FN(StgFn, D_80103BAC[r->f09])(r);
 }
 extern u8 D_800C4C52;
@@ -201,7 +201,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
         Stg_start_second_script_cursor(header, (StgInitB *)cursor, 0);
         ((StgRec *)header)->f08++;
     }
-    func_80101264((StgRec *)header);
+    Stg_dispatch_vertex_A_phase((StgRec *)header);
     if (D_800C4C50 == 1) {
         if (D_800C4C51 != 0) {
             if (D_800C4C51 == D_800C4C50) {
@@ -534,7 +534,7 @@ extern u32 D_80103C5C[];
 /* Proposed Stg_dispatch_vertex_B_phase: calls the handler at the record f09 index of the local phase
  * table. Other overlay copies defer the family rename.
  */
-void func_80101CE8(StgRec *r) {
+void Stg_dispatch_vertex_B_phase(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }
 
@@ -568,7 +568,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
         actor->f08 = actor->f08 + 1;
     }
-    func_80101CE8(actor);
+    Stg_dispatch_vertex_B_phase(actor);
     if (D_800C4C50 == 1) {
         switch (D_800C4C51) { /* a switch, not an if chain: its case 1 compares with the register that held D_800C4C50 (== 1 here) */
         case 0:
@@ -1227,6 +1227,7 @@ extern u16 D_80103EE8[];
  * channels (masks 0x1F, 0x3E0, 0x7C00) from prev_image to cur_image by f0D / f0C and stores the
  * result with 0x8000 set into D_800AD168 halfword base + i. When D_80103EE8[k] == 0: when f0D ==
  * 0, func_800176DC(prev_image, D_800AD168 halfwords + base, count / 16). */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
     s32 base = D_80103EE4[k];
@@ -1258,6 +1259,9 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", Stg_anim_palette_step);
+#endif
 
 /* Sets prev_image = cur_image and reads the control byte (s8) of the current entry. A negative
  * byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry stays); any other

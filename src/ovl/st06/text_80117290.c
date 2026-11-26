@@ -3790,7 +3790,7 @@ void Stg_follow_slot0_jitter_step(StgRec *r) {
 }
 
 /* Calls the handler D_8012B848[f3](r). */
-void func_8011F504(ObjHdr *h) {
+void Stg_dispatch_subtype_d(ObjHdr *h) {
     StgFx *fx_rec = (StgFx *)h;
     PS1_FN(StgFn, D_8012B848[fx_rec->f3])((StgRec *)fx_rec); /* the same record seen as an effect (its kind byte) */
 }

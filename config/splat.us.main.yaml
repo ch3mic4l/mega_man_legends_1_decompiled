@@ -19,6 +19,7 @@ options:
   symbol_addrs_path:
     - config/symbols.us.main.psyq.txt
     - config/symbols.us.main.txt
+    - config/symbols.us.main.extern.txt
   section_order: [.rodata, .text, .data, .sdata, .sbss, .bss]
   generate_asm_macros_files: False
   subalign: 4

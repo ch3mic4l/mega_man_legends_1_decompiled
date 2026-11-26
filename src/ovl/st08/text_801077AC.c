@@ -210,7 +210,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010545C(s32 arg0);
 extern u8 D_801137F8[];
 extern u32 D_80113AAC[];
 void Stg_paired_mover_run(StgRec *arg0);
@@ -229,7 +228,7 @@ void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
 void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
-void func_80106714(ObjHdr *h);
+void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
@@ -1958,14 +1957,14 @@ void func_8010A8F0(StgRec *h, u32 unused) {
 extern u32 D_80113FF8[];
 
 /* Calls the handler D_80113FF8[f3] with the record. */
-void func_8010A910(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80113FF8[fx->f3])(fx);
 }
 
 extern u32 D_80114000[];
 
-/* Reached through D_80113FF8 by the effect dispatcher func_8010A910 (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
+/* Reached through D_80113FF8 by the effect dispatcher Stg_dispatch_subtype (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
  * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
 /* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
  * handler D_80114000[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the

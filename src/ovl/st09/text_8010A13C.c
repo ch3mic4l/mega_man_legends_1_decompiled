@@ -619,7 +619,7 @@ void Stg_actor_variant_init(u8 *obj) {
     Stg_actor_variant_step((u8 *)actor);
 }
 
-void func_8010D4FC(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 extern u32 D_8011E00C[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
@@ -801,7 +801,7 @@ void Stg_actor_variant_step(u8 *h) {
     }
     st = actor->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_8010D4FC(actor);
+        Stg_actor_ground_follow(actor);
     }
     if (actor->f03 == 2) {
         if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1753,6 +1753,7 @@ void Stg_actor_reaction_run_start(u8 *h) {
 }
 
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_8010D3A4(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -1771,6 +1772,9 @@ void func_8010D3A4(u8 *hdr) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D3A4);
+#endif
 
 /* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
 void Stg_actor_reaction_turn_back(u8 *h) {
@@ -1795,22 +1799,25 @@ void Stg_actor_reaction_turn_back(u8 *h) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* func_80032488; fC4 = func_8004B414; y = func_80048E6C. When y minus pos2.y is >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); otherwise pos.y = y and f20 = y << 16. */
-void func_8010D4FC(StgRec *r) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow(StgRec *r) {
+    s32 ground_y;
 
     func_80032488(r);
     r->fC4 = func_8004B414((u8 *)r);
-    y = func_80048E6C((u8 *)r);
-    if (y - ((StgMove *)r)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)r);
+    if (ground_y - ((StgMove *)r)->pos2.y >= 0x10) {
         r->f09 = 5;
         r->state = 0;
         r->fAC = 6;
         func_800322A8((u8 *)r, 6, 0);
         return;
     }
-    r->pos.y = y;
-    r->f20 = (u32)y << 16;
+    r->pos.y = ground_y;
+    r->f20 = (u32)ground_y << 16;
 }
 
 extern u32 D_8011E09C[];

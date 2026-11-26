@@ -960,7 +960,7 @@ void functest_st06_Stg_leash_obj_init(void);
 
 void functest_st19_St19_init_group_actor_script_cursors(void);
 void functest_st12_Stg_leash_obj_init(void);
-void functest_st17_func_80108A28(void);
+void functest_st17_Stg_step_scene_model_scripts_and_animation(void);
 void functest_st17_St17_group_09_step_timed_text(void);
 void functest_st17_St17_group_09_step_scene_scripts(void);
 void functest_st17_St17_group_06_step_clips_and_cued_scripts(void);
@@ -1025,7 +1025,7 @@ void functest_st0f_func_80103C28(void);
 void functest_st13_Stg_actor_chaser_check_wall_and_ground(void);
 void functest_st1a_Stg_actor_chaser_check_wall_and_ground(void);
 void functest_st0f_Stg_near_actor_init(void);
-void functest_st0d_func_80102068(void);
+void functest_st0d_Stg_step_scene_model_scripts_and_animation(void);
 void functest_st0d_St0d_run_scene_animation_actor(void);
 void functest_st0d_St0d_step_boat_shop_timed_actor(void);
 
@@ -1097,7 +1097,7 @@ void functest_st10_Stg_hopper_bounce_drop(void);
 void functest_st10_Stg_actor_shadow_take_hit(void);
 void functest_st0c_Stg_stage_start_setup_cue_script(void);
 void functest_st0c_Stg_stage_start_step(void);
-void functest_st0c_func_80102568(void);
+void functest_st0c_Stg_hopper_bounce_drop(void);
 void functest_st0c_Stg_actor_shadow_take_hit(void);
 void functest_st09_Stg_obj_links_timed_step_forward(void);
 void functest_st09_Stg_timed_step_back(void);

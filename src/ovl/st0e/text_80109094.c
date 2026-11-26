@@ -448,7 +448,7 @@ void Stg_spin_object_release(StgRec *rec) {
 }
 
 /* Calls D_80110604[f3](fx) as a StgFxFn. */
-void func_80109D74(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80110604[fx->f3])(fx);
 }
@@ -920,7 +920,7 @@ void func_8010AC74(StgFx *hdr) {
 
 /* Init: matrix at +0x18 with diagonal 0x1000 and the rest of f1C..f34 cleared, halfwords at +0x30, +0x32, +0x34 =
  * 0, f00 |= 6, RotMatrixYXZ(SVECTOR +0x30, MATRIX +0x18), func_8002F9C4(rec, rec + 3), f08 = 1, f09 = 0, f40 =
- * 0x2C808080, then func_8010AD48(rec). */
+ * 0x2C808080, then Stg_dispatch_held_burst_phase(rec). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     *(u32 *)(b + 0x18) = 0x1000; /* PS1-layout: record +0x18: a word inside pos */
@@ -940,11 +940,11 @@ void Stg_burst_object_init(StgRec *r) {
     r->f08 = 1;
     r->f09 = 0;
     r->f40 = 0x2C808080;
-    func_8010AD48(r);
+    Stg_dispatch_held_burst_phase(r);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110654 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010AD48(StgRec *obj) {
+void Stg_dispatch_held_burst_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80110654[obj->f09])(obj);
 }
 
@@ -1432,7 +1432,7 @@ void Stg_obj_child_release(StgRec *rec) {
 }
 
 /* Calls D_801106A0[f3](fx) as a StgFxFn. */
-void func_8010BC64(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801106A0[fx->f3])(fx);
 }
@@ -2096,6 +2096,7 @@ void Stg_obj_squash_init(StgRec *rec) {
 
 /* When Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile(player pos): f08 = 2, f0B = 0x10,
  * func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
+#ifdef NON_MATCHING
 void func_8010D118(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st13:func_80108840 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -2107,6 +2108,9 @@ void func_8010D118(StgRec *rec) {
         func_8001A050(0x105, &rec->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D118);
+#endif
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 with the halfword at 0x18 = f0B << 8, RotMatrixY(f0C << 10, matrix
  * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2),
@@ -2724,7 +2728,7 @@ void func_8010E7BC(ObjHdr *hdr) {
 
 /* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by func_8010E7BC): when D_800C1B62[0] is not 3 or all six zone
  * bits of D_800C1C84 are set (0x3F), goes to mode 2 (nothing left to prompt); otherwise mode 1 (St0e_select_prompt_zone through
- * func_8010E844) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
+ * St0e_dispatch_zone_prompt_phase) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
 void St0e_init_prompt_zone_trigger(StgRec *rec) {
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         rec->f08 = 2;
@@ -2737,7 +2741,7 @@ void St0e_init_prompt_zone_trigger(StgRec *rec) {
 }
 
 /* Calls D_80110C6C[f09](rec) as a StgFn. */
-void func_8010E844(StgRec *rec) {
+void St0e_dispatch_zone_prompt_phase(StgRec *rec) {
     PS1_FN(StgFn, D_80110C6C[rec->f09])(rec);
 }
 

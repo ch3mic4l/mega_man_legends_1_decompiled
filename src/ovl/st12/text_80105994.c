@@ -132,7 +132,6 @@ void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_801043D0(s32 arg0);
 extern u8 D_801090C4[];
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -655,7 +654,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 extern u32 D_801093F4[];
 
 /* Calls the function D_801093F4[f3] with obj. */
-void func_80106798(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *obj = (StgFx *)h;
     PS1_FN(StgFxFn, D_801093F4[obj->f3])(obj);
 }

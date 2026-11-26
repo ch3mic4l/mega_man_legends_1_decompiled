@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st0c func_80102568 (the same handler as st10 Stg_hopper_bounce_drop; this test is a copy of st10_Stg_hopper_bounce_drop.c), the path through
+/* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st0c Stg_hopper_bounce_drop (the same handler as st10 Stg_hopper_bounce_drop; this test is a copy of st10_Stg_hopper_bounce_drop.c), the path through
  * its D16 site. ASM (state 4 with mask 0x20000000 of the word +0x35C set): turn f56 by func_80031F84(&pos, +0x364,
  * f56, 0) (r & 0xFFFF0000: (r + 0x800) & 0xFFF, else r), store the halfword +0xA = 0 (state and f0B: since m7-mainname33 r1
  * the named pair macro STG_SET_BYTE_PAIR, one halfword store on the PS1, two byte stores on the PC), then the case 0 entry: fAC 4, f44 -0x100, f46 0x300, f0B 0, f110 7, state++, +0x350 and
@@ -19,7 +19,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0c__func_80102568(StgRec *);
+void st0c__Stg_hopper_bounce_drop(StgRec *);
 
 #define HB_REC 0x140000u
 #define HB_WIN 0x380u
@@ -97,7 +97,7 @@ static void hb_model(void) {
     p16(hb_want, 0x15E, 0x190C);
 }
 
-void functest_st0c_func_80102568(void) {
+void functest_st0c_Stg_hopper_bounce_drop(void) {
     static const s32 turns[] = {0, 0x7FF, 0x800, 0xFFF, 0x1000, 0x10000, -1, 0x12340567};
     static const s32 probes[] = {0, 1, 0x100, 0xF00, 0x1000, 0x1100, 0x1F00, -1};
     static const u16 flagset[] = {0, 0x80, 0x40, 0xC0, 0xFFFF, 0x0C};
@@ -129,7 +129,7 @@ void functest_st0c_func_80102568(void) {
         memcpy(hb_want, rec, HB_WIN);
         hb_planned = hb_seen = 0;
         hb_model();
-        st0c__func_80102568((StgRec *)rec);
+        st0c__Stg_hopper_bounce_drop((StgRec *)rec);
         FT_CHECK(hb_seen == hb_planned);
         FT_CHECK(memcmp(rec, hb_want, HB_WIN) == 0);
         /* negative controls */

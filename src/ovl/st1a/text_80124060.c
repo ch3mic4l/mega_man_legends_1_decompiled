@@ -393,7 +393,7 @@ void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_d
 }
 
 /* Calls D_8013323C[f3](fx, partner_data, sub_data). */
-void func_80124BA8(StgRec *h, void *partner_data, void *sub_data) {
+void Stg_dispatch_subtype(StgRec *h, void *partner_data, void *sub_data) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFnArgs, D_8013323C[fx->f3])(fx, partner_data, sub_data);
 }
@@ -962,6 +962,7 @@ void Stg_obj_squash_init(StgRec *record) {
 
 /* When Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile(player pos): f08 = 2,
  * f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
+#ifdef NON_MATCHING
 void func_80125B50(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -973,6 +974,9 @@ void func_80125B50(StgRec *rec) {
         func_8001A050(0x105, &rec->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125B50);
+#endif
 
 /* Sets the matrix words at +0x18, +0x20, +0x28 to 0x1000 and +0x1C, +0x24 to 0, then the halfword
  * at +0x18 = (u32)f0B << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18, and f0B -= 1. When
@@ -1179,7 +1183,7 @@ void MainGate_init_kind_31_vertical_effect(StgRec *actor, void *unused_scene, vo
 }
 
 /* Calls D_801335C8[f3](fx, scene_data, sub_data). */
-void func_801262EC(StgRec *h, void *scene_data, void *sub_data) {
+void Stg_dispatch_subtype_b(StgRec *h, void *scene_data, void *sub_data) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFnArgs, D_801335C8[fx->f3])(fx, scene_data, sub_data);
 }
@@ -1210,7 +1214,7 @@ void MainGate_lower_kind_31_effect_on_cue_19(StgFx *effect, void *scene_data, vo
 /* Starts rising on cue 4, frame 0x55.
  * Stops after the vertical offset reaches 0x100. */
 void MainGate_raise_kind_31_effect_on_cue_04(StgFx *effect, void *scene_data, void *unused_data) { /* a StgFxFnArgs handler: the third argument is not used */
-    StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher func_801262EC passes on */
+    StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher Stg_dispatch_subtype_b passes on */
     s32 state = effect->f09;
 
     switch (state) {
@@ -1266,7 +1270,7 @@ void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
 }
 
 /* Calls D_801335DC[f3](fx). */
-void func_80126514(StgRec *h) {
+void Stg_dispatch_subtype_c(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335DC[fx->f3])(fx);
 }
@@ -1381,7 +1385,7 @@ void MainGate_init_kind_36_variants_6_7(StgFx *fx) {
 }
 
 /* Calls D_801335FC[f3](fx). */
-void func_801268D8(StgRec *h) {
+void Stg_dispatch_subtype_d(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335FC[fx->f3])(fx);
 }
@@ -1853,7 +1857,7 @@ void Stg_dispatch_and_queue_contact(ObjHdr *h) {
 }
 
 /* Calls D_80133678[f3](fx). */
-void func_80127814(StgRec *h) {
+void Stg_dispatch_subtype_e(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80133678[fx->f3])(fx);
 }
@@ -1942,7 +1946,7 @@ void MainGate_init_kind_37_variants_4_5(StgFx *effect) {
 }
 
 /* Calls D_80133690[f3](fx). */
-void func_80127AA8(StgRec *h) {
+void Stg_dispatch_subtype_f(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80133690[fx->f3])(fx);
 }

@@ -263,7 +263,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_80109B68(s32 arg0);
 extern u8 D_8011B0F4[];
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
@@ -1345,7 +1344,7 @@ void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
 extern u32 D_8011C40C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C40C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8011847C(StgRec *obj) {
+void Stg_dispatch_turn_z_offset_xplus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011C40C[obj->f09])(obj);
 }
 
@@ -1385,7 +1384,7 @@ void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
 extern u32 D_8011C41C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C41C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8011853C(StgRec *obj) {
+void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011C41C[obj->f09])(obj);
 }
 
