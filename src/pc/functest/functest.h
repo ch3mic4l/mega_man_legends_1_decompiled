@@ -5,6 +5,7 @@
 #ifndef FUNCTEST_H
 #define FUNCTEST_H
 
+void functest_st05_St05_init_turned_model_object(void);
 void functest_st05_St05_step_paprika_scene_flag(void);
 void functest_st05_St05_step_paprika_text_cue(void);
 

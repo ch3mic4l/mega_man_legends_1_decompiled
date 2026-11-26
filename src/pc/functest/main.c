@@ -1,3 +1,4 @@
+void functest_st05_St05_init_turned_model_object(void);
 void functest_st03_Stg_step_forest_dialog_lead(void);
 void functest_st05_St05_step_paired_actor_wait_60_frames(void);
 void functest_st02_Stg_scene_init_script(void);
@@ -119,6 +120,7 @@ static const struct {
     {"Nearobj_collide_pairs", functest_Nearobj_collide_pairs},
     {"st13_Stg_step_launched_object_blink_out", functest_st13_Stg_step_launched_object_blink_out},
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
+    {"st05_St05_init_turned_model_object", functest_st05_St05_init_turned_model_object},
     {"st05_St05_step_paprika_scene_flag", functest_st05_St05_step_paprika_scene_flag},
     {"st03_Stg_step_forest_dialog_lead", functest_st03_Stg_step_forest_dialog_lead},
     {"st05_St05_step_paired_actor_wait_60_frames", functest_st05_St05_step_paired_actor_wait_60_frames},
