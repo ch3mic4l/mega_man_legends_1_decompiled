@@ -1,7 +1,7 @@
-/* DATA-OK: synthetic fixtures. Family 628 (52 B, MATCHING, three copies: st0e func_8010B468, st13 func_801070D8,
- * st14 func_801035A8; the st14 body changed in m7-stgunblock6 r1's formlint repair: the local angle s16 -> s32, the
- * other copies' form). The model is written from the st14 asm with the record's asm offsets (PS1-layout), never
- * from the C:
+/* DATA-OK: synthetic fixtures. Family 628 Stg_player_contact_tip_over (52 B, MATCHING, three copies: st0e (was
+ * func_8010B468), st13 (was func_801070D8), st14 (was func_801035A8); the st14 body changed in m7-stgunblock6 r1's
+ * formlint repair: the local angle s16 -> s32, the other copies' form). The model is written from the st14 asm with
+ * the record's asm offsets (PS1-layout), never from the C:
  *   v = (lhu +0x34 - 0x50) & 0xFFF; sh v at +0x34; when v < 0xC01 (slti): sh 0xC00 at +0x34, sb 2 at +0x09.
  * No calls. The cases cover +0x34 of 0, 0x50, 0xC4F, 0xC50, 0xC51, 0xFFF, 0xFFFF, 0x1C51 (the bits above 0xFFF
  * are masked off), 0xC00 and 0x8C52, each with +0x09 of 1 and of 0xFF. */
@@ -12,9 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0e__func_8010B468(StgRec *);
-void st13__func_801070D8(StgRec *);
-void st14__func_801035A8(StgRec *);
+void st0e__Stg_player_contact_tip_over(StgRec *);
+void st13__Stg_player_contact_tip_over(StgRec *);
+void st14__Stg_player_contact_tip_over(StgRec *);
 
 #define TO_REC 0x150000u
 #define TO_LEN 0x40u
@@ -57,8 +57,8 @@ static void run(void (*fn)(StgRec *)) {
     free(want);
 }
 
-void functest_st0e_func_8010B468(void) {
-    run(st0e__func_8010B468);
-    run(st13__func_801070D8);
-    run(st14__func_801035A8);
+void functest_st0e_Stg_player_contact_tip_over(void) {
+    run(st0e__Stg_player_contact_tip_over);
+    run(st13__Stg_player_contact_tip_over);
+    run(st14__Stg_player_contact_tip_over);
 }

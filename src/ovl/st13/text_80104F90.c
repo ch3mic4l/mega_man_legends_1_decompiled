@@ -1198,8 +1198,10 @@ void Stg_player_contact(StgRec *obj) {
     }
 }
 
-/* The halfword f34 = (f34 - 0x50) & 0xFFF; when that is below 0xC01, f34 = 0xC00 and f09 = 2. */
-void func_801070D8(StgRec *rec) {
+/* f09 state 1 of the contact object's sub-state table (D_80117784[1]), after Stg_player_contact sets f09 = 1 on a hit:
+ * each tick turns the Z angle f34 (the SVECTOR at f30 that the frame update turns into its matrix) by -0x50, kept
+ * in 0..0xFFF; once it is 0xC00 or less (a quarter turn from 0) clamps it to 0xC00 and f09 = 2, the empty state. */
+void Stg_player_contact_tip_over(StgRec *rec) {
     s32 ang;
 
     ang = (*(u16 *)&rec->f34 - 0x50) & 0xFFF;

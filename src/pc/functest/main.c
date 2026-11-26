@@ -1242,7 +1242,7 @@ static const struct {
     {"st0b_Stg_effect_rise_to_apex", functest_st0b_Stg_effect_rise_to_apex},
     {"st05_Stg_floater_collect", functest_st05_Stg_floater_collect},
     {"st0b_Stg_turn_z_offset_slide_xminus_down", functest_st0b_Stg_turn_z_offset_slide_xminus_down},
-    {"st0e_func_8010B468", functest_st0e_func_8010B468},
+    {"st0e_Stg_player_contact_tip_over", functest_st0e_Stg_player_contact_tip_over},
 };
 
 int main(int argc, char **argv) {

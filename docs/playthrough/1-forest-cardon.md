@@ -1014,7 +1014,7 @@ clears it). The retained route approaches the western panel from
 `0x60f` is set. Both E0/17/4 contact records must clear its path:
 `(-5640,-960,-8960)` and `(-2056,-576,-8960)`, parameters 1 and 0.
 `Stg_player_contact` requires distance below 900 plus the bearing window;
-`func_8010B468` rotates them and changes barriers 0x61402/0x61302 to
+`Stg_player_contact_tip_over` (was `func_8010B468`) rotates them and changes barriers 0x61402/0x61302 to
 0x60402/0x60302. Walking east along z approximately -8960 opens both
 by pass 35282 at `(-1950,-1,-8931)`, HP 19.
 

@@ -1276,4 +1276,4 @@ void functest_st1d_Stg_actor_take_hit(void);
 void functest_st0b_Stg_effect_rise_to_apex(void);
 void functest_st05_Stg_floater_collect(void);
 void functest_st0b_Stg_turn_z_offset_slide_xminus_down(void);
-void functest_st0e_func_8010B468(void);
+void functest_st0e_Stg_player_contact_tip_over(void);
