@@ -199,7 +199,7 @@ static const struct {
     {"Map_clip_box", functest_Map_clip_box},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
     {"Game_format_play_time", functest_Game_format_play_time},
-    {"func_80022FD4", functest_func_80022FD4},
+    {"Backdrop_load_layers", functest_Backdrop_load_layers},
     {"Actor_texture_apply_uv_offset", functest_Actor_texture_apply_uv_offset},
     {"Actor_texture_select_cells", functest_Actor_texture_select_cells},
     {"Fade_draw_overlay", functest_Fade_draw_overlay},

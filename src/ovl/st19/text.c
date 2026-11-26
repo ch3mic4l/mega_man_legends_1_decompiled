@@ -84,7 +84,7 @@ extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects (st19's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup): the entry's rectangle (include/ovl/stgrect.h)
- * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list. Entry 0 sets D_800B55FE to 1;
+ * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list. Entry 0 sets D_800B55FE to 1;
  * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0)
  * and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
 void Stg_entry_setup(void) {
@@ -97,7 +97,7 @@ void Stg_entry_setup(void) {
     PL_WORK *pl;
     rect_off = D_800C1B61[0] * 8;
     rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + rect_off;
-    func_80022FD4(PS1_P(u32, D_80116820[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_80116820[D_800C1B61[0]]));
     w = STAGE_RECT_W(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
     h = STAGE_RECT_H(rect_off);

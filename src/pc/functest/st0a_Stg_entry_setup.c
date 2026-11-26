@@ -2,7 +2,7 @@
 /* Equivalence test of `Stg_entry_setup(void)` of the st0a overlay (src/ovl/st0a/text.c, FUNCTIONAL after m7-stagerule1-r2; the C symbol of the PC build is st0a__Stg_entry_setup):
  * the stage entry set-up. The asm, in its order (idx = the signed byte D_800C1B61, place = the signed byte D_800C356D, rows of the rect table at
  * 0x80164004 are 8 bytes: x, y, w, h, word):
- *   - func_80022FD4(the table at the word D_8011499C[idx]);
+ *   - Backdrop_load_layers(the table at the word D_8011499C[idx]);
  *   - idx and place are read again; row = idx*8; the halfword sp+0x44 := w, sp+0x46 := h, the bytes sp+0x40 := x, sp+0x42 := w+x, sp+0x41 := y, sp+0x43 := h+y
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
  *     sp+0x50 := D_80114A14[idx];
@@ -11,14 +11,14 @@
  *
  * Expectations. `model()` replays that on a copy of the state and logs the five callee calls with a snapshot of sp+0x40..0x53, D_800B55FE, idx and place,
  * so the order of the stores against the calls and the reloads of idx and place show. The C runs with typed hooks (wraps.h) for the four main-code callees
- * and a recording double (ft_gen_hook, FTG_ST0A_04E4) for the overlay's St0a_setup_area_locks. The hooks of func_80022FD4 and func_8002EA50 change idx and place
+ * and a recording double (ft_gen_hook, FTG_ST0A_04E4) for the overlay's St0a_setup_area_locks. The hooks of Backdrop_load_layers and func_8002EA50 change idx and place
  * the way the real callees' side effects could, so a cached idx or place is caught. The call logs, the whole scratchpad and the whole RAM image must
  * be equal. Model-only controls: each flawed copy of the model must differ from the asm model on at least three cases (see FLAW below).
  *
  * The copies in the other overlays (their own tables, read from each overlay's asm) run on the same model, with these differences per Layout row:
  *   - flag: the value stored to D_800B55FE (st0a, st14, st17, st1d: 1; st0d, st0f, st1c, st15, st16, st18, st1e: 0; st01, st02, st07: no store);
- *   - tab22 0 (st0f, st1c, st14): no func_80022FD4 call, so the rect row, both tables and place use the first idx and place;
- *   - rect_early (st1e): the rect row (bytes and word) is read with the idx read before func_80022FD4, the tables and place after it;
+ *   - tab22 0 (st0f, st1c, st14): no Backdrop_load_layers call, so the rect row, both tables and place use the first idx and place;
+ *   - rect_early (st1e): the rect row (bytes and word) is read with the idx read before Backdrop_load_layers, the tables and place after it;
  *   - dc_tab (st14): Map_overlay_select_stage_row gets the word dc_tab[idx], idx read after Scene_apply_environment (its hook changes idx again);
  *   - clr (st0d): the word D_800989FC is cleared after Map_overlay_select_stage_row and before the tail call (both hooks log it);
  *   - tail: the overlay's next-step call (a recording double), absent in st01/st02.
@@ -201,7 +201,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 }
 
 static void install(void) {
-    ft_hook_func_80022FD4 = h_22;
+    ft_hook_Backdrop_load_layers = h_22;
     ft_hook_func_8002EA50 = h_ea;
     ft_hook_Scene_apply_environment = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
@@ -209,7 +209,7 @@ static void install(void) {
 }
 
 static void uninstall(void) {
-    ft_hook_func_80022FD4 = NULL;
+    ft_hook_Backdrop_load_layers = NULL;
     ft_hook_func_8002EA50 = NULL;
     ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;

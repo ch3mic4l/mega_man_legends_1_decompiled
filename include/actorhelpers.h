@@ -10,7 +10,7 @@
 s32 Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
-void func_80022FD4(u32 *tab);
+void Backdrop_load_layers(u32 *tab);
 s32 Map_cell_tile(s16 *p);
 s32 Stage_idx_swap_node(s32 slot, s32 key);
 void func_8002EA50(u8 *list, s32 place);
