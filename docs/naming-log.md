@@ -11997,3 +11997,10 @@ commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
+
+## m7-stgunblock8 r1 family 496
+
+Stg_slot_emitter_spiral_step from m7-stgpair7 r1: 496 B per copy; table slot 1, six spiral slots with a growing f0F step; negative Y is up. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0b func_80115570` -> `Stg_slot_emitter_spiral_step`.
+- `st0d func_8010B08C` -> `Stg_slot_emitter_spiral_step`.

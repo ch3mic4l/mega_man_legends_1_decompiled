@@ -382,3 +382,4 @@ Stg_turn_z_offset_slide_xminus_down = 0x801184C0; // type:func
 Stg_stage_start_step = 0x80118D40; // type:func
 Stg_step_model_row_halfword_script_pair_rows_10_12 = 0x80102DD8; // type:func
 Stg_step_model_row_halfword_script_pair_rows_10_12_b = 0x80103410; // type:func
+Stg_slot_emitter_spiral_step = 0x80115570; // type:func

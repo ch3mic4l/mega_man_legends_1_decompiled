@@ -5947,7 +5947,7 @@ PS1_LAYOUT(Stg115570Slot, 2);
  * first byte set calls Stg_draw_slot_pair_spiral(rec, a, step), step++ and wraps to 0 at 0x19; an unset slot
  * i gets that mask set when i < (signed f0F >> 2). */
 #ifdef NON_MATCHING
-void func_80115570(StgRec *rec) {
+void Stg_slot_emitter_spiral_step(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
     s32 k;
@@ -5994,7 +5994,7 @@ void func_80115570(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115570);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_slot_emitter_spiral_step);
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
