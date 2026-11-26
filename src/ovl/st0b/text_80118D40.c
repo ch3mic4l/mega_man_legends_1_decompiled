@@ -435,7 +435,7 @@ extern s8 Game_stage[];
  * of the player's savedFix and D_800C356A its savedRot.y; Camera_step_scene_script(), Scene_step_script_record(). When still in step 5 with D_80098A72 and D_80098788 both 0, D_800C356C = 2
  * and D_800C356E, D_800C3560/62/64, D_800C356A are set (Game_stage 0xB: 0x14, (0x100, -1, -0x7300), 0; else 0xE, (-0xC6B, -0x181, 0xB00), 0x400), D_800C356F = 0,
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; then f00 = 0, Cd_enqueue_2(0, 1, 0), mask 1 of the player's f00 set and func_80042314(player). */
-void func_80118D40(StgHdlRec *rec) {
+void Stg_stage_start_step(StgHdlRec *rec) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
     switch (((StgRec *)rec)->f04) {
     case 0:

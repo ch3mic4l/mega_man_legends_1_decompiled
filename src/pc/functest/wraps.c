@@ -2988,7 +2988,7 @@ FtGenHook *ft_hook_solsw118;
 FTG_SOLSW118_D(FTG_ST04_4CB8, st04__St04_step_scene_mark_walker, StgRec)
 FTG_SOLSW118_D(FTG_ST04_55F0, st04__Stg_watcher_frame_update, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
-/* st0c_func_801019A8.c: the case-5 callees of st0c func_801019A8 (the fA4 table handler and the player step), scoped to their own hook */
+/* st0c_Stg_stage_start_step.c: the case-5 callees of st0c Stg_stage_start_step (the fA4 table handler and the player step), scoped to their own hook */
 FtGenHook *ft_hook_st0c_camera;
 void __real_st0c__func_80101968(StgHdlRec *);
 void st0c__func_80101968(StgHdlRec *a) {

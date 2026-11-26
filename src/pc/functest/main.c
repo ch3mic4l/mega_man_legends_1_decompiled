@@ -1051,7 +1051,7 @@ static const struct {
     {"st10_Stg_hopper_bounce_drop", functest_st10_Stg_hopper_bounce_drop},
     {"st10_Stg_actor_shadow_take_hit", functest_st10_Stg_actor_shadow_take_hit},
     {"st0c_Stg_stage_start_setup_cue_script", functest_st0c_Stg_stage_start_setup_cue_script},
-    {"st0c_func_801019A8", functest_st0c_func_801019A8},
+    {"st0c_Stg_stage_start_step", functest_st0c_Stg_stage_start_step},
     {"st0c_func_80102568", functest_st0c_func_80102568},
     {"st0c_Stg_actor_shadow_take_hit", functest_st0c_Stg_actor_shadow_take_hit},
     {"st09_Stg_obj_links_timed_step_forward", functest_st09_Stg_obj_links_timed_step_forward},

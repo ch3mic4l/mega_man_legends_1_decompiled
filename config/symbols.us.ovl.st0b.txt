@@ -375,3 +375,4 @@ Stg_cue_player_walk_neg_z_30_ticks = 0x80118758; // type:func
 Stg_cue_player_walk_pos_z = 0x801187D4; // type:func
 Stg_effect_rise_to_apex = 0x80114F54; // type:func
 Stg_turn_z_offset_slide_xminus_down = 0x801184C0; // type:func
+Stg_stage_start_step = 0x80118D40; // type:func
