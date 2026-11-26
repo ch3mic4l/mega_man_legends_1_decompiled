@@ -1556,7 +1556,7 @@ void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force) {
     }
 }
 
-/* set by func_8003D6DC's test only: the observed call is made without running the production body */
+/* set by Actor_action_held_turn's test only: the observed call is made without running the production body */
 int ft_skip_Actor_turn_accel_from_input;
 
 s32 Actor_turn_accel_from_input(u8 *rec, s32 a1, s32 a2) {

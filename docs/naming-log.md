@@ -13235,3 +13235,15 @@ Restored palette MATCHING as described above. The only other demotion attempted 
 - st04 `func_80106F90` -> `St04_step_quarter_turn_hit_check`; proposal m7-stgsingle23 r1, selected in m7-stgsingle33 r1. D_8010CA4C handler turns by a quarter turn, moves through func_8002FEA4, records the hit result from func_8004B414, then undoes the turn and sets completion bit 1. Plain casts and the paired read were repaired separately with defined field access. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
 
 - st0e `func_8010BFB4` -> `Stg_init_flagged_model_effect`; proposal m7-stgsingle3 r1, selected in m7-stgsingle33 r1. Initializes the model colours, vertex cache and tile state used by Stg_step_flagged_model_effect; flag 0x62D restores cached colours. Original C retained as FUNCTIONAL: the computed +0xC store spans four fields (D16), and attempted typed views changed code generation. Demotion is authorized by m7-stgsingle35 r1. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
+
+## m7-mainfake1 r1
+Main `func_8003D6DC` promoted FUNCTIONAL -> FAKEMATCH(D12) (user 2026-11-26 13:15, option (a)); BASE `311cd1cfe6` (the Step 0 master merge).
+- Applied: `func_8003D6DC` -> `Actor_action_held_turn` (248 B, `src/main/game_8003BE40.c`). Action 4, which `Actor_try_turn` enters
+  while a turn button is held; it picks the turn animation and steps the turn through `Actor_turn_accel_from_input`. Not
+  `Actor_action_step_turn` (m7-mainname11 r1 proposal): every action steps, and the held buttons are what set this one apart from
+  action 2 (`Actor_action_turn_in_place`) and action 5 (`Actor_action_snap_turn`). Locals (`held`, `turn_step`, `turn_limit`, `left`,
+  `turn_buttons`) and the comment were already readable; the comment now names the entry (`Actor_try_turn`). The functest file,
+  its `functest_` entry and registry row, the wraps/configure comments and `docs/pc-functests.md` follow the name.
+- Not applied: `func_80042044` -> `Actor_turn_step` (m7-mainname31 proposal). The function already has the name
+  `Actor_turn_accel_from_input`, applied on this lane by m7-mainname37 r1 (`f0f049b49f`; task done, review APPROVE, not yet in master).
+  A second rename would replace an approved name for no gain.

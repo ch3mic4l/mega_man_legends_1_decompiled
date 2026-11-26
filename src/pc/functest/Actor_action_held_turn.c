@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected values derived by hand from the asm. */
-/* Equivalence test of `func_8003D6DC` (FAKEMATCH(D12) since m7-mainfake1; restored from m7-userpath27 r1, dropped at the MATCHING promotion of 2026-11-11; src/main/game_8003BE40.c,
- * 248 bytes): action 4's handler of an actor record. The asm is func_8003D6DC.s of the matching build's split;
+/* Equivalence test of `Actor_action_held_turn` (FAKEMATCH(D12) since m7-mainfake1; restored from m7-userpath27 r1, dropped at the MATCHING promotion of 2026-11-11; src/main/game_8003BE40.c,
+ * 248 bytes): action 4's handler of an actor record. The asm is Actor_action_held_turn.s of the matching build's split;
  * a0 = rec; s2/s1 hold the turn step:
  *
  *   - v0 = the byte +0xA and a1 = the halfword +0x11C (held) loaded first; v0 == 0: +0xA = 1, the halfword +0xB6 = 0, the byte +0x44D = 0;
@@ -161,7 +161,7 @@ static void run_both(Stat *st) {
     fm_save(&im_m);
     fm_load(&im_entry);
     memset(&lg, 0, sizeof(lg));
-    func_8003D6DC(ps1ram + REC);
+    Actor_action_held_turn(ps1ram + REC);
     log_c = lg;
     fm_save(&im_c);
     fm_load(&im_entry);
@@ -258,7 +258,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && memcmp(&log_c, &log_m, sizeof(Log)) == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_8003D6DC: row %u (%s) failed\n", idx + 1, r->name);
+        fprintf(stderr, "Actor_action_held_turn: row %u (%s) failed\n", idx + 1, r->name);
     }
     FT_CHECK(ok);
     FT_CHECK(fi_control(im_want.ram + REC, im_c.ram + REC, im_m.ram + REC, WIN));
@@ -301,7 +301,7 @@ static void run_case(void) {
     run_both(&st);
     ok = fm_equal(&im_c, &im_m) && memcmp(&log_c, &log_m, sizeof(Log)) == 0;
     if (!ok) {
-        fprintf(stderr, "func_8003D6DC: random case %u: the C and the model differ\n", n_cases);
+        fprintf(stderr, "Actor_action_held_turn: random case %u: the C and the model differ\n", n_cases);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -327,7 +327,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_8003D6DC(void) {
+void functest_Actor_action_held_turn(void) {
     static FmImg saved;
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
@@ -343,11 +343,11 @@ void functest_func_8003D6DC(void) {
         row_run(&rows[i], i);
     FT_CHECK(fx_fail == 0);
     FT_CHECK(n_far == 2 * nrows && n_far_ok == n_far);
-    ch_seed(0x3D6DCu);
+    ch_seed(0x3D6DCu); /* the seed of the address-named test, kept */
     for (i = 0; i < 6000; i++)
         run_case();
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "8003D6DC counts: cases %u first %u again %u step_a %u step_b %u c0 %u p60 %u p40 %u p0 %u pd %u (left %u right %u) wmatch %u\n", n_cases, tot.first, tot.again, tot.step_a,
+        fprintf(stderr, "Actor_action_held_turn counts: cases %u first %u again %u step_a %u step_b %u c0 %u p60 %u p40 %u p0 %u pd %u (left %u right %u) wmatch %u\n", n_cases, tot.first, tot.again, tot.step_a,
                 tot.step_b, tot.c0, tot.p60, tot.p40, tot.p0, tot.pd, tot.pd_left, tot.pd_right, tot.wmatch);
     FT_CHECK(n_bad == 0);
     FT_CHECK(tot.first > 500 && tot.again > 500 && tot.step_a > 500 && tot.step_b > 500 && tot.c0 > 500 && tot.p60 > 300 && tot.p40 > 300 && tot.p0 > 300 && tot.pd > 300 && tot.pd_left > 100 &&
@@ -355,10 +355,10 @@ void functest_func_8003D6DC(void) {
     FT_CHECK(n_far > 700 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8003D6DC: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Actor_action_held_turn: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8003D6DC: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
+    printf("Actor_action_held_turn: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

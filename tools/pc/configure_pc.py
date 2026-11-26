@@ -213,7 +213,7 @@ FUNCTEST_DOUBLES = [
                     # Actor_aim_turn_step (m7-userpath31, FUNCTIONAL now) is one of Actor_action_aim_target's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
                     # (a stepping routine of the same unit) is replaced by a hook in that test (wraps.c, ft_hook_Actor_turn_accel)
                     ("src/main/game_8003BE40.c", "Actor_aim_turn_step", "real"), ("src/main/game_8003BE40.c", "Actor_turn_accel", "real"),
-                    # Actor_turn_accel_from_input (m7-userpath27): observed and optionally skipped in func_8003D6DC's test
+                    # Actor_turn_accel_from_input (m7-userpath27): observed and optionally skipped in Actor_action_held_turn's test
                     ("src/main/game_8003BE40.c", "Actor_turn_accel_from_input", "real"),
                     # Actor_manual_aim_requested (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of Actor_action_aim_target in its own unit (m7-userpath26; their hook is ft_hook_Actor_action_aim_target, wraps.c)
                     ("src/main/game_8003BE40.c", "Actor_manual_aim_requested", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),

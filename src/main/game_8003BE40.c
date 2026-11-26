@@ -972,11 +972,11 @@ void Actor_action_steer_forward(u8 *rec) {
     }
 }
 
-/* Action 4 chooses the turn animation from the active weapon and held buttons.
+/* Action 4 (Actor_try_turn enters it while a turn button is held) picks the turn animation from the active weapon and held buttons.
  * With no active weapon, holding both turn buttons plays the standing animation.
  * The modifier reduces the step and maximum turn passed to Actor_turn_accel_from_input. */
 /* FAKEMATCH(D12): identical arms (the two Actor_anim_request(rec, 0xD, 0, 0) calls); ruling 2026-11-18 (F2), applied 2026-11-26 */
-void func_8003D6DC(u8 *rec) {
+void Actor_action_held_turn(u8 *rec) {
     /* a halfword (as s32 or u32: 1 differing line) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
     u32 turn_step;

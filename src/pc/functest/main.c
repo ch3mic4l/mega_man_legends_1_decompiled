@@ -356,7 +356,7 @@ static const struct {
     {"Actor_action_jump_land", functest_Actor_action_jump_land},
     {"Actor_action_aim_target", functest_Actor_action_aim_target},
     {"Actor_turn_heading", functest_Actor_turn_heading},
-    {"func_8003D6DC", functest_func_8003D6DC},
+    {"Actor_action_held_turn", functest_Actor_action_held_turn},
     {"Actor_aim_turn_step", functest_Actor_aim_turn_step},
     {"Start_status_strip_draw", functest_Start_status_strip_draw},
     {"Start_weapon_charge_draw", functest_Start_weapon_charge_draw},
