@@ -12004,3 +12004,10 @@ Stg_slot_emitter_spiral_step from m7-stgpair7 r1: 496 B per copy; table slot 1, 
 
 - `st0b func_80115570` -> `Stg_slot_emitter_spiral_step`.
 - `st0d func_8010B08C` -> `Stg_slot_emitter_spiral_step`.
+
+## m7-stgunblock8 r1 family 120
+
+Stg_title_controller_phase_2_cue_row_1 from m7-stgpair10 r1: 120 B per copy; phase-table slot 2 starts animation 0x10, cues row 1 at scene tick 0x4B. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0e func_80100D88` -> `Stg_title_controller_phase_2_cue_row_1`.
+- `st14 func_8010E28C` -> `Stg_title_controller_phase_2_cue_row_1`.
