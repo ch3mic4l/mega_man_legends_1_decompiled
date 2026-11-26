@@ -1235,7 +1235,7 @@ void Stg_player_contact(StgRec *obj) {
 
 /* The halfword at f34 = (f34 - 0x50) & 0xFFF; if it is now at most 0xC00: f34 = 0xC00, f09 = 2. */
 void func_801035A8(StgRec *rec) {
-    s16 angle;
+    s32 angle;
 
     angle = (*(u16 *)&rec->f34 - 0x50) & 0xFFF;
     *(u16 *)&rec->f34 = angle;
