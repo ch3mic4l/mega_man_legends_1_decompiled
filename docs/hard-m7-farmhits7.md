@@ -30,7 +30,7 @@ Not st09 or st1d (lanes 2 and 3). Family copies share the figure; each is listed
 | function | gap | state |
 |---|---|---|
 | `st03:func_80100524` | 5 lines (score 50) | **MATCHING** (`3156cb7f`), named `Stg_entry_setup` (`[sym]`). No permuter: the rectangle table addressed as the constant of `stgrect.h` (the finding of m7-sweep69 for the family, `docs/hard-ptrorder.md`) was all that was missing; the old attempt's "operand order" gap was that. `st00:Stg_entry_setup` was already MATCHING that way (swfix16). |
-| `st03:func_8010D3E4` | 1 line, 32 vs 28 B | not takeable: shares its first `nop` with `func_8010D400` (`docs/hard-ptrorder.md`: a splat change) |
+| `st03:St03_step_idle` | 1 line, 32 vs 28 B | not takeable: shares its first `nop` with `func_8010D400` (`docs/hard-ptrorder.md`: a splat change) |
 | `st05:Stg_anim_palette_step` | 11 lines (500 vs 496 B) | the `a1` / `a2` swap of `docs/hard.md`; dwaudit2 and swfix14 tried; unchanged |
 | `support:Support_draw_frame` | 8 lines, score 250 | swfix13/15/18 logged it; unchanged |
 | `st13:St13_dispatch_player_area_trigger` | 10 lines, 96 B | farmhits5: the hit needs an unset-local test; stays |
