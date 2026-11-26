@@ -12457,3 +12457,13 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st07:func_80104394` -> `St07_defer_class40_free_4394`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
 - `st07:func_80104CD4` -> `St07_defer_record_48_free_4CD4`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
 - `st07:func_80104DF0` -> `St07_defer_record_48_free_4DF0`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st08
+
+- `st08:func_8010857C` -> `St08_defer_record_3C0_free_857C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_801088EC` -> `St08_defer_record_3C0_free_88EC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_80109B1C` -> `St08_defer_record_10C_free_9B1C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_8010A8F0` -> `St08_defer_record_10C_free_A8F0`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_8010AD74` -> `St08_defer_record_10C_free_AD74`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_8010BC9C` -> `St08_defer_record_10C_free_BC9C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_80101F84` -> `St08_update_score_scene_1F84`: New individual name, sole direct callee `Stg_update_score_scene`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
