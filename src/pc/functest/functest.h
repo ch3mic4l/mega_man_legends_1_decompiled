@@ -1143,7 +1143,7 @@ void functest_st05_St05_step_timed_trial_setup(void);
 void functest_st1d_Stg_init_actor_with_children(void);
 
 
-void functest_st04_func_80100594(void);
+void functest_st04_St04_spawn_area_list_by_flags_z_trigger(void);
 void functest_st04_St04_init_north_gate_camera_actor(void);
 
 void functest_st04_St04_init_north_gate_tutorial_actor(void);
