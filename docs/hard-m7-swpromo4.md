@@ -4,7 +4,8 @@ BASE: `c28f7fb472210e8bda13524d72d236d54b5df836` (Step 0 merge of master).
 
 MATCHING: 0 functions / 0 B. FAKEMATCH: 4 functions / 1616 B.
 Retained FUNCTIONAL: 98 functions / 52888 B. Pool: 102 functions / 54504 B.
-No function body tokens, fixtures, registry entries, configuration or declarations changed after BASE.
+Clip 07 removes one redundant `(u8)` cast identified by formlint; its edited-body marker records that repair.
+The other three promoted bodies retain their C tokens. Fixtures, registry entries, configuration and declarations are unchanged after BASE.
 The st04 completion prose now says mask 0x0001 (carried P3); the flags expression is unchanged.
 
 ## Measurement and scope
@@ -14,7 +15,8 @@ the 12 transient parallel compile failures were remeasured sequentially in
 `.team/m7-swpromo4-r1-census-retry.tsv`, yielding a usable figure for every row.
 Figures below merge those two outputs, sorted smallest first (then bytes).
 The isolated census is diagnostic, not a linked proof or a source-form trial.
-Four wrapper-removal trials have separate normal linked MATCH outputs and passing focused fixtures.
+Four promotion trials have separate normal linked MATCH outputs and passing focused fixtures.
+Clip 07 was temporarily demoted in c271312e19 and promoted with the plain assignment in c9b7c763f9; the corrected body again has linked MATCH and 673 fixture checks.
 No other source form was retained, and no new permuter job ran: remaining near misses have refused seeds,
 unsettled whole-body layout/extent prerequisites, or an exhausted prior safe lever identified below.
 History references point to the census's newest hard-log row; old source trials and old branch exclusions are historical,
@@ -38,7 +40,7 @@ Copies outside st10-st1f stay with their lanes; in particular st0e wait/shrink a
 | st1a `Stg_door_open_on_flag_7B1_at_tile` | kept FUNCTIONAL | MATCH -> MATCH (original retained) | P004; 116 B; `src/ovl/st1a/text_80124060.c`. Original MATCH refused: unused frame padding, word over f44/f46 and incompatible MapCell position view. Needs owning kind, defined split store and exact fixture; no admissible matching seed. Carried; census is a measurement, not semantic closure. No earlier hard-log row indexed. |
 | st18 `St18_play_four_frame_uv_anim_once` | kept FUNCTIONAL | MATCH -> MATCH (original retained) | P005; 172 B; `src/ovl/st18/text.c`. Original MATCH refused: partial pad-prefixed step view and signed step indexing into D_801027F4[][2] lack owning layout and index/extent proof. No exact registered fixture. Carried; census is a measurement, not semantic closure. No earlier hard-log row indexed. |
 | st19 `St19_step_actor_clip_01_slide_z` | FAKEMATCH | MATCH -> MATCH (linked) | P006; 180 B; `src/ovl/st19/text_80112D00.c`. D7 +4E0 subrecord address. Unchanged C tokens; normal linked MATCH; registered fixture 468 checks. Newest history: `docs/hard-m7-stageasm47.md:121`. |
-| st19 `St19_step_actor_clip_07_script_cues` | FAKEMATCH | MATCH -> MATCH (linked) | P007; 180 B; `src/ovl/st19/text_80112D00.c`. D7 +4E0 subrecord address and address-across-call timer device. Unchanged C tokens; normal linked MATCH; registered fixture 673 checks. Newest history: `docs/hard-m7-retry28b.md:31`. |
+| st19 `St19_step_actor_clip_07_script_cues` | FAKEMATCH | MATCH -> MATCH (linked) | P007; 180 B; `src/ovl/st19/text_80112D00.c`. D7 +4E0 subrecord address and address-across-call timer device. Edited body: redundant state cast removed after formlint; normal linked MATCH; registered fixture 673 checks. Newest history: `docs/hard-m7-retry28b.md:31`. |
 | st14 `Stg_actor_reaction_run` | kept FUNCTIONAL | MATCH -> MATCH (original retained) | P008; 184 B; `src/ovl/st14/text_80108290.c`. Tail +348 is retained for one real f380 field only, below the two-field area-view rule; an owning record and exact fixture are required. Original body retained. Carried; census is a measurement, not semantic closure. No earlier hard-log row indexed. |
 | st1d `Stg_actor_reaction_run` | kept FUNCTIONAL | MATCH -> MATCH (original retained) | P009; 184 B; `src/ovl/st1d/text_8010A570.c`. Tail +348 is retained for one real f380 field only, below the two-field area-view rule; an owning record and exact fixture are required. Original body retained. Carried; census is a measurement, not semantic closure. No earlier hard-log row indexed. |
 | st1d `Subcity_step_actor_choose_turn` | kept FUNCTIONAL | MATCH -> MATCH (original retained) | P010; 184 B; `src/ovl/st1d/text_8010F180.c`. Same one-field +348 tail-view defect as actor reaction; requires owning record and exact fixture. Constant 0x480000 is preserved. Carried; census is a measurement, not semantic closure. No earlier hard-log row indexed. |
