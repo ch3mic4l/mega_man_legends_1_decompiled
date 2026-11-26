@@ -91,7 +91,7 @@ static void model(void) {
     unsigned idx;
     u16 v;
     memcpy(p+rec+0x2C,p+rec+0x14,8); memcpy(p+rec+0x34,p+rec+0x1C,16); memcpy(p+rec+0x5C,p+rec+0x54,8);
-    if(p[rec+0xE]&0x20) { p[rec+0xE]&=0xDF; put32(p,rec+0xB4,0xFFFFFF); }
+    if(p[rec+0xE]&0x20) { p[rec+0xE]&=0xDF; put32(p,rec+0xB4,0x00FFFFffu); }
     else put32(p,rec+0xB4,0x808080);
     ncall=0; expect_call(K_RAND); put16(p,rec+0xBE,(u16)random_result);
     if((p[rec]&2)&&(get16(p,rec+0xBC)&0x10)) {
