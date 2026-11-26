@@ -1002,8 +1002,8 @@ extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte bu
  * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's).
  * PS1_RAM_REF makes the shared block opaque on PC; the separate PS1 names preserve the original address loads. */
 s32 func_800665FC(s32 mode) {
-    u16 edge = D_800C0C2A[0];
-    u16 pad = D_800C0C26[0];
+    u32 edge = D_800C0C2A[0];
+    u32 pad = D_800C0C26[0];
     s32 state = PS1_RAM_REF(s8, *(s8 *)D_80098914);
 
     PS1_RAM_REF(s16, D_80098912[0]) = mode;
