@@ -302,5 +302,3 @@ Stg_dispatch_zero_or_other_state_d = 0x80116928; // type:func
 Stg_dispatch_state = 0x8010C5F8; // type:func
 Stg_dispatch_state_b = 0x8010DED8; // type:func
 Stg_dispatch_f04 = 0x8010074C; // type:func
-Stg_door_open_on_flag_7B1_at_tile = 0x80119390; // type:func
-Stg_door_open_on_flag_7B1_at_tile_b = 0x80119D6C; // type:func
