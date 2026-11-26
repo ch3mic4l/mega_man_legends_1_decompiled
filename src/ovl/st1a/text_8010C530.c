@@ -1133,7 +1133,8 @@ void Stg_dispatch_zero_or_other_state(StgRec *obj) {
 }
 
 /* Applies the landing impulse, then advances the actor. */
-/* FAKEMATCH(reload-block): the f09 test and the three stores sit in a `do { } while (0)` block, the permuter's zero form, which puts the state byte's load after the f4E store (refused 2026-11-03) */
+
+#ifdef NON_MATCHING
 void func_8010E470(StgRec *obj) {
     Stg_actor_hop_wall_stop(obj);
     if ((s8)obj->f74 == 0) {
@@ -1151,6 +1152,9 @@ void func_8010E470(StgRec *obj) {
     }
     Stg_actor_airborne_move(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E470);
+#endif
 
 /* Calls Stg_actor_hop_wall_stop(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls Stg_actor_start_turn_around(rec). When f74 is nonzero it calls
