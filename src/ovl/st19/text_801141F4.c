@@ -740,7 +740,7 @@ void func_8002F9C4(u8 *a, u8 *b);
 /* Saves the previous position, fixed-point position and rotation (pos2, fix2, rot2) and fAC in fAD. When f08 is 0:
  * func_8002F9C4, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
  * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (func_80114BA0). */
-void St19_step_group_0A_actor(ObjHdr *h) {
+void func_80114BDC(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
