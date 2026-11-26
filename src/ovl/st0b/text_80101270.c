@@ -1082,8 +1082,11 @@ s32 func_8002D404(u32, s32, s32, u32);
  * f02 and f08 are then updated. */
 void func_80102DD8(void *rec, void *blk) {
     StgTabRec *t = (StgTabRec *)blk;
-    u16 val;
+    u32 val;
 
+    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -1096,8 +1099,11 @@ void func_80102DD8(void *rec, void *blk) {
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
+    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;
@@ -1110,7 +1116,7 @@ void func_80102DD8(void *rec, void *blk) {
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 void func_80032488(void *rec);
@@ -1282,8 +1288,11 @@ void func_801033C8(void *unused, StgTabRec *table_state, s32 index) {
  * f02 and f08 are then updated. */
 void func_80103410(void *rec, void *blk) {
     StgTabRec *t = (StgTabRec *)blk;
-    u16 val;
+    u32 val;
 
+    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -1296,8 +1305,11 @@ void func_80103410(void *rec, void *blk) {
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
+    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;
@@ -1310,7 +1322,7 @@ void func_80103410(void *rec, void *blk) {
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);

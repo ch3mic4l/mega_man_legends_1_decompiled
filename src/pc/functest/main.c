@@ -1245,6 +1245,7 @@ static const struct {
     {"st0e_Stg_player_contact_tip_over", functest_st0e_Stg_player_contact_tip_over},
     {"st14_Stg_actor_queue_near_record", functest_st14_Stg_actor_queue_near_record},
     {"st0e_Stg_fx_sparks_init", functest_st0e_Stg_fx_sparks_init},
+    {"st0b_func_80102DD8", functest_st0b_func_80102DD8},
 };
 
 int main(int argc, char **argv) {
