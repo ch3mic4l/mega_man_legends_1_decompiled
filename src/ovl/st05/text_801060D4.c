@@ -404,7 +404,7 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
 }
 
 
-/* When D_80098A72 == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (St05_step_scene_choice_script) end the scene
+/* When D_80098A72 == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (func_80106934) end the scene
  * on a skip press (func_8001DE84). */
 void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
     if (D_80098A72 == 0) {
@@ -474,44 +474,45 @@ void func_80053AA4(s32);
 extern u8 D_800B51B9;
 void Scene_add_fade_step(s32);
 
-/* Step the f04 scene script: take over the player, wait for fades and choice,
- * request the scene, then release the player. While waiting for a choice,
- * run the cue handler and camera script before advancing the scene record. */
-void St05_step_scene_choice_script(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
-    switch (scene->f04) {
+/* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for D_80098A72 == 0.
+ * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
+ * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when D_80098A72 == 0:
+ * func_80042314(player) and f00 = 0. */
+void func_80106934(StgRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
+    switch (h->f04) {
     case 0:
-        func_801068A4(scene);
-        scene->f04++;
+        func_801068A4(h);
+        h->f04++;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
-            /* Reload the player base for kind; the retained entry pointer is used for f448. */
-            ((PL_WORK *)D_800B51B0)->kind = 3;
+        if (func_80042238((u8 *)pl) != 0) {
+            /* kind (0x08) and f09 are stored through their absolute alias symbols, as the original does; pl->kind / pl->f09 would use s1 (8 differing lines) */
+            *(u8 *)&D_800B51B8 = 3;
             D_800B51B9 = 0;
-            player->f448 = 0x30;
-            scene->f04++;
+            pl->f448 = 0x30;
+            h->f04++;
             Fade_start_task(1);
         }
         break;
     case 2:
         if (D_80098A72 == 0) {
-            scene->f04++;
+            h->f04++;
         }
         break;
     case 3:
-        if (scene->f08 == 0xFF) {
-            scene->f04++;
+        if (h->f08 == 0xFF) {
+            h->f04++;
             break;
         }
-        if (func_8001DE84() != 0 && scene->state == 1 && D_80098A72 == 0) {
+        if (func_8001DE84() != 0 && h->state == 1 && D_80098A72 == 0) {
             func_80053AA4(0);
             Fade_start_task(9);
-            scene->f04++;
+            h->f04++;
             break;
         }
-        Stg_run_row_handler_d((StgHdlRec *)scene);
-        if (scene->f07 != 0) {
+        Stg_run_row_handler_d((StgHdlRec *)h);
+        if (h->f07 != 0) {
             Camera_step_scene_script();
         }
         Scene_step_script_record();
@@ -521,8 +522,8 @@ void St05_step_scene_choice_script(StgRec *scene) {
             Fade_start_task(1);
             D_800A395C = 1;
             Camera_reset_to_player();
-            scene->f04++;
-            func_80031824((u8 *)PS1_P(u8, scene->f24));
+            h->f04++;
+            func_80031824((u8 *)PS1_P(u8, h->f24));
             func_8002EE90(0x56, 0xA);
             Scene_add_fade_step(0xF);
             Camera_reset_to_player();
@@ -531,7 +532,7 @@ void St05_step_scene_choice_script(StgRec *scene) {
     case 5:
         if (D_80098A72 == 0) {
             func_80042314(D_800B51B0);
-            scene->f00 = 0;
+            h->f00 = 0;
         }
         break;
     }
