@@ -246,7 +246,7 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
-void func_8010A0BC(ObjHdr *arg0);
+void St19_dispatch_homing_orb(ObjHdr *arg0);
 extern u32 D_80118164[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St19_defer_record_10C_free_B320(u8 *arg0);
@@ -2464,7 +2464,7 @@ void Stg_puff_particle_burst(StgRec *r) {
 extern u32 D_80118348[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80118348 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010F5EC(ObjHdr *hdr) {
+void St19_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80118348[obj->f08])(obj);
 }

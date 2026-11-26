@@ -282,3 +282,7 @@ St0a_defer_record_3C0_free_9958 = 0x80109958; // type:func
 St0a_defer_record_3C0_free_AEE4 = 0x8010AEE4; // type:func
 St0a_defer_record_48_free_3A48 = 0x80113A48; // type:func
 St0a_release_woods_boss_F0D4 = 0x8010F0D4; // type:func
+St0a_dispatch_homing_orb = 0x8011025C; // type:func
+St0a_dispatch_enemy_shot = 0x801127C0; // type:func
+func_80113A68 = 0x80113A68; // type:func
+St0a_dispatch_sprite_fx = 0x80113D54; // type:func

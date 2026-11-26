@@ -123,7 +123,7 @@ void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
-void func_80113A00(ObjHdr *h);
+void St09_dispatch_enemy_shot(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void Stg_child_actor_run(ObjHdr *h);
@@ -513,7 +513,7 @@ void Stg_step_pacing_object(StgRec *obj) {
 extern u32 D_8011E314[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E314 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80115D78(ObjHdr *hdr) {
+void St09_dispatch_leaper(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011E314[obj->f08])(obj);
 }
@@ -1038,7 +1038,7 @@ void St09_defer_record_10C_free_6BB8(StgRec *rec) {
 extern u32 D_8011E398[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E398 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80116BD8(ObjHdr *hdr) {
+void St09_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011E398[obj->f08])(obj);
 }

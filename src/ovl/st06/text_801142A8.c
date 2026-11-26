@@ -228,7 +228,7 @@ void St06_step_actor_scene_trigger(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012551C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011494C(ObjHdr *hdr) {
+void St06_dispatch_contact_approach(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012551C[obj->f08])(obj);
 }

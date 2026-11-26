@@ -269,7 +269,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(ObjHdr *arg0);
+void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
@@ -2096,7 +2096,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 extern u32 D_80131320[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80131320 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010FE10(ObjHdr *hdr) {
+void St05_dispatch_mode_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80131320[obj->f08])(obj);
 }
@@ -2114,7 +2114,7 @@ typedef struct {
 } St05Sub368;
 PS1_LAYOUT(St05Sub368, 0x14);
 
-/* Step 0 of a stage object (table D_80131320, dispatched by func_8010FE10 on f08): sets mask 0x02 of f00, looks its entry up
+/* Step 0 of a stage object (table D_80131320, dispatched by St05_dispatch_mode_object on f08): sets mask 0x02 of f00, looks its entry up
  * (func_8002F9C4, key f03 when nonzero), sets scale 0x200 and colour 0x4210, clears sub-record +0x368 (its position set to
  * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs St05_update_mode_object. Object kind unknown.
  * codegen: the dead copy of fix into a local is the original's (without it 29 lines, 268 -> 236 B). */
@@ -2160,7 +2160,7 @@ void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 
-/* St05_update_mode_object, the per-frame step of this stage object (entry 1 of D_80131320, run by func_8010FE10 after the
+/* St05_update_mode_object, the per-frame step of this stage object (entry 1 of D_80131320, run by St05_dispatch_mode_object after the
  * init St05_init_mode_object, which also runs it once): saves the motion, runs the mode handler D_8013132C[f09], releases the record
  * when the handler asks, then runs the animation and the calls func_8003346C,
  * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */

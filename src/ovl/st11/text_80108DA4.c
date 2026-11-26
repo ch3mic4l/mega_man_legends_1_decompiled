@@ -139,7 +139,7 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8010E138[];
-void func_80107EBC(ObjHdr *arg0);
+void St11_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8010E14C[];
 void func_80108394(ObjHdr *arg0);
@@ -255,7 +255,7 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
 extern u32 D_8010E26C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010E26C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109050(ObjHdr *hdr) {
+void St11_dispatch_vram_strip_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E26C[obj->f08])(obj);
 }

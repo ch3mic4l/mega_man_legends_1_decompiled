@@ -83,7 +83,7 @@ void func_80118518(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80116B7C(StgRec *);
+void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -371,7 +371,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void St00_defer_record_10C_free_0834(StgRec *rec);
 extern u32 D_8011C88C[];
-void func_801116DC(ObjHdr *hdr);
+void St00_dispatch_watch(ObjHdr *hdr);
 void Stg_watch_init(StgRec *obj);
 void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
@@ -802,7 +802,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 
 extern u32 D_8011CE74[];
 /* Object step (D_8011A644 entry, ObjCall): runs the handler D_8011CE74[f08] on the slot viewed as a StgRec. */
-void func_80118FB8(ObjHdr *h) {
+void St00_dispatch_palette_animation(ObjHdr *h) {
     PS1_FN(StgFn, D_8011CE74[((StgRec *)h)->f08])((StgRec *)h);
 }
 
@@ -938,7 +938,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", St00_palette_anim_step
 
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
  * at +8 selects from D_8011CF48 (StgAnimFn, on the slot viewed as a StgAnim). */
-void func_80119398(ObjHdr *h) {
+void St00_dispatch_animation_script_switch(ObjHdr *h) {
     PS1_FN(StgAnimFn, D_8011CF48[((StgAnim *)h)->f08])((StgAnim *)h);
 }
 
@@ -1050,7 +1050,7 @@ s32 Stg_anim_advance_b(StgAnim *a) {
 }
 
 /* Runs the handler D_8011D21C[f08] on the slot viewed as a StgAnim. */
-void func_80119800(ObjHdr *h) {
+void St00_dispatch_animation(ObjHdr *h) {
     StgAnim *a = (StgAnim *)h;
     PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);
 }

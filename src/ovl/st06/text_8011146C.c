@@ -823,12 +823,12 @@ void Stg_talker_frame_update_1B48(ObjHdr *h) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801253D0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80112C24(StgRec *obj) {
+void St06_dispatch_moving_talker_53D0(StgRec *obj) {
     PS1_FN(StgFn, D_801253D0[obj->f08])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801253DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80112C60(StgRec *obj) {
+void St06_dispatch_facing_talker_53DC(StgRec *obj) {
     PS1_FN(StgFn, D_801253DC[obj->f08])(obj);
 }
 

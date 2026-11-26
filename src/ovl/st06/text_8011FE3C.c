@@ -368,7 +368,7 @@ void St06_defer_record_10C_free_0890(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012B910 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801208B0(ObjHdr *hdr) {
+void St06_dispatch_child_scale_matrix(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012B910[obj->f08])(obj);
 }

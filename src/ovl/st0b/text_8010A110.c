@@ -1699,7 +1699,7 @@ void St0b_defer_record_3C0_free_CC38(StgRec *h, s32 *unused) {
 extern u32 D_8011B42C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011B42C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010CC58(ObjHdr *hdr) {
+void St0b_dispatch_lake_multipart_companion(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B42C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -3078,7 +3078,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *effect) {
 extern u32 D_8011B658[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011B658 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010FA3C(ObjHdr *hdr) {
+void St0b_dispatch_homing_orb(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B658[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -3880,7 +3880,7 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
 extern u32 D_8011B76C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011B76C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801116E0(ObjHdr *hdr) {
+void St0b_dispatch_slot0_follower(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B76C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -5217,7 +5217,7 @@ void Stg_puff_particle_burst(StgRec *rec) {
 extern u32 D_8011BCBC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BCBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80114324(ObjHdr *hdr) {
+void St0b_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011BCBC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -5232,7 +5232,7 @@ typedef struct {
 } StgTri;
 
 /* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
- * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher func_80114324 uses on the following frames (D_8011BCBC). Variant
+ * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher St0b_dispatch_sprite_fx uses on the following frames (D_8011BCBC). Variant
  * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
  * What the effect is is not known.
  * Slot 0 of the sprite effect's state table (by f08) D_8011BCBC. */
@@ -5401,7 +5401,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 extern u32 D_8011BD50[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BD50 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801147FC(ObjHdr *hdr) {
+void St0b_dispatch_matrix_effect(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011BD50[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -5899,7 +5899,7 @@ void Stg_slot_emitter_run_variant(ObjHdr *h) {
 extern u32 D_8011BE54[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BE54 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801154F4(StgRec *obj) {
+void St0b_dispatch_spiral_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE54[obj->f08])(obj);
 }
 
@@ -6050,7 +6050,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_draw_slot_pair_spi
 extern u32 D_8011BE60[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BE60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801159EC(StgRec *obj) {
+void St0b_dispatch_spread_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE60[obj->f08])(obj);
 }
 
@@ -6158,7 +6158,7 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
 extern u32 D_8011BE6C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BE6C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80115E60(StgRec *obj) {
+void St0b_dispatch_single_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE6C[obj->f08])(obj);
 }
 
@@ -6249,7 +6249,7 @@ void Stg_draw_slot_single(StgRec *rec, s32 angle, s8 dist) {
 extern u32 D_8011BE94[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BE94 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80116134(ObjHdr *hdr) {
+void St0b_dispatch_phased_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011BE94[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -6418,7 +6418,7 @@ s32 Stg_anim_advance(StgAnim *a) {
 extern u32 D_8011C16C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C16C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801166EC(ObjHdr *hdr) {
+void St0b_dispatch_lake_boat_encounter(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C16C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 

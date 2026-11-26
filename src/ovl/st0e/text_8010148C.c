@@ -2525,7 +2525,7 @@ void Stg_floater_collect(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801103FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80105FF4(ObjHdr *hdr) {
+void St0e_dispatch_leaper(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801103FC[obj->f08])(obj);
 }
@@ -3398,7 +3398,7 @@ extern u32 D_801104B0[];
 
 /* An outer handler of the object table D_8010F624 (entry 0x1C; the sibling of St0e_step_object_save_prev_state, entry 0x1B), per frame: saves the position
  * (8 bytes, unaligned) and the four words +0x1C..+0x28 of the last frame (one StgQuad) to +0x2C..+0x40 (PS1-layout: the second copy of the motion block),
- * runs the kind handler D_801104B0[f03] (kind 3 func_80107C58, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
+ * runs the kind handler D_801104B0[f03] (kind 3 St0e_dispatch_cardon_hit_reaction_markers, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
  * clears the hit word +0xD4. The plain form matches. */
 void St0e_step_object_kind_save_prev_pos(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -3419,7 +3419,7 @@ void func_80107C48(StgRec *unused) {}
 void func_80107C50(StgRec *unused) {}
 
 /* Runs the state handler of a stage record: calls the function that the table D_801104D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80107C58(StgRec *obj) {
+void St0e_dispatch_cardon_hit_reaction_markers(StgRec *obj) {
     PS1_FN(StgFn, D_801104D4[obj->f08])(obj);
 }
 
@@ -3747,13 +3747,13 @@ void func_801085A4(StgRec *unused) {}
 /* Empty handler; the argument is unused. */
 void func_801085AC(StgRec *unused) {}
 
-/* func_80107C58(rec). */
+/* St0e_dispatch_cardon_hit_reaction_markers(rec). */
 void func_801085B4(StgRec *rec) {
-    func_80107C58(rec);
+    St0e_dispatch_cardon_hit_reaction_markers(rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110508 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801085D4(ObjHdr *hdr) {
+void St0e_dispatch_cardon_burst_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80110508[obj->f08])(obj);
 }
@@ -4040,7 +4040,7 @@ void St0e_defer_record_10C_free_9038(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110538 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109058(ObjHdr *hdr) {
+void St0e_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80110538[obj->f08])(obj);
 }

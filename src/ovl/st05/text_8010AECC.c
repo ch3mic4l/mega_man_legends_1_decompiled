@@ -689,7 +689,7 @@ advance_state:
 extern u32 D_80130AFC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80130AFC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010BBC0(ObjHdr *hdr) {
+void St05_dispatch_offset_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80130AFC[obj->f08])(obj);
 }

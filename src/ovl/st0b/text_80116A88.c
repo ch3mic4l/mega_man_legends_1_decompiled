@@ -286,7 +286,7 @@ void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 void St0b_step_lake_actor_shoot(StgRec *arg0, s32 *arg1);
 void St0b_defer_record_3C0_free_CC38(StgRec *h, s32 *arg1);
 extern u32 D_8011B42C[];
-void func_8010CC58(ObjHdr *arg0);
+void St0b_dispatch_lake_multipart_companion(ObjHdr *arg0);
 void St0b_step_lake_multipart_companion(StgRec *);
 extern StgPos32Arr D_80120350[];
 void St0b_init_lake_multipart_companion(StgRec *arg0);
@@ -326,11 +326,11 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011B658[];
-void func_8010FA3C(ObjHdr *arg0);
+void St0b_dispatch_homing_orb(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011B76C[];
-void func_801116E0(ObjHdr *arg0);
+void St0b_dispatch_slot0_follower(ObjHdr *arg0);
 extern u32 D_8011BB84[];
 void Stg_variant_dispatch(ObjHdr *h);
 extern u32 D_8011BB98[];
@@ -359,29 +359,29 @@ extern u32 D_8011BC9C[];
 extern u32 D_8011BCAC[];
 void Stg_puff_fx_step(ObjHdr *h);
 extern u32 D_8011BCBC[];
-void func_80114324(ObjHdr *arg0);
+void St0b_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8011BD50[];
-void func_801147FC(ObjHdr *arg0);
+void St0b_dispatch_matrix_effect(ObjHdr *arg0);
 void St0b_defer_record_48_free_4B24(StgRec *arg0);
 void St0b_defer_record_48_free_4E3C(StgRec *arg0);
 void St0b_defer_record_48_free_5048(u8 *arg0);
 extern u32 D_8011BE54[];
-void func_801154F4(StgRec *arg0);
+void St0b_dispatch_spiral_emitter(StgRec *arg0);
 void St0b_defer_record_48_free_5760(StgRec *arg0);
 extern u32 D_8011BE60[];
-void func_801159EC(StgRec *arg0);
+void St0b_dispatch_spread_emitter(StgRec *arg0);
 extern u32 D_8011BE6C[];
-void func_80115E60(StgRec *arg0);
+void St0b_dispatch_single_emitter(StgRec *arg0);
 extern u32 D_8011BE94[];
-void func_80116134(ObjHdr *arg0);
+void St0b_dispatch_phased_sprite_fx(ObjHdr *arg0);
 extern u32 D_8011C164[];
 void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
 extern u32 D_8011C16C[];
-void func_801166EC(ObjHdr *arg0);
+void St0b_dispatch_lake_boat_encounter(ObjHdr *arg0);
 extern u32 D_8011C178[];
 void Stg_lake_step_run(StgRec *arg0);
 void St0b_defer_record_24_free_6A68(StgRec *arg0);
@@ -1164,7 +1164,7 @@ void St0b_step_encounter_sound_cue(StgRec *controller) {
 extern u32 D_8011C404[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C404 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80117ED0(ObjHdr *hdr) {
+void St0b_dispatch_vram_strips(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C404[obj->f08])(obj);
 }

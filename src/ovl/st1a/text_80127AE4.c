@@ -434,7 +434,7 @@ void MainGate_step_cue_0F_vertical_motion(StgRec *actor, s32 *scene) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138CC8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801284A4(ObjHdr *hdr) {
+void St1a_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80138CC8[obj->f08])(obj);
 }
@@ -627,7 +627,7 @@ void Stg_dispatch_subtype_g(ObjHdr *h) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138CFC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801289B8(StgFx *hdr) {
+void St1a_dispatch_wandering_spark(StgFx *hdr) {
     PS1_FN(StgFn, D_80138CFC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -798,7 +798,7 @@ void Stg_spark_release_from_emitter(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138D18 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80128DE0(ObjHdr *hdr) {
+void St1a_dispatch_sparks(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80138D18[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -912,7 +912,7 @@ void Stg_dispatch_subtype_h(ObjHdr *h) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138D88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801293E0(StgFx *hdr) {
+void St1a_dispatch_offset_sprite(StgFx *hdr) {
     PS1_FN(StgFn, D_80138D88[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -959,7 +959,7 @@ void St1a_defer_record_48_free_95A0(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138D94 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801295C0(StgFx *hdr) {
+void St1a_dispatch_timed_panel_effect(StgFx *hdr) {
     PS1_FN(StgFn, D_80138D94[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -1067,7 +1067,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", St1a_draw_packet_row);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DA4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80129810(StgFx *hdr) {
+void St1a_dispatch_owner_sprite(StgFx *hdr) {
     PS1_FN(StgFn, D_80138DA4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -1297,7 +1297,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_place_owner_orbit_
 #endif
 
 /* Calls D_80138EE8[f08](rec). */
-void func_8012A0DC(ObjHdr *h) {
+void St1a_dispatch_indexed_near_effect(ObjHdr *h) {
     PS1_FN(StgFn, D_80138EE8[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
@@ -1543,7 +1543,7 @@ void St1a_defer_record_48_free_A6D4(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138F3C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8012A6F4(ObjHdr *hdr) {
+void St1a_dispatch_effect_texture_frame(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80138F3C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -1901,7 +1901,7 @@ StgFx *MainGate_spawn_spinning_particle(s16 pos_x, s16 pos_y, s8 texture_index, 
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801396BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8012B4FC(ObjHdr *hdr) {
+void St1a_dispatch_animation(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801396BC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -2040,7 +2040,7 @@ s32 Stg_anim_advance(StgAnim *a) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801396C4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8012B8E4(ObjHdr *hdr) {
+void St1a_dispatch_subtype_i(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801396C4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 

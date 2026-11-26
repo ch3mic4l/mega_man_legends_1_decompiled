@@ -1262,7 +1262,7 @@ void Stg_fill_position_effect_19(StgRec *r, StgFx *fx) {
 extern u32 D_8011E2BC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E2BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113A00(ObjHdr *hdr) {
+void St09_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011E2BC[obj->f08])(obj);
 }
