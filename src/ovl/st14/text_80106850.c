@@ -46,7 +46,7 @@ void func_80101198(ObjHdr *arg0);
 extern u32 D_801154B0[];
 void func_80101C28(ObjHdr *arg0);
 extern u32 D_801154E0[];
-void func_80101EB4(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80115500[];
 void func_80101EF0(StgFx *arg0);
 void func_801023C4(StgRec *arg0);

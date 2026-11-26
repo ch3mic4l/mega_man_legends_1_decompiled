@@ -3789,10 +3789,10 @@ void Stg_follow_slot0_jitter_step(StgRec *r) {
     *(u16 *)((u8 *)r + 0xAC) /* PS1-layout */ = v;
 }
 
-/* Calls the handler D_8012B848[f3](r). */
-void func_8011F504(ObjHdr *h) {
-    StgFx *fx_rec = (StgFx *)h;
-    PS1_FN(StgFn, D_8012B848[fx_rec->f3])((StgRec *)fx_rec); /* the same record seen as an effect (its kind byte) */
+/* Dispatch through D_8012B848 using the subtype byte at offset 3. */
+void Stg_dispatch_subtype_d(ObjHdr *header) {
+    StgFx *effect = (StgFx *)header;
+    PS1_FN(StgFn, D_8012B848[effect->f3])((StgRec *)effect); /* the same record seen as an effect (its kind byte) */
 }
 
 /* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler D_8012B850[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: func_8002C8CC(r, 0x104, 0x200, 1).

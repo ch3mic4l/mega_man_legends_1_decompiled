@@ -319,7 +319,7 @@ extern u32 D_80116580[];
 void func_80113D54(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80116594[];
-void func_8011422C(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void Sound_request_mix_fade(u8);
 void func_8001DA8C(u32 n);
 

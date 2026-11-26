@@ -1311,10 +1311,10 @@ void Stg_follow_waypoint_route(StgRec *rec) {
 
 extern u32 D_8011734C[];
 
-/* Calls the handler D_8011734C[f3] with the record. */
-void func_80110BEC(ObjHdr *h) {
-    StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011734C[fx->f3])(fx);
+/* Dispatch through D_8011734C using the subtype byte at offset 3. */
+void Stg_dispatch_subtype(ObjHdr *header) {
+    StgFx *effect = (StgFx *)header;
+    PS1_FN(StgFxFn, D_8011734C[effect->f3])(effect);
 }
 
 extern u32 D_80117354[];

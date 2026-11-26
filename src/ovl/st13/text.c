@@ -2569,9 +2569,9 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 
 extern u32 D_80117660[];
 
-/* Calls D_80117660[f3](h) through a PS1_FN(StgFxFn) table. */
-void func_80104AF0(ObjHdr *h) {
-    PS1_FN(StgFxFn, D_80117660[((StgFx *)h)->f3])(((StgFx *)h));
+/* Dispatch through D_80117660 using the subtype byte at offset 3. */
+void Stg_dispatch_subtype(ObjHdr *header) {
+    PS1_FN(StgFxFn, D_80117660[((StgFx *)header)->f3])(((StgFx *)header));
 }
 
 extern u32 D_80117664[];

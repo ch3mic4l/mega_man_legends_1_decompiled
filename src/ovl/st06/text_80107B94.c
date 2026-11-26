@@ -2388,10 +2388,10 @@ void Stg_talker_turn_back_release_513C(StgRec *r) {
     func_80032488(r);
 }
 
-/* Calls the handler D_80125164[f3] with the record. */
-void func_8010C3CC(ObjHdr *h) {
-    StgFx *fx_rec = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80125164[fx_rec->f3])(fx_rec);
+/* Dispatch through D_80125164 using the subtype byte at offset 3. */
+void Stg_dispatch_subtype(ObjHdr *header) {
+    StgFx *effect = (StgFx *)header;
+    PS1_FN(StgFxFn, D_80125164[effect->f3])(effect);
 }
 
 void Table_lookup_entry_alt(u8 *, u8 *);

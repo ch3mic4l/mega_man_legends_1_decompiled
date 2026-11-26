@@ -650,7 +650,7 @@ void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80132190[];
 void Stg_floater_clear_flag_02(StgRec *arg0);
 extern u32 D_801321B4[];
-void func_801230E8(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8012354C(StgRec *arg0);
 void func_80124474(StgRec *arg0);
 s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);

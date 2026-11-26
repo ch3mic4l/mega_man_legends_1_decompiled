@@ -281,7 +281,7 @@ void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void func_8010A8E8(StgRec *h, u32 arg1);
 void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
-void func_8010A910(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
@@ -2822,10 +2822,10 @@ void St08_init_static_model_once(StgFx *h) {
 
 extern u32 D_80114224[];
 
-/* Calls the handler D_80114224[f3](fx). */
-void func_80110084(ObjHdr *h) {
-    StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80114224[fx->f3])(fx);
+/* Dispatch through D_80114224 using the subtype byte at offset 3. */
+void Stg_dispatch_subtype_b(ObjHdr *header) {
+    StgFx *effect = (StgFx *)header;
+    PS1_FN(StgFxFn, D_80114224[effect->f3])(effect);
 }
 
 extern s8 D_800B51B8;

@@ -99,7 +99,7 @@ extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
-void func_80104AF0(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
 void func_80104B2C(StgFx *arg0);
 extern u32 D_80117670[];
@@ -464,10 +464,10 @@ void Stg_watch_spawn_list(StgRec *rec) {
 
 extern u32 D_80117720[];
 
-/* Calls D_80117720[f3](record). */
-void func_801059E4(ObjHdr *h) {
-    StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80117720[fx->f3])(fx);
+/* Dispatch through D_80117720 using the subtype byte at offset 3. */
+void Stg_dispatch_subtype_b(ObjHdr *header) {
+    StgFx *effect = (StgFx *)header;
+    PS1_FN(StgFxFn, D_80117720[effect->f3])(effect);
 }
 
 extern u32 D_80117740[];

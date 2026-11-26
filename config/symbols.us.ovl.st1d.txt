@@ -222,3 +222,4 @@ Stg_actor_hop_airborne_b = 0x8010F074; // type:func
 Stg_interactive_object_facing_test = 0x80113B18; // type:func
 Stg_interactive_object_available = 0x80113ACC; // type:func
 Stg_gunner_run = 0x8010B8D0; // type:func
+Stg_dispatch_subtype = 0x80112B54; // type:func

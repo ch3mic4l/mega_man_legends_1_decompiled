@@ -27,7 +27,7 @@
 #include "stgreq_ids.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -541,7 +541,7 @@ void St00_copy_f38_from_indexed_record(StgRec *rec);
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
  * The first rand() result is not used. */
 void func_80113E9C(StgRec *rec);
-void func_80113EA4(StgRec *rec);
+void Stg_dispatch_subtype(StgRec *rec);
 void func_80114148(StgRec *obj);
 extern u32 D_8011CB18[];
 void func_80114424(ObjHdr *hdr);

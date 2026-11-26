@@ -507,10 +507,10 @@ void Stg_spin_object_release(StgRec *rec) {
 
 extern u32 D_801154E0[];
 
-/* Calls D_801154E0[f3](rec). */
-void func_80101EB4(ObjHdr *h) {
-    StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801154E0[fx->f3])(fx);
+/* Dispatch through D_801154E0 using the subtype byte at offset 3. */
+void Stg_dispatch_subtype(ObjHdr *header) {
+    StgFx *effect = (StgFx *)header;
+    PS1_FN(StgFxFn, D_801154E0[effect->f3])(effect);
 }
 
 extern u32 D_80115500[];

@@ -94,9 +94,9 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
 void func_80110C7C(ObjHdr *arg0);
 extern u32 D_8011C250[];
-void func_80113088(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_8011C288[];
-void func_8011381C(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_8011C290[];
 void func_80113858(StgFx *arg0);
 void St17_wait_for_screen_flash(StgRec *effect);
@@ -111,7 +111,7 @@ void func_80114D30(void);
 extern u32 D_8011C620[];
 void func_80114D94(ObjHdr *arg0);
 extern u32 D_8011C63C[];
-void func_80114EC4(StgRec *arg0);
+void Stg_dispatch_subtype_c(StgRec *arg0);
 void func_80115014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
@@ -826,10 +826,10 @@ s32 Stg_health_bar_lock_if_alive(void) {
 
 extern u32 D_8011C648[];
 
-/* Calls the handler that the table D_8011C648 holds at index f3, with the record. */
-void func_80116930(ObjHdr *h) {
-    StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011C648[fx->f3])(fx);
+/* Dispatch through D_8011C648 using the subtype byte at offset 3. */
+void Stg_dispatch_subtype_d(ObjHdr *header) {
+    StgFx *effect = (StgFx *)header;
+    PS1_FN(StgFxFn, D_8011C648[effect->f3])(effect);
 }
 
 extern s16 D_800C1C86[];
