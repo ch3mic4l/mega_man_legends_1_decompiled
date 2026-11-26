@@ -263,24 +263,25 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Calls func_80032488, sets fC4 = func_8004B414 and y = func_80048E6C. When y - pos2.y >= 0x10 it
- * sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0) and returns; otherwise pos.y =
- * y and f20 = y << 16. */
-void func_8010AC80(StgRec *rec) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow(StgRec *rec) {
+    s32 ground_y;
 
     func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
-    if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)rec);
+    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
         rec->fAC = 6;
         func_800322A8((u8 *)rec, 6, 0);
         return;
     }
-    rec->pos.y = y;
-    rec->f20 = (u32)y << 16;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 16;
 }
 
 /* Copies pos to pos2 and fix to fix2, sets f15E = 0x4210 and sub.f6 = rand(), and f56 =
@@ -1527,7 +1528,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114E54[];
-void func_8010F890(StgRec *arg0);
+void Stg_actor_ground_follow_b(StgRec *arg0);
 
 /* Per frame, driven by f09. Sets mask 0x08 of fCA from func_8003648C(+0x368), counts down f1DD and
  * f1D8, and handles a damage word (the word at +0x350 & 0x00FFFFFF). With damage, f6E -= it; f6E
@@ -1535,7 +1536,7 @@ void func_8010F890(StgRec *arg0);
  * reaches byte [9] of the D_80098844 record with mask 0x10 of fCA clear, or mask 0x20000000 of the
  * word is set) or sound 0xA0 with f09 = 5 or 6. With no damage and f09 not in 2, 3, 4, 5, 8 and
  * mask 0x10 of fCA clear, picks f09 and state from f80 and func_80031DCC. Then
- * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, func_8010F890 unless f09
+ * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, Stg_actor_ground_follow_b unless f09
  * is 5, 6 or 7, func_800341BC spawns at f180[0] (two more through ApplyMatrix when mask 0x02 of
  * fCA is set), and func_8002C8CC when f03 != 2 and mask 0x02 of f00 is set. */
 void Stg_actor_variant_step_alt(u8 *h) {
@@ -1708,7 +1709,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
         func_8001A050(0x15A, &rec->pos);
     }
     if (rec->f09 != 5 && rec->f09 != 6 && rec->f09 != 7) {
-        func_8010F890(rec);
+        Stg_actor_ground_follow_b(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && *(s8 *)(p64 + 2) /* PS1-layout: the byte at +0x66 */ == 0) {
