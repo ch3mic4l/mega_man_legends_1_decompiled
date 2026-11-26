@@ -1306,6 +1306,7 @@ u8 *Model_table_entry(u32, u32);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
+#ifdef NON_MATCHING
 void Stg_obj_init_child(StgRec *obj) {
     u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
     StgRec *child;
@@ -1354,6 +1355,9 @@ void Stg_obj_init_child(StgRec *obj) {
     }
     func_8010B9D0(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
+#endif
 
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
