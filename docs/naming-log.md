@@ -12067,3 +12067,36 @@ FAKEMATCH keys remain unchanged. Own rows for families 67/325/257/260/3 are
 released in this closing documentation commit. The earlier st1d Stg_entry_setup
 FAKEMATCH-to-FUNCTIONAL transition is recorded by the carry-over documentation
 fix, not counted as a new demotion in this range.
+
+## m7-stgapply77 r1
+
+Applied four complete families: the last hopper and row-handler copies, all 36
+subtype dispatchers, and the remaining 26 f09 phase dispatchers. This pass adds
+64 names covering 4,668 bytes; already named family members retain their names.
+Definitions, overlay declarations, callers, PC wrappers, fixture identifiers,
+configuration and symbol rows are updated together. Source comments and readable
+locals were already present. No executable body form or member token changed.
+
+| Family | Final disposition |
+| --- | --- |
+| 200 | Applied st0c func_80102568 -> Stg_hopper_bounce_drop (884 B); other five copies were already named. The merged hopper repair in BASE resolves the old blocker; source proposal m7-stgname8 r1. |
+| 325 | Skipped whole family: exact live devsweep7 claim at st13 func_8010EDF4, st14 func_8010B4F8 and st1d func_8010AB28. mml-m7-devsweep7-r1 has an unresolved CHANGES review and open mml-m7-devsweep7fix-r1. Original demotions remain FUNCTIONAL. |
+| 260 | Skipped whole family: same live devsweep7/open-fix ownership at st13 func_80108840, st14 func_80104808 and st1a func_80125B50. Original four demotions remain FUNCTIONAL. |
+| 130 | Skipped whole family: mml-m7-devsweep7-r1/open mml-m7-devsweep7fix-r1 owns st14 func_8010E594 and reached callers func_8010E28C/func_8010E3EC. No typed StgTabRec repair, fixture or rename applied across that live section. |
+| 67 | Skipped: inherited formlint PLAIN MATCHES in FAKEMATCH caller st13 Stg_near_mode2_pick, local sel u8 -> s32. Re-measured; identifier-only FAKEMATCH rule prevents clearing it here. Duplicate declarations were already removed by the previous pass. |
+| 14 | Applied last st0c func_80101968 -> Stg_run_row_handler (64 B), completing all 30 copies; m7-maincopy1/m7-maincopy3 proposal. |
+| 13 | Applied all 36 copies (2,160 B) as Stg_dispatch_subtype and per-overlay address-order suffixes, extending the m7-solsw88 r1 proposal. The f03 table selector is the shared role. |
+| 96 | Skipped: full-function extent audit rejects scalar-extern address aliases inside eight members. Direct scalar-access trial at st07 func_801031F0 differs by 53 linked lines, 296 -> 232 B; no body edit applied. Lane6's completed mml-m7-stgfam5plus1-r1 names this family on current master after our BASE; its released historical claim does not block. |
+| 8 | Applied remaining 26 f09 dispatchers (1,560 B), completing all 49 copies. Named tables/heads now resolve the m7-stgname3fix r1 deferral; st16 pair uses m7-solsw90 r1 proposal 13462c02d1. Each linked table was inspected. |
+| 3 | Skipped: inherited D5 in reached St05_init_turned_model_object, whose pad[4] cites siblings outside its file. Removing that pad differs by six linked lines (score 74); left unchanged. |
+| 258 / 252 | Explicitly not ours: walker family assigned to mml-m7-stgfam5plus2-r1. |
+| 1 | Unchanged: empty hooks have no honest common role. |
+| 2 | Unchanged: wrappers with unrelated callees have no honest common role. |
+
+St16 func_801003D8 and main func_8003D6DC remain reserved and unchanged.
+No new game-C repair, new FUNCTIONAL transition, or accepted-finding registry
+edit is claimed. Historical claim rows remain unchanged; the single own row
+added before the first rename is released in this closing documentation commit.
+Per-family byte checks and range gates, exact public task reads, fixture dependency
+selection and final-tip farm evidence are retained in the task report and attachments.
+The prior review's P3 is honored with [stage] (not [stg]) for new repair/merge work.
