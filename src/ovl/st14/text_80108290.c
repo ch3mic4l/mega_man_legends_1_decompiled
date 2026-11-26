@@ -1819,6 +1819,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 /* When fC4 mask 0xF00 is set or (u32)f80 > 0x200000: f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE
  * when f380 < f56 else 0xD, func_800322A8(rec, fAC, 0), state = 4, f380 stored again through
  * the StgTail348 view at +0x348, and return. Otherwise only func_8002FEA4(rec, f44, 0, 0). */
+#ifdef NON_MATCHING
 void func_8010B4F8(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -1836,6 +1837,9 @@ void func_8010B4F8(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B4F8);
+#endif
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1, fCA
  * &= 0xFE, func_800322A8(rec, 1, 0). Otherwise f56 -= 0x80 when f380 < f56, else f56 += 0x80.
@@ -2083,7 +2087,7 @@ void Stg_actor_hit_hop_start(void *arg) {
  * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000,
  * 0). */
 void func_8010BC50(StgRec *r) {
-    *(u32 *)&r->f368 = 0;
+    STG_SET_HALF_BYTE_BYTE(r->f368, r->f36A, r->f36B, 0, 0, 0);
     *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
     r->f362 = r->f362 - 0x50;
     func_800341BC((u8 *)r + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout */, *(u32 *)&r->f378 | 0x04080000, 0x800000, 0);
