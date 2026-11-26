@@ -1955,7 +1955,6 @@ void Stg_near_mode6_behind_wait(StgRec *obj) {
     }
 }
 
-s32 func_80103EBC(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When the signed byte fA7 is negative, it sets fAC to func_80103EBC(f02) and then overwrites fAC
