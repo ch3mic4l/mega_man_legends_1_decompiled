@@ -416,7 +416,7 @@ extern u32 D_80131430[];
 void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
 void func_80114B8C(StgRec *arg0);
-void func_80114CA0(StgRec *arg0);
+void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);

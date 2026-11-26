@@ -864,7 +864,7 @@ void func_80114B8C(StgRec *obj) {
 /* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_80114CA0(StgRec *obj) {
+void St05_step_actor_brake_reverse(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 280 -> 268 B. */
     s16 next_speed;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 13 differing lines, size 280 -> 276 B. */
@@ -907,7 +907,7 @@ void func_80114CA0(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80114CA0);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_actor_brake_reverse);
 #endif
 
 extern u32 D_80131790[];

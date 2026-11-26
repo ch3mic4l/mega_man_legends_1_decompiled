@@ -603,3 +603,4 @@ Stg_step_downtown_spark_trail = 0x8011E490; // type:func
 Title_step_glyph_cues = 0x80100E08; // type:func
 St05_step_kind9_animation_rows = 0x8011E334; // type:func
 St05_step_actor_move_with_sparkles = 0x8011FD90; // type:func
+St05_step_actor_brake_reverse = 0x80114CA0; // type:func
