@@ -474,6 +474,7 @@ void functest_st00_St00_wait_player_near_set_flag_607(void);
 void functest_st00_St00_test_record_in_entry_box(void);
 void functest_st00_Stg_step_sprite_sequences(void);
 void functest_st00_Stg_scaling_object_init(void);
+void functest_st00_func_80115DF4(void);
 void functest_st02_Stg_scene_phase_step(void);
 void functest_st02_Stg_scene_pair_spawn(void);
 void functest_st02_St02_step_tumbling_arc_fx(void);

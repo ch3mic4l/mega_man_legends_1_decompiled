@@ -2778,7 +2778,7 @@ void func_80115DF4(StgRec *obj) {
         obj->f08++;
     }
     /* f0B is read again, not cached: a local gives 8 differing lines (64 -> 52 B) */
-    *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
+    *(s16 *)&obj->f20 = (u32)obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
