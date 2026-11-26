@@ -289,7 +289,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
                         # st1a Stg_enemy_shot_fly_aimed's test: the actor record's hit probe (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c; ft_hook_Contact_probe_actor)
                         "Contact_probe_actor",
                         # cone probe of st19 St19_step_aim_release_child
-                        "func_80031DCC",
+                        "Bearing_in_opposed_windows_vec",
                         # the turn and the pool free of st00's Stg_actor_charge_at_player (src/pc/functest/st00_Stg_actor_charge_at_player.c)
                         "func_80031BEC", "func_80031824", "func_800319F4",
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
