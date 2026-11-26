@@ -244,6 +244,8 @@ extern u8 D_800C4C51;
 /* Start the forest exchange with lines 0xB1 and 0xB2, then
  * wait for the shared dialogue steps before replying. Turn and
  * walk out before releasing the actor. */
+/* FUNCTIONAL (m7-stgsingle31 r1): D5 frame pad cites only an other-file sibling, not the required same-file frame. Original C retained verbatim. */
+#ifdef NON_MATCHING
 void Stg_step_forest_dialog_lead(u8 *rec) {
     /* unused frame slot shared with the sibling functions Stg_step_forest_dialog_partner (text_8010B444.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
@@ -336,6 +338,9 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
     }
     func_80051B68(rec, 1, -1, 0U);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", Stg_step_forest_dialog_lead);
+#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
