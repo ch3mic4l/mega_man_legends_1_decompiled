@@ -11866,12 +11866,12 @@ Group 446 is eligible despite unrelated D5/D7 elsewhere in st0d: all four defini
 
 The public queue reads succeed. Lane3 `mml-m7-stgunblock6-r1` was running at the eligibility check and covers the group-14 caller; lane6 `mml-m7-ovlpromo5-r1` and swfix `mml-m7-swpromo3-r1` scopes were checked by their exact task ids and named sections, rather than treating their overlay ranges as whole-file claims. The report retains those public reads, the complete member/function audit, per-family build/conflict results and final range checks. No private queue adapter or SQLite query was used for this fix round.
 
-## m7-stgapply74fix r1: retained FUNCTIONAL caller
+## m7-stgapply74fix r1: demoted FAKEMATCH to FUNCTIONAL caller
 
 The group-87 rename in `421ce205bf` left `func_80100460` declared in
 `include/ovl/st1d_decls.h` until `573ae4e1f9`. The final declaration is correct,
 but the FAKEMATCH history proof requires the complete rename in its original
-commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
+commit. st1d `Stg_entry_setup` was demoted FAKEMATCH → FUNCTIONAL in `ac1a707af3`, preserving its
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
