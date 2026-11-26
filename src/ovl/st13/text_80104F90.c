@@ -1443,7 +1443,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
  * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls Fade_start_task(8) and returns. In every other state-1 case it clears bit 6 of
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
- * The owning scripted object is unidentified, so its offset name stays. */
+ * The owning scripted object is unidentified. */
 #ifdef NON_MATCHING
 void Stg_scene_flag_wait_and_shrink(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
