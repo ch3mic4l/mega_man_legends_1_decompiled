@@ -95,6 +95,8 @@ static void run(unsigned grey) {
     fm_copy(&start,&actual);
     FT_CHECK(fm_far_controls(&expected,&actual,&start,&controls)==2 && controls==2);
     fm_load(&saved);
+    fm_save(&actual);
+    FT_CHECK(fm_equal(&saved, &actual));
 }
 
 void functest_Load_screen_expand_ring(void) { run(0); }

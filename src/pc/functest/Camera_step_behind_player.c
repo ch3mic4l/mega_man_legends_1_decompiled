@@ -61,4 +61,6 @@ void functest_Camera_step_behind_player(void){
  }
  fm_copy(&before_call,&actual);FT_CHECK(fm_far_controls(&expected,&actual,&before_call,&controls)==2&&controls==2);
  ft_hook_Camera_build_orbit_matrix=NULL;fm_load(&saved);
+    fm_save(&actual);
+    FT_CHECK(fm_equal(&saved, &actual));
 }

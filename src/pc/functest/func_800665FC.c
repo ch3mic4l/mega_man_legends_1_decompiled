@@ -79,4 +79,6 @@ void functest_func_800665FC(void) {
     FT_CHECK(fm_far_controls(&expected, &actual, &before_call, &controls) == 2 && controls == 2);
     pc_r4_install(NULL);
     fm_load(&saved);
+    fm_save(&actual);
+    FT_CHECK(fm_equal(&saved, &actual));
 }

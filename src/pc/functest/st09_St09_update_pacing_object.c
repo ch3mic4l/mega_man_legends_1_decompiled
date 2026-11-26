@@ -164,4 +164,6 @@ void functest_st09_St09_update_pacing_object(void) {
     ft_hook_func_800341BC = NULL;
     pc_r4_install(NULL);
     fm_load(&saved);
+    fm_save(&actual);
+    FT_CHECK(fm_equal(&saved, &actual));
 }

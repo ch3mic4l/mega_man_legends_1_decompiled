@@ -102,5 +102,5 @@ void functest_Sound_command_start_sep(void){
  for(id=0;id<8;id++)for(b=0;b<8;b++)for(v=0;v<64;v++)run(id,((b%4)==3?127:b%4)|((b/4)*128),v);
  fm_copy(&control_image,&actual_image);
  FT_CHECK(fm_far_controls(&expected_image,&actual_image,&control_image,&controls)==2 && controls==2);
- pc_snd_reset();fm_load(&saved);
+ pc_snd_reset();fm_load(&saved);fm_save(&actual_image);FT_CHECK(fm_equal(&saved,&actual_image));
 }

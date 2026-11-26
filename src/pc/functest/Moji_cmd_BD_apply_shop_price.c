@@ -54,4 +54,6 @@ void functest_Moji_cmd_BD_apply_shop_price(void){
  }
  fm_copy(&control,&actual);FT_CHECK(fm_far_controls(&want,&actual,&control,&controls)==2&&controls==2);
  ft_hook_Sce_flag_test=NULL;ft_gen_hook=NULL;fm_load(&saved);
+    fm_save(&actual);
+    FT_CHECK(fm_equal(&saved, &actual));
 }
