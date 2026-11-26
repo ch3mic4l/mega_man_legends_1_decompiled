@@ -12181,7 +12181,7 @@ claims are unchanged. No game-C body repair, demotion, registry/configuration
 change, fixture or accepted-finding re-key was made. Final range gates and the
 mandatory own final-tip sanitizer farm run are recorded in the task report.
 
-## m7-stgunblock8 r1 family 628
+## m7-stgunblock9 r1 family 628
 
 m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
 
@@ -12218,3 +12218,11 @@ Stg_title_controller_phase_4_start_row_5 from m7-stgpair10 r1: 104 B per copy; p
 
 - `st0e func_80100EE8` -> `Stg_title_controller_phase_4_start_row_5`.
 - `st14 func_8010E3EC` -> `Stg_title_controller_phase_4_start_row_5`.
+
+## m7-stgunblock9 r1 closure
+
+The full-extent census leaves no additional unnamed all-C two- or three-copy family beyond the reviewed pool. The 824 B st0e/st13/st14 family stays unchanged: st0e names Stg_fx_spawn_radial_burst, while the other two call overlay-local func_8010D9F8; a masked call match cannot prove their identities. The faulted radial-burst proposal is not applied. The 232 B st09/st13/st1a family remains unchanged: st1a has unproved historical callee renames at 5a59a5bfe57e, cb319e623082, 47a85245d424 and 8ee29da41f70. An own-function rename cannot supply their missing scoped proof. The 128 B st09/st14/st1a family remains unchanged: the st09 and st1a promotion bodies at d5b87519aead differ from their FUNCTIONAL predecessors. No acceptance keys or body forms changed.
+
+The four 92 B st07/st15 track families were each retried as a whole, failed branchclash against lane6 in src/ovl/st07/text.c, and were reverted whole after a byte-identical make check. The Stg_restart_track names remain chosen proposals; neither overlay copy is left partly renamed.
+
+The explicit st03/st06/main exclusions, st1a 80129B7C/80129E68 (different callees), singleton rows and families of four or more stay outside this pass. stgapply22's remaining two-copy kind-5 placement pair is already named St1a_fx_spawn_kind5_f3_2_at_pos and its _b twin on BASE. Applied families retain their original tiers, including the title pairs and scene shrink family already FUNCTIONAL on BASE. Historical claims remain unchanged; only this task's own row is added and released.

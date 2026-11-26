@@ -1141,8 +1141,8 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 
 /* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
  * the halfwords at +0x2C/+0x2E/+0x30 = offset_x/offset_y/offset_z and returns it; returns NULL otherwise. */
-/* Proposed StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
- * and variant, returning NULL when full. Other overlay copies defer the family rename.
+/* StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
+ * and variant, returning NULL when full. Family 140: st00, st02 and st16.
  */
 
 StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant) {
