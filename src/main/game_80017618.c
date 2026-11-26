@@ -2005,7 +2005,7 @@ void Sound_command_start_sep(u8 *request) {
     s32 sep_offset;
     u8 *sound_work;
 
-    sound_work = &PS1_RAM_REF(u8, D_800AD140[0]);
+    sound_work = PS1_P(u8, PS1_A(D_800AD140));
     bank_index = Sound_find_bank_slot(cmd[0] & 0x3F); /* PS1-layout: command bank bits in byte 0. */
     if (bank_index == -1) {
         return;
