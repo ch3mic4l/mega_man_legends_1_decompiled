@@ -2213,13 +2213,13 @@ void Stg_homing_shot_delayed_sound_142(StgRec *r) {
     }
 }
 
-/* Stg_fx_spawn_kind5_at_pos(r). Same body as func_8011BEE8. */
-void func_8011BEC8(StgRec *r) {
+/* Stg_fx_spawn_kind5_at_pos(r). Same body as St06_spawn_kind5_effect_at_pos_BEE8. */
+void St06_spawn_kind5_effect_at_pos_BEC8(StgRec *r) {
     Stg_fx_spawn_kind5_at_pos(r);
 }
 
-/* Stg_fx_spawn_kind5_at_pos(r). Same body as func_8011BEC8. */
-void func_8011BEE8(StgRec *r) {
+/* Stg_fx_spawn_kind5_at_pos(r). Same body as St06_spawn_kind5_effect_at_pos_BEC8. */
+void St06_spawn_kind5_effect_at_pos_BEE8(StgRec *r) {
     Stg_fx_spawn_kind5_at_pos(r);
 }
 

@@ -10069,3 +10069,15 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st05 0x80112264` | `St05_turn_to_point_ahead_of_linked_object_2264` (was `func_80112264`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `St05_turn_to_point_ahead_of_linked_object`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+
+## m7-stgfam5plus5 r1: st06 individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st06 0x80102878` | `St06_step_scene_camera_script_2878` (was `func_80102878`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Camera_step_scene_script`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+| `st06 0x80102898` | `St06_step_scene_camera_script_2898` (was `func_80102898`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Camera_step_scene_script`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+| `st06 0x80105C14` | `St06_advance_scene_script_record_5C14` (was `func_80105C14`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/game_8001DDE4.c. |
+| `st06 0x80115248` | `St06_step_actor_animation_5248` (was `func_80115248`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c. |
+| `st06 0x801155C8` | `St06_step_actor_animation_55C8` (was `func_801155C8`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c. |
+| `st06 0x8011BEC8` | `St06_spawn_kind5_effect_at_pos_BEC8` (was `func_8011BEC8`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+| `st06 0x8011BEE8` | `St06_spawn_kind5_effect_at_pos_BEE8` (was `func_8011BEE8`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |

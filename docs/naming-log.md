@@ -12560,3 +12560,13 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 ## m7-stgfam5plus5 r1: more-st05
 
 - `st05:func_80112264` -> `St05_turn_to_point_ahead_of_linked_object_2264`: New individual name, sole direct callee `St05_turn_to_point_ahead_of_linked_object`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: more-st06
+
+- `st06:func_80102878` -> `St06_step_scene_camera_script_2878`: New individual name, sole direct callee `Camera_step_scene_script`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st06:func_80102898` -> `St06_step_scene_camera_script_2898`: New individual name, sole direct callee `Camera_step_scene_script`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st06:func_80105C14` -> `St06_advance_scene_script_record_5C14`: New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/game_8001DDE4.c; identifier-only rename and complete consumers.
+- `st06:func_80115248` -> `St06_step_actor_animation_5248`: New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c; identifier-only rename and complete consumers.
+- `st06:func_801155C8` -> `St06_step_actor_animation_55C8`: New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c; identifier-only rename and complete consumers.
+- `st06:func_8011BEC8` -> `St06_spawn_kind5_effect_at_pos_BEC8`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st06:func_8011BEE8` -> `St06_spawn_kind5_effect_at_pos_BEE8`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
