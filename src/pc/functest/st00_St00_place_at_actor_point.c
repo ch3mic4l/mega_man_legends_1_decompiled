@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `St00_place_at_actor_point` of the st00 overlay (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__St00_place_at_actor_point): it sets the matrix of a
+/* Equivalence test of `St00_place_at_actor_point` of the st00 overlay (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__St00_place_at_actor_point): it sets the matrix of a
  * record to the rotation of 0x400 about x and places the record by the actor of slot 0. The expectation comes from the original asm (St00_place_at_actor_point.s of the matching build's split),
  * read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
  *   words +0x18, +0x20, +0x28 := 0x1000; words +0x1C, +0x24, +0x2C, +0x30, +0x34 := 0; the SVECTOR {0x400, 0, 0} on the stack; RotMatrix(&vec, record + 0x18);
@@ -195,7 +195,11 @@ static void run_case(void) {
 void functest_st00_St00_place_at_actor_point(void) {
     static const u16 EDGE[] = {0, 1, 0x13, 0x14, 0x15, 0x7FFF, 0x8000, 0xFFEC, 0xFFFF};
     unsigned i, j;
+    FtRot *old_hook = ft_hook_RotMatrix;
 
+    ncases = nhi = 0;
+    rs = 0x112F70u;
+    memset(rejected, 0, sizeof rejected);
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
     ft_hook_RotMatrix = hook_rot;
@@ -215,7 +219,7 @@ void functest_st00_St00_place_at_actor_point(void) {
         }
         run_case();
     }
-    ft_hook_RotMatrix = NULL;
+    ft_hook_RotMatrix = old_hook;
     printf("St00_place_at_actor_point: %d cases (%d with the x halfword >= 0x8000); flawed models rejected:", ncases, nhi);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
@@ -229,4 +233,7 @@ void functest_st00_St00_place_at_actor_point(void) {
     }
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
+    FT_CHECK(memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) == 0);
+    FT_CHECK(ft_hook_RotMatrix == old_hook);
 }
