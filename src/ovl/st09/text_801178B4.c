@@ -115,7 +115,7 @@ void Stg_ground_obj_mode3_run(StgRec *arg0);
 extern u32 D_8011E134[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 extern u32 D_8011E154[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void func_8005D6E8(u8 *);
@@ -423,11 +423,11 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -441,7 +441,7 @@ void Stg_watch_spawn_list(StgRec *r) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -886,7 +886,7 @@ void func_80118D98(StgRec *rec) {
 /* Empty: the body does nothing. */
 void func_80118DB8(StgRec *r) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
 /* State handler that spawns a kind-5 effect from f38, then counts down before
@@ -906,7 +906,7 @@ void Stg_shootable_object_die(StgRec *rec) {
         rec->f0C = 1;
         rec->f40 = 0x808080;
         PS1_AND_WORD_LO_U16(rec->f2C, 0xFFF7);
-        func_80052528(PS1_A(rec));
+        Contact_clear_carry_links(PS1_A(rec));
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 5;

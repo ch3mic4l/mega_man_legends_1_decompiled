@@ -39,7 +39,7 @@ void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80119D28[];
 extern u8 D_801190DC[];
 extern u8 D_801191A8[];
@@ -1370,12 +1370,12 @@ typedef struct {
 PS1_LAYOUT(StgChase, 0x1C);
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-void func_8010C264(StgRec *obj, StgChase *sub);
+void St0b_step_lake_actor_pair_spawn(StgRec *obj, StgChase *sub);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 
 /* State 2 of the lake actor (D_8011B410[2], run by St0b_step_lake_actor_states; StgFn2: the record and its group at +0x308, `sub`). After the asm helper
  * St0b_set_bob_height_from_counter a type-0 record (byte +3) advances the chase record at sub+0x3C with Chase_step_toward_player_with_yaw (heading sub+0x1A) and fires
- * through Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and fires through func_8010C264 (the two-effect paired shot). */
+ * through Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and fires through St0b_step_lake_actor_pair_spawn (the two-effect paired shot). */
 void St0b_step_lake_actor_shoot(StgRec *obj, s32 *sub) {
     St0b_set_bob_height_from_counter(obj, sub);
     if (obj->f03 == 0) {
@@ -1384,13 +1384,13 @@ void St0b_step_lake_actor_shoot(StgRec *obj, s32 *sub) {
         return;
     }
     func_8003648C((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
-    func_8010C264(obj, (StgChase *)sub);
+    St0b_step_lake_actor_pair_spawn(obj, (StgChase *)sub);
 }
 
-/* Three states of a stage object (obj->state): 0 waits for its byte +0xA4 to read 9; 1 spawns two kind-1 effects at its position, turned -0x100 and +0x100
+/* Three states of a stage object (obj->state): 0 waits for its byte +0xA4 to read 9; 1 spawns two kind-1, subtype-0x20 actors at its position, turned -0x100 and +0x100
  * from its heading (f56), plays sound 0x14A there, and moves on; 2 waits for byte +0xA7 to read -1, then sets flag 1 and clears flag 4 in the group `sub`
- * (the flags at +0x14). What the object is is not known; the function keeps its address name. */
-void func_8010C264(StgRec *obj, StgChase *sub) {
+ * (the flags at +0x14). The actor role is unknown; the name records the paired allocation. */
+void St0b_step_lake_actor_pair_spawn(StgRec *obj, StgChase *sub) {
     s32 i;
     s32 yaw;
     StgRec *spawned;
@@ -4387,7 +4387,7 @@ INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100278);
 
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100284);
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void func_8001DA8C(u32);
 extern s32 D_8011BBCC[5];
 extern s32 D_8011BBE0[5];
@@ -4404,7 +4404,7 @@ extern s32 D_8011BC2C[5];
  * not set or Sce_flag_test(a0) != 0); when (s8)f0E == 1: with an entry col = D_8011BC18[f0D]
  * that is set, copies its halfwords at +0, +2, +4, +6 to D_800C3560, D_800C3562, D_800C3564,
  * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
- * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then func_80052528(rec)
+ * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then Contact_clear_carry_links(rec)
  * and func_800318D8(rec); otherwise f0E = 1, f09 = 0. */
 /* A stage exit taken when the player binds to this record (named m7-stgapply43 r1; the owning actor is still unidentified): the
  * entry it copies is the stage request (D_800C356E stage, D_800C356F entry), not a camera setup as earlier comments said. */
@@ -4493,7 +4493,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
                     D_800C3570 = 2;
                 }
             }
-            func_80052528(PS1_A(rec));
+            Contact_clear_carry_links(PS1_A(rec));
             func_800318D8((u8 *)rec);
             return;
         }
@@ -5945,7 +5945,8 @@ PS1_LAYOUT(Stg115570Slot, 2);
  * and y -= D_8011BE40[f0D]. For six byte-pair slots from +0x28: a slot with mask 0x01 of its
  * first byte set calls Stg_draw_slot_pair_spiral(rec, a, step), step++ and wraps to 0 at 0x19; an unset slot
  * i gets that mask set when i < (signed f0F >> 2). */
-void func_80115570(StgRec *rec) {
+#ifdef NON_MATCHING
+void Stg_slot_emitter_spiral_step(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
     s32 k;
@@ -5991,6 +5992,9 @@ void func_80115570(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_slot_emitter_spiral_step);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80115760(StgRec *rec) {

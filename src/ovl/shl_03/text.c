@@ -143,7 +143,7 @@ void Shl03_update_shot(u8 *record) {
         shot->f48 = (u16)shot->f48 + (u16)shot->f50;
     }
     previous_age = shot->f0B++;
-    if (previous_age < func_80037634(D_800B51B0, 3)) {
+    if (previous_age < Weapon_get_slot_range(D_800B51B0, 3)) {
         if (shot->f0B & 1) {
             record[0x96] = 0xA0; /* PS1-layout */
             record[0x97] = 0x60; /* PS1-layout */

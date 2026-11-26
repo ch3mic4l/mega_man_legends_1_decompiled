@@ -22,7 +22,7 @@
 #include "nearobj.h"
 #include "stage_id.h"
 extern u16 Game_stage;
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_step_scene_script(void);
@@ -63,7 +63,7 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
@@ -75,7 +75,7 @@ extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
@@ -387,7 +387,7 @@ extern s32 D_80130788[0x1D];
  * start stage program 1 and advance the scene cue. */
 void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
     if (D_80098A72 == 0) {
-        func_8001EAE8(D_80130774);
+        Scene_spawn_record(D_80130774);
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
         ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
         ((PL_WORK *)D_800B51B0)->savedPos.z = 0xB00;
@@ -639,7 +639,6 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
-u8 *func_80031418(void);
 
 /* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
  * marks the controller finished. The explicit comparison tree preserves the linked dispatch. */
@@ -1155,7 +1154,7 @@ void St05_spawn_uptown_kind_32_pair(void) {
     u8 *actor;
 
     do {
-        actor = func_80031418();
+        actor = Pool_take_class20_actor();
         if (actor != 0) {
             /* PS1-layout: actor header bytes at +0, +2, +3, +4 and +0xC. */
             actor[0] = 1;

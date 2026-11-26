@@ -362,13 +362,13 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 /* Walks the StgSpawnEnt list of the header at the word +0x18 until id == -1; for each entry whose
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
- * func_80031418/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
+ * Pool_take_class20_actor/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
  * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
  * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
@@ -385,7 +385,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -1024,11 +1024,11 @@ void Stg_burst_object_wait_hold(StgRec *rec) {
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void func_8010D9F8(s32, s32, s32, void *);
 
 /* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
- * build stops there) on a square around a point 0x301 above the object, func_80052528, scene flag 0x60C when f05
+ * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
  * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 func_80102F6C. */
 void func_80106A9C(StgRec *rec) {
     StgPos p;
@@ -1090,7 +1090,7 @@ void func_80106A9C(StgRec *rec) {
     p.x += 0x3E;
     func_8010D9F8(0, 4, 1, &p);
 
-    func_80052528((s32)PS1_A(rec));
+    Contact_clear_carry_links((s32)PS1_A(rec));
     if (rec->f05 != 0) {
         func_8001DA8C(0x60CU);
     }
@@ -1381,6 +1381,7 @@ void func_80107640(u8 *);
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
 /* Initializes the object and its child, then runs the next setup step.
  * The child purpose and the remaining offset fields are unidentified. */
+#ifdef NON_MATCHING
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *timer = &obj->f2C; /* D7 R2 (2026-11-11): addiu s2,s0,0x2C before func_8002F9C4; real member, one later store. */
@@ -1430,6 +1431,9 @@ void Stg_obj_init_child(u8 *obj_raw) {
     }
     func_80107640((u8 *)obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
+#endif
 
 
 /* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605
@@ -1440,7 +1444,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
-/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
+#ifdef NON_MATCHING
 void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
@@ -1507,6 +1511,9 @@ void func_80107640(u8 *header) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107640);
+#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1782,7 +1789,7 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st0e and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1813,7 +1820,7 @@ void Stg_row_spawn_walk(StgRec *rec, u32 table) {
             if (Sce_flag_test(0x60C) != 0) {
                 Sce_flag_clear(0x60C);
             }
-            obj = (StgRowObj *)func_80031418();
+            obj = (StgRowObj *)Pool_take_class20_actor();
             if (obj != NULL) {
                 obj->f00 = row->f00;
                 obj->f02 = row->f02;
@@ -1913,7 +1920,7 @@ typedef struct {
 PS1_LAYOUT(StgSpawnRow20, 0x14);
 
 /* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
- * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from func_80031418 (the row's bytes,
+ * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from Pool_take_class20_actor (the row's bytes,
  * f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
  * position in f38). Other kinds and a NULL from the pool spawn nothing. `rec` is not read. */
 void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
@@ -1925,7 +1932,7 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     if (row->f00 != -1) {
         do {
             if (row->f01 == 0x20) {
-                actor = (StgRec *)func_80031418();
+                actor = (StgRec *)Pool_take_class20_actor();
                 if (actor != NULL) {
                     actor->f00 = row->f00;
                     actor->f02 = row->f02;

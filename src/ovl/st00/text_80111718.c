@@ -564,7 +564,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
 extern u8 D_801224EC[];
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
@@ -645,7 +645,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 
 /* Spawns the objects of the stage's list at the start of a stage: for each entry (up to the one whose first byte is -1) whose flag (+0x14) is clear and
- * whose class has a free record in its pool (func_80031418, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
+ * whose class has a free record in its pool (Pool_take_class20_actor, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
@@ -665,7 +665,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -1905,10 +1905,10 @@ void func_80114148(StgRec *obj) {
 void func_80114168(StgRec *obj) {
 }
 
-void func_80052528(s32);
+void Contact_clear_carry_links(s32);
 extern VECTOR D_8011CB08[1];
 
-/* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls func_80052528 on
+/* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls Contact_clear_carry_links on
  * the record and spawns a kind-5 effect (0x80, 0x42) at the record's point lifted by 0x80; phase 1 counts +0xC down from 1 and, at 0, moves on with the colour
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls Pool_defer_classE0_free on the record
  * and Stage_pickup_drop_row on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
@@ -1925,7 +1925,7 @@ void Stg_shootable_object_die(StgRec *obj) {
         ((u8 *)obj)[0xC] = 1; /* PS1-layout */
         obj->f40 = 0x808080;
         PS1_AND_WORD_LO_U16(obj->f2C, 0xFFF7);
-        func_80052528(PS1_A(obj));
+        Contact_clear_carry_links(PS1_A(obj));
         e = (StgFx *)func_80031618();
         if (e != NULL) {
             e->kind = 5;
@@ -2918,6 +2918,10 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
  * word +0x40 flashes; a selection of this object (the player's PL_WORK.f184) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
  * when they are used up or the kill bit is set it turns (the heading word +0x30 from the recorded hit direction unless its 4th halfword is set), counts
  * f08 up and sets the event 0x608 (0x609 if key & 0x1F); else the cell is cleared. At the end the effect func_800341BC and func_80051B68 are started on the object. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
+ * is byte-identical but refused for this array. Original matching extent: 724 B.
+ * Assembly-derived fixture: st00_func_801161D4; the device C is preserved. */
 void func_801161D4(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Eight pos;
@@ -2973,6 +2977,9 @@ void func_801161D4(StgRec *obj) {
     func_800341BC(pos.b, 0x50, 0, 0x8000, obj->f01, (u8 *)&D_80122620[obj->f03 & 1], 0x4000000, 0x800000, 0);
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+#endif
 
 /* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
@@ -4088,7 +4095,7 @@ StgFx *func_801185BC(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_
  * 1, f0E = 0x1E, f14 = 0x3D48002E, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f18 =
  * 0x2E202020, f24 = 6. Adds rand() & 3 to each of position[0..2], then f28, f2C, f30 = those
  * halfwords (sign-extended) << 16, f38.x = pos38_x, f38.y = pos38_y and the word at f38.z = word3C. */
-void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
+void St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
     StgFx *e;
 
     e = (StgFx *)func_80031618();
@@ -4221,11 +4228,11 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
         if ((s8)emitter->f0E == 0xF) {
             emitter->f09++;
         }
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
         break;
     case 1:
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
         emitter->f0E++;
         emitter->f34 += 0x10000;
         if ((s8)emitter->f0E == 0x1E) {

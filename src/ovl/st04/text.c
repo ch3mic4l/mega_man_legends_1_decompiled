@@ -162,7 +162,7 @@ extern u8 D_8010C9DC[0x50];
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
  * == 0 else 0x610), f04 = 0xC. Case 12: if both Sce_flag_test(0x60F) and (0x610) are 0 sets f04 = 0xA and f05 = 0;
  * else if Sce_flag_test(0x20): Stg_spawn_queue_run_slot(2) and (3), Stg_spawn_list_by_index(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
-void func_80100594(StgRec *obj) {
+void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
     u8 *a;
     u8 *b;
     u32 flag;
@@ -1023,11 +1023,11 @@ void Stg_step_camera_and_scene_scripts(void) {
 
 extern StgEnt8 D_8010C010[];
 extern s32 D_8010AFBC;
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u32 D_80111D98[];
 extern u32 D_800C4C6C[];
 /* Sets D_8010AFBC to 0. With e = &D_8010C010[(s8)list_index], when e->f0 != 0 loops e->f0 times over the 20-byte entries
- * at e->f4: for each one reads its first byte idx, calls func_8001EAE8 on the entry, copies D_800C4C6C[idx] into
+ * at e->f4: for each one reads its first byte idx, calls Scene_spawn_record on the entry, copies D_800C4C6C[idx] into
  * D_80111D98[idx], clears mask 0x20 in byte 6 of that record, and ORs (0x80000000 >> idx) into D_8010AFBC. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
@@ -1042,7 +1042,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
         do {
             u8 *p = PS1_P(u8, i * 20 + e->f4);
             idx = *p;
-            func_8001EAE8(p);
+            Scene_spawn_record(p);
             i++;
             rec = D_80111D98[idx] = D_800C4C6C[idx];
             PS1_P(u8, rec)[6] &= 0xDF;

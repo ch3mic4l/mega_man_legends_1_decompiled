@@ -97,7 +97,7 @@ Unchanged families outside the pool: F164 st00:func_80107060, st09:func_8010A68C
 st13:func_8010C0DC, st14:func_801087E0, st1a:func_8010D124, st1d:func_80113788;
 F298 st09:func_8010BED8 and st14:func_8010A02C; F487 st09:func_801161E0 and
 st13:func_80103C20; F510 st09:Stg_start_hit_knockback and st13:func_80103B44; F534
-st09:func_8011661C and st13:func_8010405C; F272 st03:func_801125F8,
+st09:Stg_leaper_turn_back_step and st13:Stg_leaper_turn_back_step; F272 st03:func_801125F8,
 st05:func_8012478C, st14:Stg_hoverer_chase_player and st1a:func_80120950.
 
 The task report records the exact final review/test SHA and required check results.

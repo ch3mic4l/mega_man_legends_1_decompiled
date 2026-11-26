@@ -276,7 +276,7 @@ void St17_group_06_step_text_cursors(u8 *obj_bytes, StgTxtCur *cursor) {
     }
 }
 
-void func_80033A28(u8 *rec);
+void Actor_anim_unpack_pose(u8 *rec);
 void Actor_pose_build_yaw(u8 *rec);
 void St17_group_06_step_text_cursors(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
@@ -322,7 +322,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         break;
     case 1:
     case 4:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         break;
     }
@@ -617,7 +617,7 @@ void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur);
 
 /* Group 9 mode 2 saves the pose and starts clip 1 and two byte scripts.
  * The phase 3 and 4 cues reset the cursors and select clip 2. */
-/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
+/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 St19_step_actor_clip_07_script_cues) */
 void St17_group_09_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;

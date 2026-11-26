@@ -382,7 +382,7 @@ void Stg_select_actor_mode(void *actor) {
 
 /* Returns 1. f334 = byte +0x0A of the entry D_80098844[f02] (read through PS1_P); copies 8 bytes of f180[0] to +0x338;
  * func_800341BC(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). */
-s32 func_80110A54(StgRec *r) {
+s32 St06_actor_append_near_object_a(StgRec *r) {
     Bytes8 *d = (Bytes8 *)((u8 *)r + 0x338); /* PS1-layout */
 
     r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];
@@ -423,7 +423,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", St06_apply_hit_damage_
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler D_8012524C[f08] (f08 at +0x08). When fAC
  * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
- * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls func_80111D54(record). Ends with
+ * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
  * func_8002CA10(record + 0x14, 0x100, 0x200, 0). */
 /* FUNCTIONAL: inherited D7 early cast-view address; plain trial changes PS1 bytes.
  * BASE C with prev widened to u32 was byte-identical while MATCHING (plain-prev run).
@@ -453,7 +453,7 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *h) {
         func_800322A8((u8 *)h, prev, ((StgRec *)h)->fA4);
     }
     if ((u16)grp->f04 & 8) {
-        func_80111D54((StgRec *)h);
+        St06_actor_append_near_object_b((StgRec *)h);
     }
     func_8002CA10((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
@@ -538,7 +538,7 @@ void Stage_pickup_drop_first(void *, void *);
 void Stg_fx_spawn_kind5_at_point_b(StgPos *);
 
 /* Switch on f09. 0: f330 = 3, Stg_fx_spawn_kind5_at_point_b(&f180[0]), next f09. 1: f330 -= 1, Stg_fx_spawn_kind5_at_point_b on f180[3 - f330] and on f180[6 - f330]; at
- * f330 == 0 next f09. 2: when func_80031418() returns a record d: f00 = 1, f02 = 0, f03 = 1, f04 = 1, f08..f0F = 0, pos = f180[0] with
+ * f330 == 0 next f09. 2: when Pool_take_class20_actor() returns a record d: f00 = 1, f02 = 0, f03 = 1, f04 = 1, f08..f0F = 0, pos = f180[0] with
  * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; regardless of the result: Stage_pickup_drop_first(record, f180[0] with y - 0x80) and ORs 1
  * into f0C. */
 void St06_step_actor_effect_burst(StgRec *r) {
@@ -562,7 +562,7 @@ void St06_step_actor_effect_burst(StgRec *r) {
         }
         return;
     case 2:
-        d = (StgRec *)func_80031418();
+        d = (StgRec *)Pool_take_class20_actor();
         if (d != NULL) {
             d->f00 = 1;
             d->f02 = 0;

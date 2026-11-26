@@ -87,7 +87,7 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
@@ -325,7 +325,7 @@ extern u8 D_800A395C;
  * f05++. Case 1 calls Cd_enqueue_2, Sce_flag_clear, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * Camera_reset_to_player() and sets f00 = 0. */
-void func_80102A24(StgRec *r) {
+void St08_finish_painter_lipstick_scene(StgRec *r) {
     switch (r->f05) {
     case 0:
         ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
@@ -2071,7 +2071,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
 }
 
 void Actor_pose_build_yaw(u8 *);
-void func_80033A28(u8 *);
+void Actor_anim_unpack_pose(u8 *);
 
 /* Copy the motion history, move, and bounce at the depth or collision limit.
  * Advance rotation, animation and draw state after either branch. */
@@ -2105,7 +2105,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     }
     rec->f58 = rec->f58 + 0x400;
     func_80032538(rec);
-    func_80033A28((u8 *)rec);
+    Actor_anim_unpack_pose((u8 *)rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->f58;
     Actor_pose_build_yaw((u8 *)rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
@@ -2136,7 +2136,7 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
         obj->f54 = obj->f54 - 0x400;
     }
     func_80032538(obj);
-    func_80033A28((u8 *)obj);
+    Actor_anim_unpack_pose((u8 *)obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = obj->f54;
     Actor_pose_build_yaw((u8 *)obj);
     func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);

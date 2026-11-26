@@ -242,3 +242,5 @@ Stg_puff_fx_step = 0x8010E264; // type:func
 Stg_watch_turn_to_home_facing = 0x80105088; // type:func
 Stg_dispatch_f04 = 0x80100BD4; // type:func
 Stg_walker_enter_step = 0x8010924C; // type:func
+St10_step_message_scene_player_cues = 0x80100C10; // type:func
+Stg_walker_pick_turn_rate = 0x801096CC; // type:func

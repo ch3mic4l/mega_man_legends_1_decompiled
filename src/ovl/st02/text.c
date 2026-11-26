@@ -1126,17 +1126,20 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
 }
 
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
 extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
 extern u32 D_8010738C[];
 
-/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
+/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; Scene_spawn_record on the five 0x14-byte entries of D_80107328. The record
  * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
  * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
+/* FUNCTIONAL: inherited D5 frame pad: its frame-slot siblings are in other stage overlays (a frame sibling must share the file, user 2026-11-07).
+ * Matching C at BASE 53d1f45b70 is the equivalence proof; retained for NON_MATCHING (m7-mainname34 r1). */
+#ifdef NON_MATCHING
 void Stg_scene_init_script(StgHdlRec *scene) {
     s32 effect_index;
     StgFx *fx;
@@ -1146,11 +1149,11 @@ void Stg_scene_init_script(StgHdlRec *scene) {
 
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80106C30);
-    func_8001EAE8(D_80107328);
-    func_8001EAE8(D_80107328 + 0x14);
-    func_8001EAE8(D_80107328 + 0x28);
-    func_8001EAE8(D_80107328 + 0x3C);
-    func_8001EAE8(D_80107328 + 0x50);
+    Scene_spawn_record(D_80107328);
+    Scene_spawn_record(D_80107328 + 0x14);
+    Scene_spawn_record(D_80107328 + 0x28);
+    Scene_spawn_record(D_80107328 + 0x3C);
+    Scene_spawn_record(D_80107328 + 0x50);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         D_8010A5D4 = PS1_A(fx);
@@ -1180,6 +1183,9 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     D_8010A5E0 = 0;
     scene->fA4 = PS1_A(D_8010738C);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_init_script);
+#endif
 
 /* When f08 is not 0xFF, calls the handler at word 1 of the table whose address is in fA4, with
  * the record. */
@@ -1494,8 +1500,7 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
 
 /* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
  * When f0C == 0x5A: St02_spawn_kind_0D_at_offset(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
-/* Proposed: Stg_scene_step_actor_ascent. */
-void func_80102538(StgRec *rec) {
+void St02_scene_step_actor_pre_departure(StgRec *rec) {
     u32 t;
 
     t = *(u8 *)&rec->f0C + 1;

@@ -55,7 +55,7 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80114950);
 }
 
-void func_801004E4(void);
+void St0a_setup_area_locks(void);
 extern s8 D_800C356D[];
 extern u32 D_8011499C[], D_801149C8[], D_80114A14[], D_80114AD8[];
 extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
@@ -92,7 +92,7 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
     Map_overlay_select_stage_row(0);
-    func_801004E4();
+    St0a_setup_area_locks();
 }
 
 void Scene_clear_spawned_actor_tracking(void);
@@ -104,7 +104,7 @@ extern s8 D_800C1B62[];
 
 /* Calls Scene_clear_spawned_actor_tracking(), sets D_800989FC to 0, then calls Scene_apply_area_lock_rows(&D_80114EE8, &D_80114EF0 + D_800C1B62[0] * 8),
  * the second argument counted in bytes. */
-void func_801004E4(void) {
+void St0a_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
     D_800989FC = 0;
     Scene_apply_area_lock_rows((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);
@@ -245,7 +245,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8002EE90(s32 a, s32 b);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void Cd_enqueue_4_id(u32);
 void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(u8 *);
@@ -257,10 +257,10 @@ extern u8 D_80114FE8[];
 extern u8 D_80115034[];
 
 /* Switch on the byte f05. State 0: func_8001E6C0(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80114FE8 and
- * D_80115034, clears the word at +0xC, func_8002EE90(0xA, 0x80), func_8001EAE8 on D_80114F5C and D_80114F5C + 0x14, f05 += 1, and
+ * D_80115034, clears the word at +0xC, func_8002EE90(0xA, 0x80), Scene_spawn_record on D_80114F5C and D_80114F5C + 0x14, f05 += 1, and
  * falls into state 1. State 1: when func_80042238(player) is nonzero, sets the player's kind to 3, f09 to 1, the saved position
  * to (-0xD00, -0x601, 0x2600), the saved rotation to 0, f448 to 0, mask 0x10 into fBD, the saved fixed-point position to the
- * position << 16, and f05 += 1. State 2: func_8001EAE8(D_80114F5C + i * 0x14) for i = 2..6, player f09 += 1, f05 += 1. State 3:
+ * position << 16, and f05 += 1. State 2: Scene_spawn_record(D_80114F5C + i * 0x14) for i = 2..6, player f09 += 1, f05 += 1. State 3:
  * D_800C0F96[0] = 0, mask 0x20 into the player's fBD, state = 0x80, f0B = 0, f06 = 0, Cd_enqueue_4_id(0x2000000A), f05 = 0,
  * f04 += 1. Afterwards (all states) Camera_step_scene_script() and Scene_step_script_record(). */
 void func_80100860(StgRec *r) {
@@ -274,8 +274,8 @@ void func_80100860(StgRec *r) {
         ((StgHdlRec *)r)->fA4 = PS1_A(D_80115034);
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         func_8002EE90(0xA, 0x80);
-        func_8001EAE8(D_80114F5C);
-        func_8001EAE8(D_80114F5C + 0x14);
+        Scene_spawn_record(D_80114F5C);
+        Scene_spawn_record(D_80114F5C + 0x14);
         r->f05++;
         /* fallthrough */
     case 1:
@@ -298,7 +298,7 @@ void func_80100860(StgRec *r) {
         break;
     case 2:
         for (i = 2; i < 7; i++) {
-            func_8001EAE8(D_80114F5C + i * 0x14);
+            Scene_spawn_record(D_80114F5C + i * 0x14);
         }
         pl->f09++;
         r->f05++;
@@ -599,7 +599,7 @@ extern s16 D_8011B600;
  * D_801155A4, clears the word at +0xC, sets D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8, state = 0x80 and f0B = 0, and falls into case 1.
  * Case 1 waits for func_80042238(player), then sets the player's kind 3, f09 1, saved position (-0x1280, -1, 0x1E80) with its fixed-point copy,
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads D_801154CC
- * (func_8001EAE8), calls Fade_start_task(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with Camera_step_scene_script and Scene_step_script_record. */
+ * (Scene_spawn_record), calls Fade_start_task(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with Camera_step_scene_script and Scene_step_script_record. */
 void func_801011B4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -641,7 +641,7 @@ void func_801011B4(StgRec *r) {
             r->f0B++;
         } else {
             r->f0B = 0;
-            func_8001EAE8(D_801154CC);
+            Scene_spawn_record(D_801154CC);
             Fade_start_task(7);
             Cd_enqueue_4_id(0x20000009);
             r->f05 = 0;
@@ -756,9 +756,9 @@ void Stg_step_woods_fade_scene_cue(StgRec *scene) {
 
     if (scene->f10 == 0) {
         placement_addr = PS1_A(D_801154CC) + 0x50; /* PS1-layout: the records at D_801154CC + 0x14, + 0x28 and D_8011551C (the data after the block) */
-        func_8001EAE8(PS1_P(u8, placement_addr));
-        func_8001EAE8(PS1_P(u8, placement_addr - 0x3C));
-        func_8001EAE8(PS1_P(u8, placement_addr - 0x28));
+        Scene_spawn_record(PS1_P(u8, placement_addr));
+        Scene_spawn_record(PS1_P(u8, placement_addr - 0x3C));
+        Scene_spawn_record(PS1_P(u8, placement_addr - 0x28));
         scene->f06 = 0;
     }
     switch (scene->f06) {
@@ -856,7 +856,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
 
 /* When f10 is 0 calls Pool_defer_class40_free on the record at f24, func_80031824 on those at f28 and f2C, Pool_defer_classE0_free on the one at f34 and
- * func_8001EAE8 on D_80115508 and its offsets 0x28 and 0x3C, and clears the byte at +6. Every call subtracts 5 from the halfword at +0x3A of the
+ * Scene_spawn_record on D_80115508 and its offsets 0x28 and 0x3C, and clears the byte at +6. Every call subtracts 5 from the halfword at +0x3A of the
  * objects whose addresses are at +0x38 and +0x3C. */
 void St0a_cue_free_scene_actors_spawn_three(StgRec *r) {
     if (r->f10 == 0) {
@@ -864,9 +864,9 @@ void St0a_cue_free_scene_actors_spawn_three(StgRec *r) {
         func_80031824(PS1_P(u8, r->f28));
         func_80031824(PS1_P(u8, r->f2C));
         Pool_defer_classE0_free(PS1_P(u8, r->f34));
-        func_8001EAE8(D_80115508);
-        func_8001EAE8(D_80115508 + 0x28);
-        func_8001EAE8(D_80115508 + 0x3C);
+        Scene_spawn_record(D_80115508);
+        Scene_spawn_record(D_80115508 + 0x28);
+        Scene_spawn_record(D_80115508 + 0x3C);
         ((StgRecF06 *)r)->f06 = 0;
     }
     PS1_P(StgRecF3A, ((StgRecF38 *)r)->f38)->f3A = PS1_P(StgRecF3A, ((StgRecF38 *)r)->f38)->f3A - 5;

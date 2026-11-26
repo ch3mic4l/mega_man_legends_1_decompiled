@@ -190,7 +190,7 @@ extern int ft_st05_fade_wrap; /* st05_Stg_hit_spin_step opts into FTG_E3F0 */
 extern int ft_st05_callee_dbl; /* st05_Stg_hopper_init / 8012C6A0 opt into the St05_actor_shadow_step / St05_set_message_value_by_count doubles */
 extern int ft_st06_event_wrap; /* st06_St06_step_intro / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
-extern u8 *ft_eae8_ret; /* st06_St06_setup_scene_spawn_two_actors.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
+extern u8 *ft_eae8_ret; /* st06_St06_setup_scene_spawn_two_actors.c: what Scene_spawn_record returns while ft_st1a_wrap is set (NULL elsewhere) */
 /* st08_Stg_react_with_periodic_effect: private hook, inactive for every other fixture. */
 extern FtGenHook *ft_hook_st08_hit;
 /* st05_Stg_near_mode2_walk: private call boundaries, inactive outside its fixture. */
@@ -309,7 +309,7 @@ enum {
     FTG_5D6E8,
     /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
-    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
+    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's Actor_anim_unpack_pose (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
@@ -557,7 +557,7 @@ enum {
 };
 
 /* Pool_free_below_entry_area.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
- * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, func_80052528's address as given). NULL (every other test) calls the production function. */
+ * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, Contact_clear_carry_links's address as given). NULL (every other test) calls the production function. */
 typedef void FtPoolHook(int kind, long long a);
 extern FtPoolHook *ft_hook_pool;
 enum { FTP_REF = 1, FTP_187C, FTP_1930, FTP_18D8, FTP_1988, FTP_1A4C };

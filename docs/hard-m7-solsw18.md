@@ -37,7 +37,7 @@ before changing the step.
 
 ## Review-demoted retry: FUNCTIONAL restored
 
-### st1a: func_80122A24 (420 B)
+### st1a: St1a_spawn_heading_effects_and_fade (420 B)
 
 Prior: `hard-m7-sw29.md`, `hard-m7-sweep94.md`, `hard-m7-stageasm1.md`,
 `hard-m7-stageasm24.md`, `hard-m7-stageasm42.md`, `hard-m7-swfixst1a.md`.
@@ -58,7 +58,7 @@ plus compiler padding was a frame-size device. It has been removed.
   the `89ed4096a` FUNCTIONAL body and `#ifdef NON_MATCHING` / `INCLUDE_ASM`
   wrapper are restored, retaining the readable effect names and behaviour comment
   from naming commit `3d055b47032d99aaaf4a5a8a2cdc89c820e00b22`.
-- Existing independent `st1a_func_80122A24` fixture and registry entry retained unchanged.
+- Existing independent `st1a_St1a_spawn_heading_effects_and_fade` fixture and registry entry retained unchanged.
 - No exact-copy family in `tools/families.py`.
 
 ## Fresh misses: original FUNCTIONAL source retained

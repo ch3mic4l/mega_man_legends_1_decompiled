@@ -291,7 +291,7 @@ typedef struct {
 PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
- * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then func_80119114(rec, f4E0). When fAC != fAD
+ * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then St1a_step_model_row_script_pair_rows_0D_0F(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
  * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). D_8012D600[1]: class-0x40 kind 0x13, sub 1. */
 void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
@@ -308,7 +308,7 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     obj->fAD = obj->fAC;
     cursor_block = (StgAnimCursorBlock *)obj->f4E0;
     PS1_FN(StgFnArgs, D_80132C30[obj->f08])(obj, D_800C4C48, cursor_block);
-    func_80119114(obj, cursor_block);
+    St1a_step_model_row_script_pair_rows_0D_0F(obj, cursor_block);
     anim_id = obj->fAC;
     if (anim_id != obj->fAD) {
         func_800322A8((u8 *)obj, (s32)anim_id, (s32)cursor_block->f02);
@@ -701,11 +701,11 @@ typedef struct {
     s8 idx2;        /* 0x11 */
 } StgTextCur2;
 PS1_LAYOUT(StgTextCur2, 0x14);
-/* The same function as st1a's func_80111C40 (identical asm: tools/families.py), with this copy's own sound constants 0xE000D and 0x10000F. */
-/* Steps two byte-sequence cursors supplied by the caller and updates
- * their current and previous bytes. A changed byte calls the sound helpers
- * with constants 0xE000D or 0x10000F; the sequences are unidentified. */
-void func_80119114(StgRec *rec, void *cursors) {
+/* Steps two byte-script cursors: 0x7E holds and 0x7F wraps to index zero.
+ * A changed byte updates model f88 target rows 0xD and 0xF from source
+ * rows 0xE and 0x10, using keys 0xE000D and 0x10000F. The nearby
+ * St1a_step_model_row_script_pair_rows_04_06 uses the same cursor mechanism with different row keys. */
+void St1a_step_model_row_script_pair_rows_0D_0F(StgRec *rec, void *cursors) {
     StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;
     s8 first_cursor = sequence_pair->idx1; /* matching: the index locals stay signed bytes (an s32 first_cursor changes twelve listing lines and frame offsets; an s32 second_cursor changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s32 first_next_byte = PS1_P(s8, sequence_pair->str1)[first_cursor + 1];
@@ -950,7 +950,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
  * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling St1a_choose_next_state or
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
  * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
- * else func_80032488(rec); when the bit is clear it calls func_80033A28 and Actor_pose_build_yaw. It sets f44/f46/f48 to 16 times the change of
+ * else func_80032488(rec); when the bit is clear it calls Actor_anim_unpack_pose and Actor_pose_build_yaw. It sets f44/f46/f48 to 16 times the change of
  * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
  * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
  * plus the result. */
@@ -1026,7 +1026,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
             func_80032488(foe);
         }
     } else {
-        func_80033A28((u8 *)foe);
+        Actor_anim_unpack_pose((u8 *)foe);
         Actor_pose_build_yaw((u8 *)foe);
     }
     foe->f44 = ((u16)((StgMove *)foe)->pos.x - (u16)((StgMove *)foe)->pos2.x) * 0x10;

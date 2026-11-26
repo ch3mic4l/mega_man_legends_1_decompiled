@@ -86,7 +86,7 @@ The promoted main function has no family in `tools/families.py`. No copies outsi
 - `st14:Stg_hoverer_chase_player` (772 B): `st03:func_801125F8`, `st05:func_8012478C`, `st0e:Stg_hoverer_chase_player`, `st1a:func_80120950`.
 - `st09:func_801161E0` (268 B): `st0e:func_8010645C`, `st13:func_80103C20`.
 - `st09:Stg_start_hit_knockback` (220 B): `st0e:Stg_start_hit_knockback`, `st13:func_80103B44`.
-- `st09:func_8011661C` (168 B): `st0e:func_80106898`, `st13:func_8010405C`.
+- `st09:Stg_leaper_turn_back_step` (168 B): `st0e:Stg_leaper_turn_back_step`, `st13:Stg_leaper_turn_back_step`.
 - `st0d:func_801042D0` (372 B): `st0b:func_80111E90`.
 - `st14:func_8010E0B0` (252 B): `st0e:func_80100BAC`.
 - `st05:Stg_turn_relative_to_player` (236 B): `st03:Stg_turn_relative_to_player`.

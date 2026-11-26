@@ -215,3 +215,6 @@ Stg_route_phase_pause = 0x80107F80; // type:func
 Stg_dispatch_f04 = 0x80101B44; // type:func
 Stg_set_mode_1 = 0x80109FDC; // type:func
 St04_setup_area_locks = 0x8010044C; // type:func
+St04_step_held_player_message_music = 0x8010A044; // type:func
+St04_step_held_player_messages_D2_D3 = 0x8010A32C; // type:func
+St04_spawn_area_list_by_flags_z_trigger = 0x80100594; // type:func

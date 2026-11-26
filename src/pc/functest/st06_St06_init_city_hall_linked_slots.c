@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records and table bytes only. m7-sceneuse1 r3 (the d16sweep8 item): st06 St06_init_city_hall_linked_slots and
  * St06_place_city_hall_linked_slots, the seven-record spawn and its re-placement.
- * ASM St06_init_city_hall_linked_slots: switch on +9. Case 0: +9 += 1; then for i = 0..6 take a record o from func_80031418 and, if one
+ * ASM St06_init_city_hall_linked_slots: switch on +9. Case 0: +9 += 1; then for i = 0..6 take a record o from Pool_take_class20_actor and, if one
  * comes, with e = D_80125924 + i * 0x10: D_8012BAAC[i] = o's PS1 address, o +0/+2/+4/+3 = e bytes +0..+3, the word
  * o +8 = 0 (the D16 site: STG_SET_BYTE_QUAD over f08/f09/state/f0B), the word o +0xC = e word +4, o +0xC |= 0x10,
  * o +0x14/+0x16/+0x18 = e halfwords +8/+0xA/+0xC, the words o +0x1C/+0x20/+0x24 = those (signed) << 16, o +0x54 = 0,

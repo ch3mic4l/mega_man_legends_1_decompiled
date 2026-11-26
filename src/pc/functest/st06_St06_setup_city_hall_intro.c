@@ -4,11 +4,11 @@
  *   state = 0; f05++; falls into step 1: func_80042238(player) (0 here: the player is not touched); Camera_step_scene_script(),
  *   Scene_step_script_record().
  * - st06 St06_setup_scene_with_cd_loads, f05 0: func_8001E6C0(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &D_80123A30, +0xA4 =
- *   &D_80123E70; func_8001EAE8(D_801239F4); D_800BBA90[0] = D_80123EF0[0], the halfwords D_800BBAB0/D_800BBAB2 =
+ *   &D_80123E70; Scene_spawn_record(D_801239F4); D_800BBA90[0] = D_80123EF0[0], the halfwords D_800BBAB0/D_800BBAB2 =
  *   D_80123EF0 +2/+4; f05++; func_8001DE84() (0 here), Camera_step_scene_script(), Scene_step_script_record().
  * - st0e St0e_setup_cutscene, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5),
  *   func_8002EE90(0x28, 0x80), func_8001E6C0(0, 0, 0); state = 2; the clear; D_800BC7F0[0] = &D_8010FF78, +0xA4 =
- *   &D_80110118; func_8001EAE8(D_8010FF50), func_8001EAE8(D_8010FF50 + 0x14); Camera_step_scene_script(), Scene_step_script_record(); f05++;
+ *   &D_80110118; Scene_spawn_record(D_8010FF50), Scene_spawn_record(D_8010FF50 + 0x14); Camera_step_scene_script(), Scene_step_script_record(); f05++;
  *   func_8001DE84() (0 here).
  * The callees run through the generic hook (ft_st1a_wrap on); the test checks their order and arguments, the four
  * cleared bytes at the first call after the clear (their neighbours +0xB and +0x10 unchanged), and the record window,
@@ -136,7 +136,7 @@ void functest_st06_St06_setup_scene_with_cd_loads(void) {
         w_wr32(0xA4, PS1_A(D_80123E70));
         w_want[0xA] = 0x80; /* PS1-layout: state */
         D_800BBA90[0] = 0; memset(D_800BBAB0, 0, 2); memset(D_800BBAB2, 0, 2);
-        w_at = 1; /* func_8001EAE8 */
+        w_at = 1; /* Scene_spawn_record */
         st06__St06_setup_scene_with_cd_loads((StgRec *)(ps1ram + W_REC));
         FT_CHECK(w_n == 5 && w_seen == 1);
         for (i = 0; i < 5 && i < w_n; i++) FT_CHECK(w_kind[i] == kinds[i]);
@@ -162,7 +162,7 @@ void functest_st0e_St0e_setup_cutscene(void) {
         D_80098788 = 0;
         w_wr32(0xA4, PS1_A(D_80110118));
         w_want[0xA] = 2; /* PS1-layout: state */
-        w_at = 3; /* the first func_8001EAE8 */
+        w_at = 3; /* the first Scene_spawn_record */
         st0e__St0e_setup_cutscene((StgRec *)(ps1ram + W_REC));
         FT_CHECK(w_n == 8 && w_seen == 1);
         for (i = 0; i < 8 && i < w_n; i++) FT_CHECK(w_kind[i] == kinds[i]);

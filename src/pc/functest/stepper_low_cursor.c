@@ -8,8 +8,8 @@
 #include "runtime.h"
 #include <string.h>
 
-void st07__Stg_step_timed_tracks(StgRec *);
-void st07__Stg_step_timed_tracks_b(StgRec *);
+void st07__St07_step_vertex_scripts_0F_12(StgRec *);
+void st07__St07_step_vertex_scripts_10_13(StgRec *);
 void st15__St15_step_vertex_scripts_0F_12(StgRec *);
 void st15__St15_step_vertex_scripts_10_13(StgRec *);
 void st18__Stg_step_slot5_vertex_scripts(StgRec *);
@@ -57,8 +57,8 @@ static void run(unsigned which, u32 global) {
         memcpy(ps1ram, expected, sizeof expected);
         calls = 0;
         switch (which) {
-        case 0: st07__Stg_step_timed_tracks((StgRec *)(ps1ram + REC)); break;
-        case 1: st07__Stg_step_timed_tracks_b((StgRec *)(ps1ram + REC)); break;
+        case 0: st07__St07_step_vertex_scripts_0F_12((StgRec *)(ps1ram + REC)); break;
+        case 1: st07__St07_step_vertex_scripts_10_13((StgRec *)(ps1ram + REC)); break;
         case 2: st15__St15_step_vertex_scripts_0F_12((StgRec *)(ps1ram + REC)); break;
         case 3: st15__St15_step_vertex_scripts_10_13((StgRec *)(ps1ram + REC)); break;
         case 4: st18__Stg_step_slot5_vertex_scripts((StgRec *)(ps1ram + REC)); break;

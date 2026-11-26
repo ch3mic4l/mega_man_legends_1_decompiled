@@ -75,7 +75,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st0e Stg_actor_reaction_begin` | 1 | 180 / 180 | st09; st13; st14; st1d |
 | `st0e Stg_start_hit_knockback` | 1 | 220 / 220 | st09; st13 |
 | `st0e func_8010645C` | 1 | 268 / 268 | st09; st13 |
-| `st0e func_80106898` | 5 | 168 / 168 | st09; st13 |
+| `st0e Stg_leaper_turn_back_step` | 5 | 168 / 168 | st09; st13 |
 | `st0e Stg_hoverer_chase_player` | 76 | 728 / 772 | st03; st05; st14; st1a |
 | `st0e func_8010918C` | 129 | 1228 / 1216 | st00; st09; st13; st14; st1a; st1d |
 | `st0e func_8010A2A4` | 17 | 820 / 820 | st13; st14 |
@@ -94,7 +94,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st19 func_8010A924` | 172 | 688 / 668 | st0a; st0b; st17 |
 | `st19 func_8010ABC0` | 175 | 712 / 764 | st0a; st0b; st17 |
 | `st19 func_8010B64C` | 44 | 436 / 424 | st03; st05; st08; st0c; st12; st1b |
-| `st19 func_80113930` | 1 | 180 / 180 | explicit skip |
+| `st19 St19_step_actor_clip_01_slide_z` | 1 | 180 / 180 | explicit skip |
 
 ## Equivalence evidence
 

@@ -265,7 +265,7 @@ extern u8 D_80111D0C[];
  * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
  * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
-void func_8010A044(StgRec *obj) {
+void St04_step_held_player_message_music(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {
@@ -348,15 +348,15 @@ void func_8010A248(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80111D20[obj->f08])(obj);
 }
 
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 
-/* Spawns a child from the spawn record D_80111D2C through func_8001EAE8, clears one of its flags and
+/* Spawns a child from the spawn record D_80111D2C through Scene_spawn_record, clears one of its flags and
  * keeps it in obj->f1C, then moves obj on to its next step. */
 void St04_spawn_scene_child_actor(StgRec *obj) {
     StgRec *child;
 
-    child = (StgRec *)func_8001EAE8(D_80111D2C);
+    child = (StgRec *)Scene_spawn_record(D_80111D2C);
     child->f06 &= 0xDF;
     obj->f1C = (s32)PS1_A(child);
     obj->f08 = 1;

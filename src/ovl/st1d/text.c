@@ -178,7 +178,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u32 D_8009884C;
 
 /* Sets up a stage actor and its child: scale, state 1, the life (f6E, fB0, fB2) from byte 8 of its kind descriptor << 6 plus byte 8
- * of descriptor 0x48 of D_80098844 << 7, its St1dFx3E0 effect fields, a class-0x59 child (func_80031418) placed at its position
+ * of descriptor 0x48 of D_80098844 << 7, its St1dFx3E0 effect fields, a class-0x59 child (Pool_take_class20_actor) placed at its position
  * and turn, and a HUD row (Hud_row_take). */
 void St1d_init_actor_and_child(StgRec *actor) {
     s32 life;
@@ -217,7 +217,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
     actor->st1dFx.f42A = 0xA00;
     actor->st1dFx.f58 = 0;
     actor->f64 = 0;
-    child = (StgRec *)func_80031418();
+    child = (StgRec *)Pool_take_class20_actor();
     if (child != NULL) {
         actor->st1dFx.f59 = child->f01;
         child->f00 = 1;
@@ -891,8 +891,9 @@ void Stg_path_step_by_angle(StgRec *record) {
 /* Entry step for the object-waiting step St1d_path_wait_link_fa7_then_advance. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
  * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte st1dFx.f5A (+0x43A) and the named object gets mask 0x08
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
-/* FAKEMATCH(D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
-void func_80101DFC(StgRec *rec) {
+/* FUNCTIONAL (retained device: D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
+#ifdef NON_MATCHING
+void St1d_path_start_link_wait(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     StgRec *other;
 
@@ -917,6 +918,9 @@ void func_80101DFC(StgRec *rec) {
     }
     ((u8 *)rec)[0xA] += 1; /* PS1-layout: byte view of f0A */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_path_start_link_wait);
+#endif
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
@@ -964,7 +968,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
  * (stride 0x3C0) whose first byte is nonzero, c37 counts those with byte 2 == 0x37 and c3
  * those with byte 2 == 3. When c3 + c37 < cfg->f5C (cfg = block at +0x3E0): id = cfg->f5A
  * (func_80036294(id) is called, result unused, when id != 0xFF) and one record o =
- * func_80031418() is made (the spawn is skipped when it is NULL). Kind A (f02 = 0x37, f03 = 1,
+ * Pool_take_class20_actor() is made (the spawn is skipped when it is NULL). Kind A (f02 = 0x37, f03 = 1,
  * f0C = 0, y offset 0xC0) is used when c3 == c37 and cfg->f432 & 1 is set, or when c37 < c3;
  * kind B (f02 = 3, f03 = 0x41, f0C = 0x10, y offset 0x100) when c3 == c37 and that mask is
  * clear, or when c37 > c3. In both kinds f00 = 1, f04, f05, f0D, f0E, f0F = 0, f56 = (angle +
@@ -1023,7 +1027,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
             /* The four spawn arms are kept apart on purpose: a shared body (or a condition merging the equal-count and fewer-0x37 cases) compiles to a different layout. */
             if (type3_count == type37_count) {
                 if (path->f432 & 1) {
-                    spawned_actor = (StgRec *)func_80031418();
+                    spawned_actor = (StgRec *)Pool_take_class20_actor();
                     if (spawned_actor == 0) {
                         goto spawn_done;
                     }
@@ -1050,7 +1054,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                         spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
                     }
                 } else {
-                    spawned_actor = (StgRec *)func_80031418();
+                    spawned_actor = (StgRec *)Pool_take_class20_actor();
                     if (spawned_actor == 0) {
                         goto spawn_done;
                     }
@@ -1078,7 +1082,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     }
                 }
             } else if (type37_count < type3_count) {
-                spawned_actor = (StgRec *)func_80031418();
+                spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor == 0) {
                     goto spawn_done;
                 }
@@ -1105,7 +1109,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
                 }
             } else {
-                spawned_actor = (StgRec *)func_80031418();
+                spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor == 0) {
                     goto spawn_done;
                 }

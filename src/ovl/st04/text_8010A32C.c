@@ -248,7 +248,7 @@ extern u8 D_80111CE0[];
 void St04_read_request_selection(StgRec *arg0);
 extern u32 D_80111D20[];
 void func_8010A248(ObjHdr *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 void St04_spawn_scene_child_actor(StgRec *arg0);
 s32 St04_actor_in_scene_bounds(StgRec *arg0);
@@ -261,7 +261,7 @@ void func_80042314(u8 *);
  * kind 3, sets the player's f448 timer, requests the messages 0xD2 and 0xD3 of slot 0, and at the end restores
  * the player (func_80042314) and flags it (f00 bit 1) once the stage is idle (func_8003A13C); every step
  * advances f09 when done. */
-void func_8010A32C(StgRec *obj) {
+void St04_step_held_player_messages_D2_D3(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {

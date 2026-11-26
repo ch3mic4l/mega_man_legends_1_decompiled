@@ -3003,7 +3003,7 @@ PS1_LAYOUT(StgTextCur2, 0x14);
 /* Advances two string cursors (strings at +4 and +8). For each it reads the byte after the
  * current index and, unless that is 0x7E, sets the index to 0 if the byte is 0x7F, else to index
  * + 1. It stores the byte at the index as cur and, when cur (as s8) differs from prev, calls
- * func_8002D320(obj f88, 0x50004 or 0x70006, func_8002D404(cur, 0x3E, 0x3A, 4)). It then stores
+ * func_8002D320(actor f88, 0x50004 or 0x70006, func_8002D404(cur, 0x3E, 0x3A, 4)). It then stores
  * prev = cur. */
 void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
     StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;
@@ -3100,7 +3100,7 @@ void MainGate_step_object_kind_5a(ObjHdr *header) {
         actor->f08++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = actor->f58;
         Actor_pose_build_yaw((u8 *)actor);
         return;
@@ -3677,7 +3677,7 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
             ((StgInit *)cursors)->f02 = 0; /* PS1-layout */
             Stg_start_first_script_cursor_b(actor, cursors, 1);
             Stg_start_second_script_cursor_b(actor, cursors, 0);
-            func_801144C8((u8 *)actor, cursors);
+            Stg_step_model_row_script_pair_7E((u8 *)actor, cursors);
             ((StgInit *)cursors)->f12 = 1; /* PS1-layout */
             actor->f09 = 0;
             actor->state = 0;
