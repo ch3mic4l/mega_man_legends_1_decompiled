@@ -293,7 +293,7 @@ s32 MainGate_step_terminal_screen_effect(StgRec *terminal) {
     result = 0;
     switch (state) {
     case 0:
-        func_800398F8(4, 0x200, 0x400, (s16 *)D_800B51C4);
+        Camera_set_shake_from_distance(4, 0x200, 0x400, (s16 *)D_800B51C4);
         terminal->state = terminal->state + 1;
         break;
     case 1:

@@ -930,20 +930,20 @@ FTG_D(FTG_37C50, Stage_idx_push_break_cell, (u16 rec), (rec), rec, 0, 0)
 /* Stage_idx_break_record.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */
 FTG_D(FTG_37890, Stage_idx_debris, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
 /* Stage_idx_debris.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of Stage_pickup_spray and the st05 handlers set that one and run the real
- * pool allocator and angle functions). The pool allocator returns a pointer; func_800398F8 has four arguments: the hook gets the position it points at as a (host pointer), then the first argument,
+ * pool allocator and angle functions). The pool allocator returns a pointer; Camera_set_shake_from_distance has four arguments: the hook gets the position it points at as a (host pointer), then the first argument,
  * then the other two packed (b << 32 | c) */
 FtGenHook *ft_hook_debris;
 u8 *__real_func_80031618(void);
 u8 *__wrap_func_80031618(void) {
     return ft_hook_debris != NULL ? (u8 *)(intptr_t)ft_hook_debris(FTG_31618, 0, 0, 0) : __real_func_80031618();
 }
-/* func_800398F8 is C in its caller's unit since m7-card-t9zr (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches */
-void __real_func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
+/* Camera_set_shake_from_distance is C in its caller's unit since m7-card-t9zr (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches */
+void __real_Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos) {
     if (ft_hook_debris != NULL) {
         ft_hook_debris(FTG_398F8, FTG_ARG(pos), power, ((long long)near << 32) | far);
     } else {
-        __real_func_800398F8(power, near, far, pos);
+        __real_Camera_set_shake_from_distance(power, near, far, pos);
     }
 }
 s32 __real_rcos(s32 a);

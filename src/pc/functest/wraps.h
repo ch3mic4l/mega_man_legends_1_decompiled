@@ -206,7 +206,7 @@ enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
 extern FtGenHook *ft_hook_st13_hit;
 enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
 enum { FTG_ST08_BCBC = 5001, FTG_ST08_BD3C, FTG_ST08_31418 };
-extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
+extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, Camera_set_shake_from_distance, rcos and rsin */
 enum { FTG_ST1A_4B20 = 25232 };
 enum { FTG_ST1A_4B48 = 25272 };
 enum { FTG_ST1A_57D8 = 28488 };

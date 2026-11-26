@@ -1256,7 +1256,7 @@ void Stg_charge_forward(StgRec *obj) {
                     ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
             func_8001A050(0xC2, &((StgMove *)obj)->pos);
         }
         return;
@@ -1359,7 +1359,7 @@ void Stg_follow_four_point_route(StgRec *rec) {
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)rec)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)rec)->pos);
             func_8001A050(0xC2, &((StgMove *)rec)->pos);
         }
         break;
@@ -1384,7 +1384,7 @@ step_fall:
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)rec)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)rec)->pos);
             func_8001A050(0xC2, &((StgMove *)rec)->pos);
         }
         t->f04 = t->f04 - 1;
@@ -1682,7 +1682,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
 
 extern s16 D_8011C168[3];
 /* Entry 6 of the two-child actor's f09 table: a wind-up (animation 0xB, sound 0xBF) that cues both children (f09 3),
- * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (func_800398F8) and sound 0xC1, and a
+ * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (Camera_set_shake_from_distance) and sound 0xC1, and a
  * timed recovery before the done flag. Also in st09. */
 void Stg_ground_slam_with_children(StgRec *rec) {
     StgSeq4E0 *t;
@@ -1740,7 +1740,7 @@ void Stg_ground_slam_with_children(StgRec *rec) {
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&rec->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&rec->pos);
             func_8001A050(0xC1, &rec->pos);
         }
         break;
@@ -1825,7 +1825,7 @@ void Stg_ground_slam_then_midpoint(StgRec *rec) {
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&rec->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&rec->pos);
             func_8001A050(0xC1, &rec->pos);
         }
         break;

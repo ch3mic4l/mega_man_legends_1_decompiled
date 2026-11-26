@@ -2188,7 +2188,7 @@ void Stg_actor_dash_windup(StgRec *r) {
 
 #include "distbyte.h"
 
-/* Sets a local flag when mask 0x01 of the word at +0x35C is set (plus func_800398F8(0x1E, 0x3E8,
+/* Sets a local flag when mask 0x01 of the word at +0x35C is set (plus Camera_set_shake_from_distance(0x1E, 0x3E8,
  * 0x1388, record + 0x14) when mask 0x80 of f06 is set), when mask 0x04 of that word is set, or
  * when the halfword at +0x380, decremented every call, reaches 0. Calls func_8001A050(0x196, pos)
  * when the byte at +0xA4 is 0 or 4. With the flag: fAC = 0, +0x380 = 0x30, the word at +0x378 =
@@ -2208,7 +2208,7 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         go = 1;
         if (r->f06 & 0x80) {
-            func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)r + 0x14)); /* PS1-layout: position at +0x14 */
+            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)r + 0x14)); /* PS1-layout: position at +0x14 */
         }
     }
     byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
@@ -3743,7 +3743,7 @@ void Stg_charge_forward(StgRec *obj) {
                     ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
             func_8001A050(0xC2, &((StgMove *)obj)->pos);
         }
         return;
@@ -3849,7 +3849,7 @@ void Stg_follow_four_point_route(StgRec *r) {
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
             func_8001A050(0xC2, &((StgMove *)r)->pos);
         }
         break;
@@ -3874,7 +3874,7 @@ step_fall:
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
             func_8001A050(0xC2, &((StgMove *)r)->pos);
         }
         t->f04 = t->f04 - 1;

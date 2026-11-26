@@ -1279,3 +1279,4 @@ Pool_take_class20_actor = 0x80031418; // type:func
 Pool_class_of_id = 0x8002FE74; // type:func
 Bearing_in_opposed_windows_vec = 0x80031DCC; // type:func
 Backdrop_load_layers = 0x80022FD4; // type:func
+Camera_set_shake_from_distance = 0x800398F8; // type:func

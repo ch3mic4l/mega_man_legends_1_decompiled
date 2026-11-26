@@ -1545,7 +1545,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
  * byte +0xE of the D_8009884C entry. 1 bobs down with D_800BBD38; on f04 < 0 sets fAC = 0xD,
  * f66/f64 = +-0x40 toward the player, f53 = 2, f50 = 0x60, plays 0x1DC. 2 spins f56, bobs,
  * writes 16 halfword colours at +0x186 from f04 & 0x1F; on f04 < 0 sets f04 = 0x40, fix = (0,
- * 0xFFBF0000, 0x04000000), calls func_80030150 and plays 0x1DD. 3 calls func_800398F8 every
+ * 0xFFBF0000, 0x04000000), calls func_80030150 and plays 0x1DD. 3 calls Camera_set_shake_from_distance every
  * third f04, spawns a func_80031618 effect when f06 is even, and on f04 < 0 sets fAC = 0xB, f04
  * = 0x10, f50 = -0x100, aims f56 at the player, f66/f64 = +-0x80 and >> 3, plays 0x20A and
  * 0x1DE; state 4 is the rest of that branch (effects when (f06 & 3) == 0, spin, bob, fade
@@ -1620,7 +1620,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
     case 3:
         if (work->f04 % 3 == 0) {
             work->f06 += 1;
-            func_800398F8(work->f06, 0x800, 0xC00, (s16 *)((u8 *)record + 0x14)); /* PS1-layout: position at +0x14 */
+            Camera_set_shake_from_distance(work->f06, 0x800, 0xC00, (s16 *)((u8 *)record + 0x14)); /* PS1-layout: position at +0x14 */
         }
         if (!(work->f06 & 1)) {
             effect = (StgFx *)func_80031618();
@@ -1659,7 +1659,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
     case 4: /* case 3 continues into the case 4 body when its counter runs out (the label sits in the branch) */
             if (work->f04 % 3 == 0) {
                 work->f06 += 1;
-                func_800398F8(work->f06, 0x800, 0xC00, (s16 *)((u8 *)record + 0x14)); /* PS1-layout: position at +0x14 */
+                Camera_set_shake_from_distance(work->f06, 0x800, 0xC00, (s16 *)((u8 *)record + 0x14)); /* PS1-layout: position at +0x14 */
             }
             if (!(work->f06 & 3)) {
                 effect = (StgFx *)func_80031618();
@@ -1819,7 +1819,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
                 effect->f38.y = func_80048E6C((u8 *)obj);
                 /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
                 effect->f38.z = (u16)(effect->f38.z - 0x100 + (rand() & 0x1FF));
-                func_800398F8(0x1E, 0x800, 0xC00, (s16 *)((u8 *)effect + 0x38) /* PS1-layout: the position pair f38 */);
+                Camera_set_shake_from_distance(0x1E, 0x800, 0xC00, (s16 *)((u8 *)effect + 0x38) /* PS1-layout: the position pair f38 */);
             }
         }
         tail->f04 += 1;

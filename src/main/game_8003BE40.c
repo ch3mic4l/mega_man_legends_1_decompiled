@@ -1689,7 +1689,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                     *(u16 *)(rec + 0x6E) -= 8;
                 }
             }
-            func_800398F8(0x1E, 0x400, 0x2800, (s16 *)(rec + 0x14)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, (s16 *)(rec + 0x14)); /* PS1-layout */
             func_8001A008(0x99, 0, 0);
             rec[0xA]++;
         } else {

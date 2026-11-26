@@ -4189,7 +4189,7 @@ extern StgAimSrc D_8011BB48[];
 extern u16 D_8011BB50;
 extern u8 D_8011BBB8[];
 s32 Math_horizontal_distance(s16 *, s16 *);
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
 /* State 1 of the aim object (table D_8011BBA0; state 0 Stg_aim_state_start): follows its path table and carries the player.
@@ -4276,7 +4276,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *state_data) {
         hitA = hitB;
     }
     if (hitA != 0 && *(u16 *)D_800C1C84 == 0) { /* PS1-layout: low halfword */
-        func_800398F8(0x1E, 0x400, 0x2800, &rec->pos.x);
+        Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, &rec->pos.x);
         D_800C1B6C -= hitA;
         if (D_800C1B6C < 0) {
             D_800C1B6C = 0;

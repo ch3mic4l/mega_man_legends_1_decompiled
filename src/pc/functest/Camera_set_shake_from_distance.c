@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, scratchpad offsets and distances chosen by hand from the asm. */
-/* Equivalence test of the MATCHING `func_800398F8` (src/main/game_80037534.c): the distance-scaled camera shake. The asm (func_800398F8 of the matching
+/* Equivalence test of the MATCHING `Camera_set_shake_from_distance` (src/main/game_80037534.c): the distance-scaled camera shake. The asm (Camera_set_shake_from_distance of the matching
  * build's object), with P the power (a0), N near (a1), F far (a2) and pos (a3):
  *
  *   - P <= 0 (blez, signed): nothing is stored; else
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 s32 SquareRoot0(s32 x);
 
 #define SHAKE_OFF 0x000A395Fu /* D_800A395F */
@@ -110,7 +110,7 @@ static void run_c(const Img *start, Img *out, s32 power, u32 near, u32 far, cons
     s16 p[3];
     memcpy(p, pos, sizeof(p));
     put(start);
-    func_800398F8(power, near, far, p);
+    Camera_set_shake_from_distance(power, near, far, p);
     take(out);
     FT_CHECK(memcmp(p, pos, sizeof(p)) == 0); /* the position is read only */
 }
@@ -135,7 +135,7 @@ static const struct {
     {10, 0x900u, 0x800u, {0x300, 0, 0}, {0, -0x400, 0}, 1, 0x00},              /* N > F: 7680 / 0xFFFFFF00 = 0 */
 };
 
-void functest_func_800398F8(void) {
+void functest_Camera_set_shake_from_distance(void) {
     unsigned r, k;
     u32 tag = 1;
     unsigned reach[5] = {0};
@@ -154,7 +154,7 @@ void functest_func_800398F8(void) {
         model(&mod, ROWS[r].power, ROWS[r].near, ROWS[r].far, ROWS[r].pos);
         run_c(&start, &got, ROWS[r].power, ROWS[r].near, ROWS[r].far, ROWS[r].pos);
         if (memcmp(&want, &mod, sizeof(Img)) != 0 || memcmp(&want, &got, sizeof(Img)) != 0) {
-            fprintf(stderr, "func_800398F8 test: row %u: want 0x%02X, model 0x%02X, C 0x%02X\n", r, want.ram[SHAKE_OFF - WIN_BASE],
+            fprintf(stderr, "Camera_set_shake_from_distance test: row %u: want 0x%02X, model 0x%02X, C 0x%02X\n", r, want.ram[SHAKE_OFF - WIN_BASE],
                     mod.ram[SHAKE_OFF - WIN_BASE], got.ram[SHAKE_OFF - WIN_BASE]);
         }
         FT_CHECK(memcmp(&want, &mod, sizeof(Img)) == 0);
@@ -199,7 +199,7 @@ void functest_func_800398F8(void) {
         run_c(&start, &got, power, near, far, pos);
         reach[path]++;
         if (memcmp(&mod, &got, sizeof(Img)) != 0) {
-            fprintf(stderr, "func_800398F8 test: scene %u: model 0x%02X, C 0x%02X\n", k, mod.ram[SHAKE_OFF - WIN_BASE], got.ram[SHAKE_OFF - WIN_BASE]);
+            fprintf(stderr, "Camera_set_shake_from_distance test: scene %u: model 0x%02X, C 0x%02X\n", k, mod.ram[SHAKE_OFF - WIN_BASE], got.ram[SHAKE_OFF - WIN_BASE]);
         }
         FT_CHECK(memcmp(&mod, &got, sizeof(Img)) == 0);
     }

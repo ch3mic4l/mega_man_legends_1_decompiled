@@ -2905,7 +2905,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
 
 /* Switch on state. 0: state++, fAC = 0xC, return. 1: when fA7 < 0: state++, fAC = 8,
  * func_8001A050(0xA1, &pos), func_8001A050(0xA2, &pos), f440 |= 0x400; return. 2: when fA6 != 0,
- * func_8001A050(0x151, &pos), func_800398F8(0x10, 0x400, 0x2000, &pos); when fA7 < 0: fAC =
+ * func_8001A050(0x151, &pos), Camera_set_shake_from_distance(0x10, 0x400, 0x2000, &pos); when fA7 < 0: fAC =
  * 0xB, state++; then in every case 2 pass it stores 0x7FFF into the 15 halfwords at +0x186,
  * +0x18E ... +0x1F6 (8 bytes apart); return. 3: when fA7 < 0: the halfword at +0x480 = 0x78
  * and f440 |= 1. */
@@ -2931,7 +2931,7 @@ void St0a_step_woods_part_flash(StgRec *r) {
     case 2:
         if (r->fA6 != 0) {
             func_8001A050(0x151, &r->pos);
-            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
+            Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
         }
         if (r->fA7 < 0) {
             r->fAC = 0xB;
@@ -2974,7 +2974,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
     case 2:
         if (boss->fA6 != 0) {
             func_8001A050(0x151, &boss->pos);
-            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&boss->pos);
+            Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&boss->pos);
         }
         if (boss->fA7 < 0) {
             boss->fAC = 0xB;
@@ -3146,7 +3146,7 @@ PS1_LAYOUT(StgRecD440, 0xF8);
 /* State handler (the group at 0x440 is read as r). State 0: fAC = 0xC, r->f4 = 5, r->f6 = 0, f0B = 0, func_80053A08(0, 8), mask 0x7E of fF2 set. State 1, every 3rd frame
  * (r->f4 counts down below 0 and is set to 2): the point pos68 / fix70 (pos and fix moved by Position_add_rotated_offset(.., f56, 0xD00, -(f6 << 9), 0) and then by (f6 << 9,
  * D_80116290[f0B * 4], D_80116292[f0B * 4], 0)) is given to an effect record asked from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0x41, f0C 1, f0D 0, f38 = pos68); in any case f6 counts to 8, then f0B
- * counts up to 4, then fAC = 8, state 2 and mask 0x0802 of r->f0 cleared. State 2: sound 0x151 and func_800398F8(0x10, 0x400, 0x2000, pos) when fA6 is not 0;
+ * counts up to 4, then fAC = 8, state 2 and mask 0x0802 of r->f0 cleared. State 2: sound 0x151 and Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos) when fA6 is not 0;
  * when fA7 is negative, fAC = 9 and state 3. State 3: while mask 0x08000000 of D_80098A58 is clear: f09 = 9, func_8001DA8C(0x604), Contact_clear_carry_links(rec), r->f0 = 0x200,
  * func_8005D6E8(rec); else when fA7 is negative, fAC = 8 and back to state 2. Every frame: f15E = 0x7FFF when r->fF6 >= 8 else 0x4210; fF6 = (fF6 + 1) & 0xF. */
 void Stg_woods_boss_step_defeat(StgRec *record) {
@@ -3197,7 +3197,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
     case 2:
         if (record->fA6 != 0) {
             func_8001A050(0x151, &record->pos);
-            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&record->pos);
+            Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&record->pos);
         }
         if (record->fA7 < 0) {
             record->fAC = 9;

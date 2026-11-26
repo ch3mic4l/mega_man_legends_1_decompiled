@@ -101,7 +101,7 @@ void Stg_step_charge_attack(StgRec *actor) {
                 actor->f44 = -0x80;
                 actor->f0B = 0;
                 actor->state = actor->state + 1;
-                func_800398F8(0x10, 0x400, 0x2000, (s16 *)sound_pos);
+                Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)sound_pos);
                 func_8001A050(0xEE, (StgPos *)sound_pos);
                 return;
             }
@@ -223,7 +223,7 @@ void St06_step_actor_landing(StgRec *rec) {
             rec->f46 = 0;
             rec->f44 = 0;
             rec->f0B = rec->f0B + 1;
-            func_800398F8(0x10, 0x400, 0x2000, (s16 *)pos);
+            Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)pos);
             func_8001A050(0xEF, (StgPos *)pos);
         }
         return;
@@ -245,7 +245,7 @@ void St06_step_actor_landing(StgRec *rec) {
 }
 
 /* fAC = 0xC, f46 += 0x30, func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: f46 = f44 = 0, f08 = 2,
- * f09 = 0, state and f0B = 0, func_800398F8(0x10, 0x400, 0x2000, &pos). */
+ * f09 = 0, state and f0B = 0, Camera_set_shake_from_distance(0x10, 0x400, 0x2000, &pos). */
 void St06_step_fall_and_land_with_shake(StgRec *r) {
     s16 f46; /* narrow: the original sign-extends the sum (sll/sra 16) for the call; an s32 local changes 5 lines and shrinks the function from 144 to 136 B */
 
@@ -259,7 +259,7 @@ void St06_step_fall_and_land_with_shake(StgRec *r) {
         r->f08 = 2;
         r->f09 = 0;
         ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: state and f0B cleared by one halfword store */
-        func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
+        Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
     }
 }
 

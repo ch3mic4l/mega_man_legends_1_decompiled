@@ -250,7 +250,7 @@ extern s16 D_8011E268[3];
 
 
 /* Entry 6 of the two-child actor's f09 table: a wind-up (animation 0xB, sound 0xBF) that cues both children (f09 3),
- * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (func_800398F8) and sound 0xC1, and a
+ * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (Camera_set_shake_from_distance) and sound 0xC1, and a
  * timed recovery before the done flag. Also in st00. */
 void Stg_ground_slam_with_children(StgRec *r) {
     StgSeq4E0 *t;
@@ -308,7 +308,7 @@ void Stg_ground_slam_with_children(StgRec *r) {
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&r->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&r->pos);
             func_8001A050(0xC1, &r->pos);
         }
         break;
@@ -394,7 +394,7 @@ void Stg_ground_slam_then_midpoint(StgRec *r) {
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&r->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&r->pos);
             func_8001A050(0xC1, &r->pos);
         }
         break;
