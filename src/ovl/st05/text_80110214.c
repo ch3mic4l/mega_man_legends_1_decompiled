@@ -516,20 +516,17 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Then func_80032488 (always). */
-/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
 void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 vertical_speed;
-    u16 counter;
+    u32 counter;
 
     vertical_speed = motion->f04;
     if (vertical_speed > 0x8000) {
-        obj->pos.y = (u16)(obj->pos.y + (vertical_speed >> 16));
+        obj->pos.y = (obj->pos.y + (vertical_speed >> 16));
         obj->f20 = obj->f20 + motion->f04;
         counter = motion->f00 + 1;
         motion->f00 = counter;
-        /* NEEDED (formlint): cast `(s16)` removed (expression): 3 differing lines, size 204 -> 200 B. */
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 204 -> 192 B. */
         if ((s16)counter == 0x10) {
             motion->f00 = 0;
             motion->f04 = motion->f04 - 0x8000;
@@ -542,9 +539,6 @@ void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *mo
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", St05_step_scene_actor_vertical_coast);
-#endif
 
 
 /* Raise the scene actor counter toward 0x600 and increase its step every fourth tick.

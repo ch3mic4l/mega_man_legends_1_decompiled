@@ -1308,3 +1308,5 @@ void functest_st0e_Stg_init_flagged_model_effect(void);
 void functest_st00_St00_setup_ruin_exit_scene(void);
 
 void functest_st00_Title_step_cue_00_timed_actor_modes(void);
+
+void functest_st05_St05_step_scene_actor_vertical_coast(void);
