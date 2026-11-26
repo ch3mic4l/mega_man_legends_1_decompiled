@@ -814,8 +814,7 @@ void St19_select_late_actor_script_cues(StgRec *actor) {
 /* First call (state 0): sets pos to (0x3C, 0, 0x96) and f56 to 0, calls func_800322A8(rec, 1, 0), sets f114 to 7, calls Stg_init_script_pair_cursor
  * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
  * pos.z. */
-/* FUNCTIONAL (retained device: D7): the raw +0x4E0 address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the +0x4E0 sub-record address is held across func_800322A8 for one call (refused 2026-11-02). */
 void St19_step_actor_clip_01_slide_z(StgRec *rec) {
     u8 *sub_rec;
 
@@ -837,9 +836,6 @@ void St19_step_actor_clip_01_slide_z(StgRec *rec) {
         rec->pos.z = rec->pos.z - 8;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", St19_step_actor_clip_01_slide_z);
-#endif
 
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
