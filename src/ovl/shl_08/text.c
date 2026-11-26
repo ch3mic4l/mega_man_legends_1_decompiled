@@ -36,7 +36,7 @@ extern u8 D_800D90CC[0x1C];
  * copied also to the halfword at +0xAC, fAE and fB0; fix2/pos2 = fix/pos; the
  * 8-byte slots at +0xD4, +0xDC, +0xE4, +0xEC are all set to pos; fB4 = 0x808080;
  * func_8002F9C4(rec, 0). When f03 >= 0x80 and the words at +0xBC and fC0 are both 0:
- * Nearobj_mask_clear(f0D) and f03 = 0. Then f0B = func_80037634(D_800B51B0, 8); f08 += 1;
+ * Nearobj_mask_clear(f0D) and f03 = 0. Then f0B = Weapon_get_slot_range(D_800B51B0, 8); f08 += 1;
  * Shl08_register_collision(rec); func_8001A050(0x12D, &pos). */
 /* Initializes an aimed shot with random spread, a matrix and four saved trail positions.
  * Uses the player lifetime, registers collision and queues the firing sound.
@@ -91,7 +91,7 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
         Nearobj_mask_clear(rec->f0D);
         rec->f03 = 0;
     }
-    rec->f0B = func_80037634(D_800B51B0, 8);
+    rec->f0B = Weapon_get_slot_range(D_800B51B0, 8);
     rec->f08 = rec->f08 + 1;
     Shl08_register_collision(rec);
     func_8001A050(0x12D, &rec->pos);

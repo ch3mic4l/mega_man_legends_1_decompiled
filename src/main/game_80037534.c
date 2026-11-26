@@ -75,7 +75,7 @@ s32 Weapon_get_slot_max_charge(u8 *player, s32 slot_index) {
 
 /* Read halfword 2, indexed by the slot's byte 2.
  * Shell handlers use it for lifetime, velocity or radius, depending on the weapon. */
-s32 func_80037634(u8 *player, s32 slot_index) {
+s32 Weapon_get_slot_range(u8 *player, s32 slot_index) {
     return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F6) * 4 + 2];
 }
 

@@ -7231,7 +7231,7 @@ void Stg_shot_init(StgRec *shot) {
     shot->f02 = 0x82;
     func_8002F9C4((u8 *)shot, NULL);
     shot->f02 = 0x2E;
-    shot->f0B = func_80037634(D_800B51B0, 2);
+    shot->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);

@@ -3403,7 +3403,7 @@ PS1_LAYOUT(St17P16, 16);
  * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
- * func_80037634, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
+ * Weapon_get_slot_range, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
 void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -3488,7 +3488,7 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x82;
     func_8002F9C4((u8 *)r, NULL);
     r->f02 = 0x2E;
-    r->f0B = func_80037634(D_800B51B0, 2);
+    r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);

@@ -12006,3 +12006,7 @@ demotions) is not in master yet, so its function rows were treated as live.
     the lint must honour the ruling: checks 1 and 10 now pass exactly that path, function and declaration line
     (`RULED_EMPTY_PAREN` in `tools/extentlint.py`, its own `[tools]` commit with tests). The historical docs it rewrote keep the
     old name (`docs/hard.md`, `docs/hard-m7-swfix18.md`, the `docs/pc-functests.md` log, the `docs/pc-playthrough*.md` logs).
+  - `func_80037634` -> `Weapon_get_slot_range` (`game_80037534.c`; the m7-mainname32 r1 proposal): halfword 2 of the slot's weapon
+    row, the row chosen by player byte +0x4F6. Its D5 blocker (shl_03 `Shl03_update_shot`) is gone at BASE (m7-devsweep6 demoted it).
+    The remaining extentlint hit, the untagged `rec[0xB]` frame-count byte on the renamed call line in `Projectile_step_homing`
+    (`game_800426F8.c`), got a `/* PS1-layout */` tag in the rename commit (a comment).
