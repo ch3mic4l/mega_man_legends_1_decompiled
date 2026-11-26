@@ -941,3 +941,5 @@ extern FtNone *ft_hook_st08_entry_tail;
 extern FtNone *ft_hook_st19_entry_tail;
 
 extern FtNone *ft_hook_st1b_entry_tail;
+
+extern FtNone *ft_hook_Moji_format_clear_time;

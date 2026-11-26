@@ -159,6 +159,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, Bearing_between_svec and Bearing_between_vec in game_8002D004.c).
 FUNCTEST_DOUBLES = [
+    ("src/main/game_80064060.c", "Moji_format_clear_time", "real"),
     ("src/main/game_800485E4.c", "Moji_read_u16", "real"),
     ("src/main/game.c", "Thread_request_reopen", "real"),
     ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),

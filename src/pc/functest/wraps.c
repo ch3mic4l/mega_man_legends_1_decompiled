@@ -3215,3 +3215,10 @@ void st1b__Stg_entry_finish_tracking_and_flags(void) {
     if(ft_hook_st1b_entry_tail)ft_hook_st1b_entry_tail();
     else __real_st1b__Stg_entry_finish_tracking_and_flags();
 }
+
+FtNone *ft_hook_Moji_format_clear_time;
+extern void __real_Moji_format_clear_time(void);
+void Moji_format_clear_time(void) {
+    if(ft_hook_Moji_format_clear_time) ft_hook_Moji_format_clear_time();
+    else __real_Moji_format_clear_time();
+}

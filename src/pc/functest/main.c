@@ -1,3 +1,4 @@
+void functest_st15_St15_step_timed_epilogue_transitions(void);
 void functest_st05_St05_step_kind9_camera(void);
 void functest_st1b_Stg_entry_setup(void);
 void functest_st19_Stg_entry_setup(void);
@@ -114,6 +115,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st15_St15_step_timed_epilogue_transitions", functest_st15_St15_step_timed_epilogue_transitions},
+
     {"st05_St05_step_kind9_camera", functest_st05_St05_step_kind9_camera},
 
     {"st1b_Stg_entry_setup", functest_st1b_Stg_entry_setup},

@@ -75,7 +75,6 @@ rules:
     src/ovl/st13/text_80104F90.c: {"D_800B51B0+D_800B526D": 1}  # R1-exact-rw: Stg_scene_flag_wait_and_shrink; live mml-m7-swpromo4-r1 FUNCTIONAL section excluded
     src/ovl/st13/text_8011417C.c: {"D_80118D50+D_80118D54": 1, "D_80118D50+D_80118D58": 1}  # D_80118D50+D_80118D54:R2(R2-dyn-rw,St13_spawn_boss_actor_trio); D_80118D50+D_80118D58:R2(R2-dyn-rw,St13_spawn_boss_actor_trio)
     src/ovl/st14/text_801011D4.c: {"D_800B51B0+D_800B526D": 1}  # R1-exact-rw: Stg_scene_flag_wait_and_shrink; live mml-m7-swpromo4-r1 FUNCTIONAL section excluded
-    src/ovl/st15/text.c: {"D_800BBA90+D_800BBAC8": 1}  # D_800BBA90+D_800BBAC8:R1(R1-exact-rw,St15_step_timed_epilogue_transitions)
     src/ovl/st17/text_80109334.c: {"D_80122AC8+D_80122ACC": 1}  # D_80122AC8+D_80122ACC:R2(R2-dyn-rw,St17_init_group_orbit_actor)
     src/ovl/st19/text.c: {"D_801171D0": 1}  # D_801171D0:R3(R3-low,Stg_entry_finish_tracking_and_flags)
     src/ovl/st19/text_801106C4.c: {"D_800B51B0+D_800B55E0": 1, "D_800B51B0+D_800B55EC": 1, "D_8011851C": 1, }  # D_800B51B0+D_800B55E0:R1(R1-exact-rw,St19_step_phase_04_stage_request); D_800B51B0+D_800B55EC:R1(R1-exact-rw,St19_step_phase_04_stage_request); D_8011851C:R3(R3-low,St19_phase_00_cue_04_start_linked_actors)
