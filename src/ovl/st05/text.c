@@ -1837,17 +1837,17 @@ void St05_select_cursor_cue_scripts(s32 table_index) {
    advances it. The new current values (cur, f06) are written to record_bytes bytes +0x168 and +0x169; the previous ones are kept in
    E02 and f08. */
 void func_801037CC(u8 *record_bytes) {
-    StgCursor *c = &D_80137E00;
-    s16 primary_marker;
-    s16 secondary_marker;
+    StgCursor *c = PS1_P(StgCursor, PS1_A(&D_80137E00));
+    s32 primary_marker;
+    s32 secondary_marker;
 
-    D_80137E02 = c->cur;
-    primary_marker = (PS1_P(s16, D_80137E0C) + D_80137E04)[1];
+    PS1_RAM_REF(u16, D_80137E02) = c->cur;
+    primary_marker = (PS1_P(s16, PS1_RAM_REF(u32, D_80137E0C)) + PS1_RAM_REF(s16, D_80137E04))[1];
     if (primary_marker != 0x3FFF) {
         if (primary_marker == 0x7FFF) {
-            D_80137E04 = 0;
+            PS1_RAM_REF(s16, D_80137E04) = 0;
         } else {
-            D_80137E04 += 1;
+            PS1_RAM_REF(s16, D_80137E04) += 1;
         }
     }
     c->cur = PS1_P(u16, c->tab)[c->idx];
@@ -1858,14 +1858,14 @@ void func_801037CC(u8 *record_bytes) {
         if (secondary_marker == 0x7FFF) {
             c->idx2 = 0;
         } else {
-            c->idx2 = (s16) (c->idx2 + 1);
+            c->idx2 = c->idx2 + 1;
         }
     }
     c->f06 = PS1_P(u16, c->tab2)[c->idx2];
     /* PS1-layout: record views use the explicit byte offsets below. */
-    record_bytes[0x168] = (u8) c->cur;
+    record_bytes[0x168] = c->cur;
     /* PS1-layout: record views use the explicit byte offsets below. */
-    record_bytes[0x169] = (u8) c->f06;
+    record_bytes[0x169] = c->f06;
 }
 
 void Sce_flag_clear(u32 n);

@@ -2366,7 +2366,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *rec) {
 }
 
 void Stg_actor_hop_wall_stop(StgRec *arg0);
-/* Applies the landing impulse, then advances the actor. */
+/* Applies the hop launch impulse (upward f46), then advances the actor. */
 /* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
 void Stg_actor_hit_hop_launch(StgRec *rec) {
     Stg_actor_hop_wall_stop(rec);

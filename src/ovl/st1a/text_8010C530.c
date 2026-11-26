@@ -1132,7 +1132,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *obj) {
     }
 }
 
-/* Applies the upward hop impulse, then advances the actor. */
+/* Applies the hop launch impulse (upward f46), then advances the actor. */
 
 #ifdef NON_MATCHING
 void Stg_actor_hit_hop_launch(StgRec *obj) {

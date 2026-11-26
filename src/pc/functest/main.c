@@ -1,3 +1,17 @@
+void functest_st05_St05_step_message_0B_camera(void);
+void functest_st05_Stg_talk_npc_wait_select_b(void);
+void functest_st05_func_801037CC(void);
+void functest_st04_Stg_talk_npc_wait_select(void);
+void functest_st00_St00_step_scene_flag_614_prompt(void);
+void functest_st00_St00_step_scene_flag_61C_prompt(void);
+void functest_Moji_cmd_BD_apply_shop_price(void);
+void functest_Camera_step_behind_player(void);
+void functest_Sound_command_start_sep(void);
+void functest_Load_screen_expand_ring(void);
+void functest_Load_screen_step_grey_overlay(void);
+void functest_st00_Stg_child_actor_step(void);
+void functest_st09_St09_update_pacing_object(void);
+void functest_func_800665FC(void);
 void functest_st09_Stg_init_actor_with_children(void);
 void functest_st17_St17_group_0B_step_scene_scripts(void);
 void functest_st17_St17_group_0B_step_timed_text(void);
@@ -72,6 +86,20 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st05_St05_step_message_0B_camera", functest_st05_St05_step_message_0B_camera},
+    {"st05_Stg_talk_npc_wait_select_b", functest_st05_Stg_talk_npc_wait_select_b},
+    {"st05_func_801037CC", functest_st05_func_801037CC},
+    {"st04_Stg_talk_npc_wait_select", functest_st04_Stg_talk_npc_wait_select},
+    {"Moji_cmd_BD_apply_shop_price", functest_Moji_cmd_BD_apply_shop_price},
+    {"Camera_step_behind_player", functest_Camera_step_behind_player},
+    {"Sound_command_start_sep", functest_Sound_command_start_sep},
+    {"Load_screen_expand_ring", functest_Load_screen_expand_ring},
+    {"Load_screen_step_grey_overlay", functest_Load_screen_step_grey_overlay},
+    {"func_800665FC", functest_func_800665FC},
+    {"st00_St00_step_scene_flag_614_prompt", functest_st00_St00_step_scene_flag_614_prompt},
+    {"st00_St00_step_scene_flag_61C_prompt", functest_st00_St00_step_scene_flag_61C_prompt},
+    {"st00_Stg_child_actor_step", functest_st00_Stg_child_actor_step},
+    {"st09_St09_update_pacing_object", functest_st09_St09_update_pacing_object},
     {"st17_St17_group_0B_step_scene_scripts", functest_st17_St17_group_0B_step_scene_scripts},
     {"st17_St17_group_0B_step_timed_text", functest_st17_St17_group_0B_step_timed_text},
     {"st17_St17_group_0B_init_scene_variant_actor", functest_st17_St17_group_0B_init_scene_variant_actor},
