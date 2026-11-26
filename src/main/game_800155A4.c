@@ -560,7 +560,7 @@ void Support_screen_state(GameRec *rec) {
         break;
     case 2:
         if (D_80098788 == 0) {
-            func_8001B33C();
+            Sound_stop_used_slots();
             Sound_key_off_voices_15_to_23();
             Moji_work_stop_all();
             Screen_fx_clear_slots();
@@ -782,7 +782,7 @@ void Game_over_state(GameRec *game) {
         Player_clear_request();
         Screen_fx_clear_slots();
         Cd_enqueue_2(0, 1, 0);
-        func_8001B33C();
+        Sound_stop_used_slots();
         Sound_key_off_voices_15_to_23();
         Cd_enqueue_6(0x19);
         Cd_wait_idle();
@@ -852,7 +852,7 @@ void Game_over_alt_state(GameRec *game) {
         Player_clear_request();
         Screen_fx_clear_slots();
         Cd_enqueue_2(0, 1, 0);
-        func_8001B33C();
+        Sound_stop_used_slots();
         Sound_key_off_voices_15_to_23();
         Cd_enqueue_6(0x19);
         Cd_wait_idle();
@@ -923,7 +923,7 @@ void Game_check_soft_reset(void) {
                 Screen_fx_clear_slots();
                 Card_clear_screen_work();
                 Sound_key_off_voices_15_to_23();
-                func_8001B33C();
+                Sound_stop_used_slots();
                 Cd_enqueue_2(0, 1, 0);
                 D_80098A70[0] = 0;
                 Fade_start_task(8);

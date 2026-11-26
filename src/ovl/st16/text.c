@@ -276,7 +276,7 @@ void Stg_run_row_handler(StgStepHdl *h) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
-void func_8001B33C(void);
+void Sound_stop_used_slots(void);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
@@ -304,7 +304,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         h->f04 += 1;
         return;
     case 1:
-        func_8001B33C();
+        Sound_stop_used_slots();
         D_8010E050 = (rand() >> 8) & 3;
         scene[0xA] = 0;
         switch (D_8010E050) {

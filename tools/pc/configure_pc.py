@@ -219,10 +219,10 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_8003BE40.c", "Actor_manual_aim_requested", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),
                     # the 3 x 3 split of the model-block renderers (Model_draw_entry_mode0's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_Model_split_quad)
                     ("src/main/game_800203A8.c", "Model_split_quad", "real"),
-                    # the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c) records its four CD routines and func_8001B33C, all C in its own unit
-                    # (ft_hook_ldr, wraps.c; func_8001B33C's other caller, Game_over_state, reaches the generic hook through the same double)
+                    # the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c) records its four CD routines and Sound_stop_used_slots, all C in its own unit
+                    # (ft_hook_ldr, wraps.c; Sound_stop_used_slots's other caller, Game_over_state, reaches the generic hook through the same double)
                     ("src/main/game_80017618.c", "Cd_pause_drive", "real"), ("src/main/game_80017618.c", "Cd_set_mode", "real"), ("src/main/game_80017618.c", "Cd_ring_read_start", "real"),
-                    ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "func_8001B33C", "real"),
+                    ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "Sound_stop_used_slots", "real"),
                     # Model_draw_block_mode1 (the model block), called by Scene_view_draw in its own unit (its test records the call: wraps.c, FTG_24E94)
                     ("src/main/game_800203A8.c", "Model_draw_block_mode1", "real"),
                     # Start_strip_digits_draw (the number drawer, FUNCTIONAL, with its own test), called by Start_status_strip_draw in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_Start_strip_digits_draw)
@@ -302,7 +302,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
                         # the thirteen library calls of the sound mixer Sound_mixer_step (stubs of src/pc/psyq/libsnd.c and libcd.c: other objects; src/pc/functest/Sound_mixer_step.c, ft_hook_sndmix)
                         "SsSetMVol", "SsSetSerialVol", "CdMix", "SsSetMono", "SsSetStereo", "func_80070634", "func_80070694", "func_80070974", "SsSetReservedVoice",
                         "SsUtSetReverbType", "SsUtReverbOn", "SsUtSetReverbDepth", "SsSetRVol",
-                        # the two slot calls of func_8001B33C (src/pc/functest/func_8001B33C.c, the same ft_hook_sndmix)
+                        # the two slot calls of Sound_stop_used_slots (src/pc/functest/Sound_stop_used_slots.c, the same ft_hook_sndmix)
                         "func_80070114", "_SsSndPlay_8007013c",
                         # the five library calls of the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c, ft_hook_ldr)
                         "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted",

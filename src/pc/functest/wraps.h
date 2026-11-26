@@ -708,12 +708,12 @@ extern FtNumDraw *ft_hook_Start_strip_digits_draw;
 typedef void FtSndMix(int kind, s32 a, s32 b, s32 c, s32 d);
 enum {
     FTS_MVOL = 1, FTS_SERIALVOL, FTS_CDMIX, FTS_MONO, FTS_STEREO, FTS_70634, FTS_70694, FTS_70974, FTS_RESERVED, FTS_RVTYPE, FTS_RVON, FTS_RVDEPTH, FTS_RVOL,
-    FTS_70114, FTS_SNDPLAY /* func_8001B33C's two slot calls (func_8001B33C.c) */
+    FTS_70114, FTS_SNDPLAY /* Sound_stop_used_slots's two slot calls (Sound_stop_used_slots.c) */
 };
 extern FtSndMix *ft_hook_sndmix;
 extern u32 ft_sndmix_atv;
 
-/* Cd_state_read_chunks.c (the loader's chunk dispatcher): its own recording hook, NULL in every other test, for the four CD routines and func_8001B33C (C in its unit:
+/* Cd_state_read_chunks.c (the loader's chunk dispatcher): its own recording hook, NULL in every other test, for the four CD routines and Sound_stop_used_slots (C in its unit:
  * FUNCTEST_DOUBLES entries, strong definitions in wraps.c) and the five library calls (FUNCTEST_FIXED_WRAPS); `kind` is an FTL_ number, pointers come as host
  * addresses (FTG_ARG) */
 enum { FTL_PAUSE = 1, FTL_MODE, FTL_OPEN, FTL_FINISH, FTL_B33C, FTL_LOADIMAGE, FTL_VABCLOSE, FTL_VABOPEN, FTL_VABTRANS, FTL_VABDONE };

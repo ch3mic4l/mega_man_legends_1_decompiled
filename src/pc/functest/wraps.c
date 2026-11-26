@@ -1819,15 +1819,15 @@ FTS_TYPES(func_80070114)
 FTS_TYPES(_SsSndPlay_8007013c)
 #undef FTS_TYPES
 
-/* Cd_state_read_chunks, the loader's chunk dispatcher (src/pc/functest/Cd_state_read_chunks.c): its four CD routines and func_8001B33C are C in its own unit (FUNCTEST_DOUBLES
- * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (func_8001B33C: the
+/* Cd_state_read_chunks, the loader's chunk dispatcher (src/pc/functest/Cd_state_read_chunks.c): its four CD routines and Sound_stop_used_slots are C in its own unit (FUNCTEST_DOUBLES
+ * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (Sound_stop_used_slots: the
  * generic hook of Game_over_state's test first). Its library calls are `ld --wrap`s (FUNCTEST_FIXED_WRAPS) with the same hook. */
 FtGenHook *ft_hook_ldr;
 void __real_Cd_pause_drive(void);
 void __real_Cd_set_mode(u8 mode);
 void __real_Cd_ring_read_start(s32 file);
 void __real_Cd_request_finish(void);
-void __real_func_8001B33C(void);
+void __real_Sound_stop_used_slots(void);
 void __real_LoadImage(RECT *rect, u8 *p);
 void __real_SsVabClose(s16 vab_id);
 s16 __real_SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr);
@@ -1862,13 +1862,13 @@ void Cd_request_finish(void) {
         __real_Cd_request_finish();
     }
 }
-void func_8001B33C(void) {
+void Sound_stop_used_slots(void) {
     if (ft_hook_ldr != NULL) {
         ft_hook_ldr(FTL_B33C, 0, 0, 0);
     } else if (ft_gen_hook != NULL) {
         ft_gen_hook(FTG_B33C, 0, 0, 0);
     } else {
-        __real_func_8001B33C();
+        __real_Sound_stop_used_slots();
     }
 }
 void __wrap_LoadImage(RECT *rect, u8 *p) {
@@ -1894,7 +1894,7 @@ s16 __wrap_SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
 s16 __wrap_SsVabTransCompleted(s32 mode) {
     return ft_hook_ldr != NULL ? (s16)ft_hook_ldr(FTL_VABDONE, mode, 0, 0) : __real_SsVabTransCompleted(mode);
 }
-_Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Sound_stop_used_slots, Sound_stop_used_slots), "__real_Sound_stop_used_slots vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_LoadImage, LoadImage), "__wrap_LoadImage vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_MulMatrix2, MulMatrix2), "matrix multiply wrapper type");
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabClose, SsVabClose), "__wrap_SsVabClose vs its declaration");

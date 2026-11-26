@@ -90,7 +90,7 @@ void functest_Camera_yaw_distance(void);
 void functest_func_80031824(void);
 void functest_Sound_interpolate_pitch_ratio(void);
 void functest_Sound_mixer_step(void);
-void functest_func_8001B33C(void);
+void functest_Sound_stop_used_slots(void);
 void functest_Pool_take_class20_actor(void);
 void functest_Pool_take_classE0_object(void);
 void functest_Pool_take_classC0_object(void);

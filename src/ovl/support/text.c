@@ -1953,7 +1953,7 @@ void Support_roll_car_leave(void) {
         break;
     case 1:
         Sound_wait_for_fade_and_key_off();
-        func_8001B33C();
+        Sound_stop_used_slots();
         Sound_key_off_voices_15_to_23();
         D_80098958 |= 0x800;
         D_800C356E = *(u8 *)&Game_stage; /* PS1-layout */

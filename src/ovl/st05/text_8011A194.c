@@ -1871,7 +1871,7 @@ copy:
     }
 }
 
-void func_8001B33C(void);
+void Sound_stop_used_slots(void);
 extern StgPos D_80131A1C;
 extern u8 D_80131A4C[12];
 
@@ -1892,7 +1892,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
 
     if (((PL_WORK *)D_800B51B0)->life >= 0) {
         func_8001DA8C(0x660);
-        func_8001B33C();
+        Sound_stop_used_slots();
     }
     switch (obj->state) {
     case 0:

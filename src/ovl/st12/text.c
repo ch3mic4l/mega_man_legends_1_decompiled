@@ -445,7 +445,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void Fade_start_task(u32);
 void Sound_key_off_voices_15_to_23(void);
-void func_8001B33C(void);
+void Sound_stop_used_slots(void);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
@@ -475,7 +475,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         break;
 
     case 1:
-        func_8001B33C();
+        Sound_stop_used_slots();
         Sound_key_off_voices_15_to_23();
         Cd_enqueue_4_id(0x20010015);
         scene->state++;

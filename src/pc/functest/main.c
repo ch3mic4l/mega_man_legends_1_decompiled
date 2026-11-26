@@ -186,7 +186,7 @@ static const struct {
     {"func_80031824", functest_func_80031824},
     {"Sound_interpolate_pitch_ratio", functest_Sound_interpolate_pitch_ratio},
     {"Sound_mixer_step", functest_Sound_mixer_step},
-    {"func_8001B33C", functest_func_8001B33C},
+    {"Sound_stop_used_slots", functest_Sound_stop_used_slots},
     {"Pool_take_class20_actor", functest_Pool_take_class20_actor},
     {"Pool_take_classE0_object", functest_Pool_take_classE0_object},
     {"Pool_take_classC0_object", functest_Pool_take_classC0_object},

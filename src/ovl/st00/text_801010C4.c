@@ -176,7 +176,7 @@ void func_801010C4(TitleCtl *ctl) {
         }
         return;
     case 2:
-        func_8001B33C();
+        Sound_stop_used_slots();
         Cd_enqueue_4_id(0x20000003);
         ctl->state++;
         return;
@@ -570,7 +570,7 @@ void Stg_run_row_handler(TitleCtl *c) {
 
 /* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once D_80098A72
  * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
- * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
+ * byte f00; 2 calls Sound_stop_used_slots and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
  * to 0x1E once Cd_is_reading returns nonzero; 4 counts f0C down and, at 0, calls Fade_start_task(2)
  * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
@@ -594,7 +594,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         return;
     }
     case 2:
-        func_8001B33C();
+        Sound_stop_used_slots();
         Cd_enqueue_4_id(0x20000002);
         ctl->state++;
         return;
@@ -844,7 +844,7 @@ void Hud_rows_clear(void);
 void Player_refill_life(void);
 
 /* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls Hud_rows_clear
- * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
+ * and steps once func_80042238 on the player record returns nonzero; 1 calls Sound_stop_used_slots and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once Cd_is_reading returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
@@ -861,7 +861,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         }
         return;
     case 1:
-        func_8001B33C();
+        Sound_stop_used_slots();
         Cd_enqueue_4_id(0x20000001);
         ctl->state++;
         return;

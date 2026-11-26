@@ -1287,3 +1287,4 @@ Shadow_queue_at_ground = 0x8002CA10; // type:func
 Model_rows_copy_with_delta = 0x8002D320; // type:func
 Math_pack_divmod_scaled = 0x8002D404; // type:func
 Score_records_init = 0x80067E6C; // type:func
+Sound_stop_used_slots = 0x8001B33C; // type:func
