@@ -1030,7 +1030,7 @@ static const struct {
     {"st1b_Flutter_init_actor_model_b", functest_st1b_Flutter_init_actor_model_b},
     {"st03_Stg_walker_appear_at_player", functest_st03_Stg_walker_appear_at_player},
     {"st03_Stg_tile_script_event_run", functest_st03_Stg_tile_script_event_run},
-    {"st04_func_8010A044", functest_st04_func_8010A044},
+    {"st04_St04_step_held_player_message_music", functest_st04_St04_step_held_player_message_music},
     {"st04_func_8010A32C", functest_st04_func_8010A32C},
     {"st05_St05_step_scene_670", functest_st05_St05_step_scene_670},
     {"st05_St05_step_player_request_45_then_free", functest_st05_St05_step_player_request_45_then_free},

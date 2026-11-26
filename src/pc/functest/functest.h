@@ -1073,7 +1073,7 @@ void functest_st0c_Stg_near_actor_init(void);
 void functest_st1b_Flutter_init_actor_model_b(void);
 void functest_st03_Stg_walker_appear_at_player(void);
 void functest_st03_Stg_tile_script_event_run(void);
-void functest_st04_func_8010A044(void);
+void functest_st04_St04_step_held_player_message_music(void);
 void functest_st04_func_8010A32C(void);
 void functest_st05_St05_step_scene_670(void);
 void functest_st05_St05_step_player_request_45_then_free(void);
