@@ -289,7 +289,7 @@ void St00_start_anim_14_after_frame_2D(StgRec *rec);
 void St00_step_move_z_until_frame_3B(StgRec *rec);
 void func_8010CDA0(StgRec *rec);
 extern u32 D_8011C440[];
-void Stg_dispatch_state(StgRec *obj);
+void func_8010CDA8(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
@@ -307,25 +307,25 @@ void St00_start_anim_30(StgRec *rec);
 void St00_wait_frame_26_start_anim_22(StgRec *rec);
 void St00_move_x_minus_timed(StgRec *rec);
 void func_8010D184(StgRec *rec);
-void Stg_dispatch_state_b(StgRec *obj);
+void func_8010D18C(StgRec *obj);
 void St00_start_anim_1A(StgRec *rec);
 void St00_move_z_minus_until_frame(StgRec *rec);
 void func_8010D254(StgRec *rec);
-void Stg_dispatch_state_c(StgRec *obj);
+void func_8010D25C(StgRec *obj);
 void St00_start_anim_1B_once(StgRec *rec);
 void St00_start_anim_1C(StgRec *rec);
 void St00_wait_anim_frame_9(StgRec *rec);
 void St00_step_move_x_until_pose_20(StgRec *rec);
 void func_8010D3A4(StgRec *rec);
 extern u32 D_8011C498[];
-void Stg_dispatch_state_d(StgRec *obj);
+void func_8010D3AC(StgRec *obj);
 void St00_start_anim_1D(StgRec *rec);
 void St00_wait_anim_frame_8(StgRec *rec);
 void St00_step_actor_z_minus_until_frame_0D(StgRec *rec);
 void St00_move_down_until_frame(StgRec *rec);
 void func_8010D4F4(StgRec *rec);
 extern u32 D_8011C4A8[];
-void Stg_dispatch_state_e(StgRec *obj);
+void func_8010D4FC(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
@@ -337,7 +337,7 @@ void St00_wait_pose_3F(StgRec *rec);
 void St00_start_anim_20(StgRec *rec);
 void func_8010D760(StgRec *rec);
 extern u32 D_8011C4C4[];
-void Stg_dispatch_state_f(StgRec *obj);
+void func_8010D768(StgRec *obj);
 void St00_step_published_scene_actor_mode(StgRec *rec);
 void St00_step_scene_actor_and_publish_position(ObjHdr *h);
 void Stg_start_animation_0_a(StgRec *rec);
@@ -1398,8 +1398,7 @@ void St00_clamp_point_to_actor_height(StgRec *rec) {
 extern u32 D_8011CA34[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA34 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_l(StgRec *obj) {
+void func_80113280(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA34[obj->state])(obj);
 }
 
@@ -1483,8 +1482,7 @@ void func_801134A0(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA48 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_m(StgRec *obj) {
+void func_801134A8(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA48[obj->state])(obj);
 }
 
@@ -1514,8 +1512,7 @@ void St00_step_decrease_z_motion_word(StgRec *rec) {
 extern u32 D_8011CA68[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA68 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_n(StgRec *obj) {
+void func_80113564(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA68[obj->state])(obj);
 }
 
@@ -1586,8 +1583,7 @@ void func_80113724(StgRec *rec) {
 extern u32 D_8011CA78[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA78 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_o(StgRec *obj) {
+void func_8011372C(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA78[obj->state])(obj);
 }
 
@@ -1693,8 +1689,7 @@ void func_80113B70(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CAA0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_p(StgRec *obj) {
+void func_80113B78(StgRec *obj) {
     PS1_FN(StgFn, D_8011CAA0[obj->state])(obj);
 }
 

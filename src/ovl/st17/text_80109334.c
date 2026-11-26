@@ -903,8 +903,7 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
 extern u32 D_8011BD08[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BD08 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state(StgRec *obj) {
+void func_8010AB3C(StgRec *obj) {
     PS1_FN(StgFn, D_8011BD08[obj->state])(obj);
 }
 
@@ -1112,8 +1111,7 @@ void St17_step_orbit_exit_pause(StgRec *actor) {
 extern u32 D_8011BD1C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BD1C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_b(StgRec *obj) {
+void func_8010B0F4(StgRec *obj) {
     PS1_FN(StgFn, D_8011BD1C[obj->state])(obj);
 }
 

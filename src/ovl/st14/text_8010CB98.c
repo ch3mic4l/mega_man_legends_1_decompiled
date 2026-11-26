@@ -91,7 +91,7 @@ void func_80109AEC(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
-void Stg_dispatch_state(StgRec *arg0);
+void func_8010A74C(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -100,7 +100,7 @@ void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80115BD4[];
 void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
-void Stg_dispatch_state_b(StgRec *arg0);
+void func_8010C02C(StgRec *arg0);
 void func_8010C39C(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void func_8010C35C(StgRec *arg0);
@@ -1607,8 +1607,7 @@ void St14_boss_finish_defeat_clip(StgRec *boss) {
 extern u32 D_80115E10[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115E10 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_c(StgRec *obj) {
+void func_8010F5AC(StgRec *obj) {
     PS1_FN(StgFn, D_80115E10[obj->state])(obj);
 }
 

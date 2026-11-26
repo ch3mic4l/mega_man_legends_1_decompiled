@@ -549,8 +549,7 @@ void Subcity_select_actor_clip_from_flags(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114D68 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_b(StgRec *obj) {
+void func_8010B6BC(StgRec *obj) {
     PS1_FN(StgFn, D_80114D68[obj->state])(obj);
 }
 
@@ -2218,8 +2217,7 @@ void Stg_actor_update_fade_alt(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114EA8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Calls this record's state-indexed table entry with the record. */
-void Stg_dispatch_state_c(StgRec *obj) {
+void func_8010E98C(StgRec *obj) {
     PS1_FN(StgFn, D_80114EA8[obj->state])(obj);
 }
 

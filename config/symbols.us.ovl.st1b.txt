@@ -263,4 +263,3 @@ Stg_actor_run_step_and_animate_b = 0x8010617C; // type:func
 Stg_actor_run_step_and_animate_c = 0x80106D54; // type:func
 Stg_step_slot5_vertex_scripts = 0x8010887C; // type:func
 Stg_step_slot6_vertex_scripts = 0x801094D8; // type:func
-Stg_dispatch_state = 0x80109048; // type:func
