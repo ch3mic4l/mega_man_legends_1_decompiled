@@ -11828,3 +11828,42 @@ against the functions the live rows of other lanes name, then devicelint / exten
 
 - `main:Map_wall_resolve_corner` (`src/main/game_800485E4.c`, 536 B): promoted FUNCTIONAL -> MATCHING (plain C: per-case edge differences, flipped sign branches, X/Z push before Y push); locals `edge_delta`, `dx`, `dz`, `abs_dx`, `abs_dz`.
 - `main:Contact_run_queue` (`src/main/game_800485E4.c`, 804 B): promoted FUNCTIONAL -> MATCHING (plain C: separate case 4/6 and 5/7 arms, `work` hoisted before the outer loop, `continue` on self-hit, in-place `<<= 16`); locals `retry_count`, `target_ptr`, `hit_rec`, `work`, `hit`, `pos_x`, `pos_y`, `pos_z`, `kind`, `arg`, `val`.
+
+## m7-stgapply74 r1: four-overlay family audit (2026-11-25)
+
+BASE `6b726e640dfd17a65d3de05a22ccd9291ed01147`; no renames or body edits. After `make expected`, `tools/families.py --extent --trivial` found 24 full-extent masked-hash groups with at least four distinct stage overlays and a MATCHING default-name member. Seven groups have an outstanding proposal at a surviving default-name address. The table uses the refreshed scan's one-based group numbers; sizes are per copy. Multiple copies in one overlay count only once toward eligibility. Hash equality alone does not establish common callee or actor semantics.
+
+The brief explicitly excludes a family if another function in any copy's file carries inherited D5/D7/scalar-extern findings. A single unaccepted D5/D7 witness suffices below. Those witnesses are outside this family, so this task cannot repair them. The complete member lists and full baseline diagnostic text are attached to the task report. No historical claim row or proposal row was rewritten.
+
+| Group | Bytes/copy | Copies / overlays | Disposition and BASE witness |
+|---|---|---|---|
+| 200 | 884 | 6 / 6 | Faulted proposal: st0c `func_80102568` -> `Stg_hopper_bounce_drop` (m7-stgname8 r1). Its m7-stgname8fix r1 review P3 [D16 cast-wide-store] remains: `src/ovl/st0c/text.c:1270` clears `state` and `f0B` through a cast halfword store. m7-d16sweep5fix deferred it because `f0B` is rewritten before an observable use, so no distinguishing fixture is available. No allowed repair attempted. |
+| 96 | 296 | 10 / 5 | Inherited D5 unused-local in another function: `src/ovl/st07/text.c:2928` `Stg_anim_palette_step`. |
+| 325 | 184 | 5 / 5 | Inherited D7 early-address in another function: `src/ovl/st09/text_8010A13C.c:1055` `Stg_chase_player_timed`. |
+| 257 | 136 | 6 / 5 | Inherited D7 early-address in another function: `src/ovl/st09/text_8010A13C.c:1055` `Stg_chase_player_timed`. |
+| 258 | 124 | 6 / 6 | Inherited D7 early-address in another function: `src/ovl/st03/text_8010EC54.c:944` `func_8011006C`. |
+| 260 | 116 | 6 / 5 | Inherited D7 early-address in another function: `src/ovl/st0e/text_80109094.c:1308` `Stg_obj_init_child`. |
+| 130 | 72 | 9 / 6 | Inherited D7 early-address in another function: `src/ovl/st0e/text.c:470` `func_80100D88`. |
+| 112 | 68 | 10 / 4 | Inherited D5 unused-local in another function: `src/ovl/st15/text.c:1220` `Stg_anim_palette_step`. |
+| 14 | 64 | 30 / 17 | Inherited D5 unused-local in another function: `src/ovl/st00/text_801010C4.c:246` `Title_step_cue_00_timed_actor_modes`. |
+| 18 | 64 | 19 / 6 | Inherited D7 early-address in another function: `src/ovl/st09/text_8010A13C.c:1055` `Stg_chase_player_timed`. |
+| 3 | 60 | 232 / 30 | Inherited D5 unused-local in another function: `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint`. |
+| 4 | 60 | 110 / 25 | Inherited D5 unused-local in another function: `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint`. |
+| 8 | 60 | 49 / 18 | Inherited D5 unused-local in another function: `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint`. |
+| 9 | 60 | 35 / 18 | Inherited D5 unused-local in another function: `src/ovl/st05/text.c:364` `func_80101330`. |
+| 13 | 60 | 36 / 18 | Inherited D5 unused-local in another function: `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint`. |
+| 17 | 40 | 20 / 5 | Inherited D5 unused-local in another function: `src/ovl/st16/text_80100F68.c:1230` `Stg_anim_palette_step`. |
+| 19 | 40 | 19 / 5 | Inherited D5 unused-local in another function: `src/ovl/st16/text_80100F68.c:1230` `Stg_anim_palette_step`. |
+| 2 | 32 | 270 / 29 | Inherited D5 unused-local in another function: `src/ovl/st00/text_801010C4.c:246` `Title_step_cue_00_timed_actor_modes`. |
+| 67 | 16 | 18 / 18 | Inherited D7 early-address in another function: `src/ovl/st03/text_801048E0.c:1025` `Stg_turn_relative_to_player`. |
+| 87 | 16 | 10 / 10 | Inherited D5 unused-local in another function: `src/ovl/st07/text.c:2928` `Stg_anim_palette_step`. |
+| 280 | 16 | 6 / 6 | Inherited D7 early-address in another function: `src/ovl/st03/text_8010EC54.c:944` `func_8011006C`. |
+| 198 | 12 | 7 / 7 | Inherited D5 unused-local in another function: `src/ovl/st03/text_80111524.c:1340` `Stg_anim_palette_step`. |
+| 446 | 12 | 4 / 4 | Inherited D5 unused-local in another function: `src/ovl/st0d/text_80104C9C.c:2908` `Stg_anim_palette_step`. |
+| 1 | 8 | 313 / 30 | Inherited D5 unused-local in another function: `src/ovl/st00/text_801010C4.c:246` `Title_step_cue_00_timed_actor_modes`. |
+
+The newly included trivial group 446 contains st0a `func_80108624`, st0b `func_80109FA0`, st0d `func_80108758`, and st17 `func_80101D04`: each stores `value & 0x3F` to `StgRec89.f89`. Its own body is simple, but the st0d file also has D5 in `Stg_anim_palette_step` and D7 in `func_8010B08C`. It stays unnamed under the same inherited-file rule.
+
+Proposal-bearing groups (largest first): 200, 2, 67, 87, 280, 198, 1. Group 198 has actor-specific mode-1 proposals; empty hooks in group 1 likewise have different actor roles. No shared role is inferred from their tiny identical stores or returns. St16 `func_801003D8` stays for the user (two proposals). Families with only 2-3 distinct overlays remain lane3's scope. No default-name FUNCTIONAL member occurs in the four-overlay pool.
+
+Live-claim overlap was also observed on current lane branches (read-only queue database): decomp m7-mainname32 r1, lane3 m7-stgunblock6 r1, lane6 m7-ovlpromo5 r1, and swfix m7-swpromo3 r1. The dispositions above rely on the independent inherited-lint / faulted-proposal exclusions; no rename was attempted, so no claim was acquired or released. No registry, configuration, synthetic dependency, accepted-finding key, or game body changed.
