@@ -1311,3 +1311,4 @@ void functest_st00_Title_step_cue_00_timed_actor_modes(void);
 
 void functest_st05_St05_step_scene_actor_vertical_coast(void);
 void functest_st02_Stg_scene_init_script(void);
+void functest_st05_St05_step_paired_actor_wait_60_frames(void);
