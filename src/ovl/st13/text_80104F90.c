@@ -1029,8 +1029,8 @@ void func_8010D9F8(s32, s32, s32, void *);
 
 /* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
  * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
- * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 func_80102F6C. */
-void func_80106A9C(StgRec *rec) {
+ * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 St14_call_stale_tail_at_square_offsets. */
+void St13_call_stale_tail_at_square_offsets(StgRec *rec) {
     StgPos p;
 
     if (rec->f0D != 0) {
@@ -1443,7 +1443,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
  * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls Fade_start_task(8) and returns. In every other state-1 case it clears bit 6 of
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
- * The owning scripted object is unidentified, so its offset name stays. */
+ * The owning scripted object is unidentified. */
 #ifdef NON_MATCHING
 void Stg_scene_flag_wait_and_shrink(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
@@ -4824,7 +4824,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_chase_player_timed
 
 #ifdef NON_MATCHING
 /* Not a function: the PS1 symbol is the tail of Stg_chase_player_timed (whose C above covers it), code that runs on that
- * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80106A9C
+ * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in St13_call_stale_tail_at_square_offsets
  * (this file), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
 void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
@@ -5770,8 +5770,9 @@ s32 Stg_enemy_hit_step(StgRec *);
  * sets f56 = (f56 + func_80031BEC(pos, player pos, f56, 0x34)) & 0xFFF and, when fA7 is negative, fAC = 0 and f08 += 1. */
 /* Advances the motion action and chooses the next state from its collision result and flags.
  * The object kind is unidentified, so its offset name stays. */
-/* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void func_8010F4A0(StgRec *rec) {
+
+#ifdef NON_MATCHING
+void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / Stg_enemy_hit_step; real member, one flags read. */
     s8 result; /* matching: result stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
@@ -5802,6 +5803,9 @@ void func_8010F4A0(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_ground_obj_mode1_watch);
+#endif
 
 extern u32 D_8011854C[];
 

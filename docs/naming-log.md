@@ -12431,3 +12431,64 @@ farmhits m7-stgsingle30 and m7-stgsingle32, swfix m7-stgsingle31, lane3 m7-stgun
     free them.
   - `Scene_advance_script_record`: held by m7-stgfam5plus5. `Bearing_step_yaw`: held by lane3 m7-stgunblock10.
   - `Camera_init_scene_motion` was not probed (time box).
+## m7-stgunblock10 r1 128
+
+Stg_actor_hit_hop_launch from m7-stgapply10 r1. 128 B per copy. Wall-stop first; grounded f74 zero sets horizontal impulse 0x40, upward Y speed -0xE0 or -0xA0, pull 0x20 and advances state; airborne movement follows. st09/st1a retain exact original C as FUNCTIONAL; st14 retains FAKEMATCH(F1). Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained.
+
+- `st09 func_8010E248` -> `Stg_actor_hit_hop_launch`.
+- `st14 func_8010C39C` -> `Stg_actor_hit_hop_launch`.
+- `st1a func_8010E470` -> `Stg_actor_hit_hop_launch`.
+
+## m7-stgunblock10 r1 232
+
+Stg_ground_obj_mode1_watch from m7-stgpair4fix r1. 232 B per copy, f08 table slot 1. Distance/f03 selects mode 6; signed low-byte hit verdict selects mode 5 or mode 2; sub flag 0x20 turns heading, negative fA7 advances mode. st1a retains exact original C as FUNCTIONAL; All three copies are FUNCTIONAL with exact C retained; st09/st13 old accepted history keys cannot accept the diagnostics after their own names change. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained.
+
+- `st09 func_8010E94C` -> `Stg_ground_obj_mode1_watch`.
+- `st13 func_8010F4A0` -> `Stg_ground_obj_mode1_watch`.
+- `st1a func_8010EB74` -> `Stg_ground_obj_mode1_watch`.
+
+## m7-stgunblock10 r1 824st13
+
+St13_call_stale_tail_at_square_offsets from m7-stgunblock10 r1 singleton exception. 824 B. After the initial countdown it calls the local stale instruction tail func_8010D9F8 at sixteen square offsets, clears carry links, optionally sets scene flag 0x60C, sets mode 2 and cues sound 0x114. The tail is a PC stop; no radial-burst identity is claimed. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained; st0e radial-burst callee differs from the st13/st14 stale tails.
+
+- `st13 func_80106A9C` -> `St13_call_stale_tail_at_square_offsets`.
+
+## m7-stgunblock10 r1 824st14
+
+St14_call_stale_tail_at_square_offsets from m7-stgunblock10 r1 singleton exception. 824 B. After the initial countdown it calls the local stale instruction tail func_8010D9F8 at sixteen square offsets, clears carry links, optionally sets scene flag 0x60C, sets mode 2 and cues sound 0x114. The tail is a PC stop; no radial-burst identity is claimed. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained; st0e radial-burst callee differs from the st13/st14 stale tails.
+
+- `st14 func_80102F6C` -> `St14_call_stale_tail_at_square_offsets`.
+
+## m7-stgunblock10 r1 92-0F_10
+
+Stg_restart_track_0F_10 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103138` -> `Stg_restart_track_0F_10`.
+- `st15 St15_apply_vertex_pair_0F_10` -> `Stg_restart_track_0F_10`.
+
+## m7-stgunblock10 r1 92-11_12
+
+Stg_restart_track_11_12 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103194` -> `Stg_restart_track_11_12`.
+- `st15 St15_apply_vertex_pair_11_12` -> `Stg_restart_track_11_12`.
+
+## m7-stgunblock10 r1 92-10_11
+
+Stg_restart_track_10_11 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103BB4` -> `Stg_restart_track_10_11`.
+- `st15 St15_apply_vertex_pair_10_11` -> `Stg_restart_track_10_11`.
+
+## m7-stgunblock10 r1 92-12_13
+
+Stg_restart_track_12_13 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103C10` -> `Stg_restart_track_12_13`.
+- `st15 St15_apply_vertex_pair_12_13` -> `Stg_restart_track_12_13`.
+
+## m7-stgunblock10 r1 closure
+
+Six complete families and the two explicitly authorized stale-tail singletons are named: 16 functions, 3,464 B. Five copies (952 B) retain exact C as FUNCTIONAL after history refusal; no production body repair or acceptance-key edit. The stgfam5plus3 dependency merged during this task and all four 92 B track families were retried whole. The full-extent remaining pool has only the explicitly excluded st1a 92 B pair with different callees; no eligible 2/3-copy family remains. Historical claim rows are unchanged; this task releases its own claim.
+
+The first final PC check found the st1a shared-header declaration still at func_8010E470. The follow-up [sym] commit renames that declaration only, repeats the claim release, and retests the corrected tip. No game-C body changed.

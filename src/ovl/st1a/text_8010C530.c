@@ -1122,19 +1122,20 @@ void Stg_actor_back_off_facing_player(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-/* Calls func_8010E470(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
+/* Calls Stg_actor_hit_hop_launch(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
 void Stg_dispatch_zero_or_other_state(StgRec *obj) {
     if (obj->state == 0) {
-        func_8010E470(obj);
+        Stg_actor_hit_hop_launch(obj);
     } else {
         Stg_actor_hit_hop_land(obj);
     }
 }
 
-/* Applies the landing impulse, then advances the actor. */
-/* FAKEMATCH(reload-block): the f09 test and the three stores sit in a `do { } while (0)` block, the permuter's zero form, which puts the state byte's load after the f4E store (refused 2026-11-03) */
-void func_8010E470(StgRec *obj) {
+/* Applies the upward hop impulse, then advances the actor. */
+
+#ifdef NON_MATCHING
+void Stg_actor_hit_hop_launch(StgRec *obj) {
     Stg_actor_hop_wall_stop(obj);
     if ((s8)obj->f74 == 0) {
         do {
@@ -1151,6 +1152,9 @@ void func_8010E470(StgRec *obj) {
     }
     Stg_actor_airborne_move(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_hit_hop_launch);
+#endif
 
 /* Calls Stg_actor_hop_wall_stop(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls Stg_actor_start_turn_around(rec). When f74 is nonzero it calls
@@ -1374,10 +1378,11 @@ s32 func_800302E4(u8 *, u8 *);
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
-/* D7 R2 (user 2026-11-11): the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it in s1 across func_800302E4 /
- * Stg_enemy_hit_step for its one read (the flags test); sub is a real member's own type, set at its declaration. */
-/* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void func_8010EB74(StgRec *rec) {
+/* FUNCTIONAL: the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it across the distance and hit calls.
+ * D7 R2 covers one intervening call; this refused two-call C form is retained verbatim for PC. */
+
+#ifdef NON_MATCHING
+void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
@@ -1408,6 +1413,9 @@ void func_8010EB74(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_ground_obj_mode1_watch);
+#endif
 
 /* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when
  * Stg_enemy_hit_step's byte is negative, else runs the f09 step, then counts down sub.f4 (the mode's timer) and f350 (the shot cooldown). */

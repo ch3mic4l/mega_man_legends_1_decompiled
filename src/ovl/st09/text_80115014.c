@@ -97,7 +97,7 @@ extern u32 D_8011E09C[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
 void Stg_dispatch_state_b(StgRec *arg0);
-void func_8010E248(StgRec *);
+void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);

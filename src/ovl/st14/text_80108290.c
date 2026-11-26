@@ -2352,14 +2352,14 @@ void Stg_actor_back_off_facing_player(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-void func_8010C39C(StgRec *);
+void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 
-/* Calls func_8010C39C(rec) when state == 0, else Stg_actor_hit_hop_land(rec). */
+/* Calls Stg_actor_hit_hop_launch(rec) when state == 0, else Stg_actor_hit_hop_land(rec). */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
 void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
-        func_8010C39C(rec);
+        Stg_actor_hit_hop_launch(rec);
     } else {
         Stg_actor_hit_hop_land(rec);
     }
@@ -2368,7 +2368,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *rec) {
 void Stg_actor_hop_wall_stop(StgRec *arg0);
 /* Applies the landing impulse, then advances the actor. */
 /* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
-void func_8010C39C(StgRec *rec) {
+void Stg_actor_hit_hop_launch(StgRec *rec) {
     Stg_actor_hop_wall_stop(rec);
     if ((s8)rec->f74 == 0) {
         if (rec->f09 == 6) {
