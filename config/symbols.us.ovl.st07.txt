@@ -118,3 +118,4 @@ St07_trigger_vertex_scripts_0F_12 = 0x80103318; // type:func
 St07_trigger_vertex_scripts_10_13 = 0x80103D94; // type:func
 Stg_dispatch_f04 = 0x80100330; // type:func
 Stg_clear_entry_word = 0x8010020C; // type:func
+Stg_restart_track_0F_10 = 0x80103138; // type:func

@@ -543,7 +543,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
 }
 
 /* D_801084F8 = 0; func_8002D320(f88, 0x10000F, func_8002D404(byte at D_801084F4, 0x33, 0x37, 5)). */
-void St15_apply_vertex_pair_0F_10(StgRec *rec) {
+void Stg_restart_track_0F_10(StgRec *rec) {
     D_801084F8 = 0;
     func_8002D320(rec->f88, 0x10000f, func_8002D404(*PS1_P(u8, D_801084F4), 0x33, 0x37, 5));
 }
@@ -555,7 +555,7 @@ void St15_apply_vertex_pair_11_12(StgRec *rec) {
 }
 
 /* Steps two scripts of 4-byte entries (halfword duration at entry +2): first at D_801084F4 with counter D_801084F8, second at D_801084FC with counter D_80108500.
- * For each: if the duration is nonzero and negative, the pointer += duration * 4 and St15_apply_vertex_pair_0F_10 (St15_apply_vertex_pair_11_12 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
+ * For each: if the duration is nonzero and negative, the pointer += duration * 4 and Stg_restart_track_0F_10 (St15_apply_vertex_pair_11_12 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
 /* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
  * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_80100D80(StgRec *r) {
@@ -569,7 +569,7 @@ void func_80100D80(StgRec *r) {
             u32 *pos = &D_801084F4; /* read-modify-write through the global's address, as the original does (plain `D_801084F4 += ...` is cached) */
 
             *pos += dur * 4;
-            St15_apply_vertex_pair_0F_10(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_0F_10(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_801084F8; /* through the counter's address, as the original */
 
@@ -577,7 +577,7 @@ void func_80100D80(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_801084F4)[1]) { /* PS1-layout: duration halfword */
                 D_801084F4 += 4;
-                St15_apply_vertex_pair_0F_10(r);
+                Stg_restart_track_0F_10(r);
             }
         }
     }
@@ -627,7 +627,7 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
     entry = PS1_P(SceneEnt, St15_vertex_schedule_0F_10);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
         D_801084F4 = D_80102BFC[entry->script_index];
-        St15_apply_vertex_pair_0F_10(rec);
+        Stg_restart_track_0F_10(rec);
         St15_vertex_schedule_0F_10 += 6;
     }
     entry = PS1_P(SceneEnt, St15_vertex_schedule_11_12);
