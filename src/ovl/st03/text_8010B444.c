@@ -97,7 +97,7 @@ void Stg_run_row_handler(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
 void Stg_cue_player_run_b(StgRec *rec);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
 extern u8 D_80116810[];

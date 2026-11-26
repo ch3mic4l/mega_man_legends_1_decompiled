@@ -541,8 +541,8 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = D_80122894;
         *(u32 *)((u8 *)controller + 0xA4) = PS1_A(D_80122744); /* PS1-layout */
-        func_8001EAE8(D_8012271C);
-        func_8001EAE8(D_8012271C + 0x14);
+        Scene_spawn_record(D_8012271C);
+        Scene_spawn_record(D_8012271C + 0x14);
         D_8012BEC8 = *(u32 *)((u8 *)controller + 0x24); /* PS1-layout */
         D_8012BECC = *(u32 *)((u8 *)controller + 0x28); /* PS1-layout */
         controller->state = 0;

@@ -310,23 +310,23 @@ void Stg_cue_player_run_b(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
 
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
 extern u8 D_80116810[];
 
 /* Calls func_8001E6C0(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at D_80116810, clears
- * mask 0x20 of byte 6 of the record returned by func_8001EAE8(D_801167E8), calls
- * func_8001EAE8(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
+ * mask 0x20 of byte 6 of the record returned by Scene_spawn_record(D_801167E8), calls
+ * Scene_spawn_record(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
     u8 *rec;
 
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80116794);
     scene->fA4 = PS1_A(D_80116810);
-    rec = func_8001EAE8(D_801167E8);
+    rec = Scene_spawn_record(D_801167E8);
     rec[6] = rec[6] & 0xDF;
-    func_8001EAE8(D_801167E8 + 0x14);
+    Scene_spawn_record(D_801167E8 + 0x14);
     D_800B51B8 = 3;
     D_800B51B9 = 0;
     D_800B51BC = 0;

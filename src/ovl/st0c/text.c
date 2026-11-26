@@ -440,14 +440,14 @@ void Stg_area_handler_run(void) {
 }
 
 /* Area 0 handler of the South Cardon area table D_8010C798 (D_8010C848[0]): on its first step (f04 = 0) spawns record
- * D_8010CB70 (func_8001EAE8) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
+ * D_8010CB70 (Scene_spawn_record) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
  * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     s16 point[3];
     u8 *spawned;
 
     if (area->f04 == 0) {
-        spawned = func_8001EAE8(D_8010CB70);
+        spawned = Scene_spawn_record(D_8010CB70);
         spawned[6] &= 0xDF; /* PS1-layout */
         point[0] = 0xB00;
         point[1] = 0;
@@ -801,7 +801,7 @@ extern u8 D_8010CE4C[];
 
 /* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = D_8010CD3C at Lake Jyun (stage 0xB), else D_8010CC3C; the cue script D_8010CE4C goes
- * into fA4 (run by the step handler each frame); func_8001EAE8 on the ten 0x14-byte spawn records at D_8010CC00; then
+ * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_8010CC00; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0b (family 907). */
 void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     PL_WORK *pl;
@@ -819,7 +819,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     i = 0;
     p = D_8010CC00;
     do {
-        func_8001EAE8(p);
+        Scene_spawn_record(p);
         i += 1;
         p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);

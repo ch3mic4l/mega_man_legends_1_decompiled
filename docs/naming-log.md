@@ -12015,3 +12015,9 @@ demotions) is not in master yet, so its function rows were treated as live.
     frame to the scratchpad and decodes its 25 vectors for `Actor_joint_pose_build`. The D5 in `func_80032538` no longer fires at
     BASE. Two repairs first, each its own commit: st19 `text_801141F4.c` declared it twice (the second is dropped), and its functest
     got `/* PS1-layout */` comments on its byte views (the rename moves the file, so every line counts as new).
+  - `func_8001EAE8` -> `Scene_spawn_record` (`game_8001DDE4.c`; the m7-mainname4 r1 proposal): spawns an actor from a spawn
+    record's slot, kind and class bytes and, for classes 0x20/0x40/0x60/0xE0, fills its bytes +3/+4 and word +0xC; returns the actor
+    or zero. Blockers cleared in their own commits first: devicelint D5 in two overlay callers whose frame-slot siblings are in other
+    files, demoted to FUNCTIONAL under the orchestrator's 2026-11-25 20:40 ruling (C kept under `NON_MATCHING`, byte-identical at
+    BASE): st00 `St00_setup_ruin_exit_scene` (0x9C bytes) and st02 `Stg_scene_init_script` (0x154 bytes); and the doubled
+    declarations (st05 `text.c` and st0d `text.c` three each, st19 `text_801106C4.c`, `text_80112D00.c`, `text_801141F4.c` two each).

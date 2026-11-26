@@ -316,7 +316,7 @@ void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 extern s8 D_800B51B8;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;

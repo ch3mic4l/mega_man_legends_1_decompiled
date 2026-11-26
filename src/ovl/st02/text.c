@@ -1126,14 +1126,14 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
 }
 
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
 extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
 extern u32 D_8010738C[];
 
-/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
+/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; Scene_spawn_record on the five 0x14-byte entries of D_80107328. The record
  * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
  * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
@@ -1149,11 +1149,11 @@ void Stg_scene_init_script(StgHdlRec *scene) {
 
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80106C30);
-    func_8001EAE8(D_80107328);
-    func_8001EAE8(D_80107328 + 0x14);
-    func_8001EAE8(D_80107328 + 0x28);
-    func_8001EAE8(D_80107328 + 0x3C);
-    func_8001EAE8(D_80107328 + 0x50);
+    Scene_spawn_record(D_80107328);
+    Scene_spawn_record(D_80107328 + 0x14);
+    Scene_spawn_record(D_80107328 + 0x28);
+    Scene_spawn_record(D_80107328 + 0x3C);
+    Scene_spawn_record(D_80107328 + 0x50);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         D_8010A5D4 = PS1_A(fx);

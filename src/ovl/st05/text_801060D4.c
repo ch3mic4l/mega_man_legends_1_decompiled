@@ -75,7 +75,7 @@ extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
@@ -387,7 +387,7 @@ extern s32 D_80130788[0x1D];
  * start stage program 1 and advance the scene cue. */
 void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
     if (D_80098A72 == 0) {
-        func_8001EAE8(D_80130774);
+        Scene_spawn_record(D_80130774);
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
         ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
         ((PL_WORK *)D_800B51B0)->savedPos.z = 0xB00;

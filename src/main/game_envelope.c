@@ -594,10 +594,10 @@ void Scene_start_takeoff_script(StateRec *rec) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0[0] = PS1_A(Scene_takeoff_camera_commands);
     rec->wordA4 = PS1_A(Scene_takeoff_handler_rows);
-    func_8001EAE8(Scene_takeoff_spawn_records);
-    func_8001EAE8(Scene_takeoff_spawn_records + 0x14); /* PS1-layout: 0x14-byte records */
-    func_8001EAE8(Scene_takeoff_spawn_records + 0x28);
-    func_8001EAE8(Scene_takeoff_spawn_records + 0x3C);
+    Scene_spawn_record(Scene_takeoff_spawn_records);
+    Scene_spawn_record(Scene_takeoff_spawn_records + 0x14); /* PS1-layout: 0x14-byte records */
+    Scene_spawn_record(Scene_takeoff_spawn_records + 0x28);
+    Scene_spawn_record(Scene_takeoff_spawn_records + 0x3C);
     rec->word64 = 0;
 }
 

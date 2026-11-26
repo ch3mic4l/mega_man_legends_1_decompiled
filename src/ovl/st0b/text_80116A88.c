@@ -36,7 +36,7 @@ void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80119D28[];
 extern u8 D_801190DC[];
 extern u8 D_801191A8[];
@@ -1666,7 +1666,7 @@ extern u8 D_80120324[];
 extern u8 D_801200D8[10 * 0x14];
 /* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = D_80120214 at Lake Jyun (stage 0xB), else D_80120114; the cue script D_80120324 goes
- * into fA4 (run by the step handler each frame); func_8001EAE8 on the ten 0x14-byte spawn records at D_801200D8; then
+ * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_801200D8; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0c (family 907). */
 void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     PL_WORK *pl;
@@ -1684,7 +1684,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     i = 0;
     p = D_801200D8;
     do {
-        func_8001EAE8(p);
+        Scene_spawn_record(p);
         i += 1;
         p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);

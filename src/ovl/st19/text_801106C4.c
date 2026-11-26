@@ -314,7 +314,7 @@ void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 extern s8 D_800B51B8;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
@@ -544,7 +544,7 @@ void St19_phase_00_cue_03_set_player_script(StgHdlRec *header) {
 extern s32 D_8011851C;
 
 /* Cue 4 starts the two f2C/f30 actors and player script 9.
- * At tick 58 it passes D_8011851C to func_8001EAE8 and resets the f24 actor's mode and state. */
+ * At tick 58 it passes D_8011851C to Scene_spawn_record and resets the f24 actor's mode and state. */
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
     StgRec *scene = (StgRec *)cue;
     switch (scene->f10) {
@@ -558,7 +558,7 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
         Stg_select_script_pair(9);
         break;
     case 0x3A:
-        func_8001EAE8((u8 *)&D_8011851C);
+        Scene_spawn_record((u8 *)&D_8011851C);
         /* Re-read scene->f24 for the second store (7 diff lines, 184 to 176 bytes if cached). */
         PS1_P(StgRec, scene->f24)->f09 = 0;
         PS1_P(StgRec, scene->f24)->state = 0;
@@ -724,7 +724,7 @@ extern u8 D_80118530[0x14];
 
 /* D_80118DA8 phase 0 cue 0E: on its first tick sets the saved player Z to 0x12C (savedPos and savedFix),
  * player byte f448 to 0x84, restarts the f24 actor in mode 9 and spawns the actor entry D_80118530
- * (func_8001EAE8); at tick 0x262 it releases the actor linked at f28 (Pool_defer_class40_free). */
+ * (Scene_spawn_record); at tick 0x262 it releases the actor linked at f28 (Pool_defer_class40_free). */
 void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
@@ -735,7 +735,7 @@ void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
            global stores (11 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24) /* PS1-layout */)->f09 = 9;
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24) /* PS1-layout */)->state = 0;
-        func_8001EAE8(D_80118530);
+        Scene_spawn_record(D_80118530);
     }
     if (((StgRec *)h)->f10 == 0x262) {
         Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
@@ -988,8 +988,8 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         break;
     case 2:
         if (Cd_is_reading() != 0) {
-            func_8001EAE8(D_80118544);
-            func_8001EAE8(D_80118544 + 0x14);
+            Scene_spawn_record(D_80118544);
+            Scene_spawn_record(D_80118544 + 0x14);
             D_800B55F2 = 0xC00;
             D_800B55E8 = -0xBB8;
             D_800B55EC = -0xA00;
@@ -1839,7 +1839,7 @@ extern u8 D_8011909C[];
 
 /* Sets D_800BC7F0 = &D_801190D8 and h->fA4 = &D_801197C0. For i = 0..8 and then for i = 0..0xB:
  * calls func_80031618 and, when non-NULL, sets f00 = 1, f02 = 0x1B, f03 = 0 (first loop) or 1
- * (second loop), f0C = i. Then three func_8001EAE8 calls on D_8011909C with stride 0x14. */
+ * (second loop), f0C = i. Then three Scene_spawn_record calls on D_8011909C with stride 0x14. */
 void St19_setup_actor_cue_table(StgHdlRec *h) {
     s32 i;
     StgRec *p;
@@ -1872,7 +1872,7 @@ void St19_setup_actor_cue_table(StgHdlRec *h) {
     i = 0;
     s = D_8011909C;
     do {
-        func_8001EAE8(s);
+        Scene_spawn_record(s);
         i += 1;
         s += 0x14;
     } while (i < 3);

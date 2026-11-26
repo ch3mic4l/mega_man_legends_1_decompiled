@@ -10,7 +10,7 @@
  * st03__Stg_spawn_list_by_index / st03__Stg_run_queued_obj_handlers (the generic hook, FTG_ST03_AB0 / FTG_ST03_BA0). A double logs one record at entry: the kind, both arguments (a pointer as the RAM
  * offset it points to) and a snapshot of the state the function's stores depend on (the scene record D_800C4C48 up to +0x2F, which holds the slot D_800C4C6C, the controller's state
  * byte and the player's life). The flag query answers a case's scripted value (any nonzero pattern is true). **Everything else runs for real, in the C run and in the model**:
- * Scene_start_transition (the scene change: it clears the 16 words of the record from +0x24, the slot D_800C4C6C among them), func_8001EAE8 (the spawn of the flag 0xC branch, with the four
+ * Scene_start_transition (the scene change: it clears the 16 words of the record from +0x24, the slot D_800C4C6C among them), Scene_spawn_record (the spawn of the flag 0xC branch, with the four
  * pool allocators) and func_8002FE74. Their effects are in the image, so a wrong call, argument or order shows in the final RAM image or in a snapshot of the next logged call.
  * (Stg_spawn_list_by_index and Stg_run_queued_obj_handlers ran for real here until m7-card-t9zz2; their own bodies are MATCHING C without a test of their own now, and a bug in them is not seen here.)
  *
@@ -257,7 +257,7 @@ static void model(void) {
                     if (flaw != F_NO_CC4) {
                         call(K_CC4, 0, 0);
                     }
-                    obj = func_8001EAE8(ps1ram + O_P754);
+                    obj = Scene_spawn_record(ps1ram + O_P754);
                     if (flaw != F_OBJ_KEEP) {
                         obj[6] &= 0xDF; /* PS1-layout */
                     }

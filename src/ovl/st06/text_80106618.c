@@ -106,7 +106,7 @@ void St06_setup_scene_spawn_two_actors(StgHdlRec *h) {
     pass = 0;
     spawn_rec = D_80124434;
 next:
-    func_8001EAE8(spawn_rec)[6] &= 0xDF;
+    Scene_spawn_record(spawn_rec)[6] &= 0xDF;
     pass++;
     if (pass < 2) {
         spawn_rec += 0x14;
@@ -557,7 +557,7 @@ void St06_cue_message_49_then_advance(StgHdlRec *h) {
     }
 }
 
-/* When D_80098A72 is 0: func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
+/* When D_80098A72 is 0: Scene_spawn_record(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
  * the tables at D_801245FC/D_80124600/D_80124604, D_800B55D8/DC/E0 from the same words shifted left 16, and D_800B55F2 from
  * the entry in D_80124608. Then f07 = 1, func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801247D8[f06], Fade_start_task(1) and
  * func_8001F158(). */
@@ -565,7 +565,7 @@ void St06_cue_message_49_then_advance(StgHdlRec *h) {
  * Use its spawn coordinates, heading and camera before advancing the script. */
 void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
     if (D_80098A72 == 0) {
-        func_8001EAE8(D_80124634 + ((StgRec *)controller)->f06 * 0x14);
+        Scene_spawn_record(D_80124634 + ((StgRec *)controller)->f06 * 0x14);
         D_800B55E8 = *(s32 *)(D_801245FC + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: 0x10-byte entries indexed by f06, x/y/z/heading words at +0/+4/+8/+0xC (D_801245FC..D_80124608) */
         D_800B55EA = *(s32 *)(D_80124600 + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
         D_800B55EC = *(s32 *)(D_80124604 + (((StgRec *)controller)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
@@ -641,7 +641,7 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
  * is the index of the set flag among 0x243..0x245 (St06_find_set_flag_243_to_245); the step installs that entry's stage recipe,
  * spawn position, heading and camera, re-arms the script at fA4 and sets cue 0x243 + selection. */
 /* When D_80098A72 is 0: func_80031824 on the record whose pointer is word f06 of the table at +0x24; f06 = St06_find_set_flag_243_to_245();
- * func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
+ * Scene_spawn_record(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
  * tables at D_801245FC..D_80124608 as in func_801075A0; calls func_8001F1DC(), func_8001E6C0(0, 0, 0), sets
  * D_800BC7F0 = D_801247D8[f06], Fade_start_task(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
  * Sce_flag_clear(f06 + 0x243). */
@@ -652,7 +652,7 @@ void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))); /* PS1-layout */
         sel = St06_find_set_flag_243_to_245();
         ((StgRec *)h)->f06 = sel;
-        func_8001EAE8(D_80124634 + (sel & 0xFF) * 0x14);
+        Scene_spawn_record(D_80124634 + (sel & 0xFF) * 0x14);
         D_800B55E8 = *(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4));
         D_800B55EA = *(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4));
         D_800B55EC = *(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4));

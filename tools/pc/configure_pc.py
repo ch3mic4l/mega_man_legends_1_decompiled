@@ -345,8 +345,8 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "func_8002C8CC",
                       # st1a Stg_actor_chaser_frame_update's and st13 Stg_actor_chaser_frame_update's tests (src/pc/functest/st1a_Stg_actor_chaser_frame_update.c, st13_Stg_actor_chaser_frame_update.c): main's block routine
                       "func_8003648C",
-                      # st1a MainGate_setup_area_1_intro's test (src/pc/functest/st1a_MainGate_setup_area_1_intro.c, also st06_St06_setup_scene_spawn_two_actors.c for func_8001EAE8): main's effect starters
-                      "Stage_queue_sound_entry", "func_8001EAE8", "Camera_step_scene_script", "Scene_step_script_record",
+                      # st1a MainGate_setup_area_1_intro's test (src/pc/functest/st1a_MainGate_setup_area_1_intro.c, also st06_St06_setup_scene_spawn_two_actors.c for Scene_spawn_record): main's effect starters
+                      "Stage_queue_sound_entry", "Scene_spawn_record", "Camera_step_scene_script", "Scene_step_script_record",
                       # Dbg_menu_step's and Mode_menu_step's tests (src/pc/functest/Dbg_menu_step.c, Mode_menu_step.c): the sound sync and the player-record copy (Debug_text_append runs for real)
                       "Stage_sync_player_sounds", "Actor_pad_masks_load",
                       # st12 Stg_intro_step's test (src/pc/functest/st12_Stg_intro_step.c, also st03 Stg_intro_step): the camera restore (its own hook, ft_hook_camera_end_restore)

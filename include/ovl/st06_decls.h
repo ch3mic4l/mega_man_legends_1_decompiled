@@ -389,7 +389,7 @@ s32 func_8001DE84(void);
 void Sce_flag_select_in_group(u32 arg0);
 void Scene_add_fade_step(s32);
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8001F158(void);

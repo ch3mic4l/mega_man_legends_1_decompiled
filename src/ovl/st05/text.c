@@ -627,16 +627,16 @@ extern u8 D_800A395B;
 extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; func_801019DC passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
-   sets D_800BC7F0 = D_8012E874, func_8001EAE8(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
+   sets D_800BC7F0 = D_8012E874, Scene_spawn_record(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void func_801019DC(StgRec *rec) {
     rec->f0B = D_800A395A;
     rec->state = D_800A395B;
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E874);
-    func_8001EAE8(D_8012E7E8 + 0x14);
+    Scene_spawn_record(D_8012E7E8 + 0x14);
     ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012EE28);
     rec->f0B = 0;
     rec->state = 0;
@@ -662,12 +662,12 @@ void Title_setup_after_disc_load(StgRec *loader) {
     STG_SET_HALF_PAIR(loader->pos.x, loader->pos.y, 0, 0); /* the position's first word */
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
-    func_8001EAE8(D_8012E7E8);
-    func_8001EAE8(D_8012E7E8 + 0x28);
-    func_8001EAE8(D_8012E7E8 + 0x3C);
-    func_8001EAE8(D_8012E7E8 + 0x50);
-    func_8001EAE8(D_8012E7E8 + 0x64);
-    func_8001EAE8(D_8012E7E8 + 0x78);
+    Scene_spawn_record(D_8012E7E8);
+    Scene_spawn_record(D_8012E7E8 + 0x28);
+    Scene_spawn_record(D_8012E7E8 + 0x3C);
+    Scene_spawn_record(D_8012E7E8 + 0x50);
+    Scene_spawn_record(D_8012E7E8 + 0x64);
+    Scene_spawn_record(D_8012E7E8 + 0x78);
     SetTile(&tiles[0]);
     SetTile(&tiles[1]);
     tiles[1].r0 = 8;
@@ -1650,7 +1650,7 @@ void Stg_step_intro_actor_motion(StgRec *scene) {
     switch (scene->f0B) {
     case 0:
         if (scene->f10 == 0x3C) {
-            func_8001EAE8(D_8012EF14);
+            Scene_spawn_record(D_8012EF14);
             scene->f0B += 1;
         }
         break;
@@ -1754,7 +1754,7 @@ void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
             entry_index += 1;
             entry += 0x48;
         } while (entry_index < 0x40);
-        func_8001EAE8(D_8012EF28);
+        Scene_spawn_record(D_8012EF28);
     }
 }
 
@@ -1767,7 +1767,7 @@ void St05_spawn_intro_actor_on_cue(TitleCtl *scene) {
         St05_advance_intro_actor_mode((StgRec *)scene);
     }
     if (((StgRec *)scene)->f07 == 1) {
-        func_8001EAE8(D_8012EF3C);
+        Scene_spawn_record(D_8012EF3C);
         ((StgRec *)scene)->f07 = ((StgRec *)scene)->f07 + 1;
     }
 }
@@ -3232,7 +3232,7 @@ extern StgEnt8 D_80130668[];
 extern u32 D_8012F454;
 extern u32 D_800C4C6C[];
 /* Loads the entry list_index (low byte, as s8) of the table D_80130668: entry f0 is a count and entry f4 the address of that many 20-byte
-   records. Clears D_8012F454, then for each record: idx = its first byte, func_8001EAE8 on the record, D_80138038[idx] =
+   records. Clears D_8012F454, then for each record: idx = its first byte, Scene_spawn_record on the record, D_80138038[idx] =
    D_800C4C6C[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
@@ -3247,7 +3247,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
         do {
             u8 *p = PS1_P(u8, i * 20 + e->f4);
             idx = *p;
-            func_8001EAE8(p);
+            Scene_spawn_record(p);
             i++;
             rec = D_80138038[idx] = D_800C4C6C[idx];
             PS1_P(u8, rec)[6] &= 0xDF;

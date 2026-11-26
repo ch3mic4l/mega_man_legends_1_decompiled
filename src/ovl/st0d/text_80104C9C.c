@@ -80,7 +80,7 @@ extern s32 D_8010C8B0[0x13]; /* the script words */
 extern u32 D_8010C8FC[4]; /* the handler table */
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void St0d_step_boat_repair_scene_start(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);

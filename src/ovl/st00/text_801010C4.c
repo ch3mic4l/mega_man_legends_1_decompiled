@@ -532,9 +532,9 @@ void func_80101880(TitleCtl *c) {
 extern u8 D_8011B388[0x12C];
 extern u8 D_8011B4B4[];
 extern u8 D_8011BA4C[];
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 
-/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
+/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls Scene_spawn_record for the 14 entries of 0x14 bytes
  * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
 void St00_init_scene_camera_and_records(TitleCtl *c) {
     s32 i;
@@ -545,7 +545,7 @@ void St00_init_scene_camera_and_records(TitleCtl *c) {
     i = 0;
     p = D_8011B388;
     do {
-        func_8001EAE8(p);
+        Scene_spawn_record(p);
         i += 1;
         p += 0x14;
     } while (i < 0xE);
@@ -799,7 +799,7 @@ extern u8 D_8011BB3C[];
 extern u8 D_8011BE44[];
 
 /* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
- * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
+ * sets D_800C3588 to 2, calls Scene_spawn_record for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
  * cb and clears f0B, f0A and f0C. */
 /* FUNCTIONAL: inherited D5 frame pad: its frame-slot siblings are in other st00 source files (a frame sibling must share the file, user 2026-11-07).
  * Matching C at BASE 53d1f45b70 is the equivalence proof; retained for NON_MATCHING (m7-mainname34 r1). */
@@ -813,8 +813,8 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011BB3C);
     D_800C3588 = 2;
-    func_8001EAE8(D_8011BB14);
-    func_8001EAE8(D_8011BB14 + 0x14);
+    Scene_spawn_record(D_8011BB14);
+    Scene_spawn_record(D_8011BB14 + 0x14);
     c->cb = PS1_A(D_8011BE44);
     c->f0B = 0;
     c->f0A = 0;

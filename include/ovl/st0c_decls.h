@@ -194,7 +194,7 @@ void func_8001DA8C(u32 n);
 s32 func_8001DE84(void);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_spawn_list(void *);
-u8 *func_8001EAE8(u8 *rec);
+u8 *Scene_spawn_record(u8 *rec);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);

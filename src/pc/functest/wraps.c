@@ -1904,13 +1904,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransCompleted, SsVabTransCompleted), "_
 
 /* Earlier lane coverage note; the current scope is expanded below. */
 /* st1a Stg_actor_chaser_frame_update (src/pc/functest/st1a_Stg_actor_chaser_frame_update.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
- * st1a MainGate_setup_area_1_intro (src/pc/functest/st1a_MainGate_setup_area_1_intro.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
- * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, func_8001EAE8, Camera_step_scene_script, Scene_step_script_record) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st13_Stg_actor_chaser_frame_update): other tests (st03 St03_step_area_2_scene_select
- * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
+ * st1a MainGate_setup_area_1_intro (src/pc/functest/st1a_MainGate_setup_area_1_intro.c): main's effect starters (cross-object, --wrap); Scene_spawn_record's result is not used by that caller.
+ * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, Scene_spawn_record, Camera_step_scene_script, Scene_step_script_record) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st13_Stg_actor_chaser_frame_update): other tests (st03 St03_step_area_2_scene_select
+ * runs Scene_spawn_record for real, with ft_gen_hook set) call the production function. */
 /* st1a Stg_actor_chaser_frame_update (src/pc/functest/st1a_Stg_actor_chaser_frame_update.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
- * st1a MainGate_setup_area_1_intro (src/pc/functest/st1a_MainGate_setup_area_1_intro.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
- * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, func_8001EAE8, Camera_step_scene_script, Scene_step_script_record) are doubles only while `ft_st1a_wrap` is set (the st1a tests, st0e func_80104F10 and st13_Stg_actor_chaser_frame_update): other tests (st03 St03_step_area_2_scene_select
- * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
+ * st1a MainGate_setup_area_1_intro (src/pc/functest/st1a_MainGate_setup_area_1_intro.c): main's effect starters (cross-object, --wrap); Scene_spawn_record's result is not used by that caller.
+ * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, Scene_spawn_record, Camera_step_scene_script, Scene_step_script_record) are doubles only while `ft_st1a_wrap` is set (the st1a tests, st0e func_80104F10 and st13_Stg_actor_chaser_frame_update): other tests (st03 St03_step_area_2_scene_select
+ * runs Scene_spawn_record for real, with ft_gen_hook set) call the production function. */
 int ft_st1a_wrap;
 #define FTG_ST1A_ON (ft_gen_hook != NULL && ft_st1a_wrap)
 FTG_D(FTG_ST1A_69B0, st1a__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
@@ -1976,12 +1976,12 @@ void __wrap_Stage_queue_sound_entry(s16 id, s32 pool, s32 keep) {
     }
 }
 u8 *ft_eae8_ret;
-u8 *__real_func_8001EAE8(u8 *rec);
-u8 *__wrap_func_8001EAE8(u8 *rec) {
+u8 *__real_Scene_spawn_record(u8 *rec);
+u8 *__wrap_Scene_spawn_record(u8 *rec) {
     if (FTG_ST1A_ON) {
         return (u8 *)(intptr_t)ft_gen_hook(FTG_EAE8, FTG_ARG(rec), 0, 0); /* the st1a tests script 0 (NULL); st06_St06_setup_scene_spawn_two_actors a RAM pointer */
     }
-    return __real_func_8001EAE8(rec);
+    return __real_Scene_spawn_record(rec);
 }
 void __real_Camera_step_scene_script(void);
 void __wrap_Camera_step_scene_script(void) {
