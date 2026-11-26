@@ -399,9 +399,9 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(0x1A) == 0) {
-            PS1_RAM_REF(s8, D_800B55FE[0]) = 0;
+            D_800B55FE[0] = 0;
         } else {
-            PS1_RAM_REF(s8, D_800B55FE[0]) = 1;
+            D_800B55FE[0] = 1;
         }
     } else {
         if (D_800C1B62[0] < 7) {
