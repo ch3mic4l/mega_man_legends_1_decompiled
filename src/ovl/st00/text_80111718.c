@@ -32,7 +32,7 @@
 #include "stage_id.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void Stg_dispatch_subtype(StgRec *);
+void func_80113EA4(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -1120,7 +1120,7 @@ void St00_scaling_object_step(StgRec *obj) {
 /* An object-loop handler (D_8011A6CC[3], slot 0x6C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80112B9C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        Stg_dispatch_subtype((StgRec *)h);
+        func_80113EA4((StgRec *)h);
     } else {
         St00_init_object_unit_scale((StgRec *)h);
     }
@@ -1810,9 +1810,9 @@ void St00_spawn_effect_random_x(StgRec *rec) {
 void func_80113E9C(StgRec *rec) {
 }
 
-/* Dispatch through D_8011CAC0 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(StgRec *record) {
-    PS1_FN(StgFn, D_8011CAC0[record->f03])(record);
+/* Runs the handler of a stage record: calls the function that the table D_8011CAC0 holds at the record's byte f03 (offset 0x03), with the record as its argument. */
+void func_80113EA4(StgRec *rec) {
+    PS1_FN(StgFn, D_8011CAC0[rec->f03])(rec);
 }
 
 extern u32 D_8011CAE4[];

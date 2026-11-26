@@ -1084,10 +1084,10 @@ void func_80112B18(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115584[obj->f08])(obj);
 }
 
-/* Dispatch through D_8011558C using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(StgRec *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_8011558C[effect->f3])(effect);
+/* Calls D_8011558C[f3](rec). */
+void func_80112B54(StgRec *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_8011558C[fx->f3])(fx);
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

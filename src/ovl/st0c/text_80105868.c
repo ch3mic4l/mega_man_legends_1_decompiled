@@ -1914,10 +1914,10 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *fx) {
     fx->f20 = rec->pos.z;
 }
 
-/* Dispatch through D_8010D6FC using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(ObjHdr *header) {
-    StgFx *record = (StgFx *)header;
-    PS1_FN(StgFxFn, D_8010D6FC[record->f3])(record);
+/* Calls D_8010D6FC[f3](rec). */
+void func_801091E4(ObjHdr *h) {
+    StgFx *rec = (StgFx *)h;
+    PS1_FN(StgFxFn, D_8010D6FC[rec->f3])(rec);
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010D704[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C) and ScaleMatrix by (0x200, 0x200, 0x200); the position at 0xAC = pos.

@@ -336,7 +336,3 @@ Stg_step_model_row_script_pair_33_37_a = 0x80106EE4; // type:func
 Stg_step_model_row_script_pair_33_37_b = 0x80107330; // type:func
 Stg_script_pair_advance_player = 0x80117B08; // type:func
 St17_step_actor_script_pair = 0x80107AEC; // type:func
-Stg_dispatch_subtype = 0x80113088; // type:func
-Stg_dispatch_subtype_b = 0x8011381C; // type:func
-Stg_dispatch_subtype_c = 0x80114EC4; // type:func
-Stg_dispatch_subtype_d = 0x80116930; // type:func

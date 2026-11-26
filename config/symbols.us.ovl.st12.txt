@@ -144,4 +144,3 @@ Stg_walker_wait_select = 0x80106474; // type:func
 Stg_walker_fall_to_ground = 0x8010652C; // type:func
 Stg_walker_turn_back_after_hits = 0x801065B8; // type:func
 Stg_route_actor_hit_on_contact = 0x801075FC; // type:func
-Stg_dispatch_subtype = 0x80106798; // type:func

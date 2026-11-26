@@ -142,7 +142,7 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80105974(StgRec *arg0);
 void func_80105F78(StgRec *arg0);
 extern u32 D_801093F4[];
-void Stg_dispatch_subtype(ObjHdr *arg0);
+void func_80106798(ObjHdr *arg0);
 void func_80106BFC(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
 s32 func_8001A050(s32 id, StgPos *pos);

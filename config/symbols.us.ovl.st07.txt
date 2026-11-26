@@ -118,4 +118,3 @@ St07_trigger_vertex_scripts_0F_12 = 0x80103318; // type:func
 St07_trigger_vertex_scripts_10_13 = 0x80103D94; // type:func
 Stg_step_timed_tracks = 0x801031F0; // type:func
 Stg_step_timed_tracks_b = 0x80103C6C; // type:func
-Stg_dispatch_subtype = 0x80102AEC; // type:func

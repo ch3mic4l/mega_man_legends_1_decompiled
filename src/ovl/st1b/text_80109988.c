@@ -95,9 +95,9 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     }
 }
 
-/* Dispatch through D_8010EA5C using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(ObjHdr *header) {
-    StgFx *obj = (StgFx *)header;
+/* Calls D_8010EA5C[f3](rec). */
+void func_80109BF0(ObjHdr *h) {
+    StgFx *obj = (StgFx *)h;
     PS1_FN(StgFxFn, D_8010EA5C[obj->f3])(obj);
 }
 

@@ -447,10 +447,10 @@ void Stg_spin_object_release(StgRec *rec) {
     } while (i < 7);
 }
 
-/* Dispatch through D_80110604 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(ObjHdr *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_80110604[effect->f3])(effect);
+/* Calls D_80110604[f3](fx) as a StgFxFn. */
+void func_80109D74(ObjHdr *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80110604[fx->f3])(fx);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110624 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1429,10 +1429,10 @@ void Stg_obj_child_release(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Dispatch through D_801106A0 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_b(ObjHdr *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_801106A0[effect->f3])(effect);
+/* Calls D_801106A0[f3](fx) as a StgFxFn. */
+void func_8010BC64(ObjHdr *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_801106A0[fx->f3])(fx);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801106B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

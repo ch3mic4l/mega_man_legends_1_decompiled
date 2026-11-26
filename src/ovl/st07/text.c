@@ -1662,9 +1662,11 @@ void func_80102AB0(ObjHdr *hdr) {
 
 extern u32 D_801066D0[];
 
-/* Dispatch through D_801066D0 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(ObjHdr *header) {
-    PS1_FN(StgFn, D_801066D0[((StgRec *)header)->f03])((StgRec *)header);
+/* An actor slot's handler (D_80105338 entry 10, reached from main's first object loop through ObjCall): run the handler the
+ * record's byte at +3 selects from the table D_801066D0 (StgFn, on the slot viewed as a StgRec). */
+/* Proposed Stg_dispatch_actor_kind. Dispatches D_801066D0 by f03 on a main object-loop callback. */
+void func_80102AEC(ObjHdr *h) {
+    PS1_FN(StgFn, D_801066D0[((StgRec *)h)->f03])((StgRec *)h);
 }
 
 void func_8002F9C4(u8 *, u8 *);

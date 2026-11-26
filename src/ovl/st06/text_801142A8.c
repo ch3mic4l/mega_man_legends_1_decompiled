@@ -78,10 +78,10 @@ void func_80114430(StgRec *r, s32 spare) {
     func_80031824((u8 *)r);
 }
 
-/* Dispatch through D_8012547C using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_b(ObjHdr *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_8012547C[effect->f3])(effect);
+/* Calls the handler D_8012547C[f3](record); f3 is the index byte of the StgFx header. */
+void func_80114450(ObjHdr *h) {
+    StgFx *fx_rec = (StgFx *)h;
+    PS1_FN(StgFxFn, D_8012547C[fx_rec->f3])(fx_rec);
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
@@ -668,10 +668,10 @@ void St06_step_forward_motion_and_place_follower(StgRec *r) {
     func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values);
 }
 
-/* Dispatch through D_80125568 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_c(ObjHdr *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_80125568[effect->f3])(effect);
+/* Calls the handler D_80125568[f3](record); f3 is the index byte of the StgFx header. */
+void func_80115764(ObjHdr *h) {
+    StgFx *fx_rec = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80125568[fx_rec->f3])(fx_rec);
 }
 
 /* Sets up the effect model on its first step, then updates fFC

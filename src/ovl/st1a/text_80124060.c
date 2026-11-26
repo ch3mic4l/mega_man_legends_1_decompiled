@@ -392,10 +392,10 @@ void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_d
     actor->f08 = actor->f08 + 1;
 }
 
-/* Dispatch through D_8013323C using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(StgRec *header, void *partner_data, void *sub_data) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFnArgs, D_8013323C[effect->f3])(effect, partner_data, sub_data);
+/* Calls D_8013323C[f3](fx, partner_data, sub_data). */
+void func_80124BA8(StgRec *h, void *partner_data, void *sub_data) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFnArgs, D_8013323C[fx->f3])(fx, partner_data, sub_data);
 }
 
 /* Stage object step with a partner record and a sub-record (caller not visible in C): waits for the partner to reach f09 6 / f10 0x3C, ramps the sub-record's third halfword up by 0xA to 0x500, waits for f09 0xD / f10 0x14, ramps it back down to 0, then idles (state f09 0 to 4). */
@@ -1178,10 +1178,10 @@ void MainGate_init_kind_31_vertical_effect(StgRec *actor, void *unused_scene, vo
     actor->f08 = actor->f08 + 1;
 }
 
-/* Dispatch through D_801335C8 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_b(StgRec *header, void *scene_data, void *sub_data) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFnArgs, D_801335C8[effect->f3])(effect, scene_data, sub_data);
+/* Calls D_801335C8[f3](fx, scene_data, sub_data). */
+void func_801262EC(StgRec *h, void *scene_data, void *sub_data) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFnArgs, D_801335C8[fx->f3])(fx, scene_data, sub_data);
 }
 
 /* Starts lowering on cue 0x19, frame 5.
@@ -1210,7 +1210,7 @@ void MainGate_lower_kind_31_effect_on_cue_19(StgFx *effect, void *scene_data, vo
 /* Starts rising on cue 4, frame 0x55.
  * Stops after the vertical offset reaches 0x100. */
 void MainGate_raise_kind_31_effect_on_cue_04(StgFx *effect, void *scene_data, void *unused_data) { /* a StgFxFnArgs handler: the third argument is not used */
-    StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher Stg_dispatch_subtype_b passes on */
+    StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher func_801262EC passes on */
     s32 state = effect->f09;
 
     switch (state) {
@@ -1265,10 +1265,10 @@ void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
     }
 }
 
-/* Dispatch through D_801335DC using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_c(StgRec *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_801335DC[effect->f3])(effect);
+/* Calls D_801335DC[f3](fx). */
+void func_80126514(StgRec *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_801335DC[fx->f3])(fx);
 }
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: Stage_idx_swap_node(Map_cell_tile(D_8013361C),
@@ -1380,10 +1380,10 @@ void MainGate_init_kind_36_variants_6_7(StgFx *fx) {
     record->f0D = record->f03 != 6;
 }
 
-/* Dispatch through D_801335FC using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_d(StgRec *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_801335FC[effect->f3])(effect);
+/* Calls D_801335FC[f3](fx). */
+void func_801268D8(StgRec *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_801335FC[fx->f3])(fx);
 }
 
 /* Waits for the key question, then checks scene flag 0x5A.
@@ -1852,10 +1852,10 @@ void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     MainGate_set_effect_variant_matrix(record);
 }
 
-/* Dispatch through D_80133678 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_e(StgRec *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_80133678[effect->f3])(effect);
+/* Calls D_80133678[f3](fx). */
+void func_80127814(StgRec *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80133678[fx->f3])(fx);
 }
 
 /* The word at +0x44 = 0; MainGate_init_kind_37_common(rec); f0C = 0; f0D = 0; MainGate_spawn_kind_37_variant_1_partner(rec). */
@@ -1941,8 +1941,8 @@ void MainGate_init_kind_37_variants_4_5(StgFx *effect) {
     record->f0D = record->f03 != 4;
 }
 
-/* Dispatch through D_80133690 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_f(StgRec *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_80133690[effect->f3])(effect);
+/* Calls D_80133690[f3](fx). */
+void func_80127AA8(StgRec *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80133690[fx->f3])(fx);
 }

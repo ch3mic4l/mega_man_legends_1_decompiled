@@ -1956,15 +1956,15 @@ void func_8010A8F0(StgRec *h, u32 unused) {
 
 extern u32 D_80113FF8[];
 
-/* Dispatch through D_80113FF8 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(ObjHdr *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_80113FF8[effect->f3])(effect);
+/* Calls the handler D_80113FF8[f3] with the record. */
+void func_8010A910(ObjHdr *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80113FF8[fx->f3])(fx);
 }
 
 extern u32 D_80114000[];
 
-/* Reached through D_80113FF8 by the effect dispatcher Stg_dispatch_subtype (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
+/* Reached through D_80113FF8 by the effect dispatcher func_8010A910 (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
  * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
 /* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
  * handler D_80114000[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the

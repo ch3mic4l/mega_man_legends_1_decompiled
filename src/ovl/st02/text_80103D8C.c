@@ -1129,10 +1129,11 @@ void Stg_burst_step(StgFx *fx) {
 
 extern u32 Stg_fx7_handlers[];
 
-/* Dispatch through Stg_fx7_handlers using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(ObjHdr *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, Stg_fx7_handlers[effect->f3])(effect);
+/* Dispatches kind-7 effects through Stg_fx7_handlers by subtype f3.
+ * Proposed name: Stg_dispatch_subtype; generic dispatcher copies lie outside the pool. */
+void func_801056E8(ObjHdr *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, Stg_fx7_handlers[fx->f3])(fx);
 }
 
 /* Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z spread,

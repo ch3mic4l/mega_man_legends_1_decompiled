@@ -621,9 +621,9 @@ void Stg_sprite_fx_fade_spread(StgRec *record) {
     record->f09--;
 }
 
-/* Dispatch through D_80138CF8 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_g(ObjHdr *header) {
-    PS1_FN(StgFxFn, D_80138CF8[((StgFx *)header)->f3])(((StgFx *)header));
+/* Calls D_80138CF8[f3](fx). */
+void func_8012897C(ObjHdr *h) {
+    PS1_FN(StgFxFn, D_80138CF8[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138CFC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -904,9 +904,10 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
     line->tpage = 0xE1000020;
 }
 
-/* Dispatch through D_80138D74 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_h(ObjHdr *header) {
-    PS1_FN(StgFxFn, D_80138D74[((StgFx *)header)->f3])(((StgFx *)header));
+
+/* Calls D_80138D74[f3](fx). */
+void func_801293A4(ObjHdr *h) {
+    PS1_FN(StgFxFn, D_80138D74[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138D88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -2038,9 +2039,9 @@ void func_8012B8E4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801396C4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Dispatch through D_801396CC using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_i(StgRec *header) {
-    PS1_FN(StgFxFn, D_801396CC[((StgFx *)header)->f3])(((StgFx *)header));
+/* Calls D_801396CC[f3](fx). */
+void func_8012B920(StgRec *h) {
+    PS1_FN(StgFxFn, D_801396CC[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

@@ -3613,10 +3613,10 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
 extern u32 D_8011C250[];
 
-/* Dispatch through D_8011C250 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(ObjHdr *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_8011C250[effect->f3])(effect);
+/* Calls the handler D_8011C250[f3] with the record. */
+void func_80113088(ObjHdr *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_8011C250[fx->f3])(fx);
 }
 
 extern u8 D_8011C264[12]; /* 6 pairs of bytes; D_8011C265 is the second byte of the first pair */
@@ -3846,10 +3846,10 @@ void St17_emit_sparks_negative_z(StgFx *emitter) {
 
 extern u32 D_8011C288[];
 
-/* Dispatch through D_8011C288 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_b(ObjHdr *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_8011C288[effect->f3])(effect);
+/* Calls the handler D_8011C288[f3] with the record. */
+void func_8011381C(ObjHdr *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_8011C288[fx->f3])(fx);
 }
 
 extern u32 D_8011C290[];
@@ -4624,10 +4624,10 @@ void func_80114DD0(StgRec *obj) {
 
 extern u32 D_8011C63C[];
 
-/* Dispatch through D_8011C63C using the subtype byte at offset 3. */
-void Stg_dispatch_subtype_c(StgRec *header) {
-    StgFx *effect = (StgFx *)header;
-    PS1_FN(StgFxFn, D_8011C63C[effect->f3])(effect);
+/* Calls the handler D_8011C63C[f3] with the record. */
+void func_80114EC4(StgRec *h) {
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_8011C63C[fx->f3])(fx);
 }
 
 void Sound_key_off_voice(s16 arg0);

@@ -653,9 +653,9 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 
 extern u32 D_801093F4[];
 
-/* Dispatch through D_801093F4 using the subtype byte at offset 3. */
-void Stg_dispatch_subtype(ObjHdr *header) {
-    StgFx *obj = (StgFx *)header;
+/* Calls the function D_801093F4[f3] with obj. */
+void func_80106798(ObjHdr *h) {
+    StgFx *obj = (StgFx *)h;
     PS1_FN(StgFxFn, D_801093F4[obj->f3])(obj);
 }
 
