@@ -9570,6 +9570,10 @@ A family with no proposal row (the brief's new-family pool: `tools/families.py -
 | `st08 0x80106714`, `st08 0x8010C37C` | `Stg_run_scene_object_until_phase_B_a`, `Stg_run_scene_object_until_phase_B_b` (was `func_80106714`, `func_8010C37C`) | func | m7-stgunblock7 r1 proposed and applied; 92 B full-extent masked family, both copies together with suffixes by address. Each dispatches its own f08 table until `SCENE_STATE_BYTE == 0xB`, then queues release through its pool-specific helper (`func_80031824` / `func_800318D8`). The shared name covers the lifetime boundary without equating the pools. |
 | `st09, st0e:Stg_spawn_pass` | `Stg_spawn_pass` (retained) | func | m7-ovlpromo5 r1 naming pass: current stage/entry tile-window spawner, two class-0x2F objects per matching row; readable shared-form locals, short behaviour comment. Globals and member names retained. |
 
+### m7-stgapply77 r1: final row-handler copy
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
 | `st0c 0x80101968` | `Stg_run_row_handler` (was `func_80101968`) | func | m7-stgapply77 r1 applies m7-maincopy1 r1's suffix plan and m7-maincopy3 r1 proposal after the historical claims cleared: unless byte +0x08 is 0xFF, call word 1 of the handler row at +0xA4. Earlier st0c deferrals above are historical. |
 
 ### m7-stgapply77 r1: subtype dispatch family
@@ -9646,3 +9650,11 @@ The m7-stgname3fix r1 family-8 deferral is resolved: all 26 remaining tables now
 | `st19 0x801141B8` | `St19_dispatch_group_09_phase` (was `func_801141B8`) | func | m7-stgname3fix r1 table-based naming rule; f09 indexes `D_80119D20`; linked table and named handlers re-read by m7-stgapply77 r1. |
 | `st19 0x80114BA0` | `St19_dispatch_actor_clip_phase` (was `func_80114BA0`) | func | m7-stgname3fix r1 table-based naming rule; f09 indexes `D_80119D50`; linked table and named handlers re-read by m7-stgapply77 r1. |
 | `st19 0x80115888` | `St19_dispatch_group_0B_phase` (was `func_80115888`) | func | m7-stgname3fix r1 table-based naming rule; f09 indexes `D_8011A3A8`; linked table and named handlers re-read by m7-stgapply77 r1. |
+| `st07 0x801031F0`, `st07 0x80103C6C` | `Stg_step_timed_tracks`, `Stg_step_timed_tracks_b` (was `func_`) | func | m7-stgfam5plus1 r1 applies the existing source-comment proposals with all ten members of the 296 B family (m7-stgname15 r1 context). Source: `src/ovl/st07/text.c`; steps two four-byte duration-driven streams, holding at zero, jumping at negative duration and advancing expired positive durations. |
+| `st09, st0e:Stg_spawn_pass` | `Stg_spawn_pass` (retained) | func | m7-ovlpromo5 r1 naming pass: current stage/entry tile-window spawner, two class-0x2F objects per matching row; readable shared-form locals, short behaviour comment. Globals and member names retained. |
+
+| `st0d 0x80102068`, `st17 0x80108A28` | `Stg_step_scene_model_scripts_and_animation` (was st0d `func_80102068`, st17 `func_80108A28`) | func | m7-stgunblock7 r1, proposed and applied; behaviour from both C bodies and table callers, full-extent 256 B masked family (two copies). Saves motion and animation history, calls the f08 scene handler with the +0x4E0 cursor, steps its model-row script pair, then selects or advances the animation. The script step uses the overlay-specific scale pair; the name covers that common operation. D7 FAKEMATCH markers and registered fixtures retained; identifier-only bodies. |
+
+| `st05 0x801143D8`, `st05 0x801144D4` | `Stg_step_paired_actor_state_a`, `Stg_step_paired_actor_state_b` (was `func_801143D8`, `func_801144D4`) | func | m7-stgunblock7 r1 proposed and applied; 252 B full-extent masked family, two copies in `text_80113E6C.c`, suffixes by address. Both refresh collision flag 0x10, process hits, run `D_801313F8[f09]`, reset state on flag 1 and decrement the two timers. Position-matched hit callees are `St05_paired_actor_take_hit` and `St05_paired_actor_take_counted_hit`; the shared name describes the common state step. |
+
+| `st08 0x80106714`, `st08 0x8010C37C` | `Stg_run_scene_object_until_phase_B_a`, `Stg_run_scene_object_until_phase_B_b` (was `func_80106714`, `func_8010C37C`) | func | m7-stgunblock7 r1 proposed and applied; 92 B full-extent masked family, both copies together with suffixes by address. Each dispatches its own f08 table until `SCENE_STATE_BYTE == 0xB`, then queues release through its pool-specific helper (`func_80031824` / `func_800318D8`). The shared name covers the lifetime boundary without equating the pools. |

@@ -12089,3 +12089,30 @@ The prior review's P3 is honored with [stage] (not [stg]) for new repair/merge w
 - Family 252: choose `Stg_walker_pick_turn_rate` from m7-stgname13 r1 (family 247 there), superseding the competing m7-stgname11 set proposal. It selects randomness for mask zero, +16 for mask 0x500, then signed negation for mask 0xA00. The six complete 124-byte copies (st03/st08/st10/st12/st13/st1b, 744 B) and their consumers are renamed after separate measured st03/st08 cast-comment repairs and byte-identical st10 temporary widening. Six-copy assembly-derived synthetic fixture: 5,401 checks; a compiled 0x500 -> 0x100 production mutant fails 25 checks. No exact live claim; working-set branchclash clean against every open lane.
 - m7-stgfam5plus1 P3 carry: st07 stepper pair remains deferred (a), exact live `mml-m7-stgapply77-r1` claim on 801031F0 / 80103C6C; proposed consistent names remain `St07_step_vertex_scripts_0F_12` and `_10_13`. Paste the namepreflight heading and final line in this pass's report to resolve its report-evidence carry.
 - Main `func_8003D6DC`, st16 `func_801003D8`, and 2/3/4-copy families remain outside this pass.
+- 92 B st08 family: `80106714` / `8010C37C` become `Stg_run_scene_object_until_phase_B_a` / `_b` (184 linked bytes). Both bodies and f08 dispatch tables read; their release helpers differ by pool at the same call position. Existing behaviour comments and locals retained.
+
+## m7-stgapply78 r1
+
+Rechecked the m7-stgapply77 skipped families at merge BASE
+90f59ce9f26a028fa0793d529035ca1dc93de8b1. No new names or bytes were applied.
+The carried review's two P3s are fixed: st16's applied vertex-phase comments
+no longer say proposed, and the final st0c row-handler naming row has a header.
+
+| Family | Final disposition |
+| --- | --- |
+| 325 | Skipped whole family (FUNCTIONAL copies): all five copies, st09 8010D3A4, st0e 80104BDC, st13 8010EDF4, st14 8010B4F8, st1d 8010AB28, are FUNCTIONAL on BASE. devsweep7 and its fix are DONE; their old claims do not block. No partial rename. |
+| 260 | Skipped whole family (FUNCTIONAL copies): st0e 8010D118, st13 80108840, st14 80104808 and st1a 80125B50 remain FUNCTIONAL; the two st09 copies are MATCHING. devsweep7 ownership is historical. |
+| 130 | Skipped whole family: live mml-m7-stgunblock8-r1 owns reached callers st0e 80100D88/80100EE8 and st14 8010E28C/8010E3EC; live mml-m7-stgsingle29-r1 owns reached st19 80113548/80113930. The st14 8010E594 copy also remains FUNCTIONAL. |
+| 67 | Skipped whole family (inherited finding): fresh formlint measurement of FAKEMATCH caller st13 Stg_near_mode2_pick still gives mandatory PLAIN MATCHES for sel u8 -> s32 (and an optional cast removal). Identifier-only FAKEMATCH edits cannot apply that body change; no D5/D7 caller repair is involved. |
+| 96 | Already complete on BASE: all ten copies have lane6's m7-stgfam5plus1 names (Stg_step_timed_tracks, St15_step_vertex_scripts_0F_12/10_13, and Stg_step_slot5/6_vertex_scripts, with existing suffixes). Not counted as new work. |
+| 3 | Skipped whole family for live mml-m7-stgsingle29-r1: its swfix claim names reached caller st05 8012B15C, whose comment names dispatcher 8012B078. A complete rename would edit that live function. The inherited D5 in St05_init_turned_model_object is confirmed; no caller demotion or partial family rename is made across live ownership. |
+| 258 / 252 | Walker family remains assigned to lane6 mml-m7-stgfam5plus2-r1, regardless of its current parked state. |
+| 1 | Left unchanged as instructed: empty hooks have no honest common role. |
+| 2 | Left unchanged as instructed: wrappers with unrelated callees have no honest common role. |
+| 200 / 14 / 13 / 8 | Already applied completely by m7-stgapply77; no repeat renames. |
+
+St16 func_801003D8 and main func_8003D6DC remain reserved and unchanged.
+No claim row was needed or added because no rename was eligible; historical
+claims are unchanged. No game-C body repair, demotion, registry/configuration
+change, fixture or accepted-finding re-key was made. Final range gates and the
+mandatory own final-tip sanitizer farm run are recorded in the task report.
