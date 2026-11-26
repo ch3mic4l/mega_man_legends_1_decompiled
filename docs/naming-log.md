@@ -12286,3 +12286,7 @@ demotions) is not in master yet, so its function rows were treated as live.
     `Sce_flag_set` (`func_8001DA8C`): D16 cast-wide stores in st04 `func_80101C1C` and st10 `func_80100C10` (and st00
     `func_801161D4`, st0e `func_8010BFB4` for `Sce_flag_set`), which a demotion ruling for D5/D7 does not cover; st10
     `func_80100C10` is also m7-devsweep7's. `Nearobj_append_single` stays held by its D16 class B site.
+
+## m7-stgfam5plus4 r1
+
+Named every member of the six-copy, 64-B st00 init-or-step family found by the full-extent census (384 B total): `Stg_init_or_step_object`, `_b`..`_f`, in address order. The existing comments and named init/update callees supply the behavior; there was no earlier proposal. The short wrappers inspect f08 and run exactly one of their two targets. Definitions, the st00 public declaration and symbol entries move together; no types, bodies, fixture registrations or FAKEMATCH keys change. Families 6 and 11 were already fully named on the Step 0 merge BASE.

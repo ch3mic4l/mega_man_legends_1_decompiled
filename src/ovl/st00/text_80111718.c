@@ -1042,7 +1042,7 @@ void Stg_scaling_object_init(StgRec *);
 void St00_scaling_object_step(StgRec *);
 
 /* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run St00_scaling_object_step. */
-void func_80112994(ObjHdr *h) {
+void Stg_init_or_step_object_e(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_scaling_object_step((StgRec *)h);
     } else {
@@ -1052,7 +1052,7 @@ void func_80112994(ObjHdr *h) {
 
 extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
 
-/* The init of the scaling object (func_80112994 state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
+/* The init of the scaling object (Stg_init_or_step_object_e state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
  * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
  * PS1, PS1_SET_HALF_PAIR), f20 and f28 = 0x1000, f1C, f24 and f2C..f34 cleared, f08 + 1. */
 #ifdef NON_MATCHING
@@ -1117,8 +1117,10 @@ void St00_scaling_object_step(StgRec *obj) {
     *(s16 *)&record_words[10] = scale;
 }
 
-/* An object-loop handler (D_8011A6CC[3], slot 0x6C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80112B9C(ObjHdr *h) {
+/* Sixth init-or-step copy, object-loop slot D_8011A6CC[3] (0x6C), called through ObjCall.
+ * At f08 == 0 calls St00_init_object_unit_scale; otherwise Stg_dispatch_subtype.
+ * Argument: the object header viewed as a StgRec; no return value. */
+void Stg_init_or_step_object_f(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         Stg_dispatch_subtype((StgRec *)h);
     } else {
