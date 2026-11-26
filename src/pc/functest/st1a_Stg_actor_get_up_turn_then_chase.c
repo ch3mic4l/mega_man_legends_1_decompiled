@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, expected calls derived from the asm. m7-stgunblock5 r1: the st1a and st13 copies of
- * Stg_actor_get_up_turn_then_chase (were func_801176B0, func_80101ADC; 60 B each, MATCHING, the same asm), tested
+ * Stg_actor_get_up_turn_then_chase (were func_801176B0, func_80101ADC; 76 B each, MATCHING, the same asm), tested
  * for the st1a formlint repair (the `(s16)` cast on the f56 store dropped: `rec->f56 -= 0x400`, the st13 copy's
  * form). The asm of each, with the record's asm offsets (PS1-layout):
  *   lb v0, 0xA7(a0); beqz -> jal func_80032488 (a0 = the record); else lhu v0, 0x56(a0); addiu v0, -0x400;
