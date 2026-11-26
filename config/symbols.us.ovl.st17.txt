@@ -359,3 +359,4 @@ St17_select_entry_variant_and_dispatch = 0x80114DD0; // type:func
 St17_step_part_velocity_moves = 0x80104498; // type:func
 St17_step_glow_spark_rise_pos_x = 0x801063D8; // type:func
 St17_step_kind_3_effect_rows = 0x80106058; // type:func
+St17_step_and_draw_effect_entry = 0x80106120; // type:func
