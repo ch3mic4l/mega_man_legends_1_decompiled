@@ -991,12 +991,10 @@ void Stg_anim_update_b(StgAnim *a) {
  * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once.
  * The 16-colour twin of Stg_anim_palette_step. D_8011CF38 / D_8011CF3A: the palette slot and the fade
  * flag of each script (pairs indexed by script_id * 2). */
-/* FUNCTIONAL: D5 unused frame words have no valid same-file sibling proof.
- * Original C retained; PS1 uses the original assembly (m7-stgsingle34 r1). */
-#ifdef NON_MATCHING
 void Stg_anim_palette16_step(StgAnim *anim) {
-    /* Original unused frame words retained in FUNCTIONAL C. The former same-file
-     * sibling proof was invalid and is not relied on. */
+    /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling Stg_sprite_fx_fade_shrink (11-07 rule): its original frame is also 0x20,
+     * ra at 0x18, and nothing reads, writes or takes the address of sp+0x10..0x17.
+     * Frame R1 permits its signed-narrow frame as a sibling (m7-frc2, docs/hard-m7-frc2.md:13). */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];
     s32 i;
@@ -1021,9 +1019,6 @@ void Stg_anim_palette16_step(StgAnim *anim) {
         func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_slot * 2, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", Stg_anim_palette16_step);
-#endif
 
 /* The Stg_anim_advance family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_advance. The second copy in st00 (the suffix rule, docs/naming.md): the script step of the D_8011CF28 animation slots, whose start Stg_anim_start_b and update Stg_anim_update_b free a finished slot through func_80031988 (the 0x48-byte pool) where the named copies' callers use func_800319F4. */
 /* Steps the animation script of a: prev_image = cur_image. With ctl the signed control byte of the

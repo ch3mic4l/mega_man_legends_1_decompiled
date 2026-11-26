@@ -12878,7 +12878,7 @@ The first final PC check found the st1a shared-header declaration still at func_
 
 ### m7-stgsingle34 r1: palette16
 
-`st00:func_80119580` -> `Stg_anim_palette16_step` (460 B), m7-frc2 proposal (`docs/hard-m7-frc2.md`), supersedes m7-retry5a palette_fade: the unflagged path copies rather than fades. Original C demoted for D5: the cited sibling has no matching unused slot. No C body repair or promotion.
+`st00:func_80119580` -> `Stg_anim_palette16_step` (460 B), m7-frc2 proposal (`docs/hard-m7-frc2.md`), supersedes m7-retry5a palette_fade: the unflagged path copies rather than fades. MATCHING (restored by m7-stgsingle34fix r1): the original D5 citation is valid. Same-file Stg_sprite_fx_fade_shrink (0x80118EF4) has the same 0x20 frame, ra at 0x18 and untouched sp+0x10..0x17; Frame R1 permits its signed-narrow frame as a sibling (11-07 rule; docs/hard-m7-frc2.md:13). Original executable body retained; the erroneous demotion is reversed.
 
 ## m7-stgsingle34 r1 — mode and payload wrapper
 
@@ -12939,3 +12939,7 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 - Full-extent masked-hash census over 10,840 game extents leaves just two st10-st1f func_ singletons without proposals: st13 0x8010D9F8 (60 B) and st14 0x8010D9F8 (56 B). Both are FUNCTIONAL stale caller-frame continuation tails (PC_HOOK/stale_tail), not independently callable stage routines; no honest callable name is proposed. st17 0x80103E6C already has proposals; 0x80105CF8 was already surveyed with its name kept.
 - Prior stgsingle31 review: P2 text-cue correction is already in BASE; P3's six stage addresses were dropped by lane1's current claims, so there is no duplicate rename/demotion to resolve here. No historical claim row is edited.
 - Final comment review restored the article in the emitter codegen note (the local-identifier replacement had also changed the prose word). C tokens remain unchanged.
+
+### m7-stgsingle34fix r1: demotion audit
+
+Restored palette MATCHING as described above. The only other demotion attempted by m7-stgsingle34 was st05 `func_80110A00` in cc3082e4d0: its stated issue was plain timer/cast forms, not a frame gap, so Frame R1 has no citation to validate there. 3aa9632c21 already reverted its entire rename/demotion after section conflicts. The net original range has no other demotion; no other game C is changed in this fix. The palette oracle is retained as extra coverage of the restored MATCHING body.
