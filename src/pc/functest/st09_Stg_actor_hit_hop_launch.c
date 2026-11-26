@@ -116,6 +116,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
 static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsigned st, unsigned seen[NFLAW + 1]) {
     u32 k, s = seed * 2654435761u + 977u;
     int ok = 1;
+    FtGenHook *prior_hook = ft_gen_hook;
     unsigned f;
     u8 *r;
 
@@ -138,7 +139,7 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
     clog.n = 0;
     ft_gen_hook = gen;
     st09__Stg_actor_hit_hop_launch((StgRec *)(ps1ram + REC));
-    ft_gen_hook = NULL;
+    ft_gen_hook = prior_hook;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "st09 Stg_actor_hit_hop_launch (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
@@ -188,6 +189,7 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
 void functest_st09_Stg_actor_hit_hop_launch(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
+    FtGenHook *old_hook = ft_gen_hook;
     unsigned i, f, seen[NFLAW + 1] = {0};
     u32 k;
 
@@ -196,6 +198,8 @@ void functest_st09_Stg_actor_hit_hop_launch(void) {
     memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
+    /* A non-NULL prior hook makes accidental clearing observable. */
+    ft_gen_hook = gen;
     for (i = 0; i < 400; i++) {
         char name[32];
         unsigned f74 = (i % 5u == 0) ? 0u : (i % 5u == 1) ? 0x80u : (i % 5u == 2) ? 1u : 0u;
@@ -204,6 +208,7 @@ void functest_st09_Stg_actor_hit_hop_launch(void) {
 
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(run_case(name, 0x2000u + i * 7u, f74, f09, st, seen));
+        FT_CHECK(ft_gen_hook == gen);
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
@@ -212,5 +217,9 @@ void functest_st09_Stg_actor_hit_hop_launch(void) {
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    ft_gen_hook = old_hook;
+    FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, old_scr, PS1_SCRATCH_SIZE) == 0);
+    FT_CHECK(ft_gen_hook == old_hook);
     free(old_ram);
 }
