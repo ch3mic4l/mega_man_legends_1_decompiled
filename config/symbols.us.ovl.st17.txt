@@ -357,4 +357,3 @@ Stg_start_second_script_cursor_f = 0x80109744; // type:func
 Stg_set_f89_low6 = 0x80101D04; // type:func
 St17_select_entry_variant_and_dispatch = 0x80114DD0; // type:func
 St17_step_part_velocity_moves = 0x80104498; // type:func
-St17_step_glow_spark_rise_neg_x = 0x801062CC; // type:func
