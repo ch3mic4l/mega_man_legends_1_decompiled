@@ -11920,3 +11920,7 @@ commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
+
+## m7-stgsingle28 r1
+
+Applied the two reviewed m7-stgprop1 model-row singleton proposals in st1a (656 B): `func_80111C40` -> `St1a_step_model_row_script_pair_rows_04_06`, `func_80119114` -> `St1a_step_model_row_script_pair_rows_0D_0F`. Complete callers, declarations, scoped symbols and PC wrap consumers follow the names. The row-key and delta callees establish model-row work; corrected the old sound description. Locals in the first helper now name the two cursors and their next bytes; C forms are unchanged.
