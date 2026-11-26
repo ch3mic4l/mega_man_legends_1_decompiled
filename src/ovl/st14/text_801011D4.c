@@ -1476,7 +1476,7 @@ void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
     StgPos marker_pos;
     u32 scene_flag;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u32 *scale_word = &rec->f2C; /* addiu s4,s0,0x2C precedes func_800341BC and later calls. */
+    u32 *scale_word = &rec->f2C; /* addiu s4,s0,0x2C (after func_800341BC) precedes Sce_flag_test and later calls. */
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
