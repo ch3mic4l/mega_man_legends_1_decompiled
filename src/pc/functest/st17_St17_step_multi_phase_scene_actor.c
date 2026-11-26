@@ -3,7 +3,7 @@
  * st17__St17_step_multi_phase_scene_actor), written for m7-stgapply69 r1, whose repair replaced the function's pad array and its
  * counter locals by plain `cursor->f00++` stores. The expectation is `model()` below, read from the original asm instruction by
  * instruction (the 13-entry jump table on the record byte f09, 0x80100268 in the matching build), independent of the C:
- *   A(n) = Stg_init_first_script_cursor_e: cursor bytes +0xE = 0, +0xC = 0, +0xD = 0xFF, word +4 = D_8011B954[n];
+ *   A(n) = func_8010919C: cursor bytes +0xE = 0, +0xC = 0, +0xD = 0xFF, word +4 = D_8011B954[n];
  *   B(n) = func_801091C4: cursor bytes +0x11 = 0, +0xF = 0, +0x10 = 0xFF, word +8 = D_8011B978[n];
  *   step = record byte f09 + 1. The scene record's byte +9 (lbu) and word +0x10 (lw, compared whole) select the calls; the record's
  *   bytes fA4 (lbu) and fA7 (lb, signed) gate cases 0, 8, 10 and 3; the cursor halfword +0 (lh, signed) is the counter of cases 3 / 6.
@@ -61,7 +61,7 @@ static s16 get16(const u8 *p) {
 
 static void put16(u8 *p, s16 v) { memcpy(p, &v, 2); }
 
-/* Stg_init_first_script_cursor_e and func_801091C4, from their asm */
+/* func_8010919C and func_801091C4, from their asm */
 static void call_a(u8 *ram, unsigned n) {
     u8 *c = ram + CUR;
 

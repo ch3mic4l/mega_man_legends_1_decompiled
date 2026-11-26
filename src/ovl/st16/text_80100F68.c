@@ -173,7 +173,7 @@ void func_80101264(StgRec *r) {
 }
 extern u8 D_800C4C52;
 
-void Stg_select_vertex_A_first_script(void *arg0, StgInitA *arg1, s32 arg2);
+void func_801014A4(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur);
 extern u8 D_800C4C50;
@@ -197,7 +197,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
         ((StgRec *)header)->fAD = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
-        Stg_select_vertex_A_first_script(header, cursor, 0);
+        func_801014A4(header, cursor, 0);
         func_801014CC(header, (StgInitB *)cursor, 0);
         ((StgRec *)header)->f08++;
     }
@@ -223,7 +223,7 @@ step_switch:
             break;
         case 0x3C:
 init_second: /* shared with the 0xA arm, which jumps here */
-            Stg_select_vertex_A_first_script(header, cursor, 1);
+            func_801014A4(header, cursor, 1);
             break;
         }
 run_script:
@@ -234,14 +234,14 @@ run_script:
 
 extern u32 D_80103B8C[];
 /* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103B8C[idx]. */
-
-/* Select the first script from D_80103B8C and reset its byte cursor state.
- * The caller owns the table index; the owner argument is unused. */
-void Stg_select_vertex_A_first_script(void *unused_owner, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = D_80103B8C[script_index];
+/* Proposed Stg_select_vertex_A_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
+void func_801014A4(void *unused, StgInitA *init, s32 idx) {
+    init->fE = 0;
+    init->fC = 0;
+    init->fD = -1;
+    init->f04 = D_80103B8C[idx];
 }
 
 extern u32 D_80103B9C[];
@@ -536,9 +536,9 @@ void func_80101CE8(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }
 
-void Stg_select_vertex_B_first_script(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80101F34(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80101F5C(void *arg0, StgInitB *arg1, s32 arg2);
-void Stg_select_vertex_C_first_script(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 
@@ -562,7 +562,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         actor->fAD = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
-        Stg_select_vertex_B_first_script(actor, cursor, 0);
+        func_80101F34(actor, cursor, 0);
         func_80101F5C(actor, (StgInitB *)cursor, 0);
         actor->f08 = actor->f08 + 1;
     }
@@ -573,7 +573,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
             switch (cursor->f00) {
             case 0x28:
                 func_80101F5C(actor, (StgInitB *)cursor, 1);
-                Stg_select_vertex_B_first_script(actor, cursor, 1);
+                func_80101F34(actor, cursor, 1);
                 break;
             case 0x78:
                 func_80101F5C(actor, (StgInitB *)cursor, 0);
@@ -584,7 +584,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
             switch (cursor->f00) {
             case 0xAA:
                 func_80101FAC(actor, (StgInitB *)cursor, 1);
-                Stg_select_vertex_C_first_script(actor, cursor, 1);
+                func_80101F84(actor, cursor, 1);
                 break;
             case 0xDC:
                 func_80101F5C(actor, (StgInitB *)cursor, 0);
@@ -599,14 +599,14 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
 
 extern u32 D_80103C3C[];
 /* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C3C[idx]. */
-
-/* Select the first script from D_80103C3C and reset its byte cursor state.
- * The caller owns the table index; the owner argument is unused. */
-void Stg_select_vertex_B_first_script(void *unused_owner, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = D_80103C3C[script_index];
+/* Proposed Stg_select_vertex_B_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
+void func_80101F34(void *unused, StgInitA *init, s32 idx) {
+    init->fE = 0;
+    init->fC = 0;
+    init->fD = -1;
+    init->f04 = D_80103C3C[idx];
 }
 
 extern u32 D_80103C4C[];
@@ -623,14 +623,14 @@ void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
 
 extern u32 D_80103C44[];
 /* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C44[idx]. */
-
-/* Select the first script from D_80103C44 and reset its byte cursor state.
- * The caller owns the table index; the owner argument is unused. */
-void Stg_select_vertex_C_first_script(void *unused_owner, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = D_80103C44[script_index];
+/* Proposed Stg_select_vertex_C_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
+void func_80101F84(void *unused, StgInitA *init, s32 idx) {
+    init->fE = 0;
+    init->fC = 0;
+    init->fD = -1;
+    init->f04 = D_80103C44[idx];
 }
 
 extern u32 D_80103C54[];
