@@ -1470,13 +1470,13 @@ void Moji_work_stop_all(void);
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the f2C address survives several calls; outside the one-call R2 exception (2026-11-11). */
 void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
     StgRec *rec = (StgRec *)rec_raw; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s4, s0, 0x2C at 0x80103BAC precedes Sce_flag_test. */
+    u32 *scale_word = &rec->f2C; /* addiu s4,s0,0x2C precedes func_800341BC and later calls. */
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
@@ -1537,9 +1537,6 @@ void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_scene_flag_wait_and_shrink);
-#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
