@@ -206,7 +206,7 @@ void func_8010A594(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
-void func_8010A8D4(StgRec *rec);
+void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
@@ -240,26 +240,26 @@ extern u32 D_801170E0[];
 void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
-void func_8010C934(StgRec *rec);
+void St03_defer_record_3C0_free_C934(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
-void func_8010D020(StgRec *rec);
+void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
 extern u32 D_80117104[];
 void func_8010D0F4(ObjHdr *h);
-void func_8010D3C4(StgRec *rec);
+void St03_defer_record_3C0_free_D3C4(StgRec *rec);
 extern u32 D_80117140[];
 void func_8010D968(ObjHdr *h);
 extern u32 D_8011714C[];
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
-void func_8010DC34(StgRec *rec);
+void St03_defer_record_3C0_free_DC34(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec);
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
-void func_8010EC34(StgRec *rec);
+void St03_defer_record_3C0_free_EC34(StgRec *rec);
 s32 Stg_walker_wait_select(StgRec *rec);
 void Stg_walker_pick_turn_rate(StgRec *rec, u32 bits);
 void Stg_walker_fall_to_ground(StgRec *rec, u32 bits);
@@ -772,7 +772,7 @@ void Stg_particle_start(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010FB18(StgRec *rec) {
+void St03_defer_record_48_free_FB18(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -871,7 +871,7 @@ extern u32 D_801171E4[];
 
 /* The forest actor's per-frame class handler (entry 12 of D_801144E8; the twin of St03_eighth_scale_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes at
  * +0x1C to +0x34 and the angles at +0x54 to +0x5C (the previous-frame copies), sets the colour 0x808080 and a random halfword at +0xBE, runs the mode
- * D_801171E4[f08] (0 St03_forest_actor_init, then func_8011006C, func_80110128), builds the matrix at +0x8C from the angles with a scale of 0x200,
+ * D_801171E4[f08] (0 St03_forest_actor_init, then func_8011006C, St03_defer_record_10C_free_0128), builds the matrix at +0x8C from the angles with a scale of 0x200,
  * calls func_8002C8CC(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
 void St03_forest_actor_run(ObjHdr *obj) {
     s32 scale[3];
@@ -954,7 +954,7 @@ void func_8011006C(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80110128(StgRec *rec) {
+void St03_defer_record_10C_free_0128(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -1158,7 +1158,7 @@ void Stg_run_route_phase(StgRec *rec) {
 }
 
 /* D_80117254 handler: passes the record to func_800318D8. */
-void func_80110768(StgRec *rec) { /* D_80117254 entry: called through StgFn */
+void St03_defer_record_10C_free_0768(StgRec *rec) { /* D_80117254 entry: called through StgFn */
     func_800318D8((u8 *)rec);
 }
 
@@ -1442,7 +1442,7 @@ void Stg_route_actor_step(u8 *h) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80111050(u8 *rec) {
+void St03_defer_record_10C_free_1050(u8 *rec) {
     func_800318D8(rec);
 }
 

@@ -39,7 +39,7 @@ void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
-void func_8010532C(StgRec *arg0);
+void St17_defer_record_48_free_532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);

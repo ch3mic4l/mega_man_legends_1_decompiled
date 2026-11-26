@@ -274,7 +274,7 @@ extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
-void func_8010BE44(StgRec *arg0);
+void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
@@ -2202,7 +2202,7 @@ void St05_update_mode_object(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801100BC(StgRec *rec) {
+void St05_defer_record_3C0_free_00BC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

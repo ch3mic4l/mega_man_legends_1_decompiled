@@ -1649,7 +1649,7 @@ void Stg_step_optional_actor_animation(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_actor_slot. Releases a 0x3C0 actor slot through func_80031824. */
-void func_80102A90(StgRec *rec) {
+void St07_defer_record_3C0_free_2A90(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1731,7 +1731,7 @@ void Stg_step_actor_animation(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
-void func_80102D28(StgRec *rec) {
+void St07_defer_class40_free_2D28(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -1842,7 +1842,7 @@ void Stg_step_actor_animation_b(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
-void func_801030DC(StgRec *rec) {
+void St07_defer_class40_free_30DC(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -1856,17 +1856,17 @@ void func_801030FC(ObjHdr *hdr) {
 }
 
 /* Clears the counter D_80108C14 and calls func_8002D320(f88, 0x10000f, func_8002D404(byte at *D_80108C10, 0x33, 0x37, 5)). */
-/* Proposed Stg_restart_track_0F_10. Clears D_80108C14 and applies the current D_80108C10 command to model
+/* Stg_restart_track_0F_10. Clears D_80108C14 and applies the current D_80108C10 command to model
  * entries 0x0F/0x10 through func_8002D320. */
-void func_80103138(StgRec *r) {
+void Stg_restart_track_0F_10(StgRec *r) {
     D_80108C14 = 0;
     func_8002D320(r->f88, 0x10000f, func_8002D404(*PS1_P(u8, D_80108C10), 0x33, 0x37, 5));
 }
 
 /* Clears the counter D_80108C1C and calls func_8002D320(f88, 0x120011, func_8002D404(byte at *D_80108C18, 0x33, 0x37, 5)). */
-/* Proposed Stg_restart_track_11_12. Clears D_80108C1C and applies the current D_80108C18 command to model
+/* Stg_restart_track_11_12. Clears D_80108C1C and applies the current D_80108C18 command to model
  * entries 0x11/0x12 through func_8002D320. */
-void func_80103194(StgRec *r) {
+void Stg_restart_track_11_12(StgRec *r) {
     D_80108C1C = 0;
     func_8002D320(r->f88, 0x120011, func_8002D404(*PS1_P(u8, D_80108C18), 0x33, 0x37, 5));
 }
@@ -1886,7 +1886,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
             u32 *cursor_address = &D_80108C10; /* read-modify-write through the global's address, as the original does (plain `D_80108C10 += ...` is cached) */
 
             *cursor_address += duration * 4;
-            func_80103138(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_0F_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108C14; /* through the counter's address, as the original */
 
@@ -1894,7 +1894,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_80108C10)[1]) { /* PS1-layout: duration halfword */
                 D_80108C10 += 4;
-                func_80103138(record);
+                Stg_restart_track_0F_10(record);
             }
         }
     }
@@ -1904,7 +1904,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
             u32 *cursor_address = &D_80108C18; /* read-modify-write through the global's address, as the original does (plain `D_80108C18 += ...` is cached) */
 
             *cursor_address += duration * 4;
-            func_80103194(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_11_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108C1C; /* through the counter's address, as the original */
 
@@ -1912,7 +1912,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_80108C18)[1]) { /* PS1-layout: duration halfword */
                 D_80108C18 += 4;
-                func_80103194(record);
+                Stg_restart_track_11_12(record);
             }
         }
     }
@@ -1931,8 +1931,8 @@ typedef struct {
     u16 f4;
 } SceneEnt;
 
-/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with St07_step_vertex_scripts_0F_12(r). */
-/* The trigger of the vertex scripts for model entries 0x0F..0x12 (restarts func_80103138 / func_80103194), as st15's
+/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then Stg_restart_track_0F_10) / D_801067F4[f4] (into D_80108C18, then Stg_restart_track_11_12), and the list pointer advances by 6. Ends with St07_step_vertex_scripts_0F_12(r). */
+/* The trigger of the vertex scripts for model entries 0x0F..0x12 (restarts Stg_restart_track_0F_10 / Stg_restart_track_11_12), as st15's
  * St15_trigger_vertex_scripts_0F_12; then steps them (St07_step_vertex_scripts_0F_12). */
 void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
     u8 *scene;
@@ -1942,13 +1942,13 @@ void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
     e = PS1_P(SceneEnt, D_80108C20);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
         D_80108C10 = D_80106720[e->f4];
-        func_80103138(r);
+        Stg_restart_track_0F_10(r);
         D_80108C20 += 6;
     }
     e = PS1_P(SceneEnt, D_80108C24);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
         D_80108C18 = D_801067F4[e->f4];
-        func_80103194(r);
+        Stg_restart_track_11_12(r);
         D_80108C24 += 6;
     }
     St07_step_vertex_scripts_0F_12(r);
@@ -2075,7 +2075,7 @@ void Stg_step_scheduled_actor(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
-void func_801037F0(StgRec *rec) {
+void St07_defer_class40_free_37F0(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -2214,21 +2214,21 @@ void Stg_step_byte_scripts(StgRec *a, StgSeq *q) {
     q->fC = q->fB;
 }
 
-void func_80103BB4(StgRec *);
+void Stg_restart_track_10_11(StgRec *);
 
 /* Clears the counter D_80108C2C and calls func_8002D320(f88, 0x110010, func_8002D404(byte at *D_80108C28, 0x2A, 0x40, 6)). */
-/* Proposed Stg_restart_track_10_11. Clears D_80108C2C and applies the current D_80108C28 command to model
+/* Stg_restart_track_10_11. Clears D_80108C2C and applies the current D_80108C28 command to model
  * entries 0x10/0x11 through func_8002D320. */
-void func_80103BB4(StgRec *r) {
+void Stg_restart_track_10_11(StgRec *r) {
     D_80108C2C = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80108C28), 0x2A, 0x40, 6));
 }
 
 extern s16 D_80108C34;
 /* Clears the counter D_80108C34 and calls func_8002D320(f88, 0x130012, func_8002D404(byte at *D_80108C30, 0x2A, 0x40, 6)). */
-/* Proposed Stg_restart_track_12_13. Clears D_80108C34 and applies the current D_80108C30 command to model
+/* Stg_restart_track_12_13. Clears D_80108C34 and applies the current D_80108C30 command to model
  * entries 0x12/0x13 through func_8002D320. */
-void func_80103C10(StgRec *r) {
+void Stg_restart_track_12_13(StgRec *r) {
     D_80108C34 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108C30), 0x2A, 0x40, 6));
 }
@@ -2248,7 +2248,7 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
             u32 *cursor_address = &D_80108C28; /* read-modify-write through the global's address, as the original does (plain `D_80108C28 += ...` is cached) */
 
             *cursor_address += duration * 4;
-            func_80103BB4(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_10_11(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108C2C; /* through the counter's address, as the original */
 
@@ -2256,7 +2256,7 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_80108C28)[1]) { /* PS1-layout: duration halfword */
                 D_80108C28 += 4;
-                func_80103BB4(record);
+                Stg_restart_track_10_11(record);
             }
         }
     }
@@ -2266,7 +2266,7 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
             u32 *cursor_address = &D_80108C30; /* read-modify-write through the global's address, as the original does (plain `D_80108C30 += ...` is cached) */
 
             *cursor_address += duration * 4;
-            func_80103C10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_12_13(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108C34; /* through the counter's address, as the original */
 
@@ -2274,19 +2274,19 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_80108C30)[1]) { /* PS1-layout: duration halfword */
                 D_80108C30 += 4;
-                func_80103C10(record);
+                Stg_restart_track_12_13(record);
             }
         }
     }
 }
 
-void func_80103C10(StgRec *r);
+void Stg_restart_track_12_13(StgRec *r);
 void St07_step_vertex_scripts_10_13(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
 extern u32 D_80108C38, D_80108C3C;
 
-/* Same walk as St07_trigger_vertex_scripts_0F_12 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with St07_step_vertex_scripts_10_13(r). */
-/* The trigger of the vertex scripts for model entries 0x10..0x13 (restarts func_80103BB4 / func_80103C10), as st15's
+/* Same walk as St07_trigger_vertex_scripts_0F_12 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then Stg_restart_track_10_11) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then Stg_restart_track_12_13); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with St07_step_vertex_scripts_10_13(r). */
+/* The trigger of the vertex scripts for model entries 0x10..0x13 (restarts Stg_restart_track_10_11 / Stg_restart_track_12_13), as st15's
  * St15_trigger_vertex_scripts_10_13; then steps them (St07_step_vertex_scripts_10_13). */
 void St07_trigger_vertex_scripts_10_13(StgRec *r) {
     u8 *scene;
@@ -2296,13 +2296,13 @@ void St07_trigger_vertex_scripts_10_13(StgRec *r) {
     e = PS1_P(SceneEnt, D_80108C38);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
         D_80108C28 = D_80106A38[e->f4];
-        func_80103BB4(r);
+        Stg_restart_track_10_11(r);
         D_80108C38 += 6;
     }
     e = PS1_P(SceneEnt, D_80108C3C);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
         D_80108C30 = D_80106AC8[e->f4];
-        func_80103C10(r);
+        Stg_restart_track_12_13(r);
         D_80108C3C += 6;
     }
     St07_step_vertex_scripts_10_13(r);
@@ -2473,7 +2473,7 @@ void Stg_step_scheduled_actor_alt(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
-void func_80104394(StgRec *rec) {
+void St07_defer_class40_free_4394(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -2784,7 +2784,7 @@ void Stg_step_bobbing_effect(StgRec *r) {
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
-void func_80104CD4(StgRec *rec) {
+void St07_defer_record_48_free_4CD4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -2823,7 +2823,7 @@ void Stg_step_effect_emitter(StgRec *emitter) {
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
-void func_80104DF0(StgRec *rec) {
+void St07_defer_record_48_free_4DF0(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 

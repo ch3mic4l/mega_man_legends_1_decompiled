@@ -12090,6 +12090,9 @@ Settles reviewed singleton proposals after full-range and live-section checks. F
 - `st05:func_8012B15C` -> `St05_step_object_fall_and_flatten`: 316 B. m7-stgsingle9: D_801378A0[1] tumbles the object while falling; the floor query selects flat orientation and the next mode. Re-tested against all open branches rather than retaining an obsolete swfix conflict. No member/local token changes; baseline full extent and form checks pass.
 - `st0a:func_801004E4` -> `St0a_setup_area_locks`: 76 B. m7-stgsingle23 / m7-stgsingle9: final call in Stg_entry_setup clears spawn tracking through Scene_clear_spawned_actor_tracking, clears D_800989FC and passes D_80114EE8 and the area-indexed D_80114EF0 row to Scene_apply_area_lock_rows. Historical segroute3 claim was checked by exact task/attempt; no live candidate section overlaps. BASE device/form/full extent checks are clean.
 - `st05:func_80119718` -> `St05_step_turn_angle_ramp`: 340 B. m7-stgapply25: func_80119188 calls this unless hold flag 0x200 is set. Flag 0x80 raises f54 by 0x20 toward 0x200; flag 0x100 then gates the fourth-tick paired spawn. Without 0x80 it clears the counter and lowers f54 toward zero. f80 gates one-shot sound flag 0x800. Duplicate cross-TU declarations were removed in a separate declaration-only commit before this identifier-only rename; the body and local names remain unchanged.
+
+Correction carried from m7-stgsingle29fix r1 by m7-stgsingle31 r1: the object handler is now `St05_step_object_toss_tumble_and_land`: it rises first, then falls (negative Y is up), tumbles while airborne and lands flat. The `func_80119718` -> `St05_step_turn_angle_ramp` rename was reverted to a proposal because the stgsingle30 claim was live during that fix round. These notes correct the original pass entries above without rewriting their history.
+
 - `st04:func_80100594` -> `St04_spawn_area_list_by_flags_z_trigger`: 764 B. m7-stgsingle23 / m7-stgsingle9: area callback D_8010AF2C chooses spawn lists by story flags, then flag 0x46 enters the player-Z gate and held-player scenes 0x60F/0x610. This name distinguishes initial list selection and Z trigger from a generic scene step. BASE uses STG_SET_BYTE_QUAD on the player, clearing the earlier D16 objection; full extent and form checks pass. Reapplied after the unrelated transient st15/lane3 conflict cleared; the full all-branch check is retained.
 - `st09:func_80106904` -> `St09_step_chase_player_hop_at_drop`: 504 B. m7-stgsingle23 / m7-stgsingle9: D_8011DEBC[7] turns toward player, moves for countdown 0x78, and selects hop mode 6 on pos.y - pos2.y >= 0x21, restoring the prior position. Positive Y is down, hence drop. The old D16 store at +0xA is now STG_SET_BYTE_PAIR(state,f0B); baseline full extent and form checks pass. Reapplied after the unrelated transient st15/lane3 conflict cleared; the full all-branch check is retained.
 Applied four complete families: the last hopper and row-handler copies, all 36
@@ -12287,47 +12290,350 @@ demotions) is not in master yet, so its function rows were treated as live.
     `func_801161D4`, st0e `func_8010BFB4` for `Sce_flag_set`), which a demotion ruling for D5/D7 does not cover; st10
     `func_80100C10` is also m7-devsweep7's. `Nearobj_append_single` stays held by its D16 class B site.
 
-## m7-mainname35 r1
-Main naming pass under ruling 23 (live claims only), BASE `2f3a772a1d` (the Step 0 master merge), with a second master merge at
-`81dcb52fa3`. As in m7-mainname34 r1, each candidate was probed in a scratch worktree first (the rename as a temporary commit there,
-`tools/branchclash.py`, a function-level section check of its game-C hunks against the live rows, devicelint, extentlint, xdeclcheck);
-formlint and fakematch (`--range`; fakematch has the same 41 standing findings as BASE, over the same 34 functions, none new) ran on this tree before each commit.
-Live during the run (`servbot ls --all --json`, refreshed before each edit): lane5 m7-stgsingle29 (released before the end),
-farmhits m7-stgsingle30 and m7-stgsingle32, swfix m7-stgsingle31, lane3 m7-stgunblock9 and m7-stgunblock10, lane6 m7-stgfam5plus5.
-- Applied:
-  - `func_8002FE74` -> `Pool_class_of_id` (`game_8002D004.c`; the m7-mainname26 r1 proposal): the pool class of an object id, id & 0x10
-    below 0x20, else id & 0xE0 with 0xA0 folded into 0x80. Its blocker, the D5 frame pad in main `Contact_move_target` (frame-slot
-    sibling `Map_part_collide` is assembly), was cleared first: `Contact_move_target` went back to FUNCTIONAL (0x194 B, C kept under
-    `NON_MATCHING`, byte-identical at BASE; the orchestrator's 2026-11-26 01:20 ruling). Two `/* PS1-layout */` tags went on renamed
-    call lines extentlint named (`actor_anim.c`, st03 `text.c`).
-  - `func_80031DCC` -> `Bearing_in_opposed_windows_vec` (`game_80031618.c`; the m7-mainname2 r1 proposal): `Bearing_in_windows_vec`
-    with the second window centred half a turn back. Its holder, st13 `Stg_actor_variant_step` (lane6 m7-devsweep7), is in master.
-- Repaired without a rename: st00 `func_80117094` (the small-effect emitter; the `Pool_release_small_effect` prerequisite). A new
-  asm-derived functest `src/pc/functest/st00_func_80117094.c` (3,756 checks, two planted model mutants killed), then the
-  byte-identical `(u32)` shifts of the table word and the f24 step and a NEEDED comment for the `e->f0E` reread (15 differing
-  lines, 304 -> 308 B). It first landed while stgsingle29's row on the function was live, was reverted (`4ec79bf799`), and was
-  re-applied (`f59f1fd137`) once that row was released.
-- Applied, then reverted:
-  - `func_80036294` -> `Pool_record_of_id` (`116823fecc`, reverted in `61030d1351` with the st05 `func_80124F9C` PLAIN MATCHES
-    repair `09d7b64d6a` before it): farmhits m7-stgsingle32 claimed st05 0x80124F9C at 03:01:50, while the task was running. This
-    lane's section check had missed the row's `0x`-prefixed address. Fixed in the probe helper; every later check counts it.
-  - st0d `func_8010B08C` demoted for its D7 (`573c7315a9`, reverted in `9cf054d254`): lane3's m7-stgunblock8, already in master,
-    had demoted the same function as `Stg_slot_emitter_spiral_step`. branchclash reported the two copies as a conflict.
-- Left as proposals (live rows hold hunks inside functions they claim):
-  - `Pool_record_of_id`: st05 `func_80124F9C`, held by m7-stgsingle32.
-  - `Pool_take_small_effect` (0x80031618): st02, st05 and st0e callers, held by m7-stgsingle32.
-  - `Pool_release_small_effect` (0x80031988): 36 caller hunks in m7-stgfam5plus5's pool-release wrappers. It also needs a devicelint
-    D5 and the doubled declaration in main `game_80043F34.c` fixed first.
-  - `Pool_take_class60_actor` (0x80031518): st0e `func_801021D4`, held by m7-stgsingle32. It also needs the doubled st00
-    declaration and functest tags fixed first.
-  - `Pool_defer_classC0_free` (0x800319F4): seven pool-release wrappers held by m7-stgfam5plus5.
-  - `Actor_work_clear`, `Sce_flag_set`, `Nearobj_append_single`, `Actor_end_check`: section hits in each, so no D16 demotion would
-    free them.
-  - `Scene_advance_script_record`: held by m7-stgfam5plus5. `Bearing_step_yaw`: held by lane3 m7-stgunblock10.
-  - `Camera_init_scene_motion` was not probed (time box).
+## m7-stgsingle31 r1
+
+Identifier-only retries after exact-C demotions where necessary; negative Y is up. Original proposal provenance is retained in docs/naming.md.
+
+- `st03:func_8010D020` -> `St03_init_forest_dialog_lead` (148 B), from m7-stgnamesw1 r1 / m7-stgapply68 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st05:func_801183FC` -> `St05_step_paprika_voice_cue` (100 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st05:func_80118640` -> `St05_step_paprika_scene_flag` (68 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st05:func_80118684` -> `St05_finish_paprika_scene` (120 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st0e:func_80107DE0` -> `Stg_step_cardon_hit_reaction_and_markers` (676 B), from m7-stgsingle3 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st14:func_80100784` -> `St14_start_scene_25` (520 B), from m7-stgsingle19 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st19:func_80114BDC` -> `St19_step_group_0A_actor` (228 B), from m7-stgsingle19 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
 ## m7-stgfam5plus4 r1
 
 Named every member of the six-copy, 64-B st00 init-or-step family found by the full-extent census (384 B total): `Stg_init_or_step_object`, `_b`..`_f`, in address order. The existing comments and named init/update callees supply the behavior; there was no earlier proposal. The short wrappers inspect f08 and run exactly one of their two targets. Definitions, the st00 public declaration and symbol entries move together; no types, bodies, fixture registrations or FAKEMATCH keys change. Families 6 and 11 were already fully named on the Step 0 merge BASE.
+
+## m7-stgfam5plus5 r1: 247
+
+- `st09:func_8010D3A4` -> `Stg_actor_reaction_run`: m7-stgname11 r1, state 3 of the actor reaction; inherited FUNCTIONAL body retained; identifier-only rename and complete consumers.
+- `st0e:func_80104BDC` -> `Stg_actor_reaction_run`: m7-stgname11 r1, state 3 of the actor reaction; inherited FUNCTIONAL body retained; identifier-only rename and complete consumers.
+- `st13:func_8010EDF4` -> `Stg_actor_reaction_run`: m7-stgname11 r1, state 3 of the actor reaction; inherited FUNCTIONAL body retained; identifier-only rename and complete consumers.
+- `st14:func_8010B4F8` -> `Stg_actor_reaction_run`: m7-stgname11 r1, state 3 of the actor reaction; inherited FUNCTIONAL body retained; identifier-only rename and complete consumers.
+- `st1d:func_8010AB28` -> `Stg_actor_reaction_run`: m7-stgname11 r1, state 3 of the actor reaction; inherited FUNCTIONAL body retained; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: 198
+
+- `st09:func_80119390` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st09:func_80119D6C` -> `Stg_door_open_on_flag_7B1_at_tile_b`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st0e:func_8010D118` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st13:func_80108840` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st14:func_80104808` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st1a:func_80125B50` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st0e
+
+- `st0e:func_80101D00` -> `St0e_defer_record_3C0_free_1D00`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_80105B40` -> `St0e_defer_record_10C_free_5B40`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_80106E34` -> `St0e_defer_record_10C_free_6E34`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010764C` -> `St0e_defer_record_10C_free_764C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_80107B94` -> `St0e_defer_record_3C0_free_7B94`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_80108084` -> `St0e_defer_record_3C0_free_8084`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010857C` -> `St0e_defer_classE0_free_857C`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_80108C94` -> `St0e_defer_record_10C_free_8C94`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_80109038` -> `St0e_defer_record_10C_free_9038`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010A284` -> `St0e_defer_classE0_free_A284`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010AD84` -> `St0e_defer_classE0_free_AD84`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010B6A8` -> `St0e_defer_classE0_free_B6A8`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010BE04` -> `St0e_defer_classE0_free_BE04`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010C694` -> `St0e_defer_classE0_free_C694`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010D9D8` -> `St0e_defer_record_48_free_D9D8`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0e:func_8010E2B4` -> `St0e_defer_record_48_free_E2B4`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st05
+
+- `st05:func_8010BE44` -> `St05_defer_record_3C0_free_BE44`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_801100BC` -> `St05_defer_record_3C0_free_00BC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_80110B78` -> `St05_defer_class40_free_0B78`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_80116CD0` -> `St05_defer_record_3C0_free_6CD0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_801175C8` -> `St05_defer_record_3C0_free_75C8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_8011A7C8` -> `St05_defer_record_3C0_free_A7C8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_8011B094` -> `St05_defer_class40_free_B094`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_8011EBFC` -> `St05_defer_class40_free_EBFC`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_80120E74` -> `St05_defer_record_10C_free_0E74`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_80122C34` -> `St05_defer_record_10C_free_2C34`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_8012354C` -> `St05_defer_record_10C_free_354C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_80124474` -> `St05_defer_record_10C_free_4474`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_80124C8C` -> `St05_defer_record_10C_free_4C8C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_80125390` -> `St05_defer_record_10C_free_5390`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st05:func_80127C28` -> `St05_defer_classE0_free_7C28`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st1a
+
+- `st1a:func_80107930` -> `St1a_defer_record_3C0_free_7930`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_8010D448` -> `St1a_defer_record_3C0_free_D448`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_8011057C` -> `St1a_defer_record_3C0_free_057C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_801178F0` -> `St1a_defer_class40_free_78F0`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_80120E50` -> `St1a_defer_record_10C_free_0E50`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_8012367C` -> `St1a_defer_record_10C_free_367C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_80127380` -> `St1a_defer_classE0_free_7380`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_80127F1C` -> `St1a_defer_classE0_free_7F1C`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_8012928C` -> `St1a_defer_record_48_free_928C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_801295A0` -> `St1a_defer_record_48_free_95A0`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_801296F4` -> `St1a_defer_record_48_free_96F4`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_80129A04` -> `St1a_defer_record_48_free_9A04`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_8012A6D4` -> `St1a_defer_record_48_free_A6D4`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st1a:func_8012A964` -> `St1a_defer_record_48_free_A964`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st00
+
+- `st00:func_80102864` -> `St00_defer_record_3C0_free_2864`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_801066B8` -> `St00_defer_record_3C0_free_66B8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80107384` -> `St00_defer_record_3C0_free_7384`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_8010ACE8` -> `St00_defer_class40_free_ACE8`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80110834` -> `St00_defer_record_10C_free_0834`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80114148` -> `St00_defer_classE0_free_4148`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_801145D4` -> `St00_defer_classE0_free_45D4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80115E50` -> `St00_defer_classE0_free_5E50`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80116A7C` -> `St00_defer_classE0_free_6A7C`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80116B5C` -> `St00_defer_record_48_free_6B5C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_801172DC` -> `St00_defer_record_48_free_72DC`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80117538` -> `St00_defer_record_48_free_7538`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80117720` -> `St00_defer_record_48_free_7720`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st00:func_80117B68` -> `St00_defer_record_48_free_7B68`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st03
+
+- `st03:func_8010A8D4` -> `St03_defer_record_3C0_free_A8D4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_8010C934` -> `St03_defer_record_3C0_free_C934`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_8010D3C4` -> `St03_defer_record_3C0_free_D3C4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_8010DC34` -> `St03_defer_record_3C0_free_DC34`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_8010EC34` -> `St03_defer_record_3C0_free_EC34`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_8010FB18` -> `St03_defer_record_48_free_FB18`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_80110128` -> `St03_defer_record_10C_free_0128`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_80110768` -> `St03_defer_record_10C_free_0768`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_80111050` -> `St03_defer_record_10C_free_1050`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_80111F78` -> `St03_defer_record_10C_free_1F78`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_80112220` -> `St03_defer_record_10C_free_2220`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st03:func_80112AF8` -> `St03_defer_record_10C_free_2AF8`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st06
+
+- `st06:func_801121A8` -> `St06_defer_record_3C0_free_21A8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_801140DC` -> `St06_defer_record_3C0_free_40DC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_80114430` -> `St06_defer_record_3C0_free_4430`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_80117784` -> `St06_defer_class40_free_7784`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_80118E90` -> `St06_defer_classE0_free_8E90`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_8011C5B8` -> `St06_defer_record_10C_free_C5B8`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_8011E2D8` -> `St06_defer_record_10C_free_E2D8`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_8011F968` -> `St06_defer_record_10C_free_F968`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_80120890` -> `St06_defer_record_10C_free_0890`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st06:func_80120A0C` -> `St06_defer_record_10C_free_0A0C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st09
+
+- `st09:func_80103A48` -> `St09_defer_record_3C0_free_3A48`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_80105D20` -> `St09_defer_record_3C0_free_5D20`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_80108098` -> `St09_defer_record_3C0_free_8098`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_80108C70` -> `St09_defer_record_3C0_free_8C70`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_8010A9B0` -> `St09_defer_record_3C0_free_A9B0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_8010B998` -> `St09_defer_record_3C0_free_B998`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_8010E460` -> `St09_defer_record_3C0_free_E460`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_801149F0` -> `St09_defer_record_10C_free_49F0`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_80115BD0` -> `St09_defer_record_10C_free_5BD0`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_80116BB8` -> `St09_defer_record_10C_free_6BB8`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st09:func_80118D98` -> `St09_defer_classE0_free_8D98`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st0b
+
+- `st0b:func_8010CC38` -> `St0b_defer_record_3C0_free_CC38`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_8010CEA0` -> `St0b_defer_record_3C0_free_CEA0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_8010E34C` -> `St0b_defer_record_3C0_free_E34C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_801134D0` -> `St0b_defer_record_48_free_34D0`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_80113A40` -> `St0b_defer_record_48_free_3A40`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_80114B24` -> `St0b_defer_record_48_free_4B24`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_80114E3C` -> `St0b_defer_record_48_free_4E3C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_80115048` -> `St0b_defer_record_48_free_5048`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_80115760` -> `St0b_defer_record_48_free_5760`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0b:func_801026E4` -> `St0b_advance_scene_script_record_26E4`: New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/game_8001DDE4.c; identifier-only rename and complete consumers.
+- `st0b:func_801070B0` -> `St0b_free_multi_part_actor_and_child_70B0`: New individual name, sole direct callee `St0b_free_multi_part_actor_and_child`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st0b:func_8010F1B4` -> `St0b_spawn_kind5_effect_at_pos_F1B4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st0b:func_8010F1D4` -> `St0b_spawn_kind5_effect_at_pos_F1D4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st0b:func_80116A68` -> `St0b_defer_record_24_free_6A68`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st14
+
+- `st14:func_801023C4` -> `St14_defer_classE0_free_23C4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80102EC4` -> `St14_defer_classE0_free_2EC4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_801037E8` -> `St14_defer_classE0_free_37E8`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_8010583C` -> `St14_defer_record_48_free_583C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80105D08` -> `St14_defer_record_48_free_5D08`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80106418` -> `St14_defer_record_3C0_free_6418`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80108B04` -> `St14_defer_record_3C0_free_8B04`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80109AEC` -> `St14_defer_record_3C0_free_9AEC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80111AE0` -> `St14_defer_record_10C_free_1AE0`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_8010F0F0` -> `St14_boss_enter_state_1_F0F0`: New individual name, sole direct callee `St14_boss_enter_state_1`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st14:func_80112DAC` -> `St14_defer_record_24_free_2DAC`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st13
+
+- `st13:func_80101D1C` -> `St13_defer_class40_free_1D1C`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_801045F8` -> `St13_defer_record_10C_free_45F8`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_80105EF4` -> `St13_defer_classE0_free_5EF4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_801069F4` -> `St13_defer_classE0_free_69F4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_80107318` -> `St13_defer_classE0_free_7318`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_8010C400` -> `St13_defer_record_3C0_free_C400`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_801109F0` -> `St13_defer_record_3C0_free_09F0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_80111E70` -> `St13_defer_class40_free_1E70`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_801150D4` -> `St13_defer_record_24_free_50D4`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st19
+
+- `st19:func_80104104` -> `St19_defer_record_3C0_free_4104`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_80105E10` -> `St19_defer_record_3C0_free_5E10`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_8010B320` -> `St19_defer_record_10C_free_B320`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_8010C248` -> `St19_defer_record_10C_free_C248`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_8010E798` -> `St19_defer_record_48_free_E798`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_8010ED08` -> `St19_defer_record_48_free_ED08`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_80110200` -> `St19_defer_record_48_free_0200`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_80110380` -> `St19_defer_record_48_free_0380`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_80109834` -> `St19_spawn_kind5_effect_at_pos_9834`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st19:func_80109854` -> `St19_spawn_kind5_effect_at_pos_9854`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st1d
+
+- `st1d:func_80100E38` -> `St1d_defer_class40_free_0E38`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_80105B78` -> `St1d_defer_record_3C0_free_5B78`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_8010B5B4` -> `St1d_defer_record_3C0_free_B5B4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_8010BE74` -> `St1d_defer_record_3C0_free_BE74`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_8010D084` -> `St1d_defer_record_3C0_free_D084`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_8010DD38` -> `St1d_defer_record_3C0_free_DD38`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_80111D4C` -> `St1d_defer_classE0_free_1D4C`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_80113AAC` -> `St1d_defer_record_3C0_free_3AAC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1d:func_80112B90` -> `St1d_defer_record_24_free_2B90`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st07
+
+- `st07:func_80102A90` -> `St07_defer_record_3C0_free_2A90`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st07:func_80102D28` -> `St07_defer_class40_free_2D28`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st07:func_801030DC` -> `St07_defer_class40_free_30DC`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st07:func_801037F0` -> `St07_defer_class40_free_37F0`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st07:func_80104394` -> `St07_defer_class40_free_4394`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st07:func_80104CD4` -> `St07_defer_record_48_free_4CD4`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st07:func_80104DF0` -> `St07_defer_record_48_free_4DF0`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st08
+
+- `st08:func_8010857C` -> `St08_defer_record_3C0_free_857C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_801088EC` -> `St08_defer_record_3C0_free_88EC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_80109B1C` -> `St08_defer_record_10C_free_9B1C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_8010A8F0` -> `St08_defer_record_10C_free_A8F0`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_8010AD74` -> `St08_defer_record_10C_free_AD74`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_8010BC9C` -> `St08_defer_record_10C_free_BC9C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st08:func_80101F84` -> `St08_update_score_scene_1F84`: New individual name, sole direct callee `Stg_update_score_scene`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st0c
+
+- `st0c:func_80102114` -> `St0c_defer_record_3C0_free_2114`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_801068D8` -> `St0c_defer_record_3C0_free_68D8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_80107E64` -> `St0c_defer_record_3C0_free_7E64`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_80109648` -> `St0c_defer_record_10C_free_9648`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_8010A570` -> `St0c_defer_record_10C_free_A570`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st0c:func_8010B008` -> `St0c_defer_record_48_free_B008`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st1b
+
+- `st1b:func_801050E8` -> `St1b_defer_record_3C0_free_50E8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_80106A34` -> `St1b_defer_record_3C0_free_6A34`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_801079A0` -> `St1b_defer_record_3C0_free_79A0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_80109028` -> `St1b_defer_class40_free_9028`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_8010A054` -> `St1b_defer_record_10C_free_A054`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_8010AF7C` -> `St1b_defer_record_10C_free_AF7C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st04
+
+- `st04:func_80104E08` -> `St04_defer_record_3C0_free_4E08`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st04:func_80105794` -> `St04_defer_record_3C0_free_5794`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st04:func_80106BCC` -> `St04_defer_record_3C0_free_6BCC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st04:func_80107F60` -> `St04_defer_record_10C_free_7F60`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st0a
+
+- `st0a:func_801043B8` -> `St0a_defer_record_3C0_free_43B8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_80109958` -> `St0a_defer_record_3C0_free_9958`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_8010AEE4` -> `St0a_defer_record_3C0_free_AEE4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_80113A48` -> `St0a_defer_record_48_free_3A48`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_8010F0D4` -> `St0a_release_woods_boss_F0D4`: New individual name, sole direct callee `St0a_woods_boss_release`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st10
+
+- `st10:func_80105068` -> `St10_defer_record_3C0_free_5068`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st10:func_801065FC` -> `St10_defer_record_3C0_free_65FC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st10:func_80107B88` -> `St10_defer_record_3C0_free_7B88`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st10:func_80108C48` -> `St10_defer_record_3C0_free_8C48`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st10:func_8010A380` -> `St10_spawn_kind5_effect_at_pos_A380`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st10:func_8010A3A0` -> `St10_spawn_kind5_effect_at_pos_A3A0`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st12
+
+- `st12:func_80101298` -> `St12_defer_record_48_free_1298`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st12:func_80105974` -> `St12_defer_record_3C0_free_5974`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st12:func_80106BFC` -> `St12_defer_record_10C_free_6BFC`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st12:func_80107B24` -> `St12_defer_record_10C_free_7B24`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st11
+
+- `st11:func_80100A50` -> `St11_defer_record_3C0_free_0A50`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st11:func_80105214` -> `St11_defer_record_3C0_free_5214`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st11:func_801067A0` -> `St11_defer_record_3C0_free_67A0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st02
+
+- `st02:func_80102970` -> `St02_defer_record_3C0_free_2970`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st02:func_80104244` -> `St02_defer_record_48_free_4244`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st16
+
+- `st16:func_80101770` -> `St16_defer_record_3C0_free_1770`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st16:func_8010223C` -> `St16_defer_record_3C0_free_223C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st18
+
+- `st18:func_801005B0` -> `St18_defer_record_48_free_05B0`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st18:func_801006A0` -> `St18_defer_record_48_free_06A0`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st0d
+
+- `st0d:func_8010B27C` -> `St0d_defer_record_48_free_B27C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st17
+
+- `st17:func_8010532C` -> `St17_defer_record_48_free_532C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st17:func_801103F4` -> `St17_spawn_kind5_effect_at_pos_03F4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st17:func_80110414` -> `St17_spawn_kind5_effect_at_pos_0414`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st17:func_80115014` -> `St17_defer_record_24_free_5014`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st1c
+
+- `st1c:func_8010343C` -> `St1c_defer_record_3C0_free_343C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st1e
+
+- `st1e:func_80101EA4` -> `St1e_defer_record_3C0_free_1EA4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: more-st05
+
+- `st05:func_80112264` -> `St05_turn_to_point_ahead_of_linked_object_2264`: New individual name, sole direct callee `St05_turn_to_point_ahead_of_linked_object`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: more-st06
+
+- `st06:func_80102878` -> `St06_step_scene_camera_script_2878`: New individual name, sole direct callee `Camera_step_scene_script`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st06:func_80102898` -> `St06_step_scene_camera_script_2898`: New individual name, sole direct callee `Camera_step_scene_script`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st06:func_80105C14` -> `St06_advance_scene_script_record_5C14`: New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/game_8001DDE4.c; identifier-only rename and complete consumers.
+- `st06:func_80115248` -> `St06_step_actor_animation_5248`: New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c; identifier-only rename and complete consumers.
+- `st06:func_801155C8` -> `St06_step_actor_animation_55C8`: New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c; identifier-only rename and complete consumers.
+- `st06:func_8011BEC8` -> `St06_spawn_kind5_effect_at_pos_BEC8`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st06:func_8011BEE8` -> `St06_spawn_kind5_effect_at_pos_BEE8`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: more-st0e
+
+- `st0e:func_8010E880` -> `St0e_defer_record_24_free_E880`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: more-st1a
+
+- `st1a:func_8011801C` -> `St1a_step_actor_animation_801C`: New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c; identifier-only rename and complete consumers.
+- `st1a:func_8012B95C` -> `St1a_defer_record_24_free_B95C`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
 ## m7-stgunblock9 r1 family 628
 
 m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
@@ -12468,3 +12774,107 @@ rewrote (`docs/hard-*.md`, `docs/pc-*.md`, `docs/playthrough/`, `docs/sound-d9-*
     `func_80048E6C`, `func_8001F1DC`, `func_80053A08`, `func_8002F9C4`, `func_8003A13C` (no names proposed this pass).
 - **Kept `func_`:** `func_80039CA0` (roles unresolved, no C callers), `func_80020A40` (clears a write-only word), the twelve empty 8-byte stubs
   (no callers); `func_80031EF0` left to swfix (fnname9 row).
+## m7-mainname35 r1
+Main naming pass under ruling 23 (live claims only), BASE `2f3a772a1d` (the Step 0 master merge), with a second master merge at
+`81dcb52fa3`. As in m7-mainname34 r1, each candidate was probed in a scratch worktree first (the rename as a temporary commit there,
+`tools/branchclash.py`, a function-level section check of its game-C hunks against the live rows, devicelint, extentlint, xdeclcheck);
+formlint and fakematch (`--range`; fakematch has the same 41 standing findings as BASE, over the same 34 functions, none new) ran on this tree before each commit.
+Live during the run (`servbot ls --all --json`, refreshed before each edit): lane5 m7-stgsingle29 (released before the end),
+farmhits m7-stgsingle30 and m7-stgsingle32, swfix m7-stgsingle31, lane3 m7-stgunblock9 and m7-stgunblock10, lane6 m7-stgfam5plus5.
+- Applied:
+  - `func_8002FE74` -> `Pool_class_of_id` (`game_8002D004.c`; the m7-mainname26 r1 proposal): the pool class of an object id, id & 0x10
+    below 0x20, else id & 0xE0 with 0xA0 folded into 0x80. Its blocker, the D5 frame pad in main `Contact_move_target` (frame-slot
+    sibling `Map_part_collide` is assembly), was cleared first: `Contact_move_target` went back to FUNCTIONAL (0x194 B, C kept under
+    `NON_MATCHING`, byte-identical at BASE; the orchestrator's 2026-11-26 01:20 ruling). Two `/* PS1-layout */` tags went on renamed
+    call lines extentlint named (`actor_anim.c`, st03 `text.c`).
+  - `func_80031DCC` -> `Bearing_in_opposed_windows_vec` (`game_80031618.c`; the m7-mainname2 r1 proposal): `Bearing_in_windows_vec`
+    with the second window centred half a turn back. Its holder, st13 `Stg_actor_variant_step` (lane6 m7-devsweep7), is in master.
+- Repaired without a rename: st00 `func_80117094` (the small-effect emitter; the `Pool_release_small_effect` prerequisite). A new
+  asm-derived functest `src/pc/functest/st00_func_80117094.c` (3,756 checks, two planted model mutants killed), then the
+  byte-identical `(u32)` shifts of the table word and the f24 step and a NEEDED comment for the `e->f0E` reread (15 differing
+  lines, 304 -> 308 B). It first landed while stgsingle29's row on the function was live, was reverted (`4ec79bf799`), and was
+  re-applied (`f59f1fd137`) once that row was released.
+- Applied, then reverted:
+  - `func_80036294` -> `Pool_record_of_id` (`116823fecc`, reverted in `61030d1351` with the st05 `func_80124F9C` PLAIN MATCHES
+    repair `09d7b64d6a` before it): farmhits m7-stgsingle32 claimed st05 0x80124F9C at 03:01:50, while the task was running. This
+    lane's section check had missed the row's `0x`-prefixed address. Fixed in the probe helper; every later check counts it.
+  - st0d `func_8010B08C` demoted for its D7 (`573c7315a9`, reverted in `9cf054d254`): lane3's m7-stgunblock8, already in master,
+    had demoted the same function as `Stg_slot_emitter_spiral_step`. branchclash reported the two copies as a conflict.
+- Left as proposals (live rows hold hunks inside functions they claim):
+  - `Pool_record_of_id`: st05 `func_80124F9C`, held by m7-stgsingle32.
+  - `Pool_take_small_effect` (0x80031618): st02, st05 and st0e callers, held by m7-stgsingle32.
+  - `Pool_release_small_effect` (0x80031988): 36 caller hunks in m7-stgfam5plus5's pool-release wrappers. It also needs a devicelint
+    D5 and the doubled declaration in main `game_80043F34.c` fixed first.
+  - `Pool_take_class60_actor` (0x80031518): st0e `func_801021D4`, held by m7-stgsingle32. It also needs the doubled st00
+    declaration and functest tags fixed first.
+  - `Pool_defer_classC0_free` (0x800319F4): seven pool-release wrappers held by m7-stgfam5plus5.
+  - `Actor_work_clear`, `Sce_flag_set`, `Nearobj_append_single`, `Actor_end_check`: section hits in each, so no D16 demotion would
+    free them.
+  - `Scene_advance_script_record`: held by m7-stgfam5plus5. `Bearing_step_yaw`: held by lane3 m7-stgunblock10.
+  - `Camera_init_scene_motion` was not probed (time box).
+## m7-stgunblock10 r1 128
+
+Stg_actor_hit_hop_launch from m7-stgapply10 r1. 128 B per copy. Wall-stop first; grounded f74 zero sets horizontal impulse 0x40, upward Y speed -0xE0 or -0xA0, pull 0x20 and advances state; airborne movement follows. st09/st1a retain exact original C as FUNCTIONAL; st14 retains FAKEMATCH(F1). Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained.
+
+- `st09 func_8010E248` -> `Stg_actor_hit_hop_launch`.
+- `st14 func_8010C39C` -> `Stg_actor_hit_hop_launch`.
+- `st1a func_8010E470` -> `Stg_actor_hit_hop_launch`.
+
+## m7-stgunblock10 r1 232
+
+Stg_ground_obj_mode1_watch from m7-stgpair4fix r1. 232 B per copy, f08 table slot 1. Distance/f03 selects mode 6; signed low-byte hit verdict selects mode 5 or mode 2; sub flag 0x20 turns heading, negative fA7 advances mode. st1a retains exact original C as FUNCTIONAL; All three copies are FUNCTIONAL with exact C retained; st09/st13 old accepted history keys cannot accept the diagnostics after their own names change. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained.
+
+- `st09 func_8010E94C` -> `Stg_ground_obj_mode1_watch`.
+- `st13 func_8010F4A0` -> `Stg_ground_obj_mode1_watch`.
+- `st1a func_8010EB74` -> `Stg_ground_obj_mode1_watch`.
+
+## m7-stgunblock10 r1 824st13
+
+St13_call_stale_tail_at_square_offsets from m7-stgunblock10 r1 singleton exception. 824 B. After the initial countdown it calls the local stale instruction tail func_8010D9F8 at sixteen square offsets, clears carry links, optionally sets scene flag 0x60C, sets mode 2 and cues sound 0x114. The tail is a PC stop; no radial-burst identity is claimed. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained; st0e radial-burst callee differs from the st13/st14 stale tails.
+
+- `st13 func_80106A9C` -> `St13_call_stale_tail_at_square_offsets`.
+
+## m7-stgunblock10 r1 824st14
+
+St14_call_stale_tail_at_square_offsets from m7-stgunblock10 r1 singleton exception. 824 B. After the initial countdown it calls the local stale instruction tail func_8010D9F8 at sixteen square offsets, clears carry links, optionally sets scene flag 0x60C, sets mode 2 and cues sound 0x114. The tail is a PC stop; no radial-burst identity is claimed. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained; st0e radial-burst callee differs from the st13/st14 stale tails.
+
+- `st14 func_80102F6C` -> `St14_call_stale_tail_at_square_offsets`.
+
+## m7-stgunblock10 r1 92-0F_10
+
+Stg_restart_track_0F_10 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103138` -> `Stg_restart_track_0F_10`.
+- `st15 St15_apply_vertex_pair_0F_10` -> `Stg_restart_track_0F_10`.
+
+## m7-stgunblock10 r1 92-11_12
+
+Stg_restart_track_11_12 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103194` -> `Stg_restart_track_11_12`.
+- `st15 St15_apply_vertex_pair_11_12` -> `Stg_restart_track_11_12`.
+
+## m7-stgunblock10 r1 92-10_11
+
+Stg_restart_track_10_11 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103BB4` -> `Stg_restart_track_10_11`.
+- `st15 St15_apply_vertex_pair_10_11` -> `Stg_restart_track_10_11`.
+
+## m7-stgunblock10 r1 92-12_13
+
+Stg_restart_track_12_13 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103C10` -> `Stg_restart_track_12_13`.
+- `st15 St15_apply_vertex_pair_12_13` -> `Stg_restart_track_12_13`.
+
+## m7-stgunblock10 r1 closure
+
+Six complete families and the two explicitly authorized stale-tail singletons are named: 16 functions, 3,464 B. Five copies (952 B) retain exact C as FUNCTIONAL after history refusal; no production body repair or acceptance-key edit. The stgfam5plus3 dependency merged during this task and all four 92 B track families were retried whole. The full-extent remaining pool has only the explicitly excluded st1a 92 B pair with different callees; no eligible 2/3-copy family remains. Historical claim rows are unchanged; this task releases its own claim.
+
+The first final PC check found the st1a shared-header declaration still at func_8010E470. The follow-up [sym] commit renames that declaration only, repeats the claim release, and retests the corrected tip. No game-C body changed.
+
+## m7-stgsingle31fix r1
+
+- Corrected st05 0x801183FC from `St05_step_paprika_voice_cue` to `St05_step_paprika_text_cue`: the counter reaches 8, then `func_80053A08(0, 4)` requests stage text entry 4 in slot 0. The callee forwards to `func_8005382C` with `STAGE_MSG_DATA`; neither body establishes a voice request. Updated the definition, INCLUDE_ASM fallback, four declarations, symbol, naming row and comment with tools/rename.py. FUNCTIONAL tier and executable statements retained verbatim.
+- P3: lane1 m7-stgsingle32 claimed six already-released swfix functions after m7-stgsingle31; the orchestrator directed lane1 to leave those addresses. This round changes only the Paprika cue identifier/comment.

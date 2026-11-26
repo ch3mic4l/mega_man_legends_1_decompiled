@@ -208,14 +208,14 @@ void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8010C980[];
 void St04_step_scene_mark_walker(StgRec *arg0);
-void func_80104E08(StgRec *arg0);
+void St04_defer_record_3C0_free_4E08(StgRec *arg0);
 extern u32 D_8010C9AC[];
 void func_80105474(ObjHdr *h);
-void func_80105794(StgRec *arg0);
+void St04_defer_record_3C0_free_5794(StgRec *arg0);
 extern u32 D_8010CA4C[];
 s32 St04_start_face_player_message_when_bound(StgRec *arg0);
 void St04_step_actor_action_dispatch_reset(StgRec *arg0);
-void func_80106BCC(StgRec *arg0);
+void St04_defer_record_3C0_free_6BCC(StgRec *arg0);
 void St04_step_countdown_flag(StgRec *arg0);
 void func_80106E84(StgRec *arg0);
 extern u32 D_8010CAAC[];
@@ -225,7 +225,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_8010CAB8[];
 void Stg_run_route_phase(StgRec *arg0);
-void func_80107F60(StgRec *arg0);
+void St04_defer_record_10C_free_7F60(StgRec *arg0);
 extern u32 D_8010CBB8[];
 void func_801089B8(ObjHdr *arg0);
 void func_80108FD0(StgRec *arg0);

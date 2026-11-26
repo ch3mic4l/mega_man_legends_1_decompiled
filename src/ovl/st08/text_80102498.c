@@ -92,7 +92,7 @@ u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
-void func_80101F84(void *arg0);
+void St08_update_score_scene_1F84(void *arg0);
 extern u32 D_80113228[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 func_8001DE84(void);

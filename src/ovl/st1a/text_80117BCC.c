@@ -157,7 +157,7 @@ void MainGate_step_kind_13_scene_0E_track_cues(StgRec *record, StgRec *owner) {
 }
 
 /* Calls func_80032488(record); unused is unused. */
-void func_8011801C(StgRec *record, StgRec *unused) {
+void St1a_step_actor_animation_801C(StgRec *record, StgRec *unused) {
     func_80032488(record);
 }
 

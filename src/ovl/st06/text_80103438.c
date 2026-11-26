@@ -1272,7 +1272,7 @@ void St06_step_message_40_actor_cue_b(StgHdlRec *h) {
 }
 
 /* Calls func_8001F158(). */
-void func_80105C14(void) {
+void St06_advance_scene_script_record_5C14(void) {
     func_8001F158();
 }
 

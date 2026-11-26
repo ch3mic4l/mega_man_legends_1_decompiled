@@ -343,14 +343,14 @@ void functest_st1a_Stg_actor_init(void);
 void functest_st14_Stg_actor_init(void);
 void functest_st09_Stg_actor_init(void);
 void functest_st09_Stg_timed_turn_to_player(void);
-void functest_st09_func_8010E248(void);
+void functest_st09_Stg_actor_hit_hop_launch(void);
 void functest_st09_Stg_step_junk_shop_husband_scene(void);
 void functest_stgapply12_d16(void);
 void functest_st1a_MainGate_start_cursor_script(void);
 void functest_stgapply17_d16(void);
 void functest_st1b_Flutter_begin_ending_departure(void);
 void functest_st09_Stg_actor_face_player_fadeout(void);
-void functest_st1a_func_8010E470(void);
+void functest_st1a_Stg_actor_hit_hop_launch(void);
 void functest_st13_Stg_actor_fade_step(void);
 void functest_st13_Stg_actor_face_player_fade(void);
 void functest_st13_Stg_actor_update_fade(void);
@@ -702,7 +702,7 @@ void functest_st0a_Stg_ring_rows_emit_fade(void);
 void functest_st0a_Stg_actor_shadow_step(void);
 
 
-void functest_st14_func_8010C39C(void);
+void functest_st14_Stg_actor_hit_hop_launch(void);
 void functest_st14_St14_spawn_crossing_fx(void);
 void functest_st13_func_8010D9F8(void);
 void functest_st14_func_8010D9F8(void);
@@ -823,7 +823,7 @@ void functest_st09_Stg_enemy_hit_step(void);
 
 void functest_st09_Stg_actor_update(void);
 void functest_st09_Stg_two_child_actor_update(void);
-void functest_st09_func_8010E94C(void);
+void functest_st09_Stg_ground_obj_mode1_watch(void);
 
 
 void functest_st05_Stg_hopper_chase_player(void);
@@ -877,7 +877,7 @@ void functest_st19_St19_early_script_actor_frame_update(void);
 void functest_st19_St19_group_actor_frame_update(void);
 void functest_st19_St19_init_eight_point_actor(void);
 void functest_Camera_aim_at_target(void);
-void functest_st13_func_8010F4A0(void);
+void functest_st13_Stg_ground_obj_mode1_watch(void);
 void functest_st13_Stg_near_mode2_pick(void);
 void functest_st13_Stg_enemy_hit_step(void);
 void functest_st13_Stg_actor_variant_init(void);
@@ -918,7 +918,7 @@ void functest_st0e_Stg_title_controller_init(void);
 
 
 
-void functest_st1a_func_8010EB74(void);
+void functest_st1a_Stg_ground_obj_mode1_watch(void);
 void functest_st1a_Stg_enemy_hit_step(void);
 
 void functest_st1a_Stg_actor_update(void);
@@ -942,7 +942,7 @@ void functest_st07_St07_step_spinning_transform(void);
 void functest_st03_St03_init_forest_dialog_partner(void);
 void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);
-void functest_st03_func_8010D020(void);
+void functest_st03_St03_init_forest_dialog_lead(void);
 void functest_st0a_St0a_set_woods_actor_anim_19_wait_scene_5(void);
 void functest_st0a_St0a_set_woods_actor_anim_10_wait_scene_4(void);
 void functest_st0a_Stg_step_woods_actor_turn_entry(void);
@@ -1199,15 +1199,15 @@ void functest_st13_cursor_low(void);
 void functest_st13_Stg_spark_wander_step(void);
 void functest_script_low_cursor(void);
 void functest_st05_companion_low_link(void);
-void functest_st14_func_80100784(void);
+void functest_st14_St14_start_scene_25(void);
 void functest_st0b_St0b_step_timed_player_chase(void);
 void functest_st0b_Stg_lake_finish_spawn_waves(void);
 void functest_st1d_Stg_gunner_fire_shot(void);
 void functest_Bearing_step_pitch(void);
 void functest_Player_build_view_matrix(void);
 void functest_d16grab_restore(void);
-void functest_st00_StgFx_step_particle_emitter(void);
 void functest_st00_func_80117094(void);
+void functest_st00_StgFx_step_particle_emitter(void);
 void functest_st00_St00_spawn_emitter_piece_fx(void);
 void functest_st08_Stg_walker_appear_at_player(void);
 void functest_st05_St05_hold_player_when_free(void);
@@ -1288,3 +1288,7 @@ void functest_st0e_Stg_fx_sparks_init(void);
 void functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12(void);
 
 void functest_st00_func_801161D4(void);
+
+void functest_st05_St05_defer_record_10C_free_2C34(void);
+
+void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);

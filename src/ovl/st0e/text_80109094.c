@@ -630,7 +630,7 @@ void Stg_entry_object_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010A284(StgRec *rec) {
+void St0e_defer_classE0_free_A284(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -949,7 +949,7 @@ void Stg_dispatch_held_burst_phase(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010AD84(StgRec *rec) {
+void St0e_defer_classE0_free_AD84(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -969,7 +969,7 @@ void Stg_burst_object_wait_hold(StgRec *rec) {
 }
 
 /* After the f0D delay, 16 radial bursts (Stg_fx_spawn_radial_burst) on a square around a point 0x301 above the
- * object, Contact_clear_carry_links, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. st13 func_80106A9C and st14
+ * object, Contact_clear_carry_links, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. st13 St13_call_stale_tail_at_square_offsets and st14
  * func_80102F6C share the body but call an overlay-local stale tail (func_8010D9F8) in place of the burst. */
 void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     StgPos p;
@@ -1221,7 +1221,7 @@ void Stg_hit_switch_step(u8 *obj) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010B6A8(u8 *rec) {
+void St0e_defer_classE0_free_B6A8(u8 *rec) {
     Pool_defer_classE0_free(rec);
 }
 
@@ -1506,7 +1506,7 @@ void St0e_step_eighth_scale_actor(StgRec *rec) {
 }
 
 /* Pool_defer_classE0_free(rec). */
-void func_8010BE04(StgRec *h) {
+void St0e_defer_classE0_free_BE04(StgRec *h) {
     u8 *p = (u8 *)h;
     Pool_defer_classE0_free(p);
 }
@@ -1731,7 +1731,7 @@ void Stg_step_flagged_model_effect(StgRec *record) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010C694(StgRec *rec) {
+void St0e_defer_classE0_free_C694(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -2104,8 +2104,8 @@ void Stg_obj_squash_init(StgRec *rec) {
 /* When Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile(player pos): f08 = 2, f0B = 0x10,
  * func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
 #ifdef NON_MATCHING
-void func_8010D118(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st13:func_80108840 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
+void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st13:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -2116,7 +2116,7 @@ void func_8010D118(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D118);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_door_open_on_flag_7B1_at_tile);
 #endif
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 with the halfword at 0x18 = f0B << 8, RotMatrixY(f0C << 10, matrix
@@ -2378,7 +2378,7 @@ void Stg_effect_fade_step(StgRec *h) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010D9D8(StgRec *rec) {
+void St0e_defer_record_48_free_D9D8(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -2643,7 +2643,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_sparks_update);
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010E2B4(StgRec *rec) {
+void St0e_defer_record_48_free_E2B4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -2753,7 +2753,7 @@ void St0e_dispatch_zone_prompt_phase(StgRec *rec) {
 }
 
 /* func_800319F4(rec). */
-void func_8010E880(StgRec *h) {
+void St0e_defer_record_24_free_E880(StgRec *h) {
     u8 *p = (u8 *)h;
     func_800319F4(p);
 }

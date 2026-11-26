@@ -275,7 +275,7 @@ extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
-void func_8010BE44(StgRec *arg0);
+void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
@@ -378,7 +378,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
-void func_801100BC(StgRec *arg0);
+void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
@@ -397,7 +397,7 @@ void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
-void func_80110B78(StgRec *arg0);
+void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
@@ -427,7 +427,7 @@ extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void St05_update_support_choice_actor(StgRec *arg0);
-void func_80116CD0(StgRec *arg0);
+void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 s32 Stg_talk_npc_wait_select_b(StgRec *);
@@ -589,7 +589,7 @@ void St05_offset_actor_frame_update_b(StgRec *arg0);
  * Position_add_rotated_offset on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then St05_offset_actor_frame_update_b(rec). */
-/* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and func_801175C8; dispatcher
+/* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and St05_defer_record_3C0_free_75C8; dispatcher
  * func_80117344): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
  * hands to Position_add_rotated_offset as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
@@ -671,7 +671,7 @@ void St05_offset_actor_frame_update_b(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801175C8(StgRec *rec) {
+void St05_defer_record_3C0_free_75C8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1113,8 +1113,11 @@ track:
     }
 }
 
-/* f0F++; when (s8)f0F is 8: func_80053A08(0, 4), f0C, f0E and f0F = 0, f09++. */
-void func_801183FC(StgRec *obj) {
+/* Advances Paprika's delay counter; at 8, requests stage text entry 4 in slot 0,
+ * clears the phase counters and advances the actor state. */
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form findings in the word counter and narrow field cast; no focused repair fixture. Original C retained verbatim. */
+#ifdef NON_MATCHING
+void St05_step_paprika_text_cue(StgRec *obj) {
     u8 counter;
 
     counter = obj->f0F + 1;
@@ -1128,6 +1131,9 @@ void func_801183FC(StgRec *obj) {
         obj->f09 = (u8) (obj->f09 + 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_paprika_text_cue);
+#endif
 
 /* Runs Paprika's timed hop and landing, then steps through the follow-up animation cues. Advances
  * to the handler that signals event 0x641. */
@@ -1191,16 +1197,23 @@ void St05_step_paprika_hop(StgRec *obj) {
 }
 
 /* When mask 0x08000000 of D_80098A58 is clear: f09++ and func_8001DA8C(0x641). */
-void func_80118640(StgRec *obj) {
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form finding in the narrow field cast; no focused repair fixture. Original C retained verbatim. */
+#ifdef NON_MATCHING
+void St05_step_paprika_scene_flag(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         obj->f09 = (u8) (obj->f09 + 1);
         func_8001DA8C(0x641U);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_paprika_scene_flag);
+#endif
 
 /* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], D_800C4C49
  * = 0, D_800C4C48[0] = 0. */
-void func_80118684(StgRec *obj) {
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form finding in the stage-word cast; no focused repair fixture. Original C retained verbatim. */
+#ifdef NON_MATCHING
+void St05_finish_paprika_scene(StgRec *obj) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
         obj->f08 = 1;
@@ -1209,6 +1222,9 @@ void func_80118684(StgRec *obj) {
         D_800C4C48[0] = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_finish_paprika_scene);
+#endif
 
 void func_80032488(void *rec);
 extern u32 D_801318D8[];

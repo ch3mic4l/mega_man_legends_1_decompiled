@@ -2275,7 +2275,7 @@ void Stg_hoverer_step(StgRec *record) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80120E50(StgRec *rec) {
+void St1a_defer_record_10C_free_0E50(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3414,7 +3414,7 @@ void Stg_step_owner_driven_part(StgRec *part) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8012367C(StgRec *rec) {
+void St1a_defer_record_10C_free_367C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 

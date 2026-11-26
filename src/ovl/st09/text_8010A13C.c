@@ -60,10 +60,10 @@ s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
-void func_80103A48(u8 *arg0);
+void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
-void func_80105D20(StgRec *arg0);
+void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
@@ -76,11 +76,11 @@ extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
-void func_80108098(StgRec *h);
+void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
-void func_80108C70(u8 *arg0);
+void St09_defer_record_3C0_free_8C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
@@ -391,7 +391,7 @@ void Stg_interactive_object_destroy(u8 *h) {
 }
 
 /* Handler: func_80031824 on the record. */
-void func_8010A9B0(u8 *rec) {
+void St09_defer_record_3C0_free_A9B0(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -839,7 +839,7 @@ void Stg_actor_variant_step(u8 *h) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010B998(u8 *rec) {
+void St09_defer_record_3C0_free_B998(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -1752,9 +1752,9 @@ void Stg_actor_reaction_run_start(u8 *h) {
     *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
 }
 
-/* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+/* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-void func_8010D3A4(u8 *hdr) {
+void Stg_actor_reaction_run(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -1773,7 +1773,7 @@ void func_8010D3A4(u8 *hdr) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D3A4);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_reaction_run);
 #endif
 
 /* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
@@ -2269,14 +2269,14 @@ void Stg_actor_back_off_facing_player(StgRec *r) {
     func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
 }
 
-void func_8010E248(StgRec *);
+void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *arg0);
 
-/* state == 0: func_8010E248; otherwise Stg_actor_hit_hop_land. */
+/* state == 0: Stg_actor_hit_hop_launch; otherwise Stg_actor_hit_hop_land. */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
 void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
-        func_8010E248(rec);
+        Stg_actor_hit_hop_launch(rec);
     } else {
         Stg_actor_hit_hop_land(rec);
     }
@@ -2285,9 +2285,10 @@ void Stg_dispatch_zero_or_other_state(StgRec *rec) {
 void Stg_actor_hop_wall_stop(StgRec *arg0);
 
 /* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then Stg_actor_airborne_move.
- * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
-/* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
-void func_8010E248(StgRec *r) {
+ * Functest: src/pc/functest/st09_Stg_actor_hit_hop_launch.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
+
+#ifdef NON_MATCHING
+void Stg_actor_hit_hop_launch(StgRec *r) {
     s32 y;
 
     Stg_actor_hop_wall_stop(r);
@@ -2307,6 +2308,9 @@ void func_8010E248(StgRec *r) {
     }
     Stg_actor_airborne_move(r);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_hit_hop_launch);
+#endif
 
 /* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise Stg_actor_start_turn_around; when f74 is nonzero, Stg_actor_airborne_move. */
 void Stg_actor_hit_hop_land(StgRec *r) {
@@ -2383,7 +2387,7 @@ void Stg_actor_start_back_off(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010E460(StgRec *rec) {
+void St09_defer_record_3C0_free_E460(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -2532,8 +2536,9 @@ s32 Stg_enemy_hit_step(StgRec *);
  * Stg_enemy_hit_step: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0, and both return. With a result of
  * 0 and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC(pos, player's pos, f56, 0x34) to the heading f56 and, when
  * fA7 is negative, sets fAC = 0 and advances f08. */
-/* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void func_8010E94C(StgRec *rec) {
+
+#ifdef NON_MATCHING
+void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after the calls; the asm forms this address before func_800302E4 (addiu s1, s0, 0x348) */
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
     s32 next;
@@ -2566,6 +2571,9 @@ set_state:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_ground_obj_mode1_watch);
+#endif
 
 extern u32 D_8011E110[];
 

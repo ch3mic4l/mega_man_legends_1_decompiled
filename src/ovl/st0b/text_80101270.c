@@ -844,7 +844,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
 }
 
 /* Calls func_8001F158. */
-void func_801026E4(StgHdlRec *handler) {
+void St0b_advance_scene_script_record_26E4(StgHdlRec *handler) {
     func_8001F158();
 }
 
@@ -3284,7 +3284,7 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
 }
 
 /* One call: St0b_free_multi_part_actor_and_child(rec). */
-void func_801070B0(void *rec) {
+void St0b_free_multi_part_actor_and_child_70B0(void *rec) {
     St0b_free_multi_part_actor_and_child(rec);
 }
 

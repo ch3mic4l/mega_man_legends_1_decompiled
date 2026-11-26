@@ -198,7 +198,7 @@ void func_8010A594(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
-void func_8010A8D4(StgRec *rec);
+void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
@@ -232,18 +232,20 @@ extern u32 D_801170E0[];
 void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
-void func_8010C934(StgRec *rec);
+void St03_defer_record_3C0_free_C934(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8001F158(void);
-void func_8010D020(StgRec *rec);
+void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
 extern u8 D_800C4C51;
 
 /* Start the forest exchange with lines 0xB1 and 0xB2, then
  * wait for the shared dialogue steps before replying. Turn and
  * walk out before releasing the actor. */
+/* FUNCTIONAL (m7-stgsingle31 r1): D5 frame pad cites only an other-file sibling, not the required same-file frame. Original C retained verbatim. */
+#ifdef NON_MATCHING
 void Stg_step_forest_dialog_lead(u8 *rec) {
     /* unused frame slot shared with the sibling functions Stg_step_forest_dialog_partner (text_8010B444.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
@@ -251,7 +253,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
 
     switch (((StgRec *)rec)->f08) {
     case 0:
-        func_8010D020((StgRec *)rec);
+        St03_init_forest_dialog_lead((StgRec *)rec);
         func_800322A8(rec, 1, 0);
         ((StgRec *)rec)->f09 = 0;
         ((StgRec *)rec)->state = 0x46;
@@ -336,6 +338,9 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
     }
     func_80051B68(rec, 1, -1, 0U);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", Stg_step_forest_dialog_lead);
+#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -343,7 +348,7 @@ s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x40, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_8010D020(StgRec *rec) {
+void St03_init_forest_dialog_lead(StgRec *rec) {
     s32 new_y;
 
     rec->f64 = 0x40;
@@ -458,7 +463,7 @@ void St03_fast_walk_actor_frame_update(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010D3C4(StgRec *rec) {
+void St03_defer_record_3C0_free_D3C4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -747,7 +752,7 @@ void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010DC34(StgRec *rec) {
+void St03_defer_record_3C0_free_DC34(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

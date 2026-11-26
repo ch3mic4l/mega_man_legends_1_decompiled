@@ -170,7 +170,7 @@ extern u32 D_80115960[];
 void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
-void func_801043B8(u8 *arg0);
+void St0a_defer_record_3C0_free_43B8(u8 *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 extern u32 D_80115EF0[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -865,7 +865,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80109958(u8 *rec) {
+void St0a_defer_record_3C0_free_9958(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -1504,7 +1504,7 @@ void Stg_shooter_step(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010AEE4(StgRec *rec) {
+void St0a_defer_record_3C0_free_AEE4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -3613,7 +3613,7 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
 }
 
 /* Calls St0a_woods_boss_release(record_bytes). */
-void func_8010F0D4(void *record_bytes) {
+void St0a_release_woods_boss_F0D4(void *record_bytes) {
     St0a_woods_boss_release(record_bytes);
 }
 

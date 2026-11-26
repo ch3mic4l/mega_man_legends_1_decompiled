@@ -60,7 +60,7 @@ void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 extern u32 D_80117534[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
-void func_80101D1C(StgRec *arg0);
+void St13_defer_class40_free_1D1C(StgRec *arg0);
 extern u32 D_80117540[];
 void func_80101D3C(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
@@ -79,7 +79,7 @@ void Stg_dispatch_zero_or_other_state_e(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
-void func_801045F8(StgRec *arg0);
+void St13_defer_record_10C_free_45F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
@@ -93,12 +93,12 @@ extern u32 D_80117720[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_80117740[];
 void func_80105A20(StgFx *arg0);
-void func_80105EF4(StgRec *arg0);
+void St13_defer_classE0_free_5EF4(StgRec *arg0);
 extern u32 D_80117764[];
 void func_801068E4(StgFx *arg0);
 extern u32 D_80117770[];
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
-void func_801069F4(StgRec *arg0);
+void St13_defer_classE0_free_69F4(StgRec *arg0);
 void func_80106DD4(StgFx *arg0);
 void func_80106E10(StgFx *arg0);
 extern u32 D_80117784[];
@@ -106,7 +106,7 @@ void Stg_player_contact_state_run(StgRec *arg0);
 void func_8010710C(StgRec *arg0);
 void Stg_player_contact_release(StgRec *arg0);
 void func_80107134(StgFx *arg0);
-void func_80107318(StgRec *);
+void St13_defer_classE0_free_7318(StgRec *);
 void func_80107338(StgRec *);
 void Stg_obj_child_release(u8 *arg0);
 extern u32 D_80117838[];
@@ -197,7 +197,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8011818C[];
-void func_8010C400(StgRec *arg0);
+void St13_defer_record_3C0_free_C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
@@ -210,9 +210,9 @@ void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
-void func_801109F0(StgRec *arg0);
+void St13_defer_record_3C0_free_09F0(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-void func_80111E70(StgRec *arg0);
+void St13_defer_class40_free_1E70(StgRec *arg0);
 extern u8 D_80118D42;
 extern u8 D_80118D40;
 extern s8 D_80118D41;
@@ -734,7 +734,7 @@ void St13_finish_boss_controller(StgRec *controller) {
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801150D4(StgRec *rec) {
+void St13_defer_record_24_free_50D4(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }
 

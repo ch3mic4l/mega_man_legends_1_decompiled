@@ -377,7 +377,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_damage_dispatch);
 #endif
 
 /* Calls Pool_defer_class40_free(h). */
-void func_80100E38(StgRec *h) {
+void St1d_defer_class40_free_0E38(StgRec *h) {
     u8 *rec = (u8 *)h;
     Pool_defer_class40_free(rec);
 }
