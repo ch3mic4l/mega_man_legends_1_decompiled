@@ -1834,11 +1834,6 @@ void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
 extern u8 D_801179CC[];
 
-/* The init state of an st19 stage record (rec): sets flag bits 0x42, runs func_8002F9C4, sets the colour words at +0x158/+0x15C, clears the words at
- * +0x64, +0x70 and +0x74 and the sub-record bytes and halfwords around +0x2C8/+0x330/+0x34B, runs Chase_init on +0x300, stores the address
- * D_801179CC at +0x78, takes the bytes +0xA / +0xC of the descriptor that D_80098844 -> +0x104 points at (into +0x73 and, shifted up by 4, into
- * +0x32C and +0x32E), fills the halfword at +6 of the first five eight-byte entries from +0x180 with 0x4210 and the words at +0x20 of the three entries
- * of the sub-record at +0x2C8 with 0, and starts animation 0 (func_800322A8). */
 typedef struct {
     StgPos saved;
     u8 pad08[0x18];
@@ -1868,49 +1863,53 @@ PS1_LAYOUT(St19PartRec, 0x350);
 STATIC_ASSERT(STG_OFF(St19PartRec, part.e) == 0x2E8, part_entries);
 STATIC_ASSERT(STG_OFF(St19PartRec, part.f84) == 0x34C, part_byte34c);
 
-void St19_init_part_record(u8 *obj) {
-    StgRec *rec = (StgRec *)obj;
-    u8 i; /* unsigned byte counter (D9): the asm zero-extends it (`andi v0,a0,0xFF` for the entry offset and before `sltiu v0,v0,5`); an int counter drops the andi and is 36 B short (352 vs 388 B, 24 differing lines) */
-    St19PartWork *sub;
+/* Initializes the part record dispatched by D_801179D8[0]: clears its state,
+ * initializes chase work and animation 0, and prepares five model points and
+ * three contact entries. Descriptor bytes from D_80098844 set its flags and
+ * dimensions; D_801179CC supplies its model data. Returns no value. */
+void St19_init_part_record(u8 *record_bytes) {
+    StgRec *record = (StgRec *)record_bytes;
+    u8 entry; /* unsigned byte counter (D9): the asm zero-extends it (`andi v0,a0,0xFF` for the entry offset and before `sltiu v0,v0,5`); an int counter drops the andi and is 36 B short (352 vs 388 B, 24 differing lines) */
+    St19PartWork *part;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
-    rec->f00 |= 0x42;
-    func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    Chase_init((u8 *)rec + 0x300, 0, -0x60); /* PS1-layout */
-    rec->f330 = 0;
-    rec->f332 = 0;
-    rec->f78 = PS1_A(D_801179CC);
-    *((u8 *)rec + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
-    sub = &((St19PartRec *)rec)->part; /* PS1-layout: st19's sub-record */
-    rec->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
-    rec->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
-    ((St19PartRec *)rec)->part.f83 = 0;
-    ((St19PartRec *)rec)->part.f84 = 0; /* Byte +0x34C, separate from +0x34D. */
-    STG_SET_HALF_PAIR(rec->f2C8.pos.x, rec->f2C8.pos.y, 0, 0);
-    STG_SET_HALF_PAIR(rec->f2C8.pos.z, rec->f2C8.pos.w, 0, 0);
-    rec->f08 = 1;
-    rec->f15E = 0;
-    for (i = 0; i < 5; i++) {
-        rec->f180[i].pad = 0x4210;
+    record->f54 = 0;
+    record->f58 = 0;
+    record->f00 |= 0x42;
+    func_8002F9C4((u8 *)record, NULL);
+    record->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0);
+    STG_SET_HALF_PAIR(record->f64, record->f66, 0, 0);
+    STG_SET_BYTE_QUAD(record->f70, record->f71, record->f72, record->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(record->f74, record->f75, record->f76, record->f77, 0, 0, 0, 0);
+    Chase_init((u8 *)record + 0x300, 0, -0x60); /* PS1-layout */
+    record->f330 = 0;
+    record->f332 = 0;
+    record->f78 = PS1_A(D_801179CC);
+    *((u8 *)record + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
+    part = &((St19PartRec *)record)->part; /* PS1-layout: st19's part-record */
+    record->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
+    record->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
+    ((St19PartRec *)record)->part.f83 = 0;
+    ((St19PartRec *)record)->part.f84 = 0; /* Byte +0x34C, separate from +0x34D. */
+    STG_SET_HALF_PAIR(record->f2C8.pos.x, record->f2C8.pos.y, 0, 0);
+    STG_SET_HALF_PAIR(record->f2C8.pos.z, record->f2C8.pos.w, 0, 0);
+    record->f08 = 1;
+    record->f15E = 0;
+    for (entry = 0; entry < 5; entry++) {
+        record->f180[entry].pad = 0x4210;
     }
-    rec->fAC = 0;
-    func_800322A8((u8 *)rec, 0, 0);
-    sub->f6C = 0x960; /* PS1-layout */
-    sub->f7C = 0xB4; /* PS1-layout */
-    sub->f81 = 0; /* PS1-layout */
-    sub->f82 = 0; /* PS1-layout */
-    sub->f6E = 0; /* PS1-layout */
-    sub->f70 = 0; /* PS1-layout */
-    sub->f72 = 0; /* PS1-layout */
-    sub->f85 = 0; /* PS1-layout */
-    for (i = 0; i < 3; i++) {
-        sub->e[i].f0 = 0;
+    record->fAC = 0;
+    func_800322A8((u8 *)record, 0, 0);
+    part->f6C = 0x960; /* PS1-layout */
+    part->f7C = 0xB4; /* PS1-layout */
+    part->f81 = 0; /* PS1-layout */
+    part->f82 = 0; /* PS1-layout */
+    part->f6E = 0; /* PS1-layout */
+    part->f70 = 0; /* PS1-layout */
+    part->f72 = 0; /* PS1-layout */
+    part->f85 = 0; /* PS1-layout */
+    for (entry = 0; entry < 3; entry++) {
+        part->e[entry].f0 = 0;
     }
 }
 
