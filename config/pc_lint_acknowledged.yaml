@@ -96,4 +96,4 @@ rules:
     src/ovl/st1b/text.c: {"D_800B51B0+D_800B55FE": 1}  # D_800B51B0+D_800B55FE:R1(R1-exact-rw,Stg_entry_setup)
     src/ovl/st1b/text_801054DC.c: {"D_800B51B0+D_800B5334": 1}  # D_800B51B0+D_800B5334:R1(R1-exact-rw,Stg_talk_npc_wait_select)
     src/ovl/st1b/text_80106F04.c: {"D_800B51B0+D_800B5334": 1}  # D_800B51B0+D_800B5334:R1(R1-exact-rw,Stg_talk_npc_wait_select_b)
-    src/ovl/support/text.c: {"D_801DC212+Support_menu_selection": 1, "D_801DC212+Support_weapon_list_dir": 2, "Support_state_block+Support_sub_step_2": 1}  # R1-exact-rw: Support_roll_change_weapon_cursor, Support_roll_enhance_weapon_cursor
+    src/ovl/support/text.c: {"D_801DC212+Support_weapon_list_dir": 1, "Support_state_block+Support_sub_step_2": 1}  # R1-exact-rw: change cursor excluded (master/decomp sound-call section conflict); Support_roll_enhance_weapon excluded: section conflict with master/decomp 2fc58d5ee4

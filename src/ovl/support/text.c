@@ -807,10 +807,10 @@ void Support_roll_enhance_weapon_cursor(void) {
     if (D_801DC212[0] == 0) {
         pad = D_800C0C26;
         if (pad & 0x10) {
-            Support_weapon_list_dir = -1;
+            PS1_RAM_REF(s16, Support_weapon_list_dir) = -1;
         }
         if (pad & 0x40) {
-            Support_weapon_list_dir = 1;
+            PS1_RAM_REF(s16, Support_weapon_list_dir) = 1;
         }
         *(u32 *)((u8 *)D_801DC212 + 0x56) += D_801DC212[0x44]; /* PS1-layout: Support_menu_selection and Support_weapon_list_dir from the state block's address */
         if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) >= 13) {
@@ -819,7 +819,7 @@ void Support_roll_enhance_weapon_cursor(void) {
         if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) < 0) {
             *(u32 *)((u8 *)D_801DC212 + 0x56) = 12;
         }
-        if (Sce_flag_test(D_801DC0C8[Support_menu_selection] + 0x4C0) == 0) {
+        if (Sce_flag_test(D_801DC0C8[PS1_RAM_REF(u32, Support_menu_selection)] + 0x4C0) == 0) {
             D_801DC212[0] = D_801DC212[0x44] * 16;
         } else {
             if (D_801DC212[0x44] != 0) {
@@ -840,7 +840,7 @@ void Support_roll_enhance_weapon_cursor(void) {
             }
             if (D_800C0C2A & 0x4008) {
                 func_80053AA4(0);
-                position = Support_menu_selection;
+                position = PS1_RAM_REF(u32, Support_menu_selection);
                 Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[D_801DC0C8[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
                 func_8005382C(0, SUPPORT_TEXT, 0x99);
                 Support_model_b_anim_request = 8;

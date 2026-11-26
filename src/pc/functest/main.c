@@ -1,3 +1,4 @@
+void functest_support_Support_roll_enhance_weapon_cursor(void);
 void functest_st05_St05_step_paprika_player_spacing(void);
 void functest_st0e_Stg_lift_carry_player(void);
 void functest_st13_Stg_lift_carry_player(void);
@@ -92,6 +93,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"support_Support_roll_enhance_weapon_cursor", functest_support_Support_roll_enhance_weapon_cursor},
+
     {"st05_St05_step_paprika_player_spacing", functest_st05_St05_step_paprika_player_spacing},
 
     {"st0e_Stg_lift_carry_player", functest_st0e_Stg_lift_carry_player},
