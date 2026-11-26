@@ -871,7 +871,7 @@ void Load_screen_expand_ring(void) {
         break;
     case 1:
         ot_head = PS1_P(ShadeDB, D_80098934[0]);
-        scale = D_80098A6C * 4;
+        scale = PS1_RAM_REF(s8, D_80098A6C) * 4;
         D_80098810 = 0;
         for (i = 0; i < 32; i++) {
             next_vertex = i + 1;
@@ -889,10 +889,10 @@ void Load_screen_expand_ring(void) {
         }
         ot_end = PS1_P(ShadeDB, D_80098934[0]);
         addPrim(&ot_end->ot2, &D_80098160[buf_idx]);
-        D_80098A6C = D_80098A68.b4 + 1;
-        if (D_80098A6C >= 0x40) {
+        PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, D_80098A68).b4 + 1;
+        if (PS1_RAM_REF(s8, D_80098A6C) >= 0x40) {
             D_80098A70[0] = 1;
-            D_80098A68.kind = 0;
+            PS1_RAM_REF(FadeCtl, D_80098A68).kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
             D_80098A6A = D_80098A6A + 1;
@@ -1092,7 +1092,7 @@ void Load_screen_step_grey_overlay(void) {
             words[3] = 0x00F00140;
             SetDrawMode(&D_80098160[buffer_index], 1, 1, 0x140, NULL);
         }
-        D_80098A6C = 0x3F;
+        PS1_RAM_REF(s8, D_80098A6C) = 0x3F;
         D_80098A6B = D_80098A6B + 1;
         break;
     case 1: {
@@ -1102,10 +1102,10 @@ void Load_screen_step_grey_overlay(void) {
         addPrim(&db->ot2, &D_80098178[buffer]);
         addPrim(&db->ot2, &D_80098160[buffer]);
         D_80098810 = 0;
-        D_80098A6C = D_80098A68.b4 - 1;
-        if (D_80098A6C == 0) {
+        PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, D_80098A68).b4 - 1;
+        if (PS1_RAM_REF(s8, D_80098A6C) == 0) {
             D_80098A70[0] = 1;
-            D_80098A68.kind = 0;
+            PS1_RAM_REF(FadeCtl, D_80098A68).kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
             D_80098A6A += 1;

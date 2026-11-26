@@ -1,3 +1,5 @@
+void functest_Load_screen_expand_ring(void);
+void functest_Load_screen_step_grey_overlay(void);
 void functest_st09_St09_update_pacing_object(void);
 void functest_func_800665FC(void);
 void functest_st09_Stg_init_actor_with_children(void);
@@ -74,6 +76,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"Load_screen_expand_ring", functest_Load_screen_expand_ring},
+    {"Load_screen_step_grey_overlay", functest_Load_screen_step_grey_overlay},
     {"func_800665FC", functest_func_800665FC},
     {"st09_St09_update_pacing_object", functest_st09_St09_update_pacing_object},
     {"st17_St17_group_0B_step_scene_scripts", functest_st17_St17_group_0B_step_scene_scripts},
