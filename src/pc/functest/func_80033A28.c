@@ -277,6 +277,7 @@ static void pack_fields(u8 *data /* 0x80 bytes */, const u32 *f /* 75 */) {
 }
 
 static void put16le(u8 *p, u32 v) {
+    /* PS1-layout: bytes 0 and 1 of the buffer, one little-endian halfword */
     p[0] = (u8)v;
     p[1] = (u8)(v >> 8);
 }
@@ -315,6 +316,7 @@ static void run_case(const u32 *fields, u32 idxa, u32 idxb, int hand_junk) {
         ps1ram[DB_OFF + i] = (u8)rng();
     /* the selected block: the encoded fields, junk in the unused tail bits (random from the fill above) */
     ps1ram[IDX_OFF] = (u8)idxb;
+    /* PS1-layout: the record's +0xAC index byte, the +0xA0 and +0x98 table words */
     rec[0xAC] = (u8)idxa;
     put32(rec + 0xA0, PS1_KSEG0_BASE + TT_OFF);
     put32(rec + 0x98, PS1_KSEG0_BASE + IDX_OFF);
@@ -426,6 +428,7 @@ void functest_func_80033A28(void) {
             put32(ps1ram + TT_OFF + 4 * i, PS1_KSEG0_BASE + FT_OFF);
             put32(ps1ram + FT_OFF + 4 * i, PS1_KSEG0_BASE + blk);
         }
+        /* PS1-layout: the record's +0xAC index byte, the +0xA0 and +0x98 table words */
         rec[0xAC] = 0;
         put32(rec + 0xA0, PS1_KSEG0_BASE + TT_OFF);
         put32(rec + 0x98, PS1_KSEG0_BASE + IDX_OFF);
