@@ -305,3 +305,4 @@ Stg_dispatch_state_b = 0x8010DED8; // type:func
 Stg_dispatch_f04 = 0x8010074C; // type:func
 Stg_actor_ground_follow = 0x8010D4FC; // type:func
 Stg_leaper_turn_back_step = 0x8011661C; // type:func
+Stg_actor_reaction_run = 0x8010D3A4; // type:func
