@@ -1122,11 +1122,11 @@ void Stg_actor_back_off_facing_player(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-/* Calls func_8010E470(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
+/* Calls Stg_actor_hit_hop_launch(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
 void Stg_dispatch_zero_or_other_state(StgRec *obj) {
     if (obj->state == 0) {
-        func_8010E470(obj);
+        Stg_actor_hit_hop_launch(obj);
     } else {
         Stg_actor_hit_hop_land(obj);
     }
@@ -1135,7 +1135,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *obj) {
 /* Applies the landing impulse, then advances the actor. */
 
 #ifdef NON_MATCHING
-void func_8010E470(StgRec *obj) {
+void Stg_actor_hit_hop_launch(StgRec *obj) {
     Stg_actor_hop_wall_stop(obj);
     if ((s8)obj->f74 == 0) {
         do {
@@ -1153,7 +1153,7 @@ void func_8010E470(StgRec *obj) {
     Stg_actor_airborne_move(obj);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E470);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_hit_hop_launch);
 #endif
 
 /* Calls Stg_actor_hop_wall_stop(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =

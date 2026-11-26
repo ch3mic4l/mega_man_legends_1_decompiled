@@ -12289,3 +12289,11 @@ demotions) is not in master yet, so its function rows were treated as live.
     `Sce_flag_set` (`func_8001DA8C`): D16 cast-wide stores in st04 `func_80101C1C` and st10 `func_80100C10` (and st00
     `func_801161D4`, st0e `func_8010BFB4` for `Sce_flag_set`), which a demotion ruling for D5/D7 does not cover; st10
     `func_80100C10` is also m7-devsweep7's. `Nearobj_append_single` stays held by its D16 class B site.
+
+## m7-stgunblock10 r1 128
+
+Stg_actor_hit_hop_launch from m7-stgapply10 r1. 128 B per copy. Wall-stop first; grounded f74 zero sets horizontal impulse 0x40, upward Y speed -0xE0 or -0xA0, pull 0x20 and advances state; airborne movement follows. st09/st1a retain exact original C as FUNCTIONAL; st14 retains FAKEMATCH(F1). Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained.
+
+- `st09 func_8010E248` -> `Stg_actor_hit_hop_launch`.
+- `st14 func_8010C39C` -> `Stg_actor_hit_hop_launch`.
+- `st1a func_8010E470` -> `Stg_actor_hit_hop_launch`.
