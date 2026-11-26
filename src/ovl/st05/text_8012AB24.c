@@ -1038,7 +1038,7 @@ extern u32 D_801378B0[];
 #ifdef NON_MATCHING
 void St05_init_turned_model_object(StgRec *obj) {
     MATRIX *m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
 
     obj->f00 |= 6;
