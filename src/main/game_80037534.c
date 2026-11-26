@@ -640,7 +640,7 @@ extern u16 D_800C0D92[];
 extern s8 D_800B55FD[];
 extern u8 D_80097D5C[];
 extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
-extern s16 D_80098660, D_80098662, D_80098664; /* three small objects, not one point: the asm stores D_80098662/64 gp-relative, which aspsx 2.56 gives an extern only without an offset */
+extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
 void Camera_build_eye(void);
 void Camera_run_queued_command(void);
 void Camera_step_behind_player(void);
@@ -765,10 +765,10 @@ void Camera_scene_step(void) {
                     cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
                 }
                 if (D_800B55FD[0] == 1) {
-                    D_80098660 = cam->f98;
-                    D_80098662 = cam->f9C;
-                    D_80098664 = cam->fA0;
-                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
+                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
+                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
+                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
+                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
                         D_80097D48 = 0x3C;
                         D_80097D2C += 0xA;
                     } else if (D_80097D48 == 0) {
