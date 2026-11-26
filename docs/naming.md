@@ -6305,7 +6305,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st04:func_80106E84` | `Stg_step_timed_pose_cues` (proposed) | func | m7-stgsingle8 r1. Handler 3 in D_8010CA4C advances through three timed pose cues and signals completion. Five plain cast removals need body work. |
 | `st05:func_8011BCF4` | `Stg_step_downtown_burst_fire` (proposed) | func | m7-stgsingle8 r1. Lane3 edits a declaration in the call path. |
 | `st05:func_8011C9B0` | `Stg_spawn_downtown_actor_shot` (proposed) | func | m7-stgsingle8 r1. Called by func_8011BCF4. Lane3 edits its declaration units. |
-| `st05:func_8011E490` | `Stg_step_downtown_spark_trail` (proposed) | func | m7-stgsingle8 r1. Mandatory narrow expression needs body work. |
+| `st05:func_8011E490` | `Stg_step_downtown_spark_trail` | func | Applied by m7-stgsingle32 r1; reviewed proposal and source: m7-stgsingle8 r1. Mandatory narrow expression needs body work.|
 | `st05:func_80115E98` | `St05_select_actor_exit_direction` (proposed) | func | m7-stgsingle8 r1. Route-link selector; lane4 and lane6 both conflict in its PC wrapper. |
 | `st05:func_8011E92C` | `Stg_step_animation_block` (proposed) | func | m7-stgsingle8 r1. D_8012D9A4[6] ObjCall handler. Its PC fixture references touch the wrapper file under lane4 and lane6. |
 | `st0b:func_8010552C` | `Stg_step_lake_actor_animation_attack` | func | Applied by m7-stgapply12 r1 (ruling 23; the m7-stgsingle8 r1 proposal). m7-stgsingle8 r1. D_8011AB08[2]; local width and the +0x380 view need body work. |

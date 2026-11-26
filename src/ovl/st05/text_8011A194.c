@@ -2768,7 +2768,7 @@ void func_8011E334(StgRec *obj) {
 /* FUNCTIONAL: Formlint: matching local width and field cache remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_8011E490(StgRec *obj) {
+void Stg_step_downtown_spark_trail(StgRec *obj) {
     StgFx *fx;
     u8 c;
 
@@ -2860,7 +2860,7 @@ void func_8011E490(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011E490);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_step_downtown_spark_trail);
 #endif
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
