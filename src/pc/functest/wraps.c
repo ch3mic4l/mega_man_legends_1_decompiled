@@ -2809,8 +2809,8 @@ FTG_D(FTG_ST17_74B8, st17__St17_group_06_step_text_cursors, (void *a, void *b), 
 
 int ft_solsw109_wrap;
 
-void __real_st1a__St1a_step_model_row_script_pair_rows_0D_0F(StgRec *a, void *b);
-void st1a__St1a_step_model_row_script_pair_rows_0D_0F(StgRec *a, void *b) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST1A_9114, FTG_ARG(a), FTG_ARG(b), FTG_ARG(0)); else __real_st1a__St1a_step_model_row_script_pair_rows_0D_0F(a, b); }
+void __real_st1a__func_80119114(StgRec *a, void *b);
+void st1a__func_80119114(StgRec *a, void *b) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST1A_9114, FTG_ARG(a), FTG_ARG(b), FTG_ARG(0)); else __real_st1a__func_80119114(a, b); }
 
 void __real_shl_0a__Shl_spawn_shell_burst(StgRec *a);
 void shl_0a__Shl_spawn_shell_burst(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_BURST, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__Shl_spawn_shell_burst(a); }

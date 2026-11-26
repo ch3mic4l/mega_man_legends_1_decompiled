@@ -2767,7 +2767,7 @@ void MainGate_step_two_cursor_scene_actor(ObjHdr *header) {
     actor->fAD = actor->fAC;
     cursors = (StgInit *)&actor->sub;
     PS1_FN(StgFnArgs, D_80131F80[actor->f08])(actor, D_800C4C48, cursors);
-    St1a_step_model_row_script_pair_rows_04_06(actor, (u8 *)cursors);
+    func_80111C40(actor, (u8 *)cursors);
     if ((u8)actor->fAC != actor->fAD) {
         func_800322A8((u8 *)actor, (u8)actor->fAC, ((StgInit *)&actor->sub)->f02);
     } else {
@@ -3005,40 +3005,40 @@ PS1_LAYOUT(StgTextCur2, 0x14);
  * + 1. It stores the byte at the index as cur and, when cur (as s8) differs from prev, calls
  * func_8002D320(obj f88, 0x50004 or 0x70006, func_8002D404(cur, 0x3E, 0x3A, 4)). It then stores
  * prev = cur. */
-void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
-    StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;
-    s8 first_cursor = sequence_pair->idx1; /* matching: the index locals stay signed bytes (an s32 first_cursor changes twelve listing lines and frame offsets; an s32 second_cursor changes eighteen lines and shrinks the function from 328 to 320 bytes) */
-    s32 first_next_byte = PS1_P(s8, sequence_pair->str1)[first_cursor + 1];
-    s8 second_cursor; /* a second pair of locals: reusing first_cursor and first_next_byte for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 first_cursor changes twelve listing lines and frame offsets; an s32 second_cursor changes eighteen lines and shrinks the function from 328 to 320 bytes) */
-    s32 second_next_byte;
+void func_80111C40(StgRec *obj, u8 *cursors) {
+    StgTextCur2 *text = (StgTextCur2 *)cursors;
+    s8 idx = text->idx1; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 c = PS1_P(s8, text->str1)[idx + 1];
+    s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 c2;
 
-    if (first_next_byte != 0x7E) {
-        if (first_next_byte == 0x7F) {
-            sequence_pair->idx1 = 0;
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            text->idx1 = 0;
         } else {
-            sequence_pair->idx1 = first_cursor + 1;
+            text->idx1 = idx + 1;
         }
     }
-    sequence_pair->cur1 = PS1_P(u8, sequence_pair->str1)[sequence_pair->idx1];
-    if ((s8)sequence_pair->cur1 != sequence_pair->prev1) {
-        func_8002D320(actor->f88, 0x50004, func_8002D404((s8)sequence_pair->cur1, 0x3E, 0x3A, 4));
+    text->cur1 = PS1_P(u8, text->str1)[text->idx1];
+    if ((s8)text->cur1 != text->prev1) {
+        func_8002D320(obj->f88, 0x50004, func_8002D404((s8)text->cur1, 0x3E, 0x3A, 4));
     }
-    sequence_pair->prev1 = sequence_pair->cur1;
-    second_cursor = sequence_pair->idx2;
-    /* `sequence_pair->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    second_next_byte = PS1_P(s8, sequence_pair->str2)[second_cursor + 1];
-    if (second_next_byte != 0x7E) {
-        if (second_next_byte == 0x7F) {
-            sequence_pair->idx2 = 0;
+    text->prev1 = text->cur1;
+    idx2 = text->idx2;
+    /* `text->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
+    c2 = PS1_P(s8, text->str2)[idx2 + 1];
+    if (c2 != 0x7E) {
+        if (c2 == 0x7F) {
+            text->idx2 = 0;
         } else {
-            sequence_pair->idx2 = second_cursor + 1;
+            text->idx2 = idx2 + 1;
         }
     }
-    sequence_pair->cur2 = PS1_P(u8, sequence_pair->str2)[sequence_pair->idx2];
-    if ((s8)sequence_pair->cur2 != sequence_pair->prev2) {
-        func_8002D320(actor->f88, 0x70006, func_8002D404((s8)sequence_pair->cur2, 0x3E, 0x3A, 4));
+    text->cur2 = PS1_P(u8, text->str2)[text->idx2];
+    if ((s8)text->cur2 != text->prev2) {
+        func_8002D320(obj->f88, 0x70006, func_8002D404((s8)text->cur2, 0x3E, 0x3A, 4));
     }
-    sequence_pair->prev2 = sequence_pair->cur2;
+    text->prev2 = text->cur2;
 }
 
 /* Takes a record from func_80031618 and, if one is returned, sets kind 5, f2 0x80, f3 0x41, f0D
