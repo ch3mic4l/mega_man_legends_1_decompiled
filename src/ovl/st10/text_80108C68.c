@@ -534,8 +534,9 @@ void Stg_walker_appear_at_player(StgRec *obj) {
 /* When hit_flags is 0: f66 = (((rand() * halfword at scratchpad 0x2) & 0xF) - 8) * 4. Otherwise: f66 = 0x10 when hit_flags has mask 0x500, then f66 = -f66 when hit_flags has mask 0xA00 (f66 is otherwise unchanged). */
 void func_801096CC(StgRec *obj, u32 hit_flags) {
     s32 signed_velocity;
-    u16 velocity;
+    u32 velocity;
 
+    /* NEEDED (formlint after widening): removing (u16) changes 1 assembly line (124 B unchanged). */
     velocity = (u16)obj->f66;
     if (hit_flags == 0) {
         velocity = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -544,7 +545,7 @@ void func_801096CC(StgRec *obj, u32 hit_flags) {
             velocity = 0x10;
         }
         if (hit_flags & 0xA00) {
-            /* NEEDED (formlint plain variants): cast (s16) removed: 3 differing lines, size 124 ->
+            /* NEEDED (formlint plain variants): cast (s16) removed: 4 differing lines, size 124 ->
              * 120 B.
              */
             signed_velocity = (s16)velocity;

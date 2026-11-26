@@ -1064,6 +1064,7 @@ static const struct {
     {"st0c_func_80107530", functest_st0c_func_80107530},
     {"st0c_Stg_turn_z_step", functest_st0c_Stg_turn_z_step},
     {"st10_func_80107254", functest_st10_func_80107254},
+    {"st10_func_801096CC", functest_st10_func_801096CC},
     {"st11_func_80105E6C", functest_st11_func_80105E6C},
     {"st08_St08_init_fade_message_actor", functest_st08_St08_init_fade_message_actor},
     {"st13_Stg_actor4e0_wait_for_flag", functest_st13_Stg_actor4e0_wait_for_flag},
