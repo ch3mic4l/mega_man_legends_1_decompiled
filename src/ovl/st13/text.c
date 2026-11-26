@@ -1017,7 +1017,7 @@ void Stg_actor_start_charge(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80101D1C(StgRec *rec) {
+void St13_defer_class40_free_1D1C(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -2381,7 +2381,7 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801045F8(StgRec *rec) {
+void St13_defer_record_10C_free_45F8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 

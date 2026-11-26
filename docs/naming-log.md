@@ -12410,3 +12410,15 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st14:func_80111AE0` -> `St14_defer_record_10C_free_1AE0`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
 - `st14:func_8010F0F0` -> `St14_boss_enter_state_1_F0F0`: New individual name, sole direct callee `St14_boss_enter_state_1`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st14:func_80112DAC` -> `St14_defer_record_24_free_2DAC`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st13
+
+- `st13:func_80101D1C` -> `St13_defer_class40_free_1D1C`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_801045F8` -> `St13_defer_record_10C_free_45F8`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_80105EF4` -> `St13_defer_classE0_free_5EF4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_801069F4` -> `St13_defer_classE0_free_69F4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_80107318` -> `St13_defer_classE0_free_7318`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_8010C400` -> `St13_defer_record_3C0_free_C400`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_801109F0` -> `St13_defer_record_3C0_free_09F0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_80111E70` -> `St13_defer_class40_free_1E70`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st13:func_801150D4` -> `St13_defer_record_24_free_50D4`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
