@@ -128,4 +128,6 @@ void functest_st0c_Stg_entry_setup(void) {
     ft_hook_func_8002EA50 = NULL; ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL; ft_hook_st0c_entry_tail = NULL;
     memcpy(ps1ram, saved, sizeof(saved)); memcpy(g_scratch, saved_scr, sizeof(saved_scr));
+    FT_CHECK(memcmp(ps1ram, saved, sizeof(saved)) == 0);
+    FT_CHECK(memcmp(g_scratch, saved_scr, sizeof(saved_scr)) == 0);
 }
