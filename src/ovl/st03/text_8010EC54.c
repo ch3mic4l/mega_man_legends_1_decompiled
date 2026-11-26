@@ -82,12 +82,12 @@ s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
 void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
-void func_80101D18(StgRec *obj);
+void Stg_dispatch_f04(StgRec *obj);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *scene);
 extern u32 D_801166A8[];
-void func_80104328(StgRec *obj);
+void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
-void func_8010489C(StgRec *obj);
+void Stg_dispatch_f04_c(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void Stg_cue_player_run(StgRec *rec);
@@ -481,7 +481,8 @@ void Stg_intro_step(StgRec *rec) {
 }
 
 /* Sets f08 = 1 and f09 = 0. */
-void func_8010F238(StgRec *rec) {
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *rec) {
     rec->f08 = 1;
     rec->f09 = 0;
 }

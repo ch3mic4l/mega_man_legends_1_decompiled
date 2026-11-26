@@ -67,7 +67,7 @@ void Stg_install_object_tables(void) {
     D_800B5320 = 0;
 }
 
-void func_801001D8(void);
+void Stg_clear_entry_word(void);
 extern u32 D_80101F18[], D_80101F9C[], D_80101FC0[], D_801020C4[];
 extern u8 D_80101FCC[], D_80102044[];
 extern s8 D_800B55FE[];
@@ -80,7 +80,7 @@ void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st18's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_801001D8 follow. */
+ * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -111,12 +111,13 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_80102044[D_801020C4[entry] * 8], &D_80101FCC[entry * 40]);
     Map_overlay_select_stage_row(0);
-    func_801001D8();
+    Stg_clear_entry_word();
 }
 
 extern u32 D_800989FC;
 /* Clears the word D_800989FC. */
-void func_801001D8(void) {
+/* Clears the shared entry word D_800989FC after entry setup. */
+void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
@@ -774,11 +775,11 @@ void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80101E1C[5][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801012D8(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Stg_init_vertex_schedule_and_brightness((StgRec *)h);
+void Stg_init_and_run_object(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Stg_init_vertex_schedule_and_brightness((StgRec *)header);
     }
-    Stg_step_slot5_actor_and_brightness((StgRec *)h);
+    Stg_step_slot5_actor_and_brightness((StgRec *)header);
 }
 
 /* Clears D_801078D0, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
@@ -889,7 +890,7 @@ extern u8 D_80102688[], D_801026DC[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Stg_vertex6_schedule_10 / _12)
- * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler func_80101988; the st15/st18/st1e copies share the body. */
+ * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler Stg_init_and_run_object_b; the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules(StgRec *rec) {
     StgScale *scale;
 
@@ -993,11 +994,11 @@ void Stg_step_scheduled_animation(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80101E1C[6][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101988(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Stg_init_vertex_schedules((StgRec *)h);
+void Stg_init_and_run_object_b(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Stg_init_vertex_schedules((StgRec *)header);
     }
-    Stg_step_scheduled_animation((StgRec *)h);
+    Stg_step_scheduled_animation((StgRec *)header);
 }
 
 /* Calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word over f15C and f15E = 0x42100200
@@ -1066,11 +1067,11 @@ void St18_step_phase_and_transform(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80101DF0[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101BC4(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        St18_init_object_and_set_y_neg_190((StgRec *)h);
+void Stg_init_and_run_object_c(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        St18_init_object_and_set_y_neg_190((StgRec *)header);
     }
-    St18_step_phase_and_transform((StgRec *)h);
+    St18_step_phase_and_transform((StgRec *)header);
 }
 
 /* When f08 is 0, sets mask 0x04 in f00, calls func_8002F9C4(obj, NULL), clears the halfword at

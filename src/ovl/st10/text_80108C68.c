@@ -63,7 +63,7 @@ void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
-void func_80100BD4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void func_80100E60(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
@@ -388,7 +388,8 @@ void Stg_intro_step(StgRec *rec) {
 }
 
 /* f08 = 1, f09 = 0. */
-void func_8010924C(StgRec *obj) {
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
 }

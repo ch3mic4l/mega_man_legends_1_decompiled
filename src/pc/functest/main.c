@@ -1052,7 +1052,7 @@ static const struct {
     {"st10_Stg_hopper_bounce_drop", functest_st10_Stg_hopper_bounce_drop},
     {"st10_Stg_actor_shadow_take_hit", functest_st10_Stg_actor_shadow_take_hit},
     {"st0c_Stg_stage_start_setup_cue_script", functest_st0c_Stg_stage_start_setup_cue_script},
-    {"st0c_func_801019A8", functest_st0c_func_801019A8},
+    {"st0c_Stg_stage_start_step", functest_st0c_Stg_stage_start_step},
     {"st0c_func_80102568", functest_st0c_func_80102568},
     {"st0c_Stg_actor_shadow_take_hit", functest_st0c_Stg_actor_shadow_take_hit},
     {"st09_Stg_obj_links_timed_step_forward", functest_st09_Stg_obj_links_timed_step_forward},
@@ -1082,7 +1082,7 @@ static const struct {
     {"st13_Stg_actor_spark_attack_backstep", functest_st13_Stg_actor_spark_attack_backstep},
     {"st13_Stg_spark_emitter_init", functest_st13_Stg_spark_emitter_init},
     {"st1a_Stg_gunner_run", functest_st1a_Stg_gunner_run},
-    {"st1a_func_801176B0", functest_st1a_func_801176B0},
+    {"st1a_Stg_actor_get_up_turn_then_chase", functest_st1a_Stg_actor_get_up_turn_then_chase},
     {"st06_St06_step_message_38_actor_cue_a", functest_st06_St06_step_message_38_actor_cue_a},
     {"st0b_Stg_follow_slot0_jitter_step", functest_st0b_Stg_follow_slot0_jitter_step},
     {"st14_Stg_actor_hit_hop_start", functest_st14_Stg_actor_hit_hop_start},
@@ -1240,6 +1240,13 @@ static const struct {
     {"st1a_Stg_actor_take_hit", functest_st1a_Stg_actor_take_hit},
     {"st1d_Stg_actor_take_hit", functest_st1d_Stg_actor_take_hit},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
+    {"st0b_Stg_effect_rise_to_apex", functest_st0b_Stg_effect_rise_to_apex},
+    {"st05_Stg_floater_collect", functest_st05_Stg_floater_collect},
+    {"st0b_Stg_turn_z_offset_slide_xminus_down", functest_st0b_Stg_turn_z_offset_slide_xminus_down},
+    {"st0e_Stg_player_contact_tip_over", functest_st0e_Stg_player_contact_tip_over},
+    {"st14_Stg_actor_queue_near_record", functest_st14_Stg_actor_queue_near_record},
+    {"st0e_Stg_fx_sparks_init", functest_st0e_Stg_fx_sparks_init},
+    {"st0b_Stg_step_model_row_halfword_script_pair_rows_10_12", functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12},
 };
 
 int main(int argc, char **argv) {

@@ -34,7 +34,7 @@ void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
 void func_8010093C(ObjHdr *arg0);
-void func_80101D04(StgRec89 *arg0, s32 arg1);
+void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
@@ -47,35 +47,35 @@ void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
 void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
-void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
-void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B5F8[];
-void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B600[];
-void func_80107308(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B774[];
-void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B780[];
-void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B7F4[];
-void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B804[];
-void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B954[];
-void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B978[];
-void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BA68[];
-void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011BA90[];
-void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BCD4[];
 void func_8010A4F4(ObjHdr *arg0);
 extern u32 D_8011BD08[];
-void func_8010AB3C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 extern u32 D_8011BD1C[];
-void func_8010B0F4(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
@@ -894,7 +894,8 @@ void St17_undo_record_scroll_and_free(StgFx *fx) {
 extern u32 D_80121230[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80121230 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80116AC8(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_80121230[obj->f04])(obj);
 }
 
@@ -1571,7 +1572,8 @@ void St17_copy_title_record_entry(s32 selection_index, s32 entry_index) {
 extern u32 D_80121A38[];
 
 /* Calls the handler at index f04 of the table D_80121A38 with the record. */
-void func_80117CB0(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, D_80121A38[obj->f04])(obj);
 }
 
@@ -2148,7 +2150,8 @@ void St17_step_player_byte_script_pair(PL_WORK *player) {
 extern u32 D_80121FDC[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80121FDC holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80118C94(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_c(StgRec *obj) {
     PS1_FN(StgFn, D_80121FDC[obj->f04])(obj);
 }
 

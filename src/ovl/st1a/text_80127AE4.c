@@ -802,29 +802,30 @@ void func_80128DE0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80138D18[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f08 = 1; f09 = 0; state = 0; f0B = 0; f0D = 0; f0E = 0; f0F = 0; then for each of the 4
- * eight-byte entries at +0x28: b0 = rand() & 0x1F, b1 = rand() & 0xF, b2 = (rand() & 0x3F) + 1, b3
- * = D_80138D08[f03 << 3] + (rand() & 0x1F), b4 = the halfword at D_80138D0A + (f03 << 3) (stored
- * into the byte), h6 = the halfword at D_80138D0C + (f03 << 3) + (rand() & 0x3F). */
-void func_80128E1C(StgRec *record) {
+/* Slot 0 of the spark effect's state table (D_80138D18[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
+ * f0B and f0D..f0F, then seeds the four 8-byte sparks at +0x28 from rand(): byte 0 0..0x1F, byte 1 0..0xF, byte 2
+ * (the lifetime) 1..0x40, byte 3 the f03 row's byte + 0..0x1F, byte 4 the row's halfword 2 (its low byte), halfword 6
+ * the row's halfword 4 + 0..0x3F; the rows: D_80138D08 (halfwords D_80138D0A, D_80138D0C). The same function as
+ * the st0e and st14 copies (identical asm). */
+void Stg_fx_sparks_init(StgRec *fx) {
     u8 i; /* asm: `andi s0,s2,0xff` narrows the counter (s2) that an addiu steps */
-    Ent8 *tab;
+    Ent8 *sparks;
 
-    tab = (Ent8 *)((u8 *)record + 0x28); /* PS1-layout */
-    record->f08 = 1;
-    record->f09 = 0;
-    record->state = 0;
-    record->f0B = 0;
-    record->f0D = 0;
-    record->f0E = 0;
-    record->f0F = 0;
+    sparks = (Ent8 *)((u8 *)fx + 0x28); /* PS1-layout */
+    fx->f08 = 1;
+    fx->f09 = 0;
+    fx->state = 0;
+    fx->f0B = 0;
+    fx->f0D = 0;
+    fx->f0E = 0;
+    fx->f0F = 0;
     for (i = 0; i < 4; i++) {
-        tab[i].b0 = (rand() & 0x1F);
-        tab[i].b1 = (rand() & 0xF);
-        tab[i].b2 = ((rand() & 0x3F) + 1);
-        tab[i].b3 = (D_80138D08[record->f03 << 3] + (rand() & 0x1F));
-        tab[i].b4 = *(u16 *)(D_80138D0A + (record->f03 << 3));
-        tab[i].h6 = (*(u16 *)(D_80138D0C + (record->f03 << 3)) + (rand() & 0x3F));
+        sparks[i].b0 = (rand() & 0x1F);
+        sparks[i].b1 = (rand() & 0xF);
+        sparks[i].b2 = ((rand() & 0x3F) + 1);
+        sparks[i].b3 = (D_80138D08[fx->f03 << 3] + (rand() & 0x1F));
+        sparks[i].b4 = *(u16 *)(D_80138D0A + (fx->f03 << 3));
+        sparks[i].h6 = (*(u16 *)(D_80138D0C + (fx->f03 << 3)) + (rand() & 0x3F));
     }
 }
 

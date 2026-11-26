@@ -1379,7 +1379,8 @@ void func_8010CDA0(StgRec *rec) {
 extern u32 D_8011C440[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C440 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010CDA8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_8011C440[obj->state])(obj);
 }
 
@@ -1449,7 +1450,8 @@ void St00_start_anim_17_and_set_f108_f114(StgRec *);
 void St00_step_pose_linked_actor_transition(StgRec *);
 
 /* State 0 calls St00_start_anim_17_and_set_f108_f114(rec), any other state St00_step_pose_linked_actor_transition(rec). */
-void func_8010CFF8(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
         St00_start_anim_17_and_set_f108_f114(rec);
     } else {
@@ -1497,7 +1499,8 @@ void func_8010D184(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C47C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D18C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, D_8011C47C[obj->state])(obj);
 }
 
@@ -1521,7 +1524,8 @@ void func_8010D254(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C48C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D25C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_c(StgRec *obj) {
     PS1_FN(StgFn, D_8011C48C[obj->state])(obj);
 }
 
@@ -1565,7 +1569,8 @@ void func_8010D3A4(StgRec *rec) {
 extern u32 D_8011C498[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C498 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D3AC(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_d(StgRec *obj) {
     PS1_FN(StgFn, D_8011C498[obj->state])(obj);
 }
 
@@ -1607,7 +1612,8 @@ void func_8010D4F4(StgRec *rec) {
 extern u32 D_8011C4A8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C4A8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D4FC(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_e(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4A8[obj->state])(obj);
 }
 
@@ -1680,7 +1686,8 @@ void func_8010D760(StgRec *rec) {
 extern u32 D_8011C4C4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C4C4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D768(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_f(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4C4[obj->state])(obj);
 }
 
@@ -1882,7 +1889,8 @@ void func_8010DE60(StgRec *unused) {}
 
 extern u32 D_8011C6F4[];
 /* Object step: runs the state handler D_8011C6F4[state] on obj. */
-void func_8010DE68(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_g(StgRec *obj) {
     PS1_FN(StgFn, D_8011C6F4[obj->state])(obj);
 }
 
@@ -1990,7 +1998,8 @@ void St00_round_pos_from_fix_c(StgRec *rec) {
 
 extern u32 D_8011C70C[];
 /* Object step: runs the state handler D_8011C70C[state] on obj. */
-void func_8010E20C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_h(StgRec *obj) {
     PS1_FN(StgFn, D_8011C70C[obj->state])(obj);
 }
 
@@ -2277,7 +2286,8 @@ void St00_step_actor_move_with_pose_sound(StgRec *actor) {
 
 extern u32 D_8011C7C4[];
 /* Object step: runs the state handler D_8011C7C4[state] on obj. */
-void func_8010EBA8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_i(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7C4[obj->state])(obj);
 }
 
@@ -2366,7 +2376,8 @@ void St00_step_move_forward_17(StgRec *obj) {
 
 extern u32 D_8011C7E4[];
 /* Object step: runs the state handler D_8011C7E4[state] on obj. */
-void func_8010EEA4(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_j(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7E4[obj->state])(obj);
 }
 
@@ -2391,7 +2402,8 @@ void func_8010EF74(StgRec *unused) {}
 
 extern u32 D_8011C7F0[];
 /* Object step: runs the state handler D_8011C7F0[state] on obj. */
-void func_8010EF7C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_k(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
 }
 

@@ -458,8 +458,9 @@ void func_80108018(StgRec *rec) {
 }
 
 /* Sets f08 to 1. */
-void func_80108038(StgRec *r) {
-    r->f08 = 1;
+/* Sets the mode byte f08 to 1. */
+void Stg_set_mode_1(StgRec *rec) {
+    rec->f08 = 1;
 }
 
 /* Counts f35E down by 1 (16-bit); when it reaches 0 sets f08 to 1. */

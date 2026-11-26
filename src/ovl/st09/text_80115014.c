@@ -43,7 +43,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
-void func_8010074C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
@@ -84,7 +84,7 @@ void func_8010B998(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
-void func_8010C5F8(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -96,10 +96,10 @@ void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
 extern u32 D_8011E09C[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
-void func_8010DED8(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
-void func_8010E208(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
@@ -720,11 +720,12 @@ void Stg_leaper_tilt_forward(StgRec *arg0);
 void Stg_leaper_walk_step(StgRec *arg0);
 
 /* Calls Stg_leaper_tilt_forward when state is 0, Stg_leaper_walk_step otherwise. */
-void func_80116374(StgRec *r) {
-    if (r->state == 0) {
-        Stg_leaper_tilt_forward(r);
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
+    if (rec->state == 0) {
+        Stg_leaper_tilt_forward(rec);
     } else {
-        Stg_leaper_walk_step(r);
+        Stg_leaper_walk_step(rec);
     }
 }
 
@@ -879,11 +880,12 @@ void Stg_leaper_turn_to_player(StgRec *arg0);
 void Stg_leaper_approach_step(StgRec *arg0);
 
 /* Calls Stg_leaper_turn_to_player when state is 0, Stg_leaper_approach_step otherwise. */
-void func_8011674C(StgRec *r) {
-    if (r->state == 0) {
-        Stg_leaper_turn_to_player(r);
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
+    if (rec->state == 0) {
+        Stg_leaper_turn_to_player(rec);
     } else {
-        Stg_leaper_approach_step(r);
+        Stg_leaper_approach_step(rec);
     }
 }
 
@@ -942,11 +944,12 @@ void Stg_leaper_leap_air(StgRec *arg0);
 void Stg_leaper_leap_rebound_fall(StgRec *arg0);
 
 /* Calls Stg_leaper_leap_air when state is 0, Stg_leaper_leap_rebound_fall otherwise. */
-void func_80116928(StgRec *r) {
-    if (r->state == 0) {
-        Stg_leaper_leap_air(r);
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_d(StgRec *rec) {
+    if (rec->state == 0) {
+        Stg_leaper_leap_air(rec);
     } else {
-        Stg_leaper_leap_rebound_fall(r);
+        Stg_leaper_leap_rebound_fall(rec);
     }
 }
 

@@ -1902,7 +1902,8 @@ void Stg_actor_update_fade(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114D14 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80109D7C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_80114D14[obj->state])(obj);
 }
 

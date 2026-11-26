@@ -64,7 +64,7 @@ void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
 extern u8 D_80114EE0[];
 void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
-void func_80100824(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
@@ -109,7 +109,7 @@ void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
-void func_80101178(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
@@ -790,7 +790,8 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
 }
 
 /* f89 = value & 0x3F. */
-void func_80108624(StgRec89 *rec, s32 value) {
+/* Stores the low six bits of value in f89. */
+void Stg_set_f89_low6(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
 
