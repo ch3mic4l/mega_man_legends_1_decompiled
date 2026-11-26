@@ -704,7 +704,7 @@ PS1_LAYOUT(StgTextCur2, 0x14);
 /* Steps two byte-script cursors: 0x7E holds and 0x7F wraps to index zero.
  * A changed byte updates model f88 target rows 0xD and 0xF from source
  * rows 0xE and 0x10, using keys 0xE000D and 0x10000F. The nearby
- * func_80111C40 uses the same cursor mechanism with different row keys. */
+ * St1a_step_model_row_script_pair_rows_04_06 uses the same cursor mechanism with different row keys. */
 void St1a_step_model_row_script_pair_rows_0D_0F(StgRec *rec, void *cursors) {
     StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;
     s8 first_cursor = sequence_pair->idx1; /* matching: the index locals stay signed bytes (an s32 first_cursor changes twelve listing lines and frame offsets; an s32 second_cursor changes eighteen lines and shrinks the function from 328 to 320 bytes) */
