@@ -12013,3 +12013,4 @@ Completed the full five-overlay-or-larger inventory (17 families, 868 copies, 64
 Settles reviewed singleton proposals after full-range and live-section checks. FUNCTIONAL device C remains FUNCTIONAL.
 
 - `st17:func_80104498` -> `St17_step_part_velocity_moves`: Selected over St17_step_part_crossing: D_8011B044[3] integrates f44/f46/f48 into position and phase 1 chooses one of two velocity scripts. Full extent 932 B; source src/ovl/st17/text_801039E0.c; proposals m7-stgsingle3/17.
+- `st1a:func_80119114` -> `St1a_step_model_row_script_pair_rows_0D_0F`: m7-stgprop1 r1, 328 B, src/ovl/st1a/text_80117BCC.c. MainGate_step_kind_13_sub_1_actor supplies f4E0. Changed bytes update model rows D/F from E/10; these are model keys, correcting the former sound wording. The branch-conflict probe is repeated at this commit.
