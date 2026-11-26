@@ -12141,3 +12141,9 @@ spawn-pair and single-spawn helpers stay proposals under the section skip rule.
 - m7-stgsingle30: st06 80110BA4 -> `St06_step_actor_with_variant_dispatch` (m7-stgsingle9 r1 behaviour proposal; complete identifier rename, existing body forms retained).
 
 - m7-stgsingle30: st06 80110AF0 -> `St06_apply_hit_damage_step_2` (m7-stgsingle23 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st00 80115CA4 -> `St00_step_shrink_y_scale_then_free` (m7-stgsingle27 r1 proposal; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st00 80115BD8 -> `St00_step_grow_y_scale_then_shake` (m7-stgsingle27 r1 proposal; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st00 80115C4C -> `St00_wait_flag_61F_set_flag_60A` (m7-stgsingle27 r1 proposal; complete identifier rename, tier retained).
