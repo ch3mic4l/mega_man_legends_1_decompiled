@@ -2918,6 +2918,10 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
  * word +0x40 flashes; a selection of this object (the player's PL_WORK.f184) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
  * when they are used up or the kill bit is set it turns (the heading word +0x30 from the recorded hit direction unless its 4th halfword is set), counts
  * f08 up and sets the event 0x608 (0x609 if key & 0x1F); else the cell is cleared. At the end the effect func_800341BC and func_80051B68 are started on the object. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
+ * is byte-identical but refused for this array. Original matching extent: 724 B.
+ * Assembly-derived fixture: st00_func_801161D4; the device C is preserved. */
 void func_801161D4(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Eight pos;
@@ -2973,6 +2977,9 @@ void func_801161D4(StgRec *obj) {
     func_800341BC(pos.b, 0x50, 0, 0x8000, obj->f01, (u8 *)&D_80122620[obj->f03 & 1], 0x4000000, 0x800000, 0);
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+#endif
 
 /* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
