@@ -162,7 +162,7 @@ extern u8 D_8010C9DC[0x50];
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
  * == 0 else 0x610), f04 = 0xC. Case 12: if both Sce_flag_test(0x60F) and (0x610) are 0 sets f04 = 0xA and f05 = 0;
  * else if Sce_flag_test(0x20): Stg_spawn_queue_run_slot(2) and (3), Stg_spawn_list_by_index(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
-void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
+void func_80100594(StgRec *obj) {
     u8 *a;
     u8 *b;
     u32 flag;
