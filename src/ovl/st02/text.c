@@ -95,7 +95,7 @@ extern u8 D_800989FC;
 
 /* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
 /* Proposed: Stg_set_entry_scene_flag. */
-void func_80100204(void) {
+void St02_set_scene_flag_600(void) {
     u8 *entry_flag;
 
     func_8001DA8C(0x600);
@@ -105,10 +105,10 @@ void func_80100204(void) {
 
 s32 Sce_flag_test(u32 arg0);
 void Scene_start_transition(s32 arg0);
-void func_80100204(void);
+void St02_set_scene_flag_600(void);
 extern u8 D_80106C28[];
 
-/* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
+/* When the byte D_800989FC is 0 calls St02_set_scene_flag_600(); then walks the 4-byte entries of
  * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
  * which Sce_flag_test(halfword) is nonzero, calls Scene_start_transition(byte at +2) and returns. */
 void St02_start_transition_by_scene_flag(void) {
@@ -117,7 +117,7 @@ void St02_start_transition_by_scene_flag(void) {
     u16 scene_flag;
 
     if (D_800989FC == 0) {
-        func_80100204();
+        St02_set_scene_flag_600();
     }
     entry = D_80106C28;
     scene_flag = *(u16 *)entry;

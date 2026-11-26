@@ -12147,3 +12147,5 @@ spawn-pair and single-spawn helpers stay proposals under the section skip rule.
 - m7-stgsingle30: st00 80115BD8 -> `St00_step_grow_y_scale_then_shake` (m7-stgsingle27 r1 proposal; complete identifier rename, tier retained).
 
 - m7-stgsingle30: st00 80115C4C -> `St00_wait_flag_61F_set_flag_60A` (m7-stgsingle27 r1 proposal; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st02 80100204 -> `St02_set_scene_flag_600` (m7-stgnamesw1 r1 proposal; complete identifier rename, tier retained).

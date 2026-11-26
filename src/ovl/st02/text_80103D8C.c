@@ -32,7 +32,7 @@ extern u8 D_801068A8[];
 void Stg_install_kind_handlers(void);
 void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
-void func_80100204(void);
+void St02_set_scene_flag_600(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_start_transition(s32 arg0);
 extern u8 D_80106C28[];
