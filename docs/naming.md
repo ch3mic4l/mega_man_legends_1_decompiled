@@ -9655,7 +9655,6 @@ The m7-stgname3fix r1 family-8 deferral is resolved: all 26 remaining tables now
 | Original | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `st05 0x80101420` | `St05_finish_title_player_handoff` | func | m7-stgsingle30 r1. Behaviour: title-to-player handoff state machine creates the player, waits for CD and scene gates, places the player and restores the camera; retains the ruled ps1-split macro and FAKEMATCH tier. |
-| `st05 0x80113100` | `St05_step_aimed_signal_handshake` | func | m7-stgsingle30 r1. Behaviour: substate 7 of D_80131398 aims at the selected object, sets and waits for bit 0x10 as a handshake, then counts down and signals completion. |
 | `st02 0x80101420` | `St02_activate_flight_scene_links` | func | m7-stgsingle30 r1. Behaviour: flight-scene handler when f10 is zero sets flag mask 2 on the three linked records, resets the second actor mode/state and resets two shared halfwords; always clears D_8010A5E4. |
 | `st00 0x80112AC0` | `St00_scaling_object_step_toward_10_percent` | func | m7-stgsingle30 r1. Behaviour: D_8011C94C[1] decrements the scale percentage f0D toward 10, then clears substate f09 and queued f0C; St00_scaling_object_step uses the percentage for x/z scaling. |
 | `st00 0x80112AF4` | `St00_scaling_object_step_toward_100_percent` | func | m7-stgsingle30 r1. Behaviour: D_8011C94C[2] increments the scale percentage f0D toward 100, then clears substate f09 and queued f0C; St00_scaling_object_step uses the percentage for x/z scaling. |
