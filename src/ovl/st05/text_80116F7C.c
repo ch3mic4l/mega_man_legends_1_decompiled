@@ -1120,7 +1120,7 @@ track:
 }
 
 /* Advances Paprika's delay counter; at 8, requests stage text entry 4 in slot 0,
- * clears the phase counters and advances the actor state. */
+ * clears the phase counters after the request and advances the actor state. */
 void St05_step_paprika_text_cue(StgRec *obj) {
     u32 counter;
 
