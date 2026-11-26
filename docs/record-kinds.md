@@ -233,3 +233,17 @@ three linked operand-order lines. Kind 0x0E dispatches through
 position and fixed-position copies use the existing `StgMove` view. The
 initializer is FAKEMATCH(ps1-split): the descriptor header word uses
 `PS1_SET_BYTE_QUAD_WORD`, and the original equivalence fixture stays registered.
+
+## st19 part initializer region (m7-swpromo3fix r1)
+
+`St19PartRec` composes the shared region macros through +0x2C8, then owns
+`St19PartWork`: three `StgEnt8` entries at +0x2E8, chase bytes at +0x300,
+and the separately addressed bytes +0x349..+0x34D. Assertions cover the
+entries, byte +0x34C and total extent 0x350. Class-0x20 kind 0x40 selects
+`St19_step_actor_with_attachment_flash`, whose `D_801179D8[0]` selects
+`St19_init_part_record`; the 0x3C0-byte pool slot covers its extent. The
+initializer uses form 2, with several member uses across the animation
+call. This removes its raw-region D7 form and the narrow cast at +0x34C.
+The unsigned-byte counter preserves observed narrowing (s32 misses 24
+lines / 352 B against 388 B). Plain linked C matches; its FUNCTIONAL
+fixture and registry entries are removed. No configure_pc entry names it.

@@ -1834,23 +1834,44 @@ void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
 extern u8 D_801179CC[];
 
-typedef struct {
-    u8 pad0[0x20];
-    StgEnt8 e[3];
-} StgSubTab; /* PS1-layout: the sub-record at 0x2C8 as 8-byte entries from +0x20 */
-
 /* The init state of an st19 stage record (rec): sets flag bits 0x42, runs func_8002F9C4, sets the colour words at +0x158/+0x15C, clears the words at
  * +0x64, +0x70 and +0x74 and the sub-record bytes and halfwords around +0x2C8/+0x330/+0x34B, runs Chase_init on +0x300, stores the address
  * D_801179CC at +0x78, takes the bytes +0xA / +0xC of the descriptor that D_80098844 -> +0x104 points at (into +0x73 and, shifted up by 4, into
  * +0x32C and +0x32E), fills the halfword at +6 of the first five eight-byte entries from +0x180 with 0x4210 and the words at +0x20 of the three entries
  * of the sub-record at +0x2C8 with 0, and starts animation 0 (func_800322A8). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the st19 sub-record at +0x2C8 is a raw (u8 *) view held across func_800322A8 (D7; it needs a typed st19 sub-record first) and
- * sub.f4's high byte is cleared through a narrow cast; the cast word stores are the pair macros (m7-matchsweep2). */
+typedef struct {
+    StgPos saved;
+    u8 pad08[0x18];
+    StgEnt8 e[3];
+    u8 chase[0x10];
+    u8 pad48[0x1C];
+    u16 f64, f66;
+    s16 f68, f6A;
+    u16 f6C, f6E, f70, f72;
+    u8 pad74[8];
+    u16 f7C;
+    u8 pad7E[3];
+    u8 f81, f82, f83, f84, f85;
+    u8 pad86[2];
+} St19PartWork;
+PS1_LAYOUT(St19PartWork, 0x88);
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    St19PartWork part;
+} St19PartRec;
+PS1_LAYOUT(St19PartRec, 0x350);
+STATIC_ASSERT(STG_OFF(St19PartRec, part.e) == 0x2E8, part_entries);
+STATIC_ASSERT(STG_OFF(St19PartRec, part.f84) == 0x34C, part_byte34c);
+
 void St19_init_part_record(u8 *obj) {
     StgRec *rec = (StgRec *)obj;
     u8 i; /* unsigned byte counter (D9): the asm zero-extends it (`andi v0,a0,0xFF` for the entry offset and before `sltiu v0,v0,5`); an int counter drops the andi and is 36 B short (352 vs 388 B, 24 differing lines) */
-    u8 *sub;
+    St19PartWork *sub;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -1866,11 +1887,11 @@ void St19_init_part_record(u8 *obj) {
     rec->f332 = 0;
     rec->f78 = PS1_A(D_801179CC);
     *((u8 *)rec + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
-    sub = (u8 *)rec + 0x2C8; /* PS1-layout: st19's sub-record */
+    sub = &((St19PartRec *)rec)->part; /* PS1-layout: st19's sub-record */
     rec->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
     rec->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
-    rec->sub.cnt = 0;
-    *(u8 *)&rec->sub.f4 = 0; /* PS1-layout: the high byte of the halfword */
+    ((St19PartRec *)rec)->part.f83 = 0;
+    ((St19PartRec *)rec)->part.f84 = 0; /* Byte +0x34C, separate from +0x34D. */
     STG_SET_HALF_PAIR(rec->f2C8.pos.x, rec->f2C8.pos.y, 0, 0);
     STG_SET_HALF_PAIR(rec->f2C8.pos.z, rec->f2C8.pos.w, 0, 0);
     rec->f08 = 1;
@@ -1880,21 +1901,19 @@ void St19_init_part_record(u8 *obj) {
     }
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
-    *(u16 *)(sub + 0x6C) = 0x960; /* PS1-layout */
-    *(u16 *)(sub + 0x7C) = 0xB4; /* PS1-layout */
-    sub[0x81] = 0; /* PS1-layout */
-    sub[0x82] = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x6E) = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x70) = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x72) = 0; /* PS1-layout */
-    sub[0x85] = 0; /* PS1-layout */
+    sub->f6C = 0x960; /* PS1-layout */
+    sub->f7C = 0xB4; /* PS1-layout */
+    sub->f81 = 0; /* PS1-layout */
+    sub->f82 = 0; /* PS1-layout */
+    sub->f6E = 0; /* PS1-layout */
+    sub->f70 = 0; /* PS1-layout */
+    sub->f72 = 0; /* PS1-layout */
+    sub->f85 = 0; /* PS1-layout */
     for (i = 0; i < 3; i++) {
-        ((StgSubTab *)sub)->e[i].f0 = 0;
+        sub->e[i].f0 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_init_part_record);
-#endif
+
 
 s32 func_8003648C(void *, u8 *);
 void St19_step_part_damage(StgRec *rec);

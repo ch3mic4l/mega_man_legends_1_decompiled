@@ -871,7 +871,6 @@ static const struct {
     {"st19_func_80113930", functest_st19_func_80113930},
     {"st19_St19_early_script_actor_frame_update", functest_st19_St19_early_script_actor_frame_update},
     {"st19_St19_group_actor_frame_update", functest_st19_St19_group_actor_frame_update},
-    {"st19_St19_init_part_record", functest_st19_St19_init_part_record},
     {"st19_St19_init_eight_point_actor", functest_st19_St19_init_eight_point_actor},
     {"Camera_aim_at_target", functest_Camera_aim_at_target},
     {"st13_func_8010F4A0", functest_st13_func_8010F4A0},
