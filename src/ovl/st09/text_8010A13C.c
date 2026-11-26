@@ -843,7 +843,7 @@ void func_8010B998(u8 *rec) {
     func_80031824(rec);
 }
 
-extern s8 Game_stage;
+extern s8 Game_stage[];
 /* When f80 (as unsigned) <= 0x80000 or Game_stage (halfword) is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40; otherwise func_80032488 on the record. With f03 == 2: f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void Stg_actor_variant_wait_player_near(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -3343,7 +3343,6 @@ s32 Stg_take_hit_mark_children(StgRec *);
 
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
-extern s8 Game_stage;
 
 /* The sub-record at 0x4E0 as Stg_two_child_actor_step steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
  * the block at 0x14 whose first word func_800341BC reads and clears. */
@@ -3378,7 +3377,7 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
     if (flags_tab->f00 & 1) {
         if (r->f6E <= 0) {
             r->f09 = 0;
-            if (Game_stage == STAGE_OPENING_RUIN) {
+            if (Game_stage[0] == STAGE_OPENING_RUIN) {
                 flags = flags_tab->f00;
                 if (!(flags & 0x40)) {
                     flags_tab->f00 = flags | 0x40;

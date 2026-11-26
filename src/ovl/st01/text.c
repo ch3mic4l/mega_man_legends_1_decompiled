@@ -366,6 +366,9 @@ void Stg_title_picture_scroll(StgRec *picture) {
  * cursor and the pointer to the current-buffer word are set after them (the cursor in its declaration: 24 lines, 244 B); the buffer is
  * read through that pointer (D_80098934[0] read directly, or the pointer set in its declaration: 12 lines, the load scheduled late); the
  * tag is one word store (setlen: 2 lines); the paired corners are chained stores (one store each: 5 lines, 244 B). */
+/* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
+ * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
+#ifdef NON_MATCHING
 void func_80100A70(StgRec *obj, s32 row, s32 depth, u32 color) {
     u32 *prim_ptr;
     u32 *cur_db;
@@ -397,3 +400,6 @@ void func_80100A70(StgRec *obj, s32 row, s32 depth, u32 color) {
     p->y0 = p->y1 = row;
     addPrim(&db->ot, p);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100A70);
+#endif
