@@ -303,3 +303,5 @@ Stg_dispatch_f04_b = 0x80104328; // type:func
 Stg_dispatch_f04_c = 0x8010489C; // type:func
 Stg_walker_enter_step = 0x8010F238; // type:func
 Stg_set_mode_1 = 0x801140F8; // type:func
+Stg_walker_pick_turn_rate = 0x8010F6B8; // type:func
+Stg_dispatch_subtype = 0x80110BEC; // type:func

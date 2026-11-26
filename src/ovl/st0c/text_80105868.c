@@ -1915,7 +1915,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *fx) {
 }
 
 /* Calls D_8010D6FC[f3](rec). */
-void func_801091E4(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *rec = (StgFx *)h;
     PS1_FN(StgFxFn, D_8010D6FC[rec->f3])(rec);
 }

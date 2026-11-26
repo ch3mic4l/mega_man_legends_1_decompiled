@@ -32,7 +32,7 @@
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_801069B8(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -99,7 +99,7 @@ extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
-void func_80104AF0(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
 void func_80104B2C(StgFx *arg0);
 extern u32 D_80117670[];
@@ -465,7 +465,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
 extern u32 D_80117720[];
 
 /* Calls D_80117720[f3](record). */
-void func_801059E4(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80117720[fx->f3])(fx);
 }
@@ -969,9 +969,11 @@ void func_801068E4(StgFx *hdr) {
 /* Sets the words at +0x18..+0x34 to 0x1000/0 (identity scale), the halfwords at
  * +0x30/+0x32/+0x34 = 0, mask 0x06 ORed into byte 0, RotMatrixYXZ from the vector at +0x30 into
  * the matrix at +0x18, func_8002F9C4(b, b + 3), f08 = 1, f09 = 0, the word at +0x40 = 0x2C808080,
- * then func_801069B8(record). */
+ * then Stg_dispatch_held_burst_phase(record). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
+    /* PS1-layout: identity matrix at +0x18..+0x34, angles at +0x30..+0x34,
+     * state bytes +8/+9 and colour word +0x40 in the enclosing record. */
     *(u32 *)(b + 0x18) = 0x1000;
     *(u32 *)(b + 0x1C) = 0;
     *(u32 *)(b + 0x20) = 0x1000;
@@ -984,18 +986,18 @@ void Stg_burst_object_init(StgRec *r) {
     *(u16 *)(b + 0x32) = 0;
     *(u16 *)(b + 0x34) = 0;
     *b |= 6;
-    RotMatrixYXZ((SVECTOR *)(b + 0x30), (MATRIX *)(b + 0x18));
-    func_8002F9C4(b, b + 3);
+    RotMatrixYXZ((SVECTOR *)(b + 0x30) /* PS1-layout */, (MATRIX *)(b + 0x18) /* PS1-layout */);
+    func_8002F9C4(b, b + 3 /* PS1-layout: record flags byte +3 */);
     *(u8 *)(b + 8) = 1;
     *(u8 *)(b + 9) = 0;
     *(u32 *)(b + 0x40) = 0x2C808080;
-    func_801069B8(r);
+    Stg_dispatch_held_burst_phase(r);
 }
 
 extern u32 D_80117770[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117770 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801069B8(StgRec *obj) {
+void Stg_dispatch_held_burst_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80117770[obj->f09])(obj);
 }
 
@@ -3414,7 +3416,6 @@ void Stg_near_mode6_behind_wait(StgRec *rec) {
     }
 }
 
-s32 func_8010B7DC(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When the s8 fA7 is negative: fAC = func_8010B7DC(f02), then fAC = sub.f2 (overwriting it), sets
@@ -4330,7 +4331,7 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 extern u32 D_80118490[];
-void func_8010EF4C(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
 /* The small groups the handler keeps registers on (PS1-layout, offsets from the record start in the comments). */
@@ -4525,7 +4526,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         func_8001A050(0x15A, &rec->pos);
     }
     if (!(rec->f09 >= 5 && rec->f09 < 7) && rec->f09 != 7) {
-        func_8010EF4C(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && g64[2] /* PS1-layout */ == 0) {
@@ -5586,24 +5587,25 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Calls func_80032488(r), fC4 = func_8004B414(r), y = func_80048E6C(r). When y - pos2.y >= 0x10:
- * f09 = 5, state = 0, fAC = 6, func_800322A8(r, 6, 0) and return; otherwise pos.y = y and f20 = y
- * << 16. */
-void func_8010EF4C(StgRec *rec) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow(StgRec *rec) {
+    s32 ground_y;
 
     func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
-    if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)rec);
+    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
         rec->fAC = 6;
         func_800322A8((u8 *)rec, 6, 0);
         return;
     }
-    rec->pos.y = y;
-    rec->f20 = (u32)y << 16;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 16;
 }
 
 extern u32 D_8011852C[];

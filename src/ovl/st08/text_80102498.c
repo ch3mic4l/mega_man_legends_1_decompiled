@@ -1500,7 +1500,6 @@ void Stg_near_mode6_behind_wait(StgRec *r) {
     }
 }
 
-s32 func_8010545C(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When fA7 < 0: sets fAC = func_8010545C(f02) and then overwrites it with sub.f2, sets mask
@@ -2315,7 +2314,7 @@ void Stg_inward_slide_run(StgRec *obj) {
 extern u32 D_80113ACC[];
 
 /* When SCENE_STATE_BYTE is 0xB, func_80031824(rec); otherwise calls D_80113ACC[f08](rec). */
-void func_80106714(ObjHdr *h) {
+void Stg_run_scene_object_until_phase_B_a(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
         func_80031824((u8 *)(StgRec *)h);
         return;

@@ -730,7 +730,7 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 extern u32 D_80110308[];
-void func_80104D34(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and func_80031DCC, then runs
@@ -905,7 +905,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     }
     st = rec->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_80104D34(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1849,6 +1849,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 
 /* When fC4 has any of mask 0xF00 or f80, compared unsigned, is above 0x200000: f380 = (f56 + 0x800) & 0xFFF; fAC = 0xE when f380 is below f56, else 0xD; func_800322A8(rec, fAC, 0); state = 4; the s16 at 0x380 = (f56 + 0x800) & 0xFFF again.
  * Otherwise func_8002FEA4(rec, f44, 0, 0). */
+#ifdef NON_MATCHING
 void func_80104BDC(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -1866,6 +1867,9 @@ void func_80104BDC(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104BDC);
+#endif
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at 0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8(rec, 1, 0).
  * Otherwise f56 moves by 0x80 towards f380 (down when f380 is below f56, else up). Then f56 &= 0xFFF. */
@@ -1890,23 +1894,25 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y is at least 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0).
- * Otherwise pos.y = y and f20 = y << 16. */
-void func_80104D34(StgRec *rec) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow(StgRec *rec) {
+    s32 ground_y;
 
     func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
-    if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)rec);
+    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
         rec->fAC = 6;
         func_800322A8((u8 *)rec, 6, 0);
         return;
     }
-    rec->pos.y = y;
-    rec->f20 = (u32)y << 16;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 16;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110398 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

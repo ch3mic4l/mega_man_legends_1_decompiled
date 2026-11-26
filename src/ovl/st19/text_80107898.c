@@ -168,7 +168,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
@@ -1685,7 +1684,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_ring_rows_emit_fad
 extern u32 D_80118164[];
 
 /* Calls the handler D_80118164[f3] with the record (f3 is the byte at +3 of the effect record). */
-void func_8010AEBC(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80118164[fx->f3])(fx);
 }

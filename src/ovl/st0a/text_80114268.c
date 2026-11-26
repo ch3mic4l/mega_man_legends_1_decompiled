@@ -249,7 +249,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_801072E0(s32 arg0);
 extern u8 D_80115E74[];
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
@@ -319,7 +318,7 @@ extern u32 D_80116580[];
 void func_80113D54(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80116594[];
-void func_8011422C(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void Sound_request_mix_fade(u8);
 void func_8001DA8C(u32 n);
 
