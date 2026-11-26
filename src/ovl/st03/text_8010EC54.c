@@ -618,6 +618,7 @@ void func_8010F6B8(StgRec *rec, u32 bits) {
     s32 v16;
     s32 v;
 
+    /* NEEDED: removing (u16) changes one instruction, with the same size. */
     v = (u16)rec->f66;
     if (bits == 0) {
         v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -626,6 +627,7 @@ void func_8010F6B8(StgRec *rec, u32 bits) {
             v = 0x10;
         }
         if (bits & 0xA00) {
+            /* NEEDED: removing (s16) changes four lines, 124 -> 120 bytes. */
             v16 = (s16)v;
             v = -v16;
         }
