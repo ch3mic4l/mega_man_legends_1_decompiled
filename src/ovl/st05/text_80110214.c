@@ -516,6 +516,9 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Then func_80032488 (always). */
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 vertical_speed;
     u16 counter;
@@ -539,6 +542,9 @@ void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
     }
     func_80032488(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110550);
+#endif
 
 
 /* Raise the scene actor counter toward 0x600 and increase its step every fourth tick.
