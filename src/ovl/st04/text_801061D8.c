@@ -720,21 +720,21 @@ void func_80106E84(StgRec *obj) {
         obj->f350 = 0;
         /* fallthrough */
     case 1:
-        subrec->f4 = (s16)(subrec->f4 - 1);
+        subrec->f4 = subrec->f4 - 1;
         if (subrec->f4 < 0) {
             obj->state = 2;
             obj->fAC = 0x11;
-            subrec->f4 = (s16)((*(u16 *)&subrec->f2 & 3) * 0x17); /* PS1-layout */
+            subrec->f4 = (STG_GET_BYTE_PAIR_HALF(subrec->f2, subrec->cnt) & 3) * 0x17; /* PS1-layout */
     case 2:
-            subrec->f4 = (s16)(subrec->f4 - 1);
+            subrec->f4 = subrec->f4 - 1;
             if (subrec->f4 < 0) {
                 obj->state = 3;
                 obj->fAC = 0x17;
                 subrec->f4 = 0x14;
     case 3:
-                subrec->f4 = (s16)(subrec->f4 - 1);
+                subrec->f4 = subrec->f4 - 1;
                 if (subrec->f4 < 0) {
-                    subrec->flags = (u16)(subrec->flags | 1);
+                    subrec->flags = subrec->flags | 1;
                 }
             }
         }
