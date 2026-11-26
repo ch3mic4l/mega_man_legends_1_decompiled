@@ -420,13 +420,13 @@ PS1_LAYOUT(St06SpawnSource, 0x1C);
 STATIC_ASSERT(STG_OFF(St06SpawnSource, f08) == 0x8, st06_spawn_source_off_f08);
 STATIC_ASSERT(STG_OFF(St06SpawnSource, pos) == 0xC, st06_spawn_source_off_pos);
 extern St06SpawnSource D_80122688;
-void func_801011D8(St06SpawnSource *);
+void St06_spawn_actor_from_source(St06SpawnSource *);
 
 /* Areas 1 and 4 of the flag table D_80122650, a Stg_flag_1FF_set variant: from scene 2 on it spawns the actor of the source
- * record D_80122688 (func_801011D8). It always sets 0x1FF and returns 0. */
+ * record D_80122688 (St06_spawn_actor_from_source). It always sets 0x1FF and returns 0. */
 s32 St06_flag_1FF_set_with_scene_2_spawn(TitleCtl *ctl) {
     if (D_800C1B62[0] >= 2) {
-        func_801011D8(&D_80122688);
+        St06_spawn_actor_from_source(&D_80122688);
     }
     func_8001DA8C(0x1FF);
     return 0;
@@ -479,7 +479,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", St06_spawn_actor_pair_from_sour
 /* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
  * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
-void func_801011D8(St06SpawnSource *src_ptr) {
+void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
     StgRec *d;
     StgMove *m;
     StgPos *p;
@@ -504,7 +504,7 @@ void func_801011D8(St06SpawnSource *src_ptr) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801011D8);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", St06_spawn_actor_from_source);
 #endif
 
 /* func_80031824 on the records stored in D_8012BEC8 and D_8012BECC. */
