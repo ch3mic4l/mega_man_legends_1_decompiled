@@ -542,7 +542,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
 void Cd_enqueue_4_id(u32);
 s32 Cd_is_busy(void);
 s32 Cd_is_reading(void);
-void func_801019DC(StgRec *);
+void St05_init_title_scene_script(StgRec *);
 void Title_setup_after_disc_load(StgRec *);
 void Stg_run_row_handler_b(StgHdlRec *);
 void Title_step_place_player_after_load(StgRec *);
@@ -561,7 +561,7 @@ void Title_step_disc_loader(StgRec *loader) {
     switch (phase) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_801019DC(loader);
+            St05_init_title_scene_script(loader);
             loader->f04 += 1;
             return;
         }
@@ -630,14 +630,14 @@ void Title_step_disc_loader(StgRec *loader) {
 
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; func_801019DC passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
+extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; St05_init_title_scene_script passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 u8 *Scene_spawn_record(u8 *arg0);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
    sets D_800BC7F0 = D_8012E874, Scene_spawn_record(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
-void func_801019DC(StgRec *rec) {
+void St05_init_title_scene_script(StgRec *rec) {
     rec->f0B = D_800A395A;
     rec->state = D_800A395B;
     func_8001E6C0(0, 0, 0);
