@@ -12492,3 +12492,11 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st04:func_80105794` -> `St04_defer_record_3C0_free_5794`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
 - `st04:func_80106BCC` -> `St04_defer_record_3C0_free_6BCC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
 - `st04:func_80107F60` -> `St04_defer_record_10C_free_7F60`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st0a
+
+- `st0a:func_801043B8` -> `St0a_defer_record_3C0_free_43B8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_80109958` -> `St0a_defer_record_3C0_free_9958`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_8010AEE4` -> `St0a_defer_record_3C0_free_AEE4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_80113A48` -> `St0a_defer_record_48_free_3A48`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st0a:func_8010F0D4` -> `St0a_release_woods_boss_F0D4`: New individual name, sole direct callee `St0a_woods_boss_release`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
