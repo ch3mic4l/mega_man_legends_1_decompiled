@@ -67,3 +67,4 @@ Stg_init_and_run_object_c = 0x80101B20; // type:func
 Stg_init_and_run_object_d = 0x80101DB4; // type:func
 Stg_clear_entry_word = 0x80100200; // type:func
 St15_start_scene_4A = 0x80100264; // type:func
+St15_cue_first_actor_phase_4 = 0x80100534; // type:func

@@ -242,7 +242,7 @@ void St15_cue_step_first_actor_phases_2_and_3(StgRec *scene) {
 }
 
 /* On f10 == 0: record at f24 gets f09 = 4, state = 0. */
-void func_80100534(StgRec *r) {
+void St15_cue_first_actor_phase_4(StgRec *r) {
     StgRec *rec24;
 
     if (r->f10 == 0) {
