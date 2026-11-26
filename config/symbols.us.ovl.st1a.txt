@@ -591,3 +591,5 @@ Stg_spark_emitter_init = 0x8011FABC; // type:func
 Stg_gunner_run = 0x8010FFD8; // type:func
 Stg_actor_hit_hop_start = 0x8010DC90; // type:func
 Stg_actor_airborne_move = 0x8010E588; // type:func
+Stg_dispatch_state = 0x8010E100; // type:func
+Stg_dispatch_state_b = 0x8011750C; // type:func

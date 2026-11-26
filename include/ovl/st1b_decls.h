@@ -471,7 +471,7 @@ void Flutter_update_talk_actor(ObjHdr *h);
 void Flutter_init_talk_actor(StgRec *arg0);
 void Flutter_step_talk_actor(StgRec *arg0);
 void func_80109028(StgRec *h);
-void func_80109048(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Flutter_set_actor_idle_timer(StgRec *actor);
 void Flutter_count_actor_idle_timer(StgRec *actor);
 void Stg_idle_anim_wait_b(StgRec *arg0);

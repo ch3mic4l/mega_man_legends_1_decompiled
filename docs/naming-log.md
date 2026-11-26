@@ -11877,3 +11877,5 @@ The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The 
 ## m7-stgfam5plus1 r1
 
 Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
+
+Applied family 2 (m7-stgfam5plus1 r1), all 39 previously unnamed copies, using the m7-stgapply74fix r1 names already applied on farmhits. Already named siblings retain their names. Complete identifiers, comments and parameter identifiers only.

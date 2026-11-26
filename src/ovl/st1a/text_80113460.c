@@ -2170,7 +2170,8 @@ void Stg_actor_turn_until_anim_end(StgRec *r) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80132B08 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8011750C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, D_80132B08[obj->state])(obj);
 }
 
