@@ -7709,8 +7709,8 @@ void St05_init_scaled_model_on_signal(StgRec *obj) {
         obj->f34 = 0;
         obj->f00 |= 6;
         /* matching form: the scale is stored z, y, x (forward order changes four lines) */
-        D_80137FA8 = 0x400;
-        D_80137FA4 = 0x400;
+        PS1_RAM_REF(s32, D_80137FA8) = 0x400;
+        PS1_RAM_REF(s32, D_80137FA4) = 0x400;
         *(s32 *)D_80137FA0 = 0x400;
         ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), (VECTOR *)D_80137FA0); /* PS1-layout */
         func_8002F9C4((u8 *)obj, NULL);

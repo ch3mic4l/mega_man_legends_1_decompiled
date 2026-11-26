@@ -1,3 +1,4 @@
+void functest_st05_St05_init_scaled_model_on_signal(void);
 void functest_Debug_menu_step(void);
 void functest_Cd_set_mix_volume(void);
 void functest_st19_St19_step_phase_04_stage_request(void);
@@ -118,6 +119,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st05_St05_init_scaled_model_on_signal", functest_st05_St05_init_scaled_model_on_signal},
+
     {"Debug_menu_step", functest_Debug_menu_step},
 
     {"Cd_set_mix_volume", functest_Cd_set_mix_volume},
