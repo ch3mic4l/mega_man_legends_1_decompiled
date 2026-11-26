@@ -1,11 +1,11 @@
 # Earned release chain on Redux
 
 The ancestry of `seg_lake_earned_mb_maingate_through` contains 38 legs and zero
-forged cards. Across m7-reduxchain1 and m7-reduxchain2, both runners reached
-the comparison bound on 37 legs. Sixteen have equal endpoint and pinned
-checkpoint fields, 21 differ at the endpoint, and 18 show a stage split.
-The uninterrupted Main Gate leg reaches the ending on PC. Redux dies in
-the fight and ends in stage 0. Attack Unforged Win has a partial trace.
+forged cards. Across m7-reduxchain1, m7-reduxchain2 and m7-reduxchain4, both
+runners reached the comparison bound on all 38 legs. Sixteen have equal
+endpoint and pinned checkpoint fields, 22 differ at the endpoint, and 19 show
+a stage split. The uninterrupted Main Gate leg reaches the ending on PC. Redux
+dies in the fight and ends in stage 0.
 
 Both runners used the committed press file for each leg. For each Continue the
 tool used the same PC-generated earned parent card bytes on both runners. Each
@@ -35,6 +35,7 @@ pacing, with the same emulated input scheduling.
 | `card-lake-earned-mb-ruins` | 41698 | 20/0 (256,-34,-29440) 80/80 28 | 4/0 (-3121,-1,2977) 80/80 30 | 12/29 | 14093 (21+1 / 20+1104) | 14096 (21+4 / 20+1107) |
 | `card-lake-earned-mb-takeoff` | 41608 | 27/6 (-64,-1,192) 80/80 28 | 0/1 (2657,-1,-4833) 80/80 0 | 17/30 | 5108 (12+1 / 11+14) | 13623 (18+1814 / 18+943) |
 | `card-lake-earned-mb-maingate-entry` | 39592 | 26/9 (-768,-1345,20960) 112/112 153 | 0/1 (4243,-1,-4845) 80/80 0 | 23/27 | 6767 (12+1688 / 13+1) | 8161 (12+3082 / 16+943) |
+| `card-attack-unforged-win` | 38201 | 5/1 (-512,-1,6400) 80/80 45 | 7/2 (0,0,0) 80/80 0 | 7/11 | 14449 (71+4716 / 72+1) | 15844 (71+6111 / 75+943) |
 
 ## Trace references
 
@@ -52,6 +53,7 @@ checkpoint differences. `pc.log` and `run1.log` hold the input event evidence.
 - `card-lake-earned-mb-ruins-necs2f30/` compares `card-lake-earned-mb-ruins.jev` line 41699 with `redux.trace` line 41722 (12 of 29 fields differ). First CD split at 14093 (lines 14094/14114). Stage 5/4 at 14096 (lines 14097/14117). The counts never equal again by the bound. The logs show first down edge in different stages 5/4 is UP at 14596 and 0 moved or missing down edges.
 - `card-lake-earned-mb-takeoff-9qhrpelj/` compares `card-lake-earned-mb-takeoff.jev` line 41609 with `redux.trace` line 41643 (17 of 30 fields differ). First CD split at 5108 (lines 5109/5119). Stage 20/7 at 13623 (lines 13624/13641). The counts first equal again at 5109. The logs show first down edge in different stages 20/7 is UP+CROSS at 13688 and 178 moved or missing down edges. The first moved down edge is CIRCLE at `cd:27+5` (PC pass 34452, Redux 19506).
 - `card-lake-earned-mb-maingate-entry-m8p49tof/` compares `card-lake-earned-mb-maingate-entry.jev` line 39593 with `redux.trace` line 39640 (23 of 27 fields differ). First CD split at 6767 (lines 6768/6780). Stage 29/7 at 8161 (lines 8162/8177). The counts first equal again at 32150. The logs show first down edge in different stages 29/7 is UP+LEFT+SQUARE at 8166 and 952 moved or missing down edges. The first moved down edge is CIRCLE at `cd:22+4` (PC pass 30989, Redux 10819).
+- `build/pc/reduxchain4-r1/card-attack-unforged-win-4lnr4h7k/` compares `card-attack-unforged-win.jev` line 38202 with `redux.trace` line 38310 (7 of 11 fields differ). First CD split at 14449 (lines 14450/14521). Stage 5/7 at 15844 (lines 15845/15919). The counts never equal again by the bound. The logs show first down edge in different stages 5/7 is R2+SQUARE at 15960 and 0 moved or missing down edges (1747 / 1747).
 
 ## What split first
 
@@ -245,10 +247,12 @@ columns include both stage and area.
   measured one-pass differences in when the player sampled a scheduled
   edge on three of the initial legs.
 
-## Pad, CD and gameplay order on the 13 differing endpoints
+## Pad, CD and gameplay order on the 14 differing endpoints
 
-The 13 legs here are the differing endpoints in the 28 additional
-comparisons. Each replay used the original earned starting card and
+The 14 legs here are the 13 differing endpoints in the 28 additional
+comparisons (measured in `m7-padphase1`) plus `card-attack-unforged-win`
+(completed and measured in `m7-reduxchain4`). Each replay used the original
+earned starting card and
 press file, CPU CD timing on PC and unlimited host pacing on Redux.
 The PC state lines and each runner's scheduled press log reproduced the
 original captures. Redux also reproduced every original loop top and
@@ -284,12 +288,13 @@ The table gives PC / Redux values. Pad values are raw active-low words.
 | `card-lake-earned-mb-uptown-win` | 31992 | 7044, `0xff9f` / `0xffdf` | 7869, 16 / 15 | 7045, `action_step` 2 / 4, `x` 197 / 185, `z` -1140 / -1172 | Pad edge first |
 | `card-lake-earned-takeoff-survey` | 33497 | 22928, `0xffff` / `0xfbff` | 31987, 32 / 31 | 22929, `action` 0 / 4, `yaw` 3776 / 3756 | Pad edge first |
 | `card-earned-cardon-arrival-survey` | 34667 | 6710, `0xffff` / `0xffbf` | 18961, 19 / 18 | 6711, `action_step` 6 / 4 | Pad edge first |
+| `card-attack-unforged-win` | 38201 | 5244, `0xbfff` / `0xffff` | 14449, 71 / 72 | 9949, `z` 8731 / 8766 | Pad edge first |
 
-**Counts.** 8 pad edge first, 5 CD count first, 0 same pass, 0 other.
+**Counts.** 9 pad edge first, 5 CD count first, 0 same pass, 0 other.
 
-PC sampled the new mask one pass before Redux in all eight pad-first
+PC sampled the new mask one pass before Redux in all nine pad-first
 legs. In each case both runners logged the script edge on the same pass,
-and Redux caught up at the next pad read. Seven of the eight had one PC
+and Redux caught up at the next pad read. Eight of the nine had one PC
 pad vblank and zero Redux GPU vsyncs between loop top and `Pads_update`,
 the phase seen on City Hall Heal and Main Gate Entry. Takeoff Survey's
 L1 release at pass 22928 had one on both sides. PC read raw `0xffff`
@@ -300,7 +305,15 @@ Seven pad-first legs changed measured gameplay at the next loop top.
 In Chapter 4 Survey, the first CROSS release split the sampled pad at
 7992 and gameplay stayed aligned. The first position difference at
 10897 follows a later RIGHT release at 10896, which also had pre-pad
-counts of one / zero. The five CD-first legs had a gameplay split on
+counts of one / zero. Similarly, in `card-attack-unforged-win`, the first
+CROSS press split the sampled pad at 5244 (pre-pad counts 1 / 0) and four
+later CROSS edges (5926, 6138, 7054, 7266) kept gameplay aligned; the first
+gameplay difference at 9949 (`z` 8731 / 8766) follows the DOWN release at
+9948 (`DOWN+LEFT` to `LEFT`, raw `0xff7f` / `0xff3f`, pre-pad counts 1 / 0),
+followed by `rand_calls` at 9955 (39879 / 39878), life at 9962 (37 / 42),
+Redux zero life at 14305 (53 / 0), negative life at 14418 (53 / -5), game
+over (`gmode` 9) at 14447, and the first CD-count split at 14449 (71 / 72).
+The five CD-first legs had a gameplay split on
 the next loop top before any differing pad sample. These comparisons
 identify the order of the measured changes on each leg. The prior
 single-edge controls cover the three pilot legs above.
@@ -323,15 +336,19 @@ state-probe prefixes. Takeoff Survey's state sampling spans two runs
 with identical pad, loop-top and scheduled-edge traces. The PC and
 Redux captures pair 310,837 pad updates across the 13 legs.
 
-## Partial leg
+## Completed partial leg (`m7-reduxchain4`)
 
-Job `j1417` ran in descending endpoint-pass order. The tenth leg,
-`card-attack-unforged-win`, stopped before its 38201 bound. The retained prefix
-has equal CD counts and stages through pass 11210
-(`card-attack-unforged-win-wgf5fmwi/card-attack-unforged-win.jev` and
-`redux.trace`). Its log records an emulator pause diagnostic at video frame
-24712 and the run hit its 211-second wall-clock timeout. The diagnostic does
-not establish a CPU exception. There is no Redux endpoint for this leg.
+Job `j1417` had stopped `card-attack-unforged-win` at pass 11210 on its
+211-second wall-clock timeout. In `m7-reduxchain4`, re-running the leg with
+`tools/pc/redux_chain.py card-attack-unforged-win --unlimited --timeout 3600
+--pc-timeout 300` at revision `cc2a17edff32f5b247ece697d7c7086b0f341389`
+completed both sides to the 38201 bound (639 s on Redux, BIOS
+`SCPH-7001 (US) (502224b6) [Scph7001.bin]`), leaving 38 of 38 legs completed
+and 0 partial legs. Its endpoint and split-order measurements are in the tables
+above, with captures under `build/pc/reduxchain4-r1/` in lane4
+(`card-attack-unforged-win-4lnr4h7k/` for the full leg, `padprobe/` and
+`padprobe2/` for the loop-top state and `Pads_update` probes, 0 `T`-row
+mismatches against the full-leg trace).
 
 ## Stage-setup CD charge
 
