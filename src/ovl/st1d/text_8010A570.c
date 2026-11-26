@@ -668,10 +668,7 @@ PS1_LAYOUT(StgGunnerRec, 0x3B8);
 STATIC_ASSERT(STG_OFF(StgGunnerRec, timer) == 0x1D8, gunner_timer);
 STATIC_ASSERT(STG_OFF(StgGunnerRec, gunner) == 0x348, gunner_region);
 
-/* FAKEMATCH(D7, edited body): the timer address is held across a call;
- * its assignment is below the header stores (2026-11-11 D7 R2 requires
- * declaration initialisation). Initialising it at declaration misses 7 lines;
- * a direct member store misses 21. Fixture st1d_Stg_init_actor_record kept. */
+/* FAKEMATCH(D7, edited body): the timer address is held across a call; its assignment is below the header stores (2026-11-11 D7 R2 requires declaration initialisation). Initialising it at declaration misses 7 lines; a direct member store misses 21. Fixture st1d_Stg_init_actor_record kept. */
 void Stg_init_actor_record(StgRec *actor) {
     StgTmr *tmr;
     StgGunner348 *group;
