@@ -43,12 +43,12 @@ void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
 void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
-void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_init_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
 void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
-void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_init_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80107308(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
@@ -56,9 +56,9 @@ void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 extern s32 D_800C4C58;
 
 /* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, func_801072E0(rec, t, 0), func_80107308(rec, t, 0), f08++, then as 1.
+ * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, Stg_init_first_script_cursor_b(rec, t, 0), func_80107308(rec, t, 0), f08++, then as 1.
  * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
- * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: func_801072E0(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
+ * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: Stg_init_first_script_cursor_b(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
  * Then Stg_step_model_row_script_pair_33_37_b(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -82,7 +82,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         obj->f78 = 0;
         t->f02 = 0x37;
         t->f00 = 0;
-        func_801072E0(obj, t, 0);
+        Stg_init_first_script_cursor_b(obj, t, 0);
         func_80107308(obj, t, 0);
         obj->f08 += 1;
         /* fall through */
@@ -117,7 +117,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         func_80107308(obj, t, 1);
         break;
     case 0x87:
-        func_801072E0(obj, t, 1);
+        Stg_init_first_script_cursor_b(obj, t, 1);
         func_80107308(obj, t, 0);
         break;
     case 0x91:
@@ -138,8 +138,10 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
 }
 
 extern u32 D_8011B5F8[];
-/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B5F8[script_index]. */
-void func_801072E0(void *unused_owner, StgInitA *cursor, s32 script_index) {
+
+/* Select the first script from D_8011B5F8 and reset its byte cursor state.
+ * The caller owns the table index; the owner argument is unused. */
+void Stg_init_first_script_cursor_b(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
@@ -475,7 +477,7 @@ void St17_step_actor_script_pair(void *rec, void *block) {
     scripts->f08 = scripts->f06;
 }
 
-void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_init_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur);
 extern u8 D_800C4C51;
@@ -503,14 +505,14 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
         actor->f78 = 0;
         actor->fAD = 0xFF;
         cursor->f02 = 0;
-        func_80107EA8(actor, cursor, 0);
+        Stg_init_first_script_cursor_c(actor, cursor, 0);
         func_80107ED0(actor, cursor, 0);
         actor->f08 += 1;
         break;
     case 1:
         actor->fAD = 0xFF;
         if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
-            func_80107EA8(actor, cursor, 2);
+            Stg_init_first_script_cursor_c(actor, cursor, 2);
             actor->f08 += 1;
         }
         break;
@@ -520,13 +522,13 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
             func_80107ED0(actor, cursor, 2);
             break;
         case 0x32:
-            func_80107EA8(actor, cursor, 2);
+            Stg_init_first_script_cursor_c(actor, cursor, 2);
             break;
         case 0x46:
             func_80107ED0(actor, cursor, 2);
             break;
         case 0x8C:
-            func_80107EA8(actor, cursor, 2);
+            Stg_init_first_script_cursor_c(actor, cursor, 2);
             /* fall through */
         case 0x3C:
             func_80107ED0(actor, cursor, 1);
@@ -544,8 +546,10 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
 }
 
 extern u32 D_8011B774[];
-/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B774[script_index]. */
-void func_80107EA8(void *unused_owner, StgInitA *cursor, s32 script_index) {
+
+/* Select the first script from D_8011B774 and reset its byte cursor state.
+ * The caller owns the table index; the owner argument is unused. */
+void Stg_init_first_script_cursor_c(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
@@ -607,7 +611,7 @@ void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur) {
     cursor->f10 = cursor->fF;
 }
 
-void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_init_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur);
 
@@ -637,7 +641,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         obj->f78 = 0;
         obj->fAD = 0xFF;
         t->f02 = 0;
-        func_8010832C(obj, t, 1);
+        Stg_init_first_script_cursor_d(obj, t, 1);
         func_80108354(obj, t, 0);
         obj->f08 += 1;
         break;
@@ -645,7 +649,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         obj->fAD = 0xFF;
         if (D_800C4C51 == 3) {
             if (D_800C4C58 == 0x37) {
-                func_8010832C(obj, t, 3);
+                Stg_init_first_script_cursor_d(obj, t, 3);
             } else if (D_800C4C58 == 0x41) {
                 func_80108354(obj, t, 2);
                 obj->f08 += 1;
@@ -658,7 +662,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         } else if (scene->f09 == 4) {
             if (scene->f10 == 1) {
                 obj->fAC = 2;
-                func_8010832C(obj, t, 1);
+                Stg_init_first_script_cursor_d(obj, t, 1);
                 func_80108354(obj, t, 1);
                 obj->f08 += 1;
             }
@@ -675,7 +679,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
             func_80108354(obj, t, 1);
             break;
         case 0x5A:
-            func_8010832C(obj, t, 3);
+            Stg_init_first_script_cursor_d(obj, t, 3);
             break;
         }
         break;
@@ -690,8 +694,10 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
 }
 
 extern u32 D_8011B7F4[];
-/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B7F4[script_index]. */
-void func_8010832C(void *unused_owner, StgInitA *cursor, s32 script_index) {
+
+/* Select the first script from D_8011B7F4 and reset its byte cursor state.
+ * The caller owns the table index; the owner argument is unused. */
+void Stg_init_first_script_cursor_d(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
@@ -947,12 +953,12 @@ void func_80108A28(ObjHdr *h) {
     }
 }
 
-void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_init_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
 /* D_8011B844[0], the init step before St17_step_multi_phase_scene_actor (step 1): marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
  * animation 9, clears the first two halfwords of the StgInit cursor record it is given and starts its two scripts
- * (func_8010919C index 6, func_801091C4 index 9), then moves to step 1 (f08++, f09 = 0). */
+ * (Stg_init_first_script_cursor_e index 6, func_801091C4 index 9), then moves to step 1 (f08++, f09 = 0). */
 void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_arg) {
     StgInit *cursor = cursor_arg;
 
@@ -966,7 +972,7 @@ void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_a
     rec->fAD = 0xFF;
     cursor->f00 = 0;
     cursor->f02 = 0;
-    func_8010919C(rec, cursor, 6);
+    Stg_init_first_script_cursor_e(rec, cursor, 6);
     func_801091C4(rec, cursor, 9);
     rec->f09 = 0;
     rec->f08 += 1;

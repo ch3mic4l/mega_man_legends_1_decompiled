@@ -11877,3 +11877,5 @@ The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The 
 ## m7-stgfam5plus1 r1
 
 Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
+
+Applied all 20 copies of the 40 B first script-cursor selector family, retaining the m7-solsw90 r1 st16 vertex names and using Stg_init_first_script_cursor elsewhere with address-ordered suffixes. The old St17_step_multi_phase_scene_actor D5 blocker was repaired by 10323aca6a on BASE. Each copy reads its own script table and resets the appropriate three state bytes; comments, locals and complete identifiers only.
