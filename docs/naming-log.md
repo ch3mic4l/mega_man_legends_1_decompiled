@@ -11828,3 +11828,7 @@ against the functions the live rows of other lanes name, then devicelint / exten
 
 - `main:Map_wall_resolve_corner` (`src/main/game_800485E4.c`, 536 B): promoted FUNCTIONAL -> MATCHING (plain C: per-case edge differences, flipped sign branches, X/Z push before Y push); locals `edge_delta`, `dx`, `dz`, `abs_dx`, `abs_dz`.
 - `main:Contact_run_queue` (`src/main/game_800485E4.c`, 804 B): promoted FUNCTIONAL -> MATCHING (plain C: separate case 4/6 and 5/7 arms, `work` hoisted before the outer loop, `continue` on self-hit, in-place `<<= 16`); locals `retry_count`, `target_ptr`, `hit_rec`, `work`, `hit`, `pos_x`, `pos_y`, `pos_z`, `kind`, `arg`, `val`.
+
+## m7-ovlpromo5 r1
+
+The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.

@@ -176,7 +176,7 @@ extern u8 D_8011E9E0[];
 extern u8 D_8011E9E1;
 
 /* Game_stage seen as a member of a one-byte record (PS1-layout): a member access is reloaded after the stores below, a plain read of the scalar is kept
- * in a register from the first use (the other files of the overlay declare it as a scalar, so the array form is not available) */
+ * in a register from the first use. The overlay now shares an array declaration for the spawn pass; this existing member view is retained here. */
 typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
@@ -1488,7 +1488,8 @@ void Stg_tile_trigger_restore_node_3(StgRec *door) {
 extern StgSpawnMap D_8011E7C4[];
 extern StgSpawnTurn D_8011E904[];
 
-/* Walk the scratchpad tile window for the current stage entry and create two class-0x2F records for each matching spawn row. The original also copies the tile position to a dead stack slot. */
+/* For the current stage/entry, walk the scratchpad tile window and spawn two class-0x2F records per matching row.
+ * Set their turn, position, matrix and node through the pool, entry lookup and RotMatrixY calls; bump the row count even if allocation fails. */
 void Stg_spawn_pass(void) {
     s32 row;
     StgRec *obj;

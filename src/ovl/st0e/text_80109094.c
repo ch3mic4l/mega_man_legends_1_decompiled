@@ -2212,7 +2212,8 @@ extern StgSpawnMap D_801109D4[];
 extern StgSpawnTurn D_80110B14[];
 extern u8 D_800C1B8E[];
 
-/* Walk the scratchpad tile window for the current stage entry and create two class-0x2F records for each matching spawn row. The original also copies the tile position to a dead stack slot. */
+/* For the current stage/entry, walk the scratchpad tile window and spawn two class-0x2F records per matching row.
+ * Set their turn, position, matrix and node through the pool, entry lookup and RotMatrixY calls; bump the row count even if allocation fails. */
 void Stg_spawn_pass(void) {
     s32 row;
     StgRec *obj;
