@@ -1368,7 +1368,7 @@ void Stg_switch_gate_frame_update(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-void Stg_scene_flag_wait_and_shrink(u8 *);
+void func_80107640(u8 *);
 
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
@@ -1427,7 +1427,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
         }
         PS1_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
     }
-    Stg_scene_flag_wait_and_shrink((u8 *)obj);
+    func_80107640((u8 *)obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
@@ -1443,7 +1443,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
 #ifdef NON_MATCHING
-void Stg_scene_flag_wait_and_shrink(u8 *header) {
+void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
@@ -1510,7 +1510,7 @@ void Stg_scene_flag_wait_and_shrink(u8 *header) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_scene_flag_wait_and_shrink);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107640);
 #endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.

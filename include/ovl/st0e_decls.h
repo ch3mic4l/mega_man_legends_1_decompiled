@@ -321,7 +321,7 @@ void func_80108C94(StgRec *arg0);
 void func_80109038(StgRec *arg0);
 void func_80109058(ObjHdr *arg0);
 void func_8010AD48(StgRec *arg0);
-void Stg_scene_flag_wait_and_shrink(StgRec *h);
+void func_8010B9D0(StgRec *h);
 void Stg_row_spawn_walk(StgRec *, s32);
 void Stg_row_spawn_walk_all(StgRec *, u32);
 void Stg_fx_spawn_radial_burst(s32, s32, s32, void *);

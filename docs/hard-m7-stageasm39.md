@@ -81,7 +81,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st0e func_8010A2A4` | 17 | 820 / 820 | st13; st14 |
 | `st0e Stg_init_and_set_tile_node` | 1 | 224 / 224 | st13; st14 |
 | `st0e Stg_hit_switch_press` | 2 | 208 / 208 | st13; st14 |
-| `st0e Stg_scene_flag_wait_and_shrink` | 15 | 628 / 628 | st13; st14 |
+| `st0e func_8010B9D0` | 15 | 628 / 628 | st13; st14 |
 | `st0e Stg_row_spawn_walk` | 100 | 688 / 700 | st13; st14 |
 | `st0e func_8010D448` | 185 | 860 / 932 | st09; st13; st14; st1a |
 | `st0e func_8010D9F8` | 72 | 540 / 520 | st0b |

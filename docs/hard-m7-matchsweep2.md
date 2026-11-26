@@ -44,7 +44,7 @@ The r1 review (P2-1, P2-2) found a cast access inside a wider declared field in 
 
 ## st13 `func_80107640` (628 B)
 
-The functest `st13_Stg_scene_flag_wait_and_shrink` (34aa97fca, lint fix 8492df604) models the asm: every state, stage, flag and timer branch, five
+The functest `st13_func_80107640` (34aa97fca, lint fix 8492df604) models the asm: every state, stage, flag and timer branch, five
 hand rows; three hand mutants (0x1E -> 0x27, the +0x48 object store moved after func_80017C30, the low-byte test dropped) fail it.
 The reloads its `change` pass stresses (m7-matchsweep2fix names them; it added the last three): the state after func_800341BC,
 Game_stage after func_80053A08 and after func_8001A050, D_80098A58's low byte after Sce_flag_test, +0xB after func_8001A050, the word

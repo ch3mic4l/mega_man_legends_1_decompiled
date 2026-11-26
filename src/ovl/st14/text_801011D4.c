@@ -1406,7 +1406,7 @@ void Stg_switch_gate_frame_update(StgFx *h) {
     ScaleMatrix(m, &scale);
 }
 
-void Stg_scene_flag_wait_and_shrink(u8 *h);
+void func_80103B10(u8 *h);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
@@ -1458,7 +1458,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
         }
         STG_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
     }
-    Stg_scene_flag_wait_and_shrink((u8 *)obj);
+    func_80103B10((u8 *)obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
@@ -1469,7 +1469,7 @@ void Moji_work_stop_all(void);
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
 #ifdef NON_MATCHING
-void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
+void func_80103B10(u8 *rec_raw) {
     StgRec *rec = (StgRec *)rec_raw; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
@@ -1536,7 +1536,7 @@ void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_scene_flag_wait_and_shrink);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103B10);
 #endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
