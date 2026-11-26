@@ -1273,3 +1273,4 @@ Player_build_view_matrix = 0x800355F0; // type:func
 Stage_pickup_drop_row = 0x80047228; // type:func
 Contact_clear_carry_links = 0x80052528; // type:func
 Weapon_get_slot_range = 0x80037634; // type:func
+Actor_anim_unpack_pose = 0x80033A28; // type:func

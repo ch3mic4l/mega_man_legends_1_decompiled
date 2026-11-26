@@ -12010,3 +12010,8 @@ demotions) is not in master yet, so its function rows were treated as live.
     row, the row chosen by player byte +0x4F6. Its D5 blocker (shl_03 `Shl03_update_shot`) is gone at BASE (m7-devsweep6 demoted it).
     The remaining extentlint hit, the untagged `rec[0xB]` frame-count byte on the renamed call line in `Projectile_step_homing`
     (`game_800426F8.c`), got a `/* PS1-layout */` tag in the rename commit (a comment).
+  - `func_80033A28` -> `Actor_anim_unpack_pose` (`actor_anim.c`; the m7-mainname1 r1 proposal, superseding the 0x80033A28 "kept"
+    row, whose concern (an untyped argument) the m7-mainname1 r1 behaviour row answers from its callers): copies the selected packed
+    frame to the scratchpad and decodes its 25 vectors for `Actor_joint_pose_build`. The D5 in `func_80032538` no longer fires at
+    BASE. Two repairs first, each its own commit: st19 `text_801141F4.c` declared it twice (the second is dropped), and its functest
+    got `/* PS1-layout */` comments on its byte views (the rename moves the file, so every line counts as new).
