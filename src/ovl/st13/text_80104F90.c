@@ -1444,13 +1444,12 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified. */
-#ifdef NON_MATCHING
 void Stg_scene_flag_wait_and_shrink(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s4,s0,0x2C before func_800341BC; real member, later timer access. */
+    u32 *timer = &rec->f2C; /* FAKEMATCH(D7): addiu s4,s0,0x2C precedes func_800341BC and later calls; outside the one-call R2 exception (2026-11-15 scope ruling). */
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
@@ -1511,9 +1510,6 @@ void Stg_scene_flag_wait_and_shrink(u8 *header) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_scene_flag_wait_and_shrink);
-#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
