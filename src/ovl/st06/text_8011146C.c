@@ -356,7 +356,7 @@ s32 St06_actor_append_near_object_b(StgRec *r) {
 /* FUNCTIONAL: D7: +0x328 group pointer taken before calls; inherited formlint findings.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-s32 func_80111DF0(StgRec *r) {
+s32 St06_apply_hit_damage_mode_3(StgRec *r) {
     s32 hit;
     s32 dmg;
     StgGrp328 *grp;
@@ -379,7 +379,7 @@ s32 func_80111DF0(StgRec *r) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80111DF0);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", St06_apply_hit_damage_mode_3);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125368 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

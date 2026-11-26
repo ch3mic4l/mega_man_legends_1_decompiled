@@ -657,7 +657,7 @@ void St06_step_actor_height_in_band(StgRec *);
 void St06_spawn_kind_6_at_point_0(StgRec *arg0);
 void St06_select_mode_from_event_flags(StgRec *);
 s32 St06_actor_append_near_object_b(StgRec *);
-s32 func_80111DF0(StgRec *);
+s32 St06_apply_hit_damage_mode_3(StgRec *);
 void func_80111EA8(ObjHdr *arg0);
 void St06_init_offset_waypoint_actor(StgRec *r);
 void St06_step_state_object_and_draw(StgRec *);
