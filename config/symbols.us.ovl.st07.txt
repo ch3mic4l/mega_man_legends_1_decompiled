@@ -127,3 +127,4 @@ St07_step_vertex_scripts_10_13 = 0x80103C6C; // type:func
 Stg_restart_track_0F_10 = 0x80103138; // type:func
 Stg_restart_track_11_12 = 0x80103194; // type:func
 Stg_restart_track_10_11 = 0x80103BB4; // type:func
+Stg_restart_track_12_13 = 0x80103C10; // type:func

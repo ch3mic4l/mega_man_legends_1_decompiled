@@ -715,7 +715,7 @@ void Stg_restart_track_10_11(StgRec *rec) {
 extern s16 D_80108518;
 extern u32 D_80108514;
 /* D_80108518 = 0; func_8002D320(f88, 0x130012, func_8002D404(byte at D_80108514, 0x2A, 0x40, 6)). */
-void St15_apply_vertex_pair_12_13(StgRec *rec) {
+void Stg_restart_track_12_13(StgRec *rec) {
     D_80108518 = 0;
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
 }
@@ -753,7 +753,7 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
             u32 *cursor_address = &D_80108514; /* read-modify-write through the global's address, as the original does (plain `D_80108514 += ...` is cached) */
 
             *cursor_address += duration * 4;
-            St15_apply_vertex_pair_12_13(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_12_13(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108518; /* through the counter's address, as the original */
 
@@ -761,7 +761,7 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_80108514)[1]) { /* PS1-layout: duration halfword */
                 D_80108514 += 4;
-                St15_apply_vertex_pair_12_13(record);
+                Stg_restart_track_12_13(record);
             }
         }
     }
@@ -771,7 +771,7 @@ extern u32 St15_vertex_schedule_10_11, St15_vertex_schedule_12_13;
 extern u32 D_80102DD0[];
 void St15_step_vertex_scripts_10_13(StgRec *arg0);
 
-/* The same two schedules as St15_trigger_vertex_scripts_0F_12 with the other pair of handlers (Stg_restart_track_10_11, St15_apply_vertex_pair_12_13) and their one table, D_80102DD0. */
+/* The same two schedules as St15_trigger_vertex_scripts_0F_12 with the other pair of handlers (Stg_restart_track_10_11, Stg_restart_track_12_13) and their one table, D_80102DD0. */
 void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
@@ -786,7 +786,7 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
     entry = PS1_P(SceneEnt, St15_vertex_schedule_12_13);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_80108514 = D_80102DD0[entry->script_index];
-        St15_apply_vertex_pair_12_13(rec);
+        Stg_restart_track_12_13(rec);
         St15_vertex_schedule_12_13 += 6;
     }
     St15_step_vertex_scripts_10_13(rec);

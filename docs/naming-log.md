@@ -12338,3 +12338,10 @@ Stg_restart_track_10_11 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B pe
 
 - `st07 func_80103BB4` -> `Stg_restart_track_10_11`.
 - `st15 St15_apply_vertex_pair_10_11` -> `Stg_restart_track_10_11`.
+
+## m7-stgunblock10 r1 92-12_13
+
+Stg_restart_track_12_13 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103C10` -> `Stg_restart_track_12_13`.
+- `st15 St15_apply_vertex_pair_12_13` -> `Stg_restart_track_12_13`.
