@@ -47,6 +47,7 @@ Game_over_draw = 0x80016DAC; // type:func
 Support_screen_state = 0x80016160; // type:func
 Load_screen_begin_step = 0x800181D4; // type:func
 Support_init = 0x801D8130; // type:func
+Support_step_screen = 0x801D816C; // type:func
 Nearobj_mask_clear = 0x800354E0; // type:func
 Nearobj_list_add = 0x80036C50; // type:func
 Math_distance_3s16 = 0x80047BF8; // type:func
