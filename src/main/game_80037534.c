@@ -1130,18 +1130,20 @@ void Camera_set_shake_offset(s32 power) {
 }
 
 /* For positive power and a point within far, set the vertical shake offset
- * from the distance to the camera eye at scratchpad +0x28. The below-near
- * branch writes a stack slot and leaves the measured distance in the
- * quotient. The division traps if near equals far. */
+ * from the distance to the camera eye at scratchpad +0x28. The asm stores each
+ * difference to the stack and squares the register copy (dx, dy, dz). The
+ * below-near branch writes a stack slot and leaves the measured distance in
+ * the quotient. The division traps if near equals far. */
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
-    VECTOR d;
+    VECTOR d; /* dead stores, as in the original: the asm writes the three differences (and N below near) to sp+0x10..0x18 and never reads them */
     u32 dist;
+    s32 dx, dy, dz;
 
     if (power > 0) {
-        d.vx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) - pos[0];
-        d.vy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) - pos[1];
-        d.vz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) - pos[2];
-        dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+        d.vx = dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) - pos[0];
+        d.vy = dy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) - pos[1];
+        d.vz = dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) - pos[2];
+        dist = SquareRoot0(dx * dx + dy * dy + dz * dz);
         if (dist <= far) {
             if (dist < near) {
                 d.vz = near;
