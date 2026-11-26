@@ -2128,9 +2128,9 @@ FTG_D(FTG_ST05_267B0, st05__St05_spawn_timed_offset_effect, (StgRec *a, s32 b), 
 
 /* st19 speed/flag helpers: exact production signatures; NULL hook runs the production function. */
 FtSt19Helper *ft_hook_st19_helper;
-s32 __real_st19__Stg_is_kind_11(s32);
-s32 st19__Stg_is_kind_11(s32 a) {
-    return ft_hook_st19_helper ? ft_hook_st19_helper(0x373C,NULL,a) : __real_st19__Stg_is_kind_11(a);
+s32 __real_st19__func_8010373C(s32);
+s32 st19__func_8010373C(s32 a) {
+    return ft_hook_st19_helper ? ft_hook_st19_helper(0x373C,NULL,a) : __real_st19__func_8010373C(a);
 }
 s32 __real_st19__Stg_near_walk_anim(u8);
 s32 st19__Stg_near_walk_anim(u8 a) {
@@ -2359,13 +2359,13 @@ u8 st05__Stg_player_in_front_box(StgRec *r, s32 a, s32 b) {
     return ft_hook_st05_countdown ? (u8)ft_hook_st05_countdown(FTG_ST05_FRONT, FTG_ARG(r), a, b)
                                 : __real_st05__Stg_player_in_front_box(r, a, b);
 }
-s32 __real_st05__Stg_is_kind_11(s32);
-s32 st05__Stg_is_kind_11(s32 a) {
+s32 __real_st05__func_8010FCC8(s32);
+s32 st05__func_8010FCC8(s32 a) {
     return ft_hook_st05_countdown ? (s32)ft_hook_st05_countdown(FTG_ST05_ANIM, a, 0, 0)
-                                : __real_st05__Stg_is_kind_11(a);
+                                : __real_st05__func_8010FCC8(a);
 }
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
-_Static_assert(FT_SAME_TYPE(__real_st05__Stg_is_kind_11, st05__Stg_is_kind_11), "st05 animation lookup signature");
+_Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
 
 /* st05_func_80119188: the five helpers of the phase object's per-frame handler live in its own translation unit (text_80116F7C.c);
  * the functest-only overlay copy weakens them. NULL runs production code. St05_apply_hit_damage's production parameters are the unit's
@@ -2411,15 +2411,15 @@ FtGenHook *ft_hook_idle_choice;
         return ft_hook_idle_choice ? (s32)ft_hook_idle_choice(K, a, 0, v) : v;      \
     }                                                                               \
     _Static_assert(FT_SAME_TYPE(__real_##NAME, NAME), #NAME " signature");
-FT_IDLE_SPEED(st03__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st03__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st03__Stg_is_kind_11, s32)
-FT_IDLE_SPEED(st04__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st04__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st04__Stg_is_kind_11, s32)
+FT_IDLE_SPEED(st03__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st03__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st03__func_8010A44C, s32)
+FT_IDLE_SPEED(st04__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st04__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st04__func_80104A24, s32)
 FT_IDLE_SPEED(st05__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st05__Stg_near_walk_anim, u8)
-FT_IDLE_SPEED(st08__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st08__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st08__Stg_is_kind_11, s32)
-FT_IDLE_SPEED(st0b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__Stg_is_kind_11, s32)
-FT_IDLE_SPEED(st06__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st06__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__Stg_is_kind_11, s32)
-FT_IDLE_SPEED(st0c__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0c__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0c__Stg_is_kind_11, s32)
-FT_IDLE_SPEED(st1a__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__Stg_is_kind_11, s32)
-FT_IDLE_SPEED(st1b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__Stg_is_kind_11, s32)
+FT_IDLE_SPEED(st08__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st08__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st08__func_8010545C, s32)
+FT_IDLE_SPEED(st0b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__func_80109B68, s32)
+FT_IDLE_SPEED(st06__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st06__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
+FT_IDLE_SPEED(st0c__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0c__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0c__func_80105580, s32)
+FT_IDLE_SPEED(st1a__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__func_8010BE08, s32)
+FT_IDLE_SPEED(st1b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__func_80104DAC, s32)
 
 /* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
 FtGenHook *ft_hook_stagefix1;
@@ -2428,10 +2428,10 @@ s16 st11__Stg_near_move_speed(StgRec *r, s32 mode) {
     if (ft_hook_stagefix1) return (s16)ft_hook_stagefix1(FT_STAGEFIX_SPEED, FTG_ARG(r), mode, 0);
     return __real_st11__Stg_near_move_speed(r, mode);
 }
-s32 __real_st11__Stg_is_kind_11(s32);
-s32 st11__Stg_is_kind_11(s32 kind) {
+s32 __real_st11__func_80103EBC(s32);
+s32 st11__func_80103EBC(s32 kind) {
     if (ft_hook_stagefix1) return (s32)ft_hook_stagefix1(FT_STAGEFIX_EBC, kind, 0, 0);
-    return __real_st11__Stg_is_kind_11(kind);
+    return __real_st11__func_80103EBC(kind);
 }
 s32 __real_st11__Stg_near_walk_anim(u8);
 s32 st11__Stg_near_walk_anim(u8 kind) {
@@ -2651,8 +2651,8 @@ s32 __real_st13__Stg_enemy_hit_step(StgRec *a);
 s32 st13__Stg_enemy_hit_step(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_1043C, FTG_ARG(a), 0, 0) : __real_st13__Stg_enemy_hit_step(a); }
 s16 __real_st13__Stg_near_move_speed(StgRec *a, s32 b);
 s16 st13__Stg_near_move_speed(StgRec *a, s32 b) { return ft_hook_solsw105 ? (s16)ft_hook_solsw105(FTG_ST13_B82C, FTG_ARG(a), FTG_ARG(b), 0) : __real_st13__Stg_near_move_speed(a,b); }
-s32 __real_st13__Stg_is_kind_11(s32 a);
-s32 st13__Stg_is_kind_11(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7DC, FTG_ARG(a), 0, 0) : __real_st13__Stg_is_kind_11(a); }
+s32 __real_st13__func_8010B7DC(s32 a);
+s32 st13__func_8010B7DC(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7DC, FTG_ARG(a), 0, 0) : __real_st13__func_8010B7DC(a); }
 s32 __real_st13__Stg_near_walk_anim(u8 a);
 s32 st13__Stg_near_walk_anim(u8 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7EC, FTG_ARG(a), 0, 0) : __real_st13__Stg_near_walk_anim(a); }
 void __real_st13__Stg_actor_variant_step(StgRec *a);

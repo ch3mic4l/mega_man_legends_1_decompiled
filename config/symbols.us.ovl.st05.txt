@@ -581,4 +581,3 @@ St05_step_linked_signal_sounds = 0x8011366C; // type:func
 Stg_route_member_check_stop = 0x8012A83C; // type:func
 Stg_dispatch_state = 0x8012C9B0; // type:func
 Stg_dispatch_f04 = 0x80102A6C; // type:func
-Stg_is_kind_11 = 0x8010FCC8; // type:func

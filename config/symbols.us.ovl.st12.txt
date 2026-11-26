@@ -146,4 +146,3 @@ Stg_walker_turn_back_after_hits = 0x801065B8; // type:func
 Stg_route_actor_hit_on_contact = 0x801075FC; // type:func
 Stg_clear_entry_word = 0x801003B8; // type:func
 Stg_walker_enter_step = 0x80105F78; // type:func
-Stg_is_kind_11 = 0x801043D0; // type:func

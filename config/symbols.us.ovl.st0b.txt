@@ -377,4 +377,3 @@ Stg_dispatch_f04 = 0x80100808; // type:func
 Stg_dispatch_f04_b = 0x80101234; // type:func
 Stg_dispatch_f04_c = 0x80102234; // type:func
 Stg_set_f89_low6 = 0x80109FA0; // type:func
-Stg_is_kind_11 = 0x80109B68; // type:func

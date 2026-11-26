@@ -81,4 +81,3 @@ Stg_near_mode7_camera_begin = 0x80102598; // type:func
 Stg_area_row_handler_run = 0x801001E0; // type:func
 Stg_actor_run_state_queue_shadow = 0x8010345C; // type:func
 Stg_clear_entry_word = 0x801001D0; // type:func
-Stg_is_kind_11 = 0x80102CB0; // type:func
