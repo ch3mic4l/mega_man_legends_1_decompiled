@@ -1026,8 +1026,6 @@ void St19_step_actor_clip_0B(StgRec *actor) {
     }
 }
 
-void func_80033A28(u8 *arg0);
-
 /* Selects clip 0x0C on entry. Reloads the pose in state one and
  * ticks the animation in state two. */
 void St19_step_actor_clip_0C(StgRec *actor) {
