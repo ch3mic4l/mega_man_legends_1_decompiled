@@ -275,3 +275,4 @@ Stg_actor_ground_follow = 0x8010B650; // type:func
 Stg_dispatch_subtype = 0x80101EB4; // type:func
 Stg_dispatch_held_burst_phase = 0x80102E88; // type:func
 St14_dispatch_lake_message_phase = 0x80112D70; // type:func
+St14_start_scene_25 = 0x80100784; // type:func

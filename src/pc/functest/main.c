@@ -1151,7 +1151,7 @@ static const struct {
     {"st13_Stg_spark_wander_step", functest_st13_Stg_spark_wander_step},
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
-    {"st14_func_80100784", functest_st14_func_80100784},
+    {"st14_St14_start_scene_25", functest_st14_St14_start_scene_25},
     {"st0b_St0b_step_timed_player_chase", functest_st0b_St0b_step_timed_player_chase},
     {"st0b_Stg_lake_finish_spawn_waves", functest_st0b_Stg_lake_finish_spawn_waves},
     {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},

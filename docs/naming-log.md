@@ -12299,3 +12299,4 @@ Identifier-only retries after exact-C demotions where necessary; negative Y is u
 - `st05:func_80118640` -> `St05_step_paprika_scene_flag` (68 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
 - `st05:func_80118684` -> `St05_finish_paprika_scene` (120 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
 - `st0e:func_80107DE0` -> `Stg_step_cardon_hit_reaction_and_markers` (676 B), from m7-stgsingle3 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st14:func_80100784` -> `St14_start_scene_25` (520 B), from m7-stgsingle19 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
