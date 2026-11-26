@@ -801,6 +801,9 @@ extern u8 D_8011BE44[];
 /* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
  * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
  * cb and clears f0B, f0A and f0C. */
+/* FUNCTIONAL: inherited D5 frame pad: its frame-slot siblings are in other st00 source files (a frame sibling must share the file, user 2026-11-07).
+ * Matching C at BASE 53d1f45b70 is the equivalence proof; retained for NON_MATCHING (m7-mainname34 r1). */
+#ifdef NON_MATCHING
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* unused frame slot shared with the sibling functions Stg_kind_actor_update, St00_step_actor_contact_dispatch, Stg_two_child_actor_step_hud (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
@@ -817,6 +820,9 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     c->f0A = 0;
     c->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", St00_setup_ruin_exit_scene);
+#endif
 
 
 /* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
