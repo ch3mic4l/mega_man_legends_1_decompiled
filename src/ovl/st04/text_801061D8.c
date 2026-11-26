@@ -763,7 +763,7 @@ void func_80106F90(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->f56 = (s16)((obj->f56 + 0x10) & 0xF00);
+        obj->f56 = ((obj->f56 + 0x10) & 0xF00);
         if (extended_sub->sub.flags & 0x40) {
             obj->fAC = 0x12;
         } else {
@@ -773,32 +773,32 @@ void func_80106F90(StgRec *obj) {
         extended_sub->f8 = 0;
         /* fallthrough */
     case 1:
-        extended_sub->sub.f4 = (s16)(extended_sub->sub.f4 - 1);
+        extended_sub->sub.f4 = (extended_sub->sub.f4 - 1);
         if (extended_sub->sub.f4 < 0) {
             if (extended_sub->sub.flags & 0x40) {
-                obj->f56 = (s16)((obj->f56 + 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 + 0x400) & 0xFFF);
                 extended_sub->f3E = 0xE53;
             } else {
-                obj->f56 = (s16)((obj->f56 - 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 - 0x400) & 0xFFF);
                 extended_sub->f3E = 0x1AD;
             }
             obj->state = 2;
             obj->fAC = 0x14;
             obj->f44 = 0x26;
-            extended_sub->sub.f6 = (s16)(((*(u16 *)&extended_sub->sub.f2 & 3) + 1) << 5); /* PS1-layout: halfword over f2 and cnt */
+            extended_sub->sub.f6 = (((STG_GET_BYTE_PAIR_HALF(extended_sub->sub.f2, extended_sub->sub.cnt) & 3) + 1) << 5); /* PS1-layout: halfword over f2 and cnt */
             extended_sub->sub.f4 = extended_sub->sub.f6;
         } else {
             if (extended_sub->sub.flags & 0x40) {
-                extended_sub->f3E = (u16)(extended_sub->f3E - 0xB);
+                extended_sub->f3E = (extended_sub->f3E - 0xB);
             } else {
-                extended_sub->f3E = (u16)(extended_sub->f3E + 0xB);
+                extended_sub->f3E = (extended_sub->f3E + 0xB);
             }
             break;
         }
     case 2:
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
         hit = func_8004B414((u8 *)obj);
-        extended_sub->sub.f4 = (s16)(extended_sub->sub.f4 - 1);
+        extended_sub->sub.f4 = (extended_sub->sub.f4 - 1);
         if (extended_sub->sub.f4 < 0) {
             obj->state = 3;
             if (extended_sub->sub.flags & 0x40) {
@@ -824,23 +824,23 @@ void func_80106F90(StgRec *obj) {
     case 3:
         /* NEEDED (formlint): reread `obj->sub.f4` x2 cached in a new local of the field's own type: 11 differing
          * lines, size 724 -> 720 B. */
-        obj->sub.f4 = (s16)(obj->sub.f4 - 1);
+        obj->sub.f4 = (obj->sub.f4 - 1);
         if (obj->sub.f4 < 0) {
             obj->fAC = 0;
             /* NEEDED (formlint): reread `obj->sub.flags` x2 cached in a new local of the field's own type: 17
              * differing lines, size 724 -> 700 B. */
             if (obj->sub.flags & 0x40) {
-                obj->f56 = (s16)((obj->f56 - 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 - 0x400) & 0xFFF);
             } else {
-                obj->f56 = (s16)((obj->f56 + 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 + 0x400) & 0xFFF);
             }
             extended_sub->f3E = 0;
-            extended_sub->sub.flags = (u16)(extended_sub->sub.flags | 1);
+            extended_sub->sub.flags = (extended_sub->sub.flags | 1);
         } else {
             if (obj->sub.flags & 0x40) {
-                *(u16 *)((u8 *)obj + 0x386) = (u16)(*(u16 *)((u8 *)obj + 0x386) + 0xB); /* PS1-layout */
+                extended_sub->f3E = (extended_sub->f3E + 0xB);
             } else {
-                *(u16 *)((u8 *)obj + 0x386) = (u16)(*(u16 *)((u8 *)obj + 0x386) - 0xB); /* PS1-layout */
+                extended_sub->f3E = (extended_sub->f3E - 0xB);
             }
         }
         break;
