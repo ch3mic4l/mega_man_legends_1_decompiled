@@ -487,8 +487,8 @@ void func_80106934(StgRec *h) {
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
-            /* kind (0x08) and f09 are stored through their absolute alias symbols, as the original does; pl->kind / pl->f09 would use s1 (8 differing lines) */
-            *(u8 *)&D_800B51B8 = 3;
+            /* Reload the player base for kind; the retained entry pointer is used for f448. */
+            ((PL_WORK *)D_800B51B0)->kind = 3;
             D_800B51B9 = 0;
             pl->f448 = 0x30;
             h->f04++;
