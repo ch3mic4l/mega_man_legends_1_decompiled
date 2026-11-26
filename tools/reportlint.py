@@ -1075,6 +1075,11 @@ def k_segment(i, x, parsed, skip_fm):
                 if o["exit"] is not None and int(m.group(1)) != o["exit"]:
                     out.append(("K3", i, f"the line states exit {m.group(1)} for `{p}`; that retained output recorded exit "
                                 f"{o['exit']}: state the recorded exit status"))
+                elif int(m.group(1)) == 0 and line_failure(o):
+                    # m7-retrotool7fix r1 (retrotool7 review P2): `exit 0` bound to one of several cited outputs agrees with
+                    # that output's recorded exit, not with its result line (the single-output check above, for each target)
+                    out.append(("K3", i, f"the line states exit 0 for `{p}`; that retained output recorded exit 0, but its "
+                                f"result line is `{line_failure(o)[:80]}`: state the result the output's line gives"))
     return out
 
 

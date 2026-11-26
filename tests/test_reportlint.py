@@ -2029,6 +2029,64 @@ def test_retrotool7_class1_cited_pass_and_exit_against_the_result_line(tree, che
         assert [r for r, _ in new_rules(tree, good)[0]] == [], good
 
 
+
+# m7-retrotool7fix r1 (retrotool7 review P2): a sentence citing two or more outputs binds each stated `exit 0` to its output(s)
+# (the one named last before it; `both`/`all`/`each exit 0`: every one), and each bound output's result line is checked too
+# (`make hygiene` has no summary line of its own, so `line_failure` has no result line to read: it is a passing target here)
+MULTI_FAIL = {"make pc-check": "pc-check: FAIL", "devicelint": "devicelint --range: 3 finding(s)"}
+MULTI_PASS = {"make pc-check": "pc-check: 226 files compile clean", "make hygiene": "chain_table: ok",
+              "devicelint": "devicelint --range: 0 finding(s)"}
+
+
+def _multi(tree, failing):
+    """Retained exit-0 outputs of pc-check, hygiene and devicelint; those in FAILING carry a failing result line."""
+    head = git(tree, "rev-parse", "HEAD")
+    at = {}
+    for check in MULTI_PASS:
+        name = f"m7-x-r1-{check.replace(' ', '-')}.txt"
+        rec(tree, name, check, (MULTI_FAIL if check in failing else MULTI_PASS)[check], exit=0, rev=head)
+        at[check] = f"`.team/{name}`"
+    return at
+
+
+def _k3s(found):
+    return sorted(x.split("`")[1] for r, x in found if r == "K3")
+
+
+@pytest.mark.parametrize("first,second,failing", [
+    ("make pc-check", "make hygiene", "make pc-check"),   # the review's probe: the first of two fails
+    ("make pc-check", "devicelint", "devicelint"),        # the second of two fails
+])
+def test_retrotool7fix_one_of_two_cited_outputs_against_its_result_line(tree, first, second, failing):
+    """Failing control (BASE silent, retained run): `A exit 0, B exit 0` where one of the two outputs recorded exit 0 but its
+    result line says FAIL or reports findings -> one K3 naming that output. Clean control: both result lines pass -> none."""
+    at = _multi(tree, {failing})
+    line = f"- {first} {at[first]} exit 0, {second} {at[second]} exit 0\n"
+    found, _ = new_rules(tree, line)
+    assert [r for r, _ in found] == ["K3"] and "result line" in found[0][1], found
+    assert _k3s(found) == [at[failing].strip("`")], found
+    _multi(tree, set())
+    assert new_rules(tree, line)[0] == []
+
+
+@pytest.mark.parametrize("form", ["both", "all", "each"])
+def test_retrotool7fix_all_of_n_cited_outputs_against_their_result_lines(tree, form):
+    """Failing control (BASE silent, retained run): `A, B and C: all exit 0` (`both` over two) where one of the outputs recorded
+    exit 0 but its result line reports findings or FAIL -> one K3 naming it, the passing outputs none. Clean control: every
+    result line passes -> no finding."""
+    names = ["make pc-check", "devicelint"] if form == "both" else list(MULTI_PASS)
+    failing = "devicelint" if form != "all" else "make pc-check"
+    at = _multi(tree, {failing})
+    cited = " and ".join(f"{n} {at[n]}" for n in names) if form == "both" else \
+        f"make pc-check {at['make pc-check']}, make hygiene {at['make hygiene']} and devicelint {at['devicelint']}"
+    line = f"- {cited}: {form} exit 0\n"
+    found, _ = new_rules(tree, line)
+    assert [r for r, _ in found] == ["K3"] and "result line" in found[0][1], found
+    assert _k3s(found) == [at[failing].strip("`")], found
+    _multi(tree, set())
+    assert new_rules(tree, line)[0] == []
+
+
 def _lanes(tree):
     """master and lane4 at the fixture's HEAD, plus a lane6 branch with one commit; lane4 checked out. -> BASE (lane4's start)."""
     base = git(tree, "rev-parse", "HEAD")
