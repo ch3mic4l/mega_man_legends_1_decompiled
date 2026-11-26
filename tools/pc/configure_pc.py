@@ -481,8 +481,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["Stg_clear_entry_word", "Stg_step_optional_act
                         ("st15", ["St15_set_stage15_entry_request", "Stg_clear_entry_word"]),
                         # st16_Stg_init_flight_model_A.c: the tail callees of the 116 B pair; st16_Stg_step_vertex_A_actor.c, st16_Stg_step_vertex_B_actor.c: the
                         # phase dispatchers and script callees of the two vertex steppers.
-                        ("st16", ["Stg_select_flight_model_A_clip", "Stg_select_flight_model_B_clip", "func_80101264", "Stg_start_first_script_cursor", "Stg_start_second_script_cursor",
-                                  "Stg_step_model_row_script_pair_33_37_a", "func_80101CE8", "Stg_start_first_script_cursor_b", "Stg_start_second_script_cursor_b", "Stg_start_first_script_cursor_c",
+                        ("st16", ["Stg_select_flight_model_A_clip", "Stg_select_flight_model_B_clip", "Stg_dispatch_vertex_A_phase", "Stg_start_first_script_cursor", "Stg_start_second_script_cursor",
+                                  "Stg_step_model_row_script_pair_33_37_a", "Stg_dispatch_vertex_B_phase", "Stg_start_first_script_cursor_b", "Stg_start_second_script_cursor_b", "Stg_start_first_script_cursor_c",
                                   "Stg_start_second_script_cursor_c", "Stg_step_model_row_script_pair_33_37_b", "Stg_clear_entry_word"]),
                         # Ending_init_entry_mode_actor's next-step callee (C, same overlay)
                         ("st1e", ["Ending_refresh_model_and_step_actor"]),
@@ -503,7 +503,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["Stg_clear_entry_word", "Stg_step_optional_act
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
                         ("st19", ["func_801139E4", "Stg_route_point_event", "Stg_route_actor_hit_on_contact", "Stg_select_halfword_script_pair", "Stg_select_script_pair", "Stg_script_pair_advance_player", "St19_load_stage_request", "Stg_step_model_row_halfword_script_pair_rows_10_12", "Stg_step_model_row_halfword_script_pair_2A_40",
-                                    "Stg_near_actor_step", "func_80107DD4", "Stg_start_first_script_cursor", "Stg_start_second_script_cursor", "func_801141B8", "Stg_step_model_row_script_pair_rows_10_12", "Stg_start_first_script_cursor_b", "Stg_start_second_script_cursor_b", "func_80115888", "Stg_step_model_row_script_pair_2A_40",
+                                    "Stg_near_actor_step", "func_80107DD4", "Stg_start_first_script_cursor", "Stg_start_second_script_cursor", "St19_dispatch_group_09_phase", "Stg_step_model_row_script_pair_rows_10_12", "Stg_start_first_script_cursor_b", "Stg_start_second_script_cursor_b", "St19_dispatch_group_0B_phase", "Stg_step_model_row_script_pair_2A_40",
                                   "func_8010373C", "Stg_near_walk_anim", "Stg_near_move_speed"]),
                         # st1a_Stg_intro_effect_step.c: intro bursts; st1a_Stg_homing_trail_step.c: homing tail;
                         # st1a_Stg_actor_chaser_frame_update.c: actor steps; st1a_actor_init.c and st1a_St1a_init_actor_owner_states.c: entry;
@@ -588,7 +588,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["Stg_clear_entry_word", "Stg_step_optional_act
                                   "St0a_reset_timer_from_table", "St0a_init_scripted_actor_timer_rows",
                                   "Stg_near_actor_step",
                                   "Stg_actor_shadow_step"]),
-                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "func_80101968", "Stg_cue_player_run", "Stg_turning_actor_check_attack", "Stg_route_point_event", "Stg_route_actor_hit_on_contact", "Stg_actor_shadow_take_hit", "Stg_entry_finish_tracking_and_flags",
+                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "Stg_run_row_handler", "Stg_cue_player_run", "Stg_turning_actor_check_attack", "Stg_route_point_event", "Stg_route_actor_hit_on_contact", "Stg_actor_shadow_take_hit", "Stg_entry_finish_tracking_and_flags",
                                   "Stg_actor_shadow_step",
                                   "Stg_near_actor_step"]), ("st10", ["Stg_turning_actor_check_attack", "Stg_actor_shadow_take_hit",
                                   "Stg_actor_shadow_step",

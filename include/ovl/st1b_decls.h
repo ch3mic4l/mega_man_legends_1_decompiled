@@ -492,7 +492,7 @@ void Stg_start_animation_4(StgRec *arg0);
 void Stg_start_animation_5(StgRec *arg0);
 void Stg_start_animation_6(StgRec *arg0);
 void Stg_step_scheduled_animation_b(StgRec *arg0);
-void func_80109BF0(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void Stg_route_actor_run(StgFx *arg0);
 void Stg_route_actor_init(StgRec *arg0);
 void Stg_route_actor_step(StgRec *arg0);

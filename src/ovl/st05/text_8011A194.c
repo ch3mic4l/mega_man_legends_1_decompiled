@@ -5321,7 +5321,7 @@ void Stg_floater_collect(StgRec *obj) {
 extern u32 D_801321B4[];
 
 /* Runs the function that the table D_801321B4 holds at the effect record's f3, with the record. */
-void func_801230E8(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *effect = (StgFx *)h;
     PS1_FN(StgFxFn, D_801321B4[effect->f3])(effect);
 }
@@ -6395,7 +6395,7 @@ void St05_step_slot_actor_tumble(StgRec *rec) {
 extern u32 D_801322A0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801322A0 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80125354(StgRec *obj) {
+void St05_dispatch_slot_actor_launch_phase(StgRec *obj) {
     PS1_FN(StgFn, D_801322A0[obj->f09])(obj);
 }
 

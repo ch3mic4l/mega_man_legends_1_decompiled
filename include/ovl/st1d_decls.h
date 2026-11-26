@@ -375,7 +375,7 @@ void Stg_anim_update(StgRec *arg0);
 void Stg_anim_palette_step(StgAnim *);
 s32 Stg_anim_advance(StgAnim *a);
 void func_80112B18(ObjHdr *arg0);
-void func_80112B54(StgRec *arg0);
+void Stg_dispatch_subtype(StgRec *arg0);
 void func_80112B90(StgRec *arg0);
 void Subcity_step_street_sequence_fade(StgFx *ctl);
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s16);

@@ -508,7 +508,7 @@ void Stg_spin_object_release(StgRec *rec) {
 extern u32 D_801154E0[];
 
 /* Calls D_801154E0[f3](rec). */
-void func_80101EB4(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801154E0[fx->f3])(fx);
 }
@@ -1006,9 +1006,9 @@ void func_80102DB4(StgFx *hdr) {
     PS1_FN(StgFn, D_80115524[obj->f08])(obj);
 }
 
-void func_80102E88(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 /* Init: the matrix at +0x18 gets 0x1000 in the words at +0x18, +0x20, +0x28 and 0 in the words at +0x1C, +0x24, +0x2C, +0x30, +0x34; the halfwords at +0x30, +0x32, +0x34 = 0; byte 0 |= 6.
- * RotMatrixYXZ(vector at +0x30, matrix at +0x18); func_8002F9C4(rec, rec + 3); f08 = 1, f09 = 0; word +0x40 = 0x2C808080; func_80102E88(rec). */
+ * RotMatrixYXZ(vector at +0x30, matrix at +0x18); func_8002F9C4(rec, rec + 3); f08 = 1, f09 = 0; word +0x40 = 0x2C808080; Stg_dispatch_held_burst_phase(rec). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     /* PS1-layout: identity matrix at +0x18..+0x34, angles at +0x30..+0x34,
@@ -1030,13 +1030,13 @@ void Stg_burst_object_init(StgRec *r) {
     *(u8 *)(b + 8) = 1;
     *(u8 *)(b + 9) = 0;
     *(u32 *)(b + 0x40) = 0x2C808080;
-    func_80102E88(r);
+    Stg_dispatch_held_burst_phase(r);
 }
 
 extern u32 D_80115530[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115530 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80102E88(StgRec *obj) {
+void Stg_dispatch_held_burst_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80115530[obj->f09])(obj);
 }
 

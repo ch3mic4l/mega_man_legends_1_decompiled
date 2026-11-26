@@ -271,7 +271,7 @@ extern u32 D_80117260[];
 void Stg_run_route_phase(StgRec *rec);
 void func_80110768(StgRec *arg0);
 extern u32 D_8011734C[];
-void func_80110BEC(ObjHdr *h);
+void Stg_dispatch_subtype(ObjHdr *h);
 void func_80111050(u8 *rec);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);

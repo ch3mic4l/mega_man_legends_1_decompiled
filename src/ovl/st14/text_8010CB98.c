@@ -56,14 +56,14 @@ void func_80101198(ObjHdr *arg0);
 extern u32 D_801154B0[];
 void func_80101C28(ObjHdr *arg0);
 extern u32 D_801154E0[];
-void func_80101EB4(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80115500[];
 void func_80101EF0(StgFx *arg0);
 void func_801023C4(StgRec *arg0);
 extern u32 D_80115524[];
 void func_80102DB4(StgFx *arg0);
 extern u32 D_80115530[];
-void func_80102E88(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_80102EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
@@ -3361,7 +3361,7 @@ void St14_init_zone_mask_from_flags(StgRec *r) {
 extern u32 D_80116200[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116200 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80112D70(StgRec *obj) {
+void St14_dispatch_lake_message_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80116200[obj->f09])(obj);
 }
 

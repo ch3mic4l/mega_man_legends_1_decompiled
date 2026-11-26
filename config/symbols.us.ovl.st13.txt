@@ -341,3 +341,7 @@ Stg_dispatch_state_b = 0x8010E048; // type:func
 Stg_walker_enter_step = 0x80110FF4; // type:func
 Stg_set_mode_1 = 0x8011499C; // type:func
 Stg_actor_ground_follow = 0x8010EF4C; // type:func
+Stg_dispatch_subtype = 0x80104AF0; // type:func
+Stg_dispatch_subtype_b = 0x801059E4; // type:func
+Stg_dispatch_held_burst_phase = 0x801069B8; // type:func
+St13_dispatch_boss_trio_controller_phase = 0x80114CF0; // type:func

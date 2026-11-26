@@ -168,7 +168,7 @@ extern u32 D_80103BAC[];
 /* Proposed Stg_dispatch_vertex_A_phase: calls the handler at the record f09 index of the local phase
  * table. Other overlay copies defer the family rename.
  */
-void func_80101264(StgRec *r) {
+void Stg_dispatch_vertex_A_phase(StgRec *r) {
     PS1_FN(StgFn, D_80103BAC[r->f09])(r);
 }
 extern u8 D_800C4C52;
@@ -201,7 +201,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
         Stg_start_second_script_cursor(header, (StgInitB *)cursor, 0);
         ((StgRec *)header)->f08++;
     }
-    func_80101264((StgRec *)header);
+    Stg_dispatch_vertex_A_phase((StgRec *)header);
     if (D_800C4C50 == 1) {
         if (D_800C4C51 != 0) {
             if (D_800C4C51 == D_800C4C50) {
@@ -534,7 +534,7 @@ extern u32 D_80103C5C[];
 /* Proposed Stg_dispatch_vertex_B_phase: calls the handler at the record f09 index of the local phase
  * table. Other overlay copies defer the family rename.
  */
-void func_80101CE8(StgRec *r) {
+void Stg_dispatch_vertex_B_phase(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }
 
@@ -568,7 +568,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
         actor->f08 = actor->f08 + 1;
     }
-    func_80101CE8(actor);
+    Stg_dispatch_vertex_B_phase(actor);
     if (D_800C4C50 == 1) {
         switch (D_800C4C51) { /* a switch, not an if chain: its case 1 compares with the register that held D_800C4C50 (== 1 here) */
         case 0:
