@@ -2464,13 +2464,10 @@ PS1_LAYOUT(Stg5898Ent, 8);
 
 /* Init: f08 = 1; f09, state, f0B, f0D, f0E, f0F = 0. Fills four 8-byte entries at +0x28 with rand(): f0 = rand() & 0x1F, f1 = rand() & 0xF, f2 = (rand() & 0x3F) + 1, f3 = D_80115A64[f03].val + (rand() & 0x1F), f4 = D_80115A64[f03].h2, f6 = D_80115A64[f03].h4 + (rand() & 0x3F). */
 void func_80105898(StgRec *rec) {
-    s32 i;
-    Stg5898Ent *e;
+    u8 i; /* asm: `andi s0,s2,0xff` narrows the counter (s2) that an addiu steps; the loop test is `andi` + `sltiu 4` */
     Stg5898Ent *ents;
-    s32 t;
 
-    ents = (Stg5898Ent *)((u8 *)rec + 0x28) /* PS1-layout */;
-    i = 0;
+    ents = (Stg5898Ent *)((u8 *)rec + 0x28); /* PS1-layout */
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
@@ -2478,17 +2475,14 @@ void func_80105898(StgRec *rec) {
     rec->f0D = 0;
     rec->f0E = 0;
     rec->f0F = 0;
-    do {
-        t = rand();
-        e = PS1_P(Stg5898Ent, (i & 0xFF) * 8 + PS1_A(ents)); /* index first: the original adds the index to the base; the byte masks keep the index a byte (without them the address and the loop test differ) */
-        e->f0 = t & 0x1F;
-        e->f1 = rand() & 0xF;
-        e->f2 = (rand() & 0x3F) + 1;
-        e->f3 = D_80115A64[rec->f03].val + (rand() & 0x1F);
-        e->f4 = D_80115A64[rec->f03].h2;
-        i += 1;
-        e->f6 = D_80115A64[rec->f03].h4 + (rand() & 0x3F);
-    } while ((u32)(i & 0xFF) < 4U);
+    for (i = 0; i < 4; i++) {
+        ents[i].f0 = rand() & 0x1F;
+        ents[i].f1 = rand() & 0xF;
+        ents[i].f2 = (rand() & 0x3F) + 1;
+        ents[i].f3 = D_80115A64[rec->f03].val + (rand() & 0x1F);
+        ents[i].f4 = D_80115A64[rec->f03].h2;
+        ents[i].f6 = D_80115A64[rec->f03].h4 + (rand() & 0x3F);
+    }
 }
 
 void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
