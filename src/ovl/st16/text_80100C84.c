@@ -5,7 +5,7 @@
 #include "psyq/libc.h"
 #include "stgreq_ids.h"
 void func_80102C50(StgRec *);
-void func_8010299C(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80031824(u8 *arg0);

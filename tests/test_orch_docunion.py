@@ -5,7 +5,9 @@ copied naming-log.md sections. Unit cases on texts (the m7-uniondup1 r1 review's
 the two historical false refusals from their real blobs (read from this repo's objects), and tmp repos with fake build tools
 (configure.py, ninja and make are no-ops) for mergetip. m7-uniondup3: `--resolve` keeps OURS' copy of a moved section (t393, t400,
 t402, finished by hand: their real stages resolve to the committed file, or to master's layout), and mergetip resolves every other
-conflicted file before it stops, listing the refused ones in one line. Nothing here needs game data."""
+conflicted file before it stops, listing the refused ones in one line. m7-uniondup4: a heading path held more often than either side,
+over text that is no side's unit at that path, is refused (bbc2c7eafe's shape, a clean `merge=union` naming-log.md merge, on
+synthetic text only), and mergetip checks clean claims.md merges with docunion too. Nothing here needs game data."""
 import os
 import shutil
 import subprocess
@@ -37,11 +39,12 @@ def run_tool(tmp_path, base, ours, theirs, union, *more):
     return subprocess.run([sys.executable, str(TOOL), *paths[:4], *paths[4:]], text=True, capture_output=True)
 
 
-def union_of(tmp_path, base, ours, theirs):
+def union_of(tmp_path, base, ours, theirs, algorithm=None):
     (tmp_path / "b").write_text(base)
     (tmp_path / "o").write_text(ours)
     (tmp_path / "t").write_text(theirs)
-    subprocess.run(["git", "merge-file", "--union", str(tmp_path / "o"), str(tmp_path / "b"), str(tmp_path / "t")], check=True)
+    how = [f"--diff-algorithm={algorithm}"] if algorithm else []
+    subprocess.run(["git", "merge-file", "--union", *how, str(tmp_path / "o"), str(tmp_path / "b"), str(tmp_path / "t")], check=True)
     return (tmp_path / "o").read_text()
 
 
@@ -358,6 +361,43 @@ def test_344f697a76_reconstructed_is_refused(tmp_path):
                                 "1ec9d97621579156d822f291eae24b0f4e17985c")]
     assert stages[3] == committed("344f697a76", "docs/naming-log.md")
     assert docunion.excess(*stages) == [("moved", "## m7-fnname10 r1", "## m7-mainname14 r1")]
+
+
+
+# --- a stray heading over no side's text (m7-uniondup4) ------------------------------------------------------------------------
+
+def stray_heading_stages(head=HEAD):
+    """bbc2c7eafe's shape, synthetic (shrunk from its real stages with every line renamed, then given readable names): BASE has
+    `## m7-s r1` and `## m7-x r1` with a block W after x's line; OURS (master) moved x above s and gave W a heading of its own,
+    `## m7-y r1` (a double blank line under it, as the real file had); THEIRS (the lane) still has W under x, with a stray heading
+    `## m7-z r1` alone above x (an earlier merge's leftover, like stgapply68's). Git's union (histogram diff, as merge-ort uses)
+    keeps x at OURS' place, leaves y and z as headings alone and puts W under a second `## m7-x r1`: a version of THEIRS' x, so
+    neither the cluster count nor the moved-body check sees it."""
+    s = "## m7-s r1\nS line 1.\nS line 2.\nS line 3.\n\n"
+    x = "## m7-x r1\n\nX line 1.\n\n"
+    return (head + s + x + "W line 1.\n", head + x + s + "## m7-y r1\n\n\nW line 1.\n",
+            head + s + "## m7-z r1\n" + x + "W line 1.\n")
+
+
+def test_a_stray_heading_over_no_sides_text_is_refused(tmp_path):
+    base, ours, theirs = stray_heading_stages()
+    union = union_of(tmp_path, base, ours, theirs, "histogram")
+    assert union == HEAD + "## m7-x r1\n\nX line 1.\n\n## m7-s r1\nS line 1.\nS line 2.\nS line 3.\n\n" \
+        "## m7-y r1\n## m7-z r1\n## m7-x r1\n\n\nW line 1.\n"
+    assert docunion.excess(base, ours, theirs, union) == [("heading", "## m7-x r1", 2, 1)]
+    text, notes, refusals = docunion.resolve(ours, theirs, union)
+    assert text is None and refusals == [
+        "docunion: cannot resolve the moved section ## m7-x r1: 1 THEIRS line(s) not in OURS' copy, first: W line 1."]
+    res = run_tool(tmp_path, base, ours, theirs, union)
+    assert res.returncode == 1 and res.stdout.splitlines()[0] == (
+        "docunion: heading (its path) 2 times in the union, at most 1 allowed: ## m7-x r1")
+
+
+def test_one_boilerplate_heading_from_both_sides_under_one_parent_passes():
+    """The heading-path count's passing control: each side adds its own `### Notes` under one task; each merged unit is a side's."""
+    task = "## m7-a r1\n\nAlpha.\n\n"
+    a, b = "### Notes\n\nOne note.\n\n", "### Notes\n\nAnother note.\n\n"
+    assert docunion.excess(HEAD + task, HEAD + task + a, HEAD + task + b, HEAD + task + a + b) == []
 
 
 # --- --resolve: a moved section (m7-uniondup3) ----------------------------------------------------------------------------------
@@ -726,3 +766,57 @@ def test_mergetip_merges_a_clean_merge_of_different_sections(repo):
     res = merge(r, fake, path, HEAD + a + b, HEAD + a + x + b, HEAD + a + b + y)
     assert res.returncode == 0, res.stdout + res.stderr
     assert (r / path).read_text() == HEAD + a + x + b + y
+
+
+# --- mergetip.sh: clean `merge=union` merges (m7-uniondup4) --------------------------------------------------------------------
+
+CLAIMS_HEAD = "# Claims\n\nWho works on what.\n\n| lane | scope | state |\n|---|---|---|\n| decomp | a | done |\n\n"
+
+
+def union_attributes(r):
+    """The repo's own .gitattributes lines: Git merges naming-log.md and claims.md as a union, so their clean merges copy too."""
+    (r / ".gitattributes").write_text("docs/claims.md merge=union\ndocs/naming-log.md merge=union\n")
+    git(r, "add", ".gitattributes")
+    git(r, "commit", "-qm", "attributes")
+
+
+@pytest.mark.parametrize("path,head", [("docs/naming-log.md", HEAD), ("docs/claims.md", CLAIMS_HEAD)])
+def test_mergetip_refuses_a_clean_union_merge_with_a_stray_heading(repo, path, head):
+    """bbc2c7eafe's shape through Git's own clean merge: no conflict, the stray `## m7-x r1` refused and the merge left staged."""
+    r, fake = repo
+    union_attributes(r)
+    res = merge(r, fake, path, *stray_heading_stages(head))
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert (f"MERGE CONFLICT in lane: {path} (the merge copies a section or a row: tools/orch/docunion.py; see " in res.stdout
+            and "merge left staged for the orchestrator)" in res.stdout)
+    assert (r / ".git/MERGE_HEAD").exists() and not git(r, "ls-files", "-u", path)
+    assert (r / path).read_text().count("## m7-x r1") == 2
+    assert git(r, "log", "-1", "--format=%s") == "master"
+    assert "docunion: heading (its path) 2 times in the union, at most 1 allowed: ## m7-x r1" in (
+        r / ".team/orch/mergetip.log").read_text()
+
+
+def test_mergetip_resolves_a_clean_claims_merge_that_copies_a_moved_section(repo):
+    """claims.md gets docunion on a clean merge too: the same text section at two places is resolved to OURS' copy at OURS' place,
+    the resolved table passes claimslint, and the merge commits."""
+    r, fake = repo
+    union_attributes(r)
+    path = "docs/claims.md"
+    a, b = "## Notes a\n\nAlpha.\n\n", "## Notes b\n\nB one.\nB two.\nB three.\n\n"
+    x = "## Notes x\n\nX one.\n\n"
+    res = merge(r, fake, path, CLAIMS_HEAD + a + b, CLAIMS_HEAD + a + x + b, CLAIMS_HEAD + a + b + x)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert (r / path).read_text() == CLAIMS_HEAD + a + x + b
+    assert f"{path}: moved section(s) resolved to master's copy at master's place" in git(r, "log", "-1", "--format=%b")
+
+
+def test_mergetip_merges_a_clean_claims_merge_of_new_rows(repo):
+    """Passing control: each side adds its own row (the union keeps both, no section copied)."""
+    r, fake = repo
+    union_attributes(r)
+    path = "docs/claims.md"
+    tail = "\nNotes after the table.\n"
+    base = CLAIMS_HEAD.rstrip("\n") + "\n"
+    res = merge(r, fake, path, base + tail, base + "| lane4 | b | open |\n" + tail, base + "| lane6 | c | open |\n" + tail)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert (r / path).read_text() == base + "| lane4 | b | open |\n| lane6 | c | open |\n" + tail

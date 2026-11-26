@@ -150,12 +150,15 @@ if ! unmerged docs/claims.md && ! git diff --cached --quiet HEAD -- docs/claims.
     refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
   fi
 fi
-# docs/naming.md and docs/naming-log.md however they merged (m7-uniondup1): a clean three-way merge copied naming-log.md sections too
-# (both sides held a section once, the merge base none, at different places); the staged file is checked against both parents and
-# every merge base (tools/orch/docunion.py: by section; it reads the bases but does not use them); a moved section is resolved as in
-# the union step (--resolve, m7-uniondup3: t393's clean naming-log.md merge kept `## m7-mainname27 r1` in full at the lane's place
-# and as its heading alone at master's) and the result staged; else refused before any build, the merge left staged
-for f in docs/naming.md docs/naming-log.md; do
+# docs/naming.md, docs/naming-log.md and docs/claims.md however they merged (m7-uniondup1; claims.md since m7-uniondup4): a clean
+# merge copied naming-log.md sections too (.gitattributes merges naming-log.md and claims.md with `merge=union`, so Git's clean merge
+# of them is a union: both sides held a section once, the merge base none, at different places; bbc2c7eafe kept a stray second
+# `## m7-stgapply65 r1` over stgapply68's body, which docunion passed until m7-uniondup4's heading-path count); the staged file is
+# checked against both parents and every merge base (tools/orch/docunion.py: by section; it reads the bases but does not use them);
+# a moved section is resolved as in the union step (--resolve, m7-uniondup3: t393's clean naming-log.md merge kept
+# `## m7-mainname27 r1` in full at the lane's place and as its heading alone at master's) and the result staged (a resolved
+# claims.md must pass claimslint again); else refused before any build, the merge left staged
+for f in docs/naming.md docs/naming-log.md docs/claims.md; do
   unmerged "$f" && continue
   git diff --cached --quiet HEAD -- "$f" && continue
   DB=()  # one file per merge base (a file the base lacks is empty, like a side that lacks it)
@@ -172,6 +175,10 @@ for f in docs/naming.md docs/naming-log.md; do
   fi
   cat "$S/du.log" >> "$L"
   if ! cmp -s "$S/du.res" "$S/du.out"; then
+    if [ "$f" = docs/claims.md ] && ! .venv/bin/python tools/claimslint.py "$S/du.res" >> "$L" 2>&1; then
+      refuse "$f" "the resolved table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
+      continue
+    fi
     cp "$S/du.res" "$f" && git add "$f" || { refuse "$f" "could not install or stage the resolved file; merge left staged for the orchestrator"; continue; }
     note="$note
 $f: moved section(s) resolved to master's copy at master's place (docunion.py --resolve):

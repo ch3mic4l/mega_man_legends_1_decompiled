@@ -608,7 +608,7 @@ void Stg_cue_player_idle(StgRec *rec) {
 
 /* Switch on f0D. Case 0: the byte at +0x448 = 0xD, f0E = 0, f0D += 1. Case 1: f0E += 1 and the
  * word at +0x430 += 0xFFFB0000; when f0E (as s8) reaches 0x1E: f0C = 0, f0D = 0. */
-void func_801013C0(StgRec *rec) {
+void Stg_cue_player_walk_neg_z_30_ticks(StgRec *rec) {
     s32 state;
 
     state = rec->f0D;
@@ -632,7 +632,7 @@ void func_801013C0(StgRec *rec) {
 
 /* Switch on f0D. Case 0: the byte at +0x448 = 0xC, f0D += 1. Case 1: the word at +0x430 +=
  * 0x50000. */
-void func_8010143C(StgRec *rec) {
+void Stg_cue_player_walk_pos_z(StgRec *rec) {
     s32 state;
 
     state = rec->f0D;

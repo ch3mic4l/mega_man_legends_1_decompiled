@@ -24,7 +24,7 @@ void Shl04_register_follow_collision(void *);
  * Registers the collision span and queues the start sound; runs as state 0. */
 void Shl04_initialize_follow(StgRec *rec) {
     /* The earlier other-overlay reference is historical; the same-overlay sibling below is the current witness. */
-    /* unused frame slot shared with the sibling functions shl_07:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions shl_07:Shl07_initialize_attraction (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     /* Shared unused sp+0x10..0x27 is covered by same-overlay sibling Shl04_update_follow:
      * its original 0x68-byte frame leaves sp+0x10..0x2F unused (rotation at +0x30). */
     s32 shared_frame_slot[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */

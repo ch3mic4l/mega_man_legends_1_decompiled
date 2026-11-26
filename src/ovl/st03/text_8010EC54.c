@@ -1162,7 +1162,7 @@ void func_80110768(StgRec *rec) { /* D_80117254 entry: called through StgFn */
 
 /* State 0: state = 1, the halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, falls into state 1. State 1: the halfword at +0xC0 is decremented; once it is negative,
  * mask 0x01 of the halfword at +0xBC is set. */
-void func_80110788(StgRec *rec) {
+void Stg_route_phase_pause(StgRec *rec) {
     u16 *p = (u16 *)((u8 *)rec + 0xBC); /* PS1-layout: the halfword at +0xBC (flags) and the one at +0xC0 (the counter), p[2] */
     switch (rec->state) {
     case 0:

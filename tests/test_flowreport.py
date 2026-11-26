@@ -1617,3 +1617,32 @@ def test_harden4fix_a_note_citing_two_attempts_carries_at_most_one():
     assert carried("**Also first (carried P3s from example r2's review, `/x/m7-example-r1-review.md`):** x") == set()
     assert carried(two.replace("example r2's", "example's")) == set()                          # ambiguous: none
     assert fr.carried_reviews(tasks, None, {"/b/n.md": two, "/b/m.md": two.replace("example r2's", "example's")}) == {r2["id"]}
+
+
+# ---- m7-lane4harden1 item 4: disabled panes in config/servbot.yaml do not count as lanes --------------------------------------
+def test_harden1_item4_servbot_panes_skips_disabled(tmp_path):
+    """Panes with `enabled: false` are skipped (so they never raise `lane_idle_minutes`); panes without `enabled` or with
+    `enabled: true` stay enabled."""
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "servbot.yaml").write_text(
+        "panes:\n"
+        "  mml-coder:\n"
+        "    {lane: lane1, branch: farmhits}\n"
+        "  mml-coder2:\n"
+        "    {lane: decomp, branch: decomp, enabled: true}\n"
+        "  mml-coder4:\n"
+        "    {lane: lane4, branch: lane4, enabled: false}\n"
+        "  mml-reviewer:\n"
+        "    {enabled: true}\n"
+    )
+    lanes = fr._servbot_panes(tmp_path)
+    assert lanes == {"lane1": "farmhits", "decomp": "decomp"}, lanes
+    # Control: compute() with those lanes does not emit lane_idle_minutes for disabled lane4
+    tasks = [
+        task("t1", lane="lane1", state="done", finished=NOW - 5 * M),
+        task("t2", lane="decomp", state="done", finished=NOW - 5 * M),
+        task("t4", lane="lane4", state="done", finished=NOW - 5 * H),
+    ]
+    _, alerts = run(data(lanes=lanes, tasks=tasks))
+    assert not any(k == "lane_idle_minutes" and subj == "lane4" for k, subj, _ in alerts), alerts

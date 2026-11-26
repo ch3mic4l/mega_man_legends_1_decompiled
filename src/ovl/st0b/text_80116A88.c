@@ -1478,18 +1478,19 @@ void Stg_cue_player_idle(StgRec *rec) {
 }
 
 /* By f0D. 0: the byte at 0x448 = 0xD, f0E = 0, f0D++. 1: f0E++ and the word at 0x430 += 0xFFFB0000; when f0E is then 0x1E, f0C = 0 and f0D = 0. */
-void func_80118758(StgRec *rec) {
-    s8 step;
+void Stg_cue_player_walk_neg_z_30_ticks(StgRec *rec) {
+    s32 step;
 
     step = rec->f0D;
     switch (step) {
     case 0:
         *(u8 *)((u8 *)rec + 0x448) = 0xD; /* PS1-layout */
         rec->f0E = 0;
-        rec->f0D = (s8) ((u8) rec->f0D + 1);
+        rec->f0D = rec->f0D + 1;
         return;
     case 1:
-        rec->f0E = (u8) (rec->f0E + 1);
+        /* matching form: `rec->f0E` read twice (cached in a local: 19 differing lines, 124 -> 128 B) */
+        rec->f0E = rec->f0E + 1;
         *(s32 *)((u8 *)rec + 0x430) = (s32) (*(s32 *)((u8 *)rec + 0x430) + 0xFFFB0000); /* PS1-layout */
         if ((s8) rec->f0E == 0x1E) {
             rec->f0C = 0;
@@ -1500,14 +1501,14 @@ void func_80118758(StgRec *rec) {
 }
 
 /* By f0D. 0: the byte at 0x448 = 0xC, f0D++. 1: the word at 0x430 += 0x50000 on every call. */
-void func_801187D4(StgRec *rec) {
-    s8 step;
+void Stg_cue_player_walk_pos_z(StgRec *rec) {
+    s32 step;
 
     step = rec->f0D;
     switch (step) {
     case 0:
         *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0xC;
-        rec->f0D = (s8)((u8)rec->f0D + 1);
+        rec->f0D = rec->f0D + 1;
         return;
     case 1:
         *(s32 *)((u8 *)rec + 0x430) /* PS1-layout */ += 0x50000;

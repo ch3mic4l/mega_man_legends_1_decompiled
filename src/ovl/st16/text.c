@@ -10,7 +10,7 @@
 #include "ovl/stgrect.h"
 
 void func_80102C50(StgRec *);
-void func_8010299C(StgRec *);
+void StgFx_child_step_growing_fade(StgRec *);
 
 void StgFx_step_growing_fade(StgFx *);
 

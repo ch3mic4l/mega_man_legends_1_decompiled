@@ -2687,21 +2687,21 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 gap, s16 span) {
     return res;
 }
 
-void func_8010FD94(StgRec *arg0);
+void Stg_route_member_check_stop(StgRec *arg0);
 
-/* For i below D_801141BC[f03].count: func_8010FD94 on the record at D_8009CF88 + D_80118588[i] * 0x10C. */
+/* For i below D_801141BC[f03].count: Stg_route_member_check_stop on the record at D_8009CF88 + D_80118588[i] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_801141BC[r->f03].count; i++) {
-        func_8010FD94((StgRec *)(D_8009CF88 + D_80118588[i] * 0x10C)); /* PS1-layout */
+        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + D_80118588[i] * 0x10C)); /* PS1-layout */
     }
 }
 
 /* a = byte 2 of the 8-byte entry at address fCC + fDA * 8; f = fDB. Mask 0x20 in f: nothing. Mask 0x10 in f: fDC = 0; when f44 is non-zero, return; when a has mask 0x80: fDB |= 0x60 and the halfword at fE8 = 0xF if (a & 0xE0) is 0x80, 0x1E if it is 0xA0, else 0xF0; otherwise fDB |= 0x20; then f4C = 0. Otherwise, when f has mask 0x02 clear: fDC = 0x140 if f has mask 1, else byte 2 of the 8-byte entry at address fD0 + f0D * 8, shifted left by 4. */
-void func_8010FD94(StgRec *r) {
-    u8 a = PS1_P(u8, r->fCC + r->fDA * 8)[2]; /* PS1-layout */
-    u8 f = r->fDB;
+void Stg_route_member_check_stop(StgRec *r) {
+    u32 a = PS1_P(u8, r->fCC + r->fDA * 8)[2]; /* PS1-layout */
+    u32 f = r->fDB;
     u32 m = a & 0xE0;
 
     if (f & 0x20) {

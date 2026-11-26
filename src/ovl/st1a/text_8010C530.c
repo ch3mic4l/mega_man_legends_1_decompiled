@@ -810,7 +810,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         ((StgRec386 *)r)->f386 = t;
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->fAC = 5;
-            func_8010DC90(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 8;
             r->state = 0;
             return;
@@ -823,7 +823,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
             r->fB2 = 0;
             ((StgRec386 *)r)->f386 = 0;
             *(u32 *)((u8 *)r + 0x378) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000; /* PS1-layout: the word over f378 and f37A */
-            func_8010DC90(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 6;
             r->state = 0;
             return;
@@ -834,8 +834,8 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
 
 /* Calls func_8001A050(0x197, &pos), then func_80031F84(&pos, rec + 0x370, f56, 0); when its
  * result has any of mask 0xFFFF0000, f56 = (result + 0x800) & 0xFFF, else f56 = the result. Sets
- * f44 = 0x80, f46 = -0x280, f4E = 0x40 and calls func_8010E588(rec). */
-void func_8010DC90(void *arg) {
+ * f44 = 0x80, f46 = -0x280, f4E = 0x40 and calls Stg_actor_airborne_move(rec). */
+void Stg_actor_hit_hop_start(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *actor_pos;
     s32 heading_result;
@@ -851,7 +851,7 @@ void func_8010DC90(void *arg) {
     rec->f44 = 0x80;
     rec->f46 = -0x280;
     rec->f4E = 0x40;
-    func_8010E588(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 /* Clears the word at +0x368, copies pos to +0x360 and lowers the halfword f362 by 0x50, then
@@ -1146,12 +1146,12 @@ void func_8010E470(StgRec *obj) {
         } while (0);
         obj->state++;
     }
-    func_8010E588(obj);
+    Stg_actor_airborne_move(obj);
 }
 
 /* Calls Stg_actor_hop_wall_stop(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls Stg_actor_start_turn_around(rec). When f74 is nonzero it calls
- * func_8010E588(rec). */
+ * Stg_actor_airborne_move(rec). */
 void Stg_actor_hit_hop_land(StgRec *obj) {
     Stg_actor_hop_wall_stop(obj);
     if ((s8) obj->f74 == 0) {
@@ -1164,7 +1164,7 @@ void Stg_actor_hit_hop_land(StgRec *obj) {
         Stg_actor_start_turn_around(obj);
         return;
     }
-    func_8010E588(obj);
+    Stg_actor_airborne_move(obj);
 }
 
 /* When the word at +0x35C has mask 0x1 set, clears f44 and f48. */
@@ -1176,7 +1176,7 @@ void Stg_actor_hop_wall_stop(StgRec *obj) {
 }
 
 /* Sets f74 = 1, calls func_8002FEA4(rec, f44, f46, f48) and adds f4E to f46. */
-void func_8010E588(StgRec *obj) {
+void Stg_actor_airborne_move(StgRec *obj) {
     obj->f74 = 1;
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
     obj->f46 = (u16) obj->f46 + (u16) obj->f4E;
@@ -1701,14 +1701,15 @@ void Stg_ground_obj_mode5_hop_back(StgRec *rec) {
     }
 }
 
-/* Forward drift that spawns an effect or sets the mode when the animation ends. */
-void func_8010F3E0(StgRec *r) {
-    StgSub *sub;
+/* Forward drift: pos.x / pos.z move by 5 along the heading word at +0x354 (rsin / rcos). When the animation ends (fA7 < 0):
+ * with f6E zero it spawns a kind-5 effect at pos (func_80031618) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
+ * with sub flags mask 0x08, sub.f4 = 0 and f09 advances. Twins: st09 Stg_ground_obj_mode5_slide, st13 Stg_ground_obj_mode5_slide. */
+void Stg_ground_obj_mode5_slide(StgRec *r) {
+    StgSub *sub = &r->sub; /* typed sub-record, two fields (flags, f4) used through it (10-26 rule) */
     StgFx *fx;
 
-    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
-    r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
-    sub = &r->sub;
+    r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
+    r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
     if (r->fA7 < 0) {
         if (r->f6E == 0) {
             fx = (StgFx *)func_80031618();
@@ -1718,18 +1719,11 @@ void func_8010F3E0(StgRec *r) {
                 fx->f3 = 0x41;
                 fx->f38 = r->pos;
             }
-            /* The two arms are identical on purpose: they reproduce the original's two return paths; one shared return changes the code. */
-            if (sub) {
-                r->f08 = 7;
-                r->f09 = 0;
-                return;
-            } else {
-                r->f08 = 7;
-                r->f09 = 0;
-                return;
-            }
+            r->f08 = 7;
+            r->f09 = 0;
+            return;
         }
-        if (!(r->sub.flags & 8)) {
+        if (!(sub->flags & 8)) {
             r->fAC = 0xC;
         } else {
             r->fAC = 0xF;
@@ -1923,7 +1917,7 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the ground object (after func_8010F3E0's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
+/* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *obj) {
     u8 *rec = (u8 *)obj; /* PS1-layout: the byte view of the record for the untyped callees and the +0x180 address */
@@ -2080,7 +2074,7 @@ void St1a_step_table_object(ObjHdr *hdr) {
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E = 0x4210 and f3B2 = rand(), calls
  * D_80131F14[f08] with the record as a byte pointer, then clears the word at +0x350. */
-void func_8010FFD8(ObjHdr *hdr) {
+void Stg_gunner_run(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;

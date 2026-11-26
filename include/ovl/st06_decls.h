@@ -741,7 +741,7 @@ void func_8011A1FC(StgRec *arg0);
 void Stg_route_group_unpack_slots(StgRec *);
 void Stg_route_group_keep_distance(StgRec *);
 void Stg_route_group_check_stops(StgRec *);
-void func_8011AC6C(StgRec *);
+void Stg_route_member_check_stop(StgRec *);
 void func_8011AD50(ObjHdr *arg0);
 void func_8011AFD0(ObjHdr *arg0);
 void St06_release_raid_progress_effects(StgRec *h);

@@ -1981,7 +1981,7 @@ typedef struct {
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
 void Stage_pickup_drop_first(void *, void *);
-void func_8010BBBC(void *arg);
+void Stg_actor_hit_hop_start(void *arg);
 /* Hit test on the hit word at +0x368: ignored in f09 6 and 8 (sound 0xA3). Stunned (f09 7) it takes the damage from
  * f6E and is defeated at 0 (an effect, Stage_pickup_drop_first, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
  * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st09, st1a. */
@@ -2032,7 +2032,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         ((StgRec386 *)r)->f386 = t; /* PS1-layout */
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->fAC = 5;
-            func_8010BBBC(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 8;
             r->state = 0;
             return;
@@ -2045,7 +2045,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
             r->fB2 = 0;
             ((StgRec386 *)r)->f386 = 0; /* PS1-layout */
             STG_SET_HALF_PAIR_WORD(r->f378, r->f37A, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000); /* the word over f378 and f37A */
-            func_8010BBBC(r);
+            Stg_actor_hit_hop_start(r);
             r->f09 = 6;
             r->state = 0;
             return;
@@ -2054,11 +2054,11 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
     }
 }
 
-void func_8010C4B4(StgRec *);
+void Stg_actor_airborne_move(StgRec *);
 /* func_8001A050(0x197, &pos); v = func_80031F84(&pos, arg + 0x370, f56, 0); f56 = (v + 0x800)
  * & 0xFFF when the upper halfword of v is nonzero, else (s16)v. Then f44 = 0x80, f46 = -0x280,
- * f4E = 0x40 and func_8010C4B4(rec). */
-void func_8010BBBC(void *arg) {
+ * f4E = 0x40 and Stg_actor_airborne_move(rec). */
+void Stg_actor_hit_hop_start(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *at;
     s32 v;
@@ -2067,14 +2067,14 @@ void func_8010BBBC(void *arg) {
     func_8001A050(0x197, at);
     v = func_80031F84(at, (u8 *)rec + 0x370 /* PS1-layout */, rec->f56, 0);
     if (v & 0xFFFF0000) {
-        rec->f56 = (s16) ((v + 0x800) & 0xFFF);
+        rec->f56 = (v + 0x800) & 0xFFF;
     } else {
-        rec->f56 = (s16) v;
+        rec->f56 = v;
     }
     rec->f44 = 0x80;
     rec->f46 = -0x280;
     rec->f4E = 0x40;
-    func_8010C4B4(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 
@@ -2374,11 +2374,11 @@ void func_8010C39C(StgRec *rec) {
             rec->state++;
         } while (0);
     }
-    func_8010C4B4(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 /* Stg_actor_hop_wall_stop(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
- * and return; otherwise Stg_actor_start_turn_around(rec) and return. When f74 != 0: func_8010C4B4(rec). */
+ * and return; otherwise Stg_actor_start_turn_around(rec) and return. When f74 != 0: Stg_actor_airborne_move(rec). */
 void Stg_actor_hit_hop_land(StgRec *rec) {
     Stg_actor_hop_wall_stop(rec);
     if ((s8) rec->f74 == 0) {
@@ -2391,7 +2391,7 @@ void Stg_actor_hit_hop_land(StgRec *rec) {
         Stg_actor_start_turn_around(rec);
         return;
     }
-    func_8010C4B4(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 /* When mask 0x01 of the word at +0x35C is set: f44 = 0 and f48 = 0. */
@@ -2404,7 +2404,7 @@ void Stg_actor_hop_wall_stop(StgRec *rec) {
 
 
 /* f74 = 1; func_8002FEA4(rec, f44, f46, f48); f46 = (u16)f46 + (u16)f4E. */
-void func_8010C4B4(StgRec *rec) {
+void Stg_actor_airborne_move(StgRec *rec) {
     rec->f74 = 1;
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     rec->f46 = (u16) rec->f46 + (u16) rec->f4E;

@@ -371,7 +371,7 @@ void Stage_idx_drain_break_cells(void) {
 extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
 extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
-extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
+extern s32 D_80098678[4]; /* the camera target block (16 bytes, .sbss) */
 extern s32 D_80098688, D_8009868C, D_80098690;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard-m7-mainretry4.md. */
@@ -392,12 +392,8 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     MATRIX *inv = MEMMAP_PTR(SCRATCHPAD(0xE0));
     s32 *sp = MEMMAP_PTR(SCRATCHPAD(0x30));
     s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
-    u8 sh = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) & 31;
 
-    D_80098678[0] = vec[0];
-    D_80098678[1] = vec[1];
-    D_80098678[2] = vec[2];
-    D_80098678[3] = vec[3];
+    *(VECTOR *)D_80098678 = *(VECTOR *)vec;
     D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
     D_80098688 = cam_dist;
     D_8009868C = yaw;
@@ -406,15 +402,12 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     D_800A3A10[0].vz = 0;
     RotMatrixYXZ(&D_800A3A10[0], rot);
     TransposeMatrix(rot, inv);
-    dist = (u32)cam_dist << sh;
-    p.vx = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
-    p.vy = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
-    p.vz = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
+    dist = PS1_SLLV((u32)cam_dist, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
+    p.vx = PS1_SLLV(-(u32)vec[0], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p.vy = PS1_SLLV(-(u32)vec[1], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(dist, rsin(pitch));
+    p.vz = PS1_SLLV(-(u32)vec[2], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
     ApplyMatrixLV(inv, &p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
     *(MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08)) = *inv;
-    /* PS1-layout: MATRIX bytes 18/19 are padding; preserve both after the value copy, as assembly copies all 32 bytes. */
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1A)) = ((u8 *)inv)[18];
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1B)) = ((u8 *)inv)[19];
     p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
     p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
     p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
@@ -550,14 +543,16 @@ void Camera_distances_reset(void);
  * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
  * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset). */
 void Camera_scene_reset(void) {
-    u8 *b = (u8 *)&D_800A3958;
-    s32 x = D_800B51C4[0];
-    s32 y = D_800B51C6[0];
-    s32 z = D_800B51C8[0];
+    CameraWork *cam = &D_800A3958;
+    u8 *b = (u8 *)cam;
+    s32 x, y, z;
     s32 i;
 
     Memory_range_zero(b, b + 0xE0);
     b[0] = 1;
+    x = D_800B51C4[0];
+    y = D_800B51C6[0];
+    z = D_800B51C8[0];
     CAMW(0x3C) = 0x200;
     CAMW(0x24) = 0x200;
     CAMW(0xC) = 0x200;
@@ -576,7 +571,7 @@ void Camera_scene_reset(void) {
     CAMW(0x40) = 0;
     CAMW(0x28) = 0;
     CAMW(0x10) = 0;
-    CAMW(0xE0) = 0;
+    cam->fE0 = 0;
     CAMW(0x88) = x;
     CAMW(0x68) = x;
     CAMW(0x48) = x;
@@ -593,7 +588,7 @@ void Camera_scene_reset(void) {
     b[6] = 0;
     b[7] = 0;
     b[4] = 1;
-    b[0xA] = 0xFF;
+    cam->ticks = -1;
     D_80098668 = 0;
     D_8009866C = 0;
     D_80098670 = 0;
@@ -621,7 +616,7 @@ void Camera_scene_reset(void) {
     D_80097D2C = 0x200;
     D_80097D34 = 0x200;
     Camera_distance_blend_target = 0x4B0;
-    Camera_build_orbit_matrix((s32 *)(b + 0x48), CAMW(0xC), CAMW(0x10), CAMW(0x14));
+    Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
     Camera_replace_queued_command(PS1_A(D_80097D58));
     Camera_distances_reset();
 }
@@ -1752,65 +1747,64 @@ void Light_bake_item_faces(u8 *item) {
     SVECTOR v[3];
     CVECTOR in, out;
     VECTOR e1, e2, n, ns;
-    typedef struct { u32 flags, a, b, c; } Prim;
+    typedef struct { u32 flags; s32 a, b, c; } Prim;
     PS1_LAYOUT(Prim, 16);
     u32 w = *(u32 *)(item + 4); /* PS1-layout */
-    u32 cnt = w >> 24;
+    s32 cnt = w >> 24;
     Prim *prim = PS1_KUSEG_P(Prim, w & PSX_TAG_ADDR_MASK);
 
     in.r = 0x80;
     in.g = 0x80;
     in.b = 0x80;
-    in.cd = 0;
-    for (; cnt != 0; cnt--, prim++) {
-        u32 flags = prim->flags;
-        u32 a, b, c;
+    PS1_RESIDUE(in.cd);
+    while (cnt-- != 0) {
         s32 m, s;
 
-        if ((flags & 0x05000000) == 0x04000000) {
-            continue;
+        if ((s32)(prim->flags << 5) >= 0 || (s32)(prim->flags << 7) < 0) {
+            s32 wv;
+
+            wv = prim->a;
+            v[0].vx = (s8)wv;
+            v[0].vy = -(s32)(u8)(wv >> 8);
+            v[0].vz = (s8)(wv >> 16);
+            v[1].vx = (s8)(wv >> 24);
+            wv = prim->b;
+            v[2].vy = -(s32)((u32)wv >> 24);
+            v[1].vy = -(s32)(u8)wv;
+            v[1].vz = (s8)(wv >> 8);
+            v[2].vx = (s8)(wv >> 16);
+            wv = prim->c;
+            v[2].vz = (s8)wv;
+            e1.vx = v[1].vx - v[0].vx;
+            e1.vy = v[1].vy - v[0].vy;
+            e1.vz = v[1].vz - v[0].vz;
+            e2.vx = v[2].vx - v[0].vx;
+            e2.vy = v[2].vy - v[0].vy;
+            e2.vz = v[2].vz - v[0].vz;
+            OuterProduct0(&e1, &e2, &n);
+            m = (((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+                  (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) > (n.vz < 0 ? -n.vz : n.vz) ?
+                 ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+                  (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) :
+                 (n.vz < 0 ? -n.vz : n.vz));
+            s = 0;
+            if (m >= 0x6883) {
+                do {
+                    m >>= 1;
+                    s++;
+                } while (m >= 0x6883);
+            }
+            ns.vx = n.vx >> s;
+            ns.vy = n.vy >> s;
+            ns.vz = n.vz >> s;
+            VectorNormal(&ns, &e1);
+            v[0].vx = e1.vx;
+            v[0].vy = e1.vy;
+            v[0].vz = e1.vz;
+            NormalColorCol(&v[0], &in, &out);
+            prim->flags = (PS1_GET_BYTE_QUAD_WORD(out.r, out.g, out.b, out.cd) & PSX_TAG_ADDR_MASK) | (prim->flags & ~PSX_TAG_ADDR_MASK);
         }
-        a = prim->a;
-        b = prim->b;
-        c = prim->c;
-        v[0].vx = (s8)a;
-        v[0].vy = -(s32)((a >> 8) & 0xFF);
-        v[0].vz = (s8)(a >> 16);
-        v[1].vx = (s8)(a >> 24);
-        v[1].vy = -(s32)(b & 0xFF);
-        v[1].vz = (s8)(b >> 8);
-        v[2].vx = (s8)(b >> 16);
-        v[2].vy = -(s32)(b >> 24);
-        v[2].vz = (s8)c;
-        e1.vx = v[1].vx - v[0].vx;
-        e1.vy = v[1].vy - v[0].vy;
-        e1.vz = v[1].vz - v[0].vz;
-        e2.vx = v[2].vx - v[0].vx;
-        e2.vy = v[2].vy - v[0].vy;
-        e2.vz = v[2].vz - v[0].vz;
-        OuterProduct0(&e1, &e2, &n);
-        m = (n.vz < 0 ? -n.vz : n.vz) <
-            ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
-             (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) ?
-            ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
-             (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) :
-            (n.vz < 0 ? -n.vz : n.vz);
-        s = 0;
-        if (m >= 0x6883) {
-            do {
-                m >>= 1;
-                s++;
-            } while (m >= 0x6883);
-        }
-        ns.vx = n.vx >> s;
-        ns.vy = n.vy >> s;
-        ns.vz = n.vz >> s;
-        VectorNormal(&ns, &e1);
-        v[0].vx = e1.vx;
-        v[0].vy = e1.vy;
-        v[0].vz = e1.vz;
-        NormalColorCol(&v[0], &in, &out);
-        prim->flags = (out.r | ((u32)out.g << 8) | ((u32)out.b << 16)) | ((flags >> 24) << 24);
+        prim++;
     }
 }
 #else

@@ -155,9 +155,10 @@ s32 St17_alloc_kind_effect(StgRec *record, s32 kind, void *base) {
     return PS1_A(obj);
 }
 
-/* Stores unused_value & 0x3FF as the halfword at +0x94 of the record. */
-void func_80105CF8(StgRec *unused_owner, s32 unused_value) {
-    *(s16 *)((u8 *)unused_owner + 0x94) = (s16)(unused_value & 0x3FF); /* PS1-layout */
+/* Stores the low 10 bits of value (value & 0x3FF) as the halfword at +0x94 of the record. Nothing in st17 calls it or
+ * lists it, and the record type behind +0x94 is not identified, so the address name stays. */
+void func_80105CF8(StgRec *rec, s32 value) {
+    *(s16 *)((u8 *)rec + 0x94) = value & 0x3FF; /* PS1-layout */
 }
 
 extern u32 D_8011B4FC[];
