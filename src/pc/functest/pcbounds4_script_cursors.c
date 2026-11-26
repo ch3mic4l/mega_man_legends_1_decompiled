@@ -17,7 +17,7 @@ static void run(void (*subject)(void),unsigned base,unsigned p0,unsigned p1,unsi
     fm_save(&saved);fm_pattern();fm_save(&start);
     for(a=0;a<9;a++)for(b=0;b<9;b++)for(x=0;x<6;x++)for(y=0;y<6;y++) {
         int n0=indices[a],n1=indices[b];u8 *p;
-        fm_load(&start);put(ps1ram,base+p0,0x80170100);put(ps1ram,base+p1,0x80171100);
+        fm_load(&start);put(ps1ram,base+p0,(PS1_KSEG0_BASE | 0x170100u));put(ps1ram,base+p1,(PS1_KSEG0_BASE | 0x171100u));
         ps1ram[base+i0]=(u8)n0;ps1ram[base+i1]=(u8)n1;
         ps1ram[0x170100+n0+1]=next_bytes[x];ps1ram[0x171100+n1+1]=next_bytes[y]; /* PS1-layout: synthetic string addresses. */
         fm_save(&actual);fm_copy(&expected,&actual);p=expected.ram;

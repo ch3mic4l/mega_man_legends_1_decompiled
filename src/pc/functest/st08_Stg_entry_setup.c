@@ -89,7 +89,7 @@ static void model(void) {
     scene = signed_byte(ram[SCENE]);
     if(n==0) {
         call(&want,ram,scr,2,0x31B,0);ram[PLAYER_BYTE]=0;
-        if(signed_byte(ram[SCENE])>=5) {call(&want,ram,scr,7,0x80112974,0);call(&want,ram,scr,8,(u32)-7,0x93300);}
+        if(signed_byte(ram[SCENE])>=5) {call(&want,ram,scr,7,(PS1_KSEG0_BASE | 0x112974u),0);call(&want,ram,scr,8,(u32)-7,0x93300);}
     } else if(n==4) {ram[0xB5321]=1;ram[0xB5320]=0;ram[PLAYER_BYTE]=255;} /* PS1-layout: assembly entry flag bytes. */
     else ram[PLAYER_BYTE]=0;
     n = signed_byte(ram[ENTRY]);

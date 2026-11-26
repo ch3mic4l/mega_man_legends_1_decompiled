@@ -37,7 +37,6 @@ rules:
     src/ovl/st05/text_8011A194.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (func_8011DA0C): the damage (low 24 bits) of each hit word of a stage record, not an OT link
     src/ovl/st09/text_801059D4.c: {"0xFFFFFF": 1}  # Stg_slot_hit_reaction: the damage tick (low 24 bits of the word at +0x35C of a stage record, nonzero tests it), not an OT link (a copy of st00 Stg_slot_hit_reaction)
     src/ovl/st0b/text_8010A110.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (Stg_aim_state_follow_path): the damage (low 24 bits) of each hit word of a stage record, not an OT link
-    src/ovl/st0c/text.c: {"D_800B51B0+D_800B55FE": 1}  # D_800B51B0+D_800B55FE:R1(R1-exact-rw,Stg_entry_setup)
     src/ovl/st0d/text.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (Stg_aim_state_follow_path): the damage (low 24 bits) of each hit word of a stage record, not an OT link (a copy of st0b Stg_aim_state_follow_path)
     src/ovl/st13/text_80111B50.c: {"0xFFFFFF": 1}  # Stg_actor4e0_wait_for_flag: the damage word of the group at +0x4E0 (low 24 bits), not an OT link (a copy of st00 Stg_actor4e0_wait_for_flag)
     src/ovl/st19/text.c: {"0xFFFFFF": 2}  # St19_apply_body_and_part_damage: the damage taken this frame (low 24 bits of the word at +0x314 and of each row timer), not an OT link
@@ -66,6 +65,7 @@ rules:
     src/ovl/st08/text_801105AC.c: {"D_800B51B0+D_800B51C4": 1}  # D_800B51B0+D_800B51C4:R2(R2-call-call,Stg_step_timed_trial)
     src/ovl/st0a/text.c: {"D_80114EE8": 1, "D_80114EF0": 1}  # D_80114EE8:R3(R3-low,St0a_setup_area_locks); D_80114EF0:R2(R2-medium,St0a_setup_area_locks)
     src/ovl/st0b/text_80116A88.c: {"D_8011C204+D_8011C2D4": 1}  # D_8011C204+D_8011C2D4:R2(R2-call-call,Stg_lake_step_spawn_waves)
+    src/ovl/st0c/text.c: {"D_800B51B0+D_800B55FE": 1}  # D_800B51B0+D_800B55FE:R1(R1-exact-rw,Stg_entry_setup)
     src/ovl/st0d/text.c: {"D_8010C780": 1, "D_8010C7D8": 1, "D_8010C874": 1, "D_8010C888": 1, "D_8010C89C": 1, "D_8010CF74": 1}  # D_8010C780:R3(R3-low,St0d_step_entry_flag_606_transition); D_8010C7D8:R3(R3-low,Stg_entry_finish_tracking_and_flags); D_8010C874:R3(R3-low,St0d_cue_place_boat_shop_actor); D_8010C888:R3(R3-low,St0d_step_boat_shop_spawn_cue); D_8010C89C:R3(R3-low,St0d_cue_place_boat_shop_actor); D_8010CF74:R3(R3-low,St0d_cue_free_actors_and_load_3)
     src/ovl/st0f/text.c: {"D_800989F8": 2, "D_801058F8": 1}  # D_800989F8:R3(R3-low,Stg_area_handler_run); D_801058F8:R3(R3-low,Stg_entry_finish_tracking_and_flags)
     src/ovl/st11/text.c: {"D_80109BB4": 1}  # D_80109BB4:R3(R3-low,Stg_entry_finish_tracking_and_flags)
