@@ -10015,3 +10015,10 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | `st11 0x80100A50` | `St11_defer_record_3C0_free_0A50` (was `func_80100A50`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st11 0x80105214` | `St11_defer_record_3C0_free_5214` (was `func_80105214`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st11 0x801067A0` | `St11_defer_record_3C0_free_67A0` (was `func_801067A0`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+## m7-stgfam5plus5 r1: st02 individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st02 0x80102970` | `St02_defer_record_3C0_free_2970` (was `func_80102970`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st02 0x80104244` | `St02_defer_record_48_free_4244` (was `func_80104244`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |

@@ -177,3 +177,5 @@ Stg_dispatch_state_e = 0x80103CA0; // type:func
 Stg_dispatch_subtype = 0x801056E8; // type:func
 St02_dispatch_animation_phase = 0x80103CDC; // type:func
 Stg_dispatch_flight_motion_phase = 0x801040D8; // type:func
+St02_defer_record_3C0_free_2970 = 0x80102970; // type:func
+St02_defer_record_48_free_4244 = 0x80104244; // type:func
