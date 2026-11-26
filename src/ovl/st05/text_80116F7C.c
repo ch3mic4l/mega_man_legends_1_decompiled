@@ -184,7 +184,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -770,7 +770,7 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
         break;
     case 2:
         if (actor->fA6 != 0) {
-            func_8001A008(0x111, 0, 0);
+            Sound_queue_command(0x111, 0, 0);
         }
         actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64)) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
@@ -1038,7 +1038,7 @@ void St05_step_paprika_scene_start(StgRec *obj) {
         break;
     case 1:
         if (D_80098788 == 0) {
-            func_8001A008(0xB, 0, 0);
+            Sound_queue_command(0xB, 0, 0);
             obj->f0B = 0;
             obj->f09++;
         }
@@ -1333,7 +1333,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         break;
     case 1:
         if (D_80098788 == 0) {
-            func_8001A008(0xB, 0, 0);
+            Sound_queue_command(0xB, 0, 0);
             rec->f0F++;
         }
         break;

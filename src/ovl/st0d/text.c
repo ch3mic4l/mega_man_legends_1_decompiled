@@ -65,13 +65,13 @@ extern u8 D_8010C1F4[], D_8010C2E4[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D;
-void func_80022FD4(u32 *tab);
+void Backdrop_load_layers(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
- * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
+ * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
  * D_800B55FE is set to 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) (the scene word D_800989FC is cleared in place) and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
@@ -80,7 +80,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    func_80022FD4(PS1_P(u32, D_8010BFA4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_8010BFA4[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -2440,7 +2440,7 @@ extern u8 D_8010DC00[];
 s32 Math_horizontal_distance(s16 *, s16 *);
 extern u16 D_8010DB98;
 extern u16 D_800C1C84;
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
 /* State 1 of the aim object (table D_8010DBE8; state 0 Stg_aim_state_start): follows its path table and carries the player.
@@ -2528,7 +2528,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
         hitA = hitB;
     }
     if (hitA != 0 && D_800C1C84 == 0) {
-        func_800398F8(0x1E, 0x400, 0x2800, &rec->pos.x);
+        Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, &rec->pos.x);
         D_800C1B6C -= hitA;
         if (D_800C1B6C < 0) {
             D_800C1B6C = 0;

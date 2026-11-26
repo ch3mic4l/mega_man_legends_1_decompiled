@@ -69,7 +69,7 @@ extern s8 D_800B55FE[];
 extern u8 D_800B5320[], D_800B5321[];
 void St08_setup_area_locks(void);
 
-/* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_80112434, the entry's rectangle
+/* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from D_80112434, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. Entry 0 sets scene flag 0x31B, clears D_800B55FE and,
  * from scene D_800C1B62 = 5 on, hands Stage_idx_swap_node the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
  * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St08_setup_area_locks. */
@@ -79,7 +79,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    func_80022FD4(PS1_P(u32, D_80112434[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_80112434[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -908,7 +908,7 @@ void Stg_update_score_scene(void *record) {
         break;
     case 1:
         if (D_80098A72 == 0 && D_80098788 == 0) {
-            func_8001A008(0x19, 1, 0); controller->f04 = 2;
+            Sound_queue_command(0x19, 1, 0); controller->f04 = 2;
         }
         break;
     case 2:
@@ -951,7 +951,7 @@ void Stg_update_score_scene(void *record) {
     case 7:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             if (D_800C4C52[0] < D_8011320C[D_800C1C30 * 8]) {
-                func_8001A008(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
+                Sound_queue_command(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
             } else {
                 D_80118510 = St08_insert_score_rank(D_800C1C24, D_800C4C52[0]);
                 Scene_add_fade_step(7);
@@ -960,12 +960,12 @@ void Stg_update_score_scene(void *record) {
                     if (!flag && D_800C1C30 == 3) {
                         Moji_set_call_index(100); func_80053A08(0, 7); func_8001DA8C(0x314);
                     } else { St08_set_message_value_by_count(); func_80053A08(0, 6); }
-                    func_8001A008(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
+                    Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
                 } else {
                     if (!flag && D_800C1C30 == 3) {
                         Moji_set_call_index(100); func_8001DA8C(0x314); func_80053A08(0, 5);
                     } else { St08_set_message_value_by_count(); func_80053A08(0, 4); }
-                    func_8001A008(0x1B, 1, 0);
+                    Sound_queue_command(0x1B, 1, 0);
                 }
                 if ((u32)D_800C1C30 < 3) ++D_800C1C30;
             }

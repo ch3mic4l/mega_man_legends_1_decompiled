@@ -100,7 +100,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
-void func_80022FD4(u32 *);
+void Backdrop_load_layers(u32 *);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
@@ -289,7 +289,7 @@ void Stg_dispatch_state(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void St00_start_anim_16_once_a(StgRec *rec);
 void St00_start_anim_17_and_set_f108_f114(StgRec *rec);
@@ -876,17 +876,17 @@ PS1_LAYOUT(StgImgList, 0x10);
 extern StgImgList D_8011CE88[4];
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
- * Table_copy_row8 / func_8002DE04, compensating when the phase wraps. */
+ * Table_copy_row8 / Table_set_row8, compensating when the phase wraps. */
 #ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
     union {
-        s32 w[2]; /* func_8002DE04 reads it as words */
+        s32 w[2]; /* Table_set_row8 reads it as words */
         u8 b[8];
     } ent;
     s32 wrapped = 0;
@@ -928,7 +928,7 @@ void St00_palette_anim_step(StgRec *rec) {
                 ent.b[4] -= 0x40;
                 ent.b[6] -= 0x40;
             }
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)list[2]), i, ent.w);
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)list[2]), i, ent.w);
         }
     }
 }

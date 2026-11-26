@@ -374,7 +374,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             } while (slot < 2);
             lead_actor->f0E = 0;
             lead_actor->f0D = 1;
-            func_8001A008(0x18E, 1, 0);
+            Sound_queue_command(0x18E, 1, 0);
             scene->f05++;
         }
         break;
@@ -400,7 +400,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
             player->savedRot.z = 0;
             player->f448 = 0x30;
-            func_8001A008(0x18F, 1, 0);
+            Sound_queue_command(0x18F, 1, 0);
             PS1_P(StgRec, scene->f24)->f56 = 0;
             scene->f05++;
         }

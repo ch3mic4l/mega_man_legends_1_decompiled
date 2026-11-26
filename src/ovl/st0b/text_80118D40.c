@@ -388,7 +388,7 @@ s32 Stg_lake_trigger_row_reached(StgRec *, s32);
 void St0b_enter_mode_5_when_health_bar_empty(StgRec *);
 extern u8 D_800B526D[];
 void Stg_lake_wait_encounter_cue(StgRec *arg0);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
 void Actor_action_flags_reset(u8 *);
 void func_80053AA4();

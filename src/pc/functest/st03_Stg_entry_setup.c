@@ -2,7 +2,7 @@
 /* Equivalence test of `Stg_entry_setup` (MATCHING since m7-farmhits7) of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__Stg_entry_setup; m7-card-t9i).
  * It sets up the draw parameters of the title controller's entry D_800C1B61 selects (the sibling of st05's `Stg_entry_setup` (was `func_801008F4`), whose test is st05_Stg_entry_setup_dbl.c).
  * All six callees are replaced by **recording doubles** (test doubles of pc_functest, not the production functions; the hooks are NULL outside this test):
- *   func_80022FD4 (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), Scene_apply_environment (block and record), Map_overlay_select_stage_row (mode) and the asm
+ *   Backdrop_load_layers (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), Scene_apply_environment (block and record), Map_overlay_select_stage_row (mode) and the asm
  *   Stg_setup_area_locks (C since the commit after this one's, but in the same translation unit, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens it and wraps.c defines
  *   the strong st03__Stg_setup_area_locks: the generic hook, FTG_ST03_7B4).
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to), a snapshot of the state the asm's stores depend on (scratchpad
@@ -29,7 +29,7 @@
  * unchanged run's (a snapshot that did not take the byte lets it survive) and the image must equal it (the change was undone). Every one must be rejected.
  *
  * The expectation is `model()`, the asm of Stg_entry_setup step by step in its order (Stg_entry_setup.s of the matching build's split) on a copy of the start image, with its
- * registers: **the entry byte is loaded into t0 after func_80022FD4 and the branch tests use t0**; the tables after the branch read it again (the flag queries may have
+ * registers: **the entry byte is loaded into t0 after Backdrop_load_layers and the branch tests use t0**; the tables after the branch read it again (the flag queries may have
  * changed it), and the block and record indices read it again after func_8002EA50. D_800C1B62 is loaded once, signed, after the draw parameters. It makes the same calls through
  * the same record function, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
  *
@@ -59,7 +59,7 @@ void st03__Stg_entry_setup(void);
 #define O_89 0x000C1B89u /* D_800C1B89, 8A, 8B */
 #define O_PL 0x000B51B0u /* the player record: byte 0 and byte 0x44E, which is D_800B55FE (0xB51B0 + 0x44E) */
 #define O_55FE (O_PL + 0x44Eu)
-#define O_T146 0x001146C4u /* five words: the tables func_80022FD4 gets */
+#define O_T146 0x001146C4u /* five words: the tables Backdrop_load_layers gets */
 #define O_T491 0x00114918u /* five words: the spawn lists */
 #define O_T4B7 0x00114B7Cu /* five words */
 #define O_REC 0x00114BA0u  /* five 40-byte records */
@@ -67,8 +67,8 @@ void st03__Stg_entry_setup(void);
 #define O_BIDX 0x00114F08u /* five words: the block index */
 #define O_T4 0x00164004u   /* five 8-byte entries x, y, w, h, word */
 #define O_STAGE 0x000C1B60u /* Game_stage; func_8002EA50 reads the halfword (the entry byte D_800C1B61 is its high byte) */
-#define O_356C 0x000C356Cu  /* func_80022FD4 reads this byte (-1: look at the scene record's first byte) */
-#define O_4C48 0x000C4C48u  /* the scene record; func_80022FD4 reads its first byte */
+#define O_356C 0x000C356Cu  /* Backdrop_load_layers reads this byte (-1: look at the scene record's first byte) */
+#define O_4C48 0x000C4C48u  /* the scene record; Backdrop_load_layers reads its first byte */
 #define O_SCEF 0x000BE378u  /* Sce_flag: Sce_flag_test reads the byte (flag >> 3) */
 #define O_88 0x000C1B88u    /* the word func_8002EA50 compares with the stage for a kind 0x60 entry of selector 0x11 */
 #define O_PLACED 0x0009888Cu /* D_8009888C: read and written for a kind 0 entry */
@@ -79,7 +79,7 @@ void st03__Stg_entry_setup(void);
 #define STGREC_SIZE 0x574u  /* sizeof(StgRec) */
 #define DEST(i) (0x001B0000u + (i)*0x600u) /* the four destination records */
 #define CHILD(e, i) (0x001A4000u + ((e)*11u + (i)) * 0x40u) /* the 22-byte records the eleven table words point at */
-#define TAB(e) (0x001A0000u + (e)*0x100u) /* the 44-byte draw table of entry e (func_80022FD4's argument) */
+#define TAB(e) (0x001A0000u + (e)*0x100u) /* the 44-byte draw table of entry e (Backdrop_load_layers's argument) */
 #define LST(e) (0x001A1000u + (e)*0x100u) /* the spawn list of entry e */
 #define SRC(e) (O_BLK + 8u * ((e) + 1u))
 #define REC(e) (O_REC + 40u * (e))
@@ -182,7 +182,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
 
 /* The complete inputs of the production callee the double stands for, taken at its entry (audited from the C of the callees, src/main; the helpers they call included):
  *   Sce_flag_test(n)      the flag number and the byte (n >> 3) of Sce_flag;
- *   func_80022FD4(tab)    D_800C356C, the scene record's first byte, the eleven table words (44 bytes) and, for each word that is not null, the 22 bytes (eleven
+ *   Backdrop_load_layers(tab)    D_800C356C, the scene record's first byte, the eleven table words (44 bytes) and, for each word that is not null, the 22 bytes (eleven
  *                         halfwords) of the record it points to;
  *   func_8002EA50(l, p)   place, every 20-byte record of the list up to and including the one whose flag byte is -1 (a list without one: the first LSTMAX records), the word D_800C1B88,
  *                         Game_stage's halfword, D_8009888C and the seven in-use words of the six pools its helpers allocate from;
@@ -193,7 +193,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *                         the first table's entries a (flags a + 0x7C0 and a + 0x7E0: bytes (a + 0x7C0) >> 3 and (a + 0x7E0) >> 3), taken for every entry up to the first zero (a
  *                         superset: the second table's byte 0xFF skips an entry, which this does not look at), and, when D_801152E0 is 1, the four words at D_8011CA70
  *                         (St03_set_forest_landing_effects_state_2 writes one byte through each; nothing else of those records is read).
- * No callee reads the scratchpad before writing it (func_80022FD4 stores 0x54 and reads it back; Scene_apply_environment stores 0x78), so no scratchpad byte is an input.
+ * No callee reads the scratchpad before writing it (Backdrop_load_layers stores 0x54 and reads it back; Scene_apply_environment stores 0x78), so no scratchpad byte is an input.
  * The expected side (model()) logs through the same function, so a difference of any of these between the C run and the model at a call is a rejected call log. */
 static u32 capture(u8 *d, u32 kind, u32 a, u32 b) {
     u32 n = 0, i, r;
@@ -345,7 +345,7 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
 
 static void install(void) {
     ft_hook_Sce_flag_test = h_q;
-    ft_hook_func_80022FD4 = h_22;
+    ft_hook_Backdrop_load_layers = h_22;
     ft_hook_func_8002EA50 = h_ea;
     ft_hook_Scene_apply_environment = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
@@ -354,7 +354,7 @@ static void install(void) {
 
 static void uninstall(void) {
     ft_hook_Sce_flag_test = NULL;
-    ft_hook_func_80022FD4 = NULL;
+    ft_hook_Backdrop_load_layers = NULL;
     ft_hook_func_8002EA50 = NULL;
     ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
@@ -1043,8 +1043,8 @@ static const Row ROWS[] = {
     /* 13: entry 0 becomes 4 during func_8002EA50: the block and the record are entry 4's, the spawn list entry 0's */
     {{"row 13: entry byte becomes 4 during func_8002EA50", 0, 0, 1, {0, 0}, {{K_EA, 0, O_IDX, 4}}, 1, 0, 0}, 6,
      {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, {K_EA, LST(0), 1}, {K_71, SRC(4), REC(4)}, {K_DC, 0, 0}, {K_7B, 0, 0}}, 0, 0, I89, I8A, I8B, IP0, 0},
-    /* 14: entry 0 becomes 1 during func_80022FD4: t0 = 1 (the branch of entry 1, flag 0x1A set), the rectangle is entry 1's */
-    {{"row 14: entry byte becomes 1 during func_80022FD4", 0, 0, 1, {1, 0}, {{K_22, 0, O_IDX, 1}}, 1, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(1, 1)}, 1, 1, 3, 1, 0, IP0, 1},
+    /* 14: entry 0 becomes 1 during Backdrop_load_layers: t0 = 1 (the branch of entry 1, flag 0x1A set), the rectangle is entry 1's */
+    {{"row 14: entry byte becomes 1 during Backdrop_load_layers", 0, 0, 1, {1, 0}, {{K_22, 0, O_IDX, 1}}, 1, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(1, 1)}, 1, 1, 3, 1, 0, IP0, 1},
 };
 
 static void rect(u8 *s, u32 e, u32 e50) {

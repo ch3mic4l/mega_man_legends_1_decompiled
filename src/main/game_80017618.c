@@ -1447,7 +1447,7 @@ void Music_start_area_sequence(void) {
     sequence_table = D_80082320[Game_stage];
     has_sequence = sequence_table != 0 && (sequence_id = PS1_P(u16, sequence_table)[D_800C1B61[0]]) != 0xFFFF;
     if (has_sequence) {
-        func_8001A008(sequence_id, 0, 0);
+        Sound_queue_command(sequence_id, 0, 0);
     } else {
         func_8001B33C();
     }
@@ -1458,7 +1458,7 @@ extern s32 Sound_reverb_presets[]; /* 2 four-byte presets before D_80082200; [] 
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
 extern u32 D_80098958;
 extern u32 D_80098938; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
-extern u8 D_800BE4F8[]; /* the 0x14-byte command records func_8001A008/func_8001A050 append; D_80098938 is the write end */
+extern u8 D_800BE4F8[]; /* the 0x14-byte command records Sound_queue_command/func_8001A050 append; D_80098938 is the write end */
 
 /* One 8-byte sound-channel slot at D_800C1CC8: a halfword (-1 = free) and a byte (0xFF = none). */
 typedef struct {
@@ -1589,7 +1589,7 @@ void Music_request_area_sequence(void) {
 extern u8 D_800BE6D8[];
 
 /* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
-void func_8001A008(u16 id, s32 word_a, s32 word_b) {
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b) {
     u8 *queue_tail = PS1_P(u8, D_80098938);
     u8 *rec;
 

@@ -1524,7 +1524,7 @@ void St14_boss_step_close_turn(StgRec *rec) {
             hit = 1;
         }
         if (hit) {
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)&rec->pos);
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)&rec->pos);
             func_8001A050(0x198, &rec->pos);
         }
         func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
@@ -1557,7 +1557,7 @@ void St14_boss_step_charge(StgRec *rec) {
     }
     if (rec->fA4 == 0x20) {
         func_8001A050(0x19D, &rec->pos);
-        func_800398F8(0x1E, 0x64, 0x1388, (s16 *)&rec->pos);
+        Camera_set_shake_from_distance(0x1E, 0x64, 0x1388, (s16 *)&rec->pos);
     }
     hit = 0;
     for (i = 0; i < 6; i++) {
@@ -1708,7 +1708,7 @@ void Stg_countdown_gate_step(StgRec *rec) {
         if (count != 0) {
             count = count - 1;
             countdown->count = count;
-            func_800398F8(0x1E, 0x64, D_80115E20[count], (s16 *)&rec->pos);
+            Camera_set_shake_from_distance(0x1E, 0x64, D_80115E20[count], (s16 *)&rec->pos);
         }
         countdown->timer = D_80115E28[countdown->count];
     } else {
@@ -1817,7 +1817,7 @@ void St14_boss_finish_and_set_flag_50(StgRec *boss) {
         }
     } else if (D_80098788 == 0) {
         func_8001DA8C(0x50);
-        func_8001A008(0x27, 0, 0);
+        Sound_queue_command(0x27, 0, 0);
         Pool_defer_class40_free((u8 *)boss);
     }
 }

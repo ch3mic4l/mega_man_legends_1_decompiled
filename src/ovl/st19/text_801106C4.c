@@ -184,7 +184,7 @@ PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
 void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
-void func_800398F8();
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 s32 func_8004B414(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
 void func_8010514C(StgRec *);
@@ -332,7 +332,7 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void func_80042314(u8 *);
@@ -411,7 +411,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         Stage_idx_clear_hp(0x26);
         Stage_idx_clear_hp(0x27);
         St19_spawn_kind_41_actor();
-        func_8001A008(0x26, 0, 0);
+        Sound_queue_command(0x26, 0, 0);
         Fade_start_task(2U);
         scene->f00 = 0;
         break;
@@ -929,7 +929,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
 /* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
  * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
  * 0x30. Case 0x55: Fade_start_task(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
- * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
+ * f10 > 0x50 and (rand() & 7) is 0: Sound_queue_command(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
 void St19_step_phase_04_stage_request(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -953,7 +953,7 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
     /* PS1-layout: f10 read as a plain word, not a StgRec member: as a member cc1 hoists the load above the D_800BC7D4 store (3 instructions fewer) */
     if (*(s32 *)((u8 *)h + 0x10) > 0x50 && !(rand() & 7)) {
-        func_8001A008(0xA1, 0, 0);
+        Sound_queue_command(0xA1, 0, 0);
     }
     if (((StgRec *)h)->f10 < 0x64) {
         pl->savedPos.z += 0x18;

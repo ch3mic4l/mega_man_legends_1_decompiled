@@ -105,7 +105,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
-void func_80022FD4(u32 *);
+void Backdrop_load_layers(u32 *);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
@@ -293,7 +293,7 @@ void Stg_dispatch_state(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void St00_start_anim_16_once_a(StgRec *rec);
 void St00_start_anim_17_and_set_f108_f114(StgRec *rec);
@@ -935,7 +935,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_tile_trigger_wait)
 
 /* State 2 of the stage object that Stg_tile_trigger_wait opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
  * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
- * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (Sce_flag_clear) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
+ * loses the mask 0x02, sound 0x185 is played (Sound_queue_command), event 0x7B2 is cleared (Sce_flag_clear) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
 void Stg_tile_trigger_open(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -951,7 +951,7 @@ void Stg_tile_trigger_open(StgRec *door) {
     if (door->f0B == 0) {
         door->f08 += 1;
         door->f00 &= 0xFD;
-        func_8001A008(0x185, 0, 0);
+        Sound_queue_command(0x185, 0, 0);
         Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
@@ -1023,7 +1023,7 @@ void Stg_tile_trigger_close(StgRec *door) {
     door->f0B -= 1;
     if (door->f0B == 0) {
         door->f08 += 1;
-        func_8001A008(0x186, 0, 0);
+        Sound_queue_command(0x186, 0, 0);
         Sce_flag_clear(0x7B2);
     }
 }

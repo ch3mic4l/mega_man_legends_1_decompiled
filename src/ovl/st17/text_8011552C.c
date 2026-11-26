@@ -113,7 +113,7 @@ extern u32 D_8011C63C[];
 void Stg_dispatch_subtype_c(StgRec *arg0);
 void St17_defer_record_24_free_5014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DA8C(u32);
 void func_80053AA4(s32);
 void func_8005D6E8(void *);
@@ -142,7 +142,7 @@ void St17_step_air_battle_605(StgFx *header) {
     switch (battle->f09) {
     case 0:
         Fade_start_task(1);
-        func_8001A008(0x181, 0, 0);
+        Sound_queue_command(0x181, 0, 0);
         St17_spawn_air_battle_formation(battle);
         battle->f0D = 0;
         battle->f0C = 0;
@@ -186,8 +186,8 @@ void St17_step_air_battle_605(StgFx *header) {
     case 5:
         Sound_request_mix_fade(0x10);
         Fade_start_task(9);
-        func_8001A008(0x182, 0, 0);
-        func_8001A008(0x184, 0, 0);
+        Sound_queue_command(0x182, 0, 0);
+        Sound_queue_command(0x184, 0, 0);
         battle->f09 += 1;
         break;
     case 6:
@@ -224,9 +224,9 @@ void St17_step_air_battle_606(StgFx *header) {
 
     switch (battle->f09) {
     case 0:
-        func_8001A008(0x13, 0, 0);
-        func_8001A008(0x181, 0, 0);
-        func_8001A008(0x183, 0, 0);
+        Sound_queue_command(0x13, 0, 0);
+        Sound_queue_command(0x181, 0, 0);
+        Sound_queue_command(0x183, 0, 0);
         Fade_start_task(1);
         battle->f1C = 0;
         battle->f09 += 1;
@@ -263,8 +263,8 @@ void St17_step_air_battle_606(StgFx *header) {
         return;
     case 4:
         Fade_start_task(9);
-        func_8001A008(0x182, 0, 0);
-        func_8001A008(0x184, 0, 0);
+        Sound_queue_command(0x182, 0, 0);
+        Sound_queue_command(0x184, 0, 0);
         battle->f09 += 1;
         return;
     case 5:
@@ -305,8 +305,8 @@ void St17_step_air_battle_607(StgFx *header) {
 
     switch (battle->f09) {
     case 0:
-        func_8001A008(0x14, 0, 0);
-        func_8001A008(0x181, 0, 0);
+        Sound_queue_command(0x14, 0, 0);
+        Sound_queue_command(0x181, 0, 0);
         Fade_start_task(1);
         battle->f09 += 1;
         return;
@@ -333,7 +333,7 @@ void St17_step_air_battle_607(StgFx *header) {
         return;
     case 3:
         Fade_start_task(9);
-        func_8001A008(0x182, 0, 0);
+        Sound_queue_command(0x182, 0, 0);
         battle->f09 += 1;
         return;
     case 4:
@@ -602,7 +602,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             return;
         }
         if (intro_frame == 10) {
-            func_8001A008(0x19E, 0, 0);
+            Sound_queue_command(0x19E, 0, 0);
             return;
         }
         if (intro_frame == 40) {
@@ -622,7 +622,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         cue_frame = scene->f1C + 1;
         scene->f1C = cue_frame;
         if (cue_frame == 0xA0) {
-            func_8001A008(0x19F, 0, 0);
+            Sound_queue_command(0x19F, 0, 0);
             return;
         }
         if (cue_frame == 0xB4) {
@@ -663,7 +663,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             Cd_enqueue_2(0, 1, 0);
         }
         func_80053A08(0, 0);
-        func_8001A008(0x182, 0, 0);
+        Sound_queue_command(0x182, 0, 0);
         scene->state += 1;
         return;
     case 7:
@@ -673,9 +673,9 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         return;
     case 8:
         func_80042314((u8 *)player);
-        func_8001A008(0x12, 0, 0);
-        func_8001A008(0x19F, 0, 0);
-        func_8001A008(0x181, 0, 0);
+        Sound_queue_command(0x12, 0, 0);
+        Sound_queue_command(0x19F, 0, 0);
+        Sound_queue_command(0x181, 0, 0);
         scene->f1C = 0;
         scene->state = 0;
         scene->f09 += 1;
@@ -757,7 +757,7 @@ s32 St17_update_air_battle_remaining_targets(StgRec *battle) {
     } while (slot < 5);
     switch (remaining) {
     case 0:
-        func_8001A008(0x183, 0, 0);
+        Sound_queue_command(0x183, 0, 0);
         PS1_P(StgRec, D_80122B4C)->f0C = 0;
         return 1;
     case 1:
@@ -1923,8 +1923,8 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
         scene->f30 = 0;
         St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 3);
         scene->state = scene->state | 0x80;
-        func_8001A008(0x181, 0, 0);
-        func_8001A008(0x183, 0, 0);
+        Sound_queue_command(0x181, 0, 0);
+        Sound_queue_command(0x183, 0, 0);
         scene->f06 = scene->f06 + 1;
         break;
     case 1:
@@ -1947,8 +1947,8 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
         break;
     case 4:
         if (Cd_is_reading() != 0) {
-            func_8001A008(0x182, 0, 0);
-            func_8001A008(0x184, 0, 0);
+            Sound_queue_command(0x182, 0, 0);
+            Sound_queue_command(0x184, 0, 0);
             scene->f06 = 0;
             func_8001F158();
         }

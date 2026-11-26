@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses and record offsets read off the asm; the table words are formula values. */
 /* Equivalence test of `St17_apply_first_hit` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_apply_first_hit). The expectation comes from the original
  * asm, read instruction by instruction: byte +9 of the record is 3: return, nothing touched. Otherwise the eight words of D_80122AC8 at stride 8 (offsets 0, 8, ... 0x38) are masked with 0xFFFFFF in
- * order; the first nonzero one, h, is the hit. No hit: return. A hit: the halfword +0x6E becomes (+0x6E - h) & 0xFFFF; func_8001A008(0xA0, 0, 0); the halfword +0x15E becomes 0x7FFF; if the signed
- * halfword +0x6E is then 0 or less, St17_cursor_effect_start(record) is called (C now: the real one runs, and its first act, func_800322A8(record, 9, 0), is recorded through the generic hook as the evidence of the call, with the byte +9 = 3 it ends on). func_8001A008 is recorded through the generic hook too. The pool
+ * order; the first nonzero one, h, is the hit. No hit: return. A hit: the halfword +0x6E becomes (+0x6E - h) & 0xFFFF; Sound_queue_command(0xA0, 0, 0); the halfword +0x15E becomes 0x7FFF; if the signed
+ * halfword +0x6E is then 0 or less, St17_cursor_effect_start(record) is called (C now: the real one runs, and its first act, func_800322A8(record, 9, 0), is recorded through the generic hook as the evidence of the call, with the byte +9 = 3 it ends on). Sound_queue_command is recorded through the generic hook too. The pool
  * allocator is steered to fake records and the tables St17_cursor_effect_start reads are zeroed, so the real callee runs on defined memory. */
 #include "functest.h"
 #include "wraps.h"

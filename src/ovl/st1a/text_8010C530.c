@@ -323,23 +323,23 @@ void Stg_interactive_object_state(StgRec *rec) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
-                func_8005C150(2, 1, n, 0);
+                Moji_start_row_message(2, 1, n, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, rec->f0E, 0);
+                    Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
                 func_8001DA8C((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         rec->f08 = rec->f08 + 1;
         break;
@@ -1040,7 +1040,7 @@ STATIC_ASSERT(STG_OFF(StgHitTail, f37A) == 0x32, st1a_hit_tail_f37a);
 STATIC_ASSERT(STG_OFF(StgHitTail, f380) == 0x38, st1a_hit_tail_f380);
 
 /* Hit test: the end flag is set when the word at +0x35C has mask 0x1 (with mask 0x80 of f06 it
- * also calls func_800398F8(0x1E, 0x3E8, 0x1388, &pos)), when the same word has mask 0x4, or when
+ * also calls Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, &pos)), when the same word has mask 0x4, or when
  * f380 decremented reaches 0; func_8001A050(0x196, &pos) is called when fA4 is 0 or 4. With the
  * flag set: fAC = 0, f380 = 0x30, the word at +0x378 = byte 0xB of the type record | 0x01000000,
  * state byte stepped and return; otherwise func_8002FEA4(rec, f44, f46, f48). */
@@ -1059,7 +1059,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         advance_state = 1;
         if (rec->f06 & 0x80) {
-            func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
+            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
         }
     }
     anim_frame = rec->fA4;

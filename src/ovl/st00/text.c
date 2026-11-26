@@ -117,7 +117,7 @@ extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
 void func_8001DA8C(u32);
-void func_80022FD4(u32 *);
+void Backdrop_load_layers(u32 *);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
@@ -172,7 +172,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     s32 x, y, w, h;
     PL_WORK *pl;
-    func_80022FD4(PS1_P(void, D_8011A6F0[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(void, D_8011A6F0[D_800C1B61[0]]));
     i = D_800C1B61[0];
     val = i * 8;
     w = STAGE_RECT_W(val);

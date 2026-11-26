@@ -515,7 +515,7 @@ Bytes12 *Table_copy_row16_last_words(Bytes12 *dst, Row16x4 *tbl, s32 i) {
 }
 
 /* Copies the two words at src into row `row` of `table` (rows of two words). */
-void func_8002DE04(s32 (*table)[2], s32 row, s32 *src) {
+void Table_set_row8(s32 (*table)[2], s32 row, s32 *src) {
     table[row][0] = src[0];
     table[row][1] = src[1];
 }

@@ -7,7 +7,7 @@
 
 typedef void ObjFn(u8 *rec);
 s32 Effect_radial_check_gate(u8 *rec);
-void func_8001A008(u16 id, s32 word_a, s32 word_b);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
@@ -425,7 +425,7 @@ void Effect_radial_init(u8 *effect) {
                 arms->yaw[arm] = (player->rot.y + (-0x100 + (rand() & 0xFF))) & 0xFFF; /* NEEDED (& 0xFF): same as the branch above */
             }
         }
-        func_8001A008(0x8D, 0, 0);
+        Sound_queue_command(0x8D, 0, 0);
         effect[8] = 1; /* PS1-layout */
     }
 }
@@ -499,13 +499,13 @@ void Effect_draw_radial_lines(u8 *rec) {
             } else previous_segment_drawn = 0;
         }
     }
-    func_8001A008(0x8D, 0, 0);
+    Sound_queue_command(0x8D, 0, 0);
 }
 
 /* Ends the radial effect after the gate sends it to phase 2.
  * Requests sound 0x8F and releases the record to the effect pool. */
 void Effect_radial_release(u8 *effect) {
-    func_8001A008(0x8F, 0, 0);
+    Sound_queue_command(0x8F, 0, 0);
     effect[0] = 0; /* PS1-layout: clear the effect kind at +0 before release. */
     func_80031988(effect);
 }

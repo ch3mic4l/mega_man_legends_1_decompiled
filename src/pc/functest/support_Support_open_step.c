@@ -2,7 +2,7 @@
  * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (Support_open_step.s of the matching build's split, and
  * Support_set_player_start.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
  *
- *   - the step byte S = Support_step (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte Support_state_block gets +1, and func_8001A008(0x2B, 1, 0) is
+ *   - the step byte S = Support_step (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte Support_state_block gets +1, and Sound_queue_command(0x2B, 1, 0) is
  *     called; if it is not 0 nothing at all happens. Any other S (0, and also 2 and more): S+1 is stored in Support_step, then the words D_801EE000 = 0x112003,
  *     D_801DC224 = 0x180, D_801DC22C = 0x80, D_801DC214 = 0x40, D_801DC218 = -0x96, D_801DC228 = 0, D_801DC21C = 0, D_801EE008 = 0, D_801EE004 = 0x30000, D_801EE808 = 0,
  *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then Support_set_player_start(the signed byte D_801DC138[the signed byte at Game_stage]) and then Sound_key_off_voices_15_to_23();
@@ -13,7 +13,7 @@
  *     at o reaches D_801DC214..: a case with a = 0x25 / 0x26 reads words the function has just written).
  *
  * Two independent expectations per case: (1) `construct()`, field by field from the description; (2) `asm_model()`, the asm's loads and stores in order on a shadow image.
- * Neither calls the C. The two recording doubles (func_8001A008 and Sound_key_off_voices_15_to_23, wraps.c) record their calls; the A008 and B314 doubles also snapshot the windows at their call, so
+ * Neither calls the C. The two recording doubles (Sound_queue_command and Sound_key_off_voices_15_to_23, wraps.c) record their calls; the A008 and B314 doubles also snapshot the windows at their call, so
  * the order of the stores and the callee's effects against each call is checked (the step and index writes before the sound request). Synthetic data in `ps1ram` at the data symbols' offsets; every byte of the windows is a
  * sentinel from a seeded generator. 18 model-only controls (a wrong compare, a dropped store, a wrong constant, a wrong width or sign, a dropped special case of the callee, the sound requested before the step and index writes)
  * are each rejected by the cases. */
@@ -54,7 +54,7 @@ static u8 shadow[PS1_RAM_SIZE];
 static u8 want[PS1_RAM_SIZE];
 static u8 snap_model[PS1_RAM_SIZE]; /* the shadow at the model's call of Sound_key_off_voices_15_to_23 */
 static u8 snap_got[PS1_RAM_SIZE];   /* ps1ram at the C's call of it */
-static u8 snap_model_a[PS1_RAM_SIZE]; /* the shadow at the model's call of func_8001A008 (the sound) */
+static u8 snap_model_a[PS1_RAM_SIZE]; /* the shadow at the model's call of Sound_queue_command (the sound) */
 static u8 snap_got_a[PS1_RAM_SIZE];   /* ps1ram at the C's call of it */
 
 static u32 rd16(const u8 *img, u32 off) {

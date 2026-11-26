@@ -12737,6 +12737,43 @@ spawn-pair and single-spawn helpers stay proposals under the section skip rule.
 Applied 22 single-copy st00-st0f names (4,684 B): st00 6/504 B, st01 1/248 B, st02 2/208 B, st04 1/168 B, st05 9/2,868 B and st06 3/688 B. All retain their tier and PS1 code. The full-extent BASE census contains 89 functions / 28,620 B; dispositions and per-function evidence are retained in `.team/m7-stgsingle30-r1-census.tsv` and the task report. The 13 addresses in the orchestrator exclusion remain unchanged, including their comments. Conflicting trials were reverted in own commits: st06 801010E4/801011D8, st05 80119188/801019DC and st0b 8010B6D8. The independent st06 pair and st05 signal helper were reapplied only after clean section checks.
 
 The ruled `PL_BASE_FROM_F09` grant follows the identifier rename of st05 80101420 only; negative tests keep the old identifier, wrong overlay and wrappers refused. No accepted-finding key changes were required. Historical claim rows were preserved; the own claim is released here. The carried m7-stgapply78 P3 now says the excluded walker task is done and its walker family named.
+
+## m7-mainname36 r1
+
+Main naming pass under ruling 23 (live claims only), BASE `9bade98b7d`. Method as in m7-mainname35 r1: each candidate renamed alone in a
+scratch worktree on a temporary `[sym]` commit, checked with `tools/branchclash.py`, devicelint, extentlint, xdeclcheck and fakematch, and its
+hunks mapped to functions against the live claim rows (rows naming functions by name resolved through the maps; released rows skipped). The
+clean ones were applied in the lane with make check and formlint `--range BASE` before each commit. The historical docs `tools/rename.py`
+rewrote (`docs/hard-*.md`, `docs/pc-*.md`, `docs/playthrough/`, `docs/sound-d9-*.md`) and the fakematch test fixtures keep the old names.
+
+- **Named (5 functions, 912 B):**
+  - `func_80022FD4` -> `Backdrop_load_layers` (368 B, `game_800203A8.c`; `d1d3aee175`): the m7-mainname23 r1 proposal, twice taken back for
+    the FAKEMATCH `Stg_entry_setup` copies' fakematch line. As a `[sym]` default-name rename (subject, scoped symbol rows, old name declared
+    nowhere) fakematch accepts it: 38 findings, BASE's 38. Eight Stg_entry_setup and own functests PASS.
+  - `func_800398F8` -> `Camera_set_shake_from_distance` (244 B, `game_80037534.c`; `db85377fd8`): its own formlint finding (three rereads
+    PLAIN MATCHES) was fixed first in `e6f077ec69` (`d.vx = dx = ...`: the asm stores each difference and squares the register copy; `d`'s dead
+    stores commented for devicelint D6), with the new asm-derived functest `Camera_set_shake_from_distance` (11 literal rows, 20,000 scenes
+    against an asm model; five hand mutants fail it). The six st19 `void ...();` declarations got the full prototype (extentlint).
+  - `func_8005C150` -> `Moji_start_row_message` (200 B, `game_800485E4.c`; `b79cbc6dd1`): starts a text-row table message, mode 0 / 1
+    preloading `Moji_call_index` / the price word. New name (behaviour).
+  - `func_8001A008` -> `Sound_queue_command` (72 B, `game_80017618.c`; `2fc58d5ee4`): appends a kind-0 sound command record. New name
+    (behaviour); duplicate declarations in `game_8003BE40.c` and st05 `text_8012B314.c` / `text_8012BD2C.c` made single (extentlint).
+  - `func_8002DE04` -> `Table_set_row8` (28 B, `game_8002D004.c`; `5343dce95f`): the store twin of `Table_copy_row8`. New name (siblings).
+- **Comments or locals only:** none (the five named functions already had their comments and locals).
+- **Proposals left, with blockers:**
+  - `func_8001E6C0` `Camera_init_scene_motion`: hunks inside functions of live rows (st04 `text.c` `func_80101C1C`, st05 `text.c`
+    `func_80101330` / `func_801019DC`: m7-stgsingle32; st14 `text.c` `func_80100784`: m7-stgsingle31) and a branchclash conflict with swfix on
+    st14 `text.c`.
+  - `func_8003648C` `Chase_step_toward_player`: formlint in its st1d caller `Stg_gunner_update` (three PLAIN MATCHES locals, three NEEDED
+    sites without a comment); out of time for the body repair and its functest (naming.md row).
+  - `func_8003AC24` (`Stage_hed_find_node` idea, 120 B): devicelint D16 cast-wide store in st0e `func_8010BFB4` (`text_80109094.c`), which has
+    no functest (a demotion needs one); its functest file also needs a `/* PS1-layout */` tag when it moves with the name.
+  - `func_800665FC`, `func_80042044`: their own or a caller's lints (extentlint / D15; D12 in the leave-alone `func_8003D6DC`).
+  - Blocked by live rows or branchclash at the scan: `func_8002CA10`, `func_8002D320`, `func_8002D404`, `func_80053AA4`, `func_800302E4`,
+    `func_8002FEA4`, `func_80063BC8`, `func_800322A8`, `func_80031824`, `func_80030150`, `func_8001DE84`, `func_8001A050`, `func_80051B68`,
+    `func_80048E6C`, `func_8001F1DC`, `func_80053A08`, `func_8002F9C4`, `func_8003A13C` (no names proposed this pass).
+- **Kept `func_`:** `func_80039CA0` (roles unresolved, no C callers), `func_80020A40` (clears a write-only word), the twelve empty 8-byte stubs
+  (no callers); `func_80031EF0` left to swfix (fnname9 row).
 ## m7-mainname35 r1
 Main naming pass under ruling 23 (live claims only), BASE `2f3a772a1d` (the Step 0 master merge), with a second master merge at
 `81dcb52fa3`. As in m7-mainname34 r1, each candidate was probed in a scratch worktree first (the rename as a temporary commit there,

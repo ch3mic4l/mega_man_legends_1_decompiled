@@ -81,7 +81,7 @@ void Stg_entry_setup(void) {
     s32 x, y, w, h;
     u32 rect_word;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    func_80022FD4(PS1_P(void, D_801146C4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(void, D_801146C4[D_800C1B61[0]]));
     rect_off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -928,7 +928,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001E6C0(s32, s32, s32);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 void func_80030150(s32 *, s16 *);
 s32 func_8001DE84(void);
@@ -1084,7 +1084,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         Sound_key_off_voices_15_to_23();
-        func_8001A008(0x108, 0, 0);
+        Sound_queue_command(0x108, 0, 0);
         controller->f06 = 0xB;
         controller->f0C = 1;
         func_8001DA8C(0xA);
@@ -1150,7 +1150,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        func_8001A008(0x10E, 0, 0);
+        Sound_queue_command(0x10E, 0, 0);
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116164);
@@ -1209,7 +1209,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         Sound_key_off_voices_15_to_23();
-        func_8001A008(0x108, 0, 0);
+        Sound_queue_command(0x108, 0, 0);
         if (controller->f06 < 4) {
             controller->f06 = 6;
         } else {
@@ -1402,7 +1402,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Stg_run_queued_obj_slot(4);
         Stg_run_queued_obj_slot(1);
         controller->f0C = 0xB4;
-        func_8001A008(0x10F, 0, 0);
+        Sound_queue_command(0x10F, 0, 0);
         *(s16 *)(PS1_P(u8, D_8011CB44[0]) + 0x56) = 0x800; /* PS1-layout */
         PS1_P(u8, D_8011CB44[0])[0xF] |= 0x40;
         PS1_P(u8, D_8011CB44[0])[9] = 1;
@@ -1445,7 +1445,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         Sound_key_off_voices_15_to_23();
-        func_8001A008(0x108, 0, 0);
+        Sound_queue_command(0x108, 0, 0);
         if (controller->f06 < 2) {
             controller->f06 = 0xC;
         } else {
@@ -1473,7 +1473,7 @@ extern u32 D_8011CB38[];
 
 /* Per frame: a switch on f06 (cases 0 to 17) that steps a scripted sequence. It starts a camera
  * move (Camera_move_start), sets the player record's saved position and rotation, issues sound
- * and message calls (func_8001A008, func_8001DA8C, func_80053A08), counts f0C down, and waits on
+ * and message calls (Sound_queue_command, func_8001DA8C, func_80053A08), counts f0C down, and waits on
  * Sce_flag_test(0x607) or on D_80098A58 mask 0x08000000. After the switch, when f06 - 3 is below
  * 0xD as an unsigned value and the byte at c->cb is not 0xFF, calls the handler stored in the
  * word at +4 of that record with c. Then, when f06 is below 0x10 and func_8001DE84() is nonzero,
@@ -1543,7 +1543,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         actor = PS1_P(u8, D_8011CB34[0]);
         actor[9] = 2; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        func_8001A008(0x150, 0, 0);
+        Sound_queue_command(0x150, 0, 0);
         controller->f0C = 0x5A;
         controller->f06++;
         /* fall through */
@@ -1551,7 +1551,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (--controller->f0C >= 0) {
             break;
         }
-        func_8001A008(0x150, 0, 0);
+        Sound_queue_command(0x150, 0, 0);
         controller->f0C = 0x28;
         controller->f06++;
         break;
@@ -1584,8 +1584,8 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x9B2;
         func_8001F158();
-        func_8001A008(0x150, 0, 0);
-        func_8001A008(0x150, 0, 0);
+        Sound_queue_command(0x150, 0, 0);
+        Sound_queue_command(0x150, 0, 0);
         Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(0xE);
         controller->f06++;
@@ -1626,7 +1626,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (controller->f0C == 0x96) {
             func_80053A08(0, 0x36);
             func_8001DA8C(0x609);
-            func_8001A008(0x15, 0, 0);
+            Sound_queue_command(0x15, 0, 0);
         }
         if (controller->f0C < 0x5B && !(D_80098A58 & 0x08000000)) {
             controller->f06++;
@@ -1719,7 +1719,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         Sound_key_off_voices_15_to_23();
-        func_8001A008(0x108, 0, 0);
+        Sound_queue_command(0x108, 0, 0);
         if (controller->f06 < 2) {
             controller->f06 = 0x11;
         } else {
@@ -1873,7 +1873,7 @@ void Stg_step_officer_scene(StgRec *record) {
             Player_clear_request();
             Cd_enqueue_2(0, 1, 0);
             Sound_key_off_voices_15_to_23();
-            func_8001A008(0x108, 0, 0);
+            Sound_queue_command(0x108, 0, 0);
             controller->f06 = 7;
             controller->f0C = 0;
             player->kind = 3;

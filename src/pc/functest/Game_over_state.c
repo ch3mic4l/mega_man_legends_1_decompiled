@@ -5,10 +5,10 @@
  *   - the step byte is read with `lb` and compared as unsigned with 7 (`sltiu`): 7 and above, and every negative byte, leave the function at once, nothing called, nothing stored;
  *   - step 2, in order: the scratchpad byte 1 := 2 and the halfword D_80098A70 := 0 (both before the first call), then Moji_work_stop_all, Player_clear_request, Screen_fx_clear_slots, Cd_enqueue_2(0, 1, 0),
  *     func_8001B33C, Sound_key_off_voices_15_to_23, Cd_enqueue_6(0x19), Cd_wait_idle, then the halfword +6 := 0x96 and the step byte +1 += 1 (both done when the sound call starts: the `sb` is in its delay
- *     slot), the sound request func_8001A008 with the command 0x41, and Fade_start_task(2); the record's other bytes are not touched.
+ *     slot), the sound request Sound_queue_command with the command 0x41, and Fade_start_task(2); the record's other bytes are not touched.
  *
- * The original passes only a0 to func_8001A008 (a1 and a2 are whatever the registers held after Cd_wait_idle); the consumer of command 0x41 (kind 1, Sound_command_start_sep) reads the queued word +4 only
- * for being nonzero and the word +8 never, so the PC build passes 0 and 0 (PC_HOOK(sound_request), include/pc_hooks.h, src/pc/runtime/hooks.c). The test runs the PRODUCTION func_8001A008 (the generic hook forwards to it) and
+ * The original passes only a0 to Sound_queue_command (a1 and a2 are whatever the registers held after Cd_wait_idle); the consumer of command 0x41 (kind 1, Sound_command_start_sep) reads the queued word +4 only
+ * for being nonzero and the word +8 never, so the PC build passes 0 and 0 (PC_HOOK(sound_request), include/pc_hooks.h, src/pc/runtime/hooks.c). The test runs the PRODUCTION Sound_queue_command (the generic hook forwards to it) and
  * checks the queued 20-byte record: byte 0 = 0 (a plain request), halfword +2 = 0x41, words +4 and +8 = 0, the other bytes as they were (the area is filled with 0xA5 first, so a word that was
  * not stored shows), and the queue's write pointer D_80098938 moved on by 0x14; with the pointer at the full sentinel D_800BE6D8 the request is dropped (the area and the pointer stay). The
  * other callees are the generic hook's recording doubles. The record check is itself checked against four flawed records (a nonzero word +4, a nonzero word +8, the command 0x42, a
@@ -74,7 +74,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     }
     nev++;
     if (kind == FTG_A008) {
-        __real_func_8001A008((u16)a, (s32)b, (s32)c); /* the production queue write */
+        __real_Sound_queue_command((u16)a, (s32)b, (s32)c); /* the production queue write */
     }
     return 0;
 }

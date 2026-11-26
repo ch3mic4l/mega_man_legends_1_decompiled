@@ -70,7 +70,7 @@ void Stg_entry_setup(void) {
     u32 *extra;
     s32 entry;
 
-    func_80022FD4(PS1_P(u32, D_8011499C[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_8011499C[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -365,7 +365,7 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
@@ -443,7 +443,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
         break;
     case 3:
         if (D_80098788 == 0) {
-            func_8001A008(0xC, 0, 0);
+            Sound_queue_command(0xC, 0, 0);
             D_800AD146 = 0x73;
             scene->f00 = 0;
         }
