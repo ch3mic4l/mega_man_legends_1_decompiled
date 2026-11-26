@@ -100,7 +100,7 @@ void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
-void func_80101FA4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -127,12 +127,12 @@ extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
-void func_80102B58(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 D_80113874[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801138A4[];
-void func_80102F6C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 extern u8 D_801138B4[][16];
 s32 func_8010545C(s32);
 void Stg_idle_wait_start(StgRec *arg0);
@@ -1108,9 +1108,10 @@ void Stg_intro_step(StgRec *rec) {
 }
 
 /* Sets f08 = 1 and f09 = 0. */
-void func_80108EF0(StgRec *r) {
-    r->f08 = 1;
-    r->f09 = 0;
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *rec) {
+    rec->f08 = 1;
+    rec->f09 = 0;
 }
 
 /* Steps actor movement and decay while checking the steering subrecord and target distance.

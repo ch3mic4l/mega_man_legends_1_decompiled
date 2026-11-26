@@ -67,7 +67,7 @@ extern u8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 D_8010C840[];
-void func_80100DB4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_request_mix_fade(u8);
 void func_8001E6C0(s32, s32, s32);
@@ -122,7 +122,7 @@ typedef struct {
 } St0dReq;
 extern u8 D_800C3558[];
 extern u32 D_8010CF54[];
-void func_80101608(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
 void St0d_load_boat_shop_stage_request(s8 arg0);
@@ -160,8 +160,8 @@ extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
 void Stg_step_scene_model_scripts_and_animation(ObjHdr *h);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8010283C(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
@@ -172,14 +172,14 @@ void St0d_run_boat_shop_script_actor(ObjHdr *h);
 extern u32 D_8010D5E0[];
 void St0d_dispatch_boat_shop_actor_state(StgRec *arg0, s32 *arg1, StgInitA *arg2);
 extern u32 D_8010D714[];
-void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8010D748[];
-void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 void St0d_run_scene_animation_actor(ObjHdr *h);
 extern u32 D_8010D7B8[];
-void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
 s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 extern u32 D_8010DBCC[];
@@ -2197,7 +2197,8 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
 }
 
 /* f89 = x & 0x3F. */
-void func_80108758(StgRec89 *rec, s32 value) {
+/* Stores the low six bits of value in f89. */
+void Stg_set_f89_low6(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
 

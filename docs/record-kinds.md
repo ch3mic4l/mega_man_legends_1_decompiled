@@ -194,3 +194,67 @@ is only honest when every handler of that kind uses the bytes that way: read the
   and copies (FAKEMATCH(D7)) read `gate.rot.vy`. `Stg_init_entry_object` itself stays FUNCTIONAL (a narrow copy).
 - Both are built on swfix's region macros (`STG_REC_010_B`, `STG_REC_02C_GENERIC`, `STG_REC_038`, `STG_REC_048_GENERIC`), taken verbatim
   so the branches merge cleanly.
+
+## st14 title-controller region (m7-swpromo3fix r1)
+
+`StgTitleRec` in `src/ovl/st14/text_8010CB98.c` composes the shared region macros, replacing
+0x180..0x2C7 with 24 `SVECTOR` entries and opaque remainder, and 0x500 with `StgTabRec script`.
+The init writes entries 0..23 and sets entry 21's brightness bit; offset assertions cover the last
+brightness halfword (0x23E) and script (0x500), with total extent 0x514. The st14 scratchpad +0x5C
+table `D_80114634[5]` selects the row at 0x801144CC; subkind 6 selects `Stg_title_controller_run`,
+whose state 0 selects `Stg_title_controller_init`. `Actor_step_pool_40` supplies 0x5A4-byte slots.
+The accesses use form 2. The init is FAKEMATCH(D7): its script address survives two calls for one
+use; forming it at its use gives 16 differing lines / 236 B against 252 B. The registered
+assembly-derived fixture remains.
+
+## st1d gunner initializer regions (m7-swpromo3fix r1)
+
+The local `StgGunnerRec` owns `StgTmr timer` at 0x1D8 and `StgGunner348 gunner` at
+0x348. The shared head/region macros preserve the remaining generic declarations.
+The gunner region has named 0x350/0x354 words, a 16-byte chase record (Chase_init
+writes offsets 6, 7 and 15), ground word at 0x3A8 and heading/countdown halfwords
+at 0x3AC/0x3AE; the record extent 0x3B8 also includes the byte written at 0x3B4.
+The class-0x20 dispatch selects `Stg_gunner_run` at kind 0x57 and then initializer
+slot 0 of `D_80114DC0`. Its 0x3C0-byte pool slot covers the declared record.
+The init uses form 2 and is FAKEMATCH(D7), retaining its registered fixture: moving
+the timer assignment to its declaration misses 7 lines; eliminating the pointer
+misses 21 (344 vs 356 B). The st1a copy was measured but remains excluded because
+lane3 still changes its file.
+
+The st1d actor-with-children initializer uses `StgChildrenRec` (0x388): the
+region at +0x328 owns five contiguous address words starting at +0x374. Slot 0
+is the linked class-0x20 actor; slots 1..4 are the four effect records. The
+allocation-failure path decrements i=0 to -1 and reads slot i+1=0, within that
+same declared array. `*(slots + i + 1)` matches; indexing `slots[i+1]` misses
+three linked operand-order lines. Kind 0x0E dispatches through
+`Stg_actor_with_children_frame` and `D_80114C7C[0]` to this initializer;
+`Actor_step_pool_20` supplies 0x3C0-byte slots. Its `St1dChildSpawnRow` is the
+20-byte descriptor shape (D_80113FC0 through D_80113FFC: three stored rows);
+position and fixed-position copies use the existing `StgMove` view. The
+initializer is FAKEMATCH(ps1-split): the descriptor header word uses
+`PS1_SET_BYTE_QUAD_WORD`, and the original equivalence fixture stays registered.
+
+## st19 part initializer region (m7-swpromo3fix r1)
+
+`St19PartRec` composes the shared region macros through +0x2C8, then owns
+`St19PartWork`: three `StgEnt8` entries at +0x2E8, chase bytes at +0x300,
+and the separately addressed bytes +0x349..+0x34D. Assertions cover the
+entries, byte +0x34C and total extent 0x350. Class-0x20 kind 0x40 selects
+`St19_step_actor_with_attachment_flash`, whose `D_801179D8[0]` selects
+`St19_init_part_record`; the 0x3C0-byte pool slot covers its extent. The
+initializer uses form 2, with several member uses across the animation
+call. This removes its raw-region D7 form and the narrow cast at +0x34C.
+The unsigned-byte counter preserves observed narrowing (s32 misses 24
+lines / 352 B against 388 B). Plain linked C matches; its FUNCTIONAL
+fixture and registry entries are removed. No configure_pc entry names it.
+
+## st19 eight-point initializer (m7-swpromo3fix r1)
+
+The initializer now shares the existing `St19MuzzleRec` and `St19MuzzleWork`
+with its update. Class-0x20 kind 0x41 uses the 0x3C0-byte pool; the declared
+0x36C record owns the +0x2E8 work region and +0x334 chase bytes. The existing
+layout assertions cover the angles, counts and dispatch state. This uses form 2.
+Two initial halfword zero writes are explicitly volatile before their later
+0xF0/0x68 overwrites: removing either misses two/one linked lines respectively.
+The allowed volatile class makes this FAKEMATCH, with its existing registered
+assembly-derived fixture retained, including NULL-child low-RAM behavior.

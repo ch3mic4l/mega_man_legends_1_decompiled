@@ -40,7 +40,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
-void func_8010074C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
@@ -81,7 +81,7 @@ void func_8010B998(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
-void func_8010C5F8(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -93,10 +93,10 @@ void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
 extern u32 D_8011E09C[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
-void func_8010DED8(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
-void func_8010E208(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
@@ -139,7 +139,7 @@ void Pool_defer_class40_free(u8 *arg0);
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
- * (func_8005D6E8, Pool_defer_class40_free, func_800318D8) and drops a pickup row (func_80047228). Also in st00. */
+ * (func_8005D6E8, Pool_defer_class40_free, func_800318D8) and drops a pickup row (Stage_pickup_drop_row). Also in st00. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
     StgSeq4E0 *seq;
     StgFx *effect;
@@ -239,7 +239,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
             Pool_defer_class40_free((u8 *)actor);
             func_800318D8((u8 *)PS1_P(StgRec, seq->f34));
             func_800318D8((u8 *)PS1_P(StgRec, seq->f38));
-            func_80047228(actor, &actor->f180[0], actor->f03);
+            Stage_pickup_drop_row(actor, &actor->f180[0], actor->f03);
         }
         break;
     }

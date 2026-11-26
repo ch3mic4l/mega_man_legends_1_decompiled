@@ -54,7 +54,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
-void func_8010074C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
@@ -1281,7 +1281,8 @@ void Stg_actor_update_fade(u8 *actor) {
 extern u32 D_8011E060[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E060 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010C5F8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_8011E060[obj->state])(obj);
 }
 
@@ -2141,7 +2142,8 @@ void Stg_actor_chase_until_dash_range(StgRec *r) {
 extern u32 D_8011E0D8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E0D8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010DED8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, D_8011E0D8[obj->state])(obj);
 }
 
@@ -2264,11 +2266,12 @@ void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *arg0);
 
 /* state == 0: func_8010E248; otherwise Stg_actor_hit_hop_land. */
-void func_8010E208(StgRec *r) {
-    if (r->state == 0) {
-        func_8010E248(r);
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
+    if (rec->state == 0) {
+        func_8010E248(rec);
     } else {
-        Stg_actor_hit_hop_land(r);
+        Stg_actor_hit_hop_land(rec);
     }
 }
 

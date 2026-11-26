@@ -11870,6 +11870,76 @@ m7-mainpromo2, swfix m7-swpromo2; m7-ovlpromo2fix and m7-swpromo1 are done and m
 - The rest of the pool has no honest name: the thirteen 8 / 12-byte stubs m7-mainname31 r1 listed and `func_80039CA0` (two inputs'
   roles unresolved). The pool of address-named main MATCHING / FAKEMATCH functions is spent for this pass.
 
+- `main:Map_wall_resolve_corner` (`src/main/game_800485E4.c`, 536 B): promoted FUNCTIONAL -> MATCHING (plain C: per-case edge differences, flipped sign branches, X/Z push before Y push); locals `edge_delta`, `dx`, `dz`, `abs_dx`, `abs_dz`.
+- `main:Contact_run_queue` (`src/main/game_800485E4.c`, 804 B): promoted FUNCTIONAL -> MATCHING (plain C: separate case 4/6 and 5/7 arms, `work` hoisted before the outer loop, `continue` on self-hit, in-place `<<= 16`); locals `retry_count`, `target_ptr`, `hit_rec`, `work`, `hit`, `pos_x`, `pos_y`, `pos_z`, `kind`, `arg`, `val`.
+## m7-mainname33 r1
+Main naming pass under ruling 23 (live claims only), BASE `19450d2254` (the Step 0 master merge). As in m7-mainname32 r1, each
+candidate was probed alone in a scratch worktree at BASE: the rename as a temporary commit, `tools/branchclash.py`, a section
+check of its game-C hunks against the functions that other lanes' live rows name, then devicelint / extentlint / xdeclcheck on
+the probe commit. A clean name was applied here only after formlint, tablecheck and fakematch were also clean.
+Live at the start (`servbot ls --all --json`): running lane3 m7-stgunblock6, lane4 m7-mainpromo3, lane6 m7-ovlpromo5 and lane1
+m7-stgapply74 (its fix round); parked swfix m7-swpromo3; queued lane4 m7-retrotool5fix and decomp m7-gatefix143fix.
+- Applied, after byte-identical repairs:
+  - `func_800355F0` -> `Player_build_view_matrix` (`game_8003545C.c`; the m7-mainname2 r1 proposal). It was held for a ruling on
+    its closing `*(Words32 *)out = *(Words32 *)&view` copy. That copy is now the plain `*out = view`, which emits the same eight
+    lw/sw pairs; the unused `Words32` typedef was removed. The new functest covers it, and no caller is known.
+  - `func_80047228` -> `Stage_pickup_drop_row` (`game_80043F34.c`; the m7-mainname2 r1 proposal, the row-index sibling of
+    `Stage_pickup_drop_first`). The rename reaches 39 files. Its devicelint blockers were the class-A1 halfword clears over state
+    and f0B in st0c `func_80102568` and st10 `Stg_hopper_bounce_drop`; each is now `STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0)`
+    in its own commit, and a state = 1 mutant fails each one's existing functest. Its formlint blocker was the three `(u16)`
+    casts (PLAIN MATCHES) in st06 `Stg_hopper_bounce_drop`'s effect loop. They were removed in their own commit, with the new
+    asm-derived functest `st06_Stg_hopper_bounce_drop` and four failing mutants. Section check: no hunk is inside a function named
+    by lane1 m7-stgapply74's or lane3 m7-stgunblock6's live rows, and none is inside a FUNCTIONAL body. The historical docs it
+    rewrote keep the old name: `docs/compiler.md` (D1 record), `docs/hard*.md` and the `docs/pc-functests.md` log.
+- Item 1: the four rows of m7-mainname32 r1 that were held by lint only. Each was re-probed at BASE; none has an allowed repair:
+  - `Nearobj_append_single` (`func_800341BC`) has D16 class B (an array element) in st00 `func_801161D4` and in st14
+    `func_8010BC50`, which lane3's live m7-stgunblock6 row also names. It also has D7 in st03 `func_8011006C` and D7 in st13
+    `Stg_actor_variant_step` (`g64` held across about 18 calls; R2 allows one), D5 in st04 `func_801083E4`, and extentlint hits in
+    st0b `text_8010A110.c` (4) and st19 (3). A demotion is not a repair, so the row stays held.
+  - `Actor_end_check` (`func_80042238`) has D16 in st04 `func_80101C1C` and st10 `func_80100C10`. These are class C-wide compound
+    (`-= 1`) and C-wide-computed (`(rand() & 0x1F) + 0x10`) stores over f0C..f0F, and `devicelint --classify` says "by hand: no
+    allowed form". It also has an extentlint hit for st08's doubled declaration and xdeclcheck hits for st01's `void *`
+    declaration. A further blocker is extentlint check 10 on st0e's ruled empty-paren `void func_801021D4();`. That declaration is
+    allowed by the user ruling of 2026-11-01, so it is a question for the orchestrator.
+  - `Scene_spawn_record` (`func_8001EAE8`) has D5 in st00 `St00_setup_ruin_exit_scene` and st02 `Stg_scene_init_script`, whose
+    frame-slot siblings are in other files, and 5 doubled declarations.
+  - `Weapon_get_slot_range` (`func_80037634`) has D5 in shl_03 `Shl03_update_shot`. Its only same-file candidate,
+    `Shl03_register_collision`, has the same 64-byte frame, but its sp+16..43 is a live outgoing-argument area, not a shared dead
+    slot. It also has an untagged `rec[0xB]` view in `game_800426F8.c`.
+- Item 2: the CONFLICT rows were re-tested. lane3 m7-stgunblock5 is merged, so it no longer blocks, but the rows still hold:
+  - `Sce_flag_set` (`func_8001DA8C`): branchclash CONFLICT with lane3 m7-stgunblock6 (st05 `text_8011A194.c`, st0e
+    `text_8010148C.c`).
+  - `Scene_advance_script_record` (`func_8001F158`): branchclash is clean now, but there are three D5 findings in the st03 dialog
+    functions and extentlint hits (st05 doubled declarations, st08 empty-paren declarations x4).
+  - `Bearing_in_opposed_windows_vec` (`func_80031DCC`): branchclash is clean now; the only blocker is st13's D7 `g64` (as above).
+  - `Pool_release_small_effect` (`func_80031988`): branchclash is clean now, but there is a D5 in st0b
+    `St0b_age_phased_sprite_fx` (its sibling lacks the slot) and extentlint hits (a doubled declaration in main, two signed-shift
+    UB hits in st00 `func_80117094`).
+  - `Pool_take_small_effect` (`func_80031618`): branchclash is clean now, but there is a D5 in st02, plus extentlint memset views in
+    its functest. Its st0c / st10 D16 sites are repaired here (above).
+  - `Bearing_step_yaw` (`func_80031BEC`): branchclash is clean now, but there are D5 (st03, st1a) and D7 (st05, st09, st0e, st0f,
+    st13, st1d) findings and 2 extentlint hits.
+- Item 3: the general pool, largest first. Each candidate was probed:
+  - `Actor_anim_unpack_pose` (`func_80033A28`): D5 in main `actor_anim.c` `func_80032538`, plus a functest extentlint hit.
+  - `Pool_record_of_id` (`func_80036294`): D5 in shl_04 and D7 in st0d `func_8010B08C`.
+  - `Contact_clear_carry_links` (`func_80052528`): its only blocker is the extentlint check-10 conflict on st0e `func_801021D4`
+    (as above).
+  - `Hud_draw_sprite` (`func_8005D298`): D16 on `r0` and `u0` in its own body.
+  - `Actor_action_step_turn` (`func_8003D6DC`) and `Actor_turn_accel_from_input`: D12 (identical arms) in `func_8003D6DC`.
+  - `Actor_work_clear`: branchclash CONFLICT with lane3, plus lint findings.
+  - `Pool_defer_classC0_free`: D5 in st18 and a doubled declaration in main.
+  - `Pool_class_of_id`: D5 in main `Contact_move_target` x2, plus 3 extentlint hits.
+  - `Camera_init_scene_motion`: many D5 and D16 findings.
+  - `Backdrop_load_layers` (`func_80022FD4`): branchclash, devicelint, extentlint and xdeclcheck are clean, and the probe was
+    re-run as a `[sym]` commit. fakematch still adds the rename to st0a's FAKEMATCH `Stg_entry_setup` finding. That body already
+    differs from its promoted form at BASE (`St0a_setup_area_locks` / `func_801004E4`), and the shared-header proof takes only
+    struct or union member renames, not the ordinary `include/actorhelpers.h` declaration. It stays a proposal.
+  - `Bearing_in_opposed_windows_svec` (`func_80031EF0`): the probe is fully clean, but it is left to swfix because its m7-fnname9
+    row names main 80031EF0.
+  - `Camera_set_shake_from_distance` (shl_03 D5) and `Chase_step_toward_player` (st13 D7) were not re-probed; their blockers
+    remain at BASE.
+  - The rest of the pool has no honest name yet: the 8 / 12-byte stubs listed by m7-mainname31 r1, and the rows kept by earlier
+    passes.
 ## m7-ovlpromo5 r1
 
 The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
@@ -11881,3 +11951,49 @@ The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The 
 - 252 B family: st05 `801143D8` / `801144D4` become `Stg_step_paired_actor_state_a` / `_b` by address order (504 linked bytes). Both bodies and the `D_801313F8` dispatcher were read; hit handlers differ at the same call position, while collision, state reset and timer operations agree. Existing comments and readable locals retained.
 
 - 92 B st08 family: `80106714` / `8010C37C` become `Stg_run_scene_object_until_phase_B_a` / `_b` (184 linked bytes). Both bodies and f08 dispatch tables read; their release helpers differ by pool at the same call position. Existing behaviour comments and locals retained.
+## m7-stgapply74 r1: four-overlay family audit, corrected by m7-stgapply74fix r1 (2026-11-25)
+
+Original census BASE `6b726e640dfd17a65d3de05a22ccd9291ed01147`; fix BASE `100809d0f0cdc1fc7b05a172a2c1fbde03d21e23`. The refreshed full-extent masked-hash census has 24 groups with at least four distinct stage overlays and a MATCHING default-name member. Sizes below are per copy; reviewed existing names remain unchanged. Hash equality alone does not establish common callees or actor roles.
+
+The original file-wide exclusion was wrong. Eligibility now examines the definition and every caller, declaration and attached comment the complete rename set edits. A diagnostic elsewhere in the file is irrelevant. Baseline device/extent findings below belong to those actual edited functions or declarations; form probes cover the remaining candidates. Public `servbot show` reads establish live claims under ruling 23. No historical claim row was rewritten.
+
+| Group | Bytes/copy | Copies / overlays | Final disposition and function-scoped BASE witness |
+|---|---|---|---|
+| 200 | 884 | 6 / 6 | Skipped, faulted proposal: st0c `func_80102568`, `src/ovl/st0c/text.c:1270`, D16 cast halfword store covers `state` and `f0B`; m7-stgname8fix P3 and m7-d16sweep5fix leave the distinguishing fixture unresolved. |
+| 96 | 296 | 10 / 5 | Skipped, reached caller `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st18/text.c:455`: extentlint rejects an untagged byte view in the function whose attached comment references this family. |
+| 325 | 184 | 5 / 5 | Skipped, definition `func_8010EDF4`, `src/ovl/st13/text_80104F90.c:5533`: D7 early `tail` address crosses a call. |
+| 257 | 136 | 6 / 5 | Skipped, reached caller `Stg_actor_variant_step`, `src/ovl/st13/text_80104F90.c:4359`: D7 early `g64` address crosses a call. |
+| 258 | 124 | 6 / 6 | Skipped, definition `func_8010F6B8`, `src/ovl/st03/text_8010EC54.c:621,629`: formlint measures the needed u16/s16 casts (1 and 4 differing lines, latter 124 to 120 B), both without required comments. |
+| 260 | 116 | 6 / 5 | Skipped, definition `func_80108840`, `src/ovl/st13/text_80104F90.c:2074`: D5 pad cites siblings outside its file. |
+| 130 | 72 | 9 / 6 | Skipped, reached caller `func_80100D88`, `src/ovl/st0e/text.c:470`: D7 early +0x500 subrecord address crosses a call. |
+| 112 | 68 | 10 / 4 | Applied 10 surviving defaults as `Stg_init_and_run_object` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 14 | 64 | 30 / 17 | Skipped, live other-lane caller claim: `func_801019A8`, `src/ovl/st0c/text.c`, is in running lane3 task `mml-m7-stgunblock6-r1` (public show); its attached comment references this family. |
+| 18 | 64 | 19 / 6 | Applied 19 surviving defaults as `Stg_dispatch_zero_or_other_state` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 3 | 60 | 232 / 30 | Skipped, reached caller `St05_init_turned_model_object`, `src/ovl/st05/text_8012AB24.c:1041`: D5 pad cites siblings outside its file. |
+| 4 | 60 | 110 / 25 | Applied 39 surviving defaults as `Stg_dispatch_state` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 8 | 60 | 49 / 18 | Skipped, reached caller `Stg_burst_object_init`, `src/ovl/st13/text_80104F90.c:975`: extentlint rejects an untagged +0x18 byte view. |
+| 9 | 60 | 35 / 18 | Applied 35 surviving defaults as `Stg_dispatch_f04` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 13 | 60 | 36 / 18 | Skipped, renamed declaration `func_80113EA4`, `src/ovl/st00/text_80118B1C.c`: duplicate declarations at lines 30 and 544. |
+| 17 | 40 | 20 / 5 | Applied 20 surviving defaults as `Stg_start_first_script_cursor` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 19 | 40 | 19 / 5 | Applied 19 surviving defaults as `Stg_start_second_script_cursor` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 2 | 32 | 270 / 29 | Skipped, no honest shared role: the masked hash combines pool-release wrappers with camera-script, effect-spawn and unrelated helper wrappers. For example st06 `func_80102878` calls `Camera_step_scene_script`, st06 `func_8011BEC8` calls `Stg_fx_spawn_kind5_at_pos`, and st00 `func_80102864` calls `func_80031824`. A common release name would be false; existing reviewed names and actor-specific proposals stay. |
+| 67 | 16 | 18 / 18 | Skipped, renamed declaration `func_8010A44C`, `src/ovl/st03/text_801048E0.c`: duplicate declarations at lines 1997 and 2992 (other reached duplicate sites also remain). |
+| 87 | 16 | 10 / 10 | Applied 10 surviving defaults as `Stg_clear_entry_word`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 280 | 16 | 6 / 6 | Applied 6 surviving defaults as `Stg_walker_enter_step`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 198 | 12 | 7 / 7 | Applied 7 surviving defaults as `Stg_set_mode_1`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 446 | 12 | 4 / 4 | Applied 4 surviving defaults as `Stg_set_f89_low6`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 1 | 8 | 313 / 30 | Skipped, no honest shared role: 313 empty hook bodies span unrelated actor tables. Actor-specific proposals for st0a `func_8010CBB4` and st1a `func_8012369C` describe different hooks; an empty return supplies no common actor role. |
+
+Group 446 is eligible despite unrelated D5/D7 elsewhere in st0d: all four definitions store `value & 0x3F` into `StgRec89.f89`, so the family is named `Stg_set_f89_low6`. Group 87 uses the reviewed NEW-BETTER `Stg_clear_entry_word` wording; nothing demonstrates a counter. Group 280 applies the reviewed `Stg_walker_enter_step` proposals. Group 198 uses neutral `Stg_set_mode_1` wording for the shared f08 store; it does not infer a common actor role. Empty hooks in group 1 and mixed-callee wrappers in group 2 stay unchanged for the specific reasons above. St16 `func_801003D8` and its two proposals remain reserved for the user. Two- and three-overlay families remain outside this pool. No default-name FUNCTIONAL member occurs in the pool.
+
+The public queue reads succeed. Lane3 `mml-m7-stgunblock6-r1` was running at the eligibility check and covers the group-14 caller; lane6 `mml-m7-ovlpromo5-r1` and swfix `mml-m7-swpromo3-r1` scopes were checked by their exact task ids and named sections, rather than treating their overlay ranges as whole-file claims. The report retains those public reads, the complete member/function audit, per-family build/conflict results and final range checks. No private queue adapter or SQLite query was used for this fix round.
+
+## m7-stgapply74fix r1: retained FUNCTIONAL caller
+
+The group-87 rename in `421ce205bf` left `func_80100460` declared in
+`include/ovl/st1d_decls.h` until `573ae4e1f9`. The final declaration is correct,
+but the FAKEMATCH history proof requires the complete rename in its original
+commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
+C body and registered equivalence fixture. The ten group-87 callee names remain.
+The final history comparison must distinguish the 41 inherited BASE findings
+from the two findings introduced by that incomplete transition. No history was rewritten.

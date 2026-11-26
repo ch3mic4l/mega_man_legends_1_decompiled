@@ -44,7 +44,7 @@ typedef struct {
 } St1dRec328;
 PS1_LAYOUT(St1dRec328, 0x50);
 /* The group at 0x328 of the record as Stg_obj_links_step_head_track and Stg_actor_mode_update (was func_80105914) see it (PS1-layout, offsets from 0x328): the flags at the start, the halfword at +6
- * (a table index, func_80047228's argument), the countdown halfwords at +0xA, +0x34, +0x36 and +0x38, the heading at +0x3C, the addresses of three objects at
+ * (a table index, Stage_pickup_drop_row's argument), the countdown halfwords at +0xA, +0x34, +0x36 and +0x38, the heading at +0x3C, the addresses of three objects at
  * +0x40, +0x44 and +0x48 and of the made effect record at +0x50 (the latter two functions' StgFx pool slot). */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -281,7 +281,7 @@ s32 func_8004B414(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80053A08(s32, s32);
 void Stg_install_object_tables(void);
-void func_80100460(void);
+void Stg_clear_entry_word(void);
 void Stg_area_row_handler_run(void);
 void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h);
 void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h);
@@ -323,14 +323,14 @@ void Stg_actor_patrol_turn_back(StgRec *arg0);
 void Stg_actor_approach_give_up(StgRec *);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 void Stg_actor_update_fade(StgRec *);
-void func_80109D7C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *);
 void func_8010B5B4(u8 *arg0);
-void func_8010B6BC(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void Subcity_start_actor_clip_5_unless_f0E_bit_2(StgRec *arg0);
 void Subcity_wait_actor_fa7_then_mode_0(StgRec *arg0);
 void St1d_step_countdown_point_fx(StgRec *o);
@@ -350,7 +350,7 @@ void St1d_actor_turn_to_f380_then_patrol_walk(StgRec *arg0);
 void St1d_actor_move_on_or_turn_at_wall(StgRec *arg0);
 void St1d_actor_count_f385_then_patrol(StgRec *arg0);
 void Stg_actor_update_fade_alt(StgRec *);
-void func_8010E98C(StgRec *arg0);
+void Stg_dispatch_state_c(StgRec *arg0);
 void Stg_actor_close_wait_event_b(StgRec *arg0);
 void Stg_actor_close_ramp_up_b(StgRec *arg0);
 void Stg_actor_close_ramp_down_b(StgRec *arg0);
@@ -367,7 +367,7 @@ void func_80110870(ObjHdr *arg0);
 void Subcity_wait_key_door_transfer(StgRec *door);
 void Subcity_request_area_reentry(StgRec *arg0);
 void func_80111D4C(StgRec *arg0);
-void func_80111D6C(StgRec *arg0);
+void Stg_set_mode_1(StgRec *arg0);
 void func_80112258(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 void Stg_anim_run(ObjHdr *arg0);

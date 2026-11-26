@@ -821,6 +821,7 @@ static const struct {
     {"st00_Stg_step_sequences_ab", functest_st00_Stg_step_sequences_ab},
     {"st00_Stg_slot_hit_reaction", functest_st00_Stg_slot_hit_reaction},
     {"st06_Stg_hopper_chase_player", functest_st06_Stg_hopper_chase_player},
+    {"st06_Stg_hopper_bounce_drop", functest_st06_Stg_hopper_bounce_drop},
     {"st06_Stg_init_contact_approach", functest_st06_Stg_init_contact_approach},
     {"st00_Stg_breakable_tip_over", functest_st00_Stg_breakable_tip_over},
     {"st00_Stg_shootable_object_die", functest_st00_Stg_shootable_object_die},
@@ -871,7 +872,6 @@ static const struct {
     {"st19_func_80113930", functest_st19_func_80113930},
     {"st19_St19_early_script_actor_frame_update", functest_st19_St19_early_script_actor_frame_update},
     {"st19_St19_group_actor_frame_update", functest_st19_St19_group_actor_frame_update},
-    {"st19_St19_init_part_record", functest_st19_St19_init_part_record},
     {"st19_St19_init_eight_point_actor", functest_st19_St19_init_eight_point_actor},
     {"Camera_aim_at_target", functest_Camera_aim_at_target},
     {"st13_func_8010F4A0", functest_st13_func_8010F4A0},
@@ -1240,6 +1240,7 @@ static const struct {
     {"st03_Stg_follow_waypoint_route", functest_st03_Stg_follow_waypoint_route},
     {"st1a_Stg_actor_take_hit", functest_st1a_Stg_actor_take_hit},
     {"st1d_Stg_actor_take_hit", functest_st1d_Stg_actor_take_hit},
+    {"Player_build_view_matrix", functest_Player_build_view_matrix},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
     {"st0b_Stg_effect_rise_to_apex", functest_st0b_Stg_effect_rise_to_apex},
     {"st05_Stg_floater_collect", functest_st05_Stg_floater_collect},

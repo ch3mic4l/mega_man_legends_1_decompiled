@@ -94,7 +94,7 @@ void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
-void func_80101FA4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -359,7 +359,8 @@ void func_80102A24(StgRec *r) {
 extern u32 D_8011330C[];
 
 /* Runs the handler of a stage record: calls the function that the table D_8011330C holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80102B58(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, D_8011330C[obj->f04])(obj);
 }
 
@@ -510,7 +511,8 @@ void Stg_near_actor_release(StgRec *rec) {
 extern u32 D_801138A4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801138A4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80102F6C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_801138A4[obj->state])(obj);
 }
 

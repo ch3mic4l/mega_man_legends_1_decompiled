@@ -87,15 +87,12 @@ void Nearobj_project_and_clear_vertices(void) {
 
 extern u16 D_800B5206[], D_800B52C6[]; /* the player records' angle halfwords, 0x5F4 apart (PS1-layout) */
 
-typedef struct {
-    u32 w[8];
-} Words32; /* aligned 32-byte copy unit */
-
 /* Build the view transform for a player slot. The X rotation uses the
  * negated pitch argument. The Y rotation adds the slot's halfwords at
  * +0x56 and +0x116 and a half turn. Transpose the resulting rotation
- * and use it to transform (-x, 0x96 - y, -z) for translation. */
-MATRIX *func_800355F0(MATRIX *out, s32 player_slot, s32 pitch) {
+ * and use it to transform (-x, 0x96 - y, -z) for translation. No caller
+ * is known in main or the overlays (the address is never referenced). */
+MATRIX *Player_build_view_matrix(MATRIX *out, s32 player_slot, s32 pitch) {
     SVECTOR angles;
     VECTOR eye_offset;
     MATRIX rotation;
@@ -111,7 +108,7 @@ MATRIX *func_800355F0(MATRIX *out, s32 player_slot, s32 pitch) {
     eye_offset.vy = 0x96 - *(s16 *)((u8 *)D_800B51C6 + player_offset);
     eye_offset.vz = -*(s16 *)((u8 *)D_800B51C8 + player_offset);
     ApplyMatrixLV(&view, &eye_offset, (VECTOR *)&view.t[0]);
-    *(Words32 *)out = *(Words32 *)&view;
+    *out = view;
     return out;
 }
 

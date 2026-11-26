@@ -835,64 +835,80 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
  * The same function as st09's Stg_init_actor_with_children (identical asm: tools/families.py). */
+typedef struct St1dChildSpawnRow {
+u8 kind, f01, f02, f03, f04, f05, f06, turn;
+u32 f08; StgPos pos;
+} St1dChildSpawnRow;
+PS1_LAYOUT(St1dChildSpawnRow, 0x14);
+typedef struct StgChildrenGroup {
+u16 flags; u8 pad02[2]; u32 f04, f08; u8 pad0C[8]; u32 f14, f18;
+u8 pad1C[0xC]; u32 f28; u8 pad2C[8]; u32 f34, f38, f3C, f40, f44, f48;
+u32 slots[5];
+} StgChildrenGroup;
+PS1_LAYOUT(StgChildrenGroup, 0x60);
+typedef struct StgChildrenRec { STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010 STG_REC_0C4_GENERIC STG_REC_0CC STG_REC_180_GENERIC STG_REC_2C8 STG_REC_308_EFFECT StgChildrenGroup children; } StgChildrenRec;
+PS1_LAYOUT(StgChildrenRec, 0x388);
+STATIC_ASSERT(STG_OFF(StgChildrenRec, children.slots) == 0x374, children_slot_start);
+
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the in-array slot index differs by 3 linked lines; forming slots - 1 is refused. */
 void Stg_init_actor_with_children(StgRec *rec) {
     s32 k;
-    u8 *g;
-    u8 *row;
+    StgChildrenGroup *g;
+    St1dChildSpawnRow *row;
     s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
     u8 *o;
-    u8 *m;
+    StgMove *m;
     u8 *n;
 
-    g = (u8 *)rec + 0x328; /* PS1-layout: the group, its pool slot addresses at +0x50..+0x5C and the effect object at +0x4C */
+    g = &((StgChildrenRec *)rec)->children; /* PS1-layout: the group, its pool slot addresses at +0x50..+0x5C and the effect object at +0x4C */
     if (!(rec->f0F & 0x40)) {
         i = 0;
         do {
             o = func_80031618();
-            *(u32 *)(g + 0x50 + i * 4) = PS1_A(o); /* PS1-layout */
+            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
             if (o != NULL) {
                 *o = 9;
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[2] = 0xF; /* PS1-layout */
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[3] = 1; /* PS1-layout */
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[2] = 0xF; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[3] = 1; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
             } else {
                 func_80031824((u8 *)rec);
                 while (i == 0) {
                     i = i - 1;
-                    func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
+                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
                 }
                 return;
             }
             i = i + 1;
         } while (i < 4);
-        rec->f0D = PS1_P(u8, *(u32 *)(g + 0x58))[1]; /* PS1-layout */
-        rec->f0E = PS1_P(u8, *(u32 *)(g + 0x5C))[1]; /* PS1-layout */
+        rec->f0D = PS1_P(u8, g->slots[3])[1]; /* PS1-layout */
+        rec->f0E = PS1_P(u8, g->slots[4])[1]; /* PS1-layout */
         n = func_80031418();
-        *(u32 *)(g + 0x4C) = PS1_A(n); /* PS1-layout */
+        g->slots[0] = PS1_A(n); /* PS1-layout */
         if (n != NULL) {
-            row = D_80113FC0 + rec->f0C * 0x14;
-            *n = row[0];
-            PS1_P(u8, *(u32 *)(g + 0x4C))[2] = row[2]; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(g + 0x4C))[3] = row[3]; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(g + 0x4C))[4] = row[4]; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(g + 0x4C))[5] = row[5]; /* PS1-layout */
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0xC) = *(u32 *)(row + 8); /* PS1-layout */
-            m = PS1_P(u8, *(u32 *)(g + 0x4C)); /* PS1-layout */
-            *(P8 *)(m + 0x2C) = *(P8 *)(row + 0xC); /* PS1-layout */
-            *(P8 *)(m + 0x14) = *(P8 *)(m + 0x2C); /* PS1-layout */
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x1C) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x34) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x14) << 16;
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x20) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x38) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x16) << 16;
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x24) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x3C) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x18) << 16;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x54) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x5C) = 0;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x56) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x5E) = row[7] << 4;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x58) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x60) = 0;
-            PS1_P(u8, *(u32 *)(g + 0x4C))[0xD] = ((u8 *)rec)[1]; /* PS1-layout */
+            row = &((St1dChildSpawnRow *)D_80113FC0)[rec->f0C];
+            *n = row->kind;
+            PS1_P(u8, g->slots[0])[2] = row->f02; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[3] = row->f03; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[4] = row->f04; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[5] = row->f05; /* PS1-layout */
+            PS1_SET_BYTE_QUAD_WORD(PS1_P(StgRec, g->slots[0])->f0C, PS1_P(StgRec, g->slots[0])->f0D, PS1_P(StgRec, g->slots[0])->f0E, PS1_P(StgRec, g->slots[0])->f0F, row->f08); /* PS1-layout */
+            m = PS1_P(StgMove, g->slots[0]); /* PS1-layout */
+            m->pos2 = row->pos; /* PS1-layout */
+            m->pos = m->pos2; /* PS1-layout */
+            PS1_P(StgMove, g->slots[0])->fix.x = PS1_P(StgMove, g->slots[0])->fix2.x = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.x << 16;
+            PS1_P(StgMove, g->slots[0])->fix.y = PS1_P(StgMove, g->slots[0])->fix2.y = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.y << 16;
+            PS1_P(StgMove, g->slots[0])->fix.z = PS1_P(StgMove, g->slots[0])->fix2.z = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.z << 16;
+            PS1_P(StgMove, g->slots[0])->rot.x = PS1_P(StgMove, g->slots[0])->rot2.x = 0;
+            PS1_P(StgMove, g->slots[0])->rot.y = PS1_P(StgMove, g->slots[0])->rot2.y = row->turn << 4;
+            PS1_P(StgMove, g->slots[0])->rot.z = PS1_P(StgMove, g->slots[0])->rot2.z = 0;
+            PS1_P(u8, g->slots[0])[0xD] = ((u8 *)rec)[1]; /* PS1-layout */
         } else {
             func_80031824((u8 *)rec);
             i = 0;
             do {
-                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
+                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
                 i = i + 1;
             } while (i < 4);
             return;
@@ -900,26 +916,25 @@ void Stg_init_actor_with_children(StgRec *rec) {
     }
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0); /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0); /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    *(u32 *)(g + 0x34) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x38) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x3C) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x40) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x44) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x48) = 0; /* PS1-layout */
-    *(u16 *)g = 6;
-    *(u32 *)(g + 4) = 0; /* PS1-layout */
-    *(u32 *)(g + 8) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x14) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x18) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x28) = 0; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set below. */
+    g->f34 = 0; /* PS1-layout */
+    g->f38 = 0; /* PS1-layout */
+    g->f3C = 0; /* PS1-layout */
+    g->f40 = 0; /* PS1-layout */
+    g->f44 = 0; /* PS1-layout */
+    g->f48 = 0; /* PS1-layout */
+    g->flags = 6;
+    g->f04 = 0; /* PS1-layout */
+    g->f08 = 0; /* PS1-layout */
+    g->f14 = 0; /* PS1-layout */
+    g->f18 = 0; /* PS1-layout */
+    g->f28 = 0; /* PS1-layout */
     k = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
     rec->f78 = PS1_A(D_80114C94);
     rec->fB2 = rec->fB0 = rec->f6E = k;
@@ -931,7 +946,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     } else {
         rec->f09 = 0;
     }
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the state byte and the one after it */ /* PS1-layout: a halfword over state and f0B */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* PS1-layout: the state byte and the one after it */ /* PS1-layout: a halfword over state and f0B */
     rec->f15E = 0x4210;
 }
 #else
@@ -1887,7 +1902,8 @@ void Stg_actor_update_fade(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114D14 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80109D7C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_80114D14[obj->state])(obj);
 }
 
