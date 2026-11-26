@@ -60,10 +60,10 @@ s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
-void func_80103A48(u8 *arg0);
+void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
-void func_80105D20(StgRec *arg0);
+void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
@@ -76,11 +76,11 @@ extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
-void func_80108098(StgRec *h);
+void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
-void func_80108C70(u8 *arg0);
+void St09_defer_record_3C0_free_8C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
@@ -391,7 +391,7 @@ void Stg_interactive_object_destroy(u8 *h) {
 }
 
 /* Handler: func_80031824 on the record. */
-void func_8010A9B0(u8 *rec) {
+void St09_defer_record_3C0_free_A9B0(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -839,7 +839,7 @@ void Stg_actor_variant_step(u8 *h) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010B998(u8 *rec) {
+void St09_defer_record_3C0_free_B998(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -1752,9 +1752,9 @@ void Stg_actor_reaction_run_start(u8 *h) {
     *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
 }
 
-/* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+/* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-void func_8010D3A4(u8 *hdr) {
+void Stg_actor_reaction_run(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -1773,7 +1773,7 @@ void func_8010D3A4(u8 *hdr) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D3A4);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_reaction_run);
 #endif
 
 /* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
@@ -2387,7 +2387,7 @@ void Stg_actor_start_back_off(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010E460(StgRec *rec) {
+void St09_defer_record_3C0_free_E460(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

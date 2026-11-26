@@ -1566,7 +1566,7 @@ void Flutter_step_bobbing_actor(StgRec *actor, u16 *base_y) {
 }
 
 /* Calls func_80031824(record). */
-void func_801050E8(StgRec *obj, u16 *unused_group) {
+void St1b_defer_record_3C0_free_50E8(StgRec *obj, u16 *unused_group) {
     func_80031824((u8 *)obj);
 }
 

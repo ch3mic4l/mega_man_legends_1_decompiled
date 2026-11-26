@@ -1948,7 +1948,7 @@ void Stg_actor_mode_update(u8 *h) {
 }
 
 /* Calls func_80031824 on the record. */
-void func_80103A48(u8 *rec) {
+void St09_defer_record_3C0_free_3A48(u8 *rec) {
     func_80031824(rec);
 }
 

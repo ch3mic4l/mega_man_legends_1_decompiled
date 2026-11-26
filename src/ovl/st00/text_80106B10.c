@@ -194,7 +194,7 @@ s32 Stg_turn_pick_weighted(StgRec *);
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
 void Stg_actor_mode_update(StgRec *rec);
-void func_80102864(StgRec *h);
+void St00_defer_record_3C0_free_2864(StgRec *h);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
@@ -261,7 +261,7 @@ extern u8 D_8011C014[];
 void St00_matrix_actor_setup(StgRec *rec);
 extern u32 D_8011C00C[];
 void St00_step_actor_contact_dispatch(StgRec *rec);
-void func_801066B8(StgRec *rec);
+void St00_defer_record_3C0_free_66B8(StgRec *rec);
 void St00_matrix_actor_wait_until_near(StgRec *rec);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
  * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
@@ -585,7 +585,7 @@ void Stg_interactive_object_destroy(u8 *h) {
 }
 
 /* Calls func_80031824(record_bytes). */
-void func_80107384(u8 *record_bytes) {
+void St00_defer_record_3C0_free_7384(u8 *record_bytes) {
     func_80031824(record_bytes);
 }
 

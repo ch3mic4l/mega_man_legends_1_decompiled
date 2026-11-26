@@ -467,7 +467,7 @@ void St06_step_state_object_and_draw(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801121A8(StgRec *rec) {
+void St06_defer_record_3C0_free_21A8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

@@ -1102,7 +1102,7 @@ void Stg_actor_mode_update(StgRec *rec) {
 }
 
 /* Calls func_80031824 with the record pointer. */
-void func_80102864(StgRec *h) {
+void St00_defer_record_3C0_free_2864(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80031824(p);
 }

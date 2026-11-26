@@ -48,7 +48,7 @@ void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
-void func_8010532C(StgRec *arg0);
+void St17_defer_record_48_free_532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
@@ -2304,12 +2304,12 @@ void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
 }
 
 /* Calls Stg_fx_spawn_kind5_at_pos on the record. */
-void func_801103F4(StgRec *obj) {
+void St17_spawn_kind5_effect_at_pos_03F4(StgRec *obj) {
     Stg_fx_spawn_kind5_at_pos(obj);
 }
 
 /* Calls Stg_fx_spawn_kind5_at_pos on the record. */
-void func_80110414(StgRec *obj) {
+void St17_spawn_kind5_effect_at_pos_0414(StgRec *obj) {
     Stg_fx_spawn_kind5_at_pos(obj);
 }
 
@@ -4680,7 +4680,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80115014(StgRec *rec) {
+void St17_defer_record_24_free_5014(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }
 

@@ -169,7 +169,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_80117718[];
-void func_80104104(u8 *arg0);
+void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
@@ -198,7 +198,7 @@ void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
-void func_80105E10(u8 *arg0);
+void St19_defer_record_3C0_free_5E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
@@ -1049,12 +1049,12 @@ void Stg_homing_shot_delayed_sound_142(StgRec *r) {
 }
 
 /* One-line wrapper for Stg_fx_spawn_kind5_at_pos(rec). */
-void func_80109834(StgRec *r) {
+void St19_spawn_kind5_effect_at_pos_9834(StgRec *r) {
     Stg_fx_spawn_kind5_at_pos(r);
 }
 
 /* One-line wrapper for Stg_fx_spawn_kind5_at_pos(rec). */
-void func_80109854(StgRec *r) {
+void St19_spawn_kind5_effect_at_pos_9854(StgRec *r) {
     Stg_fx_spawn_kind5_at_pos(r);
 }
 
@@ -1690,7 +1690,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 }
 
 extern u32 D_8011816C[];
-/* The state handlers of this table are declared on a bare record pointer (func_8010B320 takes u8 *). */
+/* The state handlers of this table are declared on a bare record pointer (St19_defer_record_10C_free_B320 takes u8 *). */
 typedef void StgRawFn(u8 *);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_8011816C[f08]. Then
@@ -1825,7 +1825,7 @@ void Stg_route_actor_step(u8 *h) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010B320(u8 *rec) {
+void St19_defer_record_10C_free_B320(u8 *rec) {
     func_800318D8(rec);
 }
 

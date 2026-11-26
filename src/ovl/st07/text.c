@@ -1649,7 +1649,7 @@ void Stg_step_optional_actor_animation(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_actor_slot. Releases a 0x3C0 actor slot through func_80031824. */
-void func_80102A90(StgRec *rec) {
+void St07_defer_record_3C0_free_2A90(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1731,7 +1731,7 @@ void Stg_step_actor_animation(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
-void func_80102D28(StgRec *rec) {
+void St07_defer_class40_free_2D28(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -1842,7 +1842,7 @@ void Stg_step_actor_animation_b(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
-void func_801030DC(StgRec *rec) {
+void St07_defer_class40_free_30DC(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -2075,7 +2075,7 @@ void Stg_step_scheduled_actor(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
-void func_801037F0(StgRec *rec) {
+void St07_defer_class40_free_37F0(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -2473,7 +2473,7 @@ void Stg_step_scheduled_actor_alt(StgRec *actor) {
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
-void func_80104394(StgRec *rec) {
+void St07_defer_class40_free_4394(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -2784,7 +2784,7 @@ void Stg_step_bobbing_effect(StgRec *r) {
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
-void func_80104CD4(StgRec *rec) {
+void St07_defer_record_48_free_4CD4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -2823,7 +2823,7 @@ void Stg_step_effect_emitter(StgRec *emitter) {
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
-void func_80104DF0(StgRec *rec) {
+void St07_defer_record_48_free_4DF0(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 

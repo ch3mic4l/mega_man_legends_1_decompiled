@@ -53,10 +53,10 @@ s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
-void func_80103A48(u8 *arg0);
+void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
-void func_80105D20(StgRec *arg0);
+void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
@@ -69,11 +69,11 @@ extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
-void func_80108098(StgRec *h);
+void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
-void func_80108C70(u8 *arg0);
+void St09_defer_record_3C0_free_8C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
@@ -83,8 +83,8 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
-void func_8010A9B0(u8 *arg0);
-void func_8010B998(u8 *arg0);
+void St09_defer_record_3C0_free_A9B0(u8 *arg0);
+void St09_defer_record_3C0_free_B998(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
@@ -105,7 +105,7 @@ void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
-void func_8010E460(StgRec *arg0);
+void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
 void Stg_ground_obj_mode2_run(StgRec *arg0);
@@ -131,7 +131,7 @@ void func_80113A00(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void Stg_child_actor_run(ObjHdr *h);
-void func_801149F0(StgRec *h);
+void St09_defer_record_10C_free_49F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 extern u32 D_8011E304[];
 void St09_step_mode_handler(ObjHdr *h);
@@ -140,7 +140,7 @@ extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_801
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
 void St09_update_pacing_object(StgRec *arg0);
-void func_80115BD0(StgRec *h);
+void St09_defer_record_10C_free_5BD0(StgRec *h);
 extern u32 D_8011E314[];
 void func_80115D78(ObjHdr *h);
 void Stg_leaper_frame_update(StgRec *);
@@ -155,7 +155,7 @@ void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
-void func_80116BB8(StgRec *arg0);
+void St09_defer_record_10C_free_6BB8(StgRec *arg0);
 extern u32 D_8011E398[];
 void func_80116BD8(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
@@ -879,7 +879,7 @@ void Stg_shootable_object_frame_update(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80118D98(StgRec *rec) {
+void St09_defer_classE0_free_8D98(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -1088,8 +1088,8 @@ void Stg_obj_squash_init_E5CC(StgRec *r) {
 }
 
 /* If Sce_flag_test(0x7B1) is set and word +0x44 equals Map_cell_tile of the player position: f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
-void func_80119390(StgRec *r) {
-    /* unused frame slot shared with the sibling functions func_80119D6C (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
+void Stg_door_open_on_flag_7B1_at_tile(StgRec *r) {
+    /* unused frame slot shared with the sibling functions Stg_door_open_on_flag_7B1_at_tile_b (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)r + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -1378,8 +1378,8 @@ void Stg_obj_squash_init_E914(StgRec *r) {
 }
 
 /* If Sce_flag_test(0x7B1) is set and word +0x44 equals Map_cell_tile of the player position: f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
-void func_80119D6C(StgRec *r) {
-    /* unused frame slot shared with the sibling functions func_80119390 (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
+void Stg_door_open_on_flag_7B1_at_tile_b(StgRec *r) {
+    /* unused frame slot shared with the sibling functions Stg_door_open_on_flag_7B1_at_tile (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)r + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */

@@ -1208,7 +1208,7 @@ void functest_st1d_Stg_gunner_fire_shot(void);
 void functest_Bearing_step_pitch(void);
 void functest_Player_build_view_matrix(void);
 void functest_d16grab_restore(void);
-void functest_st00_func_80117094(void);
+void functest_st00_St00_emit_fx_every_eighth_call_then_free(void);
 void functest_st00_StgFx_step_particle_emitter(void);
 void functest_st00_St00_spawn_emitter_piece_fx(void);
 void functest_st08_Stg_walker_appear_at_player(void);
@@ -1224,8 +1224,8 @@ void functest_st05_St05_step_timed_cue_animation(void);
 void functest_st09_St09_step_chase_player_hop_at_drop(void);
 void functest_st09_Stg_kind_actor_wander(void);
 void functest_st09_Stg_kind_actor_chase(void);
-void functest_st0a_func_80100860(void);
-void functest_st0a_func_801011B4(void);
+void functest_st0a_St0a_step_scene_place_player_cd_0A(void);
+void functest_st0a_St0a_step_scene_place_player_cd_09(void);
 void functest_st0b_Stg_stage_start_setup_cue_script(void);
 void functest_st0b_Stg_turn_z_step(void);
 void functest_st14_func_8010E594(void);
@@ -1288,5 +1288,9 @@ void functest_st0e_Stg_player_contact_tip_over(void);
 void functest_st14_Stg_actor_queue_near_record(void);
 void functest_st0e_Stg_fx_sparks_init(void);
 void functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12(void);
-
 void functest_st00_Stg_step_breakable_ruin_hit(void);
+
+
+void functest_st05_St05_defer_record_10C_free_2C34(void);
+
+void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);
