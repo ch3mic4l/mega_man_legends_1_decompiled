@@ -13011,3 +13011,12 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 | `st1b 0x80106DBC` | `St1b_step_animated_actor_model` | At f08 zero calls `Flutter_init_actor_model_b`; every frame calls `Stg_actor_run_step_and_animate_c` and `func_8002C8CC(record,0x32,0x2AB,0)`. Name describes the complete actor loop, not a new model semantic. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
 | `st1b 0x80108D3C` | `St1b_step_vertex_cue_actor` | At f08 zero calls `Flutter_init_actor_vertex_cues`; every frame calls `Stg_step_scheduled_animation` and `func_8002C8CC(record,0x32,0x2AB,0)`. Name describes the complete actor loop, not a new model semantic. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
 | `st1e 0x80102708` | `St1e_step_vertex_schedule_actor` | At f08 zero calls `Stg_init_vertex_schedules_a`; every frame calls `Stg_step_scheduled_animation` and `func_8002C8CC(record,0x32,0x2AB,0)`. Name describes the complete actor loop, not a new model semantic. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+
+### m7-stgfam5plus6 r1: sprite-countdown
+
+Individual census/table proposals, applied after exact-section ruling-23 and BASE lint checks. All C bodies retain their tiers and forms. Table entries below are the behaviour evidence.
+
+| Unit and address | Name | Source and behaviour |
+| --- | --- | --- |
+| `st1a 0x80129B7C` | `MainGate_count_down_camera_offset_sprite` | Calls MainGate_place_camera_offset_sprite each frame, subtracts 2 from f0B and releases the sprite when zero. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st1a 0x80129E68` | `MainGate_count_down_owner_orbit_sprite` | Calls Stg_place_owner_orbit_sprite each frame, subtracts 2 from f0B and releases the sprite when zero. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |

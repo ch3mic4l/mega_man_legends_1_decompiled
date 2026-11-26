@@ -1159,7 +1159,7 @@ void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
 
 /* func_80036294((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
  * f0B == 0: func_80031988(rec). */
-void func_80129B7C(StgRec *record) {
+void MainGate_count_down_camera_offset_sprite(StgRec *record) {
     func_80036294(*(s8 *)&record->f0C);
     MainGate_place_camera_offset_sprite(record);
     record->f0B -= 2;
@@ -1240,7 +1240,7 @@ void MainGate_step_owner_orbit_sprite(StgRec *h) {
 
 /* func_80036294((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
  * f0B == 0: func_80031988(rec). */
-void func_80129E68(StgRec *record) {
+void MainGate_count_down_owner_orbit_sprite(StgRec *record) {
     func_80036294(*(s8 *)&record->f0C);
     Stg_place_owner_orbit_sprite((u8 *)record);
     record->f0B -= 2;
