@@ -29,8 +29,8 @@ static s32 flag(unsigned id) {
     return flagmask&(1u<<bit)?-3:0;
 }
 static void change(u8 *p,unsigned k) {
-    if(k==K_BOX) { p[entry+1]^=0x85; p[0xB526D]^=0xB3; put16(p,0xB5206,(u16)(half(p,0xB5206)+0x1000)); }
-    if(k==K_MESSAGE || k==K_SET) p[0xB526D]^=0xA5;
+    if(k==K_BOX) { p[entry+1]^=0x85; p[0xB526D]^=0xB3; put16(p,0xB5206,(u16)(half(p,0xB5206)+0x1000)); } /* PS1-layout: absolute RAM offsets in the asm oracle or invented callback stores. */
+    if(k==K_MESSAGE || k==K_SET) p[0xB526D]^=0xA5; /* PS1-layout: absolute RAM offsets in the asm oracle or invented callback stores. */
     if(k==K_EVENT) p[rec]^=0xA6;
 }
 static s32 expect(unsigned k,s32 a,s32 b,s32 result) {
@@ -68,10 +68,10 @@ static void model(unsigned which) {
         p[entry+8]=1;
         if(which) message=expect(K_QUERY,0x61B,0,flag(0x61B))?(s8)p[entry+1]:(s8)p[entry+1]+1;
         else message=(((half(p,0xB5206)-0x200)&0xFFF)<0x400)?(s8)p[entry+1]:(s8)p[entry+1]+1;
-        expect(K_MESSAGE,0,message,-17); p[0xB526D]|=0x40;
+        expect(K_MESSAGE,0,message,-17); p[0xB526D]|=0x40; /* PS1-layout: absolute RAM offsets in the asm oracle or invented callback stores. */
         expect(K_EVENT,0x27E,1,0); p[rec]|=1;
     } else if((s8)p[entry+8]==1 && !(word(p,0x98A58)&0x08000000)) {
-        expect(K_SET,(s32)own,0,0);p[0xB526D]&=0xBF;
+        expect(K_SET,(s32)own,0,0);p[0xB526D]&=0xBF; /* PS1-layout: absolute RAM offsets in the asm oracle or invented callback stores. */
         expect(K_EVENT,0x27E,2,0);p[rec]|=1;
     }
 }

@@ -22,9 +22,9 @@ static void put32(u8 *p,u32 a,u32 v) { memcpy(p+a,&v,4); }
 static s16 half(const u8 *p,u32 a) { s16 v;memcpy(&v,p+a,2);return v; }
 static u32 word(const u8 *p,u32 a) { u32 v;memcpy(&v,p+a,4);return v; }
 static void change(u8 *p,unsigned k) {
-    if(k==K_TURN) { put16(p,rec+0x56,(u16)(half(p,rec+0x56)+0x4811)); p[0xB51B0]^=0xA7; p[0xB526D]^=0x91; put16(p,rec+0x182,(u16)(half(p,rec+0x182)^0xC83D)); }
+    if(k==K_TURN) { put16(p,rec+0x56,(u16)(half(p,rec+0x56)+0x4811)); p[0xB51B0]^=0xA7; p[0xB526D]^=0x91; put16(p,rec+0x182,(u16)(half(p,rec+0x182)^0xC83D)); } /* PS1-layout: absolute RAM offsets in the asm oracle or invented callback stores. */
     if(k==K_BEARING) { put32(p,0x111D54,word(p,0x111D54)^0x23817AB1u); }
-    if(k==K_CAMERA) p[0x1E0001]^=0xD5;
+    if(k==K_CAMERA) p[0x1E0001]^=0xD5; /* PS1-layout: absolute RAM offsets in the asm oracle or invented callback stores. */
 }
 static s32 expect(unsigned k,s32 a,s32 b,s32 c,s32 result) {
     FT_CHECK(ncall<4);calls[ncall]=(struct Call){k,a,b,c,result};fm_copy(&at_call[ncall++],&expected);change(expected.ram,k);return result;
@@ -51,7 +51,7 @@ static s32 model(void) {
     sign=(s16)expect(K_TURN,half(p,rec+0x56),0x800,0,first);
     value=(s16)expect(K_TURN,half(p,rec+0x56),0x800,0,second);
     put16(p,rec+0x64,(u16)(sign<0?((u32)-value>>3):((u32)(value>>3))));
-    put32(p,0xB5334,0);p[0xB51B0]&=0xFD;p[0xB526D]|=0x40;
+    put32(p,0xB5334,0);p[0xB51B0]&=0xFD;p[0xB526D]|=0x40; /* PS1-layout: absolute RAM offsets in the asm oracle or invented callback stores. */
     put32(p,0x111D50,(u32)(s32)half(p,rec+0x180));
     put32(p,0x111D54,(u32)(half(p,rec+0x182)-0x20));
     put32(p,0x111D58,(u32)(s32)half(p,rec+0x184));
