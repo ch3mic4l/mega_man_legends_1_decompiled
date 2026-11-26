@@ -12028,11 +12028,13 @@ Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances 
 
 ## m7-stgunblock8 r1 family 628
 
+Deferred after complete checked rollback: required declaration conflicts with farmhits. All original identifiers retained; the following behaviour name remains a proposal.
+
 m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
 
-- `st0e func_8010B9D0` -> `Stg_scene_flag_wait_and_shrink`.
-- `st13 func_80107640` -> `Stg_scene_flag_wait_and_shrink`.
-- `st14 func_80103B10` -> `Stg_scene_flag_wait_and_shrink`.
+- `st0e func_8010B9D0` -> proposed `Stg_scene_flag_wait_and_shrink`.
+- `st13 func_80107640` -> proposed `Stg_scene_flag_wait_and_shrink`.
+- `st14 func_80103B10` -> proposed `Stg_scene_flag_wait_and_shrink`.
 
 ## m7-stgunblock8 r1 family 168
 
@@ -12054,4 +12056,8 @@ m7-solsw89 r1: All three 104 B initializers register f03, start animation zero, 
 
 Selected m7-solsw89 r1's Stg_restart_track_0F_10 / _11_12 / _10_11 / _12_13 for the four 92 B st07/st15 pairs, superseding the vertex-specific St15_apply_vertex_pair choices. Each helper resets its script counter then applies the current byte command via func_8002D404 and func_8002D320; callers follow four-byte duration entries and restart on negative jumps or completed positive holds. func_8002D320 reads the model +0x70 row list and copies two words of 12-byte rows using packed indices: the row contents are unproved. Full ELF extents give two copies per family. All four byte-identical trials conflicted on sibling branch game-C sections and were completely checked-reverted. These are selected proposals, not applied renames.
 
-The remaining unnamed pool was exhausted by application or explicit deferral (report lists every row). Original device C was preserved verbatim in fourteen per-function FUNCTIONAL demotions; merge byte identity is the equivalence proof under this task's explicit D7/D5 exception. No member token, body repair, acceptance key, or production data layout change was introduced. The 628 B family is FUNCTIONAL; the intermediate promotion/history failure was resolved by explicit demotions, not by accepting its history.
+The remaining unnamed pool was exhausted by application or explicit deferral (report lists every row). Original device C was preserved verbatim in fourteen per-function FUNCTIONAL demotions; merge byte identity is the equivalence proof under this task's explicit D7/D5 exception. No member token, body repair, acceptance key, or production data layout change was introduced. The 628 B family is FUNCTIONAL; the intermediate promotion/history failure was resolved by explicit demotions, not by accepting its history. Its identifier rename was subsequently checked-reverted when completing a missing declaration exposed a farmhits branch conflict.
+
+## m7-stgunblock8 r1 final declaration closure
+
+Final PC compilation exposed stale prototypes left behind by the rename tool. Completed the st06 and st0c declaration identifiers in checked per-family commits. The st0e declaration completion conflicted with farmhits, so the complete 628 B rename was checked-reverted while all verbatim FUNCTIONAL demotions remained. The final report records the st1a completion result and every deferred row. Corrected an overbroad attribution sentence on the already named five-copy 2A_40 script family: that family belongs to m7-stgapply37, not this task.
