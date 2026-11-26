@@ -538,7 +538,8 @@ void St06_step_scene_player_restore(StgRec *scene) {
 }
 
 /* Runs the handler of a stage record: calls the function that the table D_801245F0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_801074F0(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_d(StgRec *obj) {
     PS1_FN(StgFn, D_801245F0[obj->f04])(obj);
 }
 

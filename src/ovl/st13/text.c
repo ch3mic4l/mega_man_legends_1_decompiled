@@ -587,7 +587,8 @@ void Stg_actor_return_to_chase(u8 *arg0);
 void Stg_actor_start_spark_attack(StgRec *arg0);
 
 /* Calls Stg_actor_idle_until_hit(rec) when state is 0, otherwise Stg_actor_anim_then_return_to_chase(rec). */
-void func_80101134(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_idle_until_hit(rec);
     } else {
@@ -630,7 +631,8 @@ void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
 
 /* Calls Stg_actor_chase_lead_in(rec) when state is 0, otherwise Stg_actor_chase_player(rec). */
-void func_8010123C(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_chase_lead_in(rec);
     } else {
@@ -837,7 +839,8 @@ void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
 
 /* Calls Stg_actor_charge_until_anim_end(rec) when state is 0, otherwise Stg_actor_turn_until_anim_end(rec). */
-void func_8010181C(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_charge_until_anim_end(rec);
     } else {
@@ -878,7 +881,8 @@ void Stg_actor_turn_until_anim_end(StgRec *r) {
 extern u32 D_80117534[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117534 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80101938(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_80117534[obj->state])(obj);
 }
 
@@ -2055,7 +2059,8 @@ void Stg_leaper_tilt_forward(StgRec *arg0);
 void Stg_leaper_walk_step(StgRec *);
 
 /* Calls Stg_leaper_tilt_forward(rec) when state is 0, else Stg_leaper_walk_step(rec). */
-void func_80103DB4(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_d(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_tilt_forward(rec);
     } else {
@@ -2220,7 +2225,8 @@ void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *arg0);
 
 /* Calls Stg_leaper_turn_to_player(rec) when state is 0, else Stg_leaper_approach_step(rec). */
-void func_8010418C(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_e(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_turn_to_player(rec);
     } else {
@@ -2285,7 +2291,8 @@ void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 
 /* Calls Stg_leaper_leap_air(rec) when state is 0, else Stg_leaper_leap_rebound_fall(rec). */
-void func_80104368(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_f(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_leap_air(rec);
     } else {

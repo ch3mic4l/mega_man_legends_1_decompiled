@@ -1819,7 +1819,8 @@ extern u32 D_801076FC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801076FC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_80102F1C(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *rec) {
     PS1_FN(StgFn, D_801076FC[rec->state])(rec);
 }
 
@@ -1927,7 +1928,8 @@ extern u32 D_80107710[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107710 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_8010327C(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *rec) {
     PS1_FN(StgFn, D_80107710[rec->state])(rec);
 }
 
@@ -2173,7 +2175,8 @@ extern u32 D_80107994[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107994 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_80103990(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_c(StgRec *rec) {
     PS1_FN(StgFn, D_80107994[rec->state])(rec);
 }
 
@@ -2200,7 +2203,8 @@ extern u32 D_801079A0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079A0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_80103A7C(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_d(StgRec *rec) {
     PS1_FN(StgFn, D_801079A0[rec->state])(rec);
 }
 
@@ -2278,7 +2282,8 @@ extern u32 D_801079AC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079AC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_80103CA0(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_e(StgRec *rec) {
     PS1_FN(StgFn, D_801079AC[rec->state])(rec);
 }
 

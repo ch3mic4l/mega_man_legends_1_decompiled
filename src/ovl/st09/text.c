@@ -189,8 +189,9 @@ void Stg_area_start_transition_0_on_flag_7B0(StgRec *r) {
 extern u32 D_8011DD64[];
 
 /* Calls the handler D_8011DD64[f04] with the record. */
-void func_8010074C(StgRec *r) {
-    PS1_FN(StgFn, D_8011DD64[r->f04])(r);
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
+    PS1_FN(StgFn, D_8011DD64[rec->f04])(rec);
 }
 
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);

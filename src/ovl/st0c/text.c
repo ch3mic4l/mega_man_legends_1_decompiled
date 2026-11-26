@@ -24,7 +24,8 @@
 extern u32 D_8010BE80[];
 
 /* Calls the handler D_8010BE80[f04] (the byte at +4) with the record. */
-void func_8010012C(StgRec *rec) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
     PS1_FN(StgFn, D_8010BE80[rec->f04])(rec);
 }
 

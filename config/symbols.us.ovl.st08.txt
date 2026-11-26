@@ -281,3 +281,7 @@ Stg_event_object_run = 0x8010D474; // type:func
 Stg_puff_fx_step = 0x80110D44; // type:func
 Stg_route_member_check_stop = 0x8010FD94; // type:func
 St08_flag_1FF_set_with_flag_7E6 = 0x80101280; // type:func
+Stg_dispatch_state = 0x80102F6C; // type:func
+Stg_dispatch_f04 = 0x80101FA4; // type:func
+Stg_dispatch_f04_b = 0x80102B58; // type:func
+Stg_walker_enter_step = 0x80108EF0; // type:func

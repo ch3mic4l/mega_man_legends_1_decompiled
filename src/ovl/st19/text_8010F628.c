@@ -219,7 +219,7 @@ void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
-void func_80108038(StgRec *arg0);
+void Stg_set_mode_1(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
 void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
@@ -760,8 +760,9 @@ void func_80110380(StgRec *h) {
 extern u32 D_80118510[];
 
 /* Calls the function that D_80118510 holds at index f04, with the record. */
-void func_801103A0(StgRec *r) {
-    PS1_FN(StgFn, D_80118510[r->f04])(r);
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
+    PS1_FN(StgFn, D_80118510[rec->f04])(rec);
 }
 
 void Cd_enqueue_4_id(u32);

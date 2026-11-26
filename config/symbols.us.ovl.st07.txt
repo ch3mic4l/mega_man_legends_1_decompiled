@@ -116,3 +116,5 @@ Stg_start_animation_2_scheduled_alt_slot7 = 0x801041A4; // type:func
 Stg_expand_fade_fx_step = 0x801046A0; // type:func
 St07_trigger_vertex_scripts_0F_12 = 0x80103318; // type:func
 St07_trigger_vertex_scripts_10_13 = 0x80103D94; // type:func
+Stg_dispatch_f04 = 0x80100330; // type:func
+Stg_clear_entry_word = 0x8010020C; // type:func

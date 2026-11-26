@@ -434,7 +434,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
 }
 
-/* State-0 init, run by the object-loop handler func_801061E4 while f08 is 0: f00 |= 2, the model set-up
+/* State-0 init, run by the object-loop handler Stg_init_and_run_object_b while f08 is 0: f00 |= 2, the model set-up
  * func_8002F9C4(rec, 0), scale 0x200 and colour 0x4210, animation 0 (func_800322A8), then f08++. Same family as
  * Flutter_init_actor_model_anim_0_a (text_801022D4.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
 void Flutter_init_actor_model_anim_0_b(StgRec *obj) {
@@ -482,11 +482,11 @@ void Stg_actor_run_step_and_animate_b(StgRec *obj) {
 }
 
 /* An object-loop handler (D_8010C608[17][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801061E4(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Flutter_init_actor_model_anim_0_b((StgRec *)h);
+void Stg_init_and_run_object_b(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Flutter_init_actor_model_anim_0_b((StgRec *)header);
     }
-    Stg_actor_run_step_and_animate_b((StgRec *)h);
+    Stg_actor_run_step_and_animate_b((StgRec *)header);
 }
 
 /* State-0 init, run by the object-loop handler func_801065AC while f08 is 0: f00 |= 2, the model set-up

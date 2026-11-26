@@ -11873,3 +11873,50 @@ m7-mainpromo2, swfix m7-swpromo2; m7-ovlpromo2fix and m7-swpromo1 are done and m
 ## m7-ovlpromo5 r1
 
 The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
+
+## m7-stgapply74 r1: four-overlay family audit, corrected by m7-stgapply74fix r1 (2026-11-25)
+
+Original census BASE `6b726e640dfd17a65d3de05a22ccd9291ed01147`; fix BASE `100809d0f0cdc1fc7b05a172a2c1fbde03d21e23`. The refreshed full-extent masked-hash census has 24 groups with at least four distinct stage overlays and a MATCHING default-name member. Sizes below are per copy; reviewed existing names remain unchanged. Hash equality alone does not establish common callees or actor roles.
+
+The original file-wide exclusion was wrong. Eligibility now examines the definition and every caller, declaration and attached comment the complete rename set edits. A diagnostic elsewhere in the file is irrelevant. Baseline device/extent findings below belong to those actual edited functions or declarations; form probes cover the remaining candidates. Public `servbot show` reads establish live claims under ruling 23. No historical claim row was rewritten.
+
+| Group | Bytes/copy | Copies / overlays | Final disposition and function-scoped BASE witness |
+|---|---|---|---|
+| 200 | 884 | 6 / 6 | Skipped, faulted proposal: st0c `func_80102568`, `src/ovl/st0c/text.c:1270`, D16 cast halfword store covers `state` and `f0B`; m7-stgname8fix P3 and m7-d16sweep5fix leave the distinguishing fixture unresolved. |
+| 96 | 296 | 10 / 5 | Skipped, reached caller `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st18/text.c:455`: extentlint rejects an untagged byte view in the function whose attached comment references this family. |
+| 325 | 184 | 5 / 5 | Skipped, definition `func_8010EDF4`, `src/ovl/st13/text_80104F90.c:5533`: D7 early `tail` address crosses a call. |
+| 257 | 136 | 6 / 5 | Skipped, reached caller `Stg_actor_variant_step`, `src/ovl/st13/text_80104F90.c:4359`: D7 early `g64` address crosses a call. |
+| 258 | 124 | 6 / 6 | Skipped, definition `func_8010F6B8`, `src/ovl/st03/text_8010EC54.c:621,629`: formlint measures the needed u16/s16 casts (1 and 4 differing lines, latter 124 to 120 B), both without required comments. |
+| 260 | 116 | 6 / 5 | Skipped, definition `func_80108840`, `src/ovl/st13/text_80104F90.c:2074`: D5 pad cites siblings outside its file. |
+| 130 | 72 | 9 / 6 | Skipped, reached caller `func_80100D88`, `src/ovl/st0e/text.c:470`: D7 early +0x500 subrecord address crosses a call. |
+| 112 | 68 | 10 / 4 | Applied 10 surviving defaults as `Stg_init_and_run_object` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 14 | 64 | 30 / 17 | Skipped, live other-lane caller claim: `func_801019A8`, `src/ovl/st0c/text.c`, is in running lane3 task `mml-m7-stgunblock6-r1` (public show); its attached comment references this family. |
+| 18 | 64 | 19 / 6 | Applied 19 surviving defaults as `Stg_dispatch_zero_or_other_state` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 3 | 60 | 232 / 30 | Skipped, reached caller `St05_init_turned_model_object`, `src/ovl/st05/text_8012AB24.c:1041`: D5 pad cites siblings outside its file. |
+| 4 | 60 | 110 / 25 | Applied 39 surviving defaults as `Stg_dispatch_state` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 8 | 60 | 49 / 18 | Skipped, reached caller `Stg_burst_object_init`, `src/ovl/st13/text_80104F90.c:975`: extentlint rejects an untagged +0x18 byte view. |
+| 9 | 60 | 35 / 18 | Applied 35 surviving defaults as `Stg_dispatch_f04` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 13 | 60 | 36 / 18 | Skipped, renamed declaration `func_80113EA4`, `src/ovl/st00/text_80118B1C.c`: duplicate declarations at lines 30 and 544. |
+| 17 | 40 | 20 / 5 | Applied 20 surviving defaults as `Stg_start_first_script_cursor` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 19 | 40 | 19 / 5 | Applied 19 surviving defaults as `Stg_start_second_script_cursor` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 2 | 32 | 270 / 29 | Skipped, no honest shared role: the masked hash combines pool-release wrappers with camera-script, effect-spawn and unrelated helper wrappers. For example st06 `func_80102878` calls `Camera_step_scene_script`, st06 `func_8011BEC8` calls `Stg_fx_spawn_kind5_at_pos`, and st00 `func_80102864` calls `func_80031824`. A common release name would be false; existing reviewed names and actor-specific proposals stay. |
+| 67 | 16 | 18 / 18 | Skipped, renamed declaration `func_8010A44C`, `src/ovl/st03/text_801048E0.c`: duplicate declarations at lines 1997 and 2992 (other reached duplicate sites also remain). |
+| 87 | 16 | 10 / 10 | Applied 10 surviving defaults as `Stg_clear_entry_word`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 280 | 16 | 6 / 6 | Applied 6 surviving defaults as `Stg_walker_enter_step`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 198 | 12 | 7 / 7 | Applied 7 surviving defaults as `Stg_set_mode_1`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 446 | 12 | 4 / 4 | Applied 4 surviving defaults as `Stg_set_f89_low6`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 1 | 8 | 313 / 30 | Skipped, no honest shared role: 313 empty hook bodies span unrelated actor tables. Actor-specific proposals for st0a `func_8010CBB4` and st1a `func_8012369C` describe different hooks; an empty return supplies no common actor role. |
+
+Group 446 is eligible despite unrelated D5/D7 elsewhere in st0d: all four definitions store `value & 0x3F` into `StgRec89.f89`, so the family is named `Stg_set_f89_low6`. Group 87 uses the reviewed NEW-BETTER `Stg_clear_entry_word` wording; nothing demonstrates a counter. Group 280 applies the reviewed `Stg_walker_enter_step` proposals. Group 198 uses neutral `Stg_set_mode_1` wording for the shared f08 store; it does not infer a common actor role. Empty hooks in group 1 and mixed-callee wrappers in group 2 stay unchanged for the specific reasons above. St16 `func_801003D8` and its two proposals remain reserved for the user. Two- and three-overlay families remain outside this pool. No default-name FUNCTIONAL member occurs in the pool.
+
+The public queue reads succeed. Lane3 `mml-m7-stgunblock6-r1` was running at the eligibility check and covers the group-14 caller; lane6 `mml-m7-ovlpromo5-r1` and swfix `mml-m7-swpromo3-r1` scopes were checked by their exact task ids and named sections, rather than treating their overlay ranges as whole-file claims. The report retains those public reads, the complete member/function audit, per-family build/conflict results and final range checks. No private queue adapter or SQLite query was used for this fix round.
+
+## m7-stgapply74fix r1: retained FUNCTIONAL caller
+
+The group-87 rename in `421ce205bf` left `func_80100460` declared in
+`include/ovl/st1d_decls.h` until `573ae4e1f9`. The final declaration is correct,
+but the FAKEMATCH history proof requires the complete rename in its original
+commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
+C body and registered equivalence fixture. The ten group-87 callee names remain.
+The final history comparison must distinguish the 41 inherited BASE findings
+from the two findings introduced by that incomplete transition. No history was rewritten.
