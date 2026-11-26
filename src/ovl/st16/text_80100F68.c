@@ -173,7 +173,7 @@ void func_80101264(StgRec *r) {
 }
 extern u8 D_800C4C52;
 
-void func_801014A4(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur);
 extern u8 D_800C4C50;
@@ -197,7 +197,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
         ((StgRec *)header)->fAD = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
-        func_801014A4(header, cursor, 0);
+        Stg_start_first_script_cursor(header, cursor, 0);
         func_801014CC(header, (StgInitB *)cursor, 0);
         ((StgRec *)header)->f08++;
     }
@@ -223,7 +223,7 @@ step_switch:
             break;
         case 0x3C:
 init_second: /* shared with the 0xA arm, which jumps here */
-            func_801014A4(header, cursor, 1);
+            Stg_start_first_script_cursor(header, cursor, 1);
             break;
         }
 run_script:
@@ -237,7 +237,8 @@ extern u32 D_80103B8C[];
 /* Proposed Stg_select_vertex_A_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_801014A4(void *unused, StgInitA *init, s32 idx) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
@@ -536,9 +537,9 @@ void func_80101CE8(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }
 
-void func_80101F34(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80101F5C(void *arg0, StgInitB *arg1, s32 arg2);
-void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 
@@ -562,7 +563,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         actor->fAD = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
-        func_80101F34(actor, cursor, 0);
+        Stg_start_first_script_cursor_b(actor, cursor, 0);
         func_80101F5C(actor, (StgInitB *)cursor, 0);
         actor->f08 = actor->f08 + 1;
     }
@@ -573,7 +574,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
             switch (cursor->f00) {
             case 0x28:
                 func_80101F5C(actor, (StgInitB *)cursor, 1);
-                func_80101F34(actor, cursor, 1);
+                Stg_start_first_script_cursor_b(actor, cursor, 1);
                 break;
             case 0x78:
                 func_80101F5C(actor, (StgInitB *)cursor, 0);
@@ -584,7 +585,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
             switch (cursor->f00) {
             case 0xAA:
                 func_80101FAC(actor, (StgInitB *)cursor, 1);
-                func_80101F84(actor, cursor, 1);
+                Stg_start_first_script_cursor_c(actor, cursor, 1);
                 break;
             case 0xDC:
                 func_80101F5C(actor, (StgInitB *)cursor, 0);
@@ -602,7 +603,8 @@ extern u32 D_80103C3C[];
 /* Proposed Stg_select_vertex_B_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_80101F34(void *unused, StgInitA *init, s32 idx) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
@@ -626,7 +628,8 @@ extern u32 D_80103C44[];
 /* Proposed Stg_select_vertex_C_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_80101F84(void *unused, StgInitA *init, s32 idx) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;

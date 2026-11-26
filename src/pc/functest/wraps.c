@@ -1940,13 +1940,13 @@ FTG_D(FTG_ST16_16B0, st16__Stg_select_flight_model_A_clip, (u8 * a), (a), a, 0, 
 FTG_D(FTG_ST16_2190, st16__Stg_select_flight_model_B_clip, (u8 * a), (a), a, 0, 0)
 /* st16_func_801012A0.c, st16_func_80101D24.c: the phase dispatchers and script callees of the two vertex steppers */
 FTG_D(FTG_ST16_1264, st16__func_80101264, (void *a), (a), a, 0, 0)
-FTG_D(FTG_ST16_14A4, st16__func_801014A4, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_14A4, st16__Stg_start_first_script_cursor, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_14CC, st16__func_801014CC, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_14F4, st16__Stg_step_model_row_script_pair_33_37_a, (u8 * a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST16_1CE8, st16__func_80101CE8, (void *a), (a), a, 0, 0)
-FTG_D(FTG_ST16_1F34, st16__func_80101F34, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_1F34, st16__Stg_start_first_script_cursor_b, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_1F5C, st16__func_80101F5C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST16_1F84, st16__func_80101F84, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_1F84, st16__Stg_start_first_script_cursor_c, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_1FAC, st16__func_80101FAC, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST16_1FD4, st16__Stg_step_model_row_script_pair_33_37_b, (u8 * a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST07_SCHED, st07__Stg_step_scheduled_actor, (StgRec * a), (a), a, 0, 0)
@@ -2536,11 +2536,11 @@ FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
 void func_80107DD4(StgRec *);
 _Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
 /* st19's callees of St19_step_group_09_actor_cues and St19_step_group_0B_actor_cues (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
-FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_4668, st19__Stg_start_first_script_cursor, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_41B8, st19__func_801141B8, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_46B8, st19__Stg_step_model_row_script_pair_rows_10_12, (StgRec * a, St19ScriptCur * b), (a, b), a, b, 0)
-FTG_D(FTG_ST19_6060, st19__func_80116060, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_6060, st19__Stg_start_first_script_cursor_b, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_6038, st19__func_80116038, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_5888, st19__func_80115888, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_6088, st19__Stg_step_model_row_script_pair_2A_40, (StgRec * a, St19ScriptCur * b), (a, b), a, b, 0)
@@ -2552,11 +2552,11 @@ void func_80116060(void *, St19ScriptCur *, s32);
 void func_80116038(void *, St19ScriptCur *, s32);
 void func_80115888(StgRec *);
 void Stg_step_model_row_script_pair_2A_40(StgRec *, St19ScriptCur *);
-_Static_assert(FT_SAME_TYPE(st19__func_80114668, func_80114668), "st19 init A double type");
+_Static_assert(FT_SAME_TYPE(st19__Stg_start_first_script_cursor, func_80114668), "st19 init A double type");
 _Static_assert(FT_SAME_TYPE(st19__func_80114690, func_80114690), "st19 init B double type");
 _Static_assert(FT_SAME_TYPE(st19__func_801141B8, func_801141B8), "st19 dispatch double type");
 _Static_assert(FT_SAME_TYPE(st19__Stg_step_model_row_script_pair_rows_10_12, Stg_step_model_row_script_pair_rows_10_12), "st19 tail double type");
-_Static_assert(FT_SAME_TYPE(st19__func_80116060, func_80116060), "st19 init A2 double type");
+_Static_assert(FT_SAME_TYPE(st19__Stg_start_first_script_cursor_b, func_80116060), "st19 init A2 double type");
 _Static_assert(FT_SAME_TYPE(st19__func_80116038, func_80116038), "st19 init B2 double type");
 _Static_assert(FT_SAME_TYPE(st19__func_80115888, func_80115888), "st19 dispatch2 double type");
 _Static_assert(FT_SAME_TYPE(st19__Stg_step_model_row_script_pair_2A_40, Stg_step_model_row_script_pair_2A_40), "st19 tail2 double type");
@@ -2771,7 +2771,7 @@ FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (void *a, StgTabRec *b, s32 c), (a, b,
 
 FTG_D(FTG_ST17_7AA4, st17__func_80107AA4, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
-FTG_D(FTG_ST17_919C, st17__func_8010919C, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST17_919C, st17__Stg_start_first_script_cursor_e, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST17_91C4, st17__func_801091C4, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
@@ -2783,19 +2783,19 @@ FTG_D(FTG_ST17_84E4, st17__St17_text_pair_select_second_b, (void *a, s32 b), (a,
 
 FTG_D(FTG_ST17_8504, st17__St17_group_09_step_text_cursors, (void *a, void *b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_7EA8, st17__func_80107EA8, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST17_7EA8, st17__Stg_start_first_script_cursor_c, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST17_7ED0, st17__func_80107ED0, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST17_7EF8, st17__Stg_step_model_row_script_pair_rows_10_12_a, (void *a, void *b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_832C, st17__func_8010832C, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST17_832C, st17__Stg_start_first_script_cursor_d, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST17_8354, st17__func_80108354, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST17_837C, st17__Stg_step_model_row_script_pair_rows_10_12_b, (void *a, void *b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_72E0, st17__func_801072E0, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST17_72E0, st17__Stg_start_first_script_cursor_b, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST17_7308, st17__func_80107308, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
@@ -2824,19 +2824,19 @@ void st19__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook)
 
 FTG_D(FTG_ST12_NEAR_STEP, st12__Stg_near_actor_step, (StgRec *r), (r), r, 0, 0)
 
-FTG_D(FTG_ST1A_4B20, st1a__func_80114B20, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST1A_4B20, st1a__Stg_start_first_script_cursor_c, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST1A_4B48, st1a__func_80114B48, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST1A_57D8, st1a__func_801157D8, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST1A_57D8, st1a__Stg_start_first_script_cursor_d, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST1A_5800, st1a__func_80115800, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST1A_65AC, st1a__func_801165AC, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST1A_65AC, st1a__Stg_start_first_script_cursor_e, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST1A_65D4, st1a__func_801165D4, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST1A_4478, st1a__func_80114478, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST1A_4478, st1a__Stg_start_first_script_cursor_b, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST1A_44A0, st1a__func_801144A0, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
@@ -2923,16 +2923,16 @@ FTG_D(FTG_ST14_ED0C, st14__St14_boss_apply_hits, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_EE98, st14__St14_boss_update_near_slots, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_EFF8, st14__St14_boss_update_contact_flags, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0D_283C, st0d__Stg_start_first_script_cursor, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST0D_3690, st0d__func_80103690, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0D_3690, st0d__Stg_start_first_script_cursor_b, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_36B8, st0d__func_801036B8, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST09_7E54, st09__St09_three_mode_actor_run, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0F_NEARSTEP, st0f__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0D_288C, st0d__func_8010288C, (u8 *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_390C, st0d__Stg_step_scene_animation, (StgRec *a, s32 b, StgInitA *c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_3CB8, st0d__St0d_step_model_row_script_7E, (StgRec *a, StgInitA *b), (a, b), a, b, 0)
-FTG_D(FTG_ST0D_3C90, st0d__func_80103C90, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0D_3C90, st0d__Stg_start_first_script_cursor_c, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 
 /* st1d_St1d_init_actor_and_child.c: the cross-unit HUD call. */
 FtHudTake *ft_hook_Hud_row_take;
@@ -3049,11 +3049,11 @@ int ft_st1a_ftcov1d2_wrap;
             ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)); \
         else __real_##NAME CALL; \
     }
-FC2_DOUBLE(FTG_ST1A_11BF0, st1a__func_80111BF0, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_11BF0, st1a__Stg_start_first_script_cursor, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_11C18, st1a__func_80111C18, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_124D0, st1a__MainGate_dispatch_actor_track_cue, (StgRec *a, StgRec *b), (a,b), a,b,0)
 FC2_DOUBLE(FTG_ST1A_130A8, st1a__MainGate_start_cursor_script, (void *a, StgRec *b, s32 c), (a,b,c), a,b,c)
-FC2_DOUBLE(FTG_ST1A_190C4, st1a__func_801190C4, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_190C4, st1a__Stg_start_first_script_cursor_f, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_190EC, st1a__func_801190EC, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
 #undef FC2_DOUBLE
 
@@ -3093,11 +3093,11 @@ FtGenHook *ft_hook_st17_ftcov1n;
         else __real_##NAME CALL; \
     }
 
-FTG_N(FTG_ST17_971C, st17__func_8010971C, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
+FTG_N(FTG_ST17_971C, st17__Stg_start_first_script_cursor_f, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 
 FTG_N(FTG_ST17_9744, st17__func_80109744, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
 
-FTG_N(FTG_ST17_6E94, st17__func_80106E94, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
+FTG_N(FTG_ST17_6E94, st17__Stg_start_first_script_cursor, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 
 FTG_N(FTG_ST17_6EBC, st17__func_80106EBC, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
 

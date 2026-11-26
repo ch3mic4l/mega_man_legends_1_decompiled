@@ -2792,7 +2792,7 @@ void MainGate_init_two_cursor_scene_actor(StgRec *actor, void *unused_scene, voi
     work->f02 = 0;
     work->f00 = 0;
     work->f12 = 1;
-    func_80111BF0(actor, cursors, 1);
+    Stg_start_first_script_cursor(actor, cursors, 1);
     func_80111C18(actor, (StgInitB *)cursors, 1);
     actor->f0C = 0;
     actor->f08 = 1;
@@ -2927,7 +2927,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
             func_80111C18(obj, cursors, 0xB);
             break;
         case 0x121:
-            func_80111BF0(obj, cursors, 2);
+            Stg_start_first_script_cursor(obj, cursors, 2);
             func_80111C18(obj, cursors, 4);
             obj->f09 += 1;
             break;
@@ -2967,7 +2967,8 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
 }
 
 /* Clears cursor fE and fC, sets fD = -1 and f04 = D_801320F0[index]. */
-void func_80111BF0(void *unused, StgInitA *cursor, s32 index) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor(void *unused, StgInitA *cursor, s32 index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
@@ -3627,7 +3628,7 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
     switch (actor->f09) {
     case 0:
         ((StgInit *)cursors)->f12 = 0; /* PS1-layout */
-        func_80114478(actor, cursors, 0);
+        Stg_start_first_script_cursor_b(actor, cursors, 0);
         func_801144A0(actor, cursors, 0);
         MainGate_step_player_script_cursors((u8 *)actor, cursors);
         actor->f09 += 1;
@@ -3672,7 +3673,7 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
             actor->f78 = 0;
             actor->fAD = 0xFF;
             ((StgInit *)cursors)->f02 = 0; /* PS1-layout */
-            func_80114478(actor, cursors, 1);
+            Stg_start_first_script_cursor_b(actor, cursors, 1);
             func_801144A0(actor, cursors, 0);
             func_801144C8((u8 *)actor, cursors);
             ((StgInit *)cursors)->f12 = 1; /* PS1-layout */

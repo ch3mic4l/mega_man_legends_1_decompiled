@@ -367,3 +367,5 @@ St19_rebuild_actor_pose_yaw = 0x80115734; // type:func
 Stg_event_object_run = 0x8010CB64; // type:func
 Stg_puff_fx_step = 0x8010ED28; // type:func
 Stg_dispatch_f04 = 0x801103A0; // type:func
+Stg_start_first_script_cursor = 0x80114668; // type:func
+Stg_start_first_script_cursor_b = 0x80116060; // type:func
