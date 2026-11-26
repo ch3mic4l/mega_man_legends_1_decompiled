@@ -47,7 +47,7 @@ static void camera(s32 *p,s32 dist,s32 yaw,s32 pitch) {
 static s32 model(void) {
     u8 *p=expected.ram;s32 sign,value;
     ncall=0;
-    if(word(p,0xB5334)!=(0x80000000u|rec))return 0;
+    if(word(p,0xB5334)!=((1u << 31)|rec))return 0;
     sign=(s16)expect(K_TURN,half(p,rec+0x56),0x800,0,first);
     value=(s16)expect(K_TURN,half(p,rec+0x56),0x800,0,second);
     put16(p,rec+0x64,(u16)(sign<0?((u32)-value>>3):((u32)(value>>3))));
@@ -65,7 +65,7 @@ void functest_st05_Stg_talk_npc_wait_select_b(void) {
     ft_hook_func_80031BEC=turn;ft_hook_Bearing_between_svec=bearing;ft_hook_camera_hold=camera;
     for(k=0;k<16384;k++) {
         fm_load(&start);rec=0x140000+(k&1)*0x10004;
-        put32(ps1ram,0xB5334,(0x80000000u|rec)^((k%4)==0?0x20000000u:0));
+        put32(ps1ram,0xB5334,((1u << 31)|rec)^((k%4)==0?0x20000000u:0));
         first=(s32)(0x5A000000u|(u16)(k*337));second=(s32)(0xC1000000u|(u16)(k*131));
         bearing_value=(s32)(0xD31298B1u+k*777u);
         put16(ps1ram,rec+0x56,(u16)(k*97));put16(ps1ram,rec+0x180,(u16)(k*191));

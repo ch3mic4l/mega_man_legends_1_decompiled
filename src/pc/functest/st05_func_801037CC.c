@@ -31,7 +31,7 @@ void functest_st05_func_801037CC(void){
         sh(ps1ram,b,(u16)(k*97));sh(ps1ram,b+6,(u16)(k*111));
         if(k%19==0){a=b;i=0;}else sh(ps1ram,a+(i+1)*2,k%3==0?0x3FFF:k%3==1?0x7FFF:0x8000);
         if(k%23==0){c=b;n=0;}else sh(ps1ram,c+(n+1)*2,(k/3)%3==0?0x3FFF:(k/3)%3==1?0x7FFF:0xFFFF);
-        sh(ps1ram,b+4,(u16)i);sh(ps1ram,b+10,(u16)n);sw(ps1ram,b+12,0x80000000u|a);sw(ps1ram,b+16,0x80000000u|c);
+        sh(ps1ram,b+4,(u16)i);sh(ps1ram,b+10,(u16)n);sw(ps1ram,b+12,(1u << 31)|a);sw(ps1ram,b+16,(1u << 31)|c);
         out=k%7==0?b+6-0x168:0x160000;
         fm_save(&expected);model(expected.ram,out);st05__func_801037CC(ps1ram+out);fm_save(&actual);
         FT_CHECK(fm_cmp("st05 cursor","C",&expected,&actual)==0);
