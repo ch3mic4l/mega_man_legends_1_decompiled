@@ -75,7 +75,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -1036,7 +1036,7 @@ extern u32 D_801378B0[];
  * two state bytes, and moves the record to mode 1. */
 void St05_init_turned_model_object(StgRec *obj) {
     MATRIX *m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions St05_step_aimed_signal_handshake, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
 
     obj->f00 |= 6;
