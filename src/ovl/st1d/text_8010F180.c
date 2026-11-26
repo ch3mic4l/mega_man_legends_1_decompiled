@@ -222,6 +222,7 @@ void Subcity_start_actor_anim_02(StgRec *actor) {
 /* Moves through func_8002FEA4 until collision flags or f80 select a turn.
  * Then records the opposite heading, selects animation 0xD or 0xE and
  * sets state 4. The actor identity is unknown. */
+#ifdef NON_MATCHING
 void func_8010F738(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -239,6 +240,9 @@ void func_8010F738(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F738);
+#endif
 
 /* Turns the actor toward the heading stored by the previous state.
  * On arrival, resets the mode, starts animation 1 and clears mask 0x01

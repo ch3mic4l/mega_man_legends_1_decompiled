@@ -627,3 +627,5 @@ Stg_dispatch_subtype_f = 0x80127AA8; // type:func
 Stg_dispatch_subtype_g = 0x8012897C; // type:func
 Stg_dispatch_subtype_h = 0x801293A4; // type:func
 Stg_dispatch_subtype_i = 0x8012B920; // type:func
+
+St1a_step_model_row_script_pair_rows_04_06 = 0x80111C40; // type:func

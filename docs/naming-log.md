@@ -11990,50 +11990,11 @@ commit. st1d `Stg_entry_setup` was demoted FAKEMATCH → FUNCTIONAL in `ac1a707a
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
-## m7-mainname32 r1
-Main naming pass under ruling 23 (live claims only), BASE `cf63d66add` (the Step 0 master merge). Each rename was probed alone in a
-scratch worktree at BASE (the rename as a temporary commit there; `tools/branchclash.py --repo`, then a section check of its game-C
-hunks against the functions the live rows of other lanes name, then devicelint / extentlint / xdeclcheck on the probe commit);
-the two clean ones were then applied here, with formlint, tablecheck and fakematch (the same 42 findings as BASE) before each commit.
-Live at the start (`servbot ls --all --json`): running lane3 m7-stgunblock5, lane1 m7-stgapply72fix, lane6 m7-ovlpromo3, lane4
-m7-mainpromo2, swfix m7-swpromo2; m7-ovlpromo2fix and m7-swpromo1 are done and merged, so their rows no longer block.
-- Applied: `func_80017C30` -> `Fade_start_task` (`game_80017618.c`; the m7-mainname11 r1 proposal, held by swfix m7-swpromo1 in
-  st06 `St06_step_intro`); `func_8001DCD0` -> `Sce_flag_clear` (`game_80017618.c`; the clear sibling of TCRF's `Sce_flag_test`, held
-  earlier for one commit with its siblings and for other lanes' files).
-- The five rows of m7-mainname31 r1 held only by a live claim, re-probed:
-  - `Fade_start_task`: clean, applied (above).
-  - `Scene_advance_script_record` (`func_8001F158`): now branchclash CONFLICT (lane3 st06 `text_80103438.c`), and hunks inside lane3's
-    live st06 `func_801046DC` / `func_801055D0` (m7-stgunblock5, still running).
-  - `Bearing_in_opposed_windows_vec` (`func_80031DCC`): the lane6 row is released, but now branchclash CONFLICT with lane3 (st13
-    `text.c`, st1a `text_80113460.c`).
-  - `Nearobj_append_single` (`func_800341BC`): branchclash and section clean; devicelint 5 findings in callers the rename reaches (D16
-    st00 `func_801161D4`, st14 `func_8010BC50`; D7 st03 `func_8011006C`, st13 `Stg_actor_variant_step`; D5 st04 `func_801083E4`) and
-    extentlint 4 (st19 `text_8010B7F4.c` untagged byte views at three calls; st14 `func_8010BC50` reads past `f368`).
-  - `Actor_end_check` (`func_80042238`): branchclash and section clean; devicelint 4 (the D16 countdown word store over f0C..f0F in
-    st04 `func_80101C1C` and st10 `func_80100C10`), extentlint 2 (st08 `text_8010B248.c` declares it twice; st0e `func_801021D4`'s
-    empty-paren declaration) and xdeclcheck 3 (st01 `text.c` declares it with `void *`).
-- The six branchclash-CONFLICT rows, re-probed:
-  - `Sce_flag_clear`: clean, applied (above).
-  - `Scene_spawn_record` (`func_8001EAE8`): branchclash and section clean now; devicelint D5 in st00 `St00_setup_ruin_exit_scene` and
-    st02 `Stg_scene_init_script` (frame-slot siblings in other files), extentlint 5 (doubled declarations in st05 `text.c`, st0d
-    `text.c`, st19 `text_801106C4.c`, `text_80112D00.c`, `text_801141F4.c`).
-  - `Sce_flag_set` (`func_8001DA8C`): branchclash clean, but hunks inside lane3's live st05 `func_80123094` and st0e `func_80105FA0`.
-  - `Pool_release_small_effect` (`func_80031988`): CONFLICT swfix (st00 `text_80111718.c`, st16 `text_80100F68.c`).
-  - `Pool_take_small_effect` (`func_80031618`): CONFLICT lane3 (st13 `text_80104F90.c`).
-  - `Bearing_step_yaw` (`func_80031BEC`): CONFLICT lane3 (st13 `text.c`, st1a `text_80113460.c`).
-- Naming pass, next largest: `func_80037634` (promoted by lane4 m7-mainpromo1, merged at BASE) reads halfword 2 of the slot's weapon row
-  (`D_80089EAC[slot]`, row chosen by the slot byte +0x4F6), the fourth of the `Weapon_get_slot_hit_value` / `_max_charge` /
-  `_attack_frame_offset` siblings (+0x4F4/+0x4F5/+0x4F7, halfwords 0/1/3). Proposed `Weapon_get_slot_range`: the shell handlers use it
-  as the shot lifetime (`f0B` with slot 2 in shl_02 and the stage shot handlers; shl_03, shl_09), radius (shl_07) or speed (shl_06, shl_0a). Probe: branchclash and
-  section clean, but devicelint D5 in shl_03 `Shl03_update_shot` (the `Camera_set_shake_from_distance` blocker) and extentlint 1
-  (untagged `rec[0xB]` view in `game_800426F8.c`), so it stays a proposal. Its comment and parameters were already written.
-- Left as proposals by the brief (user questions): `func_80042044` -> `Actor_turn_step`, `Actor_work_clear`,
-  `Camera_init_scene_motion`, and the 5 devicelint-held rows of m7-mainname31 item 2 (not re-probed).
-- The rest of the pool has no honest name: the thirteen 8 / 12-byte stubs m7-mainname31 r1 listed and `func_80039CA0` (two inputs'
-  roles unresolved). The pool of address-named main MATCHING / FAKEMATCH functions is spent for this pass.
+## m7-stgfam5plus1 r1
 
-## m7-ovlpromo5 r1
+Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
 
+Completed the full five-overlay-or-larger inventory (17 families, 868 copies, 647 initially unnamed functions). Retained ten timed vertex-script names (2,960 B) in st07/st15/st18/st1b/st1e. All other complete attempts were reverted for counted branch conflicts, or skipped for exact live claims, competing proposals, or inherited findings inside an edited definition/caller. The 270-copy wrapper family has no single honest semantic name and its comment/local-only pass was withheld after an exact live caller claim appeared. The task report records per-family evidence, repair mutants and final tests. No FAKEMATCH body or accepted-finding key change is retained; func_8003D6DC and st16 func_801003D8 stay unchanged. Claim released by this commit.
 The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
 
 ## m7-stgapply76 r1
@@ -12100,3 +12061,22 @@ added before the first rename is released in this closing documentation commit.
 Per-family byte checks and range gates, exact public task reads, fixture dependency
 selection and final-tip farm evidence are retained in the task report and attachments.
 The prior review's P3 is honored with [stage] (not [stg]) for new repair/merge work.
+## m7-stgunblock7 r1
+
+256 B family: renamed both copies to `Stg_step_scene_model_scripts_and_animation` (st0d 80102068, st17 80108A28), 512 linked bytes. Both copies already have explanatory comments and readable locals; their accepted D7 markers and body forms stay intact. Positional calls: f08 handler, overlay-specific model-row script step, animation change (`func_800322A8`) or advance (`func_80032488`). ELF extent guard: exactly two members.
+
+- 252 B family: st05 `801143D8` / `801144D4` become `Stg_step_paired_actor_state_a` / `_b` by address order (504 linked bytes). Both bodies and the `D_801313F8` dispatcher were read; hit handlers differ at the same call position, while collision, state reset and timer operations agree. Existing comments and readable locals retained.
+
+- 92 B st08 family: `80106714` / `8010C37C` become `Stg_run_scene_object_until_phase_B_a` / `_b` (184 linked bytes). Both bodies and f08 dispatch tables read; their release helpers differ by pool at the same call position. Existing behaviour comments and locals retained.
+
+## m7-stgsingle28 r1
+
+The initial two-function st1a naming commit cb61e98893 was reverted after lane3 advanced and branchclash found a conflict in `src/pc/functest/wraps.c` (lane3 1e73fb208b). The 80119114 rename stays deferred; the independent 80111C40 helper can be reapplied only after that revert.
+
+Applied the m7-stgsingle26 r1 proposal `st17:func_80114DD0` -> `St17_select_entry_variant_and_dispatch` (244 B). The first call waits for the scene gate, maps entry values 1/2/3 to variant 0/1/2, then dispatches through `D_8011C630`; the existing comment and parameter remain readable. Baseline form/extent/device checks are clean.
+
+Applied the m7-solsw90 r1 generic pool-allocation proposal `st18:func_80101D94` -> `Stg_spawn_type_0B` (80 B), including the main caller/declaration and PC hook/address comments. The slot type is explicit; no story meaning is inferred. C body forms are unchanged.
+
+Reapplied only `st1a:func_80111C40` -> `St1a_step_model_row_script_pair_rows_04_06` (m7-stgprop1 r1, 328 B). This helper has no PC wrapper dependency; its declaration, caller and scoped symbol follow the name, with readable cursor locals and unchanged C forms. `80119114` remains a proposal because lane3 conflicts in wraps.c.
+
+Census at merged BASE 18627b4c03: 32 single-copy default names, 8,452 B (24 MATCHING, 5 FUNCTIONAL, 3 FAKEMATCH), from whole-game full-extent masked hashes. Retained 3 MATCHING renames / 652 B: st17 244 B, st18 80 B, st1a 328 B. Deferred 29 / 7,800 B: 5 conflicting proposals, 14 unresolved faulted proposals, 4 inherited lint, 2 inherited history faults, 3 without an honest standalone name, 1 lane3 branch conflict. Census and dispositions accompany the m7-stgsingle28 r1 report. Released this task's claim; historical rows remain untouched except the explicitly requested devsweep7 P3 wording correction.

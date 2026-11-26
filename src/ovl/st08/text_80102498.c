@@ -2314,7 +2314,7 @@ void Stg_inward_slide_run(StgRec *obj) {
 extern u32 D_80113ACC[];
 
 /* When SCENE_STATE_BYTE is 0xB, func_80031824(rec); otherwise calls D_80113ACC[f08](rec). */
-void func_80106714(ObjHdr *h) {
+void Stg_run_scene_object_until_phase_B_a(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
         func_80031824((u8 *)(StgRec *)h);
         return;

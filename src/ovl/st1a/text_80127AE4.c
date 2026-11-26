@@ -1952,6 +1952,7 @@ void Stg_anim_update(StgRec *record) {
  * + i) * 2 is set to the channels repacked, ORed with ~0x7FFF. When D_8013961C[kind * 3] == 0:
  * only when f0D == 0, func_800176DC(the table at the address in the word at +0x14, D_800AD168 +
  * start * 2, count / 16). */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 unused_frame[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
@@ -2004,6 +2005,9 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_anim_palette_step);
+#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * prev_image = cur_image; ctl is the s8 control byte of the current entry. When ctl >= 0: entry +=

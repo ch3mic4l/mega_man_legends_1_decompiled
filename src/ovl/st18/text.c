@@ -373,60 +373,54 @@ void Stg_apply_slot5_vertex_pair_12(StgRec *rec) {
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078BC), 0x2A, 0x33, 6));
 }
 
-/* Steps two cursors (D_801078B4 with counter D_801078B8 calling Stg_apply_slot5_vertex_pair_10, and D_801078BC
- * with counter D_801078C0 calling Stg_apply_slot5_vertex_pair_12). For each, reads the signed halfword at +2 of
- * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
- * calls the function. If positive, adds 1 to the counter and, when the counter equals that
- * halfword, adds 4 to the cursor and calls the function. */
-/* Proposed Stg_step_slot5_vertex_scripts: steps each four-byte vertex-script cursor by its signed
- * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
- * A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at
- * address 2 on Redux, so nothing steps), hence PS1_P_LOW (m7-stagefix2; st00/st02 copies do the same).
- */
-void func_80100878(StgRec *r) {
-    s32 dur;
-    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
-    s16 cnt;
+/* Step two four-byte script streams: zero duration holds, negative duration jumps,
+ * and positive duration advances after its counter expires. Each advance reapplies the pair.
+ * Unscheduled cursors are zero; PS1_P_LOW preserves the original low-RAM halfword read
+ * (m7-stagefix2 / m7-lowcur1: address 2 is zero on Redux). */
+void Stg_step_slot5_vertex_scripts(StgRec *record) {
+    s32 duration;
+    /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
+    s16 count;
 
-    dur = PS1_P_LOW(s16, D_801078B4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
-    if (dur != 0) {
-        if (dur < 0) {
-            u32 *pos = &D_801078B4; /* read-modify-write through the global's address, as the original does (plain `D_801078B4 += ...` is cached) */
+    duration = PS1_P_LOW(s16, D_801078B4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (duration != 0) {
+        if (duration < 0) {
+            u32 *cursor_address = &D_801078B4; /* read-modify-write through the global's address, as the original does (plain `D_801078B4 += ...` is cached) */
 
-            *pos += dur * 4;
-            Stg_apply_slot5_vertex_pair_10(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            *cursor_address += duration * 4;
+            Stg_apply_slot5_vertex_pair_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_801078B8; /* through the counter's address, as the original */
+            s16 *counter = &D_801078B8; /* through the counter's address, as the original */
 
-            cnt = *ctr + 1;
-            *ctr = cnt;
-            if (cnt == PS1_P_LOW(s16, D_801078B4)[1]) { /* PS1-layout: duration halfword */
+            count = *counter + 1;
+            *counter = count;
+            if (count == PS1_P_LOW(s16, D_801078B4)[1]) { /* PS1-layout: duration halfword */
                 D_801078B4 += 4;
-                Stg_apply_slot5_vertex_pair_10(r);
+                Stg_apply_slot5_vertex_pair_10(record);
             }
         }
     }
-    dur = PS1_P_LOW(s16, D_801078BC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
-    if (dur != 0) {
-        if (dur < 0) {
-            u32 *pos = &D_801078BC; /* read-modify-write through the global's address, as the original does (plain `D_801078BC += ...` is cached) */
+    duration = PS1_P_LOW(s16, D_801078BC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (duration != 0) {
+        if (duration < 0) {
+            u32 *cursor_address = &D_801078BC; /* read-modify-write through the global's address, as the original does (plain `D_801078BC += ...` is cached) */
 
-            *pos += dur * 4;
-            Stg_apply_slot5_vertex_pair_12(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            *cursor_address += duration * 4;
+            Stg_apply_slot5_vertex_pair_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_801078C0; /* through the counter's address, as the original */
+            s16 *counter = &D_801078C0; /* through the counter's address, as the original */
 
-            cnt = *ctr + 1;
-            *ctr = cnt;
-            if (cnt == PS1_P_LOW(s16, D_801078BC)[1]) { /* PS1-layout: duration halfword */
+            count = *counter + 1;
+            *counter = count;
+            if (count == PS1_P_LOW(s16, D_801078BC)[1]) { /* PS1-layout: duration halfword */
                 D_801078BC += 4;
-                Stg_apply_slot5_vertex_pair_12(r);
+                Stg_apply_slot5_vertex_pair_12(record);
             }
         }
     }
 }
 
-void func_80100878(StgRec *r);
+void Stg_step_slot5_vertex_scripts(StgRec *r);
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
 extern s32 D_80102348[];
@@ -438,7 +432,7 @@ extern u32 Stg_vertex5_schedule_12;
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
  * stores D_80102348[e[2]] in D_801078B4 and calls Stg_apply_slot5_vertex_pair_10 (second list, D_80102378 into
- * D_801078BC and Stg_apply_slot5_vertex_pair_12) and adds 6 to the cursor. Always ends with func_80100878. */
+ * D_801078BC and Stg_apply_slot5_vertex_pair_12) and adds 6 to the cursor. Always ends with Stg_step_slot5_vertex_scripts. */
 /* Matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. */
 void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
@@ -458,7 +452,7 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
         Stg_apply_slot5_vertex_pair_12(rec);
         Stg_vertex5_schedule_12 += 6;
     }
-    func_80100878(rec);
+    Stg_step_slot5_vertex_scripts(rec);
 }
 
 extern u8 D_801023C8[];
@@ -800,60 +794,54 @@ void Stg_apply_slot6_vertex_pair_12(StgRec *rec) {
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078D4), 0x33, 0x37, 5));
 }
 
-/* Steps two cursors (D_801078CC with counter D_801078D0 calling Stg_apply_slot6_vertex_pair_10, and D_801078D4
- * with counter D_801078D8 calling Stg_apply_slot6_vertex_pair_12). For each, reads the signed halfword at +2 of
- * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
- * calls the function. If positive, adds 1 to the counter and, when the counter equals that
- * halfword, adds 4 to the cursor and calls the function. */
-/* Proposed Stg_step_slot6_vertex_scripts: steps each four-byte vertex-script cursor by its signed
- * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
- * A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at
- * address 2 on Redux, so nothing steps), hence PS1_P_LOW (m7-stagefix2; st00/st02 copies do the same).
- */
-void func_801013D4(StgRec *r) {
-    s32 dur;
-    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
-    s16 cnt;
+/* Step two four-byte script streams: zero duration holds, negative duration jumps,
+ * and positive duration advances after its counter expires. Each advance reapplies the pair.
+ * Unscheduled cursors are zero; PS1_P_LOW preserves the original low-RAM halfword read
+ * (m7-stagefix2 / m7-lowcur1: address 2 is zero on Redux). */
+void Stg_step_slot6_vertex_scripts(StgRec *record) {
+    s32 duration;
+    /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
+    s16 count;
 
-    dur = PS1_P_LOW(s16, D_801078CC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
-    if (dur != 0) {
-        if (dur < 0) {
-            u32 *pos = &D_801078CC; /* read-modify-write through the global's address, as the original does (plain `D_801078CC += ...` is cached) */
+    duration = PS1_P_LOW(s16, D_801078CC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (duration != 0) {
+        if (duration < 0) {
+            u32 *cursor_address = &D_801078CC; /* read-modify-write through the global's address, as the original does (plain `D_801078CC += ...` is cached) */
 
-            *pos += dur * 4;
-            Stg_apply_slot6_vertex_pair_10(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            *cursor_address += duration * 4;
+            Stg_apply_slot6_vertex_pair_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_801078D0; /* through the counter's address, as the original */
+            s16 *counter = &D_801078D0; /* through the counter's address, as the original */
 
-            cnt = *ctr + 1;
-            *ctr = cnt;
-            if (cnt == PS1_P_LOW(s16, D_801078CC)[1]) { /* PS1-layout: duration halfword */
+            count = *counter + 1;
+            *counter = count;
+            if (count == PS1_P_LOW(s16, D_801078CC)[1]) { /* PS1-layout: duration halfword */
                 D_801078CC += 4;
-                Stg_apply_slot6_vertex_pair_10(r);
+                Stg_apply_slot6_vertex_pair_10(record);
             }
         }
     }
-    dur = PS1_P_LOW(s16, D_801078D4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
-    if (dur != 0) {
-        if (dur < 0) {
-            u32 *pos = &D_801078D4; /* read-modify-write through the global's address, as the original does (plain `D_801078D4 += ...` is cached) */
+    duration = PS1_P_LOW(s16, D_801078D4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (duration != 0) {
+        if (duration < 0) {
+            u32 *cursor_address = &D_801078D4; /* read-modify-write through the global's address, as the original does (plain `D_801078D4 += ...` is cached) */
 
-            *pos += dur * 4;
-            Stg_apply_slot6_vertex_pair_12(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            *cursor_address += duration * 4;
+            Stg_apply_slot6_vertex_pair_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_801078D8; /* through the counter's address, as the original */
+            s16 *counter = &D_801078D8; /* through the counter's address, as the original */
 
-            cnt = *ctr + 1;
-            *ctr = cnt;
-            if (cnt == PS1_P_LOW(s16, D_801078D4)[1]) { /* PS1-layout: duration halfword */
+            count = *counter + 1;
+            *counter = count;
+            if (count == PS1_P_LOW(s16, D_801078D4)[1]) { /* PS1-layout: duration halfword */
                 D_801078D4 += 4;
-                Stg_apply_slot6_vertex_pair_12(r);
+                Stg_apply_slot6_vertex_pair_12(record);
             }
         }
     }
 }
 
-void func_801013D4(StgRec *r);
+void Stg_step_slot6_vertex_scripts(StgRec *r);
 extern s32 D_80102618[];
 extern s32 D_8010264C[];
 extern u32 Stg_vertex6_schedule_10;
@@ -863,7 +851,7 @@ extern u32 Stg_vertex6_schedule_12;
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
  * stores D_80102618[e[2]] in D_801078CC and calls Stg_apply_slot6_vertex_pair_10 (second list, D_8010264C into
- * D_801078D4 and Stg_apply_slot6_vertex_pair_12) and adds 6 to the cursor. Always ends with func_801013D4. */
+ * D_801078D4 and Stg_apply_slot6_vertex_pair_12) and adds 6 to the cursor. Always ends with Stg_step_slot6_vertex_scripts. */
 /* Matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. */
 void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
@@ -883,7 +871,7 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
         Stg_apply_slot6_vertex_pair_12(rec);
         Stg_vertex6_schedule_12 += 6;
     }
-    func_801013D4(rec);
+    Stg_step_slot6_vertex_scripts(rec);
 }
 
 extern u8 D_80102688[], D_801026DC[];
@@ -1127,6 +1115,7 @@ PS1_LAYOUT(StgStepRec, 0x20);
  * address of the Stage_node_pair_read buffer built from the record's key, to func_8002DE04.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
+#ifdef NON_MATCHING
 void func_80101CE8(ObjHdr *h) {
     StgStepRec *rec = (StgStepRec *)h;
     s32 words[4];
@@ -1144,6 +1133,9 @@ void func_80101CE8(ObjHdr *h) {
     Stage_node_pair_read(words, rec->key, 0, 5);
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
+#endif
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
@@ -1151,13 +1143,11 @@ s32 func_8003AC24(s32 arg0);
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 pad3[0x9]; s8 f0C; s8 f0D; u8 pad0E[0xE]; s32 f1C; } StgPoolSlotB; /* PS1-layout, partial: the pool slot's first 0x20 bytes */
 PS1_LAYOUT(StgPoolSlotB, 0x20);
 
-/* Calls Pool_take_classC0_object; when it returns a slot, sets kind = 1, f2 = 0xB, f0D = 0, f0C = 0 and f1C
- * = func_8003AC24(0xC0000). */
-/* Proposed Stg_spawn_type_0B: allocates a 0x24-byte pool slot of type 0x0B and initializes its key
- * through func_8003AC24(0xC0000). Retained for main func_8006888C and shared include/memmap.h /
- * pc_hooks.h.
+/* Take a small-pool slot and initialize it as type 0x0B, kind 1.
+ * Clear both byte fields and obtain its key with func_8003AC24(0xC0000).
+ * Main's takeoff pool-slot handler also calls this allocator.
  */
-void func_80101D94(void) {
+void Stg_spawn_type_0B(void) {
     StgPoolSlotB *slot;
 
     slot = (StgPoolSlotB *)Pool_take_classC0_object();
