@@ -938,9 +938,9 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
     case 0:
         func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
         func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
-        D_800B55EC = -0xD02;
+        PS1_RAM_REF(s16, D_800B55EC) = -0xD02;
         D_800B55F8 = 1;
-        D_800B55E0 = (s32)((u32)D_800B55E8 << 16);
+        PS1_RAM_REF(s32, D_800B55E0) = (s32)((u32)D_800B55E8 << 16);
         St19_load_stage_request(2, 0);
         break;
     case 0x50:
