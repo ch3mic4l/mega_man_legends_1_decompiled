@@ -11928,3 +11928,5 @@ The initial two-function st1a naming commit cb61e98893 was reverted after lane3 
 Applied the m7-stgsingle26 r1 proposal `st17:func_80114DD0` -> `St17_select_entry_variant_and_dispatch` (244 B). The first call waits for the scene gate, maps entry values 1/2/3 to variant 0/1/2, then dispatches through `D_8011C630`; the existing comment and parameter remain readable. Baseline form/extent/device checks are clean.
 
 Applied the m7-solsw90 r1 generic pool-allocation proposal `st18:func_80101D94` -> `Stg_spawn_type_0B` (80 B), including the main caller/declaration and PC hook/address comments. The slot type is explicit; no story meaning is inferred. C body forms are unchanged.
+
+Reapplied only `st1a:func_80111C40` -> `St1a_step_model_row_script_pair_rows_04_06` (m7-stgprop1 r1, 328 B). This helper has no PC wrapper dependency; its declaration, caller and scoped symbol follow the name, with readable cursor locals and unchanged C forms. `80119114` remains a proposal because lane3 conflicts in wraps.c.

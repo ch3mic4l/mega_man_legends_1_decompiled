@@ -618,3 +618,5 @@ Stg_start_second_script_cursor_f = 0x801190EC; // type:func
 Stg_clear_entry_word = 0x8010097C; // type:func
 Stg_fx_sparks_init = 0x80128E1C; // type:func
 Stg_set_mode_1 = 0x8012C1B4; // type:func
+
+St1a_step_model_row_script_pair_rows_04_06 = 0x80111C40; // type:func
