@@ -2197,7 +2197,8 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
 }
 
 /* f89 = x & 0x3F. */
-void func_80108758(StgRec89 *rec, s32 value) {
+/* Stores the low six bits of value in f89. */
+void Stg_set_f89_low6(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
 

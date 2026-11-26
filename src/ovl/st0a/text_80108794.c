@@ -267,7 +267,7 @@ void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80108624(StgRec89 *arg0, s32 arg1);
+void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void Stg_spark_entry_step_and_draw(void *, s32, s32);

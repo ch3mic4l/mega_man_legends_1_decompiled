@@ -9540,3 +9540,12 @@ Functions with no proposal row, named and applied in this pass (item 3 of the br
 | `st1a:func_8012C1B4` | `Stg_set_mode_1` | func | behaviour: Sets the mode byte f08 to 1. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
 | `st1b:func_8010C1FC` | `Stg_set_mode_1` | func | behaviour: Sets the mode byte f08 to 1. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
 | `st1d:func_80111D6C` | `Stg_set_mode_1` | func | behaviour: Sets the mode byte f08 to 1. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+
+## m7-stgapply74fix r1: group 446
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0a:func_80108624` | `Stg_set_f89_low6` | func | behaviour: Stores the low six bits of value in f89. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+| `st0b:func_80109FA0` | `Stg_set_f89_low6` | func | behaviour: Stores the low six bits of value in f89. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+| `st0d:func_80108758` | `Stg_set_f89_low6` | func | behaviour: Stores the low six bits of value in f89. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
+| `st17:func_80101D04` | `Stg_set_f89_low6` | func | behaviour: Stores the low six bits of value in f89. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
