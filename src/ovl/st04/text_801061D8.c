@@ -742,7 +742,7 @@ void St04_step_anim_chain_10_11_17(StgRec *obj) {
     }
 }
 
-/* The tail of the record from +0x348 as func_80106F90 sees it (PS1-layout): the StgSub group, then two halfwords at +0x3C and +0x3E (StgRec's padding at 0x384 and 0x386). */
+/* The tail of the record from +0x348 as St04_step_quarter_turn_hit_check sees it (PS1-layout): the StgSub group, then two halfwords at +0x3C and +0x3E (StgRec's padding at 0x384 and 0x386). */
 typedef struct {
     StgSub sub;     /* 0x00 */
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -752,10 +752,10 @@ typedef struct {
 } StgSub64;
 PS1_LAYOUT(StgSub64, 0x40);
 
-/* Uses the group at +0x348 as StgSub64. State 0: f56 = (f56 + 0x10) & 0xF00, fAC = 0x12 if flags & 0x40 else 0x13, f4 = 0x27, f8 = 0, then falls through into state 1. State 1: count down; on expiry turn f56 by +-0x400 (by flags & 0x40),
- * f3E = 0xE53 or 0x1AD, state 2, fAC = 0x14, f44 = 0x26, f6 = ((halfword over f2 & 3) + 1) << 5, f4 = f6, and continues into state 2 in the same call; otherwise f3E changes by 0xB and the call ends. State 2: func_8002FEA4, func_8004B414 hit mask; on expiry or
- * hit & 0xF00 go to state 3 with f3C = 0, 1 or 2. State 3: count down; on expiry fAC = 0, undo the turn, f3E = 0, flags |= 1; otherwise f3E changes by 0xB. */
-void func_80106F90(StgRec *obj) {
+/* D_8010CA4C handler: wait, turn a quarter turn, then move and check hits.
+ * Store the hit class in the tail, count down and undo the turn.
+ * Uses the StgSub64 tail fields and sets completion bit 1 when finished. */
+void St04_step_quarter_turn_hit_check(StgRec *obj) {
     StgSub64 *extended_sub;
     s32 hit;
 

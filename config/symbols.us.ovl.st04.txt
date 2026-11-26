@@ -223,3 +223,4 @@ St04_step_held_player_message_music = 0x8010A044; // type:func
 St04_step_held_player_messages_D2_D3 = 0x8010A32C; // type:func
 St04_spawn_area_list_by_flags_z_trigger = 0x80100594; // type:func
 St04_step_anim_chain_10_11_17 = 0x80106E84; // type:func
+St04_step_quarter_turn_hit_check = 0x80106F90; // type:func

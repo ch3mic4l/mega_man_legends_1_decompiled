@@ -1295,6 +1295,6 @@ void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);
 void functest_st04_St04_step_anim_chain_10_11_17(void);
 void functest_st17_St17_step_part_spiral(void);
 void functest_st02_St02_step_flight_reset_and_effect_ramp(void);
-void functest_st04_func_80106F90(void);
+void functest_st04_St04_step_quarter_turn_hit_check(void);
 void functest_st05_func_80106934(void);
 void functest_st0e_func_8010BFB4(void);

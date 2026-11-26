@@ -8,7 +8,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st04__func_80106F90(StgRec *);
+void st04__St04_step_quarter_turn_hit_check(StgRec *);
 static StgRec rec;
 static u8 want[sizeof(rec)], at_move[sizeof(rec)], at_hit[sizeof(rec)];
 static unsigned calls, mask, hook_timer, flip, expected_calls;
@@ -47,7 +47,7 @@ static void model(void){
     if(dec()){want[0xAC]=0;w(0x56,(h(0x56)+(flags&0x40?-0x400:0x400))&0xFFF);w(0x386,0);w(0x348,flags|1);}
     else w(0x386,h(0x386)+(flags&0x40?11:-11));
 }
-void functest_st04_func_80106F90(void){
+void functest_st04_St04_step_quarter_turn_hit_check(void){
     static const u16 timers[]={0,1,2,39,0x7FFF,0x8000,0x8001,0xFFFF};
     static const u16 angles[]={0,0xFFF,0x7FFF,0x8000,0xFFF5,0xFFFF};
     FtMove *old_move=ft_hook_func_8002FEA4;FtGenHook *old_gen=ft_gen_hook;
@@ -60,7 +60,7 @@ void functest_st04_func_80106F90(void){
         memcpy(want,&rec,sizeof(rec));w(0x386,angles[(k+1)%6]);memcpy(&rec,want,sizeof(rec));
         mask=(k&3)==0?0:((k&3)==1?0x100:((k&3)==2?0xF00:0xFF));
         hook_timer=timers[(t+1)%8];flip=k&8?0x40:0;calls=0;
-        model();st04__func_80106F90(&rec);
+        model();st04__St04_step_quarter_turn_hit_check(&rec);
         FT_CHECK(calls==expected_calls);FT_CHECK(memcmp(&rec,want,sizeof(rec))==0);
     }
     ft_hook_func_8002FEA4=old_move;ft_gen_hook=old_gen;
