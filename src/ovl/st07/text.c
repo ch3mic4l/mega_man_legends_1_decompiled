@@ -1875,7 +1875,7 @@ void func_80103194(StgRec *r) {
  * and positive duration advances after its counter expires. Each advance reapplies the pair.
  * Unscheduled cursors are zero; PS1_P_LOW preserves the original low-RAM halfword read
  * (m7-stagefix2 / m7-lowcur1: address 2 is zero on Redux). */
-void Stg_step_timed_tracks(StgRec *record) {
+void St07_step_vertex_scripts_0F_12(StgRec *record) {
     s32 duration;
     /* s16 kept: widening `count` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
     s16 count;
@@ -1918,7 +1918,7 @@ void Stg_step_timed_tracks(StgRec *record) {
     }
 }
 
-void Stg_step_timed_tracks(StgRec *r);
+void St07_step_vertex_scripts_0F_12(StgRec *r);
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
 extern u32 D_80108C20, D_80108C24;
@@ -1931,9 +1931,9 @@ typedef struct {
     u16 f4;
 } SceneEnt;
 
-/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with Stg_step_timed_tracks(r). */
+/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with St07_step_vertex_scripts_0F_12(r). */
 /* The trigger of the vertex scripts for model entries 0x0F..0x12 (restarts func_80103138 / func_80103194), as st15's
- * St15_trigger_vertex_scripts_0F_12; then steps them (Stg_step_timed_tracks). */
+ * St15_trigger_vertex_scripts_0F_12; then steps them (St07_step_vertex_scripts_0F_12). */
 void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
     u8 *scene;
     SceneEnt *e;
@@ -1951,7 +1951,7 @@ void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
         func_80103194(r);
         D_80108C24 += 6;
     }
-    Stg_step_timed_tracks(r);
+    St07_step_vertex_scripts_0F_12(r);
 }
 
 extern u8 D_8010682C[], D_80106844[], D_8010687C[], D_801068AC[];
@@ -2237,7 +2237,7 @@ void func_80103C10(StgRec *r) {
  * and positive duration advances after its counter expires. Each advance reapplies the pair.
  * Unscheduled cursors are zero; PS1_P_LOW preserves the original low-RAM halfword read
  * (m7-stagefix2 / m7-lowcur1: address 2 is zero on Redux). */
-void Stg_step_timed_tracks_b(StgRec *record) {
+void St07_step_vertex_scripts_10_13(StgRec *record) {
     s32 duration;
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
@@ -2281,13 +2281,13 @@ void Stg_step_timed_tracks_b(StgRec *record) {
 }
 
 void func_80103C10(StgRec *r);
-void Stg_step_timed_tracks_b(StgRec *);
+void St07_step_vertex_scripts_10_13(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
 extern u32 D_80108C38, D_80108C3C;
 
-/* Same walk as St07_trigger_vertex_scripts_0F_12 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with Stg_step_timed_tracks_b(r). */
+/* Same walk as St07_trigger_vertex_scripts_0F_12 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with St07_step_vertex_scripts_10_13(r). */
 /* The trigger of the vertex scripts for model entries 0x10..0x13 (restarts func_80103BB4 / func_80103C10), as st15's
- * St15_trigger_vertex_scripts_10_13; then steps them (Stg_step_timed_tracks_b). */
+ * St15_trigger_vertex_scripts_10_13; then steps them (St07_step_vertex_scripts_10_13). */
 void St07_trigger_vertex_scripts_10_13(StgRec *r) {
     u8 *scene;
     SceneEnt *e;
@@ -2305,7 +2305,7 @@ void St07_trigger_vertex_scripts_10_13(StgRec *r) {
         func_80103C10(r);
         D_80108C3C += 6;
     }
-    Stg_step_timed_tracks_b(r);
+    St07_step_vertex_scripts_10_13(r);
 }
 
 extern u8 D_80106B0C[], D_80106B20[], D_80106B7C[];
