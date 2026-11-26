@@ -957,7 +957,7 @@ void func_80042314(u8 *);
 /* FUNCTIONAL: D16 cast-wide stores at +0x0C; naming must not retain the refused device as MATCHING.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_80101C1C(StgRec *rec) {
+void St04_step_player_message_scene(StgRec *rec) {
     u8 *entry;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* kept in a register for the three calls; the address written out each time reloads it (a0 = lui/addiu) */
 
@@ -1018,7 +1018,7 @@ void func_80101C1C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101C1C);
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", St04_step_player_message_scene);
 #endif
 
 /* Calls Camera_step_scene_script(), then Scene_step_script_record(). */

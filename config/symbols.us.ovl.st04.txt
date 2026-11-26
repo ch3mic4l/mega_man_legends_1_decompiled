@@ -218,3 +218,4 @@ St04_setup_area_locks = 0x8010044C; // type:func
 St04_step_held_player_message_music = 0x8010A044; // type:func
 St04_step_held_player_messages_D2_D3 = 0x8010A32C; // type:func
 St04_spawn_area_list_by_flags_z_trigger = 0x80100594; // type:func
+St04_step_player_message_scene = 0x80101C1C; // type:func
