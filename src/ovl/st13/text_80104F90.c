@@ -1381,6 +1381,7 @@ void func_80107640(u8 *);
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
 /* Initializes the object and its child, then runs the next setup step.
  * The child purpose and the remaining offset fields are unidentified. */
+#ifdef NON_MATCHING
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *timer = &obj->f2C; /* D7 R2 (2026-11-11): addiu s2,s0,0x2C before func_8002F9C4; real member, one later store. */
@@ -1430,6 +1431,9 @@ void Stg_obj_init_child(u8 *obj_raw) {
     }
     func_80107640((u8 *)obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
+#endif
 
 
 /* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605
@@ -1440,7 +1444,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
-/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
+#ifdef NON_MATCHING
 void func_80107640(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
@@ -1507,6 +1511,9 @@ void func_80107640(u8 *header) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107640);
+#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

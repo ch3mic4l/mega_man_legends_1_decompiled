@@ -1412,6 +1412,7 @@ void func_80103B10(u8 *h);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
+#ifdef NON_MATCHING
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x80103A34 precedes func_8002F9C4. */
@@ -1461,12 +1462,15 @@ void Stg_obj_init_child(u8 *obj_raw) {
     }
     func_80103B10((u8 *)obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
+#endif
 
 void Moji_work_stop_all(void);
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
-/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
+#ifdef NON_MATCHING
 void func_80103B10(u8 *rec_raw) {
     StgRec *rec = (StgRec *)rec_raw; /* table handler type */
     StgPos marker_pos;
@@ -1533,6 +1537,9 @@ void func_80103B10(u8 *rec_raw) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103B10);
+#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

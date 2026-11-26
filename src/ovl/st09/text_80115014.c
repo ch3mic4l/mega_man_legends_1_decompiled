@@ -823,8 +823,8 @@ void Stg_leaper_leap_start(StgRec *r) {
 
 /* When f56 equals the halfword at +0xD6 it calls Stg_leaper_pick_action and returns. Otherwise a nonzero f54 steps by 0x20 (up from
  * 0x800, else down), mask 0xFFF, and f56 steps by 0x40 toward the halfword at +0xD6 (down when that is below f56, else up),
- * mask 0xFFF. The same function as st13 func_8010405C (identical asm, F537). */
-void func_8011661C(StgRec *r) {
+ * mask 0xFFF. The same function as st13 Stg_leaper_turn_back_step (identical asm, F537). */
+void Stg_leaper_turn_back_step(StgRec *r) {
     StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the Stg_leaper_pick_action call, which returns) and reads f0A through it on the stepping path */
     s32 angle;
 

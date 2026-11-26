@@ -1433,7 +1433,7 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x80102500` | `Stg_step_delayed_actor_motion` | func | After the scene counter passes 0x4B, the function applies func_8002FEA4 with 0x100, then advances animation and applies radius 0x50. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80102500). |
 | `st07 0x80102590` | `Stg_step_scene_actor_animation` | func | The function uses scene frame ranges to apply motion 0x80 and animation 0x13 at frame 0x7D, then applies radius 0x28. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80102590). |
 | `st07 0x80102678` | `Stg_step_actor_motion_40` | func | The function applies func_8002FEA4 with 0x40, advances animation f0D and applies radius 0x28. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80102678). |
-| `st07 0x801026F8` | `Stg_init_animated_actor` | func | The function initializes model and animation zero, scale and colour, advances f08 and calls func_80102A24. The name is proposed in m7-solsw89 r1 (formerly func_801026F8). The function is FUNCTIONAL, so its symbol remains unchanged. |
+| `st07 0x801026F8` | `Stg_init_animated_actor` | func | The function initializes model and animation zero, scale and colour, advances f08 and calls func_80102A24. The name was proposed in m7-solsw89 r1 and applied by m7-stgunblock8 r1 (formerly func_801026F8). The original FUNCTIONAL body is preserved. |
 | `st07 0x80102760` | `Stg_start_anim_0` | func | When the state is zero, the function starts animation 0 through func_800322A8 and advances state. Later calls do nothing. The name is proposed in m7-solsw89 r1 (formerly func_80102760). Family copies lie outside the pool. |
 | `st07 0x801027AC` | `Stg_start_anim_1` | func | When the state is zero, the function starts animation 1 through func_800322A8 and advances state. Later calls do nothing. The name is proposed in m7-solsw89 r1 (formerly func_801027AC). Family copies lie outside the pool. |
 | `st07 0x801027F8` | `Stg_start_anim_2` | func | When the state is zero, the function starts animation 2 through func_800322A8 and advances state. The function also sets f110 and f100. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_801027F8). |
@@ -1448,14 +1448,14 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x80102AB0` | `Stg_dispatch_actor_state` | func | The function dispatches D_801066C4 by f08 on a main object-loop callback. The name is proposed in m7-solsw89 r1 (formerly func_80102AB0). Family copies lie outside the pool. |
 | `st07 0x80102AEC` | `Stg_dispatch_actor_kind` | func | The function dispatches D_801066D0 by f03 on a main object-loop callback. The name is proposed in m7-solsw89 r1 (formerly func_80102AEC). Family copies lie outside the pool. |
 | `st07 0x80102B28` | `Stg_step_actor_motion_snapshot` | func | The function initializes the model and animation once, then copies position, fixed position and rotation before advancing animation. The name is proposed in m7-solsw89 r1 (formerly func_80102B28). The function is FUNCTIONAL, so its symbol remains unchanged. |
-| `st07 0x80102C18` | `Stg_init_animated_actor` | func | The function initializes model, animation zero, scale and colour, advances f08 and calls func_80102CCC. The name is proposed in m7-solsw89 r1 (formerly func_80102C18). The function is FUNCTIONAL, so its symbol remains unchanged. |
+| `st07 0x80102C18` | `Stg_init_animated_actor_b` | func | The function initializes model, animation zero, scale and colour, advances f08 and calls func_80102CCC. The name was proposed in m7-solsw89 r1 and applied by m7-stgunblock8 r1 (formerly func_80102C18). The original FUNCTIONAL body is preserved. |
 | `st07 0x80102C80` | `Stg_start_anim_0` | func | When the state is zero, the function starts animation 0 through func_800322A8 and advances state. Later calls do nothing. The name is proposed in m7-solsw89 r1 (formerly func_80102C80). Family copies lie outside the pool. |
 | `st07 0x80102CCC` | `Stg_step_actor_animation` (applied by m7-stgapply57 r1 with the st00 copy, `docs/naming.md`) | func | The function dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally. The name is proposed in m7-solsw89 r1 (formerly func_80102CCC). Family copies lie outside the pool. |
 | `st07 0x80102D28` | `Stg_release_large_actor_slot` | func | The function releases a 0x5A4 actor slot through func_8003187C. The name is proposed in m7-solsw89 r1 (formerly func_80102D28). Family copies lie outside the pool. |
 | `st07 0x80102D48` | `Stg_dispatch_actor_state` | func | The function dispatches D_801066D8 by f08 on a main object-loop callback. The name is proposed in m7-solsw89 r1 (formerly func_80102D48). Family copies lie outside the pool. |
 | `st07 0x80102D84` | `Stg_step_grounded_actor_anim_13` | func | The function initializes the grounded actor with animation 0x13, then preserves motion and advances animation; applies radius 0x30. The name is proposed in m7-solsw89 r1 (formerly func_80102D84). The function is FUNCTIONAL, so its symbol remains unchanged. |
 | `st07 0x80102EA8` | `Stg_step_grounded_actor_anim_0` | func | The function initializes the grounded actor with animation zero, then preserves motion and advances animation; applies radius 0x30. The name is proposed in m7-solsw89 r1 (formerly func_80102EA8). The function is FUNCTIONAL, so its symbol remains unchanged. |
-| `st07 0x80102FCC` | `Stg_init_animated_actor` | func | The function initializes model, animation zero, scale and colour, advances f08 and calls func_80103080. The name is proposed in m7-solsw89 r1 (formerly func_80102FCC). The function is FUNCTIONAL, so its symbol remains unchanged. |
+| `st07 0x80102FCC` | `Stg_init_animated_actor_c` | func | The function initializes model, animation zero, scale and colour, advances f08 and calls func_80103080. The name was proposed in m7-solsw89 r1 and applied by m7-stgunblock8 r1 (formerly func_80102FCC). The original FUNCTIONAL body is preserved. |
 | `st07 0x80103034` | `Stg_start_anim_0` | func | When the state is zero, the function starts animation 0 through func_800322A8 and advances state. Later calls do nothing. The name is proposed in m7-solsw89 r1 (formerly func_80103034). Family copies lie outside the pool. |
 | `st07 0x80103080` | `Stg_step_actor_animation` (applied by m7-stgapply57 r1 as `Stg_step_actor_animation_b`, the suffix rule; `docs/naming.md`) | func | The function dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally. The name is proposed in m7-solsw89 r1 (formerly func_80103080). Family copies lie outside the pool. |
 | `st07 0x801030DC` | `Stg_release_large_actor_slot` | func | The function releases a 0x5A4 actor slot through func_8003187C. The name is proposed in m7-solsw89 r1 (formerly func_801030DC). Family copies lie outside the pool. |
@@ -12116,3 +12116,67 @@ No claim row was needed or added because no rename was eligible; historical
 claims are unchanged. No game-C body repair, demotion, registry/configuration
 change, fixture or accepted-finding re-key was made. Final range gates and the
 mandatory own final-tip sanitizer farm run are recorded in the task report.
+
+## m7-stgunblock8 r1 family 496
+
+Stg_slot_emitter_spiral_step from m7-stgpair7 r1: 496 B per copy; table slot 1, six spiral slots with a growing f0F step; negative Y is up. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0b func_80115570` -> `Stg_slot_emitter_spiral_step`.
+- `st0d func_8010B08C` -> `Stg_slot_emitter_spiral_step`.
+
+## m7-stgunblock8 r1 family 276
+
+Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant runner initializes and scales its matrix, then multiplies the Z rotation. D5 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0b func_801185D4` -> `Stg_turn_z_variant_update`.
+- `st0c func_8010B6D8` -> `Stg_turn_z_variant_update`.
+
+## m7-stgunblock8 r1 family 156
+
+m7-stgapply19 / m7-stgapply47: Both 156 B copies append the descriptor-selected near-object record at +0x338 and return 1. The former caller blocker func_80110BA4 is FUNCTIONAL at BASE, so no body repair is required. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 2 copies. Existing body forms, comments and member tokens retained.
+
+- `st06 func_80110A54` -> `St06_actor_append_near_object_a`.
+- `st06 func_80111D54` -> `St06_actor_append_near_object_b`.
+
+## m7-stgunblock8 r1 family 328
+
+Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances paired row 0x10/0x12 model scripts, 0x7E stops and 0x7F rewinds, with the 0x2A/0x33/6 delta decoder. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0d func_8010288C` -> `Stg_step_model_row_script_pair_7E`.
+- `st1a func_801144C8` -> `Stg_step_model_row_script_pair_7E`.
+
+## m7-stgunblock8 r1 family 628
+
+Deferred after complete checked rollback: required declaration conflicts with farmhits. All original identifiers retained; the following behaviour name remains a proposal.
+
+m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st0e func_8010B9D0` -> proposed `Stg_scene_flag_wait_and_shrink`.
+- `st13 func_80107640` -> proposed `Stg_scene_flag_wait_and_shrink`.
+- `st14 func_80103B10` -> proposed `Stg_scene_flag_wait_and_shrink`.
+
+## m7-stgunblock8 r1 family 168
+
+m7-stgpair7 r1: Three 168 B copies step the leaper turn-back behaviour. Historical assembly-name references in the unrelated single-copy St00_dispatch_state D5 frame comment are preserved; they are not C identifier consumers. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st09 func_8011661C` -> `Stg_leaper_turn_back_step`.
+- `st0e func_80106898` -> `Stg_leaper_turn_back_step`.
+- `st13 func_8010405C` -> `Stg_leaper_turn_back_step`.
+
+## m7-stgunblock8 r1 family 104init
+
+m7-solsw89 r1: All three 104 B initializers register f03, start animation zero, initialize scale and colour, increment f08 and invoke their animation step. The callees differ (optional animation, animation, animation_b); the initializer name covers their common setup. Existing STG_SET_SCALEZ_COLOUR sites are unchanged. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st07 func_801026F8` -> `Stg_init_animated_actor`.
+- `st07 func_80102C18` -> `Stg_init_animated_actor_b`.
+- `st07 func_80102FCC` -> `Stg_init_animated_actor_c`.
+
+## m7-stgunblock8 r1 deferred track decisions
+
+Selected m7-solsw89 r1's Stg_restart_track_0F_10 / _11_12 / _10_11 / _12_13 for the four 92 B st07/st15 pairs, superseding the vertex-specific St15_apply_vertex_pair choices. Each helper resets its script counter then applies the current byte command via func_8002D404 and func_8002D320; callers follow four-byte duration entries and restart on negative jumps or completed positive holds. func_8002D320 reads the model +0x70 row list and copies two words of 12-byte rows using packed indices: the row contents are unproved. Full ELF extents give two copies per family. All four byte-identical trials conflicted on sibling branch game-C sections and were completely checked-reverted. These are selected proposals, not applied renames.
+
+The remaining unnamed pool was exhausted by application or explicit deferral (report lists every row). Original device C was preserved verbatim in fourteen per-function FUNCTIONAL demotions; merge byte identity is the equivalence proof under this task's explicit D7/D5 exception. No member token, body repair, acceptance key, or production data layout change was introduced. The 628 B family is FUNCTIONAL; the intermediate promotion/history failure was resolved by explicit demotions, not by accepting its history. Its identifier rename was subsequently checked-reverted when completing a missing declaration exposed a farmhits branch conflict.
+
+## m7-stgunblock8 r1 final declaration closure
+
+Final PC compilation exposed stale prototypes left behind by the rename tool. Completed the st06 and st0c declaration identifiers in checked per-family commits. The st0e declaration completion conflicted with farmhits, so the complete 628 B rename was checked-reverted while all verbatim FUNCTIONAL demotions remained. The final report records the st1a completion result and every deferred row. Corrected an overbroad attribution sentence on the already named five-copy 2A_40 script family: that family belongs to m7-stgapply37, not this task.
