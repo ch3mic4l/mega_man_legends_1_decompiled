@@ -63,3 +63,4 @@ Stg_init_and_run_object = 0x801011B8; // type:func
 Stg_init_and_run_object_b = 0x8010198C; // type:func
 Stg_init_and_run_object_c = 0x80101B20; // type:func
 Stg_init_and_run_object_d = 0x80101DB4; // type:func
+Stg_clear_entry_word = 0x80100200; // type:func

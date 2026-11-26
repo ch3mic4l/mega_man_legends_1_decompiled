@@ -31,7 +31,7 @@ extern s8 D_800B5320;
 extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
 void Stg_install_object_tables(void);
 extern u32 D_800989FC;
-void func_8010028C(void);
+void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8010440C[];

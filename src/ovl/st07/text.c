@@ -55,10 +55,10 @@ extern u32 D_80105658[], D_80105728[], D_80105760[], D_80105B00[];
 extern u32 D_80105780[], D_801058C0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s8 D_800C1B61[], D_800C356D[];
 void Map_overlay_select_stage_row(s32);
-void func_8010020C(void);
+void Stg_clear_entry_word(void);
 
 /* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's Stg_entry_setup): a rectangle in scratchpad
- * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run func_8010020C. */
+ * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run Stg_clear_entry_word. */
 #ifdef NON_MATCHING
 void Stg_entry_setup(void) {
     s32 i;
@@ -86,7 +86,7 @@ void Stg_entry_setup(void) {
     i = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
     Map_overlay_select_stage_row(0);
-    func_8010020C();
+    Stg_clear_entry_word();
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", Stg_entry_setup);
@@ -95,8 +95,9 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", Stg_entry_setup);
 extern s32 D_800989FC;
 
 /* D_800989FC = 0. */
-/* Proposed Stg_clear_entry_counter. Clears D_800989FC after Stg_entry_setup finishes draw setup. */
-void func_8010020C(void) {
+/* Clears the shared entry word after Stg_entry_setup finishes draw setup. */
+/* Clears the shared entry word D_800989FC after entry setup. */
+void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 

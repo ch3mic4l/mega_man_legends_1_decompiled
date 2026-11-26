@@ -53,3 +53,4 @@ Stg_start_animation_2 = 0x80101704; // type:func
 Stg_init_and_run_object = 0x801012D8; // type:func
 Stg_init_and_run_object_b = 0x80101988; // type:func
 Stg_init_and_run_object_c = 0x80101BC4; // type:func
+Stg_clear_entry_word = 0x801001D8; // type:func

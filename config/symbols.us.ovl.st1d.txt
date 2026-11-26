@@ -225,3 +225,4 @@ Stg_gunner_run = 0x8010B8D0; // type:func
 Stg_dispatch_state = 0x80109D7C; // type:func
 Stg_dispatch_state_b = 0x8010B6BC; // type:func
 Stg_dispatch_state_c = 0x8010E98C; // type:func
+Stg_clear_entry_word = 0x80100460; // type:func

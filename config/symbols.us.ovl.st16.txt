@@ -63,3 +63,4 @@ Stg_start_first_script_cursor_c = 0x80101F84; // type:func
 Stg_start_second_script_cursor = 0x801014CC; // type:func
 Stg_start_second_script_cursor_b = 0x80101F5C; // type:func
 Stg_start_second_script_cursor_c = 0x80101FAC; // type:func
+Stg_clear_entry_word = 0x80100270; // type:func

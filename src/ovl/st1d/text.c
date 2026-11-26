@@ -28,7 +28,7 @@ void Stg_install_object_tables(void) {
     D_800B5320 = 0;
 }
 
-void func_80100460(void);
+void Stg_clear_entry_word(void);
 extern u32 D_80114474[], D_80114798[], D_80114858[], D_801149E0[];
 extern u8 D_80114870[], D_80114960[];
 extern s8 D_800B55FE[];
@@ -41,7 +41,7 @@ void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st1d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_80100460 follow. */
+ * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -71,11 +71,12 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_80114960[D_801149E0[entry] * 8], &D_80114870[entry * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100460();
+    Stg_clear_entry_word();
 }
 
 /* D_800989FC = 0. */
-void func_80100460(void) {
+/* Clears the shared entry word D_800989FC after entry setup. */
+void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
