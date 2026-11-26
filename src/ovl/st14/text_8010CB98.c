@@ -973,6 +973,7 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 
 /* When state == 0: func_800322A8(rec, 0x12, 0), func_8010E594(rec, the sub-record at +0x500, 5),
  * state += 1. */
+#ifdef NON_MATCHING
 void func_8010E3EC(StgRec *rec) {
     StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
     if (rec->state == 0) {
@@ -981,6 +982,9 @@ void func_8010E3EC(StgRec *rec) {
         rec->state += 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E3EC);
+#endif
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
