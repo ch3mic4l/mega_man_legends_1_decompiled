@@ -739,7 +739,8 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
     s32 step;
     StgEffObj *obj;
     s32 st;
-    /* unused frame slot shared with the sibling functions func_80111C40, func_80111F80, func_801144C8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
+    /* Same-file sibling St1a_init_carrier_attachment: frame 0x40, no stack access or address at sp+0x10..0x37.
+     * This function leaves sp+0x10..0x1F unused; the sibling covers the same slot (11-07 rule). */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
 
     st = record->state;
@@ -3076,8 +3077,8 @@ extern s16 D_80133160[5];
  * actor at zero; the countdown also supplies the packed color channels.
  * The stage object kind is unknown. */
 void func_80122A24(StgRec *rec) {
-    /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling St1a_init_carrier_attachment (frame 0x40,
-     * nothing read, written or address-taken at sp+0x10..0x37) covers it at the same offsets (11-07 rule). */
+    /* Same-file sibling St1a_init_carrier_attachment: frame 0x40, no stack access or address at sp+0x10..0x37.
+     * This function leaves sp+0x10..0x27 unused; the sibling covers the same slot (11-07 rule). */
     s32 unused[4];
     s32 heading;
     s32 effect_count;
