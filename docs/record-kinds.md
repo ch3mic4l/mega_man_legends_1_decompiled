@@ -220,3 +220,16 @@ The init uses form 2 and is FAKEMATCH(D7), retaining its registered fixture: mov
 the timer assignment to its declaration misses 7 lines; eliminating the pointer
 misses 21 (344 vs 356 B). The st1a copy was measured but remains excluded because
 lane3 still changes its file.
+
+The st1d actor-with-children initializer uses `StgChildrenRec` (0x388): the
+region at +0x328 owns five contiguous address words starting at +0x374. Slot 0
+is the linked class-0x20 actor; slots 1..4 are the four effect records. The
+allocation-failure path decrements i=0 to -1 and reads slot i+1=0, within that
+same declared array. `*(slots + i + 1)` matches; indexing `slots[i+1]` misses
+three linked operand-order lines. Kind 0x0E dispatches through
+`Stg_actor_with_children_frame` and `D_80114C7C[0]` to this initializer;
+`Actor_step_pool_20` supplies 0x3C0-byte slots. Its `St1dChildSpawnRow` is the
+20-byte descriptor shape (D_80113FC0 through D_80113FFC: three stored rows);
+position and fixed-position copies use the existing `StgMove` view. The
+initializer is FAKEMATCH(ps1-split): the descriptor header word uses
+`PS1_SET_BYTE_QUAD_WORD`, and the original equivalence fixture stays registered.
