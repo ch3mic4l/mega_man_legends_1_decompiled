@@ -12026,3 +12026,10 @@ m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f
 - `st0e func_8010B9D0` -> `Stg_scene_flag_wait_and_shrink`.
 - `st13 func_80107640` -> `Stg_scene_flag_wait_and_shrink`.
 - `st14 func_80103B10` -> `Stg_scene_flag_wait_and_shrink`.
+
+## m7-stgunblock8 r1 family 104title
+
+Stg_title_controller_phase_4_start_row_5 from m7-stgpair10 r1: 104 B per copy; phase-table slot 4 starts animation 0x12 and row 5 only in state 0. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0e func_80100EE8` -> `Stg_title_controller_phase_4_start_row_5`.
+- `st14 func_8010E3EC` -> `Stg_title_controller_phase_4_start_row_5`.
