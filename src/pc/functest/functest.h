@@ -764,6 +764,7 @@ void functest_st00_Stg_slot_hit_reaction(void);
 
 
 void functest_st06_Stg_hopper_chase_player(void);
+void functest_st06_Stg_hopper_bounce_drop(void);
 
 void functest_st06_Stg_init_contact_approach(void);
 void functest_st00_Stg_breakable_tip_over(void);
@@ -1201,6 +1202,7 @@ void functest_st0b_func_80105790(void);
 void functest_st0b_Stg_lake_finish_spawn_waves(void);
 void functest_st1d_Stg_gunner_fire_shot(void);
 void functest_Bearing_step_pitch(void);
+void functest_Player_build_view_matrix(void);
 void functest_d16grab_restore(void);
 void functest_st00_func_80117D80(void);
 void functest_st00_func_80118648(void);

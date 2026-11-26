@@ -11870,6 +11870,76 @@ m7-mainpromo2, swfix m7-swpromo2; m7-ovlpromo2fix and m7-swpromo1 are done and m
 - The rest of the pool has no honest name: the thirteen 8 / 12-byte stubs m7-mainname31 r1 listed and `func_80039CA0` (two inputs'
   roles unresolved). The pool of address-named main MATCHING / FAKEMATCH functions is spent for this pass.
 
+- `main:Map_wall_resolve_corner` (`src/main/game_800485E4.c`, 536 B): promoted FUNCTIONAL -> MATCHING (plain C: per-case edge differences, flipped sign branches, X/Z push before Y push); locals `edge_delta`, `dx`, `dz`, `abs_dx`, `abs_dz`.
+- `main:Contact_run_queue` (`src/main/game_800485E4.c`, 804 B): promoted FUNCTIONAL -> MATCHING (plain C: separate case 4/6 and 5/7 arms, `work` hoisted before the outer loop, `continue` on self-hit, in-place `<<= 16`); locals `retry_count`, `target_ptr`, `hit_rec`, `work`, `hit`, `pos_x`, `pos_y`, `pos_z`, `kind`, `arg`, `val`.
+## m7-mainname33 r1
+Main naming pass under ruling 23 (live claims only), BASE `19450d2254` (the Step 0 master merge). As in m7-mainname32 r1, each
+candidate was probed alone in a scratch worktree at BASE: the rename as a temporary commit, `tools/branchclash.py`, a section
+check of its game-C hunks against the functions that other lanes' live rows name, then devicelint / extentlint / xdeclcheck on
+the probe commit. A clean name was applied here only after formlint, tablecheck and fakematch were also clean.
+Live at the start (`servbot ls --all --json`): running lane3 m7-stgunblock6, lane4 m7-mainpromo3, lane6 m7-ovlpromo5 and lane1
+m7-stgapply74 (its fix round); parked swfix m7-swpromo3; queued lane4 m7-retrotool5fix and decomp m7-gatefix143fix.
+- Applied, after byte-identical repairs:
+  - `func_800355F0` -> `Player_build_view_matrix` (`game_8003545C.c`; the m7-mainname2 r1 proposal). It was held for a ruling on
+    its closing `*(Words32 *)out = *(Words32 *)&view` copy. That copy is now the plain `*out = view`, which emits the same eight
+    lw/sw pairs; the unused `Words32` typedef was removed. The new functest covers it, and no caller is known.
+  - `func_80047228` -> `Stage_pickup_drop_row` (`game_80043F34.c`; the m7-mainname2 r1 proposal, the row-index sibling of
+    `Stage_pickup_drop_first`). The rename reaches 39 files. Its devicelint blockers were the class-A1 halfword clears over state
+    and f0B in st0c `func_80102568` and st10 `Stg_hopper_bounce_drop`; each is now `STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0)`
+    in its own commit, and a state = 1 mutant fails each one's existing functest. Its formlint blocker was the three `(u16)`
+    casts (PLAIN MATCHES) in st06 `Stg_hopper_bounce_drop`'s effect loop. They were removed in their own commit, with the new
+    asm-derived functest `st06_Stg_hopper_bounce_drop` and four failing mutants. Section check: no hunk is inside a function named
+    by lane1 m7-stgapply74's or lane3 m7-stgunblock6's live rows, and none is inside a FUNCTIONAL body. The historical docs it
+    rewrote keep the old name: `docs/compiler.md` (D1 record), `docs/hard*.md` and the `docs/pc-functests.md` log.
+- Item 1: the four rows of m7-mainname32 r1 that were held by lint only. Each was re-probed at BASE; none has an allowed repair:
+  - `Nearobj_append_single` (`func_800341BC`) has D16 class B (an array element) in st00 `func_801161D4` and in st14
+    `func_8010BC50`, which lane3's live m7-stgunblock6 row also names. It also has D7 in st03 `func_8011006C` and D7 in st13
+    `Stg_actor_variant_step` (`g64` held across about 18 calls; R2 allows one), D5 in st04 `func_801083E4`, and extentlint hits in
+    st0b `text_8010A110.c` (4) and st19 (3). A demotion is not a repair, so the row stays held.
+  - `Actor_end_check` (`func_80042238`) has D16 in st04 `func_80101C1C` and st10 `func_80100C10`. These are class C-wide compound
+    (`-= 1`) and C-wide-computed (`(rand() & 0x1F) + 0x10`) stores over f0C..f0F, and `devicelint --classify` says "by hand: no
+    allowed form". It also has an extentlint hit for st08's doubled declaration and xdeclcheck hits for st01's `void *`
+    declaration. A further blocker is extentlint check 10 on st0e's ruled empty-paren `void func_801021D4();`. That declaration is
+    allowed by the user ruling of 2026-11-01, so it is a question for the orchestrator.
+  - `Scene_spawn_record` (`func_8001EAE8`) has D5 in st00 `St00_setup_ruin_exit_scene` and st02 `Stg_scene_init_script`, whose
+    frame-slot siblings are in other files, and 5 doubled declarations.
+  - `Weapon_get_slot_range` (`func_80037634`) has D5 in shl_03 `Shl03_update_shot`. Its only same-file candidate,
+    `Shl03_register_collision`, has the same 64-byte frame, but its sp+16..43 is a live outgoing-argument area, not a shared dead
+    slot. It also has an untagged `rec[0xB]` view in `game_800426F8.c`.
+- Item 2: the CONFLICT rows were re-tested. lane3 m7-stgunblock5 is merged, so it no longer blocks, but the rows still hold:
+  - `Sce_flag_set` (`func_8001DA8C`): branchclash CONFLICT with lane3 m7-stgunblock6 (st05 `text_8011A194.c`, st0e
+    `text_8010148C.c`).
+  - `Scene_advance_script_record` (`func_8001F158`): branchclash is clean now, but there are three D5 findings in the st03 dialog
+    functions and extentlint hits (st05 doubled declarations, st08 empty-paren declarations x4).
+  - `Bearing_in_opposed_windows_vec` (`func_80031DCC`): branchclash is clean now; the only blocker is st13's D7 `g64` (as above).
+  - `Pool_release_small_effect` (`func_80031988`): branchclash is clean now, but there is a D5 in st0b
+    `St0b_age_phased_sprite_fx` (its sibling lacks the slot) and extentlint hits (a doubled declaration in main, two signed-shift
+    UB hits in st00 `func_80117094`).
+  - `Pool_take_small_effect` (`func_80031618`): branchclash is clean now, but there is a D5 in st02, plus extentlint memset views in
+    its functest. Its st0c / st10 D16 sites are repaired here (above).
+  - `Bearing_step_yaw` (`func_80031BEC`): branchclash is clean now, but there are D5 (st03, st1a) and D7 (st05, st09, st0e, st0f,
+    st13, st1d) findings and 2 extentlint hits.
+- Item 3: the general pool, largest first. Each candidate was probed:
+  - `Actor_anim_unpack_pose` (`func_80033A28`): D5 in main `actor_anim.c` `func_80032538`, plus a functest extentlint hit.
+  - `Pool_record_of_id` (`func_80036294`): D5 in shl_04 and D7 in st0d `func_8010B08C`.
+  - `Contact_clear_carry_links` (`func_80052528`): its only blocker is the extentlint check-10 conflict on st0e `func_801021D4`
+    (as above).
+  - `Hud_draw_sprite` (`func_8005D298`): D16 on `r0` and `u0` in its own body.
+  - `Actor_action_step_turn` (`func_8003D6DC`) and `Actor_turn_accel_from_input`: D12 (identical arms) in `func_8003D6DC`.
+  - `Actor_work_clear`: branchclash CONFLICT with lane3, plus lint findings.
+  - `Pool_defer_classC0_free`: D5 in st18 and a doubled declaration in main.
+  - `Pool_class_of_id`: D5 in main `Contact_move_target` x2, plus 3 extentlint hits.
+  - `Camera_init_scene_motion`: many D5 and D16 findings.
+  - `Backdrop_load_layers` (`func_80022FD4`): branchclash, devicelint, extentlint and xdeclcheck are clean, and the probe was
+    re-run as a `[sym]` commit. fakematch still adds the rename to st0a's FAKEMATCH `Stg_entry_setup` finding. That body already
+    differs from its promoted form at BASE (`St0a_setup_area_locks` / `func_801004E4`), and the shared-header proof takes only
+    struct or union member renames, not the ordinary `include/actorhelpers.h` declaration. It stays a proposal.
+  - `Bearing_in_opposed_windows_svec` (`func_80031EF0`): the probe is fully clean, but it is left to swfix because its m7-fnname9
+    row names main 80031EF0.
+  - `Camera_set_shake_from_distance` (shl_03 D5) and `Chase_step_toward_player` (st13 D7) were not re-probed; their blockers
+    remain at BASE.
+  - The rest of the pool has no honest name yet: the 8 / 12-byte stubs listed by m7-mainname31 r1, and the rows kept by earlier
+    passes.
 ## m7-ovlpromo5 r1
 
 The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
@@ -11932,3 +12002,8 @@ Applied the m7-solsw90 r1 generic pool-allocation proposal `st18:func_80101D94` 
 Reapplied only `st1a:func_80111C40` -> `St1a_step_model_row_script_pair_rows_04_06` (m7-stgprop1 r1, 328 B). This helper has no PC wrapper dependency; its declaration, caller and scoped symbol follow the name, with readable cursor locals and unchanged C forms. `80119114` remains a proposal because lane3 conflicts in wraps.c.
 
 Census at merged BASE 18627b4c03: 32 single-copy default names, 8,452 B (24 MATCHING, 5 FUNCTIONAL, 3 FAKEMATCH), from whole-game full-extent masked hashes. Retained 3 MATCHING renames / 652 B: st17 244 B, st18 80 B, st1a 328 B. Deferred 29 / 7,800 B: 5 conflicting proposals, 14 unresolved faulted proposals, 4 inherited lint, 2 inherited history faults, 3 without an honest standalone name, 1 lane3 branch conflict. Census and dispositions accompany the m7-stgsingle28 r1 report. Released this task's claim; historical rows remain untouched except the explicitly requested devsweep7 P3 wording correction.
+## m7-stgfam5plus1 r1
+
+Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
+
+Completed the full five-overlay-or-larger inventory (17 families, 868 copies, 647 initially unnamed functions). Retained ten timed vertex-script names (2,960 B) in st07/st15/st18/st1b/st1e. All other complete attempts were reverted for counted branch conflicts, or skipped for exact live claims, competing proposals, or inherited findings inside an edited definition/caller. The 270-copy wrapper family has no single honest semantic name and its comment/local-only pass was withheld after an exact live caller claim appeared. The task report records per-family evidence, repair mutants and final tests. No FAKEMATCH body or accepted-finding key change is retained; func_8003D6DC and st16 func_801003D8 stay unchanged. Claim released by this commit.
