@@ -228,7 +228,7 @@ void St06_step_actor_scene_trigger(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012551C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011494C(ObjHdr *hdr) {
+void St06_dispatch_contact_approach(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012551C[obj->f08])(obj);
 }
@@ -941,7 +941,7 @@ void St06_table_cue_actor_update(ObjHdr *hdr) {
 }
 
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
- * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
+ * NULL), func_800322A8(record, 1, 0), Stg_init_script_pair_cursor(record, record + 0x4E0, 0), the word f158 =
  * 0x02000200, the word at +0x15C = 0x42100200, f09 = 1, f0D += 1, state += 1. */
 void St06_init_table_cue_actor(StgRec *r) {
     r->f54 = 0;
@@ -950,7 +950,7 @@ void St06_init_table_cue_actor(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 1, 0);
-    func_80116A8C(r, (StgTabRec *)r->f4E0, 0);
+    Stg_init_script_pair_cursor(r, (StgTabRec *)r->f4E0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f09 = 1;
@@ -958,35 +958,35 @@ void St06_init_table_cue_actor(StgRec *r) {
     r->state++;
 }
 
-/* When state is 0: func_800322A8(r, 1, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0), f10C = 0x14, state += 1. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* When state is 0: func_800322A8(r, 1, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0), f10C = 0x14, state += 1. */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_start_anim_1_select_table_0(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
-        func_80116A8C(r, tab_rec, 0);
+        Stg_init_script_pair_cursor(r, tab_rec, 0);
         r->f10C = 0x14;
         r->state++;
     }
 }
 
-/* When state is 0: func_800322A8(r, 1, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 1), state += 1. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* When state is 0: func_800322A8(r, 1, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 1), state += 1. */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_start_anim_1_select_table_1(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
-        func_80116A8C(r, tab_rec, 1);
+        Stg_init_script_pair_cursor(r, tab_rec, 1);
         r->state++;
     }
 }
 
-/* When state is 0: func_800322A8(r, 2, 0), f10C = 5, func_80116A8C(r, the StgTabRec at +0x4E0, 2), state += 1.
- * Every call, switching on D_800C4C58: 0x78 calls func_80116A8C(..., 4), 0xF0 calls it with 5, and 0x91, 0x73 and 0x172 call it with 3. */
+/* When state is 0: func_800322A8(r, 2, 0), f10C = 5, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 2), state += 1.
+ * Every call, switching on D_800C4C58: 0x78 calls Stg_init_script_pair_cursor(..., 4), 0xF0 calls it with 5, and 0x91, 0x73 and 0x172 call it with 3. */
 void St06_step_anim_2_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -994,55 +994,55 @@ void St06_step_anim_2_table_cues(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
         r->f10C = 5;
-        func_80116A8C(r, tab_rec, 2);
+        Stg_init_script_pair_cursor(r, tab_rec, 2);
         r->state++;
     }
     switch (D_800C4C58) {
     case 0x78:
-        func_80116A8C(r, tab_rec, 4);
+        Stg_init_script_pair_cursor(r, tab_rec, 4);
         break;
     case 0xF0:
-        func_80116A8C(r, tab_rec, 5);
+        Stg_init_script_pair_cursor(r, tab_rec, 5);
         break;
     case 0x91:
     case 0x73:
     case 0x172:
-        func_80116A8C(r, tab_rec, 3);
+        Stg_init_script_pair_cursor(r, tab_rec, 3);
         break;
     }
 }
 
-/* When state is 0: func_800322A8(r, 3, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 6), state += 1. Every call: when D_800C4C58 == 0x23A, func_80116A8C(..., 7). */
+/* When state is 0: func_800322A8(r, 3, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 6), state += 1. Every call: when D_800C4C58 == 0x23A, Stg_init_script_pair_cursor(..., 7). */
 void St06_step_anim_3_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
-        func_80116A8C(r, tab_rec, 6);
+        Stg_init_script_pair_cursor(r, tab_rec, 6);
         r->state++;
     }
     if (D_800C4C58 == 0x23A) {
-        func_80116A8C(r, tab_rec, 7);
+        Stg_init_script_pair_cursor(r, tab_rec, 7);
     }
 }
 
-/* When state is 0: func_800322A8(r, 4, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 8), f0D += 1, state += 1. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* When state is 0: func_800322A8(r, 4, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 8), f0D += 1, state += 1. */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_start_anim_4_select_table_8_stop_tick(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
-        func_80116A8C(r, tab_rec, 8);
+        Stg_init_script_pair_cursor(r, tab_rec, 8);
         r->f0D++;
         r->state++;
     }
 }
 
-/* When state is 0: func_800322A8(r, 5, 0), the byte at +0x118 = 0x16, func_80116A8C(r, the StgTabRec at +0x4E0, 9), state += 1.
- * Every call: when D_800C4C58 == 0x1E, func_80116A8C(..., 0xA). */
+/* When state is 0: func_800322A8(r, 5, 0), the byte at +0x118 = 0x16, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 9), state += 1.
+ * Every call: when D_800C4C58 == 0x1E, Stg_init_script_pair_cursor(..., 0xA). */
 void St06_step_anim_5_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1050,16 +1050,16 @@ void St06_step_anim_5_table_cues(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
         r->f118 = 0x16;
-        func_80116A8C(r, tab_rec, 9);
+        Stg_init_script_pair_cursor(r, tab_rec, 9);
         r->state++;
     }
     if (D_800C4C58 == 0x1E) {
-        func_80116A8C(r, tab_rec, 0xA);
+        Stg_init_script_pair_cursor(r, tab_rec, 0xA);
     }
 }
 
-/* When state is 0: func_800322A8(r, 6, 0), the byte at +0x118 = 0x15, func_80116A8C(r, the StgTabRec at +0x4E0, 0xB), state += 1.
- * Every call: when D_800C4C58 == 0xF2, func_80116A8C(..., 0). */
+/* When state is 0: func_800322A8(r, 6, 0), the byte at +0x118 = 0x15, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0xB), state += 1.
+ * Every call: when D_800C4C58 == 0xF2, Stg_init_script_pair_cursor(..., 0). */
 void St06_step_anim_6_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1067,15 +1067,15 @@ void St06_step_anim_6_table_cues(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
         r->f118 = 0x15;
-        func_80116A8C(r, tab_rec, 0xB);
+        Stg_init_script_pair_cursor(r, tab_rec, 0xB);
         r->state++;
     }
     if (D_800C4C58 == 0xF2) {
-        func_80116A8C(r, tab_rec, 0);
+        Stg_init_script_pair_cursor(r, tab_rec, 0);
     }
 }
 
-/* When state is 0: pos = (-0x39, 0x1D, -0x352), func_80116A8C(r, the StgTabRec at +0x4E0, 0xC), state += 1. */
+/* When state is 0: pos = (-0x39, 0x1D, -0x352), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0xC), state += 1. */
 void St06_place_actor_and_select_table_C(StgRec *r) {
     StgTabRec *t = (StgTabRec *)r->f4E0;
 
@@ -1083,13 +1083,13 @@ void St06_place_actor_and_select_table_C(StgRec *r) {
         r->pos.x = -0x39;
         r->pos.y = 0x1D;
         r->pos.z = -0x352;
-        func_80116A8C(r, t, 0xC);
+        Stg_init_script_pair_cursor(r, t, 0xC);
         r->state++;
     }
 }
 
-/* When state is 0: pos = (0, 0, -0x32), func_800322A8(r, 7, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0xD), state += 1.
- * Every call: when D_800C4C58 == 0x78, func_80116A8C(..., 0xE). */
+/* When state is 0: pos = (0, 0, -0x32), func_800322A8(r, 7, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0xD), state += 1.
+ * Every call: when D_800C4C58 == 0x78, Stg_init_script_pair_cursor(..., 0xE). */
 void St06_place_actor_and_step_anim_7_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1099,11 +1099,11 @@ void St06_place_actor_and_step_anim_7_cues(StgRec *r) {
         r->pos.y = 0;
         r->pos.z = -0x32;
         func_800322A8((u8 *)r, 7, 0);
-        func_80116A8C(r, tab_rec, 0xD);
+        Stg_init_script_pair_cursor(r, tab_rec, 0xD);
         r->state++;
     }
     if (D_800C4C58 == 0x78) {
-        func_80116A8C(r, tab_rec, 0xE);
+        Stg_init_script_pair_cursor(r, tab_rec, 0xE);
     }
 }
 
@@ -1116,21 +1116,21 @@ void St06_start_anim_8_once(StgRec *r) {
     }
 }
 
-/* When state is 0: func_800322A8(r, 9, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0xF), state += 1. Then when D_800C4C58 is 0x4B, f0D += 1; when it is 0x5C, func_80116A8C(r, tab, 0x11). */
+/* When state is 0: func_800322A8(r, 9, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0xF), state += 1. Then when D_800C4C58 is 0x4B, f0D += 1; when it is 0x5C, Stg_init_script_pair_cursor(r, tab, 0x11). */
 void St06_step_anim_9_table_cues(StgRec *r) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 9, 0);
-        func_80116A8C(r, tab, 0xF);
+        Stg_init_script_pair_cursor(r, tab, 0xF);
         r->state++;
     }
     if (D_800C4C58 == 0x4B) {
         r->f0D++;
     }
     if (D_800C4C58 == 0x5C) {
-        func_80116A8C(r, tab, 0x11);
+        Stg_init_script_pair_cursor(r, tab, 0x11);
     }
 }
 
@@ -1144,17 +1144,17 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
     script_table = (StgTabRec *)actor->f4E0;
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 0xA, 0);
-        func_80116A8C(actor, script_table, 6);
+        Stg_init_script_pair_cursor(actor, script_table, 6);
         D_8012BA98 = 0x400;
         actor->f56 = 0x400;
         actor->state++;
     }
     switch (D_800C4C58) {
     case 0x10E:
-        func_80116A8C(actor, script_table, 0x13);
+        Stg_init_script_pair_cursor(actor, script_table, 0x13);
         break;
     case 0x15E:
-        func_80116A8C(actor, script_table, 7);
+        Stg_init_script_pair_cursor(actor, script_table, 7);
         break;
     }
     if (actor->f56 == 0) {
@@ -1171,8 +1171,8 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
     actor->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
 }
 
-/* When state is 0: func_800322A8(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, func_80116A8C(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* When state is 0: func_800322A8(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4. */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_init_tab_actor_and_slide_x(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1183,7 +1183,7 @@ void St06_init_tab_actor_and_slide_x(StgRec *r) {
         ((StgMove *)r)->pos.z = -0x78;
         ((StgMove *)r)->pos.y = 0;
         r->f56 = 0x400;
-        func_80116A8C(r, tab_rec, 0x15);
+        Stg_init_script_pair_cursor(r, tab_rec, 0x15);
         r->state++;
     }
     if (D_800C4C58 < 0xA) {
@@ -1191,7 +1191,7 @@ void St06_init_tab_actor_and_slide_x(StgRec *r) {
     }
 }
 
-/* When state is 0: func_800322A8(r, 0xC, 0), pos = (0x14, 0, -0x46), f54 = f56 = f58 = 0, func_80116A8C(r, the StgTabRec at +0x4E0, 0x17), func_80032488(r), state += 1. D_800C4C58 of 0x8E calls func_80116A8C(r, tab, 0x1A), 0xA5 calls it with 0x17. */
+/* When state is 0: func_800322A8(r, 0xC, 0), pos = (0x14, 0, -0x46), f54 = f56 = f58 = 0, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0x17), func_80032488(r), state += 1. D_800C4C58 of 0x8E calls Stg_init_script_pair_cursor(r, tab, 0x1A), 0xA5 calls it with 0x17. */
 void St06_place_actor_and_step_anim_C_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1204,15 +1204,15 @@ void St06_place_actor_and_step_anim_C_cues(StgRec *r) {
         r->f58 = 0;
         r->pos.y = 0;
         r->pos.z = -0x46;
-        func_80116A8C(r, tab_rec, 0x17);
+        Stg_init_script_pair_cursor(r, tab_rec, 0x17);
         func_80032488(r);
         r->state += 1;
     }
     if (D_800C4C58 == 0x8E) {
-        func_80116A8C(r, tab_rec, 0x1A);
+        Stg_init_script_pair_cursor(r, tab_rec, 0x1A);
     }
     if (D_800C4C58 == 0xA5) {
-        func_80116A8C(r, tab_rec, 0x17);
+        Stg_init_script_pair_cursor(r, tab_rec, 0x17);
     }
 }
 
@@ -1224,34 +1224,34 @@ void St06_start_anim_0D_once(StgRec *r) {
     }
 }
 
-/* When state is 0: func_800322A8(r, 0x10, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0), state += 1. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* When state is 0: func_800322A8(r, 0x10, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0), state += 1. */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_start_anim_10_select_table_0(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x10, 0);
-        func_80116A8C(r, tab_rec, 0);
+        Stg_init_script_pair_cursor(r, tab_rec, 0);
         r->state++;
     }
 }
 
-/* When state is 0: func_800322A8(r, 0x11, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0x18), state += 1. Then when D_800C4C58 is 0x23A, f0D += 1; when it is 0x258, func_80116A8C(r, tab, 0x19). */
+/* When state is 0: func_800322A8(r, 0x11, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0x18), state += 1. Then when D_800C4C58 is 0x23A, f0D += 1; when it is 0x258, Stg_init_script_pair_cursor(r, tab, 0x19). */
 void St06_step_anim_11_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
-        func_80116A8C(r, tab_rec, 0x18);
+        Stg_init_script_pair_cursor(r, tab_rec, 0x18);
         r->state++;
     }
     if (D_800C4C58 == 0x23A) {
         r->f0D++;
     }
     if (D_800C4C58 == 0x258) {
-        func_80116A8C(r, tab_rec, 0x19);
+        Stg_init_script_pair_cursor(r, tab_rec, 0x19);
     }
 }
 
@@ -1264,7 +1264,7 @@ void St06_start_anim_F_once(StgRec *r) {
 }
 
 /* Resets the StgTabRec tab_rec: f00 = f04 = f06 = f0A = 0, f02 = f08 = -1, then f0C = D_801257A4[tab_idx] and f10 = D_80125810[tab_idx] (two table pointers picked by index). spare is unused. */
-void func_80116A8C(void *spare, StgTabRec *tab_rec, s32 tab_idx) {
+void Stg_init_script_pair_cursor(void *spare, StgTabRec *tab_rec, s32 tab_idx) {
     tab_rec->f04 = 0;
     tab_rec->f00 = 0;
     tab_rec->f0A = 0;

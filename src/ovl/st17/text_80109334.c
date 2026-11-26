@@ -16,7 +16,7 @@ extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
-void func_8010534C(StgRec *);
+void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
@@ -41,7 +41,6 @@ void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St17_defer_record_48_free_532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
-void func_8010534C(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
 void St17_effect_rows_run(ObjHdr *arg0);
@@ -680,7 +679,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor
 extern u32 D_8011BCD4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BCD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010A4F4(ObjHdr *hdr) {
+void St17_dispatch_group_orbit_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011BCD4[obj->f08])(obj);
 }

@@ -240,7 +240,7 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
-void func_8010A0BC(ObjHdr *arg0);
+void St19_dispatch_homing_orb(ObjHdr *arg0);
 extern u32 D_80118164[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St19_defer_record_10C_free_B320(u8 *arg0);
@@ -281,7 +281,7 @@ extern u32 D_80118328[];
 extern u32 D_80118338[];
 void Stg_puff_fx_step(ObjHdr *h);
 extern u32 D_80118348[];
-void func_8010F5EC(ObjHdr *arg0);
+void St19_dispatch_sprite_fx(ObjHdr *arg0);
 /* Two three-byte rows of the table at D_80100420 / D_80100424 (PS1-layout), copied to the stack with a gap of five bytes between them. */
 typedef struct { s8 a, b, c; } StgTri;
 PS1_LAYOUT(StgTri, 3);
@@ -463,7 +463,7 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
 extern u32 D_80118488[];
 
 /* Calls the function that D_80118488 holds at index f08, with the record. */
-void func_8010FB00(StgFx *h) {
+void St19_dispatch_timed_sparks(StgFx *h) {
     PS1_FN(StgFn, D_80118488[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
@@ -591,7 +591,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", St19_sparks_step_draw)
 extern u32 D_80118494[];
 
 /* Calls the function that D_80118494 holds at index f08, with the record. */
-void func_8010FE88(StgFx *h) {
+void St19_dispatch_scene_key_model(StgFx *h) {
     PS1_FN(StgFn, D_80118494[((StgRec *)h)->f08])(((StgRec *)h));
 }
 

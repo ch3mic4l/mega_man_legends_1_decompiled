@@ -276,7 +276,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(ObjHdr *arg0);
+void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
@@ -291,7 +291,7 @@ void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u8 D_8013227C[];
 void St05_init_variant_actor(StgRec *arg0);
-void func_8010C644(StgRec *h);
+void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -378,7 +378,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
-void func_8010FE10(ObjHdr *arg0);
+void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
@@ -431,7 +431,7 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
-void func_801169F0(ObjHdr *arg0);
+void St05_dispatch_support_choice_actor(ObjHdr *arg0);
 extern u32 D_80131808[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
@@ -441,7 +441,7 @@ extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
-void func_80117344(ObjHdr *arg0);
+void St05_dispatch_offset_actor_b(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void St05_defer_record_3C0_free_75C8(StgRec *arg0);
@@ -6501,7 +6501,7 @@ void St05_step_actor_follow_player_pose(StgRec *rec) {
 extern u32 D_801322B8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801322B8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80125600(StgRec *obj) {
+void St05_dispatch_player_following_actor(StgRec *obj) {
     PS1_FN(StgFn, D_801322B8[obj->f08])(obj);
 }
 
@@ -7644,7 +7644,7 @@ void func_801278D0(StgRec *obj) {}
 extern u32 D_80137644[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80137644 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801278D8(ObjHdr *hdr) {
+void St05_dispatch_hit_kind_7_model(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80137644[obj->f08])(obj);
 }

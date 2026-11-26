@@ -249,7 +249,7 @@ void Ending_queue_fixed_shadow(ObjHdr *hdr) {
 extern u32 D_801058DC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801058DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102F68(ObjHdr *hdr) {
+void St1e_dispatch_sprite_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801058DC[obj->f08])(obj);
 }

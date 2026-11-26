@@ -28,7 +28,7 @@ void functest_st19_St19_step_actor_clip_01_slide_z(void) {
     static const u8 states[]={0,1,0x80,0xFF}, bytes[]={0,1,0x7F,0x80,0xFE,0xFF};
     static const s16 zs[]={-32768,-1,0,7,8,32767};
     u8 saved[SIZE],initial[SIZE]; unsigned s,e,z,i;
-    memcpy(saved,ps1ram+BASE,SIZE); ft_gen_hook=animation; ft_hook_st19_func_801139E4=substep;
+    memcpy(saved,ps1ram+BASE,SIZE); ft_gen_hook=animation; ft_hook_st19_Stg_init_script_pair_cursor=substep;
     for(s=0;s<4;s++)for(e=0;e<6;e++)for(z=0;z<6;z++) {
         u8 next=bytes[e]; s32 final_z=zs[z];
         for(i=0;i<SIZE;i++)expected[i]=(u8)(i*29+s+e+z);
@@ -41,5 +41,5 @@ void functest_st19_St19_step_actor_clip_01_slide_z(void) {
         if(next!=0)half(0x18,final_z-8);
         observe();
     }
-    ft_gen_hook=NULL;ft_hook_st19_func_801139E4=NULL;memcpy(ps1ram+BASE,saved,SIZE);
+    ft_gen_hook=NULL;ft_hook_st19_Stg_init_script_pair_cursor=NULL;memcpy(ps1ram+BASE,saved,SIZE);
 }

@@ -35,10 +35,10 @@ void functest_st19_St19_step_actor_clip_06_script_cues(void) {
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
     s32 oldstage = D_800C4C58;
     FtGenHook *oldgen = ft_gen_hook;
-    FtSt19SubStep *oldstep = ft_hook_st19_func_801139E4;
+    FtSt19SubStep *oldstep = ft_hook_st19_Stg_init_script_pair_cursor;
     unsigned place, state, selector, variant, i;
     ft_gen_hook = animate;
-    ft_hook_st19_func_801139E4 = step;
+    ft_hook_st19_Stg_init_script_pair_cursor = step;
     for (place = 0; place < sizeof offsets / sizeof offsets[0]; place++) {
         active = ps1ram + offsets[place];
         memcpy(saved, active, sizeof saved);
@@ -69,5 +69,5 @@ void functest_st19_St19_step_actor_clip_06_script_cues(void) {
     }
     D_800C4C58 = oldstage;
     ft_gen_hook = oldgen;
-    ft_hook_st19_func_801139E4 = oldstep;
+    ft_hook_st19_Stg_init_script_pair_cursor = oldstep;
 }

@@ -763,3 +763,16 @@ def test_overlay_rename_leaves_different_main_external_address(tree):
     rc, out = go(tree, "func", "func_80100010", "Zz_external", "--unit", "st05")
     assert rc == 3 and "check by hand" in out, out
     assert external.read_text() == text
+
+
+def test_overlay_rename_reaches_wrapper_unit_file_keys(tree):
+    (tree / "config/wrapper_sigs.yaml").write_text(
+        '\"st05/text:func_80100010\": one\n'
+        '\"st06/text:func_80100010\": two\n'
+        '\"st05/text:func_801000100\": three\n')
+    rc, out = go(tree, "func", "func_80100010", "Stg_zz", "--unit", "st05")
+    assert rc == 3, out  # existing bare mention in wraps.c needs review
+    assert read(tree, "config/wrapper_sigs.yaml") == (
+        '\"st05/text:Stg_zz\": one\n'
+        '\"st06/text:func_80100010\": two\n'
+        '\"st05/text:func_801000100\": three\n')

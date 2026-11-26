@@ -21,7 +21,7 @@
 #include "stage_id.h"
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8010FB38(StgRec *);
+void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Camera_step_scene_script(void);
@@ -201,7 +201,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
 extern u8 D_80116DAC[];
 extern u32 D_80117060[];
-void func_8010A594(ObjHdr *h);
+void St03_dispatch_forest_script_actor(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
@@ -224,7 +224,7 @@ void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 D_801170B8[];
-void func_8010B930(ObjHdr *h);
+void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -236,7 +236,7 @@ void Stg_set_slot01_flags(u8 *rec, u8 on);
 extern u32 D_801170CC[];
 void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];
-void func_8010C66C(ObjHdr *h);
+void St03_dispatch_slow_walk_actor(ObjHdr *h);
 extern u32 D_801170EC[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 void St03_defer_record_3C0_free_C934(StgRec *rec);
@@ -246,10 +246,10 @@ void Stg_step_forest_cued_actor(ObjHdr *rec);
 void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
 extern u32 D_80117104[];
-void func_8010D0F4(ObjHdr *h);
+void St03_dispatch_fast_walk_actor(ObjHdr *h);
 void St03_defer_record_3C0_free_D3C4(StgRec *rec);
 extern u32 D_80117140[];
-void func_8010D968(ObjHdr *h);
+void St03_dispatch_fixed_point_walk_actor(ObjHdr *h);
 extern u32 D_8011714C[];
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
 void St03_defer_record_3C0_free_DC34(StgRec *rec);
@@ -263,7 +263,6 @@ void Stg_walker_enter_step(StgRec *rec);
 void Stg_particle_start(StgRec *rec);
 void St03_defer_record_48_free_FB18(StgRec *rec);
 extern u32 D_801171D8[];
-void func_8010FB38(StgRec *obj);
 void Stg_particle_emitter_run(ObjHdr *h);
 void St03_defer_record_10C_free_0128(StgRec *rec);
 void func_8011027C(StgRec *arg0);
@@ -1582,7 +1581,7 @@ ret_test:
 extern u32 D_8011CA5C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113D7C(ObjHdr *hdr) {
+void St03_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011CA5C[obj->f08])(obj);
 }
@@ -1667,7 +1666,7 @@ void Stg_five_tile_anim_step(StgRec *rec) {
 extern u32 D_8011CA64[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA64 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801140BC(ObjHdr *hdr) {
+void St03_dispatch_life_refill(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011CA64[obj->f08])(obj);
 }

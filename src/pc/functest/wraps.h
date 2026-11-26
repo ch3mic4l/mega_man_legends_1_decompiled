@@ -616,7 +616,7 @@ extern FtEffect41BC *ft_hook_func_800341BC;
 typedef void FtSt06SubStep(void *rec, void *sub);
 extern FtSt06SubStep *ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40;
 typedef void FtSt19SubStep(void *rec, void *sub, s32 mode);
-extern FtSt19SubStep *ft_hook_st19_func_801139E4;
+extern FtSt19SubStep *ft_hook_st19_Stg_init_script_pair_cursor;
 typedef void FtSt0eAngleTarget(StgRec *rec);
 extern FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
 

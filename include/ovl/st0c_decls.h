@@ -370,7 +370,7 @@ void StgFx_dispatch_source_or_child(ObjHdr *h);
 void Stg_colour_pulse_emit_step(StgRec *arg0);
 void Stg_colour_pulse_step(StgRec *arg0);
 void St0c_defer_record_48_free_B008(StgRec *h);
-void func_8010B028(ObjHdr *arg0);
+void St0c_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_grow(StgRec *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 void Stg_sprite_fx_fade_spread(StgRec *arg0);

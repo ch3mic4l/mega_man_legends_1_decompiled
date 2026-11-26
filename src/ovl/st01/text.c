@@ -319,7 +319,7 @@ void Stg_title_sprite_update(ObjHdr *h) {
 }
 
 /* An object-loop handler (D_80100CD4[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801008C0(ObjHdr *h) {
+void St01_dispatch_title_picture(ObjHdr *h) {
     PS1_FN(StgFn, D_80101094[((StgRec *)h)->f08])((StgRec *)h);
 }
 

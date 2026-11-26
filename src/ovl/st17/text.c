@@ -20,7 +20,7 @@ void Actor_pose_build_yxz(u8 *arg0);
 
 void St17_step_cursor_effect_group(u8 *arg0);
 
-void func_8010534C(StgRec *);
+void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);

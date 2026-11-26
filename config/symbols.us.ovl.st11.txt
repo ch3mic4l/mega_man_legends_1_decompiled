@@ -156,3 +156,5 @@ Stg_hopper_hop_back = 0x80100CAC; // type:func
 St11_defer_record_3C0_free_0A50 = 0x80100A50; // type:func
 St11_defer_record_3C0_free_5214 = 0x80105214; // type:func
 St11_defer_record_3C0_free_67A0 = 0x801067A0; // type:func
+St11_dispatch_sprite_fx = 0x80107EBC; // type:func
+St11_dispatch_vram_strip_scroll = 0x80109050; // type:func

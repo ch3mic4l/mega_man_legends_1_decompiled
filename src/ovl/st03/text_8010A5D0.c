@@ -14,7 +14,7 @@
 #include "plwork.h"
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8010FB38(StgRec *);
+void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Camera_step_scene_script(void);
@@ -194,7 +194,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
 extern u8 D_80116DAC[];
 extern u32 D_80117060[];
-void func_8010A594(ObjHdr *h);
+void St03_dispatch_forest_script_actor(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8;

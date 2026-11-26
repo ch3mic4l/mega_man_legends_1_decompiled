@@ -24,10 +24,10 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_801033C8(void *, StgTabRec *, s32);
-void func_80102D90(void *, StgTabRec *, s32);
-void func_80103BC8(void *, StgTabRec *, s32);
-void func_80104404(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_d(void *, StgTabRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -941,12 +941,12 @@ void St0b_init_variant_script_actor(StgRec *rec) {
     switch (D_800C4C50) {
     case 0:
         func_800322A8((u8 *)rec, 8, 0);
-        func_80102D90(rec, scripts, 3);
+        Stg_init_script_pair_cursor(rec, scripts, 3);
         rec->f09 = 1;
         break;
     case 3:
         func_800322A8((u8 *)rec, 0xA, 0);
-        func_80102D90(rec, scripts, 4);
+        Stg_init_script_pair_cursor(rec, scripts, 4);
         rec->pos.x = 0x104;
         rec->pos.y = 0x14;
         rec->pos.z = 0xD2;
@@ -954,7 +954,7 @@ void St0b_init_variant_script_actor(StgRec *rec) {
         break;
     case 5:
         func_800322A8((u8 *)rec, 0xB, 0);
-        func_80102D90(rec, scripts, 7);
+        Stg_init_script_pair_cursor(rec, scripts, 7);
         rec->pos.x = 0x104;
         rec->pos.y = 0x14;
         rec->pos.z = 0xD2;
@@ -967,8 +967,8 @@ void St0b_init_variant_script_actor(StgRec *rec) {
 
 extern s32 D_800C4C58;
 
-/* When state is 0, calls func_800322A8(rec, 8, 0) and func_80102D90(rec, tab, 3) (tab is the block
- * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80102D90(rec, tab,
+/* When state is 0, calls func_800322A8(rec, 8, 0) and Stg_init_script_pair_cursor(rec, tab, 3) (tab is the block
+ * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls Stg_init_script_pair_cursor(rec, tab,
  * 0). */
 void St0b_step_animation_8_script_rows_3_0(StgRec *rec) {
     StgTabRec *tab;
@@ -976,18 +976,18 @@ void St0b_step_animation_8_script_rows_3_0(StgRec *rec) {
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 8, 0);
-        func_80102D90(rec, tab, 3);
+        Stg_init_script_pair_cursor(rec, tab, 3);
         rec->state += 1;
     }
     if (D_800C4C58 == 0x1E) {
-        func_80102D90(rec, tab, 0);
+        Stg_init_script_pair_cursor(rec, tab, 0);
     }
 }
 
 extern s32 D_800C4C58;
 
-/* When state is 0, calls func_800322A8(rec, 9, 0) and func_80102D90(rec, tab, 1) (tab is the block
- * at +0x4E0) and increments state. Then calls func_80102D90 with 2 when D_800C4C58 is 0x19 and
+/* When state is 0, calls func_800322A8(rec, 9, 0) and Stg_init_script_pair_cursor(rec, tab, 1) (tab is the block
+ * at +0x4E0) and increments state. Then calls Stg_init_script_pair_cursor with 2 when D_800C4C58 is 0x19 and
  * with 5 when it is 0x91. */
 void St0b_step_animation_9_script_rows_1_2_5(StgRec *rec) {
     StgTabRec *tab;
@@ -995,14 +995,14 @@ void St0b_step_animation_9_script_rows_1_2_5(StgRec *rec) {
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 9, 0);
-        func_80102D90(rec, tab, 1);
+        Stg_init_script_pair_cursor(rec, tab, 1);
         rec->state = rec->state + 1;
     }
     if (D_800C4C58 == 0x19) {
-        func_80102D90(rec, tab, 2);
+        Stg_init_script_pair_cursor(rec, tab, 2);
     }
     if (D_800C4C58 == 0x91) {
-        func_80102D90(rec, tab, 5);
+        Stg_init_script_pair_cursor(rec, tab, 5);
     }
 }
 
@@ -1017,15 +1017,15 @@ void St0b_step_animation_0a_script_cues(StgRec *actor) {
     }
     switch (D_800C4C58) {
     case 0x1:
-        func_80102D90(actor, scripts, 4);
+        Stg_init_script_pair_cursor(actor, scripts, 4);
         actor->f0D = 0;
         return;
     case 0x55:
-        func_80102D90(actor, scripts, 4);
+        Stg_init_script_pair_cursor(actor, scripts, 4);
         return;
     case 0x48:
     case 0xAA:
-        func_80102D90(actor, scripts, 6);
+        Stg_init_script_pair_cursor(actor, scripts, 6);
         return;
     }
 }
@@ -1039,17 +1039,17 @@ void St0b_step_animation_0b_variant_script_cues(StgRec *actor) {
 
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 0xB, 0);
-        func_80102D90(actor, scripts, 7);
+        Stg_init_script_pair_cursor(actor, scripts, 7);
         actor->state += 1;
     }
     if (D_800C4C51 == 1) {
         switch (D_800C4C58) {
         case 0x20:
-            func_80102D90(actor, scripts, 8);
+            Stg_init_script_pair_cursor(actor, scripts, 8);
             break;
         case 0x12C:
         case 0x15E:
-            func_80102D90(actor, scripts, 9);
+            Stg_init_script_pair_cursor(actor, scripts, 9);
             break;
         }
     }
@@ -1061,7 +1061,7 @@ extern u32 D_8011A548[];
 /* Clears the halfwords at +0x4, +0x0, +0xA and +0x6 of table_state, sets the halfwords at +0x8 and +0x2
  * to -1, and stores D_8011A520[index] into the word at +0xC and D_8011A548[index] into the word at
  * +0x10. */
-void func_80102D90(void *unused, StgTabRec *table_state, s32 index) {
+void Stg_init_script_pair_cursor(void *unused, StgTabRec *table_state, s32 index) {
     table_state->f04 = 0;
     table_state->f00 = 0;
     table_state->f0A = 0;
@@ -1141,7 +1141,7 @@ void St0b_script_actor_A570_update(ObjHdr *h) {
 }
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_801033C8(rec, rec + 0x4E0, 0), then
+ * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and Stg_init_script_pair_cursor_b(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
 void St0b_start_mode_1_anim_1_script_row_0_a(StgRec *rec) {
     rec->f158 = 0x02000200;
@@ -1149,7 +1149,7 @@ void St0b_start_mode_1_anim_1_script_row_0_a(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 1, 0);
-    func_801033C8(rec, (StgTabRec *)rec->f4E0, 0);
+    Stg_init_script_pair_cursor_b(rec, (StgTabRec *)rec->f4E0, 0);
     rec->f09 = 1;
     rec->state = 0;
     rec->f0D = rec->f0D + 1;
@@ -1158,7 +1158,7 @@ void St0b_start_mode_1_anim_1_script_row_0_a(StgRec *rec) {
 extern s32 D_800C4C58;
 
 /* When state is 0, calls func_800322A8(rec, 1, 0) and increments state. Then switches on
- * D_800C4C58. At 0x28 it calls func_801033C8(rec, tab, 1); at 0x41 it calls it with 0 (tab is the
+ * D_800C4C58. At 0x28 it calls Stg_init_script_pair_cursor_b(rec, tab, 1); at 0x41 it calls it with 0 (tab is the
  * block at +0x4E0). */
 void St0b_step_animation_1_script_rows_1_0(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
@@ -1169,16 +1169,16 @@ void St0b_step_animation_1_script_rows_1_0(StgRec *rec) {
     }
     switch (D_800C4C58) {
     case 0x28:
-        func_801033C8((u8 *)rec, tab, 1);
+        Stg_init_script_pair_cursor_b((u8 *)rec, tab, 1);
         break;
     case 0x41:
-        func_801033C8((u8 *)rec, tab, 0);
+        Stg_init_script_pair_cursor_b((u8 *)rec, tab, 0);
         break;
     }
 }
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL), func_800322A8(rec, 2, 0) and func_801033C8(rec, rec + 0x4E0, 0xB),
+ * func_8002F9C4(rec, NULL), func_800322A8(rec, 2, 0) and Stg_init_script_pair_cursor_b(rec, rec + 0x4E0, 0xB),
  * then sets f09 to 3, state to 0 and increments f0D. */
 void St0b_start_mode_3_anim_2_script_row_B(StgRec *rec) {
     rec->f158 = 0x02000200;
@@ -1186,34 +1186,34 @@ void St0b_start_mode_3_anim_2_script_row_B(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 2, 0);
-    func_801033C8(rec, (StgTabRec *)rec->f4E0, 0xB);
+    Stg_init_script_pair_cursor_b(rec, (StgTabRec *)rec->f4E0, 0xB);
     rec->f09 = 3;
     rec->state = 0;
     rec->f0D = rec->f0D + 1;
 }
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and func_801033C8(rec, tab, 2) (tab is the block
+/* When state is 0, calls func_800322A8(rec, 2, 0) and Stg_init_script_pair_cursor_b(rec, tab, 2) (tab is the block
  * at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x2D, 0x96 and 0xA it calls
- * func_801033C8 with 3; at 0xC0, 0x87 and 0x1E it calls it with 0xB. */
+ * Stg_init_script_pair_cursor_b with 3; at 0xC0, 0x87 and 0x1E it calls it with 0xB. */
 void St0b_step_animation_2_script_cues(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
-        func_801033C8(rec, tab, 2);
+        Stg_init_script_pair_cursor_b(rec, tab, 2);
         rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x2D:
     case 0x96:
     case 0xA:
-        func_801033C8(rec, tab, 3);
+        Stg_init_script_pair_cursor_b(rec, tab, 3);
         break;
     case 0xC0:
     case 0x87:
     case 0x1E:
-        func_801033C8(rec, tab, 0xB);
+        Stg_init_script_pair_cursor_b(rec, tab, 0xB);
         break;
     }
 }
@@ -1230,37 +1230,37 @@ void St0b_step_animation_3_script_cues(StgRec *rec) {
     scripts = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
-        func_801033C8(rec, scripts, 5);
+        Stg_init_script_pair_cursor_b(rec, scripts, 5);
         rec->f0D = 0;
         rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x64:
-        func_801033C8(rec, scripts, 6);
+        Stg_init_script_pair_cursor_b(rec, scripts, 6);
         break;
     case 0x91:
     case 0x50:
-        func_801033C8(rec, scripts, 7);
+        Stg_init_script_pair_cursor_b(rec, scripts, 7);
         break;
     case 0xD2:
     case 0x9B:
-        func_801033C8(rec, scripts, 0xC);
+        Stg_init_script_pair_cursor_b(rec, scripts, 0xC);
         break;
     case 0x11D:
     case 0xB4:
-        func_801033C8(rec, scripts, 5);
+        Stg_init_script_pair_cursor_b(rec, scripts, 5);
         break;
     case 0x12C:
-        func_801033C8(rec, scripts, 8);
+        Stg_init_script_pair_cursor_b(rec, scripts, 8);
         break;
     case 0x140:
-        func_801033C8(rec, scripts, 0xD);
+        Stg_init_script_pair_cursor_b(rec, scripts, 0xD);
         break;
     case 0x16D:
-        func_801033C8(rec, scripts, 0xE);
+        Stg_init_script_pair_cursor_b(rec, scripts, 0xE);
         break;
     case 0x190:
-        func_801033C8(rec, scripts, 0xA);
+        Stg_init_script_pair_cursor_b(rec, scripts, 0xA);
         break;
     }
 }
@@ -1271,7 +1271,7 @@ extern u32 D_8011A720[];
 /* Clears the halfwords at +0x4, +0x0, +0xA and +0x6 of table_state, sets the halfwords at +0x8 and +0x2
  * to -1, and stores D_8011A6E4[index] into the word at +0xC and D_8011A720[index] into the word at
  * +0x10. */
-void func_801033C8(void *unused, StgTabRec *table_state, s32 index) {
+void Stg_init_script_pair_cursor_b(void *unused, StgTabRec *table_state, s32 index) {
     table_state->f04 = 0;
     table_state->f00 = 0;
     table_state->f0A = 0;
@@ -1359,12 +1359,12 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
     switch (D_800C4C50) {
     case 0:
         func_800322A8((u8 *)actor, 8, 0);
-        func_80103BC8(actor, track, 1);
+        Stg_init_script_pair_cursor_c(actor, track, 1);
         actor->f09 = 1;
         break;
     case 3:
         func_800322A8((u8 *)actor, 0xC, 0);
-        func_80103BC8(actor, track, 6);
+        Stg_init_script_pair_cursor_c(actor, track, 6);
         actor->pos.x = 0xFF;
         actor->pos.y = 0;
         actor->pos.z = 0x190;
@@ -1373,7 +1373,7 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
         break;
     case 5:
         func_800322A8((u8 *)actor, 0xD, 0);
-        func_80103BC8(actor, track, 8);
+        Stg_init_script_pair_cursor_c(actor, track, 8);
         actor->pos.x = 0xFF;
         actor->pos.y = 0;
         actor->pos.z = 0x190;
@@ -1385,8 +1385,8 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
     actor->f0D += 1;
 }
 
-/* When state is 0, calls func_800322A8(rec, 8, 0) and func_80103BC8(rec, tab, 1) (tab is the block
- * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80103BC8(rec, tab,
+/* When state is 0, calls func_800322A8(rec, 8, 0) and Stg_init_script_pair_cursor_c(rec, tab, 1) (tab is the block
+ * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls Stg_init_script_pair_cursor_c(rec, tab,
  * 0). */
 void St0b_step_animation_8_script_rows_1_0(StgRec *rec) {
     StgTabRec *tab;
@@ -1394,35 +1394,35 @@ void St0b_step_animation_8_script_rows_1_0(StgRec *rec) {
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 8, 0);
-        func_80103BC8(rec, tab, 1);
+        Stg_init_script_pair_cursor_c(rec, tab, 1);
         rec->state += 1;
     }
     if (D_800C4C58 == 0x1E) {
-        func_80103BC8(rec, tab, 0);
+        Stg_init_script_pair_cursor_c(rec, tab, 0);
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 9, 0) and func_80103BC8(rec, tab, 1) (tab is the block
- * at +0x4E0) and increments state. Then calls func_80103BC8 with 2 when D_800C4C58 is 0xA and with
+/* When state is 0, calls func_800322A8(rec, 9, 0) and Stg_init_script_pair_cursor_c(rec, tab, 1) (tab is the block
+ * at +0x4E0) and increments state. Then calls Stg_init_script_pair_cursor_c with 2 when D_800C4C58 is 0xA and with
  * 1 when it is 0x23. */
 void St0b_step_animation_9_script_rows_1_2_1(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 9, 0);
-        func_80103BC8(rec, tab, 1);
+        Stg_init_script_pair_cursor_c(rec, tab, 1);
         rec->state = rec->state + 1;
     }
     if (D_800C4C58 == 0xA) {
-        func_80103BC8(rec, tab, 2);
+        Stg_init_script_pair_cursor_c(rec, tab, 2);
     }
     if (D_800C4C58 == 0x23) {
-        func_80103BC8(rec, tab, 1);
+        Stg_init_script_pair_cursor_c(rec, tab, 1);
     }
 }
 
 
-/* When the state is 0: starts animation 0xA with func_800322A8, calls func_80103BC8 with 3 on the block at +0x4E0 and advances the
+/* When the state is 0: starts animation 0xA with func_800322A8, calls Stg_init_script_pair_cursor_c with 3 on the block at +0x4E0 and advances the
  * state. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across animation start for one table call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_start_animation_A_script_row_3(StgRec *rec) {
@@ -1430,12 +1430,12 @@ void St0b_start_animation_A_script_row_3(StgRec *rec) {
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xA, 0);
-        func_80103BC8(rec, p, 3);
+        Stg_init_script_pair_cursor_c(rec, p, 3);
         rec->state += 1;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0xB, 0) and increments state. Then calls func_80103BC8
+/* When state is 0, calls func_800322A8(rec, 0xB, 0) and increments state. Then calls Stg_init_script_pair_cursor_c
  * on the block at +0x4E0 with 4 when D_800C4C58 is 7 and with 5 when it is 0x4B. */
 void St0b_step_animation_B_script_rows_4_5(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
@@ -1445,32 +1445,32 @@ void St0b_step_animation_B_script_rows_4_5(StgRec *rec) {
         rec->state++;
     }
     if (D_800C4C58 == 7) {
-        func_80103BC8((u8 *)rec, tab, 4);
+        Stg_init_script_pair_cursor_c((u8 *)rec, tab, 4);
     }
     if (D_800C4C58 == 0x4B) {
-        func_80103BC8((u8 *)rec, tab, 5);
+        Stg_init_script_pair_cursor_c((u8 *)rec, tab, 5);
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0xC, 0) and func_80103BC8(rec, tab, 6) (tab is the
+/* When state is 0, calls func_800322A8(rec, 0xC, 0) and Stg_init_script_pair_cursor_c(rec, tab, 6) (tab is the
  * block at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x8C and 5 it calls
- * func_80103BC8 with 7; at 0x80 it calls it with 6. */
+ * Stg_init_script_pair_cursor_c with 7; at 0x80 it calls it with 6. */
 void St0b_step_animation_C_script_cues(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xC, 0);
-        func_80103BC8(rec, tab, 6);
+        Stg_init_script_pair_cursor_c(rec, tab, 6);
         rec->state += 1;
     }
     switch (D_800C4C58) {
     case 0x8C:
     case 5:
-        func_80103BC8(rec, tab, 7);
+        Stg_init_script_pair_cursor_c(rec, tab, 7);
         break;
     case 0x80:
-        func_80103BC8(rec, tab, 6);
+        Stg_init_script_pair_cursor_c(rec, tab, 6);
         break;
     }
 }
@@ -1485,24 +1485,24 @@ void Stg_step_lake_actor_timed_cues(StgRec *actor) {
     track = (StgTabRec *)actor->f4E0;
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 0xD, 0);
-        func_80103BC8(actor, track, 8);
+        Stg_init_script_pair_cursor_c(actor, track, 8);
         actor->state = actor->state + 1;
     }
     if (D_800C4C51 == 0) {
         switch (D_800C4C58) {
         case 0x46:
         case 0x14:
-            func_80103BC8(actor, track, 0xB);
+            Stg_init_script_pair_cursor_c(actor, track, 0xB);
             return;
         case 0x32:
-            func_80103BC8(actor, track, 8);
+            Stg_init_script_pair_cursor_c(actor, track, 8);
             actor->f0D = 0;
             break;
         case 0x50:
-            func_80103BC8(actor, track, 9);
+            Stg_init_script_pair_cursor_c(actor, track, 9);
             return;
         case 0x10E:
-            func_80103BC8(actor, track, 9);
+            Stg_init_script_pair_cursor_c(actor, track, 9);
             actor->f0D = 0;
             break;
         case 0x11D:
@@ -1511,10 +1511,10 @@ void Stg_step_lake_actor_timed_cues(StgRec *actor) {
             return;
         case 0x172:
         case 0xF0:
-            func_80103BC8(actor, track, 0xC);
+            Stg_init_script_pair_cursor_c(actor, track, 0xC);
             return;
         case 0x190:
-            func_80103BC8(actor, track, 0xA);
+            Stg_init_script_pair_cursor_c(actor, track, 0xA);
             actor->f0D = 0;
             break;
         }
@@ -1530,7 +1530,7 @@ extern s32 D_8011A904[];
 
 /* Clears f04, f00, f0A and f06 of sub, sets f08 and f02 to -1, and
  * stores D_8011A8D0[idx] into f0C and D_8011A904[idx] into f10. */
-void func_80103BC8(void *rec, StgTabRec *sub, s32 idx) {
+void Stg_init_script_pair_cursor_c(void *rec, StgTabRec *sub, s32 idx) {
     sub->f04 = 0;
     sub->f00 = 0;
     sub->f0A = 0;
@@ -1608,7 +1608,7 @@ void func_80103D5C(ObjHdr *h) {
 }
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_80104404(rec, rec + 0x4E0, 0), then
+ * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and Stg_init_script_pair_cursor_d(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
 void St0b_start_mode_1_anim_1_script_row_0_b(StgRec *rec) {
     rec->f158 = 0x02000200;
@@ -1616,39 +1616,38 @@ void St0b_start_mode_1_anim_1_script_row_0_b(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 1, 0);
-    func_80104404(rec, (StgTabRec *)rec->f4E0, 0);
+    Stg_init_script_pair_cursor_d(rec, (StgTabRec *)rec->f4E0, 0);
     rec->f09 = 1;
     rec->state = 0;
     rec->f0D = rec->f0D + 1;
 }
 
-/* When state is 0, calls func_800322A8(rec, 1, 0) and func_80104404(rec, tab, 0) (tab is the block
- * at +0x4E0) and increments state. Then switches on D_800C4C58 and calls func_80104404 with 1 at
+/* When state is 0, calls func_800322A8(rec, 1, 0) and Stg_init_script_pair_cursor_d(rec, tab, 0) (tab is the block
+ * at +0x4E0) and increments state. Then switches on D_800C4C58 and calls Stg_init_script_pair_cursor_d with 1 at
  * 0xAA and 0x50 and with 2 at 0x96 and 0x104. */
 void St0b_step_animation_1_script_cues(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
-        func_80104404(rec, tab, 0);
+        Stg_init_script_pair_cursor_d(rec, tab, 0);
         rec->state += 1;
     }
     switch (D_800C4C58) {
     case 0xAA:
     case 0x50:
-        func_80104404(rec, tab, 1);
+        Stg_init_script_pair_cursor_d(rec, tab, 1);
         return;
     case 0x96:
     case 0x104:
-        func_80104404(rec, tab, 2);
+        Stg_init_script_pair_cursor_d(rec, tab, 2);
         return;
     }
 }
 
-void func_80104404(void *, StgTabRec *, s32);
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and func_80104404(rec, tab, 3) (tab is the block
- * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x28, calls func_80104404(rec, tab,
+/* When state is 0, calls func_800322A8(rec, 2, 0) and Stg_init_script_pair_cursor_d(rec, tab, 3) (tab is the block
+ * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x28, calls Stg_init_script_pair_cursor_d(rec, tab,
  * 2). */
 void St0b_step_animation_2_script_rows_3_2(StgRec *rec) {
     StgTabRec *tab;
@@ -1656,11 +1655,11 @@ void St0b_step_animation_2_script_rows_3_2(StgRec *rec) {
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
-        func_80104404(rec, tab, 3);
+        Stg_init_script_pair_cursor_d(rec, tab, 3);
         rec->state += 1;
     }
     if (D_800C4C58 == 0x28) {
-        func_80104404(rec, tab, 2);
+        Stg_init_script_pair_cursor_d(rec, tab, 2);
     }
 }
 
@@ -1680,8 +1679,8 @@ void St0b_start_mode_4_anim_3(StgRec *rec) {
     rec->f0D = rec->f0D + 1;
 }
 
-/* When state is 0, calls func_800322A8(rec, 3, 0) and func_80104404(rec, tab, 4) (tab is the block
- * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
+/* When state is 0, calls func_800322A8(rec, 3, 0) and Stg_init_script_pair_cursor_d(rec, tab, 4) (tab is the block
+ * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls Stg_init_script_pair_cursor_d
  * with 5 at 0x14 and with 4 at 0xC3. */
 void St0b_step_animation_3_script_rows_4_5_4(StgRec *rec) {
     StgTabRec *tab;
@@ -1689,45 +1688,45 @@ void St0b_step_animation_3_script_rows_4_5_4(StgRec *rec) {
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
-        func_80104404(rec, tab, 4);
+        Stg_init_script_pair_cursor_d(rec, tab, 4);
         rec->f0D = 0;
         rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x14:
-        func_80104404(rec, tab, 5);
+        Stg_init_script_pair_cursor_d(rec, tab, 5);
         return;
     case 0xC3:
-        func_80104404(rec, tab, 4);
+        Stg_init_script_pair_cursor_d(rec, tab, 4);
         return;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 4, 0) and func_80104404(rec, tab, 7) (tab is the block
- * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
+/* When state is 0, calls func_800322A8(rec, 4, 0) and Stg_init_script_pair_cursor_d(rec, tab, 7) (tab is the block
+ * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls Stg_init_script_pair_cursor_d
  * with 6 at 0x19 and 0xAA and with 7 at 0x28. */
 void St0b_step_animation_4_script_cues(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 4, 0);
-        func_80104404(rec, tab, 7);
+        Stg_init_script_pair_cursor_d(rec, tab, 7);
         rec->f0D = 0;
         rec->state += 1;
     }
     switch (D_800C4C58) {
     case 0x19:
     case 0xAA:
-        func_80104404(rec, tab, 6);
+        Stg_init_script_pair_cursor_d(rec, tab, 6);
         return;
     case 0x28:
-        func_80104404(rec, tab, 7);
+        Stg_init_script_pair_cursor_d(rec, tab, 7);
         return;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 5, 0) and func_80104404(rec, tab, 8) (tab is the block
- * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
+/* When state is 0, calls func_800322A8(rec, 5, 0) and Stg_init_script_pair_cursor_d(rec, tab, 8) (tab is the block
+ * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls Stg_init_script_pair_cursor_d
  * with 9 at 0xA and with 0xA at 0x4B. */
 void St0b_step_animation_5_script_cues(StgRec *rec) {
     StgTabRec *tab;
@@ -1735,59 +1734,59 @@ void St0b_step_animation_5_script_cues(StgRec *rec) {
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 5, 0);
-        func_80104404(rec, tab, 8);
+        Stg_init_script_pair_cursor_d(rec, tab, 8);
         rec->f0D = 0;
         rec->state += 1;
     }
     switch (D_800C4C58) {
     case 0xA:
-        func_80104404(rec, tab, 9);
+        Stg_init_script_pair_cursor_d(rec, tab, 9);
         return;
     case 0x4B:
-        func_80104404(rec, tab, 0xA);
+        Stg_init_script_pair_cursor_d(rec, tab, 0xA);
         return;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 6, 0) and func_80104404(rec, tab, 9) (tab is the block
+/* When state is 0, calls func_800322A8(rec, 6, 0) and Stg_init_script_pair_cursor_d(rec, tab, 9) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then, when D_800C4C58 is 0xDC, calls
- * func_80104404(rec, tab, 0xA). */
+ * Stg_init_script_pair_cursor_d(rec, tab, 0xA). */
 void St0b_step_animation_6_script_rows_9_A(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 6, 0);
-        func_80104404(rec, tab, 9);
+        Stg_init_script_pair_cursor_d(rec, tab, 9);
         rec->f0D = 0;
         rec->state += 1;
     }
     if (D_800C4C58 == 0xDC) {
-        func_80104404(rec, tab, 0xA);
+        Stg_init_script_pair_cursor_d(rec, tab, 0xA);
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 7, 0) and func_80104404(rec, tab, 9) (tab is the block
+/* When state is 0, calls func_800322A8(rec, 7, 0) and Stg_init_script_pair_cursor_d(rec, tab, 9) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then, when D_800C4C58 is 0x127, calls
- * func_80104404(rec, tab, 0xB). */
+ * Stg_init_script_pair_cursor_d(rec, tab, 0xB). */
 void St0b_step_animation_7_script_rows_9_B(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 7, 0);
-        func_80104404(rec, tab, 9);
+        Stg_init_script_pair_cursor_d(rec, tab, 9);
         rec->f0D = 0;
         rec->state += 1;
     }
     if (D_800C4C58 == 0x127) {
-        func_80104404(rec, tab, 0xB);
+        Stg_init_script_pair_cursor_d(rec, tab, 0xB);
     }
 }
 
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 
 /* When the state is 0: writes constants into f158, f15C and f15E (one word store), sets bit 1 of f00, calls Table_lookup_entry_alt, starts animation 0,
- * calls func_80104404 with 0 on the block at +0x4E0 and advances f0D and the state. */
+ * calls Stg_init_script_pair_cursor_d with 0 on the block at +0x4E0 and advances f0D and the state. */
 /* FAKEMATCH(D7, edited body): the +0x4E0 sub-record address is saved across model and animation setup for the table call (2026-11-18 ruling). */
 void St0b_start_animation_0_script_row_0(StgRec *rec) {
     StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
@@ -1798,7 +1797,7 @@ void St0b_start_animation_0_script_row_0(StgRec *rec) {
         rec->f00 |= 2;
         Table_lookup_entry_alt((u8 *)rec, 0);
         func_800322A8((u8 *)rec, 0, 0);
-        func_80104404(rec, p, 0);
+        Stg_init_script_pair_cursor_d(rec, p, 0);
         rec->f0D = rec->f0D + 1;
         rec->state = rec->state + 1;
     }
@@ -1809,7 +1808,7 @@ extern s32 D_8011AAC0[];
 
 /* Clears f04, f00, f0A and f06 of sub, sets f08 and f02 to -1, and
  * stores D_8011AA90[idx] into f0C and D_8011AAC0[idx] into f10. */
-void func_80104404(void *rec, StgTabRec *sub, s32 idx) {
+void Stg_init_script_pair_cursor_d(void *rec, StgTabRec *sub, s32 idx) {
     sub->f04 = 0;
     sub->f00 = 0;
     sub->f0A = 0;

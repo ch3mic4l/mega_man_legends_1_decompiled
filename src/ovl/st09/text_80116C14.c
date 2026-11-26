@@ -121,7 +121,7 @@ void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
-void func_80113A00(ObjHdr *h);
+void St09_dispatch_enemy_shot(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void Stg_child_actor_run(ObjHdr *h);
@@ -136,7 +136,7 @@ extern s32 D_8011E9C0;
 void St09_update_pacing_object(StgRec *arg0);
 void St09_defer_record_10C_free_5BD0(StgRec *h);
 extern u32 D_8011E314[];
-void func_80115D78(ObjHdr *h);
+void St09_dispatch_leaper(ObjHdr *h);
 void Stg_leaper_frame_update(StgRec *);
 extern u16 D_8011E388[];
 void Stg_leaper_pick_action(StgRec *arg0);
@@ -151,7 +151,7 @@ void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void St09_defer_record_10C_free_6BB8(StgRec *arg0);
 extern u32 D_8011E398[];
-void func_80116BD8(ObjHdr *arg0);
+void St09_dispatch_sprite_fx(ObjHdr *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
@@ -393,7 +393,7 @@ void func_80117204(StgRec *r) {}
 extern u32 D_8011E3BC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E3BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011720C(ObjHdr *hdr) {
+void St09_dispatch_three_tile_trigger_offsets(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E3BC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -466,7 +466,7 @@ void St09_step_three_tile_offsets(StgRec *rec) {
 extern u32 D_8011E41C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E41C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80117488(ObjHdr *hdr) {
+void St09_dispatch_vram_strip_scroll(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E41C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -538,6 +538,6 @@ void Stg_vram_strip_scroll(StgRec *rec) {
 extern u32 D_8011E424[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E424 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80117878(ObjHdr *hdr) {
+void St09_dispatch_watch(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E424[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }

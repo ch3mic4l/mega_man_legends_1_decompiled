@@ -809,7 +809,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801258DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80118CE4(ObjHdr *hdr) {
+void St06_dispatch_model_byte_cycle(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801258DC[obj->f08])(obj);
 }
@@ -1041,7 +1041,7 @@ void func_801194C8(StgRec *r) {}
 void func_801194D0(StgRec *r) {}
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125914 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801194D8(ObjHdr *hdr) {
+void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80125914[obj->f08])(obj);
 }
@@ -1777,7 +1777,7 @@ void Stg_route_member_check_stop(StgRec *r) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125A6C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011AD50(ObjHdr *hdr) {
+void St06_dispatch_texture_u_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80125A6C[obj->f08])(obj);
 }
@@ -1846,7 +1846,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
 }
 
 /* Calls D_80125A74[f08](r): f08 selects the handler. */
-void func_8011AFD0(ObjHdr *h) {
+void St06_dispatch_raid_progress_cues(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
     PS1_FN(StgFn, D_80125A74[stg->f08])(stg);
 }
@@ -3729,7 +3729,7 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012B82C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011F2B0(ObjHdr *hdr) {
+void St06_dispatch_slot0_follower(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012B82C[obj->f08])(obj);
 }

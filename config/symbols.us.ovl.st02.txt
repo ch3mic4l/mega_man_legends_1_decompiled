@@ -184,3 +184,4 @@ St02_set_scene_flag_600 = 0x80100204; // type:func
 St02_activate_flight_scene_links = 0x80101420; // type:func
 StgFx_step_particle_emitter = 0x80104AB8; // type:func
 StgFx_spawn_attached = 0x801052F4; // type:func
+St02_dispatch_particle = 0x80104264; // type:func

@@ -2564,7 +2564,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 extern u32 D_8010C974[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010C974 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104B6C(ObjHdr *hdr) {
+void St04_dispatch_scene_mark_walker(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010C974[obj->f08])(obj);
 }
@@ -2879,7 +2879,7 @@ s32 St04_select_talk_message(void) {
 extern u32 D_8010C9AC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010C9AC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80105474(ObjHdr *hdr) {
+void St04_dispatch_watcher(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010C9AC[obj->f08])(obj);
 }

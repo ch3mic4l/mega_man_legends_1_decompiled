@@ -61,7 +61,7 @@ void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
 extern u32 D_80117500[];
-void func_80100B70(ObjHdr *arg0);
+void St13_dispatch_actor_chaser(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
@@ -77,14 +77,14 @@ void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void St13_defer_class40_free_1D1C(StgRec *arg0);
 extern u32 D_80117540[];
-void func_80101D3C(ObjHdr *arg0);
+void St13_dispatch_spark_emitter(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
-void func_80102E04(ObjHdr *arg0);
+void St13_dispatch_enemy_shot(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
-void func_801037B8(ObjHdr *arg0);
+void St13_dispatch_leaper(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
@@ -96,14 +96,14 @@ void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void St13_defer_record_10C_free_45F8(StgRec *arg0);
 extern u32 D_80117630[];
-void func_80104618(ObjHdr *arg0);
+void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
-void func_80104B2C(StgFx *arg0);
+void St13_dispatch_wandering_spark(StgFx *arg0);
 extern u32 D_80117670[];
-void func_80104F54(ObjHdr *arg0);
+void St13_dispatch_watch(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
 extern u32 D_8011767C[];
@@ -473,7 +473,7 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
 extern u32 D_80117740[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117740 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80105A20(StgFx *hdr) {
+void St13_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117740[obj->f08])(obj);
 }
@@ -961,7 +961,7 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
 extern u32 D_80117764[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117764 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801068E4(StgFx *hdr) {
+void St13_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117764[obj->f08])(obj);
 }
@@ -1101,7 +1101,7 @@ void St13_call_stale_tail_at_square_offsets(StgRec *rec) {
 extern u32 D_80117764[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117764 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80106DD4(StgFx *hdr) {
+void St13_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117764[obj->f08])(obj);
 }
@@ -1687,7 +1687,7 @@ void St13_dispatch_player_area_trigger(StgRec *area) {
 extern u32 D_80117838[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117838 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80107DA0(ObjHdr *hdr) {
+void St13_dispatch_player_area_trigger_states(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117838[obj->f08])(obj);
 }

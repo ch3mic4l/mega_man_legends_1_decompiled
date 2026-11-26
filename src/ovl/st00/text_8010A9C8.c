@@ -90,7 +90,7 @@ void func_80118518(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80116B7C(StgRec *);
+void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -3516,7 +3516,7 @@ s32 Stg_child_take_hit(StgRec *rec) {
 extern u32 D_8011C88C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C88C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801116DC(ObjHdr *hdr) {
+void St00_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C88C[obj->f08])(obj);
 }

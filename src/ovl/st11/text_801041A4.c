@@ -2127,7 +2127,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 extern u32 D_8010E138[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010E138 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80107EBC(ObjHdr *hdr) {
+void St11_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E138[obj->f08])(obj);
 }
