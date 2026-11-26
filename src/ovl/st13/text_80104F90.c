@@ -1390,10 +1390,10 @@ typedef struct {
 PS1_LAYOUT(StgChild16Rec,0x40);
 STATIC_ASSERT(STG_OFF(StgChild16Rec,f38)==0x38,child16_position);
 
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the real timer member address is saved before registration and used afterward (D7, refused 2026-11-02; allowed 2026-11-18). */
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
-    u32 *timer = &obj->f2C; /* D7 R2 (2026-11-11): addiu s2,s0,0x2C before func_8002F9C4; real member, one later store. */
+    u32 *timer = &obj->f2C; /* D7: saved real timer member address; FAKEMATCH, not the R2 exception. */
     StgChild16Rec *child;
 
     PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -1440,9 +1440,6 @@ void Stg_obj_init_child(u8 *obj_raw) {
     }
     Stg_scene_flag_wait_and_shrink((u8 *)obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
-#endif
 
 
 /* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605
