@@ -12295,3 +12295,4 @@ demotions) is not in master yet, so its function rows were treated as live.
 Identifier-only retries after exact-C demotions where necessary; negative Y is up. Original proposal provenance is retained in docs/naming.md.
 
 - `st03:func_8010D020` -> `St03_init_forest_dialog_lead` (148 B), from m7-stgnamesw1 r1 / m7-stgapply68 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st05:func_801183FC` -> `St05_step_paprika_voice_cue` (100 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.

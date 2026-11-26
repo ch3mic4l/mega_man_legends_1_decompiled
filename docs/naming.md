@@ -6310,7 +6310,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_8011E92C` | `Stg_step_animation_block` (proposed) | func | m7-stgsingle8 r1. D_8012D9A4[6] ObjCall handler. Its PC fixture references touch the wrapper file under lane4 and lane6. |
 | `st0b:func_8010552C` | `Stg_step_lake_actor_animation_attack` | func | Applied by m7-stgapply12 r1 (ruling 23; the m7-stgsingle8 r1 proposal). m7-stgsingle8 r1. D_8011AB08[2]; local width and the +0x380 view need body work. |
 | `st05:func_8011A9EC` | `St05_step_attack_actor_shadow` (proposed) | func | m7-stgsingle8 r1. D_8012D9A0[0] dispatcher; raw +0x440 region hits D7. |
-| `st05:func_801183FC` | `St05_step_paprika_voice_cue` (proposed) | func | m7-stgsingle8 r1. D_801318D8[3]; mandatory counter width and cast changes stay for body review. |
+| `st05:func_801183FC` | `St05_step_paprika_voice_cue` (was `func_801183FC`) | func (FUNCTIONAL) | Applied m7-stgsingle31 r1 from m7-stgsingle8 r1; 100 B, `text_80116F7C.c`. D_801318D8[3]: counter-gated Paprika voice request; body kept verbatim as FUNCTIONAL for inherited form findings. |
 | `st05:func_80118640` | `St05_step_paprika_scene_flag` (proposed) | func | m7-stgsingle8 r1. D_801318D8[5] signals 0x641. Its mandatory plain cast removal stays for body review. |
 | `st05:func_80118684` | `St05_finish_paprika_scene` (proposed) | func | m7-stgsingle8 r1. D_801318D8[6] returns to the idle handler. Its mandatory plain cast removal stays for body review. |
 
