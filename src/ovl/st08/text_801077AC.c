@@ -229,7 +229,7 @@ void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
 void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
-void func_80106714(ObjHdr *h);
+void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
