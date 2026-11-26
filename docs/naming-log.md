@@ -12317,3 +12317,10 @@ St13_call_stale_tail_at_square_offsets from m7-stgunblock10 r1 singleton excepti
 St14_call_stale_tail_at_square_offsets from m7-stgunblock10 r1 singleton exception. 824 B. After the initial countdown it calls the local stale instruction tail func_8010D9F8 at sixteen square offsets, clears carry links, optionally sets scene flag 0x60C, sets mode 2 and cues sound 0x114. The tail is a PC stop; no radial-burst identity is claimed. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained; st0e radial-burst callee differs from the st13/st14 stale tails.
 
 - `st14 func_80102F6C` -> `St14_call_stale_tail_at_square_offsets`.
+
+## m7-stgunblock10 r1 92-0F_10
+
+Stg_restart_track_0F_10 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B per copy. Clears the script counter then applies the current command through func_8002D404 / func_8002D320; its timed callers restart on negative jumps and completed holds. Table/model rows are not proved to be vertices. Upstream stgfam5plus3 is now merged, permitting this whole two-copy family. Full ELF symbol-extent masked guard includes main and all overlays: the complete family. Original body forms and member tokens retained.
+
+- `st07 func_80103138` -> `Stg_restart_track_0F_10`.
+- `st15 St15_apply_vertex_pair_0F_10` -> `Stg_restart_track_0F_10`.
