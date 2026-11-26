@@ -557,7 +557,7 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void func_80119718(u8 *, u16 *);
+void St05_step_turn_angle_ramp(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
@@ -880,7 +880,7 @@ void St05_step_player_request_45_then_free(StgRec *obj) {
 
 /* Sets the three 32-bit components of a local VECTOR to 0x200 (pad 0) and calls ScaleMatrix on
  * the matrix at +0x18 of the record. */
-void func_8012B44C(StgRec *obj) {
+void St05_scale_model_matrix_0x200(StgRec *obj) {
     VECTOR sc;
 
     sc.vz = 0x200;
