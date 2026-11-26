@@ -145,7 +145,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_801143A8[];
 extern u32 D_8011465C[];
-void func_80104D48(ObjHdr *arg0);
+void St10_dispatch_watcher(ObjHdr *arg0);
 void St10_defer_record_3C0_free_5068(StgRec *arg0);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -186,7 +186,7 @@ extern u32 D_80114964[];
 void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80114A80[];
-void func_8010EB28(ObjHdr *arg0);
+void St10_dispatch_sprite_fx(ObjHdr *arg0);
 typedef struct {
     s8 b[3];
 } Tri3;

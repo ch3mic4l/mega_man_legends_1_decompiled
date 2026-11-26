@@ -792,7 +792,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass_nodes);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_801152A0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80112258(ObjHdr *hdr) {
+void St1d_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801152A0[obj->f08])(obj);
 }
@@ -1084,7 +1084,7 @@ s32 Stg_anim_advance(StgAnim *a) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115584 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80112B18(ObjHdr *hdr) {
+void St1d_dispatch_subtype(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115584[obj->f08])(obj);
 }

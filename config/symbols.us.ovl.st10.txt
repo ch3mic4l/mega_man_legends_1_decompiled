@@ -250,3 +250,5 @@ St10_defer_record_3C0_free_7B88 = 0x80107B88; // type:func
 St10_defer_record_3C0_free_8C48 = 0x80108C48; // type:func
 St10_spawn_kind5_effect_at_pos_A380 = 0x8010A380; // type:func
 St10_spawn_kind5_effect_at_pos_A3A0 = 0x8010A3A0; // type:func
+St10_dispatch_watcher = 0x80104D48; // type:func
+St10_dispatch_sprite_fx = 0x8010EB28; // type:func

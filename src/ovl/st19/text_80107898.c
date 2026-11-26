@@ -1336,7 +1336,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *fx) {
 extern u32 D_80118094[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80118094 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010A0BC(ObjHdr *hdr) {
+void St19_dispatch_homing_orb(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80118094[obj->f08])(obj);
 }

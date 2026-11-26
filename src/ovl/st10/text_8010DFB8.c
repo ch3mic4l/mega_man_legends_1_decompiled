@@ -145,7 +145,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_801143A8[];
 extern u32 D_8011465C[];
-void func_80104D48(ObjHdr *arg0);
+void St10_dispatch_watcher(ObjHdr *arg0);
 void St10_defer_record_3C0_free_5068(StgRec *arg0);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -550,7 +550,7 @@ void Stg_puff_particle_burst(StgRec *obj) {
 extern u32 D_80114A80[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114A80 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010EB28(ObjHdr *hdr) {
+void St10_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80114A80[obj->f08])(obj);
 }

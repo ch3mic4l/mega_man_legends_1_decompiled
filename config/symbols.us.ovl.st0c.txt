@@ -211,3 +211,4 @@ St0c_defer_record_3C0_free_7E64 = 0x80107E64; // type:func
 St0c_defer_record_10C_free_9648 = 0x80109648; // type:func
 St0c_defer_record_10C_free_A570 = 0x8010A570; // type:func
 St0c_defer_record_48_free_B008 = 0x8010B008; // type:func
+St0c_dispatch_sprite_fx = 0x8010B028; // type:func

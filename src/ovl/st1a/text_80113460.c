@@ -1656,7 +1656,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80132AD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80116744(ObjHdr *hdr) {
+void St1a_dispatch_actor_chaser(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80132AD4[obj->f08])(obj);
 }

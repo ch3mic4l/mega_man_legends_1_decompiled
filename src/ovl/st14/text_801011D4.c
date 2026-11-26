@@ -55,7 +55,7 @@ void Stg_dispatch_f04_b(StgRec *arg0);
 void func_801010A0(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 D_80115414[];
-void func_80101198(ObjHdr *arg0);
+void St14_dispatch_watch(ObjHdr *arg0);
 extern u32 D_80115420[];
 extern u8 D_80116260[];
 extern u8 D_80116261;
@@ -410,7 +410,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
 extern u32 D_801154B0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801154B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80101C28(ObjHdr *hdr) {
+void St14_dispatch_spinning_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801154B0[obj->f08])(obj);
 }
@@ -516,7 +516,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 extern u32 D_80115500[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115500 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80101EF0(StgFx *hdr) {
+void St14_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115500[obj->f08])(obj);
 }
@@ -1001,7 +1001,7 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
 extern u32 D_80115524[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115524 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102DB4(StgFx *hdr) {
+void St14_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115524[obj->f08])(obj);
 }
@@ -1137,7 +1137,7 @@ void St14_call_stale_tail_at_square_offsets(StgRec *rec) {
 extern u32 D_80115524[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115524 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801032A4(StgFx *hdr) {
+void St14_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115524[obj->f08])(obj);
 }
@@ -2119,7 +2119,7 @@ void Stg_spawn_pass(void) {
 extern u32 D_801159E0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801159E0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104EDC(ObjHdr *hdr) {
+void St14_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801159E0[obj->f08])(obj);
 }
@@ -2302,7 +2302,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 extern u32 D_80115A58[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115A58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801053B4(ObjHdr *hdr) {
+void St14_dispatch_growing_fading_effect(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115A58[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -2434,7 +2434,7 @@ void St14_defer_record_48_free_583C(StgRec *rec) {
 extern u32 D_80115A74[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115A74 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010585C(ObjHdr *hdr) {
+void St14_dispatch_sparks(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115A74[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 

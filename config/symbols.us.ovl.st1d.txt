@@ -242,3 +242,7 @@ St1d_defer_record_3C0_free_DD38 = 0x8010DD38; // type:func
 St1d_defer_classE0_free_1D4C = 0x80111D4C; // type:func
 St1d_defer_record_3C0_free_3AAC = 0x80113AAC; // type:func
 St1d_defer_record_24_free_2B90 = 0x80112B90; // type:func
+St1d_dispatch_enemy_shot = 0x8010FEBC; // type:func
+St1d_dispatch_watch = 0x80110870; // type:func
+St1d_dispatch_sprite_fx = 0x80112258; // type:func
+St1d_dispatch_subtype = 0x80112B18; // type:func

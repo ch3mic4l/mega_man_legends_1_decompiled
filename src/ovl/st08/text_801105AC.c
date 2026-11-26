@@ -530,7 +530,7 @@ void St08_step_trial_exit_request(StgRec *obj) {
 extern u32 D_80114394[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114394 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80110BA0(ObjHdr *hdr) {
+void St08_dispatch_timed_trial(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80114394[obj->f08])(obj);
 }
@@ -981,7 +981,7 @@ s32 Stg_anim_advance(StgAnim *a) {
 extern u32 D_8011847C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011847C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801119F0(ObjHdr *hdr) {
+void St08_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011847C[obj->f08])(obj);
 }
@@ -1061,7 +1061,7 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
 extern u32 D_80118508[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80118508 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80111D24(ObjHdr *hdr) {
+void St08_dispatch_two_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80118508[obj->f08])(obj);
 }

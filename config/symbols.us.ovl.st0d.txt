@@ -208,3 +208,6 @@ Stg_set_f89_low6 = 0x80108758; // type:func
 Stg_slot_emitter_spiral_step = 0x8010B08C; // type:func
 Stg_step_model_row_script_pair_7E = 0x8010288C; // type:func
 St0d_defer_record_48_free_B27C = 0x8010B27C; // type:func
+St0d_dispatch_animation_preview = 0x80109BB0; // type:func
+St0d_dispatch_spiral_emitter = 0x8010B010; // type:func
+St0d_dispatch_spread_emitter = 0x8010B508; // type:func
