@@ -416,7 +416,7 @@ void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
-void func_8011466C(StgRec *arg0);
+void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
 extern u32 D_80131424[];
 void St05_set_state_and_dispatch_f03(StgRec *arg0);
 extern u32 D_80131430[];

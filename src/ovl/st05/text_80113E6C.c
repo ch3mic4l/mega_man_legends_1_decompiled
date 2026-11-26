@@ -602,7 +602,7 @@ void St05_step_companion_handoff(StgRec *actor) {
 /* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_8011466C(StgRec *obj) {
+void St05_step_paired_actor_wait_60_frames(StgRec *obj) {
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 5 differing lines, size 128 -> 120 B. */
     s16 countdown;
     StgTabRec *sub;
@@ -627,7 +627,7 @@ void func_8011466C(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_8011466C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_paired_actor_wait_60_frames);
 #endif
 
 extern u32 D_80131424[];
