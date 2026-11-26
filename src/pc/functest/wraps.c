@@ -3201,3 +3201,10 @@ void st08__St08_setup_area_locks(void) {
     if(ft_hook_st08_entry_tail)ft_hook_st08_entry_tail();
     else __real_st08__St08_setup_area_locks();
 }
+
+FtNone *ft_hook_st19_entry_tail;
+void __real_st19__Stg_entry_finish_tracking_and_flags(void);
+void st19__Stg_entry_finish_tracking_and_flags(void) {
+    if(ft_hook_st19_entry_tail)ft_hook_st19_entry_tail();
+    else __real_st19__Stg_entry_finish_tracking_and_flags();
+}

@@ -114,7 +114,7 @@ void Stg_entry_setup(void) {
     pl = (PL_WORK *)D_800B51B0;
     switch (D_800C1B61[0]) {
     case 0:
-        D_800B55FE[0] = 1;
+        PS1_RAM_REF(s8, D_800B55FE[0]) = 1;
         break;
     case 3:
         func_8001DA8C(0x31D);
