@@ -396,7 +396,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *a
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
-void St05_step_actor_walk_hold_turn(StgRec *arg0);
+void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
