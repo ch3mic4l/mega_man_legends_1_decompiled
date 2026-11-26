@@ -263,7 +263,7 @@ extern u8 D_80115034[];
  * position << 16, and f05 += 1. State 2: func_8001EAE8(D_80114F5C + i * 0x14) for i = 2..6, player f09 += 1, f05 += 1. State 3:
  * D_800C0F96[0] = 0, mask 0x20 into the player's fBD, state = 0x80, f0B = 0, f06 = 0, Cd_enqueue_4_id(0x2000000A), f05 = 0,
  * f04 += 1. Afterwards (all states) Camera_step_scene_script() and Scene_step_script_record(). */
-void St0a_step_scene_place_player_cd_0A(StgRec *r) {
+void func_80100860(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 i; /* narrow loop index: the original sign-extends it (sll/sra 24); an s32 index changes 59 lines and shrinks the function from 540 to 508 bytes */
 

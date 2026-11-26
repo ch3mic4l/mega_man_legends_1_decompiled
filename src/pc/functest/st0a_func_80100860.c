@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the step 0 of
  * two st0a scene handlers in text.c, each followed by the step 1 wait (func_80042238 returns 0 here, so the player is
  * not touched):
- * - St0a_step_scene_place_player_cd_0A, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
+ * - func_80100860, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
  *   func_8002EE90(0xA, 0x80); func_8001EAE8(D_80114F5C), func_8001EAE8(D_80114F5C + 0x14); f05++; step 1:
  *   func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
  * - func_801011B4, f05 0: func_8002EE90(0x5E, 0x80); func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80115558, +0xA4 =
@@ -20,7 +20,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0a__St0a_step_scene_place_player_cd_0A(StgRec *);
+void st0a__func_80100860(StgRec *);
 void st0a__func_801011B4(StgRec *);
 extern u32 D_800BC7F0[];
 extern s16 D_800AD146;
@@ -92,7 +92,7 @@ static void q_check_image(const u8 *before, unsigned *lo, unsigned *spill) {
     FT_CHECK(memcmp(ps1ram + Q_REC, alt, Q_WIN) != 0); (*spill)++;
 }
 
-void functest_st0a_St0a_step_scene_place_player_cd_0A(void) {
+void functest_st0a_func_80100860(void) {
     QSave sv;
     u8 before[Q_WIN], plb[Q_PLWIN];
     unsigned seed, lo = 0, spill = 0;
@@ -108,7 +108,7 @@ void functest_st0a_St0a_step_scene_place_player_cd_0A(void) {
         q_want[5] = 1;
         D_800BC7F0[0] = 0x13572468;
         q_n = q_clear_seen = 0; q_clear_at = FTG_EE90;
-        st0a__St0a_step_scene_place_player_cd_0A((StgRec *)(ps1ram + Q_REC));
+        st0a__func_80100860((StgRec *)(ps1ram + Q_REC));
         FT_CHECK(q_n == 7 && q_clear_seen == 1);
         for (i = 0; i < 7 && i < q_n; i++) {
             FT_CHECK(q_kind[i] == kinds[i]);
