@@ -1771,17 +1771,22 @@ def test_classify_cli_summary(tmp_path):
     assert code == 0 and out.splitlines()[1] == "A1\t1"
 
 
-def test_classify_sees_exactly_the_sites_d16_flags():
-    # Overlays that still hold D16 sites (st07 had the sample until m7-d16classe1 converted its two class-E sites); each is checked,
-    # and at least one must still have sites so that the comparison means something.
+def test_classify_sees_exactly_the_sites_d16_flags(tmp_path):
+    # Invented records keep the positive control valid as real devices are removed.
+    _classify_cli_tree(tmp_path)
+    synthetic_inc = str(tmp_path / "include")
+    synthetic_src = tmp_path / "src"
+    flagged = sum(1 for p in sorted(synthetic_src.rglob("*.c"))
+                  for h in devicelint.lint_source(None, p.read_text(), synthetic_inc) if h[2] == "D16")
+    assert flagged == 3
+    assert len(devicelint.classify_tree([str(synthetic_src)], synthetic_inc)) == flagged
+
+    # Real-source classification must still agree with the lint, including zero sites.
     inc = str(ROOT / "include")
-    total = 0
     for unit in ("st04", "st06", "st10", "st14"):
         d = ROOT / "src" / "ovl" / unit
         flagged = sum(1 for p in sorted(d.glob("*.c")) for h in devicelint.lint_source(None, p.read_text(), inc) if h[2] == "D16")
         assert len(devicelint.classify_tree([str(d)], inc)) == flagged, unit
-        total += flagged
-    assert total
 
 
 # --- the byte-pair read macro and SVECTOR.pad (user rulings 2026-11-10, questions 31 and 33) ----------------------------------------
