@@ -147,10 +147,14 @@ static void flawed(int f, u8 state, u8 ac, u8 *os, u8 *oac, u8 *oab, u8 *oad, u8
 }
 
 void functest_st03_St03_step_idle(void) {
+    static u8 entry_ram[PS1_RAM_SIZE], entry_scr[PS1_SCRATCH_SIZE];
     static const u8 acs[3] = {0x00, 0x5C, 0xFF};
     static const u32 bases[2] = {O_REC, O_REC + 4u};
     u32 r, b, a, s, f;
     int detected[F_COUNT] = {0};
+
+    memcpy(entry_ram, ps1ram, sizeof entry_ram);
+    memcpy(entry_scr, g_scratch, sizeof entry_scr);
 
     for (r = 0; r < sizeof rows / sizeof rows[0]; r++)
         run_case(rows[r].name, O_REC, rows[r].state, rows[r].ac, rows[r].stores, rows[r].new_state, rows[r].new_ac);
@@ -218,6 +222,6 @@ void functest_st03_St03_step_idle(void) {
     FT_CHECK(!image_ok());
     g_scratch[0x10] ^= 1;
     FT_CHECK(image_ok());
-    memset(ps1ram, 0, PS1_RAM_SIZE);
-    memset(g_scratch, 0, PS1_SCRATCH_SIZE);
+    memcpy(ps1ram, entry_ram, sizeof entry_ram);
+    memcpy(g_scratch, entry_scr, sizeof entry_scr);
 }
