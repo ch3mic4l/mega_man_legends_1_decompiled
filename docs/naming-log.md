@@ -11926,3 +11926,5 @@ from the two findings introduced by that incomplete transition. No history was r
 Applied the two reviewed m7-stgprop1 model-row singleton proposals in st1a (656 B): `func_80111C40` -> `St1a_step_model_row_script_pair_rows_04_06`, `func_80119114` -> `St1a_step_model_row_script_pair_rows_0D_0F`. Complete callers, declarations, scoped symbols and PC wrap consumers follow the names. The row-key and delta callees establish model-row work; corrected the old sound description. Locals in the first helper now name the two cursors and their next bytes; C forms are unchanged.
 
 Applied the m7-stgsingle26 r1 proposal `st17:func_80114DD0` -> `St17_select_entry_variant_and_dispatch` (244 B). The first call waits for the scene gate, maps entry values 1/2/3 to variant 0/1/2, then dispatches through `D_8011C630`; the existing comment and parameter remain readable. Baseline form/extent/device checks are clean.
+
+Applied the m7-solsw90 r1 generic pool-allocation proposal `st18:func_80101D94` -> `Stg_spawn_type_0B` (80 B), including the main caller/declaration and PC hook/address comments. The slot type is explicit; no story meaning is inferred. C body forms are unchanged.
