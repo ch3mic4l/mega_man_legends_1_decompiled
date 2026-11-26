@@ -87,7 +87,7 @@ static void model(int mutant) {
 void functest_st00_func_80117094(void) {
     static const u8 counts[] = {0, 1, 7, 8, 0x0F, 0x10, 0x11, 0x18, 0x20, 0x7F, 0x80, 0xF8, 0xFF};
     static const u8 kinds[] = {0, 7, 3, 0x1F, 0x80, 0x87, 0xFF};
-    static const u32 words[] = {0, 1, 0x01FFFFFFu, 0x02000000u, 0x00FFFFFFu, 0x80000000u, 0xFFFFFFFFu, 0x12345678u};
+    static const u32 words[] = {0, 1, 0x01FFFFFFu, 0x02000000u, 0x00FFFFFFu, 1u << 31, 0xFFFFFFFFu, 0x12345678u};
     FtGenHook *old_take = ft_hook_debris;
     FtPoolHook *old_pool = ft_hook_pool;
     u8 *keep = malloc(PS1_RAM_SIZE), *want = malloc(PS1_RAM_SIZE), *bad = malloc(PS1_RAM_SIZE);
