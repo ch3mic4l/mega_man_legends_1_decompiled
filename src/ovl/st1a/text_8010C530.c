@@ -1380,7 +1380,8 @@ s32 func_800302E4(u8 *, u8 *);
  * f08. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it in s1 across func_800302E4 /
  * Stg_enemy_hit_step for its one read (the flags test); sub is a real member's own type, set at its declaration. */
-/* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
+
+#ifdef NON_MATCHING
 void func_8010EB74(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
@@ -1412,6 +1413,9 @@ void func_8010EB74(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010EB74);
+#endif
 
 /* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when
  * Stg_enemy_hit_step's byte is negative, else runs the f09 step, then counts down sub.f4 (the mode's timer) and f350 (the shot cooldown). */
