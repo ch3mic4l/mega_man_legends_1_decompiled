@@ -103,7 +103,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 4:
         if (rec->f0B == 0) {
-            if (func_8001DE84() != 0 && rec->state == 1) {
+            if (Scene_check_skip_request() != 0 && rec->state == 1) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0xC;
@@ -153,7 +153,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 9:
         if (rec->f08 != 0xFF) {
-            if (func_8001DE84() != 0 && rec->state == 1) {
+            if (Scene_check_skip_request() != 0 && rec->state == 1) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0x10;

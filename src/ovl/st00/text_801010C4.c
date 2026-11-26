@@ -128,7 +128,7 @@ s32 Cd_is_reading(void);
 void Fade_start_task(u32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Sce_flag_clear(u32);
 void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
@@ -201,7 +201,7 @@ void func_801010C4(TitleCtl *ctl) {
         Camera_step_scene_script();
         Scene_step_script_record();
         if (D_80098A72 == 0) {
-            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || func_8001DE84() != 0) {
+            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || Scene_check_skip_request() != 0) {
                 Fade_start_task(10);
                 ctl->state++;
             }
@@ -573,7 +573,7 @@ void Stg_run_row_handler(TitleCtl *c) {
  * byte f00; 2 calls Sound_stop_used_slots and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
  * to 0x1E once Cd_is_reading returns nonzero; 4 counts f0C down and, at 0, calls Fade_start_task(2)
  * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
- * (func_8001DE84() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
+ * (Scene_check_skip_request() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
  * which runs Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls Sce_flag_clear(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
@@ -615,7 +615,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 6:
-        if (D_80098A72 == 0 && (func_8001DE84() != 0 || ctl->f08 == 0xFF)) {
+        if (D_80098A72 == 0 && (Scene_check_skip_request() != 0 || ctl->f08 == 0xFF)) {
             Fade_start_task(10);
             ctl->state++;
         }
@@ -847,7 +847,7 @@ void Player_refill_life(void);
  * and steps once func_80042238 on the player record returns nonzero; 1 calls Sound_stop_used_slots and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once Cd_is_reading returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
- * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
+ * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or Scene_check_skip_request() != 0), calling
  * Fade_start_task(10), and falls into state 6, which runs Stg_run_row_handler_b, Camera_step_scene_script and
  * Scene_step_script_record; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls Sce_flag_clear(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
@@ -881,7 +881,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         ctl->state++;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (ctl->f08 == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (ctl->f08 == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(10);
             ctl->state++;
         }

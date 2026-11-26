@@ -278,7 +278,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
 void Sound_stop_used_slots(void);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
@@ -346,7 +346,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         h->f04 += 1;
     case 6:
         if (D_80098A72[0] == 0) {
-            if (*PS1_P(u8, h->fA4) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 h->f04 = 0xA;
                 func_8001DA8C(0x25);

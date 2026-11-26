@@ -60,7 +60,7 @@ extern u16 D_800C0C2A;
 
 /* Checks for a scene skip on pad press mask 0x08.
  * The press is accepted if the override byte is set or the current scene's event flag is set. */
-s32 func_8001DE84(void) {
+s32 Scene_check_skip_request(void) {
     if (D_800C1B6A != 0 || Sce_flag_test(D_800C4C49 + 0x380) != 0) {
         if (D_800C0C2A & 8) {
             return 1;

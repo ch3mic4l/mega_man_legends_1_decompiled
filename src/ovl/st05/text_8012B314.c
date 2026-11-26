@@ -188,7 +188,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);

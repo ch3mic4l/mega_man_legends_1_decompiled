@@ -306,7 +306,7 @@ void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);

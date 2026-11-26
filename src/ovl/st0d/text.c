@@ -516,7 +516,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
 }
 
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001F1DC(void);
 void St0d_set_boat_shop_entry_request(s32, s32);
 extern u8 D_80098788;
@@ -545,7 +545,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
     case 1:
         if (ctl->f08 != 0xFF) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
-            if (func_8001DE84() != 0) {
+            if (Scene_check_skip_request() != 0) {
                 flags = ctl->state;
                 if (!(flags & 0x80) && (D_80098788 == 0) && (D_80098A72 == 0)) {
                     ctl->state = flags | 1;
@@ -921,7 +921,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         break;
     case 4:
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             rec->state |= 1;
         }
         Camera_step_scene_script();
@@ -939,7 +939,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         }
         break;
     case 5:
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             rec->state |= 1;
         }
         pl->fBD |= 0x20;
@@ -964,14 +964,14 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
     }
 }
 
-/* The next phase of the same st0d controller: sets state bit 1 when func_8001DE84 reports an input; while f08 is not 0xFF it
+/* The next phase of the same st0d controller: sets state bit 1 when Scene_check_skip_request reports an input; while f08 is not 0xFF it
  * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays Fade_start_task
  * with 8 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. Ends with Camera_step_scene_script and
  * Scene_step_script_record. */
 void St0d_step_boat_shop_opening_skippable(StgRec *ctl) {
     u8 flags; /* a u8 local: as a u32 or an s32, 6 differing lines, size 172 -> 164 B (formlint) */
 
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         ctl->state |= 1;
     }
     if (ctl->f08 != 0xFF) {

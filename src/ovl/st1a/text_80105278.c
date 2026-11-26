@@ -85,7 +85,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         controller->pad7 = 0;
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         controller->f0A |= 1;
     }
 }
@@ -118,7 +118,7 @@ void MainGate_step_finale_input(StgRec *record) {
         }
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         ctl->f0A |= 1;
     }
     Stg_sequence_pair_step();

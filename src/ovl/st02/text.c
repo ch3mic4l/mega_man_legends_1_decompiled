@@ -1199,7 +1199,7 @@ void Stg_run_row_handler(StgHdlRec *scene) {
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -1248,7 +1248,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }

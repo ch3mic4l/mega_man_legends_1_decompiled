@@ -133,7 +133,7 @@ s32 Cd_is_reading(void);
 void Fade_start_task(u32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Sce_flag_clear(u32);
 void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);

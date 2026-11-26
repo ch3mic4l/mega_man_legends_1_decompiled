@@ -1024,7 +1024,7 @@ void Stg_run_row_handler_b(StgHdlRec *obj) {
 }
 
 void Cd_enqueue_4_id(u32);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Hud_life_gauge_release_hold(void);
@@ -1073,7 +1073,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         /* fall through */
     case 4:
         if (D_80098A72 == 0) {
-            if (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 obj->f04++;
             }
