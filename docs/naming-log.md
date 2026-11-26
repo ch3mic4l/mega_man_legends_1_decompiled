@@ -12297,3 +12297,11 @@ Stg_actor_hit_hop_launch from m7-stgapply10 r1. 128 B per copy. Wall-stop first;
 - `st09 func_8010E248` -> `Stg_actor_hit_hop_launch`.
 - `st14 func_8010C39C` -> `Stg_actor_hit_hop_launch`.
 - `st1a func_8010E470` -> `Stg_actor_hit_hop_launch`.
+
+## m7-stgunblock10 r1 232
+
+Stg_ground_obj_mode1_watch from m7-stgpair4fix r1. 232 B per copy, f08 table slot 1. Distance/f03 selects mode 6; signed low-byte hit verdict selects mode 5 or mode 2; sub flag 0x20 turns heading, negative fA7 advances mode. st1a retains exact original C as FUNCTIONAL; st09/st13 retain FAKEMATCH(D7) and accepted history entries. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained.
+
+- `st09 func_8010E94C` -> `Stg_ground_obj_mode1_watch`.
+- `st13 func_8010F4A0` -> `Stg_ground_obj_mode1_watch`.
+- `st1a func_8010EB74` -> `Stg_ground_obj_mode1_watch`.
