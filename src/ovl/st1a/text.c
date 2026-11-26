@@ -43,7 +43,7 @@ extern u32 D_8012E810[];
 extern u32 D_8012CF28[];
 
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
- * Stg_entry_setup copies of the other overlays): the list func_80022FD4 gets from the entry's table, the entry's row of the rectangle
+ * Stg_entry_setup copies of the other overlays): the list Backdrop_load_layers gets from the entry's table, the entry's row of the rectangle
  * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
  * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
  * the controller's next step (Stg_clear_entry_word). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
@@ -55,7 +55,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    func_80022FD4(PS1_P(u32, D_8012DAFC[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_8012DAFC[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -443,7 +443,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 1;
-        func_8001A008(0x2D, 0, 0);
+        Sound_queue_command(0x2D, 0, 0);
         scene->f00 = 0;
         break;
     }
@@ -1742,7 +1742,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
 
     switch (controller->sub) {
     case 0:
-        func_8001A008(0x2E, 1, 0);
+        Sound_queue_command(0x2E, 1, 0);
         player->f00 &= 0xFD;
         func_8002EE90(0x17E, 0x80);
         func_8001E6C0(0, 0, 0);

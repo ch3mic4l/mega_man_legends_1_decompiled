@@ -200,7 +200,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
@@ -770,7 +770,7 @@ void St03_step_slow_walk_to_near_object(StgRec *rec) {
     rec->f56 = (rec->f56 + turn) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     if (rec->fA6 == 1) {
-        func_8001A008(0x10A, 0, 0);
+        Sound_queue_command(0x10A, 0, 0);
     }
     dx = rec->pos.x - rec->f354.x;
     dz = rec->pos.z - rec->f354.z;

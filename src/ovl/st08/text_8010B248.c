@@ -1900,7 +1900,7 @@ void Stg_award_a_wait(StgRec *r) {
 
 void func_80042314(u8 *);
 /* The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
-/* Takes the player once func_80042238 allows it; if Stg_award_a_ready then passes, calls func_80063BC8 or func_8005C150 by f0D
+/* Takes the player once func_80042238 allows it; if Stg_award_a_ready then passes, calls func_80063BC8 or Moji_start_row_message by f0D
  * (mask 0x80 also calls func_8001DA8C). Once D_80098A58 mask 0x08000000 is clear, releases the player and resets. */
 void Stg_award_a_give(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1928,17 +1928,17 @@ void Stg_award_a_give(StgRec *r) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | r->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
-                    func_8005C150(0, 1, scaled / 10, 0);
+                    Moji_start_row_message(0, 1, scaled / 10, 0);
                     func_8001DA8C((s8)r->f0C + 0x400);
                 } else if ((s8)r->f0E != -1) {
-                    func_8005C150(0, 0, r->f0E, 0);
+                    Moji_start_row_message(0, 0, r->f0E, 0);
                     func_8001DA8C((s8)r->f0C + 0x400);
                 } else {
-                    func_8005C150(0, 2, 0, 0);
+                    Moji_start_row_message(0, 2, 0, 0);
                 }
             }
         } else {
-            func_8005C150(0, 2, 0, 0);
+            Moji_start_row_message(0, 2, 0, 0);
         }
         r->state = r->state + 1;
         break;
@@ -2228,7 +2228,7 @@ void Stg_award_b_wait(StgRec *r) {
 
 s32 Stg_award_b_ready(StgRec *arg0);
 /* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
- * 0x30, the word at 0xC cleared); step 1 opens the item message (func_8005C150: a money amount when f0D has bit 7, else the item
+ * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through func_80063BC8 when f0D is 0; step 2 waits for bit 27 of
  * D_80098A58 to clear, releases the player (func_80042314, f184 cleared, flag 2) and restarts the record at state 1.
  * The same function as st04's Stg_award_b_give (identical asm: tools/families.py). */
@@ -2258,17 +2258,17 @@ void Stg_award_b_give(StgRec *r) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | r->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
-                    func_8005C150(1, 1, scaled / 10, 0);
+                    Moji_start_row_message(1, 1, scaled / 10, 0);
                     func_8001DA8C(r->f0C + 0x400);
                 } else if ((s8)r->f0E != -1) {
-                    func_8005C150(1, 0, r->f0E, 0);
+                    Moji_start_row_message(1, 0, r->f0E, 0);
                     func_8001DA8C(r->f0C + 0x400);
                 } else {
-                    func_8005C150(1, 2, 0, 0);
+                    Moji_start_row_message(1, 2, 0, 0);
                 }
             }
         } else {
-            func_8005C150(1, 2, 0, 0);
+            Moji_start_row_message(1, 2, 0, 0);
         }
         r->f09 = r->f09 + 1;
         break;
@@ -2973,7 +2973,7 @@ s32 St08_trial_round_over(StgRec *r) {
     return 1;
 }
 
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
 s32 func_80042238(u8 *);
 void St08_place_player_at_saved_pose_b(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -2996,7 +2996,7 @@ void Stg_step_trial_start(StgRec *trial) {
         return;
     case 1:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
-            func_8001A008(0x21, 1, 0);
+            Sound_queue_command(0x21, 1, 0);
             func_80053A08(0, 0xD);
             trial->f09 = 0;
             trial->f08 = trial->f08 + 1;

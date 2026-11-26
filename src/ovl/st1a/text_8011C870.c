@@ -23,7 +23,7 @@
 u8 *func_80031618(void);
 
 /* Per frame, switch on f09. Case 0 (and default) allocates a record with func_80031518 and fills
- * it in when non-NULL, calls func_8001A008(0x20C, 0, 0) and Hud_life_gauge_blink_clear(), clears the halfword
+ * it in when non-NULL, calls Sound_queue_command(0x20C, 0, 0) and Hud_life_gauge_blink_clear(), clears the halfword
  * at record offset 0x50E, sets f0B to 0x5A and advances f09. Case 1 spawns three func_80031618
  * effects per frame at positions from the table at record offset 0x180 (index from the 0x50E
  * cursor times 3), each coordinate jittered by (rand() & 0xFF) - 0x80; it bumps the cursor
@@ -51,7 +51,7 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
             o[0xB] = 0x20; /* PS1-layout; matching form: byte +0xB is stored before +0xA (forward order changes two lines) */
             o[0xA] = 0; /* PS1-layout */
         }
-        func_8001A008(0x20C, 0, 0);
+        Sound_queue_command(0x20C, 0, 0);
         Hud_life_gauge_blink_clear();
         *(s16 *)(s + 0xCE) = 0; /* PS1-layout */
         rec->f0B = 0x5A;
@@ -501,7 +501,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
                     sub->f98 = 1;
                     sub->f9A = 0x12;
                     sub->f9B = 0;
-                    func_800398F8(0x28, 0x64, 0xFA0, (s16 *)&record->pos);
+                    Camera_set_shake_from_distance(0x28, 0x64, 0xFA0, (s16 *)&record->pos);
                     sub->f9C = 2;
                     record->state = record->state + 1;
                 } else if (sub->fA4 == 2) { /* the three arms repeat the same calls and stores: one shared copy compiles differently (kept apart for the match) */
@@ -509,7 +509,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
                     sub->f98 = 1;
                     sub->f9A = 0x13;
                     sub->f9B = 0;
-                    func_800398F8(0x28, 0x64, 0xFA0, (s16 *)&record->pos);
+                    Camera_set_shake_from_distance(0x28, 0x64, 0xFA0, (s16 *)&record->pos);
                     sub->f9C = 2;
                     record->state = 6;
                 } else {
@@ -517,7 +517,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
                     sub->f98 = 1;
                     sub->f9A = 0x13;
                     sub->f9B = 0;
-                    func_800398F8(0x28, 0x64, 0xFA0, (s16 *)&record->pos);
+                    Camera_set_shake_from_distance(0x28, 0x64, 0xFA0, (s16 *)&record->pos);
                     sub->f9C = 2;
                     record->state = 5;
                 }
@@ -966,7 +966,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 secondary_effect->f0B = 0x1E;
                 secondary_effect->f0A = 0;
             }
-            func_8001A008(0x20C, 0, 0);
+            Sound_queue_command(0x20C, 0, 0);
             attack->f98 = 1;
             attack->f9A = 9;
             attack->f9B = 0;
@@ -999,7 +999,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1010,7 +1010,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xB;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1021,7 +1021,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1032,7 +1032,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xB;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1043,7 +1043,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1054,7 +1054,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xB;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1065,7 +1065,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1076,7 +1076,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xB;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1087,7 +1087,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1F8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -1097,7 +1097,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             attack->f98 = 1;
             attack->f9A = 0xE;
             attack->f9B = 0;
-            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
+            Camera_set_shake_from_distance(0x1E, 0x64, 0xFA0, (s16 *)((u8 *)record + 0x1D8)); /* PS1-layout */
             record->state += 1;
         }
         break;
@@ -3426,7 +3426,7 @@ void func_8012369C(StgRec *unused) {}
  * f0F bit 3 (until then it clears f00 bit 1), then sets the colour word fB4 to 0x2E000000, the fall step f4E to 8, f46 and the counter at 0xC0 to 0, shows the
  * part and moves on. State 1 lowers the block angle by f46, brightens fB4 by 0x80808 a frame up to 0x2E80807F (then 0x808080), spawns a spark StgFx (kind 5, 0x1D/0x42)
  * at the part's position with a random scatter of -0x80..0x7F and counts the counter up; while the angle is not negative the part falls (pos.y += f46, f46 += f4E);
- * once it is, the first part to land sets the owner's f0F bit 5, shakes the screen (func_800398F8) and, for part 5, spawns a dust StgFx at the owner's position on the
+ * once it is, the first part to land sets the owner's f0F bit 5, shakes the screen (Camera_set_shake_from_distance) and, for part 5, spawns a dust StgFx at the owner's position on the
  * ground (func_80048E6C) and plays sound 0x1E0; then the counter is set to 16. State 2 counts the counter at 0xC0 down, then sets the rise step f46 to a 60th of the
  * way back to the owner's joint f0D, the counter to 60 and the owner's f0F bit 4. State 3 rises by f46 until the counter runs out, then snaps to the joint and sets the
  * block flags 0x11. */
@@ -3474,7 +3474,7 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
         if (part_state->angle < 0) {
             if (!(PS1_P(StgRec, part_state->owner)->f0F & 0x20)) {
                 PS1_P(StgRec, part_state->owner)->f0F |= 0x20;
-                func_800398F8(0x10, 0x400, 0x2000, (s16 *)&part->pos);
+                Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&part->pos);
                 if (part->f0D == 5) {
                     effect = (StgFx *)func_80031618();
                     if (effect != NULL) {

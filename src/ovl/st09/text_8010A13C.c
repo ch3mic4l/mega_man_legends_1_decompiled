@@ -94,7 +94,7 @@ s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* Per-tick state machine of a stage object (f08 0..10): sets up its animation (Stg_interactive_object_setup, func_800322A8), waits until the player's f184 holds
  * this record and Stg_interactive_object_facing_test accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
- * (func_80063BC8, func_8005C150, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
+ * (func_80063BC8, Moji_start_row_message, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
@@ -164,23 +164,23 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
-                func_8005C150(2, 1, n, 0);
+                Moji_start_row_message(2, 1, n, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, rec->f0E, 0);
+                    Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
                 func_8001DA8C((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         rec->f08 = rec->f08 + 1;
         break;
@@ -2188,7 +2188,7 @@ void Stg_actor_dash_windup(StgRec *r) {
 
 #include "distbyte.h"
 
-/* Sets a local flag when mask 0x01 of the word at +0x35C is set (plus func_800398F8(0x1E, 0x3E8,
+/* Sets a local flag when mask 0x01 of the word at +0x35C is set (plus Camera_set_shake_from_distance(0x1E, 0x3E8,
  * 0x1388, record + 0x14) when mask 0x80 of f06 is set), when mask 0x04 of that word is set, or
  * when the halfword at +0x380, decremented every call, reaches 0. Calls func_8001A050(0x196, pos)
  * when the byte at +0xA4 is 0 or 4. With the flag: fAC = 0, +0x380 = 0x30, the word at +0x378 =
@@ -2208,7 +2208,7 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         go = 1;
         if (r->f06 & 0x80) {
-            func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)r + 0x14)); /* PS1-layout: position at +0x14 */
+            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)r + 0x14)); /* PS1-layout: position at +0x14 */
         }
     }
     byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
@@ -3751,7 +3751,7 @@ void Stg_charge_forward(StgRec *obj) {
                     ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
             func_8001A050(0xC2, &((StgMove *)obj)->pos);
         }
         return;
@@ -3857,7 +3857,7 @@ void Stg_follow_four_point_route(StgRec *r) {
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
             func_8001A050(0xC2, &((StgMove *)r)->pos);
         }
         break;
@@ -3882,7 +3882,7 @@ step_fall:
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
             func_8001A050(0xC2, &((StgMove *)r)->pos);
         }
         t->f04 = t->f04 - 1;

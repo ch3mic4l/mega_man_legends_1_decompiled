@@ -257,7 +257,7 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
     part->f24 = (u32)(s32)part->pos.z << 16;
 }
 
-/* The record handed to func_80103E6C as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to St17_step_part_spiral as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0x04, flag bits */
@@ -274,91 +274,64 @@ typedef struct {
 } StgSwingRec;
 PS1_LAYOUT(StgSwingRec, 0x20);
 
-/* Per-frame step of a part swinging on a circle, driven by the record sub_words (st). Case 0 of f0B
- * zeroes st fE, f10, f1A, f16 and f18, sets st f1E to (f6 >> 2) & 7 when the mask 0x0001 of st f6
- * is set, else to -((f6 >> 4) & 7), increments f0B and falls into case 1. Case 1, while st fE is
- * below 0x140 (signed): st fE selects, on exact values, f16 = -1 and f18 = 0x14 (0), f18 = -0x14
- * (0x60), f16 = 1 (0x80), the mask 0x0040 set in st f4 (0xA0), f16 = 0 (0x20 and 0xC0), f18 = 0
- * (0x40 and 0xE0), f18 = 0x14 (0x100), f16 = -1 (0x120); then st f1C += st f1E and st fE++. Case 1
- * once st fE is 0x140 or more: f16 = f18 = 0, mask 0x0040 set in st f4, state++ when (s8)f0E is
- * below 3 and (s8)f0F is nonzero, f0B = 0. After the switch, for every f0B: f48 += st f16, pos.z +=
- * f48, st f1A += st f18, pos.x = (f1A * rsin(f1C)) >> 12, pos.y = ((f1A * rcos(f1C)) >> 12) -
- * 0x600, f44 = 1 when pos2.x is below pos.x else -1. When the mask 0x0040 of st f4 is set: pos.y =
- * -0x600, pos.x = 0, pos.z = -0x800 when st fE is 0xA1 else 0x800, and the mask 0x0040 is cleared.
- * Then f1C, f20 and f24 get pos shifted left 16; the mask 0x0008 of st f4 is cleared when pos.z is
- * below 0x300, else set when the mask 0x0001 of st f6 is set and pos.y is below -0x600. When
- * (u32)f80 is at most 0x8FFFF and the mask 0x0080 of st f4 is clear, it is set and
- * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
-/* Per-frame step of a part swinging on a circle, driven by the record sub_words (st). Case 0 of f0B
- * zeroes st fE, f10, f1A, f16 and f18, sets st f1E to (f6 >> 2) & 7 when the mask 0x0001 of st f6
- * is set, else to -((f6 >> 4) & 7), increments f0B and falls into case 1. Case 1, while st fE is
- * below 0x140 (signed): st fE selects, on exact values, f16 = -1 and f18 = 0x14 (0), f18 = -0x14
- * (0x60), f16 = 1 (0x80), the mask 0x0040 set in st f4 (0xA0), f16 = 0 (0x20 and 0xC0), f18 = 0
- * (0x40 and 0xE0), f18 = 0x14 (0x100), f16 = -1 (0x120); then st f1C += st f1E and st fE++. Case 1
- * once st fE is 0x140 or more: f16 = f18 = 0, mask 0x0040 set in st f4, state++ when (s8)f0E is
- * below 3 and (s8)f0F is nonzero, f0B = 0. After the switch, for every f0B: f48 += st f16, pos.z +=
- * f48, st f1A += st f18, pos.x = (f1A * rsin(f1C)) >> 12, pos.y = ((f1A * rcos(f1C)) >> 12) -
- * 0x600, f44 = 1 when pos2.x is below pos.x else -1. When the mask 0x0040 of st f4 is set: pos.y =
- * -0x600, pos.x = 0, pos.z = -0x800 when st fE is 0xA1 else 0x800, and the mask 0x0040 is cleared.
- * Then f1C, f20 and f24 get pos shifted left 16; the mask 0x0008 of st f4 is cleared when pos.z is
- * below 0x300, else set when the mask 0x0001 of st f6 is set and pos.y is below -0x600. When
- * (u32)f80 is at most 0x8FFFF and the mask 0x0080 of st f4 is clear, it is set and
- * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
-void func_80103E6C(StgRec *obj, s32 *sub_words) {
-    StgSwingRec *st = (StgSwingRec *)sub_words;
-    s16 z;
+/* Tick a part in D_8011B044 row 1: advance its radius, angle and axial Z.
+ * Derive X/Y with sine and cosine, apply timed resets and update visibility.
+ * Play sound 0x150 at the distance threshold; negative Y is up. */
+void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
+    StgSwingRec *part_state = (StgSwingRec *)sub_words;
+    s32 z;
 
     switch (obj->f0B) {
     case 0:
-        st->fE = 0;
-        st->f10 = 0;
-        st->f1A = 0;
-        st->f16 = 0;
-        st->f18 = 0;
-        if (st->f6 & 1) {
-            st->f1E = (st->f6 >> 2) & 7;
+        part_state->fE = 0;
+        part_state->f10 = 0;
+        part_state->f1A = 0;
+        part_state->f16 = 0;
+        part_state->f18 = 0;
+        if (part_state->f6 & 1) {
+            part_state->f1E = (part_state->f6 >> 2) & 7;
         } else {
-            st->f1E = -((st->f6 >> 4) & 7);
+            part_state->f1E = -((part_state->f6 >> 4) & 7);
         }
         obj->f0B++;
         /* fallthrough */
     case 1:
-        if (st->fE < 0x140) {
-            switch (st->fE) {
+        if (part_state->fE < 0x140) {
+            switch (part_state->fE) {
             case 0x0:
-                st->f16 = -1;
-                st->f18 = 0x14; /* same store as case 0x100, kept apart so the case bodies keep their layout */
+                part_state->f16 = -1;
+                part_state->f18 = 0x14; /* same store as case 0x100, kept apart so the case bodies keep their layout */
                 break;
             case 0x60:
-                st->f18 = -0x14;
+                part_state->f18 = -0x14;
                 break;
             case 0x80:
-                st->f16 = 1;
+                part_state->f16 = 1;
                 break;
             case 0xA0:
-                st->f4 |= 0x40;
+                part_state->f4 |= 0x40;
                 break;
             case 0xC0:
             case 0x20:
-                st->f16 = 0;
+                part_state->f16 = 0;
                 break;
             case 0xE0:
             case 0x40:
-                st->f18 = 0;
+                part_state->f18 = 0;
                 break;
             case 0x100:
-                st->f18 = 0x14;
+                part_state->f18 = 0x14;
                 break;
             case 0x120:
-                st->f16 = -1;
+                part_state->f16 = -1;
                 break;
             }
-            st->f1C += st->f1E;
-            st->fE++;
+            part_state->f1C += part_state->f1E;
+            part_state->fE++;
         } else {
-            st->f16 = 0;
-            st->f18 = 0;
-            st->f4 |= 0x40;
+            part_state->f16 = 0;
+            part_state->f18 = 0;
+            part_state->f4 |= 0x40;
             if ((s8)obj->f0E < 3 && (s8)obj->f0F != 0) {
                 obj->state++;
             }
@@ -366,14 +339,14 @@ void func_80103E6C(StgRec *obj, s32 *sub_words) {
         }
         break;
     }
-    obj->f48 += st->f16;
+    obj->f48 += part_state->f16;
     obj->pos.z += obj->f48;
-    st->f1A += st->f18;
-    obj->pos.x = (st->f1A * rsin(st->f1C)) >> 0xC;
-    obj->pos.y = ((st->f1A * rcos(st->f1C)) >> 0xC) - 0x600;
+    part_state->f1A += part_state->f18;
+    obj->pos.x = (part_state->f1A * rsin(part_state->f1C)) >> 0xC;
+    obj->pos.y = ((part_state->f1A * rcos(part_state->f1C)) >> 0xC) - 0x600;
     obj->f44 = ((StgMove *)obj)->pos2.x < obj->pos.x ? 1 : -1;
-    if (st->f4 & 0x40) {
-        if (st->fE == 0xA1) {
+    if (part_state->f4 & 0x40) {
+        if (part_state->fE == 0xA1) {
             obj->pos.y = -0x600;
             z = -0x800;
         } else {
@@ -382,7 +355,7 @@ void func_80103E6C(StgRec *obj, s32 *sub_words) {
         }
         obj->pos.x = 0;
         obj->pos.z = z; /* z chosen in the arms and stored after x: the original's store order */
-        st->f4 &= 0xFFBF;
+        part_state->f4 &= 0xFFBF;
     }
     obj->f1C = (u32)(s32)obj->pos.x << 0x10;
     /* NEEDED (formlint plain variants): reread obj->pos.y x2 cached in a new local of the field's
@@ -394,18 +367,18 @@ void func_80103E6C(StgRec *obj, s32 *sub_words) {
      */
     obj->f24 = (u32)(s32)obj->pos.z << 0x10;
     if (obj->pos.z < 0x300) {
-        st->f4 &= 0xFFF7;
-    } else if ((st->f6 & 1) && obj->pos.y < -0x600) {
-        st->f4 |= 8;
+        part_state->f4 &= 0xFFF7;
+    } else if ((part_state->f6 & 1) && obj->pos.y < -0x600) {
+        part_state->f4 |= 8;
     }
     if ((u32)obj->f80 <= 0x8FFFFU) {
-        if (!(st->f4 & 0x80)) {
-            st->f4 |= 0x80;
+        if (!(part_state->f4 & 0x80)) {
+            part_state->f4 |= 0x80;
             func_8001A050(0x150, &obj->pos);
         }
     }
     if ((u32)obj->f80 > 0x240000U) {
-        st->f4 &= 0xFF7F;
+        part_state->f4 &= 0xFF7F;
     }
 }
 
@@ -581,7 +554,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
  * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
  * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
  * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
- * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
+ * (u32)f80 is above 0x240000) runs as in St17_step_part_spiral. */
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
  * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
@@ -595,7 +568,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
  * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
  * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
  * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
- * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
+ * (u32)f80 is above 0x240000) runs as in St17_step_part_spiral. */
 void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
     StgStepRec *st = (StgStepRec *)sub_words;
     s32 step;

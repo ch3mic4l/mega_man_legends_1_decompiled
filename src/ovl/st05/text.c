@@ -87,7 +87,7 @@ void Stg_entry_setup(void) {
     s32 o;
     s32 x, y, w, h;
     u32 word;
-    func_80022FD4(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
     o = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -397,7 +397,7 @@ s32 func_8001DE84(void);
 void func_80042314(u8 *);
 extern u32 D_80098A58;
 extern u8 D_800A395C;
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80030150(s32 *, s16 *);
 extern s16 D_800B5206[];
@@ -458,7 +458,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
         if (D_80098788 != 0) {
             return;
         }
-        func_8001A008(7, 0, 0);
+        Sound_queue_command(7, 0, 0);
         rec->f04++;
         break;
     case 5:
@@ -720,7 +720,7 @@ extern u8 D_8012EDE0[];
  * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
  * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
  * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
- * and f0A to D_800A395A / D_800A395B and calls func_8001A008(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
+ * and f0A to D_800A395A / D_800A395B and calls Sound_queue_command(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
  * (a null object would write to low RAM); the pool does not run out here. */
 void Title_step_place_player_after_load(StgRec *record) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -798,7 +798,7 @@ void Title_step_place_player_after_load(StgRec *record) {
         D_800A395A = record->f0B;
         D_800A395B = record->state;
         record->f00 = 0;
-        func_8001A008(6, 0, 0);
+        Sound_queue_command(6, 0, 0);
         break;
     }
 }
@@ -1992,7 +1992,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         break;
     case 2:
         if (Sce_flag_test(0x60F) != 0) {
-            func_8001A008(3, 0, 0);
+            Sound_queue_command(3, 0, 0);
             Stg_scene_slot_stop(0);
             Stg_scene_slot_stop(1);
             Stg_scene_slot_stop(2);

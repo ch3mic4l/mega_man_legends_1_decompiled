@@ -2,7 +2,7 @@
  * weapon list of Roll's "Change Weapon" and "Enhance Weapon" steps. The expectation comes from the original asm, read instruction by instruction (Support_draw_weapon_list.s of the matching build's split):
  *
  *   - Set-up: S = Support_menu_selection (the chosen entry) is read once and kept (it is read again, fresh, for the arguments of the flag query and of the second primitive).
- *   - D_801DC212 (halfword F, the scroll counter): not 0: it moves one step to 0 (-1 when positive, +1 when negative), stored as a halfword; when the stored halfword (read again) is 0, func_8001A008(0x87, 0, 0).
+ *   - D_801DC212 (halfword F, the scroll counter): not 0: it moves one step to 0 (-1 when positive, +1 when negative), stored as a halfword; when the stored halfword (read again) is 0, Sound_queue_command(0x87, 0, 0).
  *   - Support_sub_step == 3 and Support_sub_step_2 - 5 < 5 (unsigned): the cursor primitive (a POLY_FT4 from the scratchpad pool at 0x1F800070, 0x28 bytes): colour 0x2E000000 | c * 0x010101 with c = the signed
  *     halfword D_800BBCF8[(the scratchpad halfword at +2 & 0xF) * 2] >> 5; x0 = x2 = X + 0x11, x1 = x3 = X + 0x31 (X = D_801DC26C), y0 = y1 = 12 * col + 0x60 + Y, y2 = y3 = 12 * col + 0x68 + Y (Y =
  *     D_801DC26E, col = the signed halfword D_801DC29E), u1 = u3 = 8, v0 = v1 = 0xF8, v2 = v3 = 0xFF, clut 0x3D09, u0 = u2 = 0, tpage 0xC; linked into ot[2] of the buffer at D_80098934 (+0x78).

@@ -51,8 +51,8 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets Stg_interactive_object_facing_test end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
  * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero Stg_interactive_object_available) acts by the signed bytes +0xD, +0xE and
- * +0xC: kind 0 / 1 func_80063BC8, bit 0x80 func_8005C150 and scene flag 0x400 + byte +0xC, else func_8005C150 / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag
- * 0x400 + byte +0xC and the player's animation 0x35, zero: func_8005C150(2, 2, 0, 0); 8 (unless D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until
+ * +0xC: kind 0 / 1 func_80063BC8, bit 0x80 Moji_start_row_message and scene flag 0x400 + byte +0xC, else Moji_start_row_message / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag
+ * 0x400 + byte +0xC and the player's animation 0x35, zero: Moji_start_row_message(2, 2, 0, 0); 8 (unless D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until
  * group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10 releases the player (func_8002EE90(0x3FE, 2), func_80042314,
  * f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the effect func_800341BC (0x28) with the group's word at
  * +0x320, cleared afterwards. Ported from st00's MATCHING C (the same locals: the group pointer first, the next state in a byte local, the kind an s8). */
@@ -122,23 +122,23 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_
                 s32 amount = ((kind & 0x7F) << 8) | obj->f0E;
 
                 amount = amount * 10;
-                func_8005C150(2, 1, amount / 10, 0);
+                Moji_start_row_message(2, 1, amount / 10, 0);
                 func_8001DA8C(obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 flagIdx = obj->f0C;
 
                 if (flagIdx == 0x40 || flagIdx == 0x42) {
                     func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, obj->f0E, 0);
+                    Moji_start_row_message(2, 0, obj->f0E, 0);
                 }
                 func_8001DA8C(obj->f0C + 0x400);
                 player->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         obj->f08 = obj->f08 + 1;
         break;
@@ -2424,7 +2424,7 @@ done:
     dy = rec->pos.y - player->pos.y;
     dz = rec->pos.z - player->pos.z;
     if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
-        func_8001A008(5, 0, 0);
+        Sound_queue_command(5, 0, 0);
         rec->f09 = 4;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }

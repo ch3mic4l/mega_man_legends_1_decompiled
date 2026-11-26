@@ -5,7 +5,7 @@
  *   - the record's node is the word at IDX + 12 * (rec & 0xFFFF) + 8 (a RAM address); `off` is the node's eight bytes at +0xC (halfwords x, y, z, w), `w` the word at node + 0x14: fp = w & 0xFFFF
  *     (the height scatter), amp = w >> 17 (logical: the ring's radius). `pos` is the record's first eight bytes (x, y, z and w, the halfword at +6, as unsigned halfwords) with x += off.x, y += off.y >> 1
  *     (arithmetic, of the signed halfword), z += off.z, each stored back as a halfword (w unchanged);
- *   - func_800398F8(0x1E, 0x3E8, 0x1388, &pos) is called once, at the start, with pos as changed;
+ *   - Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, &pos) is called once, at the start, with pos as changed;
  *   - step1 = 0x1000 >> ((n - 1) & 31) (arithmetic), cnt = 1 << ((n - 1) & 31), step2 and count the same from m; nothing is done for n = 0 (m = 0): one test per burst, `n != 0`, then `cnt != 0`;
  *   - burst 1 (type 5): for i < cnt, ang = i * step1: fx = func_80031618() (none: nothing but the next step); fx[0] = 5, fx[2] = 0x80, fx[3] = 2; r = rand(); a = ang - (r & 0x1F); if cnt == 1, amp = 0
  *     (the register keeps it for burst 2); halfwords: fx+0x38 = pos.x + ((rcos(a) * amp) >> 12), fx+0x3A = pos.y - (((r & 0xFF) + ((r >> 7) & 0xFF) - 0x100) * (fp >> 1) >> 8), fx+0x3C = pos.z +
@@ -13,10 +13,10 @@
  *   - burst 2 (type 1): the same from m (count, step2), fx[2] = 0x83, fx[0] = 1, fx[3] = 2, the halfwords at fx+0x1C / 0x1E / 0x20.
  *
  * Two expectations: (1) a literal case (worked out by hand); (2) `model()`, the asm's steps over the case's RAM window, for a grid of (n, m) with three free-record patterns and a seeded random sweep. The callees are
- * recording doubles (wraps.c: the pool allocator hands out the k-th slot of a made-up pool, or none; rand is a scripted queue; rcos / rsin are fixed functions of the angle; func_800398F8 records the
+ * recording doubles (wraps.c: the pool allocator hands out the k-th slot of a made-up pool, or none; rand is a scripted queue; rcos / rsin are fixed functions of the angle; Camera_set_shake_from_distance records the
  * position it gets): the test compares the whole call sequence (kind and arguments), every byte of RAM outside the pool window against the start image and the window against the model. Flawed models
  * (y not halved, the radius at `>> 16`, the height scatter not halved, the spread mask 0x3F, the radius not zeroed for a single record, the radius zeroed per burst, the types swapped, 0x83 in burst 1, sine
- * and cosine swapped, the step 0x1000 >> n, the count 1 << n, rand drawn when no record is free, the two constants of func_800398F8 swapped, pos.w dropped, off.z left out, rand before the allocator,
+ * and cosine swapped, the step 0x1000 >> n, the count 1 << n, rand drawn when no record is free, the two constants of Camera_set_shake_from_distance swapped, pos.w dropped, off.z left out, rand before the allocator,
  * the height added, the horizontal shift 13, the record number not masked, a stray store) run on the same cases and **must each be rejected** at least once. n and m run 0..7 here (the callers pass 0 and 4). */
 #include "functest.h"
 
@@ -135,7 +135,7 @@ typedef enum {
     F_STEPN,     /* step 0x1000 >> n */
     F_CNTN,      /* count 1 << n */
     F_RANDNULL,  /* rand drawn when no record is free */
-    F_CONST,     /* the two constants of func_800398F8 swapped */
+    F_CONST,     /* the two constants of Camera_set_shake_from_distance swapped */
     F_POSW,      /* pos.w dropped */
     F_NOOFFZ,    /* off.z left out */
     F_RANDFIRST, /* rand before the allocator */

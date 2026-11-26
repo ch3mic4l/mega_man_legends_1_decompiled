@@ -4033,8 +4033,8 @@ PS1_LAYOUT(Stg113C84Slot, 2);
  * ((rand() & 7) + 0xC) << 7, scale 0x19 with >> 6 and f24 = 0x64. Then with t = func_80036294(f0C):
  * f1C = t.pos.x + (rcos(ang) * radius >> 0xC), f20 = t.pos.z + (rsin(ang) * radius >> 0xC), f1E =
  * t.pos.y + dy; fills the 12 two-byte entries at +0x28 with (rand() & 0x1F, (rand() & 7) + 0xC);
- * then, when f0B has the mask 0x01, calls func_8001A008(0xA4, 0, 0) if rand() & 1 is nonzero, else
- * (0xA5, 0, 0); when it lacks that mask, calls func_8001A008(0xA4, 0, 0) if (rand() & 0xF) is 0. */
+ * then, when f0B has the mask 0x01, calls Sound_queue_command(0xA4, 0, 0) if rand() & 1 is nonzero, else
+ * (0xA5, 0, 0); when it lacks that mask, calls Sound_queue_command(0xA4, 0, 0) if (rand() & 0xF) is 0. */
 void St17_activate_delayed_random_effect(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     StgMove *t;
@@ -4079,12 +4079,12 @@ void St17_activate_delayed_random_effect(StgRec *rec) {
         }
         if (fx->f0B & 1) {
             if (rand() & 1) {
-                func_8001A008(0xA4, 0, 0);
+                Sound_queue_command(0xA4, 0, 0);
             } else {
-                func_8001A008(0xA5, 0, 0);
+                Sound_queue_command(0xA5, 0, 0);
             }
         } else if (!(rand() & 0xF)) {
-            func_8001A008(0xA4, 0, 0);
+            Sound_queue_command(0xA4, 0, 0);
         }
     }
 }
@@ -4392,11 +4392,11 @@ void Stg_texture_spawn_set(StgRec *obj) {
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
  * and with t = (f0C & 0x18) * 8 stores t + 6, t + 1, t + 0x3D and t + 0x3F into the bytes 0, 2, 4
- * and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
+ * and 6 of uvs, then calls Table_set_row8 on the address packet_info[2], 0 and uvs. */
 void Stg_texture_cycle_pair4(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
@@ -4412,7 +4412,7 @@ void Stg_texture_cycle_pair4(StgRec *obj) {
     uvs[2] = u_offset + 1;
     uvs[4] = u_offset + 0x3D;
     uvs[6] = u_offset + 0x3F;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
 extern u8 D_8011C5B8[];
@@ -4422,7 +4422,7 @@ extern u8 D_8011C5B9[];
  * Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
  * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
  * reached 0xE. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
- * the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
+ * the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8 on the address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair4(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
@@ -4445,7 +4445,7 @@ void Stg_texture_sequence_pair4(StgRec *obj) {
     uvs[2] = u_offset + 0x2E;
     uvs[4] = u_offset + 1;
     uvs[6] = u_offset + 0x2E;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
 extern u8 D_8011C5D5[];
@@ -4453,7 +4453,7 @@ extern u8 D_8011C5D5[];
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 5, the compare against
  * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 0x2E, t
- * + 0x2E, t + 1 and t + 1 into the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the
+ * + 0x2E, t + 1 and t + 1 into the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8 on the
  * address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair5(StgRec *obj) {
     u8 uvs[8];
@@ -4477,7 +4477,7 @@ void Stg_texture_sequence_pair5(StgRec *obj) {
     uvs[2] = u_offset + 0x2E;
     uvs[4] = u_offset + 1;
     uvs[6] = u_offset + 1;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
 extern u8 D_8011C5E1[];
@@ -4485,7 +4485,7 @@ extern u8 D_8011C5E1[];
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 6, the compare against
  * D_8011C5E1[f0D * 2] and the f0D wrap at 9. With t = D_8011C5B8[f0D * 2] * 0x30 (kept in a byte)
- * stores t, t + 0x2F, t and t + 0x2F into the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04
+ * stores t, t + 0x2F, t and t + 0x2F into the bytes 0, 2, 4 and 6 of uvs, then calls Table_set_row8
  * on the address packet_info[2], 0 and uvs. */
 void Stg_texture_sequence_pair6(StgRec *obj) {
     u8 uvs[8];
@@ -4512,7 +4512,7 @@ void Stg_texture_sequence_pair6(StgRec *obj) {
     uvs[2] = u_offset + 0x2F;
     uvs[4] = u_offset;
     uvs[6] = u_offset + 0x2F;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
 }
 
 extern u8 D_8011C5F4[24];  /* 12 pairs of bytes: a cell number 0..35 and a duration in frames */
@@ -4553,7 +4553,7 @@ void Stg_texture_sequence_pair7(StgRec *obj) {
     uvs[3] = y + 0x67;
     uvs[5] = y + 0x54;
     uvs[7] = y + 0x67;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
     Table_copy_row8(uvs, packet_info[2], 1);
     uvs[0] = x + 0x20;
     uvs[2] = x + 0x23;
@@ -4563,7 +4563,7 @@ void Stg_texture_sequence_pair7(StgRec *obj) {
     uvs[3] = y + 0x54;
     uvs[5] = y + 0x41;
     uvs[7] = y + 0x54;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 1, (s32 *)uvs);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 1, (s32 *)uvs);
 }
 
 /* Empty handler; no state changes or calls. */
@@ -4645,7 +4645,7 @@ extern s8 D_800C1B11;
 /* Switch on f09. Case 0: calls Actor_action_flags_reset on the player, sets the player's f449 = 1 and its byte
  * +0x175 = 0, calls Sound_request_mix_fade(0x10); when D_80098A58 has the mask 0x08000000 also calls
  * func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
- * D_80098A58 lacks the mask 0x08000000: calls func_8001A008(0x182, 0, 0) and Sound_key_off_voice(0x10),
+ * D_80098A58 lacks the mask 0x08000000: calls Sound_queue_command(0x182, 0, 0) and Sound_key_off_voice(0x10),
  * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
 void St17_show_message_10_then_play_sound_182(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -4665,7 +4665,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001A008(0x182, 0, 0);
+            Sound_queue_command(0x182, 0, 0);
             Sound_key_off_voice(0x10);
             D_800C1B10 = 0xA;
             D_800C1B11 = 0;

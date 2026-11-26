@@ -435,7 +435,7 @@ void St06_step_flyer_impact(StgRec *rec) {
 #define RAY_HIT(rec, pl) St06_test_heading_ray_hit((rec), (u8 *)(pl))
 #endif
 
-/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), Stage_idx_damage_hit_mask(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
+/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos), Stage_idx_damage_hit_mask(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void St06_run_ray_hit_fx_sequence(StgRec *r) {
     StgTail440 *t = (StgTail440 *)((u8 *)r + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -460,7 +460,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
                 r->state = r->state + 2;
                 return;
             }
-            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
+            Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
             Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             St06_spawn_fx_at_point_5_or_10(r);
         }
@@ -474,7 +474,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
                 t->f00 = t->f00 | 0xC0;
                 return;
             }
-            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
+            Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
             Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             St06_spawn_fx_at_point_5_or_10(r);
         }
@@ -1797,10 +1797,10 @@ void St06_init_texture_u_scroll(StgRec *rec) {
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Adds 1 to D_8012BB18. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
- * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (func_8002DE04).
+ * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (Table_set_row8).
  * Then the same for 4 entries of Stage_node_pair_read(words, f1C, 1, 2), subtracting when the first pass did. */
 void St06_step_texture_u_scroll(StgRec *rec) {
     u8 bytes[8];
@@ -1825,7 +1825,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
             bytes[4]++;
             bytes[6]++;
         }
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
+        Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
     }
     Stage_node_pair_read(words, rec->f1C, 1, 2);
     for (i = 0; i < 4; i++) {
@@ -1841,7 +1841,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
             bytes[4]++;
             bytes[6]++;
         }
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
+        Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
     }
 }
 

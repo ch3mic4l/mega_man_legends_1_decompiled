@@ -375,7 +375,7 @@ extern u8 D_80125040[][16];
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void Fade_start_task(u32);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Sound_key_off_voice(s16 arg0);
 void Sound_key_off_voices_15_to_23(void);

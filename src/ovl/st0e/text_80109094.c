@@ -1570,12 +1570,15 @@ extern StgPos D_80110CF4[4][16];
 void Model_table_entry_set(u32 model, u32 idx, u8 *colour);
 extern u16 D_80110F42[][25];
 
-/* Init: f30 = 0x400, f34 = 0, f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080. When Sce_flag_test(0x62D)
- * != 0 restores the 16 Model_table_entry words from D_80110CF4[f03]; when f03 == 3 sets flag 0x62D. Then saves
- * those 16 entries and 0x19 vertex halfwords of the model into D_80110CF4[f03] and D_80110F42[f03], state = (f03 -
- * 1) * 0x10, the word at +0x44 = Map_cell_tile(&f38), the word at +0xC = STAGE_IDX[that].node, f2C =
- * func_8003AC24(D_80110698), f08 = 1, f09 = 0, f0B = 0. */
-void func_8010BFB4(StgRec *rec) {
+/* Initialize the flagged model effect and its tile state.
+ * Restore cached colours when flag 0x62D is set, then cache colours and vertices.
+ * Select the state by model variant and prepare the effect texture. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the computed word at +0x0C spans f0C..f0F (D16,
+ * 2026-11-10); computed four-field stores have no allowed macro. A typed
+ * whole-kind view changes scheduling (516 vs 524 bytes); keep the original C.
+ * Synthetic oracle: st0e_Stg_init_flagged_model_effect covers every byte and call boundary. */
+void Stg_init_flagged_model_effect(StgRec *rec) {
     StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
     u32 i;
     u16 *vtx;
@@ -1613,6 +1616,9 @@ void func_8010BFB4(StgRec *rec) {
     rec->f09 = 0;
     rec->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_flagged_model_effect);
+#endif
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
 
@@ -2120,7 +2126,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_door_open_on_flag_
 #endif
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 with the halfword at 0x18 = f0B << 8, RotMatrixY(f0C << 10, matrix
- * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2),
+ * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2),
  * STAGE_IDX[word at +0x44].node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -2137,7 +2143,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
     if (door->f0B == 0) {
         door->f08 += 1;
         door->f00 &= 0xFD;
-        func_8001A008(0x185, 0, 0);
+        Sound_queue_command(0x185, 0, 0);
         Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
@@ -2192,14 +2198,14 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
     }
 }
 
-/* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). Always then rebuilds the
+/* f0B--; when it reaches 0: f08++, Sound_queue_command(0x186, 0, 0), Sce_flag_clear(0x7B2). Always then rebuilds the
  * matrix at +0x18 as diagonal 0x1000 with the halfword at 0x18 = (0x10 - f0B) << 8 and RotMatrixY(f0C << 10,
  * matrix at +0x18). */
 void Stg_obj_regrow_x(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     if (rec->f0B == 0) {
         rec->f08++;
-        func_8001A008(0x186, 0, 0);
+        Sound_queue_command(0x186, 0, 0);
         Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */

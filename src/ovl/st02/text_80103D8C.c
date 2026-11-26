@@ -1513,11 +1513,11 @@ void Stg_texture_spawn_set(StgRec *rec) {
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
  * Cycles tile 4 texture columns from f0C, reading its UV data with Table_copy_row8
- * and writing it through func_8002DE04. */
+ * and writing it through Table_set_row8. */
 void Stg_texture_cycle_pair4(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
@@ -1533,7 +1533,7 @@ void Stg_texture_cycle_pair4(StgRec *rec) {
     uv[2] = u_base + 1;
     uv[4] = u_base + 0x3D;
     uv[6] = u_base + 0x3F;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80107E4C[];
@@ -1541,7 +1541,7 @@ extern u8 D_80107E4D[];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
  * Animates tile 4 with 14 timed frames from D_80107E4C/D_80107E4D; writes the
- * selected UV columns through func_8002DE04. */
+ * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
@@ -1564,14 +1564,14 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
     uv[2] = u_base + 0x2E;
     uv[4] = u_base + 1;
     uv[6] = u_base + 0x2E;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80107E69[];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
  * Animates tile 5 with five timed frames from D_80107E4C/D_80107E69; writes the
- * selected UV columns through func_8002DE04. */
+ * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
@@ -1594,14 +1594,14 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
     uv[2] = u_base + 0x2E;
     uv[4] = u_base + 1;
     uv[6] = u_base + 1;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80107E75[];
 
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
  * Animates tile 6 with nine timed frames from D_80107E4C/D_80107E75; writes the
- * selected UV columns through func_8002DE04. */
+ * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
@@ -1624,7 +1624,7 @@ void Stg_texture_sequence_pair6(StgRec *rec) {
     uv[2] = u_base + 0x2F;
     uv[4] = u_base;
     uv[6] = u_base + 0x2F;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80107E88[];
@@ -1635,7 +1635,7 @@ extern u8 D_80107E89[];
  * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
  * Stage_node_pair_read(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: Table_copy_row8(uv, tile_info[2],
  * slot), sets the eight bytes of uv from s0 (even bytes) and s1 (odd bytes) plus constants, and
- * calls func_8002DE04(the address tile_info[2], slot, uv). */
+ * calls Table_set_row8(the address tile_info[2], slot, uv). */
 void Stg_texture_sequence_pair7(StgRec *rec) {
     s32 tile_info[4];
     u8 uv[8];
@@ -1664,7 +1664,7 @@ void Stg_texture_sequence_pair7(StgRec *rec) {
     uv[3] = v_base + 0x67;
     uv[5] = v_base + 0x54;
     uv[7] = v_base + 0x67;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
     Table_copy_row8(uv, tile_info[2], 1);
     uv[0] = u_base + 0x20;
     uv[2] = u_base + 0x23;
@@ -1674,7 +1674,7 @@ void Stg_texture_sequence_pair7(StgRec *rec) {
     uv[3] = v_base + 0x54;
     uv[5] = v_base + 0x41;
     uv[7] = v_base + 0x54;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 1, (s32 *)uv);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 1, (s32 *)uv);
 }
 
 /* Empty callback; no state or visible effect identifies a useful subsystem name. */
