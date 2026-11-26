@@ -1575,6 +1575,11 @@ extern u16 D_80110F42[][25];
  * those 16 entries and 0x19 vertex halfwords of the model into D_80110CF4[f03] and D_80110F42[f03], state = (f03 -
  * 1) * 0x10, the word at +0x44 = Map_cell_tile(&f38), the word at +0xC = STAGE_IDX[that].node, f2C =
  * func_8003AC24(D_80110698), f08 = 1, f09 = 0, f0B = 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the computed word at +0x0C spans f0C..f0F (D16,
+ * 2026-11-10); computed four-field stores have no allowed macro. A typed
+ * whole-kind view changes scheduling (516 vs 524 bytes); keep the original C.
+ * Synthetic oracle: st0e_func_8010BFB4 covers every byte and call boundary. */
 void func_8010BFB4(StgRec *rec) {
     StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
     u32 i;
@@ -1613,6 +1618,9 @@ void func_8010BFB4(StgRec *rec) {
     rec->f09 = 0;
     rec->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BFB4);
+#endif
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
 
