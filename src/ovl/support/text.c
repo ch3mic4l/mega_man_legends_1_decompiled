@@ -108,7 +108,7 @@ void Support_main_menu_step(void) {
     if (*step == 0) {
         if (Sce_flag_test(0x24) != 0) {
             *(s32 *)Support_state_block = 5; /* PS1-layout: the index and the step bytes as one word */
-            func_8001DCD0(0x24);
+            Sce_flag_clear(0x24);
             goto end;
         }
         *step += 1;
@@ -1752,13 +1752,13 @@ extern s16 D_80098A72;
 s32 Support_develop_items(void);
 
 /* The "OK" of Roll's Item Development (Support_roll_item_menu's sub-step 2, every frame): steps on Support_sub_step_2 call
- * func_80017C30 (9, later 1), wait for the halfword D_80098A72 and a 0x3C-frame counter D_801DC2A9, run Support_develop_items once (its
+ * Fade_start_task (9, later 1), wait for the halfword D_80098A72 and a 0x3C-frame counter D_801DC2A9, run Support_develop_items once (its
  * answer in D_801DC2AA picks text entry 0x15 or 0x17), then write the word 0x203 into the state block (back to Roll's menu).
- * What func_80017C30 does is not read. No arguments, no result. Name: behaviour (the menu's "OK" choice). */
+ * What Fade_start_task does is not read. No arguments, no result. Name: behaviour (the menu's "OK" choice). */
 void Support_roll_item_ok(void) {
     switch (Support_sub_step_2) {
     case 0:
-        func_80017C30(9);
+        Fade_start_task(9);
         goto next;
     case 1:
         if (D_80098A72 == 0) {
@@ -1774,7 +1774,7 @@ void Support_roll_item_ok(void) {
         break;
     case 3:
         D_801DC2AA = Support_develop_items();
-        func_80017C30(1);
+        Fade_start_task(1);
         Support_sub_step_2 += 1;
         break;
     case 4:
@@ -1810,7 +1810,7 @@ PS1_LAYOUT(SupFlagRec, 8);
 extern SupFlagRec Support_develop_recipes[];
 
 /* Roll's item development: for each record of Support_develop_recipes whose part flags (0x500 + byte) are all set
- * (Sce_flag_test), clears them (func_8001DCD0) and sets the record's flag word + 0x2F4 (func_8001DA8C; Roll's message
+ * (Sce_flag_test), clears them (Sce_flag_clear) and sets the record's flag word + 0x2F4 (func_8001DA8C; Roll's message
  * file turns it into the item, docs/pc-playthrough.md). Plays sound 0x8A if any record fired, else 0x8B; returns 1 or 0.
  * Run by Support_roll_item_ok. */
 s32 Support_develop_items(void) {
@@ -1837,11 +1837,11 @@ s32 Support_develop_items(void) {
         if (Sce_flag_test(flag[0] | 0x500) == 0 || Sce_flag_test(flag[1] | 0x500) == 0 || Sce_flag_test(flag[2] | 0x500) == 0) {
             continue;
         }
-        func_8001DCD0(flag[2] | 0x500);
+        Sce_flag_clear(flag[2] | 0x500);
     clear1:
-        func_8001DCD0(flag[1] | 0x500);
+        Sce_flag_clear(flag[1] | 0x500);
     clear0:
-        func_8001DCD0(flag[0] | 0x500);
+        Sce_flag_clear(flag[0] | 0x500);
         got = 1;
         func_8001DA8C(Support_develop_recipes[i].other + 0x2F4);
     }
@@ -1867,7 +1867,7 @@ void Support_roll_car_menu(void) {
         func_8001DA8C(0x318);
         func_8001DA8C(0x319);
         func_8001DA8C(0x31A);
-        func_8001DCD0(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+        Sce_flag_clear(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
         func_8005382C(0, SUPPORT_TEXT, 0x19);
         Support_model_b_anim_request = 8;
         *sub_step += 1;
@@ -1939,7 +1939,7 @@ void Music_request_area_sequence_change(void);
 extern u32 D_80098958;
 
 /* The hand-over from the SUPPORT screen to the stage the Support Car menu picked (Support_roll_car_menu sub-step 2, after it
- * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and Sound_request_mix_fade(0x10); step 1 runs the stage start
+ * wrote D_800C1B89 / D_800C1B8A). Step 0 calls Fade_start_task(0x17) and Sound_request_mix_fade(0x10); step 1 runs the stage start
  * (Sound_wait_for_fade_and_key_off, Music_request_area_sequence_change, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
  * (Support_set_player_start, table D_801DC138) and the screen result Support_screen_result = -1. Name: behaviour (leaves for the stage). */
 void Support_roll_car_leave(void) {
@@ -1947,7 +1947,7 @@ void Support_roll_car_leave(void) {
 
     switch (*step) {
     case 0:
-        func_80017C30(0x17);
+        Fade_start_task(0x17);
         Sound_request_mix_fade(0x10);
         (*step)++;
         break;

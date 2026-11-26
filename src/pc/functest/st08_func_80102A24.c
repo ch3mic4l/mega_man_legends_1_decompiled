@@ -1,8 +1,8 @@
 /* DATA-OK: formula-built RAM only; the offsets are the record, the player and the globals the function names. No game bytes.
  * Test of st08 func_80102A24 (src/ovl/st08/text_80102498.c; PC symbol st08__func_80102A24), the per-frame switch on the record's f05,
  * case 1 and the states with no arm (m7-mainname17fix r1: the review asked for a case-1 test of the PL_WORK.f0A member increment).
- * Case 1, in order: Cd_enqueue_2(0, 1, 0); func_8001DCD0(0x549); func_8001DA8C(0x37); Scene_add_fade_step(0x18); Sce_flag_select_in_group(0x2E8)
- * (real: func_8001DA8C(0x2E8) and func_8001DCD0 for the other eleven of 0x2E0..0x2EB); func_80042314(player); D_800A395C = 1;
+ * Case 1, in order: Cd_enqueue_2(0, 1, 0); Sce_flag_clear(0x549); func_8001DA8C(0x37); Scene_add_fade_step(0x18); Sce_flag_select_in_group(0x2E8)
+ * (real: func_8001DA8C(0x2E8) and Sce_flag_clear for the other eleven of 0x2E0..0x2EB); func_80042314(player); D_800A395C = 1;
  * the player's byte +0xA (f0A) += 1, wrapping at 0x100; Camera_reset_to_player(); the record's f00 = 0. States 2..255 do nothing (case 0 is
  * not driven: it calls the real func_80031824 on the records at f24/f28). The callees are recording doubles (ft_gen_hook, ft_st08_wrap
  * for Scene_add_fade_step); each record keeps the player's f0A, D_800A395C and the record's f00 at the call, so a mutant that skips the

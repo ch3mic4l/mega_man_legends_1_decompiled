@@ -66,7 +66,7 @@ void Stg_watch_update(StgRec *arg0);
 /* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's Stg_watch_init and its five siblings, whose watch-list form
  * is in include/ovl/stgwatch.h): marks the record in use (f00 = 1), clears its two key bytes at +0x1C / +0x1D to -1, loads its first word from the per-stage
  * table D_80115420[Game_stage] indexed by the entry-point byte D_800C1B61, clears the next word, empties the list at D_80116260 and starts the stage's
- * sound/event request through func_8001DCD0 (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
+ * sound/event request through Sce_flag_clear (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
 void Stg_watch_init(StgRec *rec) {
     u32 first;
 
@@ -82,25 +82,25 @@ void Stg_watch_init(StgRec *rec) {
     D_80116261 = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
-        func_8001DCD0(0x630);
+        Sce_flag_clear(0x630);
         break;
     case STAGE_RUINS: /* cases 9 and 14 keep separate identical bodies: grouping the labels changes the switch code and table */
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CARDON_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CLOZER_RUINS:
-        func_8001DCD0(0x620);
+        Sce_flag_clear(0x620);
         break;
     case STAGE_LAKE_RUINS:
-        func_8001DCD0(0x609);
+        Sce_flag_clear(0x609);
         break;
     case STAGE_MAIN_GATE:
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
         break;
     case STAGE_SUB_CITY:
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         break;
     }
     rec->f08 = 1;
@@ -824,7 +824,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
             obj->f0D--;
             return;
         }
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         obj->f09 = 3;
         return;
     }
@@ -1363,8 +1363,8 @@ void Stg_hit_switch_press(StgRec *rec) {
     rec->f0B = 0x80;
 }
 
-void func_8001DCD0(u32 arg0);
-/* If f0B != 0: f0B--, return. Otherwise word +0x2C = 0x1000, f09 = 0, then func_8001DCD0(0x605) if f05 == 0, 0x606 if f05 == 1, 0x604 if f05 == 2. */
+void Sce_flag_clear(u32 arg0);
+/* If f0B != 0: f0B--, return. Otherwise word +0x2C = 0x1000, f09 = 0, then Sce_flag_clear(0x605) if f05 == 0, 0x606 if f05 == 1, 0x604 if f05 == 2. */
 void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
 
@@ -1376,11 +1376,11 @@ void Stg_hit_switch_hold_release(StgRec *r) {
     *(s32 *)((u8 *)r + 0x2C) = 0x1000; /* PS1-layout */
     r->f09 = 0;
     if (t == 0) {
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
     } else if (t == 1) {
-        func_8001DCD0(0x606);
+        Sce_flag_clear(0x606);
     } else if (t == 2) {
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
     }
 }
 
@@ -1508,23 +1508,23 @@ void func_80103B10(u8 *rec_raw) {
                     func_8001DA8C(0x27);
                 }
                 PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
-                func_80017C30(8);
+                Fade_start_task(8);
                 return;
             }
             player->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                func_8001DCD0(0x608);
+                Sce_flag_clear(0x608);
             } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-                func_8001DCD0(0x605);
+                Sce_flag_clear(0x605);
             }
         } else {
             player->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                func_8001DCD0(0x608);
+                Sce_flag_clear(0x608);
             } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-                func_8001DCD0(0x605);
+                Sce_flag_clear(0x605);
             }
         }
     }
@@ -1658,7 +1658,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                 continue;
             }
             if (Sce_flag_test(0x60C) != 0) {
-                func_8001DCD0(0x60C);
+                Sce_flag_clear(0x60C);
             }
             obj = (StgRowObj *)func_80031418();
             if (obj != NULL) {
@@ -1930,7 +1930,7 @@ void func_80104808(StgRec *rec) {
     }
 }
 
-/* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
+/* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -1947,12 +1947,12 @@ void Stg_obj_squash_x_hide(StgRec *door) {
         door->f08 += 1;
         door->f00 &= 0xFD;
         func_8001A008(0x185, 0, 0);
-        func_8001DCD0(0x7B2);
+        Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
 }
 
-/* If Sce_flag_test(0x7B0) != 0 and Sce_flag_test(0x7B1) == 0, or if it is 0 and the word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10; matrix at +0x18 = diagonal 0x1000 with the halfword +0x18 = 0 and words 0x1C, 0x24 = 0; f08++; RotMatrixY(f0C << 10, matrix); f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
+/* If Sce_flag_test(0x7B0) != 0 and Sce_flag_test(0x7B1) == 0, or if it is 0 and the word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10; matrix at +0x18 = diagonal 0x1000 with the halfword +0x18 = 0 and words 0x1C, 0x24 = 0; f08++; RotMatrixY(f0C << 10, matrix); f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
 void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1994,17 +1994,17 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
-        func_8001DCD0(0x7B1U);
+        Sce_flag_clear(0x7B1U);
     }
 }
 
-/* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Always sets the matrix at +0x18 to diagonal 0x1000 (words 0x1C, 0x24 = 0), halfword +0x18 = (0x10 - f0B) << 8, then RotMatrixY(f0C << 10, matrix). */
+/* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). Always sets the matrix at +0x18 to diagonal 0x1000 (words 0x1C, 0x24 = 0), halfword +0x18 = (0x10 - f0B) << 8, then RotMatrixY(f0C << 10, matrix). */
 void Stg_obj_regrow_x(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     if (rec->f0B == 0) {
         rec->f08++;
         func_8001A008(0x186, 0, 0);
-        func_8001DCD0(0x7B2U);
+        Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
@@ -2025,95 +2025,81 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
     door->f08 = 0;
 }
 
-#ifdef NON_MATCHING
 extern StgSpawnMap D_80115878[];
-extern u16 D_801159B8[];
+extern StgSpawnTurn D_801159B8[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 151 differing lines against 932 B
- * (docs/hard-m7-sweep71.md, docs/hard-m7-stagebig1.md). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80115878 has an entry for the stage
- * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
- * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
- * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
- * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+/* Run by Stg_obj_squash_run when its object's f03 is 0xFF. When D_80115878 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+ * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x2F objects (Pool_take_classE0_object) at the tile's IDX position
+ * plus the row's offsets and the turn's offsets (D_801159B8), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * The same loop as st1d Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
-    s32 x0, x1, y0, y1;
-    s32 y;
-    s32 count;
-    s32 key;
-    StgSpawnRow *rows;
-    StgSpawnRow *row;
-    s32 mi;
-    StgRec *o;
-    u8 *rec;
+    s32 row;
+    StgRec *obj;
+    StgPos tile_pos; /* the tile's IDX position, copied here and never read (the original's dead 8-byte copy to the stack at sp+0x10) */
     s32 found;
-    s32 x;
-    s32 cell;
-    s32 off;
-    s32 i;
+    s32 map;
+    s32 x0, x1, y0, y1, x, y, which, count, tile_index;
+    u32 node_key;
+    u32 rows; /* the address of the entry's spawn list (PS1_P); its first value 1 is never followed (a found entry overwrites it, a miss returns) */
 
-    rows = 0;
+    rows = 1;
     found = 0;
-    for (mi = 0; D_80115878[mi].stage != 0xFF; mi++) {
-        if (Game_stage[0] == D_80115878[mi].stage && D_800C1B61[0] == D_80115878[mi].entry) {
+    for (map = 0; D_80115878[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == D_80115878[map].stage && Game_stage[1] == D_80115878[map].entry) {
+            rows = D_80115878[map].rows;
             found = 1;
-            rows = PS1_P(StgSpawnRow, D_80115878[mi].rows);
             break;
         }
     }
     if (found) {
         count = D_800C1B8E[0];
-        y = y0 = TILEWIN_Y0;
+        y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
         x0 = TILEWIN_X0;
         x1 = TILEWIN_X1;
-        for (; y < y1; y++) {
+        for (y = y0; y < y1; y++) {
             for (x = x0; x < x1; x++) {
-                cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
-                if (cell > 0) {
-                    off = cell * 12;
-                    key = *PS1_P(u32, IDX_TILE_NODE(off));
-                    row = rows;
+                tile_index = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
+                if (tile_index > 0) {
+                    node_key = *PS1_P(u32, IDX_TILES[tile_index].rec.node);
+                    row = 0;
                     do {
-                        if (row->key == key) {
-                            for (i = 0; i < 2; i++) {
-                                rec = Pool_take_classE0_object();
-                                if (rec != NULL) {
-                                    o = (StgRec *)rec;
-                                    o->f00 = 5;
-                                    o->f02 = 0x2F;
-                                    o->f03 = row->kind[i] >> 4;
-                                    func_8002F9C4(rec, &o->f03);
-                                    o->f0C = row->kind[i] & 0xF;
-                                    o->f0D = count;
-                                    o->f38.x = IDX_TILE_X(off) + row->dx + D_801159B8[o->f0C * 2];
-                                    o->f38.z = IDX_TILE_Z(off) + row->dz + D_801159B8[o->f0C * 2 + 1];
-                                    o->f38.y = IDX_TILE_Y(off) + row->dy;
-                                    *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
-                                    o->f1C = 0;
-                                    o->f20 = 0x1000;
-                                    o->f24 = 0;
-                                    o->f28 = 0x1000;
-                                    RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                                    *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
-                                    o->f2C = IDX_TILE_NODE(off);
-                                    o->f30 = func_8003AC24(row->head);
+                        if (PS1_P(StgSpawnRow, rows)[row].key == node_key) {
+                            for (which = 0; which < 2; which++) {
+                                obj = (StgRec *)Pool_take_classE0_object();
+                                if (obj != NULL) {
+                                    obj->f00 = 5;
+                                    obj->f02 = 0x2F;
+                                    obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
+                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
+                                    obj->f0D = count;
+                                    tile_pos = IDX_TILES[tile_index].tile.pos;
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + D_801159B8[obj->f0C].dx;
+                                    obj->f38.z = D_801159B8[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
+                                    obj->f38.y = IDX_TILES[tile_index].rec.b + PS1_P(StgSpawnRow, rows)[row].dy;
+                                    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
+                                    obj->f1C = 0;
+                                    obj->f20 = 0x1000;
+                                    obj->f24 = 0;
+                                    obj->f28 = 0x1000;
+                                    RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
+                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    obj->f2C = IDX_TILES[tile_index].rec.node;
+                                    obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
                                 }
                             }
                             count++;
                             D_800C1B8E[0]++;
                         }
                         row++;
-                    } while (row->head != 0);
+                    } while (PS1_P(StgSpawnRow, rows)[row].head != 0);
                 }
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_spawn_pass);
-#endif
 
 extern u32 D_801159E0[];
 

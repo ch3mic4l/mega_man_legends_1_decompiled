@@ -50,7 +50,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_80017C30(u32 a);
+void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -870,10 +870,10 @@ void St19_start_cd_scene(StgRec *r) {
 }
 
 /* The scene-script step of an st19 stage record (st0b's Stg_run_scene_script with one code): unless f08 is 0xFF it runs the
- * handler at fA4[1]; with f08 0xFF, or once func_8001DE84() is non-zero or state is 1, it calls func_80017C30(0xA), clears
+ * handler at fA4[1]; with f08 0xFF, or once func_8001DE84() is non-zero or state is 1, it calls Fade_start_task(0xA), clears
  * f05 and advances the phase f04. Every path ends with Camera_step_scene_script and Scene_step_script_record. */
 /* Equivalence test: st19_St19_run_scene_script. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
- * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
+ * Fade_start_task(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
 void St19_run_scene_script(StgRec *rec) {
     s32 code;
@@ -887,7 +887,7 @@ void St19_run_scene_script(StgRec *rec) {
         }
         code = 0xA;
     }
-    func_80017C30(code);
+    Fade_start_task(code);
     rec->f05 = 0;
     rec->f04++;
 skip_reset:

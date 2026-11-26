@@ -1282,7 +1282,7 @@ then sets **only 0x604**. Flag 0x26 stays clear, so the boss's spawn list (`func
 
 **Flag 0x10 by inputs.** `config/pc_play_woods_after_boss.press` (release-check `route-woods_after_boss`, from that card): the
 Continue, then a `doorroute.py walk` toward (-2700, 9454), cut at 8490 (523 presses, all down on replay). gdb on `func_8001DA8C` /
-`func_80017C30` (`build/pc/p26/ab.txt`):
+`Fade_start_task` (`build/pc/p26/ab.txt`):
 - x below -0x900 at 5174: 0x26 (and 0x7E1, 0x7C1); with 0x604 already set, fade 0xE at 5176 and **0x10 at 5222**;
 - the boss's intro still plays (its list was spawned at the load): it moves the player into the arena at (-3328, -1, 6656), with
   a message and the HUD life 1536, and sets 0x394 (6978, as on the mines route at 7118);

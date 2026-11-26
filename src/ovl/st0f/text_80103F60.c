@@ -264,7 +264,7 @@ void Scene_add_fade_step(s32 which);
 void Moji_set_price(s32 value);
 extern s16 D_80098A72;
 extern s8 D_800C1B88;
-void func_8001DCD0(u32 id);
+void Sce_flag_clear(u32 id);
 extern s32 D_80106138;
 
 /* Waits for the City Hall scene cue, requests message 0x21, then restores
@@ -314,7 +314,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
 }
 
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
- * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; func_8001DCD0(0x223); func_800322A8(r, 0, 0); f09 = 0. */
+ * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; Sce_flag_clear(0x223); func_800322A8(r, 0, 0); f09 = 0. */
 void St0f_init_talk_npc(StgRec *r) {
     s32 v;
 
@@ -338,7 +338,7 @@ void St0f_init_talk_npc(StgRec *r) {
     r->fB0 = 0;
     r->fB2 = 0;
     r->f10 = (s32)PS1_A(&D_80106138);
-    func_8001DCD0(0x223);
+    Sce_flag_clear(0x223);
     func_800322A8((u8 *)r, 0, 0);
     r->f09 = 0;
 }
@@ -423,12 +423,12 @@ s32 Stg_select_city_hall_dialogue(void) {
         }
     } else {
         if (Sce_flag_test(0x545U) != 0) {
-            func_8001DCD0(0x20AU);
-            func_8001DCD0(0x20BU);
-            func_8001DCD0(0x20CU);
-            func_8001DCD0(0x20DU);
-            func_8001DCD0(0x20EU);
-            func_8001DCD0(0x545U);
+            Sce_flag_clear(0x20AU);
+            Sce_flag_clear(0x20BU);
+            Sce_flag_clear(0x20CU);
+            Sce_flag_clear(0x20DU);
+            Sce_flag_clear(0x20EU);
+            Sce_flag_clear(0x545U);
             Sce_flag_select_in_group(0x2E7);
             Scene_add_fade_step(9);
             func_8001DA8C(0x211U);

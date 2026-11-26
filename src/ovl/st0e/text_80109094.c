@@ -38,7 +38,7 @@ PS1_LAYOUT(Stage1, 1);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* Init: f00 = 1; bytes 0x1C and 0x1D = -1; the word at pos (+0x14) = D_80110544[Game_stage][D_800C1B61[0]] (a PS1
- * address), the word at +0x18 = 0; D_80110CD8[0] = -1, D_80110CD9 = 0xFF. Switch on Game_stage: func_8001DCD0 with
+ * address), the word at +0x18 = 0; D_80110CD8[0] = -1, D_80110CD9 = 0xFF. Switch on Game_stage: Sce_flag_clear with
  * 0x630 (stage 0), 0x610 (9, 14), 0x620 (19), 0x609 (20), 0x605 (26), 0x604 (29). Then f08 = 1,
  * Stg_watch_update(rec). */
 void Stg_watch_init(StgRec *rec) {
@@ -52,25 +52,25 @@ void Stg_watch_init(StgRec *rec) {
     D_80110CD9 = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
     case 0:
-        func_8001DCD0(0x630);
+        Sce_flag_clear(0x630);
         break;
     case 9:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case 14: /* a separate arm: the merged case 9/14 label changes lines and shrinks the function by 8 bytes */
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case 19:
-        func_8001DCD0(0x620);
+        Sce_flag_clear(0x620);
         break;
     case 20:
-        func_8001DCD0(0x609);
+        Sce_flag_clear(0x609);
         break;
     case 26:
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
         break;
     case 29:
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         break;
     }
     rec->f08 = 1;
@@ -757,7 +757,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
             obj->f0D--;
             return;
         }
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         obj->f09 = 3;
         return;
     }
@@ -1257,7 +1257,7 @@ void Stg_hit_switch_press(StgRec *rec) {
     rec->f0B = 0x80;
 }
 
-/* When f0B != 0: f0B-- and return. Otherwise f2C = 0x1000, f09 = 0, then func_8001DCD0 with 0x605, 0x606 or 0x604
+/* When f0B != 0: f0B-- and return. Otherwise f2C = 0x1000, f09 = 0, then Sce_flag_clear with 0x605, 0x606 or 0x604
  * for f05 = 0, 1 or 2. */
 void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
@@ -1270,11 +1270,11 @@ void Stg_hit_switch_hold_release(StgRec *r) {
     r->f2C = 0x1000;
     r->f09 = 0;
     if (t == 0) {
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
     } else if (t == 1) {
-        func_8001DCD0(0x606);
+        Sce_flag_clear(0x606);
     } else if (t == 2) {
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
     }
 }
 
@@ -1401,23 +1401,23 @@ void func_8010B9D0(StgRec *rec) {
                     func_8001DA8C(0x27);
                 }
                 PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
-                func_80017C30(8);
+                Fade_start_task(8);
                 return;
             }
             player->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                func_8001DCD0(0x608);
+                Sce_flag_clear(0x608);
             } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-                func_8001DCD0(0x605);
+                Sce_flag_clear(0x605);
             }
         } else {
             player->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                func_8001DCD0(0x608);
+                Sce_flag_clear(0x608);
             } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-                func_8001DCD0(0x605);
+                Sce_flag_clear(0x605);
             }
         }
     }
@@ -1851,7 +1851,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                 continue;
             }
             if (Sce_flag_test(0x60C) != 0) {
-                func_8001DCD0(0x60C);
+                Sce_flag_clear(0x60C);
             }
             obj = (StgRowObj *)func_80031418();
             if (obj != NULL) {
@@ -2107,7 +2107,7 @@ void func_8010D118(StgRec *rec) {
 }
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 with the halfword at 0x18 = f0B << 8, RotMatrixY(f0C << 10, matrix
- * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2),
+ * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2),
  * STAGE_IDX[word at +0x44].node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -2125,13 +2125,13 @@ void Stg_obj_squash_x_hide(StgRec *door) {
         door->f08 += 1;
         door->f00 &= 0xFD;
         func_8001A008(0x185, 0, 0);
-        func_8001DCD0(0x7B2);
+        Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
 }
 
 /* When Sce_flag_test(0x7B0) != 0: runs the trigger only if Sce_flag_test(0x7B1) == 0. Otherwise: when the word at
- * +0x44 != Map_cell_tile(D_800B51C4) runs the trigger and then func_8001DCD0(0x7B1). Trigger: f0B = 0x10, matrix
+ * +0x44 != Map_cell_tile(D_800B51C4) runs the trigger and then Sce_flag_clear(0x7B1). Trigger: f0B = 0x10, matrix
  * at +0x18 reset to diagonal 0x1000 with the halfword at 0x18 = 0, f08++, RotMatrixY(f0C << 10), f00 |= 2,
  * func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). */
 void Stg_obj_regrow_start_on_flags(StgRec *r) {
@@ -2175,11 +2175,11 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
-        func_8001DCD0(0x7B1U);
+        Sce_flag_clear(0x7B1U);
     }
 }
 
-/* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Always then rebuilds the
+/* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). Always then rebuilds the
  * matrix at +0x18 as diagonal 0x1000 with the halfword at 0x18 = (0x10 - f0B) << 8 and RotMatrixY(f0C << 10,
  * matrix at +0x18). */
 void Stg_obj_regrow_x(StgRec *rec) {
@@ -2187,7 +2187,7 @@ void Stg_obj_regrow_x(StgRec *rec) {
     if (rec->f0B == 0) {
         rec->f08++;
         func_8001A008(0x186, 0, 0);
-        func_8001DCD0(0x7B2U);
+        Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);

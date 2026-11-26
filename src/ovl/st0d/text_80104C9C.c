@@ -30,7 +30,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void Sce_flag_select_in_group(u32);
@@ -46,7 +46,7 @@ extern s8 D_800C1B61[];
 extern u32 D_8010C3FC[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 void Scene_spawn_list(void *);
 void Stg_configure_boat_shop_tile(s32);
 void St0d_set_stage_entry_request(s8, s8);
@@ -200,7 +200,7 @@ extern u32 D_8010DC60[];
 extern s32 D_8010DC74[];
 
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
- * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (func_80017C30(0xA), the proposed Fade_start_task, when it is set), clears the bit,
+ * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (Fade_start_task(0xA), the proposed Fade_start_task, when it is set), clears the bit,
  * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
  * D_800C356F entry) before func_80052528 and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
@@ -230,7 +230,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
                 if (test_flag_id == 0x7FFFFFFF) {
                     rec->f09 = 4;
                 } else if (Sce_flag_test(test_flag_id) != 0) {
-                    func_80017C30(0xA);
+                    Fade_start_task(0xA);
                     rec->f09 = 3;
                 } else {
                     rec->f0E = 0;
@@ -240,7 +240,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
         } else {
             if (test_flag_id != sound_id) {
                 if (Sce_flag_test(test_flag_id) != 0) {
-                    func_80017C30(0xA);
+                    Fade_start_task(0xA);
                     rec->f09 = 3;
                 } else {
                     rec->f0E = 0;
@@ -2002,14 +2002,14 @@ void Stg_camera_scene_step(void *object, void *args) {
             Camera_move_end_scene_restore(); rec->f09 = 4;
             break;
         case 1:
-            func_80017C30(0xa); rec->f09 = 3;
+            Fade_start_task(0xa); rec->f09 = 3;
             break;
         case 2: {
             u32 flag = St0d_scene_arg(args, 2);
             if (flag == 0x7fffffff) {
                 Camera_move_end_scene_restore(); rec->f09 = 4;
             } else if (Sce_flag_test(flag)) {
-                func_80017C30(0xa); rec->f09 = 3;
+                Fade_start_task(0xa); rec->f09 = 3;
             } else {
                 St0d_scene_set_latch(args, 0);
                 Camera_move_end_scene_restore(); rec->f09 = 4;

@@ -8,7 +8,7 @@ OUTPUT is a new file below build/. Only one BASLUS-00603 save may be present unl
 --name selects it. The stage/entry/position come from pc_game's --save-* forger.
 Chapter is saved at image +0x196/+0x197 (Game_work +0x52/+0x53). Continue
 then copies the pending +0x53 to current +0x52 (Game_entry_state). Sce_flag occupies
-image +0x380..0x47f. Flag operations model func_8001DA8C / func_8001DCD0, including
+image +0x380..0x47f. Flag operations model func_8001DA8C / Sce_flag_clear, including
 inventory lists and dependent flags. --player-byte addresses only the explicitly
 saved selector bytes, by Player_work offset; their names/meanings are not guessed.
 These facts are from src/main/game_80064060.c and game_80017618.c, not an external
