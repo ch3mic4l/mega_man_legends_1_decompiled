@@ -17,7 +17,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st00__Stg_step_breakable_ruin_hit(StgRec *);
+void st00__func_801161D4(StgRec *);
 #define REC 0x1F0000u
 #define CELL 0x122620u
 #define SOUND 1001
@@ -48,7 +48,7 @@ static s32 effect(u8 *a,s32 b,s32 c,s32 d,s32 e,u8 *f,s32 g,s32 h,s32 i) {
 }
 static void put32(u8 *p,u32 v) { memcpy(p,&v,4); }
 static void put16(u8 *p,u16 v) { memcpy(p,&v,2); }
-void functest_st00_Stg_step_breakable_ruin_hit(void) {
+void functest_st00_func_801161D4(void) {
     static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
     static const u16 ys[]={0,1,0x27,0x28,0x29,0x100,0x8000,0xFFFF};
     FtGenHook *old_math=ft_hook_st00_Stg_breakable_tip_over; FtGenHook *old_gen=ft_gen_hook; FtFlagQuery *old_flag=ft_hook_Sce_flag_test;
@@ -80,7 +80,7 @@ void functest_st00_Stg_step_breakable_ruin_hit(void) {
         else {er[0xA]=(u8)(5u-hit);put32(cell,0);if(hit)want[count++]=SOUND+0xA0;}
         memcpy(pos,er+0x38,8);v=(u16)((u16)(pos[2]|pos[3]<<8)-0x28u);pos[2]=(u8)v;pos[3]=(u8)(v>>8);
         want[count++]=EFFECT;want[count++]=FTG_51B68;
-        st00__Stg_step_breakable_ruin_hit((StgRec *)r);
+        st00__func_801161D4((StgRec *)r);
         FT_CHECK(seen==count);FT_CHECK(memcmp(ps1ram,expected,sizeof(expected))==0);
     }
     ft_hook_st00_Stg_breakable_tip_over=old_math;ft_gen_hook=old_gen;ft_hook_Sce_flag_test=old_flag;ft_hook_func_8001A050=old_sound;ft_hook_func_800341BC=old_effect;

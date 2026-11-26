@@ -2921,8 +2921,8 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
  * is byte-identical but refused for this array. Original matching extent: 724 B.
- * Assembly-derived fixture: st00_Stg_step_breakable_ruin_hit; the device C is preserved. */
-void Stg_step_breakable_ruin_hit(StgRec *obj) {
+ * Assembly-derived fixture: st00_func_801161D4; the device C is preserved. */
+void func_801161D4(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Eight pos;
     u32 hit;
@@ -2978,10 +2978,10 @@ void Stg_step_breakable_ruin_hit(StgRec *obj) {
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_step_breakable_ruin_hit);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
 #endif
 
-/* The tipping-over state of a breakable stage object (the state after Stg_step_breakable_ruin_hit's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
+/* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
