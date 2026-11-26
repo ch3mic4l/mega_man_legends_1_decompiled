@@ -12345,3 +12345,7 @@ Stg_restart_track_12_13 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B pe
 
 - `st07 func_80103C10` -> `Stg_restart_track_12_13`.
 - `st15 St15_apply_vertex_pair_12_13` -> `Stg_restart_track_12_13`.
+
+## m7-stgunblock10 r1 closure
+
+Six complete families and the two explicitly authorized stale-tail singletons are named: 16 functions, 3,464 B. Five copies (952 B) retain exact C as FUNCTIONAL after history refusal; no production body repair or acceptance-key edit. The stgfam5plus3 dependency merged during this task and all four 92 B track families were retried whole. The full-extent remaining pool has only the explicitly excluded st1a 92 B pair with different callees; no eligible 2/3-copy family remains. Historical claim rows are unchanged; this task releases its own claim.

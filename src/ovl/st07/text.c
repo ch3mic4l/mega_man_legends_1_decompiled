@@ -1856,7 +1856,7 @@ void func_801030FC(ObjHdr *hdr) {
 }
 
 /* Clears the counter D_80108C14 and calls func_8002D320(f88, 0x10000f, func_8002D404(byte at *D_80108C10, 0x33, 0x37, 5)). */
-/* Proposed Stg_restart_track_0F_10. Clears D_80108C14 and applies the current D_80108C10 command to model
+/* Stg_restart_track_0F_10. Clears D_80108C14 and applies the current D_80108C10 command to model
  * entries 0x0F/0x10 through func_8002D320. */
 void Stg_restart_track_0F_10(StgRec *r) {
     D_80108C14 = 0;
@@ -1864,7 +1864,7 @@ void Stg_restart_track_0F_10(StgRec *r) {
 }
 
 /* Clears the counter D_80108C1C and calls func_8002D320(f88, 0x120011, func_8002D404(byte at *D_80108C18, 0x33, 0x37, 5)). */
-/* Proposed Stg_restart_track_11_12. Clears D_80108C1C and applies the current D_80108C18 command to model
+/* Stg_restart_track_11_12. Clears D_80108C1C and applies the current D_80108C18 command to model
  * entries 0x11/0x12 through func_8002D320. */
 void Stg_restart_track_11_12(StgRec *r) {
     D_80108C1C = 0;
@@ -2217,7 +2217,7 @@ void Stg_step_byte_scripts(StgRec *a, StgSeq *q) {
 void Stg_restart_track_10_11(StgRec *);
 
 /* Clears the counter D_80108C2C and calls func_8002D320(f88, 0x110010, func_8002D404(byte at *D_80108C28, 0x2A, 0x40, 6)). */
-/* Proposed Stg_restart_track_10_11. Clears D_80108C2C and applies the current D_80108C28 command to model
+/* Stg_restart_track_10_11. Clears D_80108C2C and applies the current D_80108C28 command to model
  * entries 0x10/0x11 through func_8002D320. */
 void Stg_restart_track_10_11(StgRec *r) {
     D_80108C2C = 0;
@@ -2226,7 +2226,7 @@ void Stg_restart_track_10_11(StgRec *r) {
 
 extern s16 D_80108C34;
 /* Clears the counter D_80108C34 and calls func_8002D320(f88, 0x130012, func_8002D404(byte at *D_80108C30, 0x2A, 0x40, 6)). */
-/* Proposed Stg_restart_track_12_13. Clears D_80108C34 and applies the current D_80108C30 command to model
+/* Stg_restart_track_12_13. Clears D_80108C34 and applies the current D_80108C30 command to model
  * entries 0x12/0x13 through func_8002D320. */
 void Stg_restart_track_12_13(StgRec *r) {
     D_80108C34 = 0;

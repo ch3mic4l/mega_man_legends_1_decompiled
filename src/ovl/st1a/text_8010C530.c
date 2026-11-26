@@ -1132,7 +1132,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *obj) {
     }
 }
 
-/* Applies the landing impulse, then advances the actor. */
+/* Applies the upward hop impulse, then advances the actor. */
 
 #ifdef NON_MATCHING
 void Stg_actor_hit_hop_launch(StgRec *obj) {
@@ -1378,8 +1378,8 @@ s32 func_800302E4(u8 *, u8 *);
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
-/* D7 R2 (user 2026-11-11): the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it in s1 across func_800302E4 /
- * Stg_enemy_hit_step for its one read (the flags test); sub is a real member's own type, set at its declaration. */
+/* FUNCTIONAL: the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it across the distance and hit calls.
+ * D7 R2 covers one intervening call; this refused two-call C form is retained verbatim for PC. */
 
 #ifdef NON_MATCHING
 void Stg_ground_obj_mode1_watch(StgRec *rec) {
