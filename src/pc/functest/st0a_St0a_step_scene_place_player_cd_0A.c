@@ -1,10 +1,10 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the step 0 of
  * two st0a scene handlers in text.c, each followed by the step 1 wait (func_80042238 returns 0 here, so the player is
  * not touched):
- * - func_80100860, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
+ * - St0a_step_scene_place_player_cd_0A, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
  *   func_8002EE90(0xA, 0x80); Scene_spawn_record(D_80114F5C), Scene_spawn_record(D_80114F5C + 0x14); f05++; step 1:
  *   func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
- * - func_801011B4, f05 0: func_8002EE90(0x5E, 0x80); func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80115558, +0xA4 =
+ * - St0a_step_scene_place_player_cd_09, f05 0: func_8002EE90(0x5E, 0x80); func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80115558, +0xA4 =
  *   &D_801155A4; the clear; D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8; state = 0x80, f0B = 0; f05++;
  *   step 1: func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
  * The test runs the callees through the generic hook (ft_st1a_wrap on, for the three main routines), checks their
@@ -20,8 +20,8 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0a__func_80100860(StgRec *);
-void st0a__func_801011B4(StgRec *);
+void st0a__St0a_step_scene_place_player_cd_0A(StgRec *);
+void st0a__St0a_step_scene_place_player_cd_09(StgRec *);
 extern u32 D_800BC7F0[];
 extern s16 D_800AD146;
 extern s16 D_8011B5FC;
@@ -92,7 +92,7 @@ static void q_check_image(const u8 *before, unsigned *lo, unsigned *spill) {
     FT_CHECK(memcmp(ps1ram + Q_REC, alt, Q_WIN) != 0); (*spill)++;
 }
 
-void functest_st0a_func_80100860(void) {
+void functest_st0a_St0a_step_scene_place_player_cd_0A(void) {
     QSave sv;
     u8 before[Q_WIN], plb[Q_PLWIN];
     unsigned seed, lo = 0, spill = 0;
@@ -108,7 +108,7 @@ void functest_st0a_func_80100860(void) {
         q_want[5] = 1;
         D_800BC7F0[0] = 0x13572468;
         q_n = q_clear_seen = 0; q_clear_at = FTG_EE90;
-        st0a__func_80100860((StgRec *)(ps1ram + Q_REC));
+        st0a__St0a_step_scene_place_player_cd_0A((StgRec *)(ps1ram + Q_REC));
         FT_CHECK(q_n == 7 && q_clear_seen == 1);
         for (i = 0; i < 7 && i < q_n; i++) {
             FT_CHECK(q_kind[i] == kinds[i]);
@@ -125,7 +125,7 @@ void functest_st0a_func_80100860(void) {
     q_end(&sv);
 }
 
-void functest_st0a_func_801011B4(void) {
+void functest_st0a_St0a_step_scene_place_player_cd_09(void) {
     QSave sv;
     u8 before[Q_WIN], plb[Q_PLWIN];
     unsigned seed, lo = 0, spill = 0;
@@ -143,7 +143,7 @@ void functest_st0a_func_801011B4(void) {
         D_800BC7F0[0] = 0x13572468; D_800AD146 = 0; D_8011B5FC = 0; D_8011B600 = 0;
         q_n = q_clear_seen = 0; q_clear_at = FTG_42238;
         /* q_hook compares +0xB at the check with the model's: f0B is already 0 there */
-        st0a__func_801011B4((StgRec *)(ps1ram + Q_REC));
+        st0a__St0a_step_scene_place_player_cd_09((StgRec *)(ps1ram + Q_REC));
         FT_CHECK(q_n == 5 && q_clear_seen == 1);
         for (i = 0; i < 5 && i < q_n; i++) {
             FT_CHECK(q_kind[i] == kinds[i]);

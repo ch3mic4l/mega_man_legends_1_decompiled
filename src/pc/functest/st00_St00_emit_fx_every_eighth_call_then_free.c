@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records only. m7-mainname35 r1: st00 func_80117094, the effect handler at D_8011CD6C that emits a
+/* DATA-OK: synthetic records only. m7-mainname35 r1: st00 St00_emit_fx_every_eighth_call_then_free, the effect handler at D_8011CD6C that emits a
  * kind-3 effect every eighth call and frees its record after 0x10 calls. The model is written from the st00 asm
  * (PS1-layout offsets), never from the C:
  *   if ((lbu a+0x0B & 7) == 0): e = func_80031618() (no NULL test); sb 3 e+0, 2 e+2, 1 e+3, 2 e+0x0C, 1 e+0x0D;
@@ -18,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st00__func_80117094(StgFx *a);
+void st00__St00_emit_fx_every_eighth_call_then_free(StgFx *a);
 
 #define EF_SRC 0x150400u   /* the handler's record */
 #define EF_NEW 0x150600u   /* the record the allocator gives */
@@ -84,7 +84,7 @@ static void model(int mutant) {
     }
 }
 
-void functest_st00_func_80117094(void) {
+void functest_st00_St00_emit_fx_every_eighth_call_then_free(void) {
     static const u8 counts[] = {0, 1, 7, 8, 0x0F, 0x10, 0x11, 0x18, 0x20, 0x7F, 0x80, 0xF8, 0xFF};
     static const u8 kinds[] = {0, 7, 3, 0x1F, 0x80, 0x87, 0xFF};
     static const u32 words[] = {0, 1, 0x01FFFFFFu, 0x02000000u, 0x00FFFFFFu, 1u << 31, 0xFFFFFFFFu, 0x12345678u};
@@ -119,7 +119,7 @@ void functest_st00_func_80117094(void) {
         ef_ram = want; ef_log = ef_want; ef_n = &ef_n_want;
         model(0);
         ef_ram = ps1ram; ef_log = ef_got; ef_n = &ef_n_got;
-        st00__func_80117094((StgFx *)(ps1ram + EF_SRC));
+        st00__St00_emit_fx_every_eighth_call_then_free((StgFx *)(ps1ram + EF_SRC));
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
         FT_CHECK(ef_n_got == ef_n_want);
         FT_CHECK(memcmp(ef_got, ef_want, sizeof ef_got) == 0);

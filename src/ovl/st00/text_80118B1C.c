@@ -603,7 +603,7 @@ void StgFx_dispatch_source_or_child_a(ObjHdr *h);
 void St00_emit_jittered_fx_every_fourth_call(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
-void func_80117094(StgFx *a);
+void St00_emit_fx_every_eighth_call_then_free(StgFx *a);
 void St00_step_pulse_effect_piece(StgFx *a);
 void St00_defer_record_48_free_72DC(StgFx *a);
 void StgFx_dispatch_source_or_child_b(ObjHdr *a);
