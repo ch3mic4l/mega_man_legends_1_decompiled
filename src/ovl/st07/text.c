@@ -1864,9 +1864,9 @@ void func_80103138(StgRec *r) {
 }
 
 /* Clears the counter D_80108C1C and calls func_8002D320(f88, 0x120011, func_8002D404(byte at *D_80108C18, 0x33, 0x37, 5)). */
-/* Proposed Stg_restart_track_11_12. Clears D_80108C1C and applies the current D_80108C18 command to model
+/* Stg_restart_track_11_12. Clears D_80108C1C and applies the current D_80108C18 command to model
  * entries 0x11/0x12 through func_8002D320. */
-void func_80103194(StgRec *r) {
+void Stg_restart_track_11_12(StgRec *r) {
     D_80108C1C = 0;
     func_8002D320(r->f88, 0x120011, func_8002D404(*PS1_P(u8, D_80108C18), 0x33, 0x37, 5));
 }
@@ -1904,7 +1904,7 @@ void Stg_step_timed_tracks(StgRec *record) {
             u32 *cursor_address = &D_80108C18; /* read-modify-write through the global's address, as the original does (plain `D_80108C18 += ...` is cached) */
 
             *cursor_address += duration * 4;
-            func_80103194(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_11_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108C1C; /* through the counter's address, as the original */
 
@@ -1912,7 +1912,7 @@ void Stg_step_timed_tracks(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_80108C18)[1]) { /* PS1-layout: duration halfword */
                 D_80108C18 += 4;
-                func_80103194(record);
+                Stg_restart_track_11_12(record);
             }
         }
     }
@@ -1931,8 +1931,8 @@ typedef struct {
     u16 f4;
 } SceneEnt;
 
-/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with Stg_step_timed_tracks(r). */
-/* The trigger of the vertex scripts for model entries 0x0F..0x12 (restarts func_80103138 / func_80103194), as st15's
+/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then Stg_restart_track_11_12), and the list pointer advances by 6. Ends with Stg_step_timed_tracks(r). */
+/* The trigger of the vertex scripts for model entries 0x0F..0x12 (restarts func_80103138 / Stg_restart_track_11_12), as st15's
  * St15_trigger_vertex_scripts_0F_12; then steps them (Stg_step_timed_tracks). */
 void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
     u8 *scene;
@@ -1948,7 +1948,7 @@ void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
     e = PS1_P(SceneEnt, D_80108C24);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
         D_80108C18 = D_801067F4[e->f4];
-        func_80103194(r);
+        Stg_restart_track_11_12(r);
         D_80108C24 += 6;
     }
     Stg_step_timed_tracks(r);
