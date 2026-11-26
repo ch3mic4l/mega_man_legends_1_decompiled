@@ -10057,3 +10057,9 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1c 0x8010343C` | `St1c_defer_record_3C0_free_343C` (was `func_8010343C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+## m7-stgfam5plus5 r1: st1e individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x80101EA4` | `St1e_defer_record_3C0_free_1EA4` (was `func_80101EA4`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |

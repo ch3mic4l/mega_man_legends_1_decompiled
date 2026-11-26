@@ -12552,3 +12552,7 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 ## m7-stgfam5plus5 r1: st1c
 
 - `st1c:func_8010343C` -> `St1c_defer_record_3C0_free_343C`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st1e
+
+- `st1e:func_80101EA4` -> `St1e_defer_record_3C0_free_1EA4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
