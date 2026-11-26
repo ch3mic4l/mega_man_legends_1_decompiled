@@ -33,7 +33,7 @@ Stage 18 now reaches 60,000 frames. Also retyped by `tools/tablecheck.py` (st12:
 |---|---|---|
 | `st13:St13_dispatch_player_area_trigger` | 96 | only through a test of a never-set local (`docs/hard-m7-farmhits1.md`, rejected: UB); stays FUNCTIONAL |
 | `st1a:func_8012C1C0` | 104 | four more hand forms this session (locals for the two cells, a `u16` difference, the signed corners first, a result variable): 15, 19, 17 (88 B), 23 differing lines; the 15-line form (permuter 395) of `docs/hard-m7-sweep71.md` stays the best. Left FUNCTIONAL |
-| `st03:func_8010D3E4` | 28 | the original function shares its `jr` delay-slot `nop` with `func_8010D400` (`docs/hard-ptrorder.md`); cannot match as a function of its own |
+| `st03:St03_step_idle` | 28 | the original function shares its `jr` delay-slot `nop` with `func_8010D400` (`docs/hard-ptrorder.md`); cannot match as a function of its own |
 | `st1d:Stg_tile_restore_tick` | 184 | MATCHING: superseded by the typed IDX row in `docs/hard-m7-stageasm42.md`. |
 
 ## Tests

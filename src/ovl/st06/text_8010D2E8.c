@@ -294,16 +294,16 @@ void Stg_talker_frame_update_1AFC(ObjHdr *h) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125198 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010DA68(StgRec *obj) {
+void St06_dispatch_moving_interaction_actor_5198(StgRec *obj) {
     PS1_FN(StgFn, D_80125198[obj->f08])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801251A4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010DAA4(StgRec *obj) {
+void St06_dispatch_facing_talker_51A4(StgRec *obj) {
     PS1_FN(StgFn, D_801251A4[obj->f08])(obj);
 }
 
-/* Mode 0 of D_80125198 (run by func_8010DA68): sets bit 1 of f00, func_8002F9C4, scale 0x200 on all axes, colour 0x4210,
+/* Mode 0 of D_80125198 (run by St06_dispatch_moving_interaction_actor_5198): sets bit 1 of f00, func_8002F9C4, scale 0x200 on all axes, colour 0x4210,
  * rot.x = rot.z = 0, the 16.16 position from pos, clears the speeds and f78/f10/f09, f64 = 0x80, saves pos/rot/fix
  * into pos2/rot2/fix2, starts the record's own animation f0E (func_800322A8), f0D = 0, next mode (f08++).
  * Near-twin of St06_init_moving_talk_npc (other constants); the object kind is not known. */
@@ -506,7 +506,7 @@ void St06_step_mode_actor_with_shadow(ObjHdr *h) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801251CC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010E0E0(StgRec *obj) {
+void St06_dispatch_city_hall_contribution_dialogue(StgRec *obj) {
     PS1_FN(StgFn, D_801251CC[obj->f08])(obj);
 }
 

@@ -1657,7 +1657,7 @@ extern u32 D_801066C4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801066C4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Proposed Stg_dispatch_actor_state. Dispatches D_801066C4 by f08 on a main object-loop callback. */
-void func_80102AB0(ObjHdr *hdr) {
+void St07_dispatch_optional_animated_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801066C4[obj->f08])(obj);
 }
@@ -1739,7 +1739,7 @@ extern u32 D_801066D8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801066D8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Proposed Stg_dispatch_actor_state. Dispatches D_801066D8 by f08 on a main object-loop callback. */
-void func_80102D48(ObjHdr *hdr) {
+void St07_dispatch_animated_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801066D8[obj->f08])(obj);
 }
@@ -1850,7 +1850,7 @@ extern u32 D_801066E8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801066E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Proposed Stg_dispatch_actor_state. Dispatches D_801066E8 by f08 on a main object-loop callback. */
-void func_801030FC(ObjHdr *hdr) {
+void St07_dispatch_animated_actor_b(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801066E8[obj->f08])(obj);
 }
@@ -2083,7 +2083,7 @@ extern u32 D_80106908[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80106908 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Proposed Stg_dispatch_actor_state. Dispatches D_80106908 by f08 on a main object-loop callback. */
-void func_80103810(ObjHdr *hdr) {
+void St07_dispatch_scheduled_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80106908[obj->f08])(obj);
 }
@@ -2481,7 +2481,7 @@ extern u32 D_80106BFC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80106BFC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Proposed Stg_dispatch_actor_state. Dispatches D_80106BFC by f08 on a main object-loop callback. */
-void func_801043B4(ObjHdr *hdr) {
+void St07_dispatch_scheduled_actor_alt(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80106BFC[obj->f08])(obj);
 }

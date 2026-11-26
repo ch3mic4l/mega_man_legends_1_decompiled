@@ -831,7 +831,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *effect) {
 extern u32 D_80116410[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116410 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011025C(ObjHdr *hdr) {
+void St0a_dispatch_homing_orb(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80116410[obj->f08])(obj);
 }
@@ -1865,7 +1865,7 @@ void Stg_fill_position_effect_19(StgRec *r, StgFx *effect) {
 extern u32 D_80116544[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116544 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801127C0(ObjHdr *hdr) {
+void St0a_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80116544[obj->f08])(obj);
 }
@@ -2469,7 +2469,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 extern u32 D_80116580[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116580 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113D54(ObjHdr *hdr) {
+void St0a_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80116580[obj->f08])(obj);
 }

@@ -354,7 +354,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801105D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109AE8(ObjHdr *hdr) {
+void St0e_dispatch_spinning_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801105D4[obj->f08])(obj);
 }
@@ -454,7 +454,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110624 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109DB0(StgFx *hdr) {
+void St0e_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80110624[obj->f08])(obj);
 }
@@ -913,7 +913,7 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110648 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010AC74(StgFx *hdr) {
+void St0e_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80110648[obj->f08])(obj);
 }
@@ -1040,7 +1040,7 @@ void Stg_spawn_burst_square_and_finish(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110648 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B164(StgFx *hdr) {
+void St0e_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80110648[obj->f08])(obj);
 }
@@ -1445,7 +1445,7 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801106B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010BCA0(StgFx *hdr) {
+void St0e_dispatch_eighth_scale_actor(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801106B0[obj->f08])(obj);
 }
@@ -2555,7 +2555,7 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C10 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010DE08(ObjHdr *hdr) {
+void St0e_dispatch_sparks(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110C10[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -2672,7 +2672,7 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010E3CC(ObjHdr *hdr) {
+void St0e_dispatch_vram_strip_scroll(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110C58[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -2735,11 +2735,11 @@ void Stg_vram_strip_scroll(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010E7BC(ObjHdr *hdr) {
+void St0e_dispatch_zone_prompt(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110C60[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by func_8010E7BC): when D_800C1B62[0] is not 3 or all six zone
+/* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by St0e_dispatch_zone_prompt): when D_800C1B62[0] is not 3 or all six zone
  * bits of D_800C1C84 are set (0x3F), goes to mode 2 (nothing left to prompt); otherwise mode 1 (St0e_select_prompt_zone through
  * St0e_dispatch_zone_prompt_phase) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
 void St0e_init_prompt_zone_trigger(StgRec *rec) {

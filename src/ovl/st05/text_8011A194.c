@@ -81,7 +81,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -218,7 +218,7 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
-void func_801068A4(StgRec *arg0);
+void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -276,7 +276,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(ObjHdr *arg0);
+void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
@@ -291,7 +291,7 @@ void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u8 D_8013227C[];
 void St05_init_variant_actor(StgRec *arg0);
-void func_8010C644(StgRec *h);
+void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -378,7 +378,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
-void func_8010FE10(ObjHdr *arg0);
+void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
@@ -401,7 +401,7 @@ PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
@@ -416,14 +416,14 @@ void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
-void func_8011466C(StgRec *arg0);
+void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
 extern u32 D_80131424[];
 void St05_set_state_and_dispatch_f03(StgRec *arg0);
 extern u32 D_80131430[];
 void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
-void func_80114B8C(StgRec *arg0);
-void func_80114CA0(StgRec *arg0);
+void St05_step_actor_brake_forward(StgRec *arg0);
+void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
@@ -431,7 +431,7 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
-void func_801169F0(ObjHdr *arg0);
+void St05_dispatch_support_choice_actor(ObjHdr *arg0);
 extern u32 D_80131808[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
@@ -441,7 +441,7 @@ extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
-void func_80117344(ObjHdr *arg0);
+void St05_dispatch_offset_actor_b(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void St05_defer_record_3C0_free_75C8(StgRec *arg0);
@@ -868,7 +868,10 @@ s32 St05_append_attack_near_objects(StgRec *arg0);
  * new animation), the effect St05_append_attack_near_objects with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
  * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
 /* ObjCall handler (objhdr.h): the slot loop of Actor_step_pool_40 calls it with the record as an ObjHdr. */
-void func_8011A9EC(ObjHdr *h) {
+/* FUNCTIONAL: D7: raw +0x440 sub pointer retained across calls.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_attack_actor_shadow(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *sub;
@@ -938,12 +941,15 @@ void func_8011A9EC(ObjHdr *h) {
         } while (i < 0xD);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_attack_actor_shadow);
+#endif
 
 extern u8 D_801319C8[];
 extern u32 D_8009884C;
 void Table_lookup_entry_alt(u8 *, u8 *);
 
-/* Entry 0 of D_80131988 (the mode table of func_8011A9EC): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
+/* Entry 0 of D_80131988 (the mode table of St05_step_attack_actor_shadow): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
  * from f0C when f03 is 0, bank func_8002F9C4 (Table_lookup_entry_alt for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
  * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, Chase_init on +0xA0), hit points from
  * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
@@ -2712,7 +2718,10 @@ extern s32 D_80131AC0;
  * 0xA with D_80131AC0, the others to the next row with its own animation); row 15 also sets the word +0x524 to 1. Rows 12, 14
  * and 16 only move to the next row; row 17 and others do nothing. When the count is not reached, a row whose animation is not
  * -1 gets func_80032488(rec), else the animation fAC is started again with fA4 (func_800322A8). */
-void func_8011E334(StgRec *obj) {
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_kind9_animation_rows(StgRec *obj) {
     u8 e = obj->f0E++;
     /* NEEDED (formlint): local `d`: s8 -> s32: 36 differing lines, size 348 -> 344 B. */
     s8 d; /* a signed byte, with the casts below: an s32 local changes the code */
@@ -2756,10 +2765,16 @@ void func_8011E334(StgRec *obj) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, obj->fA4);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_kind9_animation_rows);
+#endif
 
 /* A five-state effect step: state f0D 0 starts the animation and spawns one spark (kind 1, id 0x83, near the position), 1..3 count f0F frames (0x3C, 0x3C, 0x78), turn the
  * heading by -0x10 in states 2 and 3, move by 0x166 and spawn a spark each frame, then advance f0D. The spark block is written in each arm: cc1 merges the tails again. */
-void func_8011E490(StgRec *obj) {
+/* FUNCTIONAL: Formlint: matching local width and field cache remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void Stg_step_downtown_spark_trail(StgRec *obj) {
     StgFx *fx;
     u8 c;
 
@@ -2850,6 +2865,9 @@ void func_8011E490(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_step_downtown_spark_trail);
+#endif
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
@@ -3629,7 +3647,10 @@ advance:
  * f09. Otherwise, when fA7 is -1 it clears f09 and adds 1 to f08; else, while the byte +0x15 is below 0x28, it moves the position by
  * (+3, -4, f1C += 0x30000, f20 -= 0x40000) on an even count and (+3, -3, f20 -= 0x68000) on an odd one, then adds 1 to the byte. Then
  * func_80032488. func_8002C8CC(rec, 0x30, 0x200, 0) is called only while the byte is below 8. */
-void func_8011FD90(StgRec *obj, void *sub_record) {
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
     u8 *ex = (u8 *)sub_record;
     u32 t;
 
@@ -3662,6 +3683,9 @@ void func_8011FD90(StgRec *obj, void *sub_record) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_actor_move_with_sparkles);
+#endif
 
 /* A handler of the table D_80131B9C. When f09 is 0 it adds 0x200 to f56, calls St05_init_halfword_table_pair(sub, 6), starts the animation
  * D_80131BBC[f08], clears the block's bytes +0x15 and +0x16, adds 1 to f09 and returns. Otherwise, when fA7 is -1 it clears f09 and adds
@@ -4778,7 +4802,7 @@ void Stg_throwable_break(StgRec *obj) {
     s32 y;
     s32 z;
     StgFx *fx;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     x = *(u16 *)((u8 *)obj + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
@@ -4912,7 +4936,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * Slot 4 of the throwable's handler row D_80132170: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     rec->f88 = 0x3D48000E;
@@ -6306,7 +6330,10 @@ void St05_init_actor_at_floor(StgRec *rec) {
  * and return. Otherwise, if the word fBC has the mask 0x22000000, it plays sound 0x168 at the player's position, sets the entry's byte +0xD
  * to 0x1E, f09 to 0 and adds 1 to f08; else it registers the record with func_800341BC (position y lowered by 0x32, 0x32, 0, 0x8000, f01,
  * the word +0xBC, 0x08800000, 0, 0x80) and clears the word fBC. */
-void func_80124F9C(StgRec *obj) {
+/* FUNCTIONAL: Formlint: inherited cached field and timer width forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_slot_brightness_or_volume(StgRec *obj) {
     StgPos effect_pos;
     u8 *ent;
     /* NEEDED (formlint): local `c`: u8 -> u32: 13 differing lines. */
@@ -6344,6 +6371,9 @@ void func_80124F9C(StgRec *obj) {
     func_800341BC((u8 *)&effect_pos, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */, 0x08800000, 0, 0x80);
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_slot_brightness_or_volume);
+#endif
 
 /* Mode 0 of D_801322A0 (before St05_step_slot_actor_tumble): launches the actor: 0x600 against the player's heading (sine and cosine negated) and
  * upwards (f46 = -0x640; negative Y is up), twice as far horizontally in the cases below.
@@ -6471,7 +6501,7 @@ void St05_step_actor_follow_player_pose(StgRec *rec) {
 extern u32 D_801322B8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801322B8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80125600(StgRec *obj) {
+void St05_dispatch_player_following_actor(StgRec *obj) {
     PS1_FN(StgFn, D_801322B8[obj->f08])(obj);
 }
 
@@ -7614,7 +7644,7 @@ void func_801278D0(StgRec *obj) {}
 extern u32 D_80137644[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80137644 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801278D8(ObjHdr *hdr) {
+void St05_dispatch_hit_kind_7_model(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80137644[obj->f08])(obj);
 }
@@ -8351,7 +8381,7 @@ extern u8 D_801376B4[];
 /* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
 void Stg_award_a_init(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -8772,7 +8802,7 @@ extern u8 D_801376E0[];
 void Stg_award_b_init(StgRec *obj) {
     s32 scene_flag;
     u8 *r = (u8 *)obj;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: keeps the original's 0x28-byte frame */
 
     obj->f00 |= 6;

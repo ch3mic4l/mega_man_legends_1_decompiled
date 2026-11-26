@@ -662,7 +662,7 @@ void Stg_step_scheduled_animation(StgRec *obj) {
 }
 
 /* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then Stg_step_scheduled_animation(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
-void func_80108D3C(ObjHdr *h) {
+void St1b_step_vertex_cue_actor(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_vertex_cues((StgRec *)h);
     }

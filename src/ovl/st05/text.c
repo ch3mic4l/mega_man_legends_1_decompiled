@@ -233,7 +233,7 @@ extern s16 D_8012E468[0x3A];
  * D_8012E466/D_8012E467; at 0x1E it plays sound 9; at 0x2D..0x88 it steps through the glyph run D_8012E468 (f0A indexes it: -1 restarts the run, 0 jumps
  * back by the count in the low byte of the next entry) drawing one glyph per frame; at 0x89 it draws D_8012E467 once more. f10 is re-read after every call
  * (the original reloads it). */
-void func_80100E08(TitleCtl *ctl) {
+void Title_step_glyph_cues(TitleCtl *ctl) {
     s32 glyph;
     s32 idx;
 
@@ -359,8 +359,11 @@ void func_8001E6C0(s32, s32, s32);
 
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
  * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
+/* FUNCTIONAL: D5: frame-slot sibling citation does not establish the same-file device.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void func_80101330(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_80100E08, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions Title_step_glyph_cues, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
     func_8001E6C0(0, 0, 0);
@@ -378,6 +381,9 @@ void func_80101330(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
     obj->state = 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101330);
+#endif
 
 /* Runs the second word of the table at fA4 as a TitleFn on this record, unless f08 == 0xFF. */
 void Stg_run_row_handler(StgHdlRec *handler) {
@@ -536,7 +542,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
 void Cd_enqueue_4_id(u32);
 s32 Cd_is_busy(void);
 s32 Cd_is_reading(void);
-void func_801019DC(StgRec *);
+void St05_init_title_scene_script(StgRec *);
 void Title_setup_after_disc_load(StgRec *);
 void Stg_run_row_handler_b(StgHdlRec *);
 void Title_step_place_player_after_load(StgRec *);
@@ -555,7 +561,7 @@ void Title_step_disc_loader(StgRec *loader) {
     switch (phase) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_801019DC(loader);
+            St05_init_title_scene_script(loader);
             loader->f04 += 1;
             return;
         }
@@ -624,14 +630,14 @@ void Title_step_disc_loader(StgRec *loader) {
 
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; func_801019DC passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
+extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; St05_init_title_scene_script passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 u8 *Scene_spawn_record(u8 *arg0);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
    sets D_800BC7F0 = D_8012E874, Scene_spawn_record(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
-void func_801019DC(StgRec *rec) {
+void St05_init_title_scene_script(StgRec *rec) {
     rec->f0B = D_800A395A;
     rec->state = D_800A395B;
     func_8001E6C0(0, 0, 0);

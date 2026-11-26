@@ -2843,7 +2843,7 @@ void St0d_animation_preview_step(StgRec *preview) {
 extern u32 D_8010E4D4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010E4D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109BB0(ObjHdr *hdr) {
+void St0d_dispatch_animation_preview(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8010E4D4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -3565,7 +3565,7 @@ void Stg_slot_emitter_run_variant(ObjHdr *h) {
 extern u32 D_801124CC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801124CC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B010(StgRec *obj) {
+void St0d_dispatch_spiral_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_801124CC[obj->f08])(obj);
 }
 
@@ -3727,7 +3727,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_draw_slot_pair_spi
 extern u32 D_801124D8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801124D8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B508(StgRec *obj) {
+void St0d_dispatch_spread_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_801124D8[obj->f08])(obj);
 }
 

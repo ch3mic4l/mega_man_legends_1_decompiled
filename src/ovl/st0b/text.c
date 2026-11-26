@@ -24,10 +24,10 @@ void Stg_particle_fade_step(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_801033C8(void *, StgTabRec *, s32);
-void func_80102D90(void *, StgTabRec *, s32);
-void func_80103BC8(void *, StgTabRec *, s32);
-void func_80104404(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_d(void *, StgTabRec *, s32);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 

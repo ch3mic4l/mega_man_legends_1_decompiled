@@ -244,7 +244,7 @@ void St14_spawn_scene_hud_actor(void) {
 extern u32 D_80115414[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115414 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80101198(ObjHdr *hdr) {
+void St14_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115414[obj->f08])(obj);
 }

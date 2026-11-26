@@ -88,7 +88,7 @@ void func_80118518(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80116B7C(StgRec *);
+void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -375,7 +375,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void St00_defer_record_10C_free_0834(StgRec *rec);
 extern u32 D_8011C88C[];
-void func_801116DC(ObjHdr *hdr);
+void St00_dispatch_watch(ObjHdr *hdr);
 extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
 extern u8 D_801224EC[], D_801224ED[];
 void Stg_watch_update(StgRec *);
@@ -1084,7 +1084,7 @@ void St00_scaling_object_take_queued_substate(StgRec *obj) {
 }
 
 /* Entry 1 of D_8011C94C: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
-void func_80112AC0(StgRec *obj) {
+void St00_scaling_object_step_toward_10_percent(StgRec *obj) {
     if (obj->f0D != 10) {
         obj->f0D -= 1;
     } else {
@@ -1094,7 +1094,7 @@ void func_80112AC0(StgRec *obj) {
 }
 
 /* Entry 2 of D_8011C94C: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
-void func_80112AF4(StgRec *obj) {
+void St00_scaling_object_step_toward_100_percent(StgRec *obj) {
     if (obj->f0D == 100) {
         obj->f09 = 0;
         obj->f0C = 0;
@@ -2774,13 +2774,13 @@ void St00_wait_player_near_set_flag_607(StgRec *rec) {
 
 /* The state after St00_wait_player_near_set_flag_607 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
-void func_80115DF4(StgRec *obj) {
+void St00_step_shrink_y_scale_to_zero(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
     }
     /* f0B is read again, not cached: a local gives 8 differing lines (64 -> 52 B) */
-    *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
+    *(s16 *)&obj->f20 = (u32)obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
@@ -2923,8 +2923,8 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
  * is byte-identical but refused for this array. Original matching extent: 724 B.
- * Assembly-derived fixture: st00_func_801161D4; the device C is preserved. */
-void func_801161D4(StgRec *obj) {
+ * Assembly-derived fixture: st00_Stg_step_breakable_ruin_hit; the device C is preserved. */
+void Stg_step_breakable_ruin_hit(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Eight pos;
     u32 hit;
@@ -2980,10 +2980,10 @@ void func_801161D4(StgRec *obj) {
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_step_breakable_ruin_hit);
 #endif
 
-/* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
+/* The tipping-over state of a breakable stage object (the state after Stg_step_breakable_ruin_hit's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
@@ -3224,7 +3224,7 @@ void St00_defer_record_48_free_6B5C(StgRec *rec) {
 extern u32 D_8011CD54[];
 
 /* State dispatcher of a stage object: calls the handler D_8011CD54[f08] with the object. */
-void func_80116B7C(StgRec *obj) {
+void St00_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, D_8011CD54[obj->f08])(obj);
 }
 
@@ -3260,7 +3260,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
             *(u32 *)(p + 0x28) = rec->f28; /* PS1-layout */
             *(u32 *)(p + 0x2C) = PS1_A(rec); /* PS1-layout */
             for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
-                func_80116B7C((StgRec *)p);
+                St00_dispatch_particle((StgRec *)p);
             }
             *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
             rec->f0B = rand() & 3;
@@ -3271,7 +3271,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 /* An object-loop handler (D_8011A604[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
-        func_80116B7C((StgRec *)h);
+        St00_dispatch_particle((StgRec *)h);
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
@@ -4255,7 +4255,7 @@ void St00_step_piece_emitter_or_piece(ObjHdr *h) {
 
 extern u32 D_8011CE60[];
 /* Object step (D_8011A604 entry, ObjCall): runs the handler D_8011CE60[f08] on the slot viewed as a StgRec. */
-void func_80118AE0(ObjHdr *h) {
+void St00_dispatch_sprite_fx(ObjHdr *h) {
     PS1_FN(StgFn, D_8011CE60[((StgRec *)h)->f08])((StgRec *)h);
 }
 

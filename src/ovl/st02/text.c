@@ -24,7 +24,7 @@ void StgFx_step_growing_fade(StgRec *);
 
 void StgFx_step_radial_fall(StgRec *);
 
-void func_80104264(StgRec *);
+void St02_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
@@ -94,7 +94,6 @@ void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
 
 /* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
-/* Proposed: Stg_set_entry_scene_flag. */
 void St02_set_scene_flag_600(void) {
     u8 *entry_flag;
 
