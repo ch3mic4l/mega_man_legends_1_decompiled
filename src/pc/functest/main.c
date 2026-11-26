@@ -420,7 +420,7 @@ static const struct {
     {"st17_St17_emit_sparks_below", functest_st17_St17_emit_sparks_below},
     {"st04_St04_step_anim_chain_10_11_17", functest_st04_St04_step_anim_chain_10_11_17},
     {"st17_St17_step_part_spiral", functest_st17_St17_step_part_spiral},
-    {"st02_func_80101154", functest_st02_func_80101154},
+    {"st02_St02_step_flight_reset_and_effect_ramp", functest_st02_St02_step_flight_reset_and_effect_ramp},
     {"st04_func_80106F90", functest_st04_func_80106F90},
     {"st05_func_80106934", functest_st05_func_80106934},
     {"st0e_func_8010BFB4", functest_st0e_func_8010BFB4},

@@ -12,7 +12,7 @@
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static unsigned calls, wanted_calls;
 static int active;
-void st02__func_80101154(StgHdlRec *);
+void st02__St02_step_flight_reset_and_effect_ramp(StgHdlRec *);
 StgFx *__real_st02__func_80105724(u32,s32,s32,s32,u8);
 static void w16(u8 *p,unsigned v){u16 x=v;memcpy(p,&x,2);}
 static void w32(u8 *p,u32 v){memcpy(p,&v,4);}
@@ -29,7 +29,7 @@ StgFx *st02__func_80105724(u32 a,s32 x,s32 y,s32 z,u8 kind){
     if(!active)return __real_st02__func_80105724(a,x,y,z,kind);
     FT_CHECK(a==0x80150000u&&x==400&&y==-100&&z==300&&kind==1);at_call();return NULL;
 }
-void functest_st02_func_80101154(void){
+void functest_st02_St02_step_flight_reset_and_effect_ramp(void){
     static const u32 frames[]={0,1,0x72,0x73,0x74,0xFFFFFFFFu,0x80000000u};
     static const u16 values[]={0,0x7FFF,0x8000,0xFFF5,0xFFFF};
     FtGenHook *old=ft_gen_hook;
@@ -53,7 +53,7 @@ void functest_st02_func_80101154(void){
             w16(expected+0xBBC00,r16(expected+0xBBC00)+11);w16(expected+0xBBC02,r16(expected+0xBBC02)+33);
         }
         if((k&7)==7)++wanted_calls;
-        st02__func_80101154((StgHdlRec *)(ps1ram+REC));
+        st02__St02_step_flight_reset_and_effect_ramp((StgHdlRec *)(ps1ram+REC));
         FT_CHECK(calls==wanted_calls);FT_CHECK(memcmp(ps1ram,expected,sizeof(expected))==0);
         FT_CHECK(memcmp(g_scratch,expected_scratch,sizeof(expected_scratch))==0);
     }
