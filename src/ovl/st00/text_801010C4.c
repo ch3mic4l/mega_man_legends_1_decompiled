@@ -240,19 +240,18 @@ void func_801010C4(TitleCtl *ctl) {
 /* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
  * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2
  * and state 0. */
-/* FUNCTIONAL: D5: frame-slot citation names no sibling in this file.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; cited siblings are in another st00 file (refused for MATCHING by the 2026-11-07 ruling). */
 void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
-    /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in other st00 source files): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
+    /* NEEDED (formlint): caching f10 changes 23 lines, 184 -> 168 B. */
     if (c->f10 == 0) {
         obj->f15E = 0x2108;
     }
     if (c->f10 == 0x14A) {
-        StgRec *a = PS1_P(StgRec, c->f2C); /* both records are loaded (f2C first) before the stores, as in the original */
+        StgRec *a = PS1_P(StgRec, c->f2C); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
         StgRec *b = PS1_P(StgRec, c->obj2);
 
         b->f0C = 1;
@@ -266,7 +265,7 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->f0B = 1;
     }
     if (c->f10 == 0x1EF) {
-        StgRec *a = PS1_P(StgRec, c->f2C); /* both records are loaded (f2C first) before the stores, as in the original */
+        StgRec *a = PS1_P(StgRec, c->f2C); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
         StgRec *b = PS1_P(StgRec, c->obj2);
 
         b->f0C = 2;
@@ -277,9 +276,7 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->state = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", Title_step_cue_00_timed_actor_modes);
-#endif
+
 
 
 /* Title controller: at its counter 0 the record f28 gets mask 0x02 set in f00 and the object takes f09 = 3 and state 0; at 0x82 the records

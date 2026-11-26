@@ -1306,3 +1306,5 @@ void functest_st04_St04_step_quarter_turn_hit_check(void);
 void functest_st0e_Stg_init_flagged_model_effect(void);
 
 void functest_st00_St00_setup_ruin_exit_scene(void);
+
+void functest_st00_Title_step_cue_00_timed_actor_modes(void);
