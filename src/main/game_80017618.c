@@ -3522,6 +3522,9 @@ void Scene_step_transition(void) {
 }
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
+/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 s32 Sce_flag_test(u32 flag) {
     /* unused frame slot shared with the sibling functions Actor_anim_step_secondary, Debug_move_memory_cursor, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
@@ -3531,6 +3534,9 @@ s32 Sce_flag_test(u32 flag) {
 
     return (Sce_flag[idx] & mask) != 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sce_flag_test);
+#endif
 
 extern u8 D_800B5604[]; /* 32 slots: flag ID minus 0x4FF, or zero for free */
 extern s8 D_800B531C[]; /* mode 12's byte */
