@@ -66,3 +66,5 @@ Stg_start_second_script_cursor_c = 0x80101FAC; // type:func
 Stg_clear_entry_word = 0x80100270; // type:func
 Stg_dispatch_vertex_A_phase = 0x80101264; // type:func
 Stg_dispatch_vertex_B_phase = 0x80101CE8; // type:func
+St16_defer_record_3C0_free_1770 = 0x80101770; // type:func
+St16_defer_record_3C0_free_223C = 0x8010223C; // type:func

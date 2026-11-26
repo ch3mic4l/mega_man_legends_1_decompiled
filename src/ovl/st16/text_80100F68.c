@@ -357,7 +357,7 @@ void Stg_select_flight_model_A_clip(u8 *record) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80101770(u8 *rec) {
+void St16_defer_record_3C0_free_1770(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -726,7 +726,7 @@ void Stg_select_flight_model_B_clip(u8 *record) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010223C(u8 *rec) {
+void St16_defer_record_3C0_free_223C(u8 *rec) {
     func_80031824(rec);
 }
 
