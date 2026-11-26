@@ -1,3 +1,4 @@
+void functest_st04_Stg_talk_npc_wait_select(void);
 void functest_st00_St00_step_scene_flag_614_prompt(void);
 void functest_st00_St00_step_scene_flag_61C_prompt(void);
 void functest_Moji_cmd_BD_apply_shop_price(void);
@@ -82,6 +83,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st04_Stg_talk_npc_wait_select", functest_st04_Stg_talk_npc_wait_select},
     {"Moji_cmd_BD_apply_shop_price", functest_Moji_cmd_BD_apply_shop_price},
     {"Camera_step_behind_player", functest_Camera_step_behind_player},
     {"Sound_command_start_sep", functest_Sound_command_start_sep},
