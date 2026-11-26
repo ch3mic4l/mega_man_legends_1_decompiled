@@ -2119,9 +2119,8 @@ PS1_LAYOUT(StgGunnerRec, 0x3B8);
 STATIC_ASSERT(STG_OFF(StgGunnerRec, timer) == 0x1D8, gunner_timer);
 STATIC_ASSERT(STG_OFF(StgGunnerRec, gunner) == 0x348, gunner_region);
 
-/* FAKEMATCH(D7, edited body): the owning timer member is held across calls,
- * with assignment below the header stores rather than at declaration (R2).
- * Linked MATCH; fixture st1a_Stg_init_actor_record remains registered. */
+/* FUNCTIONAL pending the D7 marker correction. */
+#ifdef NON_MATCHING
 void Stg_init_actor_record(u8 *p) {
     StgRec *actor = (StgRec *)p;
     StgTmr *tmr;
@@ -2164,6 +2163,9 @@ void Stg_init_actor_record(u8 *p) {
     group->ground = func_8004B414((u8 *)actor); /* PS1-layout */
     group->heading = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_init_actor_record);
+#endif
 
 
 /* Slot 1 (the per-frame update) of the gunner's mode table (st1a D_80131F14; slot 0 Stg_init_actor_record). Takes the hit damage
