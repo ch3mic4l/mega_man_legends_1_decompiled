@@ -12135,3 +12135,5 @@ spawn-pair and single-spawn helpers stay proposals under the section skip rule.
 - m7-stgsingle30: st04 8010044C -> `St04_setup_area_locks` (m7-stgsingle21fix r1 behaviour proposal; complete identifier rename, existing body forms retained).
 
 - m7-stgsingle30: st06 80102EB8 -> `St06_step_city_hall_scene_script` (m7-stgapply54 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st00 8010148C -> `St00_step_scene2_cue_02_slot0_mode_4` (m7-stgsingle27 r1 behaviour proposal; complete identifier rename, existing body forms retained).

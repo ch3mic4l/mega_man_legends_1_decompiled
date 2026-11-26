@@ -298,7 +298,7 @@ void Title_step_cue_01_actor_modes(TitleCtl *c) {
 
 
 /* Title controller: at its counter 0 the object takes f09 = 4 and state 0. */
-void func_8010148C(TitleCtl *c) {
+void St00_step_scene2_cue_02_slot0_mode_4(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in St00_step_scene2_cue_03_slot0_mode_5 below */
         PS1_P(StgRec, c->obj)->state = 0;

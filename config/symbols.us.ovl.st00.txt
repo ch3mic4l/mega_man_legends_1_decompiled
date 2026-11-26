@@ -434,3 +434,4 @@ St00_dispatch_matrix_motion_phase = 0x801134E4; // type:func
 St00_dispatch_z_motion_phase = 0x801135A0; // type:func
 St00_dispatch_fall_land_phase = 0x80113768; // type:func
 St00_dispatch_texture_scroll_phase = 0x80113BB4; // type:func
+St00_step_scene2_cue_02_slot0_mode_4 = 0x8010148C; // type:func
