@@ -1115,7 +1115,7 @@ void St1a_defer_record_48_free_9A04(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80129A24(StgFx *hdr) {
+void St1a_dispatch_camera_offset_sprite(StgFx *hdr) {
     PS1_FN(StgFn, D_80138DB0[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -1199,7 +1199,7 @@ void MainGate_place_camera_offset_sprite(void *record) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80129D28(StgFx *hdr) {
+void St1a_dispatch_owner_orbit_sprite(StgFx *hdr) {
     PS1_FN(StgFn, D_80138DBC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 

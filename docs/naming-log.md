@@ -13028,3 +13028,12 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 | Unit and address | Name | Source and behaviour |
 | --- | --- | --- |
 | `st0e 0x801085B4` | `St0e_run_cardon_hit_reaction_markers` | One-call forwarding wrapper of the table-backed Cardon hit-reaction/marker dispatcher at 0x80107C58. The callee's named handlers establish its individual subject after item 3. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+
+### m7-stgfam5plus6 r1: dispatch-followup
+
+Individual census/table proposals, applied after exact-section ruling-23 and BASE lint checks. All C bodies retain their tiers and forms. Table entries below are the behaviour evidence.
+
+| Unit and address | Name | Source and behaviour |
+| --- | --- | --- |
+| `st1a 0x80129A24` | `St1a_dispatch_camera_offset_sprite` | Table `D_80138DB0` (80138DB0): `MainGate_init_camera_offset_sprite`, `MainGate_follow_owner_camera_offset_sprite`, `MainGate_count_down_camera_offset_sprite`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st1a 0x80129D28` | `St1a_dispatch_owner_orbit_sprite` | Table `D_80138DBC` (80138DBC): `MainGate_init_owner_orbit_sprite`, `MainGate_step_owner_orbit_sprite`, `MainGate_count_down_owner_orbit_sprite`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
