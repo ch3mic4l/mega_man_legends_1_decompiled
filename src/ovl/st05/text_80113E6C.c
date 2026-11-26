@@ -820,7 +820,7 @@ void St05_step_chase_timed_wait(StgRec *obj) {
 /* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_80114B8C(StgRec *obj) {
+void St05_step_actor_brake_forward(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 276 -> 264 B. */
     s16 next_speed;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 13 differing lines, size 276 -> 272 B. */
@@ -863,10 +863,10 @@ void func_80114B8C(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80114B8C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_actor_brake_forward);
 #endif
 
-/* As func_80114B8C but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
+/* As St05_step_actor_brake_forward but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
 /* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
