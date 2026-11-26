@@ -120,7 +120,7 @@ void func_80053AA4(s32);
 void func_8005D6E8(void *);
 void Hud_row5_clear(void);
 s32 func_80042238(u8 *);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void St17_step_air_battle_hp_messages(StgRec *r);
 s32 Stg_health_bar_lock_if_alive(void);
 s32 func_80053A08(s32, s32);
@@ -142,7 +142,7 @@ void St17_step_air_battle_605(StgFx *header) {
 
     switch (battle->f09) {
     case 0:
-        func_80017C30(1);
+        Fade_start_task(1);
         func_8001A008(0x181, 0, 0);
         St17_spawn_air_battle_formation(battle);
         battle->f0D = 0;
@@ -186,7 +186,7 @@ void St17_step_air_battle_605(StgFx *header) {
         break;
     case 5:
         Sound_request_mix_fade(0x10);
-        func_80017C30(9);
+        Fade_start_task(9);
         func_8001A008(0x182, 0, 0);
         func_8001A008(0x184, 0, 0);
         battle->f09 += 1;
@@ -228,7 +228,7 @@ void St17_step_air_battle_606(StgFx *header) {
         func_8001A008(0x13, 0, 0);
         func_8001A008(0x181, 0, 0);
         func_8001A008(0x183, 0, 0);
-        func_80017C30(1);
+        Fade_start_task(1);
         battle->f1C = 0;
         battle->f09 += 1;
         return;
@@ -263,7 +263,7 @@ void St17_step_air_battle_606(StgFx *header) {
         battle->f1C += 1;
         return;
     case 4:
-        func_80017C30(9);
+        Fade_start_task(9);
         func_8001A008(0x182, 0, 0);
         func_8001A008(0x184, 0, 0);
         battle->f09 += 1;
@@ -308,7 +308,7 @@ void St17_step_air_battle_607(StgFx *header) {
     case 0:
         func_8001A008(0x14, 0, 0);
         func_8001A008(0x181, 0, 0);
-        func_80017C30(1);
+        Fade_start_task(1);
         battle->f09 += 1;
         return;
     case 1:
@@ -333,7 +333,7 @@ void St17_step_air_battle_607(StgFx *header) {
         }
         return;
     case 3:
-        func_80017C30(9);
+        Fade_start_task(9);
         func_8001A008(0x182, 0, 0);
         battle->f09 += 1;
         return;
@@ -589,7 +589,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         PS1_P(StgRec, D_80122B48)->fAC = 1;
         PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
         PS1_P(StgRec, D_80122B48)->f0C = 0x2E;
-        func_80017C30(9);
+        Fade_start_task(9);
         scene->f0E = 1;
         scene->state = 3;
     }
@@ -648,7 +648,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         settle_frame = scene->f1C + 1;
         scene->f1C = settle_frame;
         if (settle_frame == 0xF) {
-            func_80017C30(1);
+            Fade_start_task(1);
             scene->f1C = 0;
             scene->state += 1;
         }
@@ -1014,9 +1014,9 @@ void St17_start_cd_scene(StgRec *rec) {
     Scene_step_script_record();
 }
 
-/* When f08 == 0xFF, func_80017C30(0x14), f05 = 0 and f04 += 1. Otherwise it first calls the
+/* When f08 == 0xFF, Fade_start_task(0x14), f05 = 0 and f04 += 1. Otherwise it first calls the
  * handler (word 1 of the table at fA4) with the record, and only if func_8001DE84() is nonzero or
- * state == 1 does it then do func_80017C30(8), f05 = 0, f04 += 1. In both cases Camera_step_scene_script and
+ * state == 1 does it then do Fade_start_task(8), f05 = 0, f04 += 1. In both cases Camera_step_scene_script and
  * Scene_step_script_record follow. */
 void Stg_run_scene_script(StgRec *r) {
     u32 transition_value;
@@ -1030,7 +1030,7 @@ void Stg_run_scene_script(StgRec *r) {
         }
         transition_value = 8;
     }
-    func_80017C30(transition_value);
+    Fade_start_task(transition_value);
     r->f05 = 0;
     r->f04 = r->f04 + 1;
 skip_reset:
@@ -1651,7 +1651,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80121B18);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_80121F08);
-            func_80017C30(1);
+            Fade_start_task(1);
             controller->f05 = 1;
         }
         break;
@@ -1666,7 +1666,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
         state = controller->state;
         if (!(state & 0x80) && (state & 1)) {
             controller->state = state | 2;
-            func_80017C30(8);
+            Fade_start_task(8);
             controller->f05 = 0;
             controller->f04 = controller->f04 + 1;
         }
@@ -1681,7 +1681,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
             state = controller->state;
             if (!(state & 0x80) && (state & 1)) {
-                func_80017C30(8);
+                Fade_start_task(8);
                 controller->f05 = 0;
                 controller->f04 = controller->f04 + 1;
             }
@@ -1998,11 +1998,11 @@ void St17_cue_timeline_03_release_link_f38(StgRec *obj) {
 }
 
 
-/* When f10 == 0x154: state |= 0x80 and func_80017C30(0xA). */
+/* When f10 == 0x154: state |= 0x80 and Fade_start_task(0xA). */
 void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
     if (obj->f10 == 0x154) {
         obj->state |= 0x80;
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
     }
 }
 
@@ -2197,7 +2197,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
             player->savedRot.x = 0;
             player->savedRot.z = 0;
             player->f448 = 0x30;
-            func_80017C30(1);
+            Fade_start_task(1);
             scene->f05 = scene->f05 + 1;
         }
         break;
@@ -2243,7 +2243,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
         state = controller->state;
         if (!(state & 0x80) && (state & 1)) {
             controller->state = state | 2;
-            func_80017C30(8);
+            Fade_start_task(8);
             controller->f05 = 0;
             controller->f04 = controller->f04 + 1;
         }
@@ -2258,7 +2258,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
             state = controller->state;
             if (!(state & 0x80) && (state & 1)) {
-                func_80017C30(8);
+                Fade_start_task(8);
                 controller->f05 = 0;
                 controller->f04 = controller->f04 + 1;
             }

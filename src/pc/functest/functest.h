@@ -96,7 +96,7 @@ void functest_Pool_take_classE0_object(void);
 void functest_Pool_take_classC0_object(void);
 void functest_Pool_take_class40_actor(void);
 void functest_func_80031618(void);
-void functest_func_8001DCD0(void);
+void functest_Sce_flag_clear(void);
 void functest_Camera_reset_to_player(void);
 void functest_st00_Stg_spawn_effect_rows(void);
 void functest_Pool_flush_pending_frees(void);

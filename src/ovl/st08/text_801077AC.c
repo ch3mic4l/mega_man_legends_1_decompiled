@@ -41,7 +41,7 @@ extern u8 D_801122D0[];
 extern u8 D_80112300[];
 extern u8 D_8011234C[];
 void Stg_install_kind_handlers(void);
-void func_8001DCD0(u32);
+void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
 void Scene_apply_area_lock_rows(u8 *, u8 *);
@@ -104,7 +104,7 @@ void func_80101FA4(StgRec *arg0);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
@@ -2087,12 +2087,12 @@ void func_8010AD74(StgRec *rec) {
 }
 
 /* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
-/* Runs only while D_80098A58 mask 0x08000000 is clear: calls func_80017C30(0xA), sets the D_800C356x camera globals and
+/* Runs only while D_80098A58 mask 0x08000000 is clear: calls Fade_start_task(0xA), sets the D_800C356x camera globals and
  * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and D_80098A72 is 0, bumps D_800C356C and calls func_80042314 on the player. */
 void Stg_route_actor_request_stage_change(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             r->f09 = r->f09 + 1;
             return;
         }

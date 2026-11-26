@@ -656,7 +656,7 @@ void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
 void Stg_tile_event_post_request(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
 void Stg_tile_script_event_run(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -692,7 +692,7 @@ void Stg_tile_script_event_run(StgRec *obj) {
     case 5:
         func_80042314((u8 *)pl);
         pl->f00 |= 2;
-        func_8001DCD0(0x60DU);
+        Sce_flag_clear(0x60DU);
         obj->f0C = 1;
         obj->f0D = 0;
         obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
@@ -923,7 +923,7 @@ void Stg_life_refill_run(StgRec *rec) {
             pl->f184 = 0;
             rec->f08 = 1;
             rec->f09 = 0;
-            func_8001DCD0(0x60CU);
+            Sce_flag_clear(0x60CU);
         }
         return;
     default:
@@ -945,9 +945,9 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Switch on f08. 0: if Sce_flag_test(D_80113E5C[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: func_80017C30(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
+/* Switch on f08. 0: if Sce_flag_test(D_80113E5C[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); Sound_request_mix_fade(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
 /* A stage exit (named m7-stgapply43 r1; the owning actor is still unidentified): once the scene flag is set it sets bit 0x40 of the
- * player's fBD, calls func_80017C30(0xA) and Sound_request_mix_fade(0x10), and when D_80098A72 and D_80098788 are 0 it requests stage 0x16,
+ * player's fBD, calls Fade_start_task(0xA) and Sound_request_mix_fade(0x10), and when D_80098A72 and D_80098788 are 0 it requests stage 0x16,
  * entry 2 when f03 is 0 else entry 0 (D_800C356E stage, D_800C356F entry), then calls func_800319F4(rec). */
 void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
@@ -961,7 +961,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             Sound_request_mix_fade(0x10);
             rec->f08++;
         }

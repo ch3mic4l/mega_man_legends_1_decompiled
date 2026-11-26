@@ -52,7 +52,7 @@ void Stg_talk_object_step(StgRec *obj) {
             if ((u8)D_80098A58 == 0) {
                 obj->f09++;
                 *(u8 *)&D_800989FC = 0; /* byte store: the original writes one byte of the word */
-                func_8001DCD0(0x1FF);
+                Sce_flag_clear(0x1FF);
             } else {
                 pl->fBD &= 0xBF;
                 obj->f09 = 0;

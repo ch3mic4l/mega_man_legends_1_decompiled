@@ -175,9 +175,9 @@ PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
 extern u32 D_8012F458[];
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
- * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
+ * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
@@ -205,7 +205,7 @@ extern u32 D_80130638[];
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern u32 D_80098A58;
 void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
@@ -896,7 +896,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
                 return;
             }
             obj->f0F = entry;
-            func_80017C30(9);
+            Fade_start_task(9);
             obj->state += 1;
         }
         return;
@@ -908,7 +908,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         }
         break;
     case 3:
-        func_80017C30(1);
+        Fade_start_task(1);
         St05_spawn_kind_1F_rows(obj);
         obj->f0C = 0;
         ((St05TrialRec *)obj)->timer = 0;
@@ -1290,8 +1290,8 @@ void St05_step_message_38_exit_to_stage8(StgRec *obj) {
         if (D_800C356C == 2) {
             D_800C356C++;
             D_800AD146 = 0x7F;
-            func_8001DCD0(0x7E0);
-            func_8001DCD0(0x200);
+            Sce_flag_clear(0x7E0);
+            Sce_flag_clear(0x200);
             D_800C1B88 = 1;
             func_80042314(D_800B51B0);
             Pool_defer_classE0_free((u8 *)obj);
