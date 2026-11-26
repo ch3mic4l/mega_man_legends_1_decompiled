@@ -1,8 +1,9 @@
-/* DATA-OK: synthetic fixtures, expected calls derived from the asm. Family 332 (332 B, MATCHING, three copies: st0b
- * func_80102DD8 and func_80103410, st19 func_80113A2C; the bodies changed in m7-stgunblock6 r1's formlint repair: the
- * u32 `val` and the dropped (s16) casts on the last-value stores). The model is written from the st0b asm with the
- * block's asm offsets (PS1-layout), never from the C. For each of the two scripts (script word +0x0C, index +0x04,
- * current +0x00, last +0x02, id 0x10000F; then script word +0x10, index +0x0A, current +0x06, last +0x08, id 0x120011):
+/* DATA-OK: synthetic fixtures, expected calls derived from the asm. Family 332 (332 B, MATCHING, three copies:
+ * st0b Stg_step_model_row_halfword_script_pair_rows_10_12 (was func_80102DD8) and its _b (was func_80103410), st19
+ * Stg_step_model_row_halfword_script_pair_rows_10_12 (was func_80113A2C); the bodies changed in m7-stgunblock6 r1's
+ * formlint repair: the u32 `entry` and the dropped (s16) casts on the last-value stores). The model is written from
+ * the st0b asm with the block's asm offsets (PS1-layout), never from the C. For each of the two scripts (script
+ * word +0x0C, index +0x04, current +0x00, last +0x02, id 0x10000F; then script word +0x10, index +0x0A, current +0x06, last +0x08, id 0x120011):
  *   i = lh index; n = lh script[i * 2 + 2]; n != 0x3FFF: sh (n == 0x7FFF ? 0 : i + 1) at index.
  *   c = lhu script[(lh index) * 2]; sh c at current; (s16)c != lh last: v = func_8002D404((s16)c, 0x33, 0x37, 5),
  *   func_8002D320(lw rec+0x88, id, v). Then sh (lhu current) at last (a reload after the calls). */
@@ -14,9 +15,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80102DD8(void *, void *);
-void st0b__func_80103410(void *, void *);
-void st19__func_80113A2C(void *, void *);
+void st0b__Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
+void st0b__Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *, void *);
+void st19__Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 
 #define HP_BLK 0x150000u
 #define HP_REC 0x150100u
@@ -116,11 +117,11 @@ static void run(int which) {
         model();
         hp_ram = ps1ram; hp_log = hp_got; hp_n = &hp_n_got;
         if (which == 0) {
-            st0b__func_80102DD8(ps1ram + HP_REC, ps1ram + HP_BLK);
+            st0b__Stg_step_model_row_halfword_script_pair_rows_10_12(ps1ram + HP_REC, ps1ram + HP_BLK);
         } else if (which == 1) {
-            st0b__func_80103410(ps1ram + HP_REC, ps1ram + HP_BLK);
+            st0b__Stg_step_model_row_halfword_script_pair_rows_10_12_b(ps1ram + HP_REC, ps1ram + HP_BLK);
         } else {
-            st19__func_80113A2C(ps1ram + HP_REC, ps1ram + HP_BLK);
+            st19__Stg_step_model_row_halfword_script_pair_rows_10_12(ps1ram + HP_REC, ps1ram + HP_BLK);
         }
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
         FT_CHECK(hp_n_got == hp_n_want);
@@ -133,7 +134,7 @@ static void run(int which) {
     free(want);
 }
 
-void functest_st0b_func_80102DD8(void) {
+void functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12(void) {
     FtAnimHook *old = ft_hook_anim;
     ft_hook_anim = hp_hook;
     run(0);

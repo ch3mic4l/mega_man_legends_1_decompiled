@@ -1279,4 +1279,4 @@ void functest_st0b_Stg_turn_z_offset_slide_xminus_down(void);
 void functest_st0e_Stg_player_contact_tip_over(void);
 void functest_st14_Stg_actor_queue_near_record(void);
 void functest_st0e_Stg_fx_sparks_init(void);
-void functest_st0b_func_80102DD8(void);
+void functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12(void);

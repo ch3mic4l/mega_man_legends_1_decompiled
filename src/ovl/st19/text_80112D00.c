@@ -523,12 +523,12 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
 }
 
 extern u32 D_80119858[];
-void func_80113A2C(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_rows_10_12(void *arg0, void *arg1);
 
 /* Per-frame step of st19's early script actor (an outer ObjCall handler, `D_801161F0[12]`): runs its state handler
  * D_80119858[f09] (slot 0 St19_init_early_script_actor), then snapshots the position, fixed-point position and rotation that
  * handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
- * Actor_pose_build_yaw) and its script cursors at +0x4E0 (func_80113A2C).
+ * Actor_pose_build_yaw) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_rows_10_12).
  * Same family as St19_group_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_early_script_actor_frame_update(ObjHdr *h) {
@@ -546,7 +546,7 @@ void St19_early_script_actor_frame_update(ObjHdr *h) {
         func_80033A28((u8 *)obj);
         Actor_pose_build_yaw((u8 *)obj);
     }
-    func_80113A2C(obj, blk);
+    Stg_step_model_row_halfword_script_pair_rows_10_12(obj, blk);
 }
 
 void func_8002F9C4(u8 *a, u8 *b);
@@ -856,44 +856,45 @@ void func_801139E4(void *owner, St19Rec14 *sub, s32 idx) {
 
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
-/* Steps two halfword streams of the record tab. Stream A is at f0C with index f04, stream B at f10 with index f0A. For each: when the entry after the current one is not 0x3FFF, the index goes back to 0 if that entry is 0x7FFF, else index++. The current entry is stored in f00 (A) or f06 (B); when it differs from the last value (f02 or f08), func_8002D320(rec->f88, 0x10000F for A, 0x120011 for B, func_8002D404(value, 0x33, 0x37, 5)) is called. The last value (f02 or f08) is then updated. */
-void func_80113A2C(void *rec, void *tab) {
-    StgTabRec *t = (StgTabRec *)tab;
-    u32 val;
+/* Steps two halfword streams of the record tab. Stream A is at f0C with index f04, stream B at f10 with index f0A. For each: when the entry after the current one is not 0x3FFF, the index goes back to 0 if that entry is 0x7FFF, else index++. The current entry is stored in f00 (A) or f06 (B); when it differs from the last value (f02 or f08), func_8002D320(rec->f88, 0x10000F for A, 0x120011 for B, func_8002D404(value, 0x33, 0x37, 5)) is called. The last value (f02 or f08) is then updated.
+ * Family 332: the same code as st0b's two copies (St19_early_script_actor_frame_update's +0x4E0 block). */
+void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *tab) {
+    StgTabRec *scripts = (StgTabRec *)tab;
+    u32 entry;
 
-    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread scripts->f0C x3 cached in a new local of the field's own
      * type: 5 differing lines.
      */
-    if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
-        if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
-            t->f04 = 0;
+    if (*(s16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2 + 2) == 0x7FFF) {
+            scripts->f04 = 0;
         } else {
-            t->f04 = t->f04 + 1;
+            scripts->f04 = scripts->f04 + 1;
         }
     }
-    val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
-    t->f00 = val;
-    if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
+    entry = *(u16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2);
+    scripts->f00 = entry;
+    if ((s16)entry != scripts->f02) {
+        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)entry, 0x33, 0x37, 5));
     }
-    t->f02 = t->f00;
+    scripts->f02 = scripts->f00;
 
-    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread scripts->f10 x3 cached in a new local of the field's own
      * type: 10 differing lines.
      */
-    if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
-        if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
-            t->f0A = 0;
+    if (*(s16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2 + 2) == 0x7FFF) {
+            scripts->f0A = 0;
         } else {
-            t->f0A = t->f0A + 1;
+            scripts->f0A = scripts->f0A + 1;
         }
     }
-    val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
-    t->f06 = val;
-    if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
+    entry = *(u16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2);
+    scripts->f06 = entry;
+    if ((s16)entry != scripts->f08) {
+        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)entry, 0x33, 0x37, 5));
     }
-    t->f08 = t->f06;
+    scripts->f08 = scripts->f06;
 }
 
 /* Slot 0 of the step table D_80119D20. On its first call (state 0) turns the actor to yaw f56 = -0x600, starts clip 1

@@ -2513,9 +2513,9 @@ FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, StgTabRec *b, s32 c), (a,b,c
 
 FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_2DD8, st0b__Stg_step_model_row_halfword_script_pair_rows_10_12, (void *a, void *b), (a,b), a,b,0)
 
-FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_3410, st0b__Stg_step_model_row_halfword_script_pair_rows_10_12_b, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_3C10, st0b__Stg_step_model_row_halfword_script_pair_2A_40_a, (void *a, void *b), (a,b), a,b,0)
 
@@ -2634,8 +2634,8 @@ void __real_Game_advance_pending_chapter(void);
 void __wrap_Game_advance_pending_chapter(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_Game_advance_pending_chapter(); }
 
 FtGenHook *ft_hook_solsw105;
-void __real_st19__func_80113A2C(void *, void *);
-void st19__func_80113A2C(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_13A2C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80113A2C(a,b); }
+void __real_st19__Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
+void st19__Stg_step_model_row_halfword_script_pair_rows_10_12(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_13A2C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__Stg_step_model_row_halfword_script_pair_rows_10_12(a,b); }
 void __real_st19__Stg_step_model_row_halfword_script_pair_2A_40(void *a, void *b);
 void st19__Stg_step_model_row_halfword_script_pair_2A_40(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_15008, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__Stg_step_model_row_halfword_script_pair_2A_40(a,b); }
 s32 __real_SquareRoot0(s32 a);
