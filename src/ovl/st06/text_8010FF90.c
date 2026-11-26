@@ -397,7 +397,7 @@ s32 func_80110A54(StgRec *r) {
 /* FUNCTIONAL: inherited D7 early cast-view address; plain trial changes PS1 bytes.
  * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
-s32 St06_apply_hit_damage_step_2(StgRec *r) {
+s32 func_80110AF0(StgRec *r) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at 0x328 */
     u32 hit = r->f340;
     u32 damage = hit & ((1u << 24) - 1); /* the low 24 bits (the otmask lint forbids the literal) */
@@ -417,7 +417,7 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", St06_apply_hit_damage_step_2);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110AF0);
 #endif
 
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
@@ -429,7 +429,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", St06_apply_hit_damage_
  * BASE C with prev widened to u32 was byte-identical while MATCHING (plain-prev run).
  * Equivalence by inspection: the u8 source zero-extends; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
-void St06_step_actor_with_variant_dispatch(ObjHdr *h) {
+void func_80110BA4(ObjHdr *h) {
     StgGrp328 *grp;
     u32 prev;
     u8 cur; /* NEEDED (formlint): widening to u32 or s32 changes 2 lines. */
@@ -458,7 +458,7 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *h) {
     func_8002CA10((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", St06_step_actor_with_variant_dispatch);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110BA4);
 #endif
 
 extern u8 D_8012526C[];

@@ -222,14 +222,14 @@ void St06_init_timed_motion_actor(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* When mask 2 of f32C is set calls St06_apply_hit_damage_step_2(); calls the handler D_80125218[f09] (f09 at +0x09); when mask 1 of f32C is
+/* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125218[f09] (f09 at +0x09); when mask 1 of f32C is
  * set calls Stg_select_actor_mode(record), clears the halfword over state and f0B and clears mask 1 of f32C; then
  * func_80051B68(record, 1, 0, 0x01000008) and f340 = 0. */
 void St06_step_actor_modes_with_f32C_requests(StgRec *r) {
     u32 flags;
 
     if ((r->f32C & 2) != 0) {
-        St06_apply_hit_damage_step_2(r);
+        func_80110AF0(r);
     }
     PS1_FN(StgFn, D_80125218[r->f09])(r);
     if ((r->f32C & 1) != 0) {
@@ -336,10 +336,10 @@ void St06_step_timed_actor_motion(StgRec *actor) {
     motion->f0A = motion->f0A + 1;
 }
 
-/* When mask 2 of f32C is set calls St06_apply_hit_damage_step_2(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
+/* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
 void St06_run_follow_fall_land_state(StgRec *r) {
     if (r->f32C & 2) {
-        St06_apply_hit_damage_step_2(r);
+        func_80110AF0(r);
     }
     PS1_FN(StgFn, D_80125234[r->f09])(r);
     r->f340 = 0;

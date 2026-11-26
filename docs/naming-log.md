@@ -12106,13 +12106,3 @@ No claim row was needed or added because no rename was eligible; historical
 claims are unchanged. No game-C body repair, demotion, registry/configuration
 change, fixture or accepted-finding re-key was made. Final range gates and the
 mandatory own final-tip sanitizer farm run are recorded in the task report.
-
-## m7-stgsingle30 r1
-
-Applied four st06 singleton proposals, 956 bytes, as FUNCTIONAL identifier-only
-renames: 80110BA4 `St06_step_actor_with_variant_dispatch` (m7-stgsingle9),
-801010E4 `St06_spawn_actor_pair_from_sources`, 801011D8
-`St06_spawn_actor_from_source`, and 80110AF0 `St06_apply_hit_damage_step_2`
-(the latter three m7-stgsingle23). Definitions, assembly alternatives, callers
-and declarations use the same identifiers; existing comments and body forms
-are retained. No promotion or body repair.
