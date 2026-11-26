@@ -91,6 +91,20 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         Unchecked notes print as `reportlint: unchecked [RULE] ...` after the findings; they are never a pass
                         and never counted (retro 2026-11-25 #3).
 
+  [G1] range merges     (m7-retrotool7 r1, retro 2026-11-26 #1) Every merge on the review range's first-parent chain is a Step 0
+                        master merge: its merged parent is on master's first-parent history (a subject never suffices). Another
+                        lane's branch, an own-task side branch or a forged `Merge branch 'master'` is a finding.
+  [G2] rename-out       A rename in the range out of `config/`, `docs/claims.md` or the functest list (`src/pc/functest/`) without
+                        the matching table update: docs/claims.md always; a config file whose old path (or quoted file name on a
+                        line naming config) a tracked file outside docs/ still names at the tip; a fixture the registry still lists.
+  [A1] exact file set   With --brief: an `Exact files:` / `Files (exact):` / `Acceptance files:` / `Touch only these files:` line
+                        lists what the range's own commits may change (paths, `dir/`, globs; docs/claims.md always); others are a
+                        finding. An exact line it cannot parse, and a plain `Files:` list the range goes past, are unchecked notes.
+  [K5] lane-ref snapshot A lane-refs passage naming no output gives the final tip's run's refs: refs only an earlier run recorded
+                        are a finding (unless marked as the earlier run's); refs given as every record's must agree with each tip run.
+  Class 1 (cited exits/PASS): a run whose exit is 0 but whose result line reports FAIL / NO VERDICT / CONFLICT / `N failed`, or
+                        a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]).
+
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
@@ -1045,6 +1059,10 @@ def k_segment(i, x, parsed, skip_fm):
             if len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) != rec[0]["exit"]:
                 out.append(("K3", i, f"the line states exit {ex[0].group(1)} for {kind}; its retained output `{outs[0][0]}` "
                             f"recorded exit {rec[0]['exit']}: state the recorded exit status"))
+            elif len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) == 0 and line_failure(rec[0]):
+                # m7-retrotool7 r1 (class 1): `exit 0` agrees with the record's exit, not with its result line
+                out.append(("K3", i, f"the line states exit 0 for {kind}; its retained output `{outs[0][0]}` recorded exit 0, "
+                            f"but its result line is `{line_failure(rec[0])[:80]}`: state the result the output's line gives"))
     if len(here) > 1:
         # m7-retrotool4 r1 (retrotool2 review P2 #1): a sentence naming several outputs binds each stated exit status to the
         # output named last before it (`both`/`all`/`each exit N`: to every one), whatever their kinds and counts
@@ -1254,6 +1272,36 @@ def u_name(tree, o):
     return checksummary.rel(tree, o["path"]) if tree else o["path"]
 
 
+U_LINE_FAIL_RE = re.compile(r"\bFAIL(?:ED)?\b|\bNO VERDICT\b|\bCONFLICT\b|^=*\s*\d+ failed\b")
+
+
+def line_failure(o):
+    """The result line of output O when it reports a failure although O's recorded exit is 0 (a `| tail` pipeline, a wrapper that
+    swallows the status): FAIL / NO VERDICT / CONFLICT / `N failed`, or a finding count above 0 for a lint whose count is its
+    findings (m7-retrotool7 r1, class 1: a claim must agree with the cited output's exit code and its result line). Else None."""
+    line = o.get("line")
+    if not line or o.get("exit") != 0:
+        return None
+    if U_LINE_FAIL_RE.search(line):
+        return line
+    if o.get("kind") in K4_FINDING_KINDS and (o.get("count") or 0) > 0:
+        return line
+    return None
+
+
+def u_passed(o):
+    """checksummary.passed, and a recorded exit 0 whose result line reports a failure is no pass (`line_failure`)."""
+    st = checksummary.passed(o)
+    return False if st is True and line_failure(o) else st
+
+
+def u_why(o):
+    if o["failed_closed"]:
+        return f"failed closed ({o['failed_closed']})"
+    bad = line_failure(o)
+    return f"recorded exit 0 but its result line is `{bad[:80]}`" if bad else f"recorded exit {o['exit']}"
+
+
 def u_cited(runs, kind, line):
     """The retained runs of KIND whose output LINE names (its file name, as a whole name): the runs a claim on that line is
     about (m7-retrotool4fix r1, retrotool4 review P2 #2)."""
@@ -1276,15 +1324,15 @@ def u_judge(runs, kind, label, where, words, required=None, cited=None):
     if cited:
         # m7-retrotool4fix r1 (retrotool4 review P2 #2): the claim is about the output it names, not any run of the check
         sel = [o for o in cited if runs.at(o, label)] or cited
-        states = [checksummary.passed(o) for o in sel]
+        states = [u_passed(o) for o in sel]
         bad = [o for o, st in zip(sel, states) if st is False]
         if bad and True in states:
             return None, (f"{where}says `{words[:90]}` and names outputs that disagree ("
-                          + ", ".join(f"`{u_name(runs.tree, o)}` {'passed' if checksummary.passed(o) else 'did not pass'}"
+                          + ", ".join(f"`{u_name(runs.tree, o)}` {'passed' if u_passed(o) else 'did not pass'}"
                                       for o in sel[:3]) + "): unchecked, not a pass; state each output's own result")
         if bad:
             o = bad[0]
-            why = f"failed closed ({o['failed_closed']})" if o["failed_closed"] else f"recorded exit {o['exit']}"
+            why = u_why(o)
             return (f"{where}says `{words[:90]}`, but the output it names, `{u_name(runs.tree, o)}`, {why}: state the "
                     "result that run recorded (paste `tools/checksummary.py summary`'s line), or rerun the check and cite "
                     "the new output"), None
@@ -1296,12 +1344,12 @@ def u_judge(runs, kind, label, where, words, required=None, cited=None):
                           f"{(sel[0]['rev'] or 'an unrecorded revision')[:10]}, not at {rev}: unchecked, not a pass")
         return None, None
     here = [o for o in mine if runs.at(o, label)]
-    good_runs = [o for o in here if checksummary.passed(o)]
-    bad = [o for o in here if checksummary.passed(o) is False]
+    good_runs = [o for o in here if u_passed(o)]
+    bad = [o for o in here if u_passed(o) is False]
     if good_runs and bad:
         # m7-retrotool4fix r1: a passing run no longer masks a failed (or failed-closed) one the claim may be about
         o = bad[0]
-        why = f"failed closed ({o['failed_closed']})" if o["failed_closed"] else f"recorded exit {o['exit']}"
+        why = u_why(o)
         return None, (f"{where}says `{words[:90]}`; at {rev} the retained run `{u_name(runs.tree, good_runs[0])}` passed "
                       f"and `{u_name(runs.tree, o)}` {why}, and the line names neither: unchecked, not a pass; name the "
                       "output the claim is about")
@@ -1309,7 +1357,7 @@ def u_judge(runs, kind, label, where, words, required=None, cited=None):
         return None, None
     if bad:
         o = bad[0]
-        why = f"failed closed ({o['failed_closed']})" if o["failed_closed"] else f"recorded exit {o['exit']}"
+        why = u_why(o)
         return (f"{where}says `{words[:90]}`, but its retained run `{u_name(runs.tree, o)}` at {rev} {why}: state the "
                 "result the run recorded (paste `tools/checksummary.py summary`'s line), or rerun the check and retain it"), None
     if here:
@@ -1527,6 +1575,12 @@ def exit_claims(lines, runs, in_fence):
                 else:
                     here = [o for o in runs.of(kind) if runs.at(o, label) and o["exit"] is not None]
                 exits = sorted({o["exit"] for o in here})
+                if exits == [n] == [0] and any(line_failure(o) for o in here):
+                    # m7-retrotool7 r1 (class 1): the exit agrees, the output's result line does not
+                    o = next(o for o in here if line_failure(o))
+                    found.append(("K4", i, f"the line says `{words[:90]}`; `{u_name(runs.tree, o)}` of {kind} recorded exit 0, "
+                                  f"but its result line is `{line_failure(o)[:80]}`: state the result the output's line gives"))
+                    continue
                 if not exits or exits == [n]:
                     continue
                 rev = "BASE" if label == "base" else f"the tip {runs.head[:10]}" if runs.head else "the tip"
@@ -1748,6 +1802,201 @@ def farm_evidence(lines, runs, brief, tree, head, tested, rbase=None, rtip=None,
              "run the farm on the tip (or a commit with its tree), retain it, and quote its line on `Tested:`")]
 
 
+# --- [G1] [G2] [A1] [K5] (m7-retrotool7 r1, retro 2026-11-26 #1): the range's merges, renames out of protected paths, a brief's
+# exact file set and the final tip's lane refs, each with a regression pair in tests/test_reportlint.py ---------------------------
+G2_PROTECTED = ("config/", "docs/claims.md", "src/pc/functest/")      # the functest list: its fixtures and registry
+A1_EXACT_RE = re.compile(r"^[\s>*_-]*(?:exact files?|files? \(exact\)|acceptance files?|only these files|files you may touch|"
+                         r"(?:touch|edit|change) only(?: these files)?)[*_]*\s*:[*_]*\s*(.*)$", re.I)
+A1_FILES_RE = re.compile(r"^[\s>*_-]*files?[*_]*\s*:[*_]*\s*(.*)$", re.I)
+A1_BARE_RE = re.compile(r"(?<![\w/.~-])(?:[\w.*-]+/)+[\w.*-]*|(?<![\w/.~-])[\w*-]+\.(?:py|c|h|s|md|yaml|yml|txt|json|sh|press|toml)\b")
+A1_ALWAYS = ("docs/claims.md",)                     # every task's own claim row (lane rules), whatever the list says
+# the refs given as every record's (`the lane refs of every retained record above`, `all runs share these refs`); a passage that
+# says each output records its own snapshot attributes nothing (m7-stgfam5plus6 r1 report:104, the false-positive run)
+K5_EVERY_RE = re.compile(r"lane refs?\s+(?:of|for|from|in)\s+(?:the\s+)?(?:every|all|each)\b(?:\s+\w+){0,3}?\s+(?:records?|runs?|outputs?)\b"
+                         r"|\b(?:every|all|each)\b(?:\s+\w+){0,3}?\s+(?:records?|runs?|outputs?)(?:\s+\w+){0,2}?\s+(?:share|shares|carry|"
+                         r"carries|hold|holds|have|has)\s+(?:these|the same|this|one)\b", re.I)
+
+
+def range_merges(tree, rbase, rtip, line):
+    """[G1]: every merge commit on TIP's first-parent chain in BASE..TIP is a Step 0 master merge: two parents, the merged one on
+    master's first-parent history. Merging another lane's branch, an own-task side branch, or anything under a `Merge branch
+    'master'` subject whose parent is not master's is a finding (the subject alone never counts). No `master` ref: a note."""
+    log = git(tree, "log", "--first-parent", "--merges", "--format=%H%x00%P%x00%s", f"{rbase}..{rtip}")
+    if not log:
+        return [], []
+    raw = git(tree, "rev-list", "--first-parent", "master")
+    if not raw:
+        return [], [("G1", line, "the review range holds merge commits and the tree has no `master` ref: whether each is a Step 0 "
+                     "master merge is unchecked, not a pass")]
+    fp, out = set(raw.splitlines()), []
+    for row in log.splitlines():
+        sha, parents, subj = (row.split("\x00", 2) + ["", ""])[:3]
+        parents = parents.split()
+        if len(parents) == 2 and parents[1] in fp:
+            continue
+        side = parents[1:] or ["?"]
+        names = ", ".join(f"{p[:10]} ({git(tree, 'name-rev', '--name-only', '--refs=refs/heads/*', p) or 'no branch'})" for p in side)
+        out.append(("G1", line, f"the merge {sha[:10]} `{subj[:70]}` in the review range is not a Step 0 master merge: its merged "
+                    f"parent(s) {names} are not on master's first-parent history. A lane task merges only master (Step 0); "
+                    "take another branch's work through master, or revert the merge"))
+    return out, []
+
+
+def _g2_root(path):
+    return next((r for r in G2_PROTECTED if path == r or r.endswith("/") and path.startswith(r)), None)
+
+
+def rename_outs(tree, rbase, rtip, line):
+    """[G2]: a rename in BASE..TIP moving a file out of a protected path (`config/`, `docs/claims.md`, the functest list under
+    `src/pc/functest/`) without the matching table update: docs/claims.md always (the claims table is that file); a config
+    file whose old path a tracked file outside docs/ still names at TIP; a functest fixture whose test the registry under
+    src/pc/functest/ still lists (`functest_<stem>` or `"<stem>"`)."""
+    raw = subprocess.run(["git", "diff", "-z", "-M", "--name-status", rbase, rtip], cwd=tree, capture_output=True)
+    if raw.returncode != 0:
+        return [("G2", line, f"cannot list the renames of {rbase[:10]}..{rtip[:10]}: rename-outs are unchecked, which is no pass")]
+    parts = raw.stdout.decode("utf-8", errors="replace").split("\0")
+    out, k = [], 0
+    while k < len(parts) and parts[k]:
+        st = parts[k]
+        if st[:1] in "RC":
+            old, new, k = parts[k + 1], parts[k + 2], k + 3
+        else:
+            k += 2
+            continue
+        root = _g2_root(old)
+        if st[:1] != "R" or not root or _g2_root(new) == root and root != "docs/claims.md":
+            continue
+        if root == "docs/claims.md":
+            why = "the claims table is that file (claimslint and every lane read it there)"
+        elif root == "config/":
+            # the old path whole, or its quoted file name on a line that names config (`ROOT / "config" / "foo.yaml"`)
+            hits = git(tree, "grep", "-I", "-n", "-E", "-e", re.escape(old), "-e", f"[\"']{re.escape(Path(old).name)}[\"']", rtip,
+                       "--", ".", ":(exclude)docs/", ":(exclude).team/")
+            left = sorted({h.split(":")[1] for h in (hits or "").splitlines() if h.count(":") >= 3 and (
+                old in h.split(":", 3)[3] or re.search(r"(?i)\bconfig\b", h.split(":", 3)[3]))})
+            if not left:
+                continue
+            why = "tracked files still name the old path at the tip: " + ", ".join(left[:4])
+        else:
+            stem = Path(old).stem
+            left = git(tree, "grep", "-l", "-E", "-e", rf"functest_{re.escape(stem)}\b|\"{re.escape(stem)}\"", rtip, "--",
+                       "src/pc/functest/")
+            if not left:
+                continue
+            why = "the functest registry still lists it at the tip: " + ", ".join(x.split(":", 1)[-1] for x in left.splitlines()[:4])
+        out.append(("G2", line, f"the range renames `{old}` out of the protected path `{root}` (to `{new}`) without the matching "
+                    f"table update: {why}. Update the table in the range, or move the file back"))
+    return out
+
+
+def _a1_paths(text):
+    spans = re.findall(r"`([^`\n]+)`", text)
+    if spans:
+        return [x.strip().rstrip(".,;") for x in spans if re.fullmatch(r"[\w./*~-]+", x.strip()) and ("/" in x or "." in x.strip(".,;"))]
+    return [m.group(0).rstrip(".,;") for m in A1_BARE_RE.finditer(re.sub(r"\([^)]*\)", " ", text))]
+
+
+def _a1_covers(pats, f):
+    import fnmatch
+    return f in A1_ALWAYS or any(f == p or p.endswith("/") and f.startswith(p) or "*" in p and fnmatch.fnmatch(f, p) for p in pats)
+
+
+def acceptance_files(brief, tree, rbase, rtip, line):
+    """[A1]: a brief line naming the exact files the task may touch (`Exact files:`, `Files (exact):`, `Acceptance files:`,
+    `Touch only these files:`): a file the range's own commits (first parent, no merges) change and the list does not cover
+    (a path, a `dir/` prefix or a glob; docs/claims.md always) is a finding. An exact line with no path it can read, and a plain
+    `Files:` line with paths (which may not be the whole set) that the range goes past, are unchecked notes."""
+    if not brief:
+        return [], []
+    exact, plain, unread = [], [], []
+    for x in brief.splitlines():
+        m = A1_EXACT_RE.match(x)
+        if m:
+            got = _a1_paths(m.group(1))
+            (exact.extend(got) if got else unread.append(x.strip()[:80]))
+            continue
+        m = A1_FILES_RE.match(x)
+        if m:
+            plain += _a1_paths(m.group(1))
+    if not (exact or plain or unread):
+        return [], []
+    raw = git(tree, "log", "--first-parent", "--no-merges", "--no-renames", "--name-only", "--format=", f"{rbase}..{rtip}")
+    files = sorted({f for f in (raw or "").splitlines() if f.strip()})
+    found, notes = [], []
+    if unread:
+        notes.append(("A1", line, f"the brief's exact file list `{unread[0]}` cannot be parsed reliably (no path read from it): "
+                      "the range's file set is unchecked against it, which is no pass"))
+    if exact:
+        extra = [f for f in files if not _a1_covers(exact, f)]
+        if extra:
+            found.append(("A1", line, f"the brief names the exact files the task may touch ({', '.join(exact[:6])}); the range's own "
+                          f"commits also change {', '.join(extra[:6])}{', ...' if len(extra) > 6 else ''}: revert those edits, or "
+                          "say in the report which ruling allows them"))
+    elif plain:
+        extra = [f for f in files if not _a1_covers(plain, f)]
+        if extra:
+            notes.append(("A1", line, f"the brief's `Files:` line names {', '.join(plain[:6])}; the range's own commits also change "
+                          f"{', '.join(extra[:6])}{', ...' if len(extra) > 6 else ''}: the list may not be the exact set (it "
+                          "cannot be told), so this is unchecked, not a pass"))
+    return found, notes
+
+
+def lane_ref_snapshots(lines, runs, in_fence):
+    """[K5] (stgapply71 review P2, lane4harden1 review :5/:7): a lane-refs passage naming no output (those are [K1]'s) gives the
+    final tip's refs: refs only an earlier run (BASE, an earlier tip) recorded, while runs of the tip recorded others, are a
+    finding unless the passage says they are an earlier run's; a passage that gives its refs as every record's (`every
+    retained record`, `all runs`) must agree with each run of the tip (else each run) on each branch it records."""
+    outs = [o for o in runs.outs if o["lane_refs"]]
+    if not outs:
+        return []
+    tip = [o for o in outs if o["label"] != "base" and runs.at(o, "tip")]
+    lanes = set().union(*(o["lane_refs"] for o in outs))
+    alt = "|".join(sorted((re.escape(n) for n in lanes), key=len, reverse=True))
+    pair_re = re.compile(rf"(?<![\w/.~-])({alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?([0-9a-f]{{7,40}})\b")
+    agree = lambda a, b: len(min(a, b, key=len)) >= 7 and (a.startswith(b) or b.startswith(a))
+    names = [Path(o["path"]).name for o in runs.outs]
+    out, k = [], 0
+    while k < len(lines):
+        x = lines[k]
+        if in_fence(k + 1) or not re.search(r"lane refs?\b", x, re.I):
+            k += 1
+            continue
+        j = k + 1
+        while j < len(lines) and lines[j].strip() and not re.match(r"\s*(?:[-*]\s|#+\s|\d+\.\s|```|\|)", lines[j]):
+            j += 1
+        passage = " ".join(y.strip() for y in lines[k:j])
+        line_no, k = k + 1, j
+        if DIAG_PREFIX_RE.match(x) and re.search(r"reportlint(?:\.py)?`?\s*(?::|\s+ack\b)", x):
+            continue
+        if E2_EARLIER_RE.search(passage) and not E2_CURRENT_RE.search(passage) or any(n and n in passage for n in names):
+            continue
+        pairs = {}
+        for b, sha in pair_re.findall(passage):
+            pairs.setdefault(b, sha)
+        if not pairs:
+            continue
+        fits = lambda o: any(b in o["lane_refs"] for b in pairs) and all(
+            agree(sv, o["lane_refs"][b]) for b, sv in pairs.items() if b in o["lane_refs"])
+        if K5_EVERY_RE.search(passage):
+            bad = [(o, b) for o in (tip or outs) for b, sv in pairs.items() if b in o["lane_refs"] and not agree(sv, o["lane_refs"][b])]
+            if bad:
+                out.append(("K5", line_no, "the lane refs are given as every record's, but the records disagree: " + "; ".join(
+                    f"`{u_name(runs.tree, o)}` recorded {b} {o['lane_refs'][b][:10]} (stated {pairs[b][:10]})" for o, b in bad[:4])
+                    + ": give each record's own refs, or group the records whose refs agree"))
+            continue
+        if not tip or any(fits(o) for o in tip):
+            continue
+        early = [o for o in outs if o not in tip and fits(o)]
+        if early:
+            o, t = early[0], tip[0]
+            out.append(("K5", line_no, f"the lane refs ({', '.join(f'{b} {sv[:10]}' for b, sv in pairs.items())}) are the earlier run "
+                        f"`{u_name(runs.tree, o)}`'s (at {(o['rev'] or 'an unrecorded revision')[:10]}), not the final tip's: "
+                        f"`{u_name(runs.tree, t)}` recorded " + ", ".join(f"{b} {sv[:10]}" for b, sv in t["lane_refs"].items()
+                                                                           if b in pairs)
+                        + ": paste the tip run's refs (`tools/checksummary.py summary`), or say they are the earlier run's"))
+    return out
+
+
 def lint(report_path, brief_path=None, tree=None):
     """-> [(rule, line number, text)]."""
     text = Path(report_path).read_text(errors="replace")
@@ -1908,6 +2157,16 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         out += found
         notes += unchecked
     out += farm_evidence(lines, runs, brief, tree, eval_head, tested, rbase=rbase, rtip=rtip, in_fence=in_fence)
+    # m7-retrotool7 r1 (retro 2026-11-26 #1): [G1] [G2] [A1] over the review range, [K5] the final tip's lane refs
+    out += lane_ref_snapshots(lines, runs, in_fence)
+    if tree and rbase and rtip:
+        g_line = field[1] if field else next((i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I)), 1)
+        found, unchecked = range_merges(tree, rbase, rtip, g_line)
+        out += found + rename_outs(tree, rbase, rtip, g_line)
+        notes += unchecked
+        found, unchecked = acceptance_files(brief, tree, rbase, rtip, g_line)
+        out += found
+        notes += unchecked
     if brief is not None:
         # m7-prereview1fix: a pasted reportlint diagnostic or ack line quotes the check it names; it is no result line for it
         own = [diagnostic_cut(x) for x in lines]

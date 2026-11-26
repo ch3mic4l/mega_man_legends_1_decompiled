@@ -1978,3 +1978,194 @@ def test_retrotool5_u2_all_digit_short_sha(tree):
     assert [r for r, _ in found_ok] == [], found_ok
     found_num, _ = new_rules(tree, "- `98765432` precedes `12345678`.\n", base=c1, head=c2)
     assert [r for r, _ in found_num] == [], found_num
+
+
+# --- m7-retrotool7 r1 (retro 2026-11-26 #1): regression pairs for the controls the last reviews exposed. Each test holds a
+# failing control (BASE's tool missed it) and a clean control (no finding before or after). ---
+
+
+def g_rules(tree, base, tip, brief=None, checks="- make check: OK\n", rules=("G1", "G2", "A1", "K5")):
+    """([(rule, text)] findings, [(rule, text)] unchecked notes) of RULES for a report whose review range is BASE..TIP."""
+    p = _range_report(tree, base, tip, checks)
+    notes = []
+    found = rp.lint_text(p.read_text(), brief, tree, report_path=p, notes=notes)
+    return [(r, x) for r, _, x in found if r in rules], [(r, x) for r, x in ((r, x) for r, _, x in notes) if r in rules]
+
+
+def _commit(tree, path, text, msg):
+    (tree / path).parent.mkdir(parents=True, exist_ok=True)
+    (tree / path).write_text(text)
+    git(tree, "add", "--", path)
+    git(tree, "commit", "-qm", msg)
+    return git(tree, "rev-parse", "HEAD")
+
+
+@pytest.mark.parametrize("check,line", [
+    ("fakematch", "fakematch --check: 2 finding(s)"),
+    ("devicelint", "devicelint --range: 3 finding(s)"),
+    ("make pc-check", "pc-check: FAIL"),
+    ("farm", "pc-functest FARM: FAIL (40 checks, rev 0123456789, groups abcdef12)"),
+])
+def test_retrotool7_class1_cited_pass_and_exit_against_the_result_line(tree, check, line):
+    """Class 1 (retrotool4 review :1/:5, retrotool4fix :1): a PASS or `exit 0` claim must agree with the cited output's exit
+    code and its result line. Failing control (BASE silent): the output recorded exit 0 (a `| tail` pipeline) but its result
+    line reports findings or FAIL. Clean control: the same claims against an output whose result line passed."""
+    head = git(tree, "rev-parse", "HEAD")
+    name = f"m7-x-r1-{check.replace(' ', '-')}.txt"
+    at = f"`.team/{name}`"
+    rec(tree, name, check, line, exit=0, rev=head)
+    word = {"farm": "make pc-test-farm", "make pc-check": "make pc-check"}.get(check, check)
+    found, _ = new_rules(tree, f"- {word}: PASS ({at})\n")
+    assert [r for r, _ in found] == ["U1"] and "result line" in found[0][1], found
+    found, _ = new_rules(tree, f"- {word}: exit 0 ({at})\n")
+    assert [r for r, _ in found] in (["K3"], ["K4"]) and "result line" in found[0][1], found
+    found, _ = new_rules(tree, f"- {word}: exit 0\n  ({at})\n")
+    assert [r for r, _ in found] == ["K4"] and "result line" in found[0][1], found
+    clean = {"fakematch": "fakematch --check: 0 finding(s)", "devicelint": "devicelint --range: 0 finding(s)",
+             "make pc-check": "pc-check: 226 files compile clean",
+             "farm": "pc-functest FARM: PASS (40 checks, rev 0123456789, groups abcdef12)"}[check]
+    rec(tree, name, check, clean, exit=0, rev=head)
+    for good in (f"- {word}: PASS ({at})\n", f"- {word}: exit 0 ({at})\n", f"- {word}: exit 0\n  ({at})\n"):
+        assert [r for r, _ in new_rules(tree, good)[0]] == [], good
+
+
+def _lanes(tree):
+    """master and lane4 at the fixture's HEAD, plus a lane6 branch with one commit; lane4 checked out. -> BASE (lane4's start)."""
+    base = git(tree, "rev-parse", "HEAD")
+    git(tree, "checkout", "-qb", "lane6", base)
+    git(tree, "branch", "-f", "master", base)
+    _commit(tree, "lane6.txt", "lane6 work\n", "[tools] m7-y r1: lane6 work")
+    git(tree, "checkout", "-q", "master")
+    _commit(tree, "master_file.txt", "from master\n", "[docs] a master commit")
+    git(tree, "checkout", "-qb", "lane4", base)
+    _commit(tree, "own.txt", "own\n", "[tools] m7-x r1: the work")
+    return base
+
+
+def test_retrotool7_class2_merges_in_the_range(tree):
+    """Class 2 (retrotool5 review :3): a merge commit in BASE..TIP that is not a Step 0 / permitted master merge is [G1].
+    Failing controls (BASE silent): merging another lane's branch; an own-task merge of a side branch; another lane's branch
+    under a forged `Merge branch 'master'` subject. Clean control: a Step 0 master merge, under git's subject or another."""
+    base = _lanes(tree)
+    start = git(tree, "rev-parse", "HEAD")
+    for subject in ("Merge lane6 at 1234567", "[tools] m7-x r1: merge own-task fix", "Merge branch 'master' into lane4"):
+        git(tree, "reset", "-q", "--hard", start)
+        git(tree, "merge", "-q", "--no-ff", "lane6", "-m", subject)
+        tip = _commit(tree, "own2.txt", "more\n", "[tools] m7-x r1: more")
+        found, _ = g_rules(tree, base, tip)
+        assert [r for r, _ in found] == ["G1"] and "not a Step 0 master merge" in found[0][1], (subject, found)
+    for subject in ("Merge branch 'master' into lane4", "[docs] m7-x r1: Step 0 master merge"):
+        git(tree, "reset", "-q", "--hard", start)
+        git(tree, "merge", "-q", "--no-ff", "master", "-m", subject)
+        tip = _commit(tree, "own2.txt", "more\n", "[tools] m7-x r1: more")
+        assert g_rules(tree, base, tip) == ([], []), subject
+
+
+def _protected(tree):
+    """BASE with config/foo.yaml (read by configure.py), docs/claims.md and a functest fixture registered in main.c."""
+    (tree / "config").mkdir()
+    (tree / "config/foo.yaml").write_text("a: 1\n")
+    (tree / "configure.py").write_text('FOO = "config/foo.yaml"\n')
+    (tree / "docs").mkdir()
+    (tree / "docs/claims.md").write_text("| lane | scope | state |\n")
+    (tree / "src/pc/functest").mkdir(parents=True)
+    (tree / "src/pc/functest/st05_func_80122C34.c").write_text("int functest_st05_func_80122C34(void) { return 0; }\n")
+    (tree / "src/pc/functest/main.c").write_text('{"st05_func_80122C34", functest_st05_func_80122C34},\n{"other", functest_other},\n')
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base: protected files")
+    return git(tree, "rev-parse", "HEAD")
+
+
+def test_retrotool7_class3_rename_out_of_protected_paths(tree):
+    """Class 3 (retrotool5 review :5): a rename in the range that moves a file out of `config/`, `docs/claims.md` or the
+    functest list without the matching table update is [G2]. Failing controls (BASE silent): config/foo.yaml moved to tools/
+    with configure.py still naming it; docs/claims.md moved away; a registered functest fixture moved to docs/ with its
+    registry row kept. Clean controls: the same moves with the table updated, and renames inside the protected path."""
+    base = _protected(tree)
+    moves = [
+        ("config/foo.yaml", "tools/foo.yaml", ("configure.py", 'FOO = "tools/foo.yaml"\n')),
+        ("docs/claims.md", "docs/old-claims.md", None),
+        ("src/pc/functest/st05_func_80122C34.c", "docs/st05_func_80122C34.c",
+         ("src/pc/functest/main.c", '{"other", functest_other},\n')),
+    ]
+    for old, new, fix in moves:
+        git(tree, "reset", "-q", "--hard", base)
+        (tree / new).parent.mkdir(parents=True, exist_ok=True)
+        git(tree, "mv", old, new)
+        git(tree, "commit", "-qm", "[tools] m7-x r1: move")
+        tip = git(tree, "rev-parse", "HEAD")
+        found, _ = g_rules(tree, base, tip)
+        assert [r for r, _ in found] == ["G2"] and old in found[0][1], (old, found)
+        if fix:
+            (tree / fix[0]).write_text(fix[1])
+            tip = _commit(tree, fix[0], fix[1], "[tools] m7-x r1: table update")
+            assert g_rules(tree, base, tip) == ([], []), old
+    # the path-joined form tools and tests use (`ROOT / "config" / "foo.yaml"`): the same pair
+    git(tree, "reset", "-q", "--hard", base)
+    _commit(tree, "tools/read.py", 'X = ROOT / "config" / "foo.yaml"\n', "[tools] a reader")
+    joined = git(tree, "rev-parse", "HEAD")
+    (tree / "tools").mkdir(exist_ok=True)
+    git(tree, "mv", "config/foo.yaml", "tools/foo.yaml")
+    _commit(tree, "configure.py", 'FOO = "tools/foo.yaml"\n', "[tools] m7-x r1: move")
+    found, _ = g_rules(tree, joined, git(tree, "rev-parse", "HEAD"))
+    assert [r for r, _ in found] == ["G2"] and "tools/read.py" in found[0][1], found
+    tip = _commit(tree, "tools/read.py", 'X = ROOT / "tools" / "foo.yaml"\n', "[tools] m7-x r1: reader follows")
+    assert g_rules(tree, joined, tip) == ([], [])
+    for old, new in (("config/foo.yaml", "config/bar.yaml"),
+                     ("src/pc/functest/st05_func_80122C34.c", "src/pc/functest/st05_St05_defer_free.c")):
+        git(tree, "reset", "-q", "--hard", base)
+        git(tree, "mv", old, new)
+        git(tree, "commit", "-qm", "[tools] m7-x r1: rename inside")
+        assert g_rules(tree, base, git(tree, "rev-parse", "HEAD")) == ([], []), old
+
+
+def test_retrotool7_class4_exact_acceptance_file_sets(tree):
+    """Class 4 (retrotool4 review :9): a brief that names the exact files a task may touch flags a range touching others ([A1]).
+    Failing control (BASE silent): `Exact files:` lists tools/x.py and tests/test_x.py, the range also edits a.txt. Clean
+    controls: the range keeps to the list (plus the task's docs/claims.md row); a directory entry covers its files. A list
+    that cannot be parsed reliably (no path, or a plain `Files:` line that may not be exhaustive) is an unchecked note."""
+    base = git(tree, "rev-parse", "HEAD")
+    _commit(tree, "tools/x.py", "x = 1\n", "[tools] m7-x r1: x")
+    _commit(tree, "tests/test_x.py", "def test(): pass\n", "[tools] m7-x r1: test")
+    _commit(tree, "docs/claims.md", "| decomp | m7-x r1 | released |\n", "[docs] claim")
+    clean = git(tree, "rev-parse", "HEAD")
+    tip = _commit(tree, "a.txt", "stray\n", "[tools] m7-x r1: stray edit")
+    exact = "Exact files: `tools/x.py`, `tests/test_x.py`.\nChecks: `make check`.\n"
+    found, _ = g_rules(tree, base, tip, exact)
+    assert [r for r, _ in found] == ["A1"] and found[0][1].split("also change ")[1].startswith("a.txt:"), found
+    assert g_rules(tree, base, clean, exact) == ([], [])
+    assert g_rules(tree, base, tip, "**Files (exact):** `tools/`, `tests/test_x.py`, `a.txt`.\n") == ([], [])
+    found, notes = g_rules(tree, base, tip, "Exact files: the ones the last review names.\n")
+    assert found == [] and [r for r, _ in notes] == ["A1"] and "cannot be parsed" in notes[0][1], (found, notes)
+    found, notes = g_rules(tree, base, tip, "Files: `tools/x.py`, `tests/test_x.py` (no other lane touches them).\n")
+    assert found == [] and [r for r, _ in notes] == ["A1"] and "a.txt" in notes[0][1], (found, notes)
+    assert g_rules(tree, base, clean, "Files: `tools/x.py`, `tests/test_x.py`.\n") == ([], [])
+    assert g_rules(tree, base, tip, "**Files:** take a function only in a file no other lane claims.\n") == ([], [])
+
+
+def test_retrotool7_class5_lane_refs_of_the_final_tips_run(tree):
+    """Class 5 (stgapply71 review :5; stale-tip diagnostics, lane4harden1 review :5/:7): the report's lane refs must be the
+    final tip's run's. Failing controls (BASE silent): a lane-refs line naming no output whose refs are only an earlier
+    (BASE) run's; one line attributing its refs to every retained record while the records disagree. Clean controls: the
+    tip run's refs; refs marked as an earlier run's; the every-record line when the records agree."""
+    base, head = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-make-check-base.txt", "make check", "make check: all 9 files byte-identical", label="base", rev=base,
+        refs="lane3 aaaaaaa111, lane4 bbbbbbb222")
+    rec(tree, "m7-x-r1-make-check.txt", "make check", "make check: all 9 files byte-identical", rev=head,
+        refs="lane3 ccccccc333, lane4 ddddddd444")
+    rec(tree, "m7-x-r1-make-hygiene.txt", "make hygiene", "chain_table: ok", rev=head, refs="lane3 ccccccc333, lane4 ddddddd444")
+    stale = "- lane refs: lane3 aaaaaaa111, lane4 bbbbbbb222\n"
+    found, _ = g_rules(tree, base, head, checks=stale)
+    assert [r for r, _ in found] == ["K5"] and "aaaaaaa111" in found[0][1], found
+    for good in ("- lane refs: lane3 ccccccc333, lane4 ddddddd444\n",
+                 "- the earlier run's lane refs: lane3 aaaaaaa111, lane4 bbbbbbb222\n",
+                 "- the lane refs of every retained record above: lane3 ccccccc333, lane4 ddddddd444 (tip runs)\n"):
+        assert g_rules(tree, base, head, checks=good) == ([], []), good
+    rec(tree, "m7-x-r1-make-hygiene.txt", "make hygiene", "chain_table: ok", rev=head, refs="lane3 eeeeeee555, lane4 ddddddd444")
+    for every in ("- the lane refs of every retained record above: lane3 ccccccc333, lane4 ddddddd444\n",
+                  "- lane refs: lane3 ccccccc333, lane4 ddddddd444; all retained runs share these refs\n"):
+        found, _ = g_rules(tree, base, head, checks=every)
+        assert [r for r, _ in found] == ["K5"] and "eeeeeee555" in found[0][1], (every, found)
+    # the false-positive run's m7-stgfam5plus6 r1 report:104 form: one tip run's refs, each output keeping its own snapshot
+    assert g_rules(tree, base, head, checks="Lane refs: lane3 ccccccc333, lane4 ddddddd444. Each canonical output above "
+                                            "records its actual snapshot; refs changed during this run.\n") == ([], [])
