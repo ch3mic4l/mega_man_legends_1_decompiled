@@ -739,7 +739,7 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
     s32 step;
     StgEffObj *obj;
     s32 st;
-    /* unused frame slot shared with the sibling functions func_80111C40, func_80111F80, func_801144C8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
+    /* unused frame slot shared with the sibling functions func_80111C40, func_80111F80, Stg_step_model_row_script_pair_7E (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
 
     st = record->state;
