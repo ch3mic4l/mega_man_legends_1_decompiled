@@ -447,3 +447,4 @@ St00_step_grow_y_scale_then_shake = 0x80115BD8; // type:func
 St00_wait_flag_61F_set_flag_60A = 0x80115C4C; // type:func
 StgFx_step_particle_emitter = 0x80117D80; // type:func
 StgFx_spawn_attached = 0x801185BC; // type:func
+St00_emit_fx_every_eighth_call_then_free = 0x80117094; // type:func

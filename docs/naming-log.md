@@ -12450,3 +12450,9 @@ farmhits m7-stgsingle30 and m7-stgsingle32, swfix m7-stgsingle31, lane3 m7-stgun
     free them.
   - `Scene_advance_script_record`: held by m7-stgfam5plus5. `Bearing_step_yaw`: held by lane3 m7-stgunblock10.
   - `Camera_init_scene_motion` was not probed (time box).
+
+## m7-stgsingle33 r1
+
+Resolved the competing single-copy proposal rows using their bodies and dispatch context.
+
+- st00 0x80117094: applied `St00_emit_fx_every_eighth_call_then_free`, the m7-stgsingle23 r1 proposal. `D_8011CD6C` dispatches the kind-3 emitter; the f0B low-bit test and retirement at >0x10 support the cadence/lifetime name over the generic m7-stgsingle9 pulse name. Existing fixture and registries follow the rename. Parameters/locals now name emitter, fx and table_step; bodies retain their original forms.

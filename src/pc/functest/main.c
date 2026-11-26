@@ -1157,7 +1157,7 @@ static const struct {
     {"st0b_Stg_lake_finish_spawn_waves", functest_st0b_Stg_lake_finish_spawn_waves},
     {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
     {"Bearing_step_pitch", functest_Bearing_step_pitch},
-    {"st00_func_80117094", functest_st00_func_80117094},
+    {"st00_St00_emit_fx_every_eighth_call_then_free", functest_st00_St00_emit_fx_every_eighth_call_then_free},
     {"st00_StgFx_step_particle_emitter", functest_st00_StgFx_step_particle_emitter},
     {"st00_St00_spawn_emitter_piece_fx", functest_st00_St00_spawn_emitter_piece_fx},
     {"st08_Stg_walker_appear_at_player", functest_st08_Stg_walker_appear_at_player},

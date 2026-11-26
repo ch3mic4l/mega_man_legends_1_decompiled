@@ -3325,7 +3325,7 @@ void StgFx_dispatch_source_or_child_a(ObjHdr *h) {
 /* Every fourth call (f0B counts them) spawns a kind-3 effect at the object's position (f1C/f1E/f20) spread by a random offset
  * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. MATCHING (m7-swfix16; was FUNCTIONAL): each axis adds
  * the random term with its offset (`+= rand() % 20 - 10`), so the position is read after the call and the offset taken off it, as the
- * original does, and f0E is tested as a signed byte (as func_80117094 does). Measured in place with tools/diff.py St00_emit_jittered_fx_every_fourth_call: the
+ * original does, and f0E is tested as a signed byte (as St00_emit_fx_every_eighth_call_then_free does). Measured in place with tools/diff.py St00_emit_jittered_fx_every_fourth_call: the
  * FUNCTIONAL form (`fx->f1C = fx->f1C - 10 + rand() % 20`, f0E unsigned), 35 differing lines, 444 vs 448 B; `+=` on the first axis
  * only, 23 lines, 444 B; `+=` on all three with f0E unsigned, 1 line. */
 void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
@@ -3361,37 +3361,37 @@ void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
 
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
-void func_80117094(StgFx *a) {
-    StgFx *e;
-    s32 t;
-    if ((a->f0B & 7) == 0) {
-        e = (StgFx *)func_80031618();
-        e->kind = 3;
-        e->f2 = 2;
-        e->f3 = 1;
-        e->f0C = 2;
-        e->f0D = 1;
-        e->f0E = a->f0E;
-        e->f1C = a->f1C;
-        e->f20 = a->f20;
-        e->f1E = a->f1E;
-        if ((s8)e->f0E == 7) { /* codegen: e->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
-            e->f14 = 0x3C880006;
+void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
+    StgFx *fx;
+    s32 table_step;
+    if ((emitter->f0B & 7) == 0) {
+        fx = (StgFx *)func_80031618();
+        fx->kind = 3;
+        fx->f2 = 2;
+        fx->f3 = 1;
+        fx->f0C = 2;
+        fx->f0D = 1;
+        fx->f0E = emitter->f0E;
+        fx->f1C = emitter->f1C;
+        fx->f20 = emitter->f20;
+        fx->f1E = emitter->f1E;
+        if ((s8)fx->f0E == 7) { /* codegen: fx->f0E is read here and at the table index (cached in emitter u8 local: 15 differing lines, 304 -> 308 B) */
+            fx->f14 = 0x3C880006;
         } else {
-            e->f14 = 0x3C880026;
+            fx->f14 = 0x3C880026;
         }
-        t = D_8011CD74[(s8)e->f0E];
-        e->f22 = 0x80;
-        e->f24 = 1;
-        e->f0B = 0x20;
-        e->f28 = 0x100;
-        e->f23 = 0;
-        e->f18 = ((u32)t << 7) | 0x2E000000;
-        e->f2C = (u32)(u16)e->f24 << 8;
+        table_step = D_8011CD74[(s8)fx->f0E];
+        fx->f22 = 0x80;
+        fx->f24 = 1;
+        fx->f0B = 0x20;
+        fx->f28 = 0x100;
+        fx->f23 = 0;
+        fx->f18 = ((u32)table_step << 7) | 0x2E000000;
+        fx->f2C = (u32)(u16)fx->f24 << 8;
     }
-    a->f0B++;
-    if (a->f0B > 0x10) {
-        func_80031988((u8 *)a);
+    emitter->f0B++;
+    if (emitter->f0B > 0x10) {
+        func_80031988((u8 *)emitter);
     }
 }
 
