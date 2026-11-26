@@ -1821,7 +1821,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
  * when f380 < f56 else 0xD, func_800322A8(rec, fAC, 0), state = 4, f380 stored again through
  * the StgTail348 view at +0x348, and return. Otherwise only func_8002FEA4(rec, f44, 0, 0). */
 #ifdef NON_MATCHING
-void Stg_actor_reaction_run(StgRec *rec) {
+void func_8010B4F8(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
@@ -1839,7 +1839,7 @@ void Stg_actor_reaction_run(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_reaction_run);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B4F8);
 #endif
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1, fCA

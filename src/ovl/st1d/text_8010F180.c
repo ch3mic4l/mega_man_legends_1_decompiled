@@ -218,7 +218,7 @@ void Subcity_start_actor_anim_02(StgRec *actor) {
     actor_bytes[0x66] = 0x10;
 }
 
-/* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py), with this overlay's limit constant 0x480000. */
+/* The same function as st0e's func_80104BDC (identical asm: tools/families.py), with this overlay's limit constant 0x480000. */
 /* Moves through func_8002FEA4 until collision flags or f80 select a turn.
  * Then records the opposite heading, selects animation 0xD or 0xE and
  * sets state 4. The actor identity is unknown. */

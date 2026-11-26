@@ -9574,15 +9574,3 @@ Functions with no proposal row, named and applied in this pass (item 3 of the br
 | `st1a 0x8010BE08` | `Stg_is_kind_11` (was `func_8010BE08`) | func | Applied by m7-stgapply76 r1, 16 B; shared behaviour as proposed by m7-stgsingle25 r1 for st0b (the row above): compare the argument's low byte to 0x11; no actor-role inference. Source `src/ovl/st1a/text_80107D68.c`. |
 | `st1b 0x80104DAC` | `Stg_is_kind_11` (was `func_80104DAC`) | func | Applied by m7-stgapply76 r1, 16 B; shared behaviour as proposed by m7-stgsingle25 r1 for st0b (the row above): compare the argument's low byte to 0x11; no actor-role inference. Source `src/ovl/st1b/text_801022D4.c`. |
 | `st1c 0x80102CB0` | `Stg_is_kind_11` (was `func_80102CB0`) | func | Applied by m7-stgapply76 r1, 16 B; shared behaviour as proposed by m7-stgsingle25 r1 for st0b (the row above): compare the argument's low byte to 0x11; no actor-role inference. Source `src/ovl/st1c/text.c`. |
-
-## m7-stgapply76 r1: family 325
-
-The m7-stgname11 r1 reaction-run proposal is applied to all five exact copies. Original D7 bodies remain unchanged under NON_MATCHING after inline-address trials differed by ten linked lines (184 -> 176 B). This application resolves the corresponding still-proposed clause above.
-
-| Address | Name | Kind | Source |
-| --- | --- | --- | --- |
-| `st09 0x8010D3A4` | `Stg_actor_reaction_run` (was `func_8010D3A4`) | func (FUNCTIONAL) | m7-stgapply76 r1 applies m7-stgname11 r1; `src/ovl/st09/text_8010A13C.c`; tests mask 0xF00 or unsigned f80 > 0x200000, chooses turn direction and state 4, otherwise moves by f44. |
-| `st0e 0x80104BDC` | `Stg_actor_reaction_run` (was `func_80104BDC`) | func (FUNCTIONAL) | m7-stgapply76 r1 applies m7-stgname11 r1; `src/ovl/st0e/text_8010148C.c`; tests mask 0xF00 or unsigned f80 > 0x200000, chooses turn direction and state 4, otherwise moves by f44. |
-| `st13 0x8010EDF4` | `Stg_actor_reaction_run` (was `func_8010EDF4`) | func (FUNCTIONAL) | m7-stgapply76 r1 applies m7-stgname11 r1; `src/ovl/st13/text_80104F90.c`; tests mask 0xF00 or unsigned f80 > 0x200000, chooses turn direction and state 4, otherwise moves by f44. |
-| `st14 0x8010B4F8` | `Stg_actor_reaction_run` (was `func_8010B4F8`) | func (FUNCTIONAL) | m7-stgapply76 r1 applies m7-stgname11 r1; `src/ovl/st14/text_80108290.c`; tests mask 0xF00 or unsigned f80 > 0x200000, chooses turn direction and state 4, otherwise moves by f44. |
-| `st1d 0x8010AB28` | `Stg_actor_reaction_run` (was `func_8010AB28`) | func (FUNCTIONAL) | m7-stgapply76 r1 applies m7-stgname11 r1; `src/ovl/st1d/text_8010A570.c`; tests mask 0xF00 or unsigned f80 > 0x200000, chooses turn direction and state 4, otherwise moves by f44. |
