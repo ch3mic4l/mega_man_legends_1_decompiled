@@ -1170,7 +1170,7 @@ static const struct {
     {"st09_func_80106904", functest_st09_func_80106904},
     {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
     {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},
-    {"st0a_func_80100860", functest_st0a_func_80100860},
+    {"st0a_St0a_step_scene_place_player_cd_0A", functest_st0a_St0a_step_scene_place_player_cd_0A},
     {"st0a_func_801011B4", functest_st0a_func_801011B4},
     {"st0b_Stg_stage_start_setup_cue_script", functest_st0b_Stg_stage_start_setup_cue_script},
     {"st0b_Stg_turn_z_step", functest_st0b_Stg_turn_z_step},
