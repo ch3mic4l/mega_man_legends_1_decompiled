@@ -209,7 +209,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010545C(s32 arg0);
 extern u8 D_801137F8[];
 extern u32 D_80113AAC[];
 void Stg_paired_mover_run(StgRec *arg0);
@@ -281,7 +280,7 @@ void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void func_8010A8E8(StgRec *h, u32 arg1);
 void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
-void func_8010A910(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
@@ -2823,7 +2822,7 @@ void St08_init_static_model_once(StgFx *h) {
 extern u32 D_80114224[];
 
 /* Calls the handler D_80114224[f3](fx). */
-void func_80110084(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80114224[fx->f3])(fx);
 }

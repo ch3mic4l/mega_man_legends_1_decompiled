@@ -11944,13 +11944,6 @@ m7-stgapply74 (its fix round); parked swfix m7-swpromo3; queued lane4 m7-retroto
 
 The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
 
-## m7-stgunblock7 r1
-
-256 B family: renamed both copies to `Stg_step_scene_model_scripts_and_animation` (st0d 80102068, st17 80108A28), 512 linked bytes. Both copies already have explanatory comments and readable locals; their accepted D7 markers and body forms stay intact. Positional calls: f08 handler, overlay-specific model-row script step, animation change (`func_800322A8`) or advance (`func_80032488`). ELF extent guard: exactly two members.
-
-- 252 B family: st05 `801143D8` / `801144D4` become `Stg_step_paired_actor_state_a` / `_b` by address order (504 linked bytes). Both bodies and the `D_801313F8` dispatcher were read; hit handlers differ at the same call position, while collision, state reset and timer operations agree. Existing comments and readable locals retained.
-
-- 92 B st08 family: `80106714` / `8010C37C` become `Stg_run_scene_object_until_phase_B_a` / `_b` (184 linked bytes). Both bodies and f08 dispatch tables read; their release helpers differ by pool at the same call position. Existing behaviour comments and locals retained.
 ## m7-stgapply74 r1: four-overlay family audit, corrected by m7-stgapply74fix r1 (2026-11-25)
 
 Original census BASE `6b726e640dfd17a65d3de05a22ccd9291ed01147`; fix BASE `100809d0f0cdc1fc7b05a172a2c1fbde03d21e23`. The refreshed full-extent masked-hash census has 24 groups with at least four distinct stage overlays and a MATCHING default-name member. Sizes below are per copy; reviewed existing names remain unchanged. Hash equality alone does not establish common callees or actor roles.
@@ -11988,12 +11981,12 @@ Group 446 is eligible despite unrelated D5/D7 elsewhere in st0d: all four defini
 
 The public queue reads succeed. Lane3 `mml-m7-stgunblock6-r1` was running at the eligibility check and covers the group-14 caller; lane6 `mml-m7-ovlpromo5-r1` and swfix `mml-m7-swpromo3-r1` scopes were checked by their exact task ids and named sections, rather than treating their overlay ranges as whole-file claims. The report retains those public reads, the complete member/function audit, per-family build/conflict results and final range checks. No private queue adapter or SQLite query was used for this fix round.
 
-## m7-stgapply74fix r1: retained FUNCTIONAL caller
+## m7-stgapply74fix r1: demoted FAKEMATCH to FUNCTIONAL caller
 
 The group-87 rename in `421ce205bf` left `func_80100460` declared in
 `include/ovl/st1d_decls.h` until `573ae4e1f9`. The final declaration is correct,
 but the FAKEMATCH history proof requires the complete rename in its original
-commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
+commit. st1d `Stg_entry_setup` was demoted FAKEMATCH → FUNCTIONAL in `ac1a707af3`, preserving its
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
@@ -12061,3 +12054,129 @@ The remaining unnamed pool was exhausted by application or explicit deferral (re
 ## m7-stgunblock8 r1 final declaration closure
 
 Final PC compilation exposed stale prototypes left behind by the rename tool. Completed the st06 and st0c declaration identifiers in checked per-family commits. The st0e declaration completion conflicted with farmhits, so the complete 628 B rename was checked-reverted while all verbatim FUNCTIONAL demotions remained. The final report records the st1a completion result and every deferred row. Corrected an overbroad attribution sentence on the already named five-copy 2A_40 script family: that family belongs to m7-stgapply37, not this task.
+## m7-stgfam5plus1 r1
+
+Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
+
+Completed the full five-overlay-or-larger inventory (17 families, 868 copies, 647 initially unnamed functions). Retained ten timed vertex-script names (2,960 B) in st07/st15/st18/st1b/st1e. All other complete attempts were reverted for counted branch conflicts, or skipped for exact live claims, competing proposals, or inherited findings inside an edited definition/caller. The 270-copy wrapper family has no single honest semantic name and its comment/local-only pass was withheld after an exact live caller claim appeared. The task report records per-family evidence, repair mutants and final tests. No FAKEMATCH body or accepted-finding key change is retained; func_8003D6DC and st16 func_801003D8 stay unchanged. Claim released by this commit.
+The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
+
+## m7-stgapply76 r1
+
+Applied family 257 in all six copies: `Stg_actor_ground_follow` (the second
+st1d copy has `_b`), 816 bytes. Counts: st09/st0e/st13/st14 each 1 function,
+136 bytes; st1d 2 functions, 272 bytes. Source: m7-stgname11 r1. The comments
+state that Y increases downward; the measured local is `ground_y`.
+
+| Family | Final disposition |
+| --- | --- |
+| 14 | Live function overlap with mml-m7-stgfam5plus1-r1, including st0c func_80101968/func_801019A8; proposal retained. The earlier stgunblock6 task is historical. |
+| 13 | Removed the duplicate st00 func_80113EA4 prototype. Live overlap with mml-m7-stgfam5plus1-r1; proposal retained. |
+| 67 | Removed 67 redundant predicate declarations (9 + 13 + 45). All-copy rename trial reverted: st13 Stg_near_mode2_pick is FAKEMATCH and its u8 sel -> s32 plain form matches; body edits are excluded here. Other inherited plain forms also found. |
+| 96 | Retained two st18 schedule PS1-layout annotations. Live overlap with mml-m7-stgfam5plus1-r1; proposal retained. |
+| 8 | Retained st13/st14 burst-init layout annotations. Live overlap with mml-m7-stgfam5plus1-r1; proposal retained. |
+| 258 | Live overlap with mml-m7-stgfam5plus1-r1. st03/st08 annotation trial reverted for lane6 section conflicts; measured st10 wider-local form left unapplied. |
+| 325 | Five measured D7 devices kept verbatim under NON_MATCHING (FUNCTIONAL). Complete rename trial reverted for swfix section conflicts; proposal retained. |
+| 257 | Applied six ground-follow names. The st13 Stg_actor_variant_step caller's measured D7 device is kept verbatim under NON_MATCHING (FUNCTIONAL). |
+| 130 | Proposed: typed StgTabRec experiment for st14 func_8010E594 matches, but not applied. Its st19 FAKEMATCH caller func_80113548 has a removable u8 cast (PLAIN MATCHES); identifier-only rule prevents clearing it. Four D7 caller experiments also differ. |
+| 260 | Four cross-file D5 padding devices kept verbatim under NON_MATCHING (FUNCTIONAL). Complete six-copy rename trial reverted for swfix section conflicts; proposal retained. Two same-file sibling copies remain MATCHING. |
+| 3 | Live exact dispatcher overlap with mml-m7-stgfam5plus1-r1 at st0e func_801085B4; proposal retained. No D5 edit applied. |
+| 200 | Faulted hopper proposal: d6e42b5e26 is not in BASE. No distinguishing fixture completed; no rename or repair claimed. |
+| 1 | Empty hooks have no honest shared role; unchanged. |
+| 2 | Wrappers with different callees have no honest shared role; unchanged. |
+
+St16 func_801003D8 remains reserved. See `docs/hard-m7-stgapply76.md` for
+plain-form measurements and exact-body demotions. No new FUNCTIONAL body or
+executable repair was authored. Historical claims and the inherited 41
+FAKEMATCH keys remain unchanged. Own rows for families 67/325/257/260/3 are
+released in this closing documentation commit. The earlier st1d Stg_entry_setup
+FAKEMATCH-to-FUNCTIONAL transition is recorded by the carry-over documentation
+fix, not counted as a new demotion in this range.
+## m7-stgunblock7 r1
+
+256 B family: renamed both copies to `Stg_step_scene_model_scripts_and_animation` (st0d 80102068, st17 80108A28), 512 linked bytes. Both copies already have explanatory comments and readable locals; their accepted D7 markers and body forms stay intact. Positional calls: f08 handler, overlay-specific model-row script step, animation change (`func_800322A8`) or advance (`func_80032488`). ELF extent guard: exactly two members.
+
+- 252 B family: st05 `801143D8` / `801144D4` become `Stg_step_paired_actor_state_a` / `_b` by address order (504 linked bytes). Both bodies and the `D_801313F8` dispatcher were read; hit handlers differ at the same call position, while collision, state reset and timer operations agree. Existing comments and readable locals retained.
+
+- 92 B st08 family: `80106714` / `8010C37C` become `Stg_run_scene_object_until_phase_B_a` / `_b` (184 linked bytes). Both bodies and f08 dispatch tables read; their release helpers differ by pool at the same call position. Existing behaviour comments and locals retained.
+
+## m7-stgsingle28 r1
+
+The initial two-function st1a naming commit cb61e98893 was reverted after lane3 advanced and branchclash found a conflict in `src/pc/functest/wraps.c` (lane3 1e73fb208b). The 80119114 rename stays deferred; the independent 80111C40 helper can be reapplied only after that revert.
+
+Applied the m7-stgsingle26 r1 proposal `st17:func_80114DD0` -> `St17_select_entry_variant_and_dispatch` (244 B). The first call waits for the scene gate, maps entry values 1/2/3 to variant 0/1/2, then dispatches through `D_8011C630`; the existing comment and parameter remain readable. Baseline form/extent/device checks are clean.
+
+Applied the m7-solsw90 r1 generic pool-allocation proposal `st18:func_80101D94` -> `Stg_spawn_type_0B` (80 B), including the main caller/declaration and PC hook/address comments. The slot type is explicit; no story meaning is inferred. C body forms are unchanged.
+
+Reapplied only `st1a:func_80111C40` -> `St1a_step_model_row_script_pair_rows_04_06` (m7-stgprop1 r1, 328 B). This helper has no PC wrapper dependency; its declaration, caller and scoped symbol follow the name, with readable cursor locals and unchanged C forms. `80119114` remains a proposal because lane3 conflicts in wraps.c.
+
+Census at merged BASE 18627b4c03: 32 single-copy default names, 8,452 B (24 MATCHING, 5 FUNCTIONAL, 3 FAKEMATCH), from whole-game full-extent masked hashes. Retained 3 MATCHING renames / 652 B: st17 244 B, st18 80 B, st1a 328 B. Deferred 29 / 7,800 B: 5 conflicting proposals, 14 unresolved faulted proposals, 4 inherited lint, 2 inherited history faults, 3 without an honest standalone name, 1 lane3 branch conflict. Census and dispositions accompany the m7-stgsingle28 r1 report. Released this task's claim; historical rows remain untouched except the explicitly requested devsweep7 P3 wording correction.
+
+## m7-stgapply77 r1
+
+Applied four complete families: the last hopper and row-handler copies, all 36
+subtype dispatchers, and the remaining 26 f09 phase dispatchers. This pass adds
+64 names covering 4,668 bytes; already named family members retain their names.
+Definitions, overlay declarations, callers, PC wrappers, fixture identifiers,
+configuration and symbol rows are updated together. Source comments and readable
+locals were already present. No executable body form or member token changed.
+
+| Family | Final disposition |
+| --- | --- |
+| 200 | Applied st0c func_80102568 -> Stg_hopper_bounce_drop (884 B); other five copies were already named. The merged hopper repair in BASE resolves the old blocker; source proposal m7-stgname8 r1. |
+| 325 | Skipped whole family: exact live devsweep7 claim at st13 func_8010EDF4, st14 func_8010B4F8 and st1d func_8010AB28. mml-m7-devsweep7-r1 has an unresolved CHANGES review and open mml-m7-devsweep7fix-r1. Original demotions remain FUNCTIONAL. |
+| 260 | Skipped whole family: same live devsweep7/open-fix ownership at st13 func_80108840, st14 func_80104808 and st1a func_80125B50. Original four demotions remain FUNCTIONAL. |
+| 130 | Skipped whole family: mml-m7-devsweep7-r1/open mml-m7-devsweep7fix-r1 owns st14 func_8010E594 and reached callers func_8010E28C/func_8010E3EC. No typed StgTabRec repair, fixture or rename applied across that live section. |
+| 67 | Skipped: inherited formlint PLAIN MATCHES in FAKEMATCH caller st13 Stg_near_mode2_pick, local sel u8 -> s32. Re-measured; identifier-only FAKEMATCH rule prevents clearing it here. Duplicate declarations were already removed by the previous pass. |
+| 14 | Applied last st0c func_80101968 -> Stg_run_row_handler (64 B), completing all 30 copies; m7-maincopy1/m7-maincopy3 proposal. |
+| 13 | Applied all 36 copies (2,160 B) as Stg_dispatch_subtype and per-overlay address-order suffixes, extending the m7-solsw88 r1 proposal. The f03 table selector is the shared role. |
+| 96 | Skipped: full-function extent audit rejects scalar-extern address aliases inside eight members. Direct scalar-access trial at st07 func_801031F0 differs by 53 linked lines, 296 -> 232 B; no body edit applied. Lane6's completed mml-m7-stgfam5plus1-r1 names this family on current master after our BASE; its released historical claim does not block. |
+| 8 | Applied remaining 26 f09 dispatchers (1,560 B), completing all 49 copies. Named tables/heads now resolve the m7-stgname3fix r1 deferral; st16 pair uses m7-solsw90 r1 proposal 13462c02d1. Each linked table was inspected. |
+| 3 | Skipped: inherited D5 in reached St05_init_turned_model_object, whose pad[4] cites siblings outside its file. Removing that pad differs by six linked lines (score 74); left unchanged. |
+| 258 / 252 | Explicitly not ours: walker family assigned to mml-m7-stgfam5plus2-r1. |
+| 1 | Unchanged: empty hooks have no honest common role. |
+| 2 | Unchanged: wrappers with unrelated callees have no honest common role. |
+
+St16 func_801003D8 and main func_8003D6DC remain reserved and unchanged.
+No new game-C repair, new FUNCTIONAL transition, or accepted-finding registry
+edit is claimed. Historical claim rows remain unchanged; the single own row
+added before the first rename is released in this closing documentation commit.
+Per-family byte checks and range gates, exact public task reads, fixture dependency
+selection and final-tip farm evidence are retained in the task report and attachments.
+The prior review's P3 is honored with [stage] (not [stg]) for new repair/merge work.
+
+
+## m7-stgfam5plus2 r1 (2026-11-25)
+
+- Families 2, 7, 15 and 16: the 39, 35, 20 and 19 previously proposed renames are already named on the Step 0 master merge; retain those names. Family 15 now uses the reviewed `Stg_start_first_script_cursor` names, so do not overwrite them with the older competing init proposals. Full address mapping: `.team/m7-stgfam5plus2-r1-mapping.txt`.
+- Families 6, 11 and 12: skipped (a), exact live running claim `mml-m7-stgapply77-r1` on farmhits. Examples: st00 `func_80113010` / `func_80113EA4` and st0c `func_80101968`. Family 6/11 also reach caller st00 `func_801161D4`, which carries inherited D16 at the two-byte store through `&pos.b[2]` (e); the store is untouched. No partial family.
+- Family 252: choose `Stg_walker_pick_turn_rate` from m7-stgname13 r1 (family 247 there), superseding the competing m7-stgname11 set proposal. It selects randomness for mask zero, +16 for mask 0x500, then signed negation for mask 0xA00. The six complete 124-byte copies (st03/st08/st10/st12/st13/st1b, 744 B) and their consumers are renamed after separate measured st03/st08 cast-comment repairs and byte-identical st10 temporary widening. Six-copy assembly-derived synthetic fixture: 5,401 checks; a compiled 0x500 -> 0x100 production mutant fails 25 checks. No exact live claim; working-set branchclash clean against every open lane.
+- m7-stgfam5plus1 P3 carry: st07 stepper pair remains deferred (a), exact live `mml-m7-stgapply77-r1` claim on 801031F0 / 80103C6C; proposed consistent names remain `St07_step_vertex_scripts_0F_12` and `_10_13`. Paste the namepreflight heading and final line in this pass's report to resolve its report-evidence carry.
+- Main `func_8003D6DC`, st16 `func_801003D8`, and 2/3/4-copy families remain outside this pass.
+- 92 B st08 family: `80106714` / `8010C37C` become `Stg_run_scene_object_until_phase_B_a` / `_b` (184 linked bytes). Both bodies and f08 dispatch tables read; their release helpers differ by pool at the same call position. Existing behaviour comments and locals retained.
+
+## m7-stgapply78 r1
+
+Rechecked the m7-stgapply77 skipped families at merge BASE
+90f59ce9f26a028fa0793d529035ca1dc93de8b1. No new names or bytes were applied.
+The carried review's two P3s are fixed: st16's applied vertex-phase comments
+no longer say proposed, and the final st0c row-handler naming row has a header.
+
+| Family | Final disposition |
+| --- | --- |
+| 325 | Skipped whole family (FUNCTIONAL copies): all five copies, st09 8010D3A4, st0e 80104BDC, st13 8010EDF4, st14 8010B4F8, st1d 8010AB28, are FUNCTIONAL on BASE. devsweep7 and its fix are DONE; their old claims do not block. No partial rename. |
+| 260 | Skipped whole family (FUNCTIONAL copies): st0e 8010D118, st13 80108840, st14 80104808 and st1a 80125B50 remain FUNCTIONAL; the two st09 copies are MATCHING. devsweep7 ownership is historical. |
+| 130 | Skipped whole family: live mml-m7-stgunblock8-r1 owns reached callers st0e 80100D88/80100EE8 and st14 8010E28C/8010E3EC; live mml-m7-stgsingle29-r1 owns reached st19 80113548/80113930. The st14 8010E594 copy also remains FUNCTIONAL. |
+| 67 | Skipped whole family (inherited finding): fresh formlint measurement of FAKEMATCH caller st13 Stg_near_mode2_pick still gives mandatory PLAIN MATCHES for sel u8 -> s32 (and an optional cast removal). Identifier-only FAKEMATCH edits cannot apply that body change; no D5/D7 caller repair is involved. |
+| 96 | Already complete on BASE: all ten copies have lane6's m7-stgfam5plus1 names (Stg_step_timed_tracks, St15_step_vertex_scripts_0F_12/10_13, and Stg_step_slot5/6_vertex_scripts, with existing suffixes). Not counted as new work. |
+| 3 | Skipped whole family for live mml-m7-stgsingle29-r1: its swfix claim names reached caller st05 8012B15C, whose comment names dispatcher 8012B078. A complete rename would edit that live function. The inherited D5 in St05_init_turned_model_object is confirmed; no caller demotion or partial family rename is made across live ownership. |
+| 258 / 252 | Walker family remains assigned to lane6 mml-m7-stgfam5plus2-r1, regardless of its current parked state. |
+| 1 | Left unchanged as instructed: empty hooks have no honest common role. |
+| 2 | Left unchanged as instructed: wrappers with unrelated callees have no honest common role. |
+| 200 / 14 / 13 / 8 | Already applied completely by m7-stgapply77; no repeat renames. |
+
+St16 func_801003D8 and main func_8003D6DC remain reserved and unchanged.
+No claim row was needed or added because no rename was eligible; historical
+claims are unchanged. No game-C body repair, demotion, registry/configuration
+change, fixture or accepted-finding re-key was made. Final range gates and the
+mandatory own final-tip sanitizer farm run are recorded in the task report.

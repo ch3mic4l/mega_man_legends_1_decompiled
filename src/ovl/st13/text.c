@@ -2579,7 +2579,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 extern u32 D_80117660[];
 
 /* Calls D_80117660[f3](h) through a PS1_FN(StgFxFn) table. */
-void func_80104AF0(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80117660[((StgFx *)h)->f3])(((StgFx *)h));
 }
 

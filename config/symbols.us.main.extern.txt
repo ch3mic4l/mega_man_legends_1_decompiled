@@ -1,0 +1,2 @@
+// Overlay entry points called directly by main; scoped to main so other overlays keep their own labels.
+Stg_spawn_type_0B = 0x80101D94; // type:func

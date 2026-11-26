@@ -33,12 +33,12 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(ObjHdr *arg0);
+void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(ObjHdr *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
@@ -94,9 +94,9 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
 void func_80110C7C(ObjHdr *arg0);
 extern u32 D_8011C250[];
-void func_80113088(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_8011C288[];
-void func_8011381C(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_8011C290[];
 void func_80113858(StgFx *arg0);
 void St17_wait_for_screen_flash(StgRec *effect);
@@ -111,7 +111,7 @@ void func_80114D30(void);
 extern u32 D_8011C620[];
 void func_80114D94(ObjHdr *arg0);
 extern u32 D_8011C63C[];
-void func_80114EC4(StgRec *arg0);
+void Stg_dispatch_subtype_c(StgRec *arg0);
 void func_80115014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
@@ -827,7 +827,7 @@ s32 Stg_health_bar_lock_if_alive(void) {
 extern u32 D_8011C648[];
 
 /* Calls the handler that the table D_8011C648 holds at index f3, with the record. */
-void func_80116930(ObjHdr *h) {
+void Stg_dispatch_subtype_d(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C648[fx->f3])(fx);
 }

@@ -89,7 +89,7 @@ transfers of stage 22 are what Redux shows too ("Stops 1, 2, 4 and 5 against Red
 | 21 | st15 | 0: spawn st15 area 0 | 0 | frame bound | STANDS | 0x00000028 |  |
 | 22 | st16 | 1: spawn st16 area 1 | 1 | frame bound (`SSWEEP_SPAWN=1` run) | STANDS | 0x00000029 | area 1 (auto); areas 0 and 2 run a scene that transfers to stage 19 (area 11) / 27 (area 6) within ~1,500 passes (both stand there); Redux does the same at the same passes (m7-stagefix2, stop 5) |
 | 23 | st17 | 0: spawn st17 area 0 | 0 | frame bound | STANDS | 0x0000002A | stands; the pale semi-transparent sheet over the lower half is the stage's own: Redux shows it too (m7-stagefix2, stop 4) |
-| 24 | st18 | 1: spawn st18 area 1 | 1 | frame bound | STANDS | 0x0000002B | area 1 (auto); area 0 stopped (SIGSEGV in `st18:func_80100878`) until m7-stagefix2: it now runs a scene and moves to stage 27 (area 6) at pass ~8,000, as on Redux (stop 2) |
+| 24 | st18 | 1: spawn st18 area 1 | 1 | frame bound | STANDS | 0x0000002B | area 1 (auto); area 0 stopped (SIGSEGV in `st18:Stg_step_slot5_vertex_scripts`) until m7-stagefix2: it now runs a scene and moves to stage 27 (area 6) at pass ~8,000, as on Redux (stop 2) |
 | 25 | st19 | 0: spawn st19 area 0 | 0 | frame bound | STANDS | 0x0000002C |  |
 | 26 | st1a | 0: spawn st1a area 0 | 0 | frame bound | STANDS | 0x0000002D |  |
 | 27 | st1b | 0: spawn st1b area 0 | 0 | frame bound | STANDS | 0x0000002E |  |
@@ -108,9 +108,9 @@ Each stop is written as a proposed task; none of them is fixed here (game code i
    *Proposed task:* find the writers of `D_800C356E` / `D_800C3560` that set stage 1, 2 or 7 (main and every overlay's C; a Redux
    write watch on `D_800C356E` during a playthrough that reaches them is the fallback). Add their points to `stage_spawns.py` as a
    third source. If no code names a point, use a ground point read from the stage's collision map at run time.
-2. **Stage 24 (st18), area 0: SIGSEGV.** Continue into area 0 stops in `st18:func_80100878` (`src/ovl/st18/text.c:389`), reading
+2. **Stage 24 (st18), area 0: SIGSEGV.** Continue into area 0 stops in `st18:Stg_step_slot5_vertex_scripts` (`src/ovl/st18/text.c:389`), reading
    `PS1_P(s16, D_801078B4)[1]`. The cursors `D_801078B4`, `D_801078B8` and `D_801078BC` are all still 0 there. Call path:
-   `Game_play_state` → `func_80015DB4` → `Actor_step_pool_40` → `func_801010FC` → `func_801009A0` → `func_80100878`. On the PS1 a 0
+   `Game_play_state` → `func_80015DB4` → `Actor_step_pool_40` → `func_801010FC` → `func_801009A0` → `Stg_step_slot5_vertex_scripts`. On the PS1 a 0
    cursor reads low RAM and goes on; on the PC `PS1_P(T, 0)` is NULL. A save made in the game probably never reaches area 0 with
    the cursors unset (a scene sets them on the way in), but a card can. *Proposed task:* in Redux, Continue from the same card
    (`SSWEEP_SPAWN=0 tools/pc/ssweep.sh 24`'s card) and see what the PS1 reads at the 0 cursor and whether area 0 then runs. Then
@@ -149,7 +149,7 @@ and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictur
   So a card into them starts a scene, not play; the origin fallback is what the game itself uses, and the "FALLS" verdict only says
   the player record is not standing on anything there. The table marks the three "not a play stage".
 - **Stop 2 (stage 24, area 0): fixed.** On Redux the cursors `D_801078B4` and `D_801078BC` (and the slot-6 pair `D_801078CC` /
-  `D_801078D4`) are 0 at the first 245 calls of `st18:func_80100878` (pass 5,059 on); the PS1 reads the halfword at address 2,
+  `D_801078D4`) are 0 at the first 245 calls of `st18:Stg_step_slot5_vertex_scripts` (pass 5,059 on); the PS1 reads the halfword at address 2,
   which is 0 (low RAM holds `03 00 00 00` there), so nothing steps; the schedule then matches and sets the cursors, and area 0 runs
   on. The cursors are 0 on every fresh load of the overlay (zero words in its data), so any entry into area 0 reads them, not only
   a forged card. The steppers now read the cursor through `PS1_P_LOW`, as the st00/st02 copies of the family do (a plain cast on
@@ -158,8 +158,8 @@ and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictur
   of pixels. `auto` keeps area 1, which stays in stage 24.
   *Census of the same pattern* (a cursor that is 0 at load and read every frame before a schedule sets it): the stepper family has 15
   copies; st00 (3) and st02 (2) already use `PS1_P_LOW`, st18 (2) now does, and 8 MATCHING copies still read through `PS1_P`: st07
-  `func_801031F0` / `func_80103C6C`, st15 `func_80100D80` / `func_801012B4`, st1b `func_8010887C` / `func_801094D8`, st1e
-  `func_8010200C` / `func_80102818` (4 reads each). Each would stop the same way when its object runs before its first match;
+  `Stg_step_timed_tracks` / `Stg_step_timed_tracks_b`, st15 `St15_step_vertex_scripts_0F_12` / `St15_step_vertex_scripts_10_13`, st1b `Stg_step_slot5_vertex_scripts` / `Stg_step_slot6_vertex_scripts`, st1e
+  `Stg_step_slot5_vertex_scripts` / `Stg_step_slot6_vertex_scripts` (4 reads each). Each would stop the same way when its object runs before its first match;
   m7-lowcur1 moved all 8 to `PS1_P_LOW` (PS1 byte-identical, still MATCHING), and the functest `stepper_low_cursor` runs the 10
   `PS1_P_LOW` copies outside st00/st02 with 0 cursors (with `PS1_P` each stops with SIGSEGV at its first read). No card start of
   stages 7, 21, 27 or 30 (every area) runs these 8: their objects belong to scenes a card does not start. Their

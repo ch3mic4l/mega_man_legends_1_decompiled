@@ -132,7 +132,6 @@ void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_801043D0(s32 arg0);
 extern u8 D_801090C4[];
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -143,7 +142,7 @@ void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80105974(StgRec *arg0);
 s32 Stg_walker_wait_select(StgRec *arg0);
-void func_801063F8(StgRec *arg0, u32 arg1);
+void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
@@ -212,7 +211,7 @@ void Stg_walker_step(StgRec *obj) {
             sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
             obj->f09 = 0xA;
         } else {
-            func_801063F8(obj, hit);
+            Stg_walker_pick_turn_rate(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
@@ -501,11 +500,10 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         break;
     }
 }
-
-/* Stores a value into the halfword f66. When hit_flags is 0: ((rand() * the halfword at scratchpad +2) &
- * 0xF) - 8, times 4. Otherwise it starts from the current f66; when any of mask 0x500 of hit_flags is
- * set it becomes 0x10, and then when any of mask 0xA00 is set it is negated. */
-void func_801063F8(StgRec *obj, u32 hit_flags) {
+/* Pick f66 from collision flags and the current rate. Zero flags choose a random
+ * multiple of four using the scratchpad halfword; mask 0x500 selects +16.
+ * Mask 0xA00 then negates the signed 16-bit rate. Only f66 is stored. */
+void Stg_walker_pick_turn_rate(StgRec *obj, u32 hit_flags) {
     s32 signed_velocity;
     s32 velocity;
 
@@ -655,7 +653,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 extern u32 D_801093F4[];
 
 /* Calls the function D_801093F4[f3] with obj. */
-void func_80106798(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *obj = (StgFx *)h;
     PS1_FN(StgFxFn, D_801093F4[obj->f3])(obj);
 }
