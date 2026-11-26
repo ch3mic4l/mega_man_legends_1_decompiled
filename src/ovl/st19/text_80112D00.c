@@ -338,7 +338,6 @@ extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
 void func_80110AB8(StgHdlRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void Stg_script_pair_advance_player(u8 *);

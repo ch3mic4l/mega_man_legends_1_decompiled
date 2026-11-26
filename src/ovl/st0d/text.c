@@ -639,7 +639,6 @@ void func_801011C4(StgRec *rec) {}
 
 extern u8 D_8010C874;
 extern u8 D_8010C89C;
-u8 *func_8001EAE8(u8 *arg0);
 
 /* When f10 is 0 - the f24 record gets pos (0x84, -0x1DD, -0x104), the 16.16 copy at +0x1C
  * (0x840000, 0xFE230000, 0xFEFC0000) and f56 = 0x5C7, then func_8001EAE8(&D_8010C874). Separately,
@@ -678,7 +677,6 @@ void St0d_step_boat_shop_cue_fade(StgRec *rec) {
     }
 }
 
-u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8010C888;
 
 /* Submit the Boat Shop spawn record and start motion group 2

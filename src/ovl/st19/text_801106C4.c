@@ -541,7 +541,6 @@ void St19_phase_00_cue_03_set_player_script(StgHdlRec *header) {
     Stg_script_pair_advance_player(D_800B51B0);
 }
 
-u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 
 /* Cue 4 starts the two f2C/f30 actors and player script 9.
