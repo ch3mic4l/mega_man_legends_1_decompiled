@@ -5551,9 +5551,11 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 /* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py). */
 /* Chooses the return yaw and starts a turn animation when contact flags
  * or f80 meet the turn condition. Otherwise continues forward movement. */
+/* FUNCTIONAL: use the real heading member directly; no one-field tail view.
+ * The assembly reloads f56 after animation. Guarded callback-order fixture:
+ * st13_Stg_actor_reaction_run. Ten linked lines differ (176 vs 184 B). */
 #ifdef NON_MATCHING
 void Stg_actor_reaction_run(StgRec *rec) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
         rec->f380 = (rec->f56 + 0x800) & 0xFFF;
@@ -5564,7 +5566,7 @@ void Stg_actor_reaction_run(StgRec *rec) {
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         rec->state = 4;
-        tail->u38.h.f380 = (rec->f56 + 0x800) & 0xFFF;
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF;
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);

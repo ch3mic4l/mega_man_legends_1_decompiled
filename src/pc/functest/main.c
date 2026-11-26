@@ -1,3 +1,7 @@
+void functest_st13_Stg_actor_reaction_run(void);
+void functest_st14_Stg_actor_reaction_run(void);
+void functest_st1d_Stg_actor_reaction_run(void);
+void functest_st1d_Subcity_step_actor_choose_turn(void);
 void functest_st18_St18_play_four_frame_uv_anim_once(void);
 void functest_st13_Stg_obj_init_child(void);
 void functest_st14_Stg_obj_init_child(void);
@@ -203,6 +207,10 @@ static const struct {
     {"st19_St19_run_scene_script", functest_st19_St19_run_scene_script},
     {"st19_St19_sparks_step_draw", functest_st19_St19_sparks_step_draw},
     {"st19_St19_setup_stage_entry", functest_st19_St19_setup_stage_entry},
+    {"st13_Stg_actor_reaction_run", functest_st13_Stg_actor_reaction_run},
+    {"st14_Stg_actor_reaction_run", functest_st14_Stg_actor_reaction_run},
+    {"st1d_Stg_actor_reaction_run", functest_st1d_Stg_actor_reaction_run},
+    {"st1d_Subcity_step_actor_choose_turn", functest_st1d_Subcity_step_actor_choose_turn},
     {"st18_St18_play_four_frame_uv_anim_once", functest_st18_St18_play_four_frame_uv_anim_once},
     {"st18_St18_init_object_and_set_y_neg_190", functest_st18_St18_init_object_and_set_y_neg_190},
     {"st18_St18_emit_type_0E_child_every_5_ticks", functest_st18_St18_emit_type_0E_child_every_5_ticks},
