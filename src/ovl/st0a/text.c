@@ -600,7 +600,7 @@ extern s16 D_8011B600;
  * Case 1 waits for func_80042238(player), then sets the player's kind 3, f09 1, saved position (-0x1280, -1, 0x1E80) with its fixed-point copy,
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads D_801154CC
  * (func_8001EAE8), calls Fade_start_task(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with Camera_step_scene_script and Scene_step_script_record. */
-void St0a_step_scene_place_player_cd_09(StgRec *r) {
+void func_801011B4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->f05) {
