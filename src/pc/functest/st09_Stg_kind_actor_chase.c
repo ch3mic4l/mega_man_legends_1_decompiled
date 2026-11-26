@@ -9,7 +9,7 @@
  * - Stg_kind_actor_chase, state 1: sub f4--, at < 0 f44 = 0x100 and f4 = 0xC; f56 += func_80031BEC(.., 0x30);
  *   func_8002FEA4(rec, (u8)fA6, 0, 0); f44 += f4C; hit, pos.y and +0x20 as above; on hit & 0xF00 the turn round;
  *   when pos.y - pos2.y > 0x20: pos/fix = pos2/fix2, f09 = 4, state = f0B = 0, fAC = fAD, return (site 1); else on
- *   |pos.y - pos2.y| > 0x20 the turn round; when f80 <= 0x1E847 and func_80031DCC(&fix, f56, 0x40, &player fix,
+ *   |pos.y - pos2.y| > 0x20 the turn round; when f80 <= 0x1E847 and Bearing_in_opposed_windows_vec(&fix, f56, 0x40, &player fix,
  *   player rot.y, 0x400) != 0: f09 = 5, state = f0B = 0, fAC = fAD, return (site 2).
  * The test hooks the callees (Hud_life_gauge_blink_once runs for real: its byte is saved and checked), checks their arguments and
  * the call order, and compares the whole record with a model built on a typed copy of it (the two cleared bytes +0xA and
@@ -71,15 +71,15 @@ typedef struct {
 } KSave;
 static void k_begin(KSave *s) {
     s->turn = ft_hook_func_80031BEC; s->move = ft_hook_func_8002FEA4; s->b414 = ft_hook_func_8004B414;
-    s->e6c = ft_hook_func_80048E6C; s->cone = ft_hook_func_80031DCC;
+    s->e6c = ft_hook_func_80048E6C; s->cone = ft_hook_Bearing_in_opposed_windows_vec;
     memcpy(s->rec, ps1ram + K_REC, sizeof(StgRec));
     s->gauge = Hud_life_gauge_blink[0];
     ft_hook_func_80031BEC = k_turn_hook; ft_hook_func_8002FEA4 = k_move_hook; ft_hook_func_8004B414 = k_b414_hook;
-    ft_hook_func_80048E6C = k_8e6c_hook; ft_hook_func_80031DCC = k_cone_hook;
+    ft_hook_func_80048E6C = k_8e6c_hook; ft_hook_Bearing_in_opposed_windows_vec = k_cone_hook;
 }
 static void k_end(const KSave *s) {
     ft_hook_func_80031BEC = s->turn; ft_hook_func_8002FEA4 = s->move; ft_hook_func_8004B414 = s->b414;
-    ft_hook_func_80048E6C = s->e6c; ft_hook_func_80031DCC = s->cone;
+    ft_hook_func_80048E6C = s->e6c; ft_hook_Bearing_in_opposed_windows_vec = s->cone;
     memcpy(ps1ram + K_REC, s->rec, sizeof(StgRec));
     Hud_life_gauge_blink[0] = s->gauge;
 }

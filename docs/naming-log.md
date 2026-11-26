@@ -12412,3 +12412,41 @@ The ruled `PL_BASE_FROM_F09` grant follows the identifier rename of st05 8010142
 
 - Corrected st05 0x801183FC from `St05_step_paprika_voice_cue` to `St05_step_paprika_text_cue`: the counter reaches 8, then `func_80053A08(0, 4)` requests stage text entry 4 in slot 0. The callee forwards to `func_8005382C` with `STAGE_MSG_DATA`; neither body establishes a voice request. Updated the definition, INCLUDE_ASM fallback, four declarations, symbol, naming row and comment with tools/rename.py. FUNCTIONAL tier and executable statements retained verbatim.
 - P3: lane1 m7-stgsingle32 claimed six already-released swfix functions after m7-stgsingle31; the orchestrator directed lane1 to leave those addresses. This round changes only the Paprika cue identifier/comment.
+## m7-mainname35 r1
+Main naming pass under ruling 23 (live claims only), BASE `2f3a772a1d` (the Step 0 master merge), with a second master merge at
+`81dcb52fa3`. As in m7-mainname34 r1, each candidate was probed in a scratch worktree first (the rename as a temporary commit there,
+`tools/branchclash.py`, a function-level section check of its game-C hunks against the live rows, devicelint, extentlint, xdeclcheck);
+formlint and fakematch (`--range`; fakematch has the same 41 standing findings as BASE, over the same 34 functions, none new) ran on this tree before each commit.
+Live during the run (`servbot ls --all --json`, refreshed before each edit): lane5 m7-stgsingle29 (released before the end),
+farmhits m7-stgsingle30 and m7-stgsingle32, swfix m7-stgsingle31, lane3 m7-stgunblock9 and m7-stgunblock10, lane6 m7-stgfam5plus5.
+- Applied:
+  - `func_8002FE74` -> `Pool_class_of_id` (`game_8002D004.c`; the m7-mainname26 r1 proposal): the pool class of an object id, id & 0x10
+    below 0x20, else id & 0xE0 with 0xA0 folded into 0x80. Its blocker, the D5 frame pad in main `Contact_move_target` (frame-slot
+    sibling `Map_part_collide` is assembly), was cleared first: `Contact_move_target` went back to FUNCTIONAL (0x194 B, C kept under
+    `NON_MATCHING`, byte-identical at BASE; the orchestrator's 2026-11-26 01:20 ruling). Two `/* PS1-layout */` tags went on renamed
+    call lines extentlint named (`actor_anim.c`, st03 `text.c`).
+  - `func_80031DCC` -> `Bearing_in_opposed_windows_vec` (`game_80031618.c`; the m7-mainname2 r1 proposal): `Bearing_in_windows_vec`
+    with the second window centred half a turn back. Its holder, st13 `Stg_actor_variant_step` (lane6 m7-devsweep7), is in master.
+- Repaired without a rename: st00 `func_80117094` (the small-effect emitter; the `Pool_release_small_effect` prerequisite). A new
+  asm-derived functest `src/pc/functest/st00_func_80117094.c` (3,756 checks, two planted model mutants killed), then the
+  byte-identical `(u32)` shifts of the table word and the f24 step and a NEEDED comment for the `e->f0E` reread (15 differing
+  lines, 304 -> 308 B). It first landed while stgsingle29's row on the function was live, was reverted (`4ec79bf799`), and was
+  re-applied (`f59f1fd137`) once that row was released.
+- Applied, then reverted:
+  - `func_80036294` -> `Pool_record_of_id` (`116823fecc`, reverted in `61030d1351` with the st05 `func_80124F9C` PLAIN MATCHES
+    repair `09d7b64d6a` before it): farmhits m7-stgsingle32 claimed st05 0x80124F9C at 03:01:50, while the task was running. This
+    lane's section check had missed the row's `0x`-prefixed address. Fixed in the probe helper; every later check counts it.
+  - st0d `func_8010B08C` demoted for its D7 (`573c7315a9`, reverted in `9cf054d254`): lane3's m7-stgunblock8, already in master,
+    had demoted the same function as `Stg_slot_emitter_spiral_step`. branchclash reported the two copies as a conflict.
+- Left as proposals (live rows hold hunks inside functions they claim):
+  - `Pool_record_of_id`: st05 `func_80124F9C`, held by m7-stgsingle32.
+  - `Pool_take_small_effect` (0x80031618): st02, st05 and st0e callers, held by m7-stgsingle32.
+  - `Pool_release_small_effect` (0x80031988): 36 caller hunks in m7-stgfam5plus5's pool-release wrappers. It also needs a devicelint
+    D5 and the doubled declaration in main `game_80043F34.c` fixed first.
+  - `Pool_take_class60_actor` (0x80031518): st0e `func_801021D4`, held by m7-stgsingle32. It also needs the doubled st00
+    declaration and functest tags fixed first.
+  - `Pool_defer_classC0_free` (0x800319F4): seven pool-release wrappers held by m7-stgfam5plus5.
+  - `Actor_work_clear`, `Sce_flag_set`, `Nearobj_append_single`, `Actor_end_check`: section hits in each, so no D16 demotion would
+    free them.
+  - `Scene_advance_script_record`: held by m7-stgfam5plus5. `Bearing_step_yaw`: held by lane3 m7-stgunblock10.
+  - `Camera_init_scene_motion` was not probed (time box).

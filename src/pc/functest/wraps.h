@@ -40,7 +40,7 @@ extern FtNormalColour *ft_hook_NormalColorCol;
 
 /* Cone probe for st19_St19_step_aim_release_child. */
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
-extern FtCone *ft_hook_func_80031DCC;
+extern FtCone *ft_hook_Bearing_in_opposed_windows_vec;
 typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
 extern FtShortCone *ft_hook_func_80031EF0;
 
@@ -143,7 +143,7 @@ s32 ft_real_func_8003AC24(s32 key);
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
 extern FtBearing *ft_hook_Bearing_between_svec;
 
-/* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of func_80031DCC). */
+/* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of Bearing_in_opposed_windows_vec). */
 typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
 extern FtBearingW *ft_hook_Bearing_between_vec;
 
@@ -622,7 +622,7 @@ extern FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
- * generic hook (FTG_30150); Contact_read_part_positions (C now), Map_set_probe_vector and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
+ * generic hook (FTG_30150); Contact_read_part_positions (C now), Map_set_probe_vector and Pool_class_of_id run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
 typedef s32 FtHitMove(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* Contact_push_out */

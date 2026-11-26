@@ -196,7 +196,7 @@ void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];
 extern u32 D_80130638[];
@@ -488,7 +488,7 @@ void Stg_update_paired_actor(StgRec *obj) {
         switch (obj->f09) {
         case 1: obj->f09 = D_801317C8[obj->f03]; break;
         case 9:
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
                     (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) St05_swap_route_descriptors(obj);
             else ctrl->flags &= ~0x20;
             obj->f09 = 5; break;

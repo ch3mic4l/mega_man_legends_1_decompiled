@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_wall_probe` (src/main/game_800485E4.c): the wall probe of a point (the callee of Map_wall_probe_actor, which Actor_try_ledge_step
  * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_set_probe_vector,
- * func_8002FE74 and Map_part_slope_height, all C. The asm is read from Map_wall_probe.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
+ * Pool_class_of_id and Map_part_slope_height, all C. The asm is read from Map_wall_probe.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the best starts at -0x7FFF, or 0x7FFF when `dir` has the bit 2; the 8 bytes at the first argument are copied to S+0xC0 (both words loaded before either is
  *     stored); n = Map_cells_around_point(S+0xC0, 0); Map_set_probe_vector(vec) puts the vector's three words at S+0x124, 0x128, 0x12C (zeros for NULL); flip = 0x8000 when
- *     func_8002FE74(arg3) is 0, else 0; n == 0 returns the best at once; the cells are walked from the last listed to the first;
+ *     Pool_class_of_id(arg3) is 0, else 0; n == 0 returns the best at once; the cells are walked from the last listed to the first;
  *   - a cell with tile = Map_tile_by_index(cell) <= 0 is skipped; a positive tile selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the
  *     word at +8: its low 24 bits address a chain block whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box list); boxes are 0x10 bytes
  *     (halfwords x0 x1 z0 z1, the part list address at +8, the count at +0xC), the list ends at a box whose +8 is zero (a list with none is skipped);
@@ -31,7 +31,7 @@
  * are loaded before either store; fixtures with literal images pin all three (the point z is read from the second word) and the random cases use them too.
  * Random scenes (seeded): positions, grids of tiles (empty, positive, negative), records with a list in either slot, boxes around the point or away from it (the
  * point strictly inside or not), parts of the shapes the markers know and unknown ones, the vector NULL or with small halfwords, `dir` 0..3 mostly and sometimes
- * -3..7, `arg3` in both classes of func_8002FE74, record heights and parts' heights at the ends of the signed halfword half the time. Named paths are counted and
+ * -3..7, `arg3` in both classes of Pool_class_of_id, record heights and parts' heights at the ends of the signed halfword half the time. Named paths are counted and
  * asserted. The scene is only read (checked). The random domain's bounds (no division by zero in Map_part_slope_height, which divides by the box's extents): the boxes'
  * extents are 16..60 before the vector's halfwords (each -4..4) take at most 8 off, so every extent stays at least 8; positions within +-0x3F0.
  * What no scene can show, and why: the do-while over a part count of 0 (it would loop 2^32 times; the generators give counts from 1); a function pointer is never
@@ -51,7 +51,7 @@
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 
 #define SP_LO 0x30u
 #define SP_LEN 0x110u
@@ -142,7 +142,7 @@ static s32 model(const u8 *src, const s32 *vec, s32 s3, u8 arg3, Stat *st) {
     wr32(sc, 0xC4, p4);
     s7 = Map_cells_around_point((SVECTOR *)(sc + 0xC0), 0); /* PS1-layout */
     Map_set_probe_vector((Vec3i *)vec);
-    t1 = (func_8002FE74(arg3) == 0) << 15;
+    t1 = (Pool_class_of_id(arg3) == 0) << 15;
     if (model_wrong == 1)
         t1 ^= 0x8000;
     if (s7 == 0)
@@ -615,8 +615,8 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp, in
         ct.n_ymiss += st.parts_ymiss > 0;
         ct.n_vec += hasvec != 0;
         ct.n_novec += hasvec == 0;
-        ct.n_cls0 += func_8002FE74(arg3) == 0;
-        ct.n_cls1 += func_8002FE74(arg3) != 0;
+        ct.n_cls0 += Pool_class_of_id(arg3) == 0;
+        ct.n_cls1 += Pool_class_of_id(arg3) != 0;
         ct.n_marker += g_scratch[0xFE] != 0xA6;
         ct.n_n0 += st.cells == 0;
         ct.n_neg += mret < 0;
@@ -846,8 +846,8 @@ void functest_Map_wall_probe(void) {
     memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
     memcpy(old_area, ps1ram + TS_AREA, TS_AREA_LEN);
     memcpy(old_args, ps1ram + ARGS, 16);
-    /* func_8002FE74's classes the fixtures rely on: 0 for the arg3 below 0x10, nonzero from there */
-    FT_CHECK(func_8002FE74(0) == 0 && func_8002FE74(0x0F) == 0 && func_8002FE74(0x10) != 0 && func_8002FE74(0x20) != 0 && func_8002FE74(0xFF) != 0);
+    /* Pool_class_of_id's classes the fixtures rely on: 0 for the arg3 below 0x10, nonzero from there */
+    FT_CHECK(Pool_class_of_id(0) == 0 && Pool_class_of_id(0x0F) == 0 && Pool_class_of_id(0x10) != 0 && Pool_class_of_id(0x20) != 0 && Pool_class_of_id(0xFF) != 0);
     for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
         fx_run(&fixtures[i]);
     FT_CHECK(fx_fail == 0);

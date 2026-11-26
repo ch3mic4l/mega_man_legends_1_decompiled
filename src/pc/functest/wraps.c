@@ -158,7 +158,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b) {
     return ft_hook_Bearing_between_svec != NULL ? ft_hook_Bearing_between_svec(a, b) : __real_Bearing_between_svec(a, b);
 }
 
-/* Bearing_between_vec is in the same unit (FUNCTEST_DOUBLES): the same arrangement for func_80031DCC's test */
+/* Bearing_between_vec is in the same unit (FUNCTEST_DOUBLES): the same arrangement for Bearing_in_opposed_windows_vec's test */
 FtBearingW *ft_hook_Bearing_between_vec;
 s32 __real_Bearing_between_vec(VECTOR *a, VECTOR *b);
 
@@ -2082,13 +2082,13 @@ u32 *__wrap_Effect_take_sprite_primitive(void) {
 FTG_D(FTG_ST1A_2000, st1a__MainGate_queue_scaled_motion_near_object, (StgRec *a), (a), a,0,0)
 /* m7-ovlbig2: exact-type doubles for the +308 actor dispatcher. */
 /* Cone probe for the st19 body-part test. */
-FtCone *ft_hook_func_80031DCC;
-s32 __real_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f);
-s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
-    if (ft_hook_func_80031DCC) return ft_hook_func_80031DCC(a,b,c,d,e,f);
-    return __real_func_80031DCC(a,b,c,d,e,f);
+FtCone *ft_hook_Bearing_in_opposed_windows_vec;
+s32 __real_Bearing_in_opposed_windows_vec(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f);
+s32 __wrap_Bearing_in_opposed_windows_vec(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
+    if (ft_hook_Bearing_in_opposed_windows_vec) return ft_hook_Bearing_in_opposed_windows_vec(a,b,c,d,e,f);
+    return __real_Bearing_in_opposed_windows_vec(a,b,c,d,e,f);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone double type");
+_Static_assert(FT_SAME_TYPE(__wrap_Bearing_in_opposed_windows_vec, Bearing_in_opposed_windows_vec), "cone double type");
 FTG_DR(FTG_ST05_6254, st05__St05_paired_actor_take_hit, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6528, st05__St05_swap_route_descriptors, (StgRec *a), (a), a, 0, 0)
 
@@ -2189,7 +2189,7 @@ void st11__Stg_turning_actor_check_attack(StgRec *r) {
     if (ft_hook_stage34_step) ft_hook_stage34_step(r);
     else __real_st11__Stg_turning_actor_check_attack(r);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Bearing_in_opposed_windows_vec, Bearing_in_opposed_windows_vec), "cone wrapper signature");
 
 /* Cross-object pose call; the hook is set only by st06_Stg_step_saved_path_return. */
 FtPoseAngles *ft_hook_Actor_pose_build_yxz;

@@ -1418,7 +1418,7 @@ typedef struct {
 PS1_LAYOUT(EntryRec, 16);
 
 /* Looks the record rec up in the table at the PS1 address `table` (a count word, then 16-byte entries): the entry whose class byte is
- * the class func_8002FE74 gives for rec's byte +1 (0x60 becomes 0x10 when rec's byte +2 is 0x80 or more), whose byte +1 is rec's byte +2 and,
+ * the class Pool_class_of_id gives for rec's byte +1 (0x60 becomes 0x10 when rec's byte +2 is 0x80 or more), whose byte +1 is rec's byte +2 and,
  * when key is not null, whose byte +2 is *key. A hit copies from the entry into rec: classes 0x20 and 0x40 copy 0x18 words from the entry's
  * +4 (+0x10) to rec +0xF8 and set rec +0x88 (the entry's +4), +0x90 (its +0xC), +0x9C (the word the entry's +8 points to) and +0xA0 (that
  * address + 4); 0x10 and 0x60 set +0x88; 0x80 and 0xE0 set +0x14; any other class only counts as found. Returns 1 for a hit; no hit
@@ -1431,7 +1431,7 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
 
     table += 4;
     /* PS1-layout: rec's bytes +1 (kind) and +2 (sub-key), its words +0x14, +0x88, +0x90, +0x9C, +0xA0 and the 0x18 words at +0xF8 */
-    cls = func_8002FE74(rec[1]);
+    cls = Pool_class_of_id(rec[1]);
     if (cls == 0x60 && rec[2] >= 0x80) {
         cls = 0x10;
     }
@@ -1533,20 +1533,21 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     }
 }
 
-/* Returns value & 0x10 when value < 0x20; otherwise value & 0xE0, except that a result of 0xA0
- * becomes 0x80. */
-s32 func_8002FE74(u32 value) {
-    s32 result;
+/* The pool class of an object id (a record's byte +1): id & 0x10 below 0x20, else id & 0xE0 with 0xA0
+ * folded into 0x80. func_80036294 switches on exactly these classes (0, 0x10, 0x20, 0x40, 0x60, 0x80,
+ * 0xC0, 0xE0) to pick the pool and its stride; the contact, shadow and stage callers test them too. */
+s32 Pool_class_of_id(u32 id) {
+    s32 pool_class;
 
-    if (value < 0x20) {
-        result = value & 0x10;
+    if (id < 0x20) {
+        pool_class = id & 0x10;
     } else {
-        result = value & 0xE0;
-        if (result == 0xA0) {
-            result = 0x80;
+        pool_class = id & 0xE0;
+        if (pool_class == 0xA0) {
+            pool_class = 0x80;
         }
     }
-    return result;
+    return pool_class;
 }
 
 s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
