@@ -1881,11 +1881,11 @@ void St19_init_part_record(u8 *record_bytes) {
     STG_SET_HALF_PAIR(record->f64, record->f66, 0, 0);
     STG_SET_BYTE_QUAD(record->f70, record->f71, record->f72, record->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(record->f74, record->f75, record->f76, record->f77, 0, 0, 0, 0);
-    Chase_init((u8 *)record + 0x300, 0, -0x60); /* PS1-layout */
+    Chase_init(((St19PartRec *)record)->part.chase, 0, -0x60);
     record->f330 = 0;
     record->f332 = 0;
     record->f78 = PS1_A(D_801179CC);
-    *((u8 *)record + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
+    record->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
     part = &((St19PartRec *)record)->part; /* PS1-layout: st19's part-record */
     record->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
     record->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
