@@ -141,6 +141,10 @@ they stay by hand until the user rules on the form (question open since 2026-11-
   (mode, cursor, spare6, spare7) stays by hand: the `mode = 0 / 1` store after it rewrites `mode` with only a plain read of
   `D_800C1B62` between, so no fixture can tell the macro from a store of the other three bytes (the m7-d16sweep5 review's hopper rule,
   above). The classifier now names `PS1_SET_BYTE_QUAD` for it; the lever is the same as the hoppers'.
+  Superseded by m7-devsweep6 r1, item D16(c): the second word now also uses `PS1_SET_BYTE_QUAD`, byte-identically.
+  `Island_map_step.c` observes cursor and the spare bytes; mode is overwritten before observation, so a mode-byte mutant
+  cannot be distinguished. That task explicitly permitted the mechanical replacement without a new mutant proof;
+  the separate hopper deferral and its observation requirement remain in force.
 - The other 24 non-E sites are unchanged from m7-d16sweep8 (its report's table): the two hopper clears (no observation point), st14
   `func_8010E594` (carried, orchestrator 2026-11-23 21:37), the 3 class-B sites (no plain covering layout, no macro), and the
   C-wide / C-wide-computed / C-prim sites the classifier marks "by hand" (no allowed form; the four-byte computed stores need a ruling

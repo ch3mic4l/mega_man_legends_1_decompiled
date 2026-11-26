@@ -3526,7 +3526,9 @@ void Scene_step_transition(void) {
  * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
 #ifdef NON_MATCHING
 s32 Sce_flag_test(u32 flag) {
-    /* unused frame slot shared with the sibling functions Actor_anim_step_secondary, Debug_move_memory_cursor, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* Unused 8 B frame slot also present in Actor_anim_step_secondary (actor_anim.c),
+     * Debug_move_memory_cursor (game.c), and Stage_copy_halfwords (game_8001F23C.c).
+     * These siblings are in other files; they do not satisfy the same-file D5 rule. */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = flag & 7;
     s32 idx = flag >> 3;

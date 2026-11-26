@@ -96,3 +96,5 @@ Stg_trigger_slot6_vertex_scripts = 0x80102940; // type:func
 Stg_actor_run_step_and_animate = 0x80101C0C; // type:func
 Stg_init_and_run_object = 0x80101C74; // type:func
 Stg_clear_entry_word = 0x8010028C; // type:func
+Stg_step_slot5_vertex_scripts = 0x8010200C; // type:func
+Stg_step_slot6_vertex_scripts = 0x80102818; // type:func
