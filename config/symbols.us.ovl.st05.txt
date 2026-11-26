@@ -584,3 +584,4 @@ Stg_dispatch_state = 0x8012C9B0; // type:func
 Stg_dispatch_f04 = 0x80102A6C; // type:func
 St05_phase_wander_then_rise_and_spawn = 0x8011A194; // type:func
 St05_step_object_fall_and_flatten = 0x8012B15C; // type:func
+St05_step_turn_angle_ramp = 0x80119718; // type:func

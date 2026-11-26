@@ -1652,7 +1652,7 @@ PS1_LAYOUT(St05HitSub, 0x24);
 void St05_apply_hit_damage(St05Hit *, St05HitSub *);
 void St05_tick_timer_and_test_walk_bounds(u8 *, u16 *);
 s32 St05_is_outside_walk_bounds(s16, s16, u32);
-void func_80119718(u8 *, u16 *);
+void St05_step_turn_angle_ramp(u8 *, u16 *);
 void St05_turn_tilt_or_sway(u8 *, u16 *);
 void St05_ease_height_to_selected_level(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
@@ -1670,7 +1670,7 @@ void func_80119188(u8 *rec, u8 *sub) {
     }
     St05_tick_timer_and_test_walk_bounds(rec, s);
     if (!(*s & 0x200)) {
-        func_80119718(rec, s);
+        St05_step_turn_angle_ramp(rec, s);
         St05_turn_tilt_or_sway(rec, s);
         St05_ease_height_to_selected_level(rec, s);
     }
@@ -1879,7 +1879,7 @@ void Stg_spawn_effect_pair_below(StgRec *, u16 *);
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-void func_80119718(u8 *rec, u16 *s) {
+void St05_step_turn_angle_ramp(u8 *rec, u16 *s) {
     if (rec[0xAC] == 1) {
         s[0] &= 0xFF7F;
     }
@@ -1917,7 +1917,7 @@ void func_80119718(u8 *rec, u16 *s) {
 
 /* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
  * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
- * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by func_80119718. */
+ * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by St05_step_turn_angle_ramp. */
 void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
     s32 forward[4];
     StgPosArr angles;
