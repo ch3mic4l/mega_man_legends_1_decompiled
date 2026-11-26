@@ -1220,7 +1220,7 @@ void functest_st09_func_80106904(void);
 void functest_st09_Stg_kind_actor_wander(void);
 void functest_st09_Stg_kind_actor_chase(void);
 void functest_st0a_func_80100860(void);
-void functest_st0a_func_801011B4(void);
+void functest_st0a_St0a_step_scene_place_player_cd_09(void);
 void functest_st0b_Stg_stage_start_setup_cue_script(void);
 void functest_st0b_Stg_turn_z_step(void);
 void functest_st14_func_8010E594(void);
