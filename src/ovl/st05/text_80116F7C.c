@@ -1202,7 +1202,8 @@ void St05_step_paprika_hop(StgRec *obj) {
     }
 }
 
-/* When mask 0x08000000 of D_80098A58 is clear: f09++ and func_8001DA8C(0x641). */
+/* Paprika scene step: while mask 0x08000000 is clear, advances f09
+ * and requests scene flag 0x641 through func_8001DA8C. */
 void St05_step_paprika_scene_flag(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         obj->f09 = obj->f09 + 1;
