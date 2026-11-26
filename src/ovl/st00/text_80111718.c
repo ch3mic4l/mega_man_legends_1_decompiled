@@ -3757,13 +3757,14 @@ void StgFx_init_particle_emitter(StgFx *fx) {
 extern u8 D_8011CE10[];
 extern u8 D_8011CE11[];
 
-void func_80117D80(StgFx *);
+void StgFx_step_particle_emitter(StgFx *);
 
 /* Effect step: rotates the offset held at +0x2C..+0x30 about Y by the parent's yaw (f28 -> f56)
  * and sets the position to the parent's plus that offset. Advances the animation (f34, f26 ->
  * f22/f23 from the table); every 4th call spawns a child effect (func_80031618) that takes
- * over this one's offset state. */
-void func_80117D80(StgFx *fx) {
+ * over this one's offset state. The emitter's per-frame step after StgFx_init_particle_emitter.
+ * Family 532: the same code in st02 and st16. */
+void StgFx_step_particle_emitter(StgFx *fx) {
     s32 yaw_mtx[8];
     SVECTOR in;
     SVECTOR out;
@@ -3828,14 +3829,14 @@ void func_80117D80(StgFx *fx) {
 
 void StgFx_init_particle_emitter(StgFx *);
 /* A D_8011CE50 effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then
- * always its orbiting step func_80117D80. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * always its orbiting step StgFx_step_particle_emitter. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
  * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
 void StgFx_particle_source_or_radial_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             StgFx_init_particle_emitter(fx);
         }
-        func_80117D80(fx);
+        StgFx_step_particle_emitter(fx);
         return;
     }
     StgFx_child_step_radial((StgRec *)fx);
