@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: st05 func_8011A194, its state 4 at count 4 (the companion spawn).
  * ASM (state 4, the counter s[2] == 4): pos.y (+0x16) += s[11], the word +0x20 = pos.y << 16; clear bit 2 of +0;
- * take a record n from func_80031418 and, if one comes, store +0 = 1, +2 = 0, +4 = 1, +3 = 1, one zero word at +8
+ * take a record n from Pool_take_class20_actor and, if one comes, store +0 = 1, +2 = 0, +4 = 1, +3 = 1, one zero word at +8
  * (f08, f09, state, f0B) and one at +0xC (f0C..f0F) (the two D16 sites: STG_SET_BYTE_QUAD each), copy pos (+0x14,
  * 8 bytes), the words +0x1C/+0x20/+0x24 = pos.x/y/z << 16, the rotation +0x54 (8 bytes) from the caller's record, and
  * call func_8002FEA4(n, -0x300, -0x400, 0); then Stage_pickup_drop_first(rec, &rec->pos); as s[2] & 3 == 0, take an effect

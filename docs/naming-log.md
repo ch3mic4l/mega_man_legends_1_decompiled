@@ -11990,70 +11990,6 @@ commit. st1d `Stg_entry_setup` was demoted FAKEMATCH → FUNCTIONAL in `ac1a707a
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
-
-## m7-stgunblock8 r1 family 496
-
-Stg_slot_emitter_spiral_step from m7-stgpair7 r1: 496 B per copy; table slot 1, six spiral slots with a growing f0F step; negative Y is up. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
-
-- `st0b func_80115570` -> `Stg_slot_emitter_spiral_step`.
-- `st0d func_8010B08C` -> `Stg_slot_emitter_spiral_step`.
-
-## m7-stgunblock8 r1 family 276
-
-Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant runner initializes and scales its matrix, then multiplies the Z rotation. D5 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
-
-- `st0b func_801185D4` -> `Stg_turn_z_variant_update`.
-- `st0c func_8010B6D8` -> `Stg_turn_z_variant_update`.
-
-## m7-stgunblock8 r1 family 156
-
-m7-stgapply19 / m7-stgapply47: Both 156 B copies append the descriptor-selected near-object record at +0x338 and return 1. The former caller blocker func_80110BA4 is FUNCTIONAL at BASE, so no body repair is required. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 2 copies. Existing body forms, comments and member tokens retained.
-
-- `st06 func_80110A54` -> `St06_actor_append_near_object_a`.
-- `st06 func_80111D54` -> `St06_actor_append_near_object_b`.
-
-## m7-stgunblock8 r1 family 328
-
-Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances paired row 0x10/0x12 model scripts, 0x7E stops and 0x7F rewinds, with the 0x2A/0x33/6 delta decoder. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
-
-- `st0d func_8010288C` -> `Stg_step_model_row_script_pair_7E`.
-- `st1a func_801144C8` -> `Stg_step_model_row_script_pair_7E`.
-
-## m7-stgunblock8 r1 family 628
-
-Deferred after complete checked rollback: required declaration conflicts with farmhits. All original identifiers retained; the following behaviour name remains a proposal.
-
-m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
-
-- `st0e func_8010B9D0` -> proposed `Stg_scene_flag_wait_and_shrink`.
-- `st13 func_80107640` -> proposed `Stg_scene_flag_wait_and_shrink`.
-- `st14 func_80103B10` -> proposed `Stg_scene_flag_wait_and_shrink`.
-
-## m7-stgunblock8 r1 family 168
-
-m7-stgpair7 r1: Three 168 B copies step the leaper turn-back behaviour. Historical assembly-name references in the unrelated single-copy St00_dispatch_state D5 frame comment are preserved; they are not C identifier consumers. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
-
-- `st09 func_8011661C` -> `Stg_leaper_turn_back_step`.
-- `st0e func_80106898` -> `Stg_leaper_turn_back_step`.
-- `st13 func_8010405C` -> `Stg_leaper_turn_back_step`.
-
-## m7-stgunblock8 r1 family 104init
-
-m7-solsw89 r1: All three 104 B initializers register f03, start animation zero, initialize scale and colour, increment f08 and invoke their animation step. The callees differ (optional animation, animation, animation_b); the initializer name covers their common setup. Existing STG_SET_SCALEZ_COLOUR sites are unchanged. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
-
-- `st07 func_801026F8` -> `Stg_init_animated_actor`.
-- `st07 func_80102C18` -> `Stg_init_animated_actor_b`.
-- `st07 func_80102FCC` -> `Stg_init_animated_actor_c`.
-
-## m7-stgunblock8 r1 deferred track decisions
-
-Selected m7-solsw89 r1's Stg_restart_track_0F_10 / _11_12 / _10_11 / _12_13 for the four 92 B st07/st15 pairs, superseding the vertex-specific St15_apply_vertex_pair choices. Each helper resets its script counter then applies the current byte command via func_8002D404 and func_8002D320; callers follow four-byte duration entries and restart on negative jumps or completed positive holds. func_8002D320 reads the model +0x70 row list and copies two words of 12-byte rows using packed indices: the row contents are unproved. Full ELF extents give two copies per family. All four byte-identical trials conflicted on sibling branch game-C sections and were completely checked-reverted. These are selected proposals, not applied renames.
-
-The remaining unnamed pool was exhausted by application or explicit deferral (report lists every row). Original device C was preserved verbatim in fourteen per-function FUNCTIONAL demotions; merge byte identity is the equivalence proof under this task's explicit D7/D5 exception. No member token, body repair, acceptance key, or production data layout change was introduced. The 628 B family is FUNCTIONAL; the intermediate promotion/history failure was resolved by explicit demotions, not by accepting its history. Its identifier rename was subsequently checked-reverted when completing a missing declaration exposed a farmhits branch conflict.
-
-## m7-stgunblock8 r1 final declaration closure
-
-Final PC compilation exposed stale prototypes left behind by the rename tool. Completed the st06 and st0c declaration identifiers in checked per-family commits. The st0e declaration completion conflicted with farmhits, so the complete 628 B rename was checked-reverted while all verbatim FUNCTIONAL demotions remained. The final report records the st1a completion result and every deferred row. Corrected an overbroad attribution sentence on the already named five-copy 2A_40 script family: that family belongs to m7-stgapply37, not this task.
 ## m7-stgfam5plus1 r1
 
 Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
@@ -12226,3 +12162,130 @@ The full-extent census leaves no additional unnamed all-C two- or three-copy fam
 The four 92 B st07/st15 track families were each retried as a whole, failed branchclash against lane6 in src/ovl/st07/text.c, and were reverted whole after a byte-identical make check. The Stg_restart_track names remain chosen proposals; neither overlay copy is left partly renamed.
 
 The explicit st03/st06/main exclusions, st1a 80129B7C/80129E68 (different callees), singleton rows and families of four or more stay outside this pass. stgapply22's remaining two-copy kind-5 placement pair is already named St1a_fx_spawn_kind5_f3_2_at_pos and its _b twin on BASE. Applied families retain their original tiers, including the title pairs and scene shrink family already FUNCTIONAL on BASE. Historical claims remain unchanged; only this task's own row is added and released.
+## m7-stgunblock8 r1 family 496
+
+Stg_slot_emitter_spiral_step from m7-stgpair7 r1: 496 B per copy; table slot 1, six spiral slots with a growing f0F step; negative Y is up. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0b func_80115570` -> `Stg_slot_emitter_spiral_step`.
+- `st0d func_8010B08C` -> `Stg_slot_emitter_spiral_step`.
+
+## m7-stgunblock8 r1 family 276
+
+Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant runner initializes and scales its matrix, then multiplies the Z rotation. D5 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0b func_801185D4` -> `Stg_turn_z_variant_update`.
+- `st0c func_8010B6D8` -> `Stg_turn_z_variant_update`.
+
+## m7-stgunblock8 r1 family 156
+
+m7-stgapply19 / m7-stgapply47: Both 156 B copies append the descriptor-selected near-object record at +0x338 and return 1. The former caller blocker func_80110BA4 is FUNCTIONAL at BASE, so no body repair is required. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 2 copies. Existing body forms, comments and member tokens retained.
+
+- `st06 func_80110A54` -> `St06_actor_append_near_object_a`.
+- `st06 func_80111D54` -> `St06_actor_append_near_object_b`.
+
+## m7-stgunblock8 r1 family 328
+
+Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances paired row 0x10/0x12 model scripts, 0x7E stops and 0x7F rewinds, with the 0x2A/0x33/6 delta decoder. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0d func_8010288C` -> `Stg_step_model_row_script_pair_7E`.
+- `st1a func_801144C8` -> `Stg_step_model_row_script_pair_7E`.
+
+## m7-stgunblock8 r1 family 628
+
+Deferred after complete checked rollback: required declaration conflicts with farmhits. All original identifiers retained; the following behaviour name remains a proposal.
+
+m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st0e func_8010B9D0` -> proposed `Stg_scene_flag_wait_and_shrink`.
+- `st13 func_80107640` -> proposed `Stg_scene_flag_wait_and_shrink`.
+- `st14 func_80103B10` -> proposed `Stg_scene_flag_wait_and_shrink`.
+
+## m7-stgunblock8 r1 family 168
+
+m7-stgpair7 r1: Three 168 B copies step the leaper turn-back behaviour. Historical assembly-name references in the unrelated single-copy St00_dispatch_state D5 frame comment are preserved; they are not C identifier consumers. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st09 func_8011661C` -> `Stg_leaper_turn_back_step`.
+- `st0e func_80106898` -> `Stg_leaper_turn_back_step`.
+- `st13 func_8010405C` -> `Stg_leaper_turn_back_step`.
+
+## m7-stgunblock8 r1 family 104init
+
+m7-solsw89 r1: All three 104 B initializers register f03, start animation zero, initialize scale and colour, increment f08 and invoke their animation step. The callees differ (optional animation, animation, animation_b); the initializer name covers their common setup. Existing STG_SET_SCALEZ_COLOUR sites are unchanged. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st07 func_801026F8` -> `Stg_init_animated_actor`.
+- `st07 func_80102C18` -> `Stg_init_animated_actor_b`.
+- `st07 func_80102FCC` -> `Stg_init_animated_actor_c`.
+
+## m7-stgunblock8 r1 deferred track decisions
+
+Selected m7-solsw89 r1's Stg_restart_track_0F_10 / _11_12 / _10_11 / _12_13 for the four 92 B st07/st15 pairs, superseding the vertex-specific St15_apply_vertex_pair choices. Each helper resets its script counter then applies the current byte command via func_8002D404 and func_8002D320; callers follow four-byte duration entries and restart on negative jumps or completed positive holds. func_8002D320 reads the model +0x70 row list and copies two words of 12-byte rows using packed indices: the row contents are unproved. Full ELF extents give two copies per family. All four byte-identical trials conflicted on sibling branch game-C sections and were completely checked-reverted. These are selected proposals, not applied renames.
+
+The remaining unnamed pool was exhausted by application or explicit deferral (report lists every row). Original device C was preserved verbatim in fourteen per-function FUNCTIONAL demotions; merge byte identity is the equivalence proof under this task's explicit D7/D5 exception. No member token, body repair, acceptance key, or production data layout change was introduced. The 628 B family is FUNCTIONAL; the intermediate promotion/history failure was resolved by explicit demotions, not by accepting its history. Its identifier rename was subsequently checked-reverted when completing a missing declaration exposed a farmhits branch conflict.
+
+## m7-stgunblock8 r1 final declaration closure
+
+Final PC compilation exposed stale prototypes left behind by the rename tool. Completed the st06 and st0c declaration identifiers in checked per-family commits. The st0e declaration completion conflicted with farmhits, so the complete 628 B rename was checked-reverted while all verbatim FUNCTIONAL demotions remained. The final report records the st1a completion result and every deferred row. Corrected an overbroad attribution sentence on the already named five-copy 2A_40 script family: that family belongs to m7-stgapply37, not this task.
+
+## m7-mainname34 r1
+Main naming pass under ruling 23 (live claims only), BASE `53d1f45b70` (the Step 0 master merge). As in m7-mainname33 r1, each
+candidate was probed in a scratch worktree first (the rename as a temporary commit, `tools/branchclash.py` with only the conflict
+blocks the rename adds counted, a function-level section check of its game-C hunks against the live rows, devicelint, extentlint,
+xdeclcheck); formlint, tablecheck and fakematch (`--range`, on the stacked probe tip against BASE: the same 41 standing findings,
+none in this range) were run before the commits landed here.
+Live at the start (`servbot ls --all --json`): running lane3 m7-stgunblock7, lane1 m7-stgapply76, lane6 m7-stgfam5plus1, swfix
+m7-stgsingle28; in review swfix m7-devsweep7 and m7-uptown1; queued decomp m7-gatefix143fix. devsweep7's work (st10-st1e device
+demotions) is not in master yet, so its function rows were treated as live.
+- Applied:
+  - `func_80052528` -> `Contact_clear_carry_links` (`game_800485E4.c`; the m7-mainname25 r1 proposal). Its only blocker was
+    extentlint check 10 on st0e's ruled `void func_801021D4();` (user 2026-11-01). The orchestrator ruled (2026-11-25 20:40) that
+    the lint must honour the ruling: checks 1 and 10 now pass exactly that path, function and declaration line
+    (`RULED_EMPTY_PAREN` in `tools/extentlint.py`, its own `[tools]` commit with tests). The historical docs it rewrote keep the
+    old name (`docs/hard.md`, `docs/hard-m7-swfix18.md`, the `docs/pc-functests.md` log, the `docs/pc-playthrough*.md` logs).
+  - `func_80037634` -> `Weapon_get_slot_range` (`game_80037534.c`; the m7-mainname32 r1 proposal): halfword 2 of the slot's weapon
+    row, the row chosen by player byte +0x4F6. Its D5 blocker (shl_03 `Shl03_update_shot`) is gone at BASE (m7-devsweep6 demoted it).
+    The remaining extentlint hit, the untagged `rec[0xB]` frame-count byte on the renamed call line in `Projectile_step_homing`
+    (`game_800426F8.c`), got a `/* PS1-layout */` tag in the rename commit (a comment).
+  - `func_80033A28` -> `Actor_anim_unpack_pose` (`actor_anim.c`; the m7-mainname1 r1 proposal, superseding the 0x80033A28 "kept"
+    row, whose concern (an untyped argument) the m7-mainname1 r1 behaviour row answers from its callers): copies the selected packed
+    frame to the scratchpad and decodes its 25 vectors for `Actor_joint_pose_build`. The D5 in `func_80032538` no longer fires at
+    BASE. Two repairs first, each its own commit: st19 `text_801141F4.c` declared it twice (the second is dropped), and its functest
+    got `/* PS1-layout */` comments on its byte views (the rename moves the file, so every line counts as new).
+  - `func_8001EAE8` -> `Scene_spawn_record` (`game_8001DDE4.c`; the m7-mainname4 r1 proposal): spawns an actor from a spawn
+    record's slot, kind and class bytes and, for classes 0x20/0x40/0x60/0xE0, fills its bytes +3/+4 and word +0xC; returns the actor
+    or zero. Blockers cleared in their own commits first: devicelint D5 in two overlay callers whose frame-slot siblings are in other
+    files, demoted to FUNCTIONAL under the orchestrator's 2026-11-25 20:40 ruling (C kept under `NON_MATCHING`, byte-identical at
+    BASE): st00 `St00_setup_ruin_exit_scene` (0x9C bytes) and st02 `Stg_scene_init_script` (0x154 bytes); and the doubled
+    declarations (st05 `text.c` and st0d `text.c` three each, st19 `text_801106C4.c`, `text_80112D00.c`, `text_801141F4.c` two each).
+- Second master merge `056de72521` (master had since merged swfix's st1d work, which had made the pool allocators' st1d
+  `text_80105FB0.c` call lines conflict). Live at that point: running lane1 m7-stgapply77, lane6 m7-stgfam5plus2; swfix
+  m7-devsweep7fix parked (so devsweep7's rows stay live); lane3 m7-stgunblock7 in review; queued swfix m7-stgsingle29 (its brief
+  names only `func_8003D6DC`, left alone) and decomp m7-gatefix143fix.
+  - `func_80031418` -> `Pool_take_class20_actor` (`pool_alloc.c`; the m7-mainname2 r1 proposal): takes the first free 0x3C0-byte
+    class 0x20 slot of the 16 and clears its header. After the merge its only blockers were a doubled declaration in st05
+    `text_801060D4.c` and the functest's untagged slot-record runs, each repaired in its own commit first.
+- Demotions (orchestrator 2026-11-25 20:40, item 2): 2 functions, 0x9C + 0x154 = 496 bytes back to FUNCTIONAL (st00
+  `St00_setup_ruin_exit_scene` 7da02f118c, st02 `Stg_scene_init_script` fdc07db32a), each C body unchanged under `NON_MATCHING`.
+- Still proposals, each with the blocker its last probe found (`Pool_release_small_effect`, `Pool_take_small_effect`,
+  `Pool_record_of_id`, `Bearing_step_yaw`, `Camera_init_scene_motion` and `Sce_flag_set` were probed after the second merge
+  `056de72521`, the rest at BASE):
+  - `Pool_release_small_effect` (`func_80031988`): devicelint D5 in st0b `St0b_age_phased_sprite_fx` (a demotion would clear it),
+    a doubled declaration in main `game_80043F34.c`, and extentlint's signed shifts in st00 `func_80117094` (`t << 7`,
+    `(u16)e->f24 << 8`), whose fix changes a game-C body that has no functest yet: three repairs plus a new st00 functest.
+  - `Pool_take_small_effect` (`func_80031618`): live claims on two callers, lane1 m7-stgapply77 (st0c `func_80102568`) and swfix
+    m7-devsweep7 (st10 `Stg_hopper_bounce_drop`); also st00 `func_80117094`'s shifts and a doubled declaration in st02
+    `text_80103D8C.c`.
+  - `Pool_record_of_id` (`func_80036294`): one D7 in st0d `func_8010B08C`, which lane3's running m7-stgunblock8 claims.
+  - `Pool_take_class60_actor` (`func_80031518`): D5 in st1a `Stg_boss_step_release_linked_object` (swfix m7-devsweep7fix, parked)
+    and st1a `func_80122A24`, a doubled declaration in st00 `text_80111718.c`, and its functest's untagged views.
+  - `Bearing_in_opposed_windows_vec`: st13 `Stg_actor_variant_step` (swfix m7-devsweep7, live).
+  - `Bearing_step_yaw` (`func_80031BEC`): 10 device findings (D7 in st03, st05, st09, st0e, st0f, st13, st1d; D5 in st03 twice).
+  - `Scene_advance_script_record` (`func_8001F158`): 3 D5 in st03, a triple declaration in st05 `text_801060D4.c`, 4 empty-paren
+    declarations in st08, and live st06/st0b callers.
+  - `Pool_class_of_id` (`func_8002FE74`): D5 in main `Contact_move_target` (a main caller; the ruling covers overlay callers)
+    and 3 untagged views.
+  - `Pool_defer_classC0_free` (`func_800319F4`): D5 in st18 `func_80101CE8` (m7-devsweep7) and a doubled declaration in main
+    `game_8002D004.c`.
+  - `Actor_end_check` (`func_80042238`), `Actor_work_clear` (`func_80042314`), `Camera_init_scene_motion` (`func_8001E6C0`),
+    `Sce_flag_set` (`func_8001DA8C`): D16 cast-wide stores in st04 `func_80101C1C` and st10 `func_80100C10` (and st00
+    `func_801161D4`, st0e `func_8010BFB4` for `Sce_flag_set`), which a demotion ruling for D5/D7 does not cover; st10
+    `func_80100C10` is also m7-devsweep7's. `Nearobj_append_single` stays held by its D16 class B site.

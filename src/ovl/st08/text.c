@@ -771,7 +771,7 @@ typedef struct {
 extern s32 D_800C4C54[];
 extern PadState D_800C0C00; /* the first pad record (game.c declares it as an incomplete u8 array) */
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 
 /* Runs the score round until frame 900, spawning a type-8 object on frames 300 and 600.
  * Applies the round's pad mask and disables movement beyond the horizontal limits. */
@@ -787,7 +787,7 @@ void Stg_step_score_round(StgRec *controller) {
         return;
     }
     if (frames == (frames / 300) * 300) {
-        slot = func_80031418();
+        slot = Pool_take_class20_actor();
         if (slot != NULL) {
             slot[0] = 1; /* PS1-layout */
             slot[2] = 8; /* PS1-layout */
@@ -819,7 +819,7 @@ void Stg_spawn_score_scene_objects(void) {
     St08Obj *aux_object;
 
     for (index = 0; index < 2; index++) {
-        round_object = (St08Obj *)func_80031418();
+        round_object = (St08Obj *)Pool_take_class20_actor();
         if (round_object != NULL) {
             round_object->f0 = 1;
             round_object->f2 = 8;
@@ -1022,21 +1022,21 @@ void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_80113228[obj->f04])(obj);
 }
 
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 extern u32 D_800BC7F0;
 extern u8 D_80113238[];
 extern u8 D_8011324C[];
 extern u8 D_801132EC[];
 void func_8001F158(void);
 
-/* State byte f05. 0: func_8001EAE8(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; func_8001E6C0(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
+/* State byte f05. 0: Scene_spawn_record(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; func_8001E6C0(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
 void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
 
     switch (r->f05) {
     case 0:
-        obj = func_8001EAE8(D_80113238);
+        obj = Scene_spawn_record(D_80113238);
         obj[6] &= 0xDF; /* PS1-layout */
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);

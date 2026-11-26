@@ -125,7 +125,7 @@ void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void Pool_defer_classE0_free(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
@@ -2232,7 +2232,7 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x82;
     func_8002F9C4((u8 *)r, NULL);
     r->f02 = 0x2E;
-    r->f0B = func_80037634(D_800B51B0, 2);
+    r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);

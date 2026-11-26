@@ -317,7 +317,7 @@ void Motion_dispatch_object(ObjHdr *obj) {
 }
 
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on */
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void func_8002EE90(s32 a, s32 b);
 
 /* The scene start object's sub-state machine (s16 at +0xA): step 0 (once D_80098A72 is 0) spawns 16 pool records and sets the
@@ -335,7 +335,7 @@ void Title_step_scene_objects(u8 *task) {
     case 0:
         if (D_80098A72[0] == 0) {
             for (slot_index = 0; slot_index < 16; slot_index++) {
-                actor = func_80031418();
+                actor = Pool_take_class20_actor();
                 if (actor != 0) {
                     actor[0] = 1; /* PS1-layout */
                     actor[3] = slot_index; /* PS1-layout */
