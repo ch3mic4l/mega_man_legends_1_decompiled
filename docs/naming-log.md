@@ -12476,3 +12476,12 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st0c:func_80109648` -> `St0c_defer_record_10C_free_9648`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
 - `st0c:func_8010A570` -> `St0c_defer_record_10C_free_A570`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
 - `st0c:func_8010B008` -> `St0c_defer_record_48_free_B008`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st1b
+
+- `st1b:func_801050E8` -> `St1b_defer_record_3C0_free_50E8`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_80106A34` -> `St1b_defer_record_3C0_free_6A34`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_801079A0` -> `St1b_defer_record_3C0_free_79A0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_80109028` -> `St1b_defer_class40_free_9028`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_8010A054` -> `St1b_defer_record_10C_free_A054`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st1b:func_8010AF7C` -> `St1b_defer_record_10C_free_AF7C`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
