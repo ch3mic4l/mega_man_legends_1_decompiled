@@ -639,7 +639,6 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
-u8 *func_80031418(void);
 
 /* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
  * marks the controller finished. The explicit comparison tree preserves the linked dispatch. */
