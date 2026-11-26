@@ -648,7 +648,7 @@ void St06_run_follow_fall_land_state(StgRec *arg0);
 void St06_step_turn_toward_fixed_point(StgRec *arg0);
 void Stg_fx_spawn_kind5_at_point(StgPos *point);
 void Stg_select_actor_mode(void *actor);
-s32 func_80110AF0(StgRec *arg0);
+s32 St06_apply_hit_damage_step_2(StgRec *arg0);
 void St06_step_scene_path_actor(StgRec *arg0);
 void St06_set_f32C_flag_1(StgRec *arg0);
 void St06_step_path_mover_fall(StgRec *arg0);
