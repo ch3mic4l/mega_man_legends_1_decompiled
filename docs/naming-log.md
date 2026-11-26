@@ -1461,7 +1461,7 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x801030DC` | `Stg_release_large_actor_slot` | func | The function releases a 0x5A4 actor slot through func_8003187C. The name is proposed in m7-solsw89 r1 (formerly func_801030DC). Family copies lie outside the pool. |
 | `st07 0x801030FC` | `Stg_dispatch_actor_state` | func | The function dispatches D_801066E8 by f08 on a main object-loop callback. The name is proposed in m7-solsw89 r1 (formerly func_801030FC). Family copies lie outside the pool. |
 | `st07 0x80103138` | `Stg_restart_track_0F_10` | func | The function clears D_80108C14 and applies the current D_80108C10 command to model entries 0x0F/0x10 through func_8002D320. The name is proposed in m7-solsw89 r1 (formerly func_80103138). Family copies lie outside the pool. |
-| `st07 0x80103194` | `Stg_restart_track_11_12` | func | The function clears D_80108C1C and applies the current D_80108C18 command to model entries 0x11/0x12 through func_8002D320. The name was proposed in m7-solsw89 r1 and applied by m7-stgunblock8 r1 (formerly func_80103194). Both full-extent family copies were renamed together. |
+| `st07 0x80103194` | `Stg_restart_track_11_12` | func | The function clears D_80108C1C and applies the current D_80108C18 command to model entries 0x11/0x12 through func_8002D320. The name is proposed in m7-solsw89 r1 (formerly func_80103194). Family copies lie outside the pool. |
 | `st07 0x801031F0` | `Stg_step_timed_tracks` | func | The function steps the two four-byte command streams, following negative duration jumps and advancing completed positive durations. The name is proposed in m7-solsw89 r1 (formerly func_801031F0). Family copies lie outside the pool. |
 | `st07 0x80103318` | `Stg_select_scene_tracks` | func | The function matches scene key and counter against two six-byte schedules, selects track scripts and advances both timed tracks. The name is proposed in m7-solsw89 r1 (formerly func_80103318). Family copies lie outside the pool. |
 | `st07 0x80103460` | `Stg_init_scene_tracks` | func | The function initializes the model and two schedules chosen by stage 6, advances f08 and calls func_8010377C. The name is proposed in m7-solsw89 r1 (formerly func_80103460). The function is FUNCTIONAL, so its symbol remains unchanged. |
@@ -12033,7 +12033,3 @@ m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f
 - `st0e func_8010B9D0` -> `Stg_scene_flag_wait_and_shrink`.
 - `st13 func_80107640` -> `Stg_scene_flag_wait_and_shrink`.
 - `st14 func_80103B10` -> `Stg_scene_flag_wait_and_shrink`.
-
-## m7-stgunblock8 r1 track 11_12
-
-Selected Stg_restart_track_11_12 for the two 92 B copies st07 80103194 / st15 80100D24. Supersedes the vertex-specific st15 choice: func_8002D320 reads the model +0x70 row list and copies two words of 12-byte rows using packed source/destination indices; row contents are unproved. Both helpers clear the counter then apply the current command through func_8002D404 and func_8002D320. Callers follow four-byte duration entries, restart after negative jumps and completed positive holds. Full ELF extent guard gives exactly two copies. The prior caller task mml-m7-stgapply77-r1 is now done, with no open fix or CHANGES review at the rename. Original body forms retained.

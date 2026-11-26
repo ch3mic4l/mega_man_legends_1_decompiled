@@ -549,13 +549,13 @@ void St15_apply_vertex_pair_0F_10(StgRec *rec) {
 }
 
 /* D_80108500 = 0; func_8002D320(f88, 0x120011, func_8002D404(byte at D_801084FC, 0x33, 0x37, 5)). */
-void Stg_restart_track_11_12(StgRec *rec) {
+void St15_apply_vertex_pair_11_12(StgRec *rec) {
     D_80108500 = 0;
     func_8002D320(rec->f88, 0x120011, func_8002D404(*PS1_P(u8, D_801084FC), 0x33, 0x37, 5));
 }
 
 /* Steps two scripts of 4-byte entries (halfword duration at entry +2): first at D_801084F4 with counter D_801084F8, second at D_801084FC with counter D_80108500.
- * For each: if the duration is nonzero and negative, the pointer += duration * 4 and St15_apply_vertex_pair_0F_10 (Stg_restart_track_11_12 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
+ * For each: if the duration is nonzero and negative, the pointer += duration * 4 and St15_apply_vertex_pair_0F_10 (St15_apply_vertex_pair_11_12 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
 /* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
  * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_80100D80(StgRec *r) {
@@ -587,7 +587,7 @@ void func_80100D80(StgRec *r) {
             u32 *pos = &D_801084FC; /* read-modify-write through the global's address, as the original does (plain `D_801084FC += ...` is cached) */
 
             *pos += dur * 4;
-            Stg_restart_track_11_12(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            St15_apply_vertex_pair_11_12(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80108500; /* through the counter's address, as the original */
 
@@ -595,7 +595,7 @@ void func_80100D80(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_801084FC)[1]) { /* PS1-layout: duration halfword */
                 D_801084FC += 4;
-                Stg_restart_track_11_12(r);
+                St15_apply_vertex_pair_11_12(r);
             }
         }
     }
@@ -633,7 +633,7 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
     entry = PS1_P(SceneEnt, St15_vertex_schedule_11_12);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_801084FC = D_80102C20[entry->script_index];
-        Stg_restart_track_11_12(rec);
+        St15_apply_vertex_pair_11_12(rec);
         St15_vertex_schedule_11_12 += 6;
     }
     func_80100D80(rec);
