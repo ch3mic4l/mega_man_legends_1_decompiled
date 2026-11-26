@@ -880,7 +880,7 @@ void St05_step_player_request_45_then_free(StgRec *obj) {
 
 /* Sets the three 32-bit components of a local VECTOR to 0x200 (pad 0) and calls ScaleMatrix on
  * the matrix at +0x18 of the record. */
-void func_8012B44C(StgRec *obj) {
+void St05_scale_model_matrix_0x200(StgRec *obj) {
     VECTOR sc;
 
     sc.vz = 0x200;

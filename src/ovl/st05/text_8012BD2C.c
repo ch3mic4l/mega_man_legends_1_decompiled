@@ -825,7 +825,7 @@ void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void St05_dispatch_tossed_interaction_object(ObjHdr *arg0);
 void St05_wait_object_interaction_target(StgRec *arg0);
-void func_8012B44C(StgRec *arg0);
+void St05_scale_model_matrix_0x200(StgRec *arg0);
 void St05_set_trial_player_start_pose(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void St05_end_message_step(StgRec *arg0);
