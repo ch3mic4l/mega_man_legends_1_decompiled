@@ -332,7 +332,7 @@ void __wrap_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 
     }
 }
 
-/* st00 func_80119580's image copy (st00_func_80119580.c): the hook records the call and may forward to __real_func_800176DC */
+/* st00 Stg_anim_palette16_step's image copy (st00_Stg_anim_palette16_step.c): the hook records the call and may forward to __real_func_800176DC */
 FtBlockCopy *ft_hook_func_800176DC;
 void __real_func_800176DC(void *src, void *dst, s32 blocks);
 void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {
@@ -2520,7 +2520,7 @@ FTG_D(FTG_ST0B_3410, st0b__Stg_step_model_row_halfword_script_pair_rows_10_12_b,
 FTG_D(FTG_ST0B_3C10, st0b__Stg_step_model_row_halfword_script_pair_2A_40_a, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__Stg_step_model_row_halfword_script_pair_2A_40_b, (void *a, void *b), (a,b), a,b,0)
-/* st0b's St0b_step_lake_multipart_companion and St0b_set_actor_or_parts_tint (C, called by St0b_init_lake_multipart_companion and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st0b's St0b_step_lake_multipart_companion and St0b_set_actor_or_parts_tint (C, called by St0b_init_lake_multipart_companion and St0b_init_actor_chase_group in their own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_CD90, st0b__St0b_step_lake_multipart_companion, (StgRec * a), (a), a, 0, 0)
 void St0b_step_lake_multipart_companion(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__St0b_step_lake_multipart_companion, St0b_step_lake_multipart_companion), "st0b step double type");

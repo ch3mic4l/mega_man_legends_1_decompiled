@@ -471,4 +471,5 @@ St00_emit_fx_every_eighth_call_then_free = 0x80117094; // type:func
 St00_dispatch_sprite_fx = 0x80118AE0; // type:func
 St00_dispatch_palette_animation = 0x80118FB8; // type:func
 St00_dispatch_animation_script_switch = 0x80119398; // type:func
+Stg_anim_palette16_step = 0x80119580; // type:func
 St00_dispatch_animation = 0x80119800; // type:func

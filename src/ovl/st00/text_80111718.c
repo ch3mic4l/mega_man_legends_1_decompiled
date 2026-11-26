@@ -65,7 +65,7 @@ s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
-void func_80119580(StgAnim *);
+void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
@@ -2054,11 +2054,12 @@ typedef void StgOpFn(StgRec *, u8 *);
  * for each. */
 void func_80114504(StgRec *rec) {
     u8 *p = PS1_P(u8, D_8011CC9C[D_800C1B61[0]]);
+    /* Byte opcode: widening changes 25 lines and grows 208 to 228 bytes. */
     u8 op;
     u8 *cur;
 
-    rec->f38.x = (s32)((u16)D_800B51C4[0] << 16) >> 25;
-    rec->f38.y = (s32)((u16)D_800B51C8[0] << 16) >> 25;
+    rec->f38.x = (s32)((u32)(u16)D_800B51C4[0] << 16) >> 25;
+    rec->f38.y = (s32)((u32)(u16)D_800B51C8[0] << 16) >> 25;
     op = *p;
     if (*(s8 *)p != -1) {
         do {
