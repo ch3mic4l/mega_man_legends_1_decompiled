@@ -395,7 +395,7 @@ PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);

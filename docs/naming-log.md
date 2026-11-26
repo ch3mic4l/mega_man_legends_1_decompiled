@@ -12362,3 +12362,4 @@ Live claims rechecked under ruling 23. Each retained rename preserves the body f
 - `st05:func_8011FD90` -> `St05_step_actor_move_with_sparkles`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
 - `st05:func_80114CA0` -> `St05_step_actor_brake_reverse`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
 - `st05:func_80114B8C` -> `St05_step_actor_brake_forward`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80110550` -> `St05_step_scene_actor_vertical_coast`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.

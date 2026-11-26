@@ -519,7 +519,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
 /* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
+void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 vertical_speed;
     u16 counter;
 
@@ -543,7 +543,7 @@ void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
     func_80032488(obj);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110550);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", St05_step_scene_actor_vertical_coast);
 #endif
 
 
