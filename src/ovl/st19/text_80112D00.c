@@ -1098,8 +1098,7 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
 
 extern u32 D_80119D20[];
 
-/* Dispatch the group 09 clip phase through D_80119D20.
- * The actor phase byte selects the local handler; pass the same actor through. */
-void St19_dispatch_group_09_clip_phase(StgRec *actor) {
-    PS1_FN(StgFn, D_80119D20[actor->f09])(actor);
+/* Runs the state handler of a stage record: calls the function that the table D_80119D20 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_801141B8(StgRec *obj) {
+    PS1_FN(StgFn, D_80119D20[obj->f09])(obj);
 }

@@ -475,13 +475,13 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (St00_set_matrix_at_slot0_actor_midpoint's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 void St00_place_at_actor_point(StgRec *rec);
-void St00_dispatch_attachment_phase(StgRec *obj);
+void func_80113010(StgRec *obj);
 void func_8011304C(StgRec *rec);
 void St00_step_y_by_scratchpad_parity(StgRec *rec);
 void St00_init_jitter_base_from_y(StgRec *rec);
 void St00_step_sink_jitter_base(StgRec *rec);
 void St00_step_object_vertical_jitter(StgRec *rec);
-void St00_dispatch_vertical_jitter_phase(StgRec *obj);
+void func_80113130(StgRec *obj);
 void St00_reset_identity_matrix(StgRec *rec);
 void St00_init_identity_matrix_at_actor_height(StgRec *rec);
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
@@ -499,13 +499,13 @@ void St00_step_descend_to_y0_with_random_fx(StgRec *rec);
 void St00_step_y_shake_countdown_a(StgRec *rec);
 void func_801134A0(StgRec *rec);
 void func_801134A8(StgRec *obj);
-void St00_dispatch_scene_height_phase(StgRec *obj);
+void func_801134E4(StgRec *obj);
 void func_80113520(StgRec *rec);
 void St00_init_z_motion_word(StgRec *rec);
 void St00_step_decrease_z_motion_word(StgRec *rec);
 extern u32 D_8011CA68[];
 void func_80113564(StgRec *obj);
-void St00_dispatch_z_motion_phase(StgRec *obj);
+void func_801135A0(StgRec *obj);
 void func_801135DC(StgRec *rec);
 void St00_init_fall_velocity(StgRec *rec);
 void St00_spawn_land_fx(StgRec *rec);
@@ -518,7 +518,7 @@ void St00_step_y_shake_countdown_b(StgRec *rec);
 void func_80113724(StgRec *rec);
 extern u32 D_8011CA78[];
 void func_8011372C(StgRec *obj);
-void St00_dispatch_fall_and_land_phase(StgRec *obj);
+void func_80113768(StgRec *obj);
 void St00_reset_display_matrix(StgRec *rec);
 void func_801137FC(StgRec *rec);
 void St00_step_reset_counters(StgRec *rec);
@@ -534,7 +534,7 @@ void St00_scroll_back_16_and_advance_b(StgRec *rec);
 void St00_step_move_z_two_frames(StgRec *rec);
 void func_80113B70(StgRec *rec);
 void func_80113B78(StgRec *obj);
-void St00_dispatch_texture_motion_phase(StgRec *obj);
+void func_80113BB4(StgRec *obj);
 void St00_copy_f38_from_indexed_record(StgRec *rec);
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */

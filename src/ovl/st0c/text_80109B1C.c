@@ -876,10 +876,9 @@ void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
     }
 }
 
-/* Dispatch the turn z path through D_8010D81C.
- * The actor phase byte selects the local handler; pass the same actor through. */
-void Stg_dispatch_turn_z_path(StgRec *actor) {
-    PS1_FN(StgFn, D_8010D81C[actor->f09])(actor);
+/* Runs the state handler of a stage record: calls the function that the table D_8010D81C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_8010B580(StgRec *obj) {
+    PS1_FN(StgFn, D_8010D81C[obj->f09])(obj);
 }
 
 /* Empty handler; the argument is unused. */
@@ -911,10 +910,9 @@ void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
     }
 }
 
-/* Dispatch the turn z path through D_8010D82C.
- * The actor phase byte selects the local handler; pass the same actor through. */
-void Stg_dispatch_turn_z_path_b(StgRec *actor) {
-    PS1_FN(StgFn, D_8010D82C[actor->f09])(actor);
+/* Runs the state handler of a stage record: calls the function that the table D_8010D82C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_8010B640(StgRec *obj) {
+    PS1_FN(StgFn, D_8010D82C[obj->f09])(obj);
 }
 
 void func_8010B67C(void) {}
