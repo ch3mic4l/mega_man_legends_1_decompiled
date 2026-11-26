@@ -733,7 +733,7 @@ void functest_st0e_St0e_start_child_move_substate_3(void);
 void functest_st0e_St0e_init_hurtable_marker_object(void);
 
 
-void functest_st05_func_80101420(void);
+void functest_st05_St05_finish_title_player_handoff(void);
 void functest_st04_Stg_step_north_gate_camera(void);
 void functest_st05_Stg_init_actor_companion(void);
 void functest_st05_Stg_init_animation_block(void);

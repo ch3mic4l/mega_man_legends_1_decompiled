@@ -9649,3 +9649,9 @@ The m7-stgname3fix r1 family-8 deferral is resolved: all 26 remaining tables now
 | `st05 0x801143D8`, `st05 0x801144D4` | `Stg_step_paired_actor_state_a`, `Stg_step_paired_actor_state_b` (was `func_801143D8`, `func_801144D4`) | func | m7-stgunblock7 r1 proposed and applied; 252 B full-extent masked family, two copies in `text_80113E6C.c`, suffixes by address. Both refresh collision flag 0x10, process hits, run `D_801313F8[f09]`, reset state on flag 1 and decrement the two timers. Position-matched hit callees are `St05_paired_actor_take_hit` and `St05_paired_actor_take_counted_hit`; the shared name describes the common state step. |
 
 | `st08 0x80106714`, `st08 0x8010C37C` | `Stg_run_scene_object_until_phase_B_a`, `Stg_run_scene_object_until_phase_B_b` (was `func_80106714`, `func_8010C37C`) | func | m7-stgunblock7 r1 proposed and applied; 92 B full-extent masked family, both copies together with suffixes by address. Each dispatches its own f08 table until `SCENE_STATE_BYTE == 0xB`, then queues release through its pool-specific helper (`func_80031824` / `func_800318D8`). The shared name covers the lifetime boundary without equating the pools. |
+
+## m7-stgsingle30 r1 new singleton names
+
+| Original | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st05 0x80101420` | `St05_finish_title_player_handoff` | func | m7-stgsingle30 r1. Behaviour: title-to-player handoff state machine creates the player, waits for CD and scene gates, places the player and restores the camera; retains the ruled ps1-split macro and FAKEMATCH tier. |

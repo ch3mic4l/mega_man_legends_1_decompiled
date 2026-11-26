@@ -46,7 +46,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st09:func_80112E7C` | 628 | not reached | MATCH (linked) (triage4) | not reached in the time box; triage4: The exact form stores narrower values into declared s32 fields. A real kind field layout needs evidence. |
 | `st00:func_8010F9F4` | 660 | not reached | MATCH (triage4) | not reached in the time box; triage4: The speed test reads f44/f46 as a word. The C also crosses subrecord fields and relies on a cross-overlay frame sibling. |
 | `st19:func_8010556C` | 684 | not reached | MATCH (triage4) | not reached in the time box; triage4: Named pairs and quads would remove several remaining stores. The +0x2E8 subrecord and low-page child-read path require independent treatment. |
-| `st05:func_80101420` | 712 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: Exact body carries consumed stack residue and needs an independently established player view. |
+| `st05:St05_finish_title_player_handoff` | 712 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: Exact body carries consumed stack residue and needs an independently established player view. |
 | `shl_09:func_800D8F50` | 732 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: The matching store includes matrix padding. Keep the real matrix members and measure the resulting word schedule. |
 | `st0b:Stg_init_lake_multipart_actor` | 772 | not reached | MATCH (triage4) | not reached in the time box; triage4: The as-written exact body contains a form the FAKEMATCH ruling excludes. See the current access and newest subject citation. |
 | `st17:func_80106B70` | 804 | not reached | MATCH (historical cast) (triage4) | not reached in the time box; triage4: The matching PS1 code writes byte +7 inside declared SceneRec.f04. A kind split needs the other uses of f04. |
@@ -91,7 +91,7 @@ triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF
 | `st00:Stg_entry_setup` | 524 | FUNCTIONAL (kept) | MATCH (triage4) | memmap constant STAGE_RECT_TABLE (refused 11-04) and the carry-temp across the 0x4C store |
 | `shl_05:Shl05_initialize_shot` | 616 | FUNCTIONAL (kept, question) | MATCH, measured | split forms already in (PS1_RESIDUE x2); bound-overrun (R3) unless the +0x51E selector's 0..7 range is proven |
 | `st00:func_8010F9F4` | 660 | FUNCTIONAL (kept) | MATCH (triage4) | D5 pad[4]: only cross-overlay siblings |
-| `st05:func_80101420` | 712 | FUNCTIONAL (kept, question) | MATCH, measured | the interior pointer &player->f09 passed as `- 9` (the record base); no registered split macro carries it |
+| `st05:St05_finish_title_player_handoff` | 712 | FUNCTIONAL (kept, question) | MATCH, measured | the interior pointer &player->f09 passed as `- 9` (the record base); no registered split macro carries it |
 | `st0e:func_80109DEC` | 1084 | FUNCTIONAL (kept) | MATCH (triage4) | D5 pad[4], no same-file sibling |
 | `st14:func_80101F2C` | 1084 | FUNCTIONAL (kept) | MATCH (triage4) | D5 pad[4], no same-file sibling (st0e's twin) |
 | `st06:func_8011146C` | 1232 | FUNCTIONAL (kept) | MATCH (triage4) | D6 |
@@ -118,7 +118,7 @@ Figure = `tools/diff.py` on the linked build (FUNCTIONAL rows: `--nonmatching`).
 | `st17:St17_transform_18_model_points` | 292 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 5,889 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(matrix, ..) |
 | `shl_09:func_800D8F50` | 732 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 7,681 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(*effect_matrix, ..) |
 | `st15:func_801003A0` | 256 | MATCHING (was FUNCTIONAL) | MATCH; functest PASS 44 checks | Q1 (user 2026-11-03 retry10b): one TitleCtl view of the handler record, declared after the locals (declared first: 10 lines, 264 vs 256 B); the two sub-object locals child / linked_obj |
-| `st05:func_80101420` | 712 | FAKEMATCH(ps1-split) (was FUNCTIONAL) | MATCH; functest PASS 140,576 checks | Q3 (user 2026-11-20 09:35, this function only): PL_BASE_FROM_F09 (plwork.h, fakematch SCOPED_SPLIT); func_80039C54 takes VECTOR * (no cast) |
+| `st05:St05_finish_title_player_handoff` | 712 | FAKEMATCH(ps1-split) (was FUNCTIONAL) | MATCH; functest PASS 140,576 checks | Q3 (user 2026-11-20 09:35, this function only): PL_BASE_FROM_F09 (plwork.h, fakematch SCOPED_SPLIT); func_80039C54 takes VECTOR * (no cast) |
 | `shl_05:Shl05_initialize_shot` | 616 | FUNCTIONAL (kept) | MATCH, measured (m7-ps1split2) | Q2 not proven: no code stores the player's byte +0x51E directly (no `%lo(D_800B56CC..CF)` store; no `0x51C..0x51F(reg)` access in main); it arrives through whole-tail (f4F4) copies, and st00/st09/st13/st1a handlers store halfwords at +0x51E of records not excluded as the second player slot. Bound-overrun (R3) stands |
 
 Tier totals of the 33 m7-ps1split2 rows after this task: 1 MATCHING (256 B), 10 FAKEMATCH (6,320 B), 22 FUNCTIONAL (14,276 B); was

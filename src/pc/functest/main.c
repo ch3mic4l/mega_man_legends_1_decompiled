@@ -610,7 +610,7 @@ static const struct {
     {"st14_Stg_vram_strip_scroll", functest_st14_Stg_vram_strip_scroll},
     {"st09_Stg_turn_toward_player", functest_st09_Stg_turn_toward_player},
     {"st04_Stg_pick_weighted_branch", functest_st04_Stg_pick_weighted_branch},
-    {"st05_func_80101420", functest_st05_func_80101420},
+    {"st05_St05_finish_title_player_handoff", functest_st05_St05_finish_title_player_handoff},
     {"st04_Stg_step_north_gate_camera", functest_st04_Stg_step_north_gate_camera},
     {"st05_Stg_init_actor_companion", functest_st05_Stg_init_actor_companion},
     {"st05_Stg_init_animation_block", functest_st05_Stg_init_animation_block},
