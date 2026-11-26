@@ -2765,6 +2765,9 @@ void func_8011E334(StgRec *obj) {
 
 /* A five-state effect step: state f0D 0 starts the animation and spawns one spark (kind 1, id 0x83, near the position), 1..3 count f0F frames (0x3C, 0x3C, 0x78), turn the
  * heading by -0x10 in states 2 and 3, move by 0x166 and spawn a spark each frame, then advance f0D. The spark block is written in each arm: cc1 merges the tails again. */
+/* FUNCTIONAL: Formlint: matching local width and field cache remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void func_8011E490(StgRec *obj) {
     StgFx *fx;
     u8 c;
@@ -2856,6 +2859,9 @@ void func_8011E490(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011E490);
+#endif
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
