@@ -1,3 +1,4 @@
+void functest_Cd_set_mix_volume(void);
 void functest_st19_St19_step_phase_04_stage_request(void);
 void functest_st15_St15_step_timed_epilogue_transitions(void);
 void functest_st05_St05_step_kind9_camera(void);
@@ -116,6 +117,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"Cd_set_mix_volume", functest_Cd_set_mix_volume},
+
     {"st19_St19_step_phase_04_stage_request", functest_st19_St19_step_phase_04_stage_request},
 
     {"st15_St15_step_timed_epilogue_transitions", functest_st15_St15_step_timed_epilogue_transitions},
