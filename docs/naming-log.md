@@ -12025,3 +12025,11 @@ Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances 
 
 - `st0d func_8010288C` -> `Stg_step_model_row_script_pair_7E`.
 - `st1a func_801144C8` -> `Stg_step_model_row_script_pair_7E`.
+
+## m7-stgunblock8 r1 family 628
+
+m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st0e func_8010B9D0` -> `Stg_scene_flag_wait_and_shrink`.
+- `st13 func_80107640` -> `Stg_scene_flag_wait_and_shrink`.
+- `st14 func_80103B10` -> `Stg_scene_flag_wait_and_shrink`.
