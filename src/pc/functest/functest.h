@@ -928,7 +928,7 @@ void functest_st0e_Stg_init_entry_object(void);
 void functest_st13_Stg_init_entry_object(void);
 void functest_st14_Stg_init_entry_object(void);
 
-void functest_st07_func_801026F8(void);
+void functest_st07_Stg_init_animated_actor(void);
 
 void functest_st07_Stg_init_scene_actor(void);
 
@@ -1107,6 +1107,7 @@ void functest_st09_Stg_actor_wander_walk(void);
 void functest_st0c_func_80107530(void);
 void functest_st0c_Stg_turn_z_step(void);
 void functest_st10_func_80107254(void);
+void functest_st10_Stg_walker_pick_turn_rate(void);
 void functest_st11_func_80105E6C(void);
 void functest_st08_St08_init_fade_message_actor(void);
 void functest_st13_Stg_actor4e0_wait_for_flag(void);

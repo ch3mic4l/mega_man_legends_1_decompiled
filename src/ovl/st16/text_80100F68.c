@@ -164,10 +164,7 @@ void Stg_step_animation_1(StgRec *rec) {
 
 extern u32 D_80103BAC[];
 
-/* Calls the function at D_80103BAC[f09] with rec. */
-/* Proposed Stg_dispatch_vertex_A_phase: calls the handler at the record f09 index of the local phase
- * table. Other overlay copies defer the family rename.
- */
+/* Calls the handler at the record f09 index of the local phase table D_80103BAC. */
 void Stg_dispatch_vertex_A_phase(StgRec *r) {
     PS1_FN(StgFn, D_80103BAC[r->f09])(r);
 }
@@ -530,10 +527,7 @@ void func_80101CE0(void) {}
 
 extern u32 D_80103C5C[];
 
-/* Calls the function at D_80103C5C[f09] with rec. */
-/* Proposed Stg_dispatch_vertex_B_phase: calls the handler at the record f09 index of the local phase
- * table. Other overlay copies defer the family rename.
- */
+/* Calls the handler at the record f09 index of the local phase table D_80103C5C. */
 void Stg_dispatch_vertex_B_phase(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }

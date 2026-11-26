@@ -154,7 +154,7 @@ extern s32 D_800BC778;
 void St0d_animation_preview_setup(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_8010288C(u8 *, void *);
+void Stg_step_model_row_script_pair_7E(u8 *, void *);
 extern u32 D_8010D440[];
 extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
@@ -3608,7 +3608,8 @@ extern s32 D_801124B8[];
  * D_801124A8[f0D] >> 12 and +0x1E is reduced by D_801124B8[f0D]. For each of six 2-byte
  * entries at +0x28 it calls Stg_draw_slot_pair_spiral(rec, angle, step) and advances step (back to 0 at
  * 0x19) when mask 0x01 of the entry's flags is set, else sets that mask when i < (f0F >> 2). */
-void func_8010B08C(StgRec *rec) {
+#ifdef NON_MATCHING
+void Stg_slot_emitter_spiral_step(StgRec *rec) {
     u8 *obj;
     s32 k;
     u32 i;
@@ -3660,6 +3661,9 @@ void func_8010B08C(StgRec *rec) {
         i += 1;
     } while (i < 6U);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_slot_emitter_spiral_step);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010B27C(StgRec *rec) {

@@ -863,7 +863,7 @@ void Stg_text_advance_cursor(StgRec *rec, StgTextCur *cursor);
 void MainGate_dispatch_script_actor_variant(ObjHdr *h);
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
-void func_801144C8(u8 *, void *);
+void Stg_step_model_row_script_pair_7E(u8 *, void *);
 void MainGate_step_player_script_cursors(u8 *, void *);
 void MainGate_init_timed_actor(StgRec *, void *);
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);

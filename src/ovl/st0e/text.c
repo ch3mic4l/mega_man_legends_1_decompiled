@@ -468,6 +468,7 @@ void Stg_title_controller_phase_1_walk(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: func_80101090(rec, the record at 0x500, 1). */
+#ifdef NON_MATCHING
 void func_80100D88(StgRec *rec) {
     StgRec *sub = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
@@ -479,6 +480,9 @@ void func_80100D88(StgRec *rec) {
         func_80101090((s32)PS1_A(rec), (void *)sub, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100D88);
+#endif
 
 /* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
  * Then a switch on D_800C4C58, each case calling func_80101090(r, the record at 0x500, n):
@@ -511,6 +515,7 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x12, 0); func_80101090(rec, the record at 0x500, 5); state++. */
+#ifdef NON_MATCHING
 void func_80100EE8(StgRec *rec) {
     StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
     if (rec->state == 0) {
@@ -519,6 +524,9 @@ void func_80100EE8(StgRec *rec) {
         rec->state += 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100EE8);
+#endif
 
 extern u8 D_800C4C48[]; /* main's scene record */
 /* When the byte at +0x0A is 0: f56 = 0x100 (0x400 when f03 is nonzero), func_800322A8(r, 0x14, 0), the bytes at +0x117

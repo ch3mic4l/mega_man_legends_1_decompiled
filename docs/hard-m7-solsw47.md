@@ -96,7 +96,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 | 572 | `st08:func_8010F6C4` | `st05:func_8012A16C`, `st06:func_8011A59C` |
 | 268 | `st09:func_801161E0`, `st0e:func_8010645C` | `st13:func_80103C20` |
 | 220 | `st09:Stg_start_hit_knockback`, `st0e:Stg_start_hit_knockback` | `st13:func_80103B44` |
-| 168 | `st09:func_8011661C`, `st0e:func_80106898` | `st13:func_8010405C` |
+| 168 | `st09:Stg_leaper_turn_back_step`, `st0e:Stg_leaper_turn_back_step` | `st13:Stg_leaper_turn_back_step` |
 | 236 | `st03:Stg_turn_relative_to_player` | `st05:Stg_turn_relative_to_player` |
 
 No new ruling question. No function received a naming pass because none was promoted.

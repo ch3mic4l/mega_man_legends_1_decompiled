@@ -42,7 +42,7 @@ sub-record pointer. This new form is closer but still lacks 12 bytes.
 Unchanged FUNCTIONAL; about one focused minute. The callee still takes `void *`;
 the typed-pass ruling does not authorize a private conflicting prototype.
 
-### st13 func_8010405C
+### st13 Stg_leaper_turn_back_step
 
 Prior: `hard-m7-devsweep2.md`, `hard-m7-stagerule1.md` F534, and prior
 `hard-m7-solsw16.md` / `hard-m7-solsw20.md`. Two reads of the heading remain one
@@ -107,7 +107,7 @@ took about six minutes; focused trial times above exclude that common work.
 | st13 func_80102C7C | MATCH; 244 / 244 | Position self-stores remain D2; independent-store permission does not authorize them. `hard-m7-stagefam4.md`, prior solsw20/22. |
 | st13 func_80103B44 | 21 / 1305; 212 / 220 | One +0xD4 access through +0xCC. Prior solsw4's extended reaction view was reverted at review; solsw16/32 also withhold the wider bearing view. Not repeated. |
 | st13 func_80103C20 | 1 / 5; 268 / 268 | +0xCC pointer serves only flags at +0xEC, despite repeated accesses. `hard-m7-stagerule1.md` F487, prior solsw16/20/32. |
-| st13 func_8010405C | 5 / 225; 168 / 168 | Fresh complete-arm miss above. |
+| st13 Stg_leaper_turn_back_step | 5 / 225; 168 / 168 | Fresh complete-arm miss above. |
 | st1a func_8011BDD8 | 114 / 4665; 632 / 680 | Allocator may change age/table/source; retain full-width delta and post-call reads. Band/coordinate/width/shade forms already logged in swfixst1b/stageasm52. No new form. |
 | st1a func_8011C080 | 36 / 445; 480 / 480 | Two fresh misses above. |
 | main func_80035C90 | 226 / 18654; 584 / 988 | Expanded target/frame gap remains; no invented local or unrelated frame donor. `hard-m7-mainrule1.md`, `hard-m7-retry10c.md`, prior solsw10/17/30. |
@@ -130,7 +130,7 @@ members and their other copies; every other copy is untouched:
 | 280 | st06 func_80112F34 | st06 func_8010C0F4; st06 func_8010DD70; st06 func_8010E234 |
 | 268 | st13 func_80103C20 | st09 func_801161E0; st0e func_8010645C |
 | 220 | st13 func_80103B44 | st09 Stg_start_hit_knockback; st0e Stg_start_hit_knockback |
-| 168 | st13 func_8010405C | st09 func_8011661C; st0e func_80106898 |
+| 168 | st13 Stg_leaper_turn_back_step | st09 Stg_leaper_turn_back_step; st0e Stg_leaper_turn_back_step |
 | 476 | st09 func_801088B0 | st00 func_80104A08 |
 | 316 | st13 func_80100CA0 | st1a func_80116874 |
 | 248 | st13 func_8010103C | st1a func_80116C10 |

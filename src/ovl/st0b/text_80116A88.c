@@ -1393,7 +1393,7 @@ void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
 void func_80118578(void) {}
 
 /* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
- * the kind runner func_801185D4 passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
+ * the kind runner Stg_turn_z_variant_update passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
 void Stg_turn_z_step(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
@@ -1413,12 +1413,13 @@ extern u32 D_8011C42C[];
 /* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler D_8011C42C[f03](arg0), stores the words
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
-void func_801185D4(ObjHdr *arg0) {
+#ifdef NON_MATCHING
+void Stg_turn_z_variant_update(ObjHdr *arg0) {
     VECTOR scale;
-    /* unused frame slot shared with the sibling functions st0c:func_8010B6D8 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
+    /* unused frame slot shared with the sibling functions st0c:Stg_turn_z_variant_update (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad1[2]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses (8 bytes between scale and m, 0x40 above m) */
     MATRIX m;
-    /* unused frame slot shared with the sibling functions st0c:func_8010B6D8 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
+    /* unused frame slot shared with the sibling functions st0c:Stg_turn_z_variant_update (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad2[16];
     MATRIX *mat;
 
@@ -1456,6 +1457,9 @@ void func_801185D4(ObjHdr *arg0) {
     RotMatrixZ(*(s16 *)((u8 *)arg0 + 0xC), &m); /* PS1-layout */
     MulMatrix(mat, &m);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_turn_z_variant_update);
+#endif
 
 extern s8 Game_stage[];
 /* Requests entry point `entry` of the current stage: resets the six bytes at D_800C356C (D_800C356C = -1, D_800C356D = 0,

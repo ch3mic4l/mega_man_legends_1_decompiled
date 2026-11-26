@@ -451,7 +451,7 @@ void Stg_walker_init(StgRec *arg0);
 void func_801079A0(StgRec *arg0);
 void Stg_walker_wake_when_near(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-void func_80108424(StgRec *arg0, u32 arg1);
+void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);

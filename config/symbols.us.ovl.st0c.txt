@@ -204,3 +204,4 @@ Stg_run_row_handler = 0x80101968; // type:func
 Stg_dispatch_subtype = 0x801091E4; // type:func
 Stg_dispatch_turn_z_offset_xplus_phase = 0x8010B580; // type:func
 Stg_dispatch_turn_z_offset_xminus_phase = 0x8010B640; // type:func
+Stg_turn_z_variant_update = 0x8010B6D8; // type:func

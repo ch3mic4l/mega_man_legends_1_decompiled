@@ -3677,7 +3677,7 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
             ((StgInit *)cursors)->f02 = 0; /* PS1-layout */
             Stg_start_first_script_cursor_b(actor, cursors, 1);
             Stg_start_second_script_cursor_b(actor, cursors, 0);
-            func_801144C8((u8 *)actor, cursors);
+            Stg_step_model_row_script_pair_7E((u8 *)actor, cursors);
             ((StgInit *)cursors)->f12 = 1; /* PS1-layout */
             actor->f09 = 0;
             actor->state = 0;
