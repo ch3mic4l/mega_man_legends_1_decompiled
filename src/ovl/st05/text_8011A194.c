@@ -4969,7 +4969,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * halved. Effects follow when the mask is nonzero. With 0x1000 and Game_stage 0xB with pos.y -1, the record is freed (Pool_defer_child_effect_free),
  * sound 0x102 plays (func_8001A050) and Stg_fill_position_effect_19 fills an effect record from func_80031618, which first gets the 0x34 bytes at +0x88
  * copied to its +0x14. Otherwise sound 0xB3 plays (skipped without 0x1000 when that stage and pos.y hold) and the effect record gets
- * kind 1, f2 0x83, f3 0 and the same copy. Last func_8004AC8C is called on the words at +0x44 with the hit mask.
+ * kind 1, f2 0x83, f3 0 and the same copy. Last Contact_reflect_speed is called on the words at +0x44 with the hit mask.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *obj) {
     s32 ret = 0;
@@ -5028,7 +5028,7 @@ s32 Stg_throwable_hit_bounce(StgRec *obj) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)obj + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((SVECTOR *)((u8 *)obj + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)obj + 0x44), hit); /* PS1-layout */
     }
     return ret;
 }

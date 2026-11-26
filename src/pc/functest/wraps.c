@@ -569,9 +569,9 @@ void __wrap_Scene_add_fade_step(s32 a) {
     else if ((ft_st08_wrap || ft_st05_fade_wrap || ft_st06_event_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
     else __real_Scene_add_fade_step(a);
 }
-s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
-s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
-    return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8004AC8C(a, b);
+s32 __real_Contact_reflect_speed(SVECTOR *a, s32 b);
+s32 __wrap_Contact_reflect_speed(SVECTOR *a, s32 b) {
+    return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_Contact_reflect_speed(a, b);
 }
 FTG_DR(FTG_ST0E_ECB0, st0e__St0e_test_pos_in_zone_box, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST06_338C, st06__St06_setup_intro_scene_cues, (StgRec *p), (p), p, 0, 0)

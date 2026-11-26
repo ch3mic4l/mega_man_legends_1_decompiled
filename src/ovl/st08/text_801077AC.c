@@ -1149,7 +1149,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         contact = func_8004B414((u8 *)rec);
         if (contact != 0) {
-            func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
+            Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
         speed = rec->f44;
         decel = sub->f1C;

@@ -1382,7 +1382,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
                 fx->f20 = rec->pos.z;
             }
         }
-        func_8004AC8C(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
+        Contact_reflect_speed(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
     }
     if ((s8)rec->f0E >= 3 && (s8)rec->f0F >= 2) {
         func_8001DA8C(0x642);

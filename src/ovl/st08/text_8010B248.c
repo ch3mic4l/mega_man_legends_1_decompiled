@@ -988,7 +988,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     hit = func_8004B414((u8 *)thrown);
     if (hit != 0) {
         thrown->f0E = 1;
-        func_8004AC8C((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */
     }
     St08_build_thrown_object_matrix(thrown);
     St08_add_thrown_object_near_entry(thrown);

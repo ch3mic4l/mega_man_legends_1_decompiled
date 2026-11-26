@@ -1588,7 +1588,7 @@ s32 Stg_collide_thrown_object(StgRec *obj) {
         } else {
             func_8001A050(0x13B, &obj->pos);
         }
-        func_8004AC8C((SVECTOR *)((u8 *)obj + 0x44) /* PS1-layout */, hit);
+        Contact_reflect_speed((SVECTOR *)((u8 *)obj + 0x44) /* PS1-layout */, hit);
     }
     return landed;
 }

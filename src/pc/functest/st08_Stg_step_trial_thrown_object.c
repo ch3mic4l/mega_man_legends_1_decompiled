@@ -8,13 +8,13 @@
  *      bearing = Bearing_between_svec(rec + 0x14, player), +0x44 = rsin(bearing + 0x400) * fCC >> 12, +0x48 = rcos(..) likewise, Stg_spawn_trial_split_object(rec, bearing) (a new record from func_80031518);
  *      0x04000000: aim at rec + 0xC4; else no aim. Aim: bearing = Bearing_between_svec(rec + 0x14, target), +0x44 = rsin(bearing) * fCC >> 12, +0x48 = rcos(bearing) * fCC >> 12, +0xE = 1.
  *   4: +0x56 = (+0x56 + 8) & 0xFFF; +0x46 += +0x4E; the words +0x1C += +0x44 * 0x1000, +0x24 += +0x48 * 0x1000, +0x20 += +0x46 * 0x1000; func_80030150(rec + 0x1C, rec + 0x14);
- *      hit = func_8004B414(rec); if hit: +0xE = 1, func_8004AC8C(rec + 0x44, hit); St08_build_thrown_object_matrix (8 bytes +0x14 to +0xAC, RotMatrixYXZ(rec + 0x54, rec + 0x8C), ScaleMatrix by 0x300, 0x240, 0x180
+ *      hit = func_8004B414(rec); if hit: +0xE = 1, Contact_reflect_speed(rec + 0x44, hit); St08_build_thrown_object_matrix (8 bytes +0x14 to +0xAC, RotMatrixYXZ(rec + 0x54, rec + 0x8C), ScaleMatrix by 0x300, 0x240, 0x180
  *      by f0D), St08_add_thrown_object_near_entry (func_800341BC(copy of the 8 bytes +0x14, 0x78 - f0D * 0x1E, 0, 0x8000, +1, rec + 0xBC, 0x04880000, 0x800000, 0x80), word +0xBC = 0),
  *      func_8002C8CC(rec, 0x64 - f0D * 20, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook for func_80030150, func_8002F9C4, func_80053A08,
  * rand and func_8002C8CC; the own hooks of func_8001A050, Bearing_between_svec, func_80031518, func_8004B414, func_800341BC, RotMatrixYXZ and ScaleMatrix; ft_hook_pool for func_800318D8; test doubles of
- * pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record and the player at the call). rsin, rcos and func_8004AC8C run for real
+ * pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record and the player at the call). rsin, rcos and Contact_reflect_speed run for real
  * (the quarter-wave table is filled by the test). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model):
  * the three copies, the +0x56 step, the cleared word +0xBC, the end path's last call and untouched f0D, the f0D step, the last call, the fixed-point deltas. Model-only controls (each must differ
  * from the asm model on at least three cases) are listed at the flaw tests in model(). */
@@ -353,7 +353,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         if (!FL(33))
             r[0xE] = 1;
         /* PS1-layout: byte offsets of the stage record */
-        func_8004AC8C((SVECTOR *)(r + 0x44), FL(34) ? (hit & ~0x1000) : hit);
+        Contact_reflect_speed((SVECTOR *)(r + 0x44), FL(34) ? (hit & ~0x1000) : hit);
     }
     /* St08_build_thrown_object_matrix */
     /* PS1-layout: byte offsets of the stage record */

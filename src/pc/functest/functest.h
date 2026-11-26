@@ -265,7 +265,7 @@ void functest_main_Nearobj_project_and_clear_vertices(void);
 void functest_main_Camera_get_shot_pitch(void);
 void functest_Screen_curtain_draw(void);
 void functest_Nearobj_mask_clear(void);
-void functest_func_8004AC8C(void);
+void functest_Contact_reflect_speed(void);
 void functest_Player_start_hit_effect(void);
 void functest_Nearobj_slot_take(void);
 void functest_Pool_take_child_effect_slot(void);

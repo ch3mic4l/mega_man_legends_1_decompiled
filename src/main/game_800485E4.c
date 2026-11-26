@@ -1148,7 +1148,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_slope_height);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 5 differing lines, 488 / 508 B: the target keeps a `negu` per arm where cc1 shares the
  * negate-and-store tails; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
-s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
+s32 Contact_reflect_speed(SVECTOR *spd, s32 mask) {
     SVECTOR v;
     s32 hit = 0;
     s32 x;
@@ -1263,7 +1263,7 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
     return hit;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_reflect_speed);
 #endif
 
 /* Use the two flag pairs to reflect a 12-bit heading about its axes.

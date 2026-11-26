@@ -364,7 +364,7 @@ static const struct {
     {"main_Camera_get_shot_pitch", functest_main_Camera_get_shot_pitch},
     {"Screen_curtain_draw", functest_Screen_curtain_draw},
     {"Nearobj_mask_clear", functest_Nearobj_mask_clear},
-    {"func_8004AC8C", functest_func_8004AC8C},
+    {"Contact_reflect_speed", functest_Contact_reflect_speed},
     {"Player_start_hit_effect", functest_Player_start_hit_effect},
     {"Nearobj_slot_take", functest_Nearobj_slot_take},
     {"Pool_take_child_effect_slot", functest_Pool_take_child_effect_slot},
