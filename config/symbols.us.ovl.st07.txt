@@ -122,5 +122,5 @@ Stg_init_animated_actor = 0x801026F8; // type:func
 Stg_dispatch_subtype = 0x80102AEC; // type:func
 Stg_init_animated_actor_b = 0x80102C18; // type:func
 Stg_init_animated_actor_c = 0x80102FCC; // type:func
-Stg_step_timed_tracks = 0x801031F0; // type:func
-Stg_step_timed_tracks_b = 0x80103C6C; // type:func
+St07_step_vertex_scripts_0F_12 = 0x801031F0; // type:func
+St07_step_vertex_scripts_10_13 = 0x80103C6C; // type:func

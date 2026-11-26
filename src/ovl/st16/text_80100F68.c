@@ -384,12 +384,12 @@ void func_801017F4(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_801017FC(StgRec *r) {}
 
-StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
+StgFx *StgFx_spawn_attached(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */
 
 /* Step of a flight actor (state machine): it turns (f56, f54), then the countdown at +0x0C times three StgFx pairs (variants 0..2,
- * at x = +-0x14A) that func_80102CF4 creates in D_8010E054/D_8010E058, each replacing the last (old pair's f08 = 2); the third calls
+ * at x = +-0x14A) that StgFx_spawn_attached creates in D_8010E054/D_8010E058, each replacing the last (old pair's f08 = 2); the third calls
  * Fade_start_task(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, func_8002FEA4) until the countdown
  * ends, drops the pair and parks at a fixed position. The countdown is the halfword over f0C/f0D (the computed-pair and read macros,
  * user 2026-11-24); its zero tests stay signed halfword reads, as the asm tests them (the u16 read macro gives andi for the sll: 4 lines). */
@@ -416,8 +416,8 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
         STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
             STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x40, 0);
-            D_8010E054 = PS1_A(func_80102CF4(PS1_A(actor), 0x14A, 0xA, 0x244, 0));
-            D_8010E058 = PS1_A(func_80102CF4(PS1_A(actor), -0x14A, 0xA, 0x244, 0));
+            D_8010E054 = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 0));
+            D_8010E058 = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 0));
             actor->state++;
         }
         break;
@@ -426,8 +426,8 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;
-            D_8010E054 = PS1_A(func_80102CF4(PS1_A(actor), 0x14A, 0xA, 0x244, 1));
-            D_8010E058 = PS1_A(func_80102CF4(PS1_A(actor), -0x14A, 0xA, 0x244, 1));
+            D_8010E054 = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 1));
+            D_8010E058 = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 1));
             STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x20, 0);
             actor->state++;
         }
@@ -438,8 +438,8 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
             STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x28, 0);
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;
-            D_8010E054 = PS1_A(func_80102CF4(PS1_A(actor), 0x14A, 0xA, 0x244, 2));
-            D_8010E058 = PS1_A(func_80102CF4(PS1_A(actor), -0x14A, 0xA, 0x244, 2));
+            D_8010E054 = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 2));
+            D_8010E058 = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 2));
             actor->state++;
             if (D_800C1B62[0] != 7 || Sce_flag_test(0x21) == 0) {
                 Fade_start_task(0xB);
@@ -826,7 +826,7 @@ void StgFx_init_particle_emitter(StgFx *fx) {
 extern u8 D_80103C70[];
 extern u8 D_80103C71[];
 
-void func_801024B8(StgFx *);
+void StgFx_step_particle_emitter(StgFx *);
 
 /* Reads the record at f28 (src). Rotates the vector held in the halfwords at +0x2C/+0x2E/+0x30
  * about Y by src f56 (RotMatrixY, ApplyMatrixSV) and stores src f1C, f20, f24 (each >> 16) plus
@@ -839,7 +839,7 @@ void func_801024B8(StgFx *);
  * afterwards either way. */
 /* The emitter's per-frame step after StgFx_init_particle_emitter: follows the rotated parent offset, advances the
  * sprite cycle and spawns a radial particle every four ticks. Family 532: the same code in st00 and st02. */
-void func_801024B8(StgFx *self) {
+void StgFx_step_particle_emitter(StgFx *self) {
     s32 mtx[8];
     SVECTOR in;
     SVECTOR out;
@@ -902,14 +902,14 @@ void func_801024B8(StgFx *self) {
     }
 }
 /* An effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then always its
- * orbiting step func_801024B8. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * orbiting step StgFx_step_particle_emitter. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
  * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
 void StgFx_particle_source_or_radial_child_update(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
             StgFx_init_particle_emitter((StgFx *)r);
         }
-        func_801024B8((StgFx *)r);
+        StgFx_step_particle_emitter((StgFx *)r);
         return;
     }
     StgFx_child_step_radial(r);
@@ -1141,11 +1141,11 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 
 /* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
  * the halfwords at +0x2C/+0x2E/+0x30 = offset_x/offset_y/offset_z and returns it; returns NULL otherwise. */
-/* Proposed StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
- * and variant, returning NULL when full. Other overlay copies defer the family rename.
+/* StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
+ * and variant, returning NULL when full. Family 140: st00, st02 and st16.
  */
 
-StgFx *func_80102CF4(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant) {
+StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

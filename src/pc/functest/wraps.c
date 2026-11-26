@@ -754,7 +754,7 @@ FTG_V(FTG_2538, func_80032538, (void *a), (a), a, 0, 0)
 FTG_V(FTG_346C, Actor_pose_build_yaw, (u8 * a), (a), a, 0, 0)
 /* func_8004B414 and func_80048E6C: hand-written wrappers above (they also have their own hooks) */
 
-/* the callees of func_80118FF8 (st05_func_80118FF8.c) */
+/* the callees of St05_init_kind0_stage_object (st05_St05_init_kind0_stage_object.c) */
 FTG_V(FTG_6478, Chase_init, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
@@ -1931,7 +1931,7 @@ FTG_D(FTG_ST17_0704, st17__func_80100704, (void), (), 0, 0, 0)
 FTG_D(FTG_ST18_01D8, st18__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1D_0460, st1d__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1E_028C, st1e__Stg_clear_entry_word, (void), (), 0, 0, 0)
-/* st07_Stg_init_animated_actor.c (with Stg_step_actor_animation for func_80102C18), st07_St07_init_scheduled_actor_alt.c (covers both scheduled-actor initializers): the tail handlers of the st07 init steps */
+/* st07_Stg_init_animated_actor.c (with Stg_step_actor_animation for Stg_init_animated_actor_b), st07_St07_init_scheduled_actor_alt.c (covers both scheduled-actor initializers): the tail handlers of the st07 init steps */
 FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_3080, st07__Stg_step_actor_animation_b, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_2CCC, st07__Stg_step_actor_animation, (StgRec * a), (a), a, 0, 0)
@@ -2599,7 +2599,7 @@ FTG_D(FTG_ST14_91D8, st14__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST1D_8808, st1d__Stg_actor_variant_step, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST14_3B10, st14__func_80103B10, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_3B10, st14__Stg_scene_flag_wait_and_shrink, (u8 *a), (a), a, 0, 0)
 
 FtAlloc *ft_hook_Pool_take_classE0_object;
 u8 *__real_Pool_take_classE0_object(void);
@@ -2657,8 +2657,8 @@ s32 __real_st13__Stg_near_walk_anim(u8 a);
 s32 st13__Stg_near_walk_anim(u8 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7EC, FTG_ARG(a), 0, 0) : __real_st13__Stg_near_walk_anim(a); }
 void __real_st13__Stg_actor_variant_step(StgRec *a);
 void st13__Stg_actor_variant_step(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_CAD4, FTG_ARG(a), 0, 0); else __real_st13__Stg_actor_variant_step(a); }
-void __real_st13__func_80107640(u8 *a);
-void st13__func_80107640(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__func_80107640(a); }
+void __real_st13__Stg_scene_flag_wait_and_shrink(u8 *a);
+void st13__Stg_scene_flag_wait_and_shrink(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__Stg_scene_flag_wait_and_shrink(a); }
 void __real_Model_draw_jointed_st17(u8 *a);
 void Model_draw_jointed_st17(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_JOINTED17, FTG_ARG(a), 0, 0); else __real_Model_draw_jointed_st17(a); }
 
@@ -2729,8 +2729,8 @@ void st0e__Stg_actor_variant_step(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_h
 void __real_st0e__func_80101090(s32 a, StgTabRec *b, s32 c);
 void st0e__func_80101090(s32 a, StgTabRec *b, s32 c) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_1090, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); else __real_st0e__func_80101090(a, b, c); }
 
-void __real_st0e__func_8010B9D0(StgRec *a);
-void st0e__func_8010B9D0(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_B9D0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__func_8010B9D0(a); }
+void __real_st0e__Stg_scene_flag_wait_and_shrink(StgRec *a);
+void st0e__Stg_scene_flag_wait_and_shrink(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_B9D0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__Stg_scene_flag_wait_and_shrink(a); }
 
 int ft_stage_sixmode_wrap;
 

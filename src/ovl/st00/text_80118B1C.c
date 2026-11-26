@@ -464,7 +464,7 @@ void Stg_tile_trigger_init(StgRec *rec);
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 void Stg_tile_trigger_wait(StgRec *rec);
-void func_80112B9C(ObjHdr *h);
+void Stg_init_or_step_object_f(ObjHdr *h);
 void St00_init_spin_angle(StgRec *rec);
 void St00_step_spin_angle(StgRec *rec);
 void St00_step_spin_matrix_about_y(StgRec *rec);

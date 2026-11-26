@@ -1,6 +1,6 @@
 # m7-userpath61 (decomp lane, r1): seed 207's stop, longer runs, and two new starts (save cards)
 
-Three functions MATCHING (no FUNCTIONAL, no test): `st00:func_80115CA4` and, from the stage sweep below, `main:func_8001FA94` and `func_8001FBC4`. Plus the userpath60 review fix.
+Three functions MATCHING (no FUNCTIONAL, no test): `st00:St00_step_shrink_y_scale_then_free` and, from the stage sweep below, `main:func_8001FA94` and `func_8001FBC4`. Plus the userpath60 review fix.
 
 - **`func_80115CA4` (148 B, seed 207 at 150,000 frames): `d23200cd`.** The countdown step after `func_80115C4C` (which loads `f0B` with 0x40): `f0B--`; at 0 it calls `func_8001B2F0(0xF)` and `func_80031A4C` on the record; at 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (`func_80115B64` does the same with +0x30); every other frame ends with `f20 = f0B << 6`. Matched at the first try with the `func_80115B64` word view (`s32 *w`, PS1-layout tag); no ptrorder trouble here (the `addu $at,$v1,$at` order comes out). `func_8001B2F0` needs its prototype `void (s16)`, which `gamehelpers.h` declares (the file includes it; the local declarations of `func_8001B2F0`, `func_80017C30` and `func_8002EE90` that the include made redundant are gone).
 - **userpath60 review P2: `55a6803c`.** `func_801053B8`: separate `s32` locals `y1` / `y4` for the phase-1 and phase-4 height reads, 0 differing lines, formlint clean (one shared local costs 8).

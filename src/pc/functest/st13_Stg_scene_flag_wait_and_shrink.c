@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic scripted record, player and globals. The hex literals are record and player offsets, flag numbers and stage ids
- * read from the asm (st13 func_80107640.s, 0x274 bytes). */
-/* Equivalence tests for st13 func_80107640, st0e func_8010B9D0 and st14 func_80103B10.
+ * read from the asm (st13 Stg_scene_flag_wait_and_shrink.s, 0x274 bytes). */
+/* Equivalence tests for st13 Stg_scene_flag_wait_and_shrink, st0e Stg_scene_flag_wait_and_shrink and st14 Stg_scene_flag_wait_and_shrink.
  * All three asm bodies have the same 157 instructions, including delay slots, after normalizing local branch labels.
  * The expectation is the asm, read instruction by instruction:
  *   - the 8 bytes at +0x38 are copied to a stack position whose halfword +2 drops by 0x96; func_800341BC(&that, 0x96, 0, 0x8000, the byte
@@ -33,9 +33,9 @@
 #include <stdint.h>
 #include <string.h>
 
-void st13__func_80107640(u8 *);
-void __real_st0e__func_8010B9D0(StgRec *);
-void __real_st14__func_80103B10(u8 *);
+void st13__Stg_scene_flag_wait_and_shrink(u8 *);
+void __real_st0e__Stg_scene_flag_wait_and_shrink(StgRec *);
+void __real_st14__Stg_scene_flag_wait_and_shrink(u8 *);
 extern u8 Game_stage[]; /* one declaration with the other fixtures (u8); read here as the signed byte the asm loads (lb) */
 
 typedef void (*SceneStep)(u8 *);
@@ -268,20 +268,20 @@ static void run_fixture(SceneStep step) {
     memcpy(ps1ram + BASE, saved, WIN); memcpy(D_800B51B0, pl_saved, sizeof(player));
 }
 
-void functest_st13_func_80107640(void) {
-    run_fixture(st13__func_80107640);
+void functest_st13_Stg_scene_flag_wait_and_shrink(void) {
+    run_fixture(st13__Stg_scene_flag_wait_and_shrink);
 }
 
 /* Other fixtures replace these two overlay functions with recording doubles.
  * Enter their real bodies here while the callee hooks are active. */
 static void step_st0e(u8 *rec) {
-    __real_st0e__func_8010B9D0((StgRec *)rec);
+    __real_st0e__Stg_scene_flag_wait_and_shrink((StgRec *)rec);
 }
 
-void functest_st0e_func_8010B9D0(void) {
+void functest_st0e_Stg_scene_flag_wait_and_shrink(void) {
     run_fixture(step_st0e);
 }
 
-void functest_st14_func_80103B10(void) {
-    run_fixture(__real_st14__func_80103B10);
+void functest_st14_Stg_scene_flag_wait_and_shrink(void) {
+    run_fixture(__real_st14__Stg_scene_flag_wait_and_shrink);
 }

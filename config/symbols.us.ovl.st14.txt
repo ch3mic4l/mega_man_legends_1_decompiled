@@ -276,3 +276,6 @@ Stg_dispatch_subtype = 0x80101EB4; // type:func
 Stg_dispatch_held_burst_phase = 0x80102E88; // type:func
 St14_dispatch_lake_message_phase = 0x80112D70; // type:func
 St14_start_scene_25 = 0x80100784; // type:func
+Stg_scene_flag_wait_and_shrink = 0x80103B10; // type:func
+Stg_title_controller_phase_2_cue_row_1 = 0x8010E28C; // type:func
+Stg_title_controller_phase_4_start_row_5 = 0x8010E3EC; // type:func

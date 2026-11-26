@@ -10,6 +10,7 @@
 #include "runtime.h"
 #include "wraps.h"
 #include <string.h>
+#include <stddef.h>
 
 void st03__Stg_walker_pick_turn_rate(StgRec *, u32);
 void st08__Stg_walker_pick_turn_rate(StgRec *, u32);
@@ -26,7 +27,7 @@ static long long turn_hook(int kind, long long a, long long b, long long c) {
     u16 at;
     (void)a; (void)b; (void)c;
     turn_calls++;
-    memcpy(&at, ps1ram + TURN_REC + 0x66, 2);
+    memcpy(&at, ps1ram + TURN_REC + offsetof(StgRec, f66), 2);
     if (kind != FTG_RAND || at != turn_initial) turn_bad++;
     memcpy(g_scratch + 2, &turn_scratch, 2);
     return turn_rand;
@@ -66,7 +67,7 @@ void functest_st10_Stg_walker_pick_turn_rate(void) {
                 turn_scratch = factors[k];
                 turn_rand = (s32)((j * 6553u + k * 123u + 7u) & 0x7FFFu);
                 before_scratch = (u16)(turn_scratch ^ 0x1357u);
-                memcpy(ps1ram + TURN_REC + 0x66, &turn_initial, 2);
+                memcpy(ps1ram + TURN_REC + offsetof(StgRec, f66), &turn_initial, 2);
                 memcpy(g_scratch + 2, &before_scratch, 2);
                 memcpy(want_ram, ps1ram, sizeof(want_ram));
                 memcpy(want_sp, g_scratch, sizeof(want_sp));
@@ -84,7 +85,7 @@ void functest_st10_Stg_walker_pick_turn_rate(void) {
                     }
                 }
                 output = (u16)value;
-                memcpy(want_ram + TURN_REC + 0x66, &output, 2);
+                memcpy(want_ram + TURN_REC + offsetof(StgRec, f66), &output, 2);
                 turn_calls = 0;
                 turns[unit]((StgRec *)(ps1ram + TURN_REC), masks[i]);
                 FT_CHECK(turn_calls == (masks[i] == 0 ? 1u : 0u));

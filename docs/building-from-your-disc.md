@@ -154,12 +154,7 @@ plays from New Game through the ending and back to the title in 38 links with ze
 [P3](pc-playthrough.md#p3-play-coverage-by-stage) stage coverage and the investigated [P9 near-camera cases](pc-p9.md)
 are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md#problems-the-most-blocking-first) are resolved.
 
-**Still open for 1.0.** Lane4 `m7-reduxchain1` is measuring how much of the earned chain replays on Redux.
-Lane6 `m7-cdphase1` owns the CD-finish phase gap that affects the [P4 frame gate and P16 timing](pc-playthrough.md#problems-the-most-blocking-first).
-The [life joins](playthrough/README.md#10-release-status) still include row 2 (Uptown attack, lane3 `m7-segroute114`)
-and row 18 (Lake boss, lane6's splice awaits the user's ruling on the saved Continue/load counter at `+0x1D2`).
-M11 Windows 10/11 x64 validation is on hold until M10 is done. The user still needs to run the
-[desktop first-run check](#first-run-check) and [release listening checks](pc-port.md#listening-list-d9-s23).
+**Still open for 1.0.** See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for the current list of open 1.0 items (CD-phase and pad-phase decisions, Redux chain replay, desktop first-run check, release listening/reverb, release tag checklist, and M11 Windows validation).
 The four earlier listening samples passed the user's check, and the Redux reverb comparison remains open.
 Run the release checklist at the tag revision. Release 1.0 keeps the original gameplay and menus.
 
