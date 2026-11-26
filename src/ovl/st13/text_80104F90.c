@@ -1029,7 +1029,7 @@ void func_8010D9F8(s32, s32, s32, void *);
 
 /* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
  * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
- * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 func_80102F6C. */
+ * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 St14_call_stale_tail_at_square_offsets. */
 void St13_call_stale_tail_at_square_offsets(StgRec *rec) {
     StgPos p;
 

@@ -277,3 +277,4 @@ Stg_scene_flag_wait_and_shrink = 0x80103B10; // type:func
 Stg_title_controller_phase_2_cue_row_1 = 0x8010E28C; // type:func
 Stg_title_controller_phase_4_start_row_5 = 0x8010E3EC; // type:func
 Stg_actor_hit_hop_launch = 0x8010C39C; // type:func
+St14_call_stale_tail_at_square_offsets = 0x80102F6C; // type:func
