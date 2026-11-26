@@ -18,7 +18,7 @@
 static u8 saved[PS1_RAM_SIZE], want[PS1_RAM_SIZE], snapshots[10][PS1_RAM_SIZE];
 static int kinds[10], n, count, active, ready, choice;
 static long long args[10][3];
-void st05__func_80106934(StgRec *);
+void st05__St05_step_scene_choice_script(StgRec *);
 void __real_st05__func_801068A4(StgRec *);
 void __real_st05__Stg_run_row_handler_d(StgHdlRec *);
 static void add(int k,long long a,long long b,long long c){kinds[n]=k;args[n][0]=a;args[n][1]=b;args[n][2]=c;memcpy(snapshots[n++],want,PS1_RAM_SIZE);}
@@ -33,7 +33,7 @@ void st05__func_801068A4(StgRec *p){if(active)call(SETUP,(intptr_t)p,0,0);else _
 void st05__Stg_run_row_handler_d(StgHdlRec *p){if(active)call(SCRIPT,(intptr_t)p,0,0);else __real_st05__Stg_run_row_handler_d(p);}
 static void half(u8 *p,u16 v){memcpy(p,&v,2);}
 static void word(u8 *p,u32 v){memcpy(p,&v,4);}
-void functest_st05_func_80106934(void){
+void functest_st05_St05_step_scene_choice_script(void){
     FtGenHook *oldgen=ft_gen_hook;FtFree *oldfree=ft_hook_func_80031824;
     int oldst1a=ft_st1a_wrap,oldfade=ft_st05_fade_wrap;
     unsigned s,k,i;long long rp=(intptr_t)(ps1ram+R),pp=(intptr_t)(ps1ram+PL);
@@ -59,7 +59,7 @@ void functest_st05_func_80106934(void){
             add(FTG_EE90,0x56,0xA,0);add(FTG_E3F0,0xF,0,0);add(FTG_39820,0,0,0);break;
         case 5:if(!(k&8)){add(FTG_42314,pp,0,0);want[R]=0;}break;
         }
-        st05__func_80106934((StgRec *)(ps1ram+R));FT_CHECK(count==n);FT_CHECK(memcmp(ps1ram,want,sizeof(want))==0);
+        st05__St05_step_scene_choice_script((StgRec *)(ps1ram+R));FT_CHECK(count==n);FT_CHECK(memcmp(ps1ram,want,sizeof(want))==0);
     }
     active=0;ft_gen_hook=oldgen;ft_hook_func_80031824=oldfree;ft_st1a_wrap=oldst1a;ft_st05_fade_wrap=oldfade;memcpy(ps1ram,saved,sizeof(saved));
     FT_CHECK(memcmp(ps1ram,saved,sizeof(saved))==0&&ft_gen_hook==oldgen&&ft_hook_func_80031824==oldfree&&ft_st1a_wrap==oldst1a&&ft_st05_fade_wrap==oldfade);
