@@ -8731,7 +8731,7 @@ extern u16 D_8008AF40[];
  * preload the byte or word substitution value and use the next two
  * text entries. Mode 2 uses the base entry.
  * NEEDED: signed mode adds a range test and grows 200 B to 212 B. */
-void func_8005C150(s32 text_row, u32 mode, u32 value, s32 window) {
+void Moji_start_row_message(s32 text_row, u32 mode, u32 value, s32 window) {
     switch (mode) {
     case 0:
         Moji_call_index = value;

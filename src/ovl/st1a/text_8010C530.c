@@ -323,23 +323,23 @@ void Stg_interactive_object_state(StgRec *rec) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
-                func_8005C150(2, 1, n, 0);
+                Moji_start_row_message(2, 1, n, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, rec->f0E, 0);
+                    Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
                 func_8001DA8C((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         rec->f08 = rec->f08 + 1;
         break;

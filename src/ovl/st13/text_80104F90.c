@@ -3864,23 +3864,23 @@ void Stg_interactive_object_state(StgRec *obj) {
                 s32 amount = ((kind & 0x7F) << 8) | obj->f0E;
 
                 amount = amount * 10;
-                func_8005C150(2, 1, amount / 10, 0);
+                Moji_start_row_message(2, 1, amount / 10, 0);
                 func_8001DA8C(obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 flagIdx = obj->f0C;
 
                 if (flagIdx == 0x40 || flagIdx == 0x42) {
                     func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, obj->f0E, 0);
+                    Moji_start_row_message(2, 0, obj->f0E, 0);
                 }
                 func_8001DA8C(obj->f0C + 0x400);
                 player->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         obj->f08 = obj->f08 + 1;
         break;

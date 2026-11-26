@@ -8454,9 +8454,9 @@ void Stg_award_a_wait(StgRec *obj) {
 
 /* Switch on the state byte. 0: when func_80042238(player) is not 0, sets the player's kind to 3, f09 to 0, f448 to 0x30 and its word at +0xC to 0, and advances.
  * 1: if Stg_award_a_ready(rec) returns a nonzero low byte, acts on the signed f0D: 0 calls func_80063BC8(&f38, 2, 0, f0E); 1 does nothing; any other value with the mask
- * 0x80 calls func_8005C150(0, 1, n * 10 / 10, 0) with n = ((f0D & 0x7F) << 8) | f0E and sets scene flag f0C + 0x400; otherwise, when f0E (signed) is not -1, calls
- * func_8005C150(0, 0, f0E, 0) and sets the same flag, and when it is -1 calls func_8005C150(0, 2, 0, 0). A zero return from Stg_award_a_ready also calls
- * func_8005C150(0, 2, 0, 0). Then advances. 2: once the mask 0x08000000 of D_80098A58 is clear, calls func_80042314(player), clears its f184, sets the mask 2 in its
+ * 0x80 calls Moji_start_row_message(0, 1, n * 10 / 10, 0) with n = ((f0D & 0x7F) << 8) | f0E and sets scene flag f0C + 0x400; otherwise, when f0E (signed) is not -1, calls
+ * Moji_start_row_message(0, 0, f0E, 0) and sets the same flag, and when it is -1 calls Moji_start_row_message(0, 2, 0, 0). A zero return from Stg_award_a_ready also calls
+ * Moji_start_row_message(0, 2, 0, 0). Then advances. 2: once the mask 0x08000000 of D_80098A58 is clear, calls func_80042314(player), clears its f184, sets the mask 2 in its
  * f00, and sets f09 and the state to 0. */
 void Stg_award_a_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8487,18 +8487,18 @@ void Stg_award_a_give(StgRec *obj) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
-                    func_8005C150(0, 1, scaled / 10, 0);
+                    Moji_start_row_message(0, 1, scaled / 10, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 48 differing lines, size 480 -> 460 B. */
                 } else if ((s8)obj->f0E != -1) {
-                    func_8005C150(0, 0, obj->f0E, 0);
+                    Moji_start_row_message(0, 0, obj->f0E, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 } else {
-                    func_8005C150(0, 2, 0, 0);
+                    Moji_start_row_message(0, 2, 0, 0);
                 }
             }
         } else {
-            func_8005C150(0, 2, 0, 0);
+            Moji_start_row_message(0, 2, 0, 0);
         }
         obj->state = obj->state + 1;
         break;
@@ -8809,7 +8809,7 @@ void Stg_award_b_wait(StgRec *obj) {
 
 s32 Stg_award_b_ready(StgRec *arg0);
 
-/* Same steps as Stg_award_a_give, driven by f09 instead of the state byte and with Stg_award_b_ready as the check; the func_8005C150 calls take 1 as their first
+/* Same steps as Stg_award_a_give, driven by f09 instead of the state byte and with Stg_award_b_ready as the check; the Moji_start_row_message calls take 1 as their first
  * argument, and the last step sets f08 to 1 and f09 to 0 once the mask 0x08000000 of D_80098A58 is clear (after func_80042314(player), the player's f184 cleared and
  * the mask 2 set in its f00). */
 void Stg_award_b_give(StgRec *obj) {
@@ -8841,18 +8841,18 @@ void Stg_award_b_give(StgRec *obj) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
-                    func_8005C150(1, 1, scaled / 10, 0);
+                    Moji_start_row_message(1, 1, scaled / 10, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 51 differing lines, size 492 -> 472 B. */
                 } else if ((s8)obj->f0E != -1) {
-                    func_8005C150(1, 0, obj->f0E, 0);
+                    Moji_start_row_message(1, 0, obj->f0E, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 } else {
-                    func_8005C150(1, 2, 0, 0);
+                    Moji_start_row_message(1, 2, 0, 0);
                 }
             }
         } else {
-            func_8005C150(1, 2, 0, 0);
+            Moji_start_row_message(1, 2, 0, 0);
         }
         obj->f09 = obj->f09 + 1;
         break;

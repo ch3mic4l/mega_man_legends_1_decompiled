@@ -154,7 +154,7 @@ void Pool_defer_classE0_free(u8 *);
 /*
  * Step table (f09) of a stage event that takes hold of the player: step 0 waits until the player can be taken over
  * (func_80042238), sets the player's kind to 3 and clears its state bytes; 1 starts the player's pose 0x34 (f448); 2 waits 0x10
- * frames; 3 waits for the pose to end (fA7 < 0), plays a sound (func_8005C150) and, for the main instance (f03 == 0), shows a
+ * frames; 3 waits for the pose to end (fA7 < 0), plays a sound (Moji_start_row_message) and, for the main instance (f03 == 0), shows a
  * marker 0xC8 above the player; 4 spins the marker's matrix (scaled 0x400, yaw from the frame counter) while the button bit
  * 27 of D_80098A58 is held, then starts the player's pose 0x35; 5 waits for that pose to end; 10 plays a sound
  * (func_8001DA8C), gives the player back (func_80042314, f184 = 0) and frees the event. What the event is in the stage was not seen.
@@ -189,7 +189,7 @@ void Stg_hold_marker_hold_player(StgRec *evt) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_8005C150(2, 0, D_8010E220[evt->f03], 0);
+            Moji_start_row_message(2, 0, D_8010E220[evt->f03], 0);
             if (evt->f03 == 0) {
                 evt->f00 |= 2;
                 evt->f38.x = pl->pos.x;

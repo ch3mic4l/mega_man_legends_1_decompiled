@@ -1280,3 +1280,4 @@ Pool_class_of_id = 0x8002FE74; // type:func
 Bearing_in_opposed_windows_vec = 0x80031DCC; // type:func
 Backdrop_load_layers = 0x80022FD4; // type:func
 Camera_set_shake_from_distance = 0x800398F8; // type:func
+Moji_start_row_message = 0x8005C150; // type:func
