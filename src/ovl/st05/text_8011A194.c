@@ -2936,7 +2936,7 @@ void St05_step_kind9_camera(StgRec *obj) {
             player->fBD &= 0xDF;
             player->f00 |= 2;
             obj->f09 = 0;
-            D_800C4C49 = 0;
+            PS1_RAM_REF(u8, D_800C4C49) = 0;
             *D_800C4C48 = 0;
         }
         return;
