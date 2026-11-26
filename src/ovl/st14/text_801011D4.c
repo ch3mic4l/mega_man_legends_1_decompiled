@@ -1406,7 +1406,7 @@ void Stg_switch_gate_frame_update(StgFx *h) {
     ScaleMatrix(m, &scale);
 }
 
-void Stg_scene_flag_wait_and_shrink(u8 *h);
+void func_80103B10(u8 *h);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
@@ -1457,7 +1457,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
         }
         STG_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
     }
-    Stg_scene_flag_wait_and_shrink((u8 *)obj);
+    func_80103B10((u8 *)obj);
 }
 
 void Moji_work_stop_all(void);
@@ -1465,7 +1465,7 @@ void Moji_work_stop_all(void);
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
 /* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
-void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
+void func_80103B10(u8 *rec_raw) {
     StgRec *rec = (StgRec *)rec_raw; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
