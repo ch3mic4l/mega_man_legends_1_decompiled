@@ -48,12 +48,12 @@ static void model(unsigned grey, unsigned sub, unsigned buf, u32 db) {
             }
             draw(p,0x98160+k*12);
         }
-        if(grey) p[0x98A6C]=0x3F;
-        p[0x98A6B]++;
+        if(grey) p[0x98A6C]=0x3F; /* PS1-layout: fade bytes at RAM 98A68/6A/6B/6C, done 98A70 and request 98A76. */
+        p[0x98A6B]++; /* PS1-layout: fade bytes at RAM 98A68/6A/6B/6C, done 98A70 and request 98A76. */
     } else if(sub==1) {
         if(grey) link_packet(p,db,0x98178+buf*16);
         else {
-            s32 r=(s8)p[0x98A6C]*4;
+            s32 r=(s8)p[0x98A6C]*4; /* PS1-layout: fade bytes at RAM 98A68/6A/6B/6C, done 98A70 and request 98A76. */
             put32(p,0x98810,0);
             for(i=0;i<32;i++) {
                 u32 q=0x991D8+buf*0x480+i*0x24, j=(i+1)&31;
@@ -68,10 +68,10 @@ static void model(unsigned grey, unsigned sub, unsigned buf, u32 db) {
         }
         link_packet(p,db,0x98160+buf*12);
         if(grey) put32(p,0x98810,0);
-        p[0x98A6C]=(u8)(p[0x98A6C]+(grey?-1:1));
-        if(grey ? p[0x98A6C]==0 : (s8)p[0x98A6C]>=0x40) {
-            put16(p,0x98A70,1); p[0x98A68]=0; p[0x98A6B]=0;
-            put16(p,0x98A76,0xFF); p[0x98A6A]++;
+        p[0x98A6C]=(u8)(p[0x98A6C]+(grey?-1:1)); /* PS1-layout: fade bytes at RAM 98A68/6A/6B/6C, done 98A70 and request 98A76. */
+        if(grey ? p[0x98A6C]==0 : (s8)p[0x98A6C]>=0x40) { /* PS1-layout: fade bytes at RAM 98A68/6A/6B/6C, done 98A70 and request 98A76. */
+            put16(p,0x98A70,1); p[0x98A68]=0; p[0x98A6B]=0; /* PS1-layout: fade bytes at RAM 98A68/6A/6B/6C, done 98A70 and request 98A76. */
+            put16(p,0x98A76,0xFF); p[0x98A6A]++; /* PS1-layout: fade bytes at RAM 98A68/6A/6B/6C, done 98A70 and request 98A76. */
         }
     }
 }
