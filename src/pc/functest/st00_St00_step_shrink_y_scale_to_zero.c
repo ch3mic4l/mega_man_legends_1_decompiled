@@ -13,11 +13,11 @@
 #include "runtime.h"
 #include <string.h>
 
-void st00__func_80115DF4(StgRec *obj);
+void st00__St00_step_shrink_y_scale_to_zero(StgRec *obj);
 static u8 saved_ram[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_scratch[PS1_SCRATCH_SIZE], scratch_before[PS1_SCRATCH_SIZE];
 
-void functest_st00_func_80115DF4(void) {
+void functest_st00_St00_step_shrink_y_scale_to_zero(void) {
     static const u8 states[] = {0, 0x7F, 0xFF};
     static const u32 bases[] = {0x00126000u, 0x00126004u};
     u32 i, b, s, countdown;
@@ -41,7 +41,7 @@ void functest_st00_func_80115DF4(void) {
                     expected[base + 8] = (u8)(states[s] + 1u);
                 expected[base + 32] = 0;
                 expected[base + 33] = (u8)next;
-                st00__func_80115DF4((StgRec *)(ps1ram + base));
+                st00__St00_step_shrink_y_scale_to_zero((StgRec *)(ps1ram + base));
                 FT_CHECK(memcmp(ps1ram, expected, sizeof expected) == 0);
                 FT_CHECK(memcmp(g_scratch, scratch_before, sizeof scratch_before) == 0);
             }

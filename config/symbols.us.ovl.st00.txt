@@ -442,3 +442,4 @@ St00_wait_flag_61F_set_flag_60A = 0x80115C4C; // type:func
 Stg_step_breakable_ruin_hit = 0x801161D4; // type:func
 St00_scaling_object_step_toward_10_percent = 0x80112AC0; // type:func
 St00_scaling_object_step_toward_100_percent = 0x80112AF4; // type:func
+St00_step_shrink_y_scale_to_zero = 0x80115DF4; // type:func

@@ -2772,7 +2772,7 @@ void St00_wait_player_near_set_flag_607(StgRec *rec) {
 
 /* The state after St00_wait_player_near_set_flag_607 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
-void func_80115DF4(StgRec *obj) {
+void St00_step_shrink_y_scale_to_zero(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
