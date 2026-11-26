@@ -12211,3 +12211,10 @@ Stg_title_controller_phase_2_cue_row_1 from m7-stgpair10 r1: 120 B per copy; pha
 
 - `st0e func_80100D88` -> `Stg_title_controller_phase_2_cue_row_1`.
 - `st14 func_8010E28C` -> `Stg_title_controller_phase_2_cue_row_1`.
+
+## m7-stgunblock9 r1 family 104title
+
+Stg_title_controller_phase_4_start_row_5 from m7-stgpair10 r1: 104 B per copy; phase-table slot 4 starts animation 0x12 and row 5 only in state 0. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0e func_80100EE8` -> `Stg_title_controller_phase_4_start_row_5`.
+- `st14 func_8010E3EC` -> `Stg_title_controller_phase_4_start_row_5`.
