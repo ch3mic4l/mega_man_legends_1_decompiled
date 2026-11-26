@@ -850,14 +850,15 @@ typedef struct StgChildrenRec { STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010 STG_REC_
 PS1_LAYOUT(StgChildrenRec, 0x388);
 STATIC_ASSERT(STG_OFF(StgChildrenRec, children.slots) == 0x374, children_slot_start);
 
-/* FAKEMATCH(ps1-split, edited body): PS1_SET_BYTE_QUAD_WORD copies the descriptor word to four header bytes; its PC arm stores the named bytes (user 2026-11-19 R1/R2). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the in-array slot index differs by 3 linked lines; forming slots - 1 is refused. */
 void Stg_init_actor_with_children(StgRec *rec) {
     s32 k;
     StgChildrenGroup *g;
     St1dChildSpawnRow *row;
     s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
     u8 *o;
-    u8 *m;
+    StgMove *m;
     u8 *n;
 
     g = &((StgChildrenRec *)rec)->children; /* PS1-layout: the group, its pool slot addresses at +0x50..+0x5C and the effect object at +0x4C */
@@ -865,17 +866,17 @@ void Stg_init_actor_with_children(StgRec *rec) {
         i = 0;
         do {
             o = func_80031618();
-            *(g->slots + i + 1) = PS1_A(o); /* PS1-layout */
+            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
             if (o != NULL) {
                 *o = 9;
-                PS1_P(u8, *(g->slots + i + 1))[2] = 0xF; /* PS1-layout */
-                PS1_P(u8, *(g->slots + i + 1))[3] = 1; /* PS1-layout */
-                PS1_P(u8, *(g->slots + i + 1))[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[2] = 0xF; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[3] = 1; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
             } else {
                 func_80031824((u8 *)rec);
                 while (i == 0) {
                     i = i - 1;
-                    func_80031988(PS1_P(u8, *(g->slots + i + 1))); /* PS1-layout */
+                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
                 }
                 return;
             }
@@ -893,9 +894,9 @@ void Stg_init_actor_with_children(StgRec *rec) {
             PS1_P(u8, g->slots[0])[4] = row->f04; /* PS1-layout */
             PS1_P(u8, g->slots[0])[5] = row->f05; /* PS1-layout */
             PS1_SET_BYTE_QUAD_WORD(PS1_P(StgRec, g->slots[0])->f0C, PS1_P(StgRec, g->slots[0])->f0D, PS1_P(StgRec, g->slots[0])->f0E, PS1_P(StgRec, g->slots[0])->f0F, row->f08); /* PS1-layout */
-            m = PS1_P(u8, g->slots[0]); /* PS1-layout */
-            ((StgMove *)m)->pos2 = row->pos; /* PS1-layout */
-            ((StgMove *)m)->pos = ((StgMove *)m)->pos2; /* PS1-layout */
+            m = PS1_P(StgMove, g->slots[0]); /* PS1-layout */
+            m->pos2 = row->pos; /* PS1-layout */
+            m->pos = m->pos2; /* PS1-layout */
             PS1_P(StgMove, g->slots[0])->fix.x = PS1_P(StgMove, g->slots[0])->fix2.x = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.x << 16;
             PS1_P(StgMove, g->slots[0])->fix.y = PS1_P(StgMove, g->slots[0])->fix2.y = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.y << 16;
             PS1_P(StgMove, g->slots[0])->fix.z = PS1_P(StgMove, g->slots[0])->fix2.z = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.z << 16;
@@ -907,7 +908,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
             func_80031824((u8 *)rec);
             i = 0;
             do {
-                func_80031988(PS1_P(u8, *(g->slots + i + 1))); /* PS1-layout */
+                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
                 i = i + 1;
             } while (i < 4);
             return;
@@ -948,6 +949,9 @@ void Stg_init_actor_with_children(StgRec *rec) {
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* PS1-layout: the state byte and the one after it */ /* PS1-layout: a halfword over state and f0B */
     rec->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", Stg_init_actor_with_children);
+#endif
 
 /* Mode slot 1 (the per-frame update) of the actor with children (st1d D_80114C7C; slot 0 Stg_init_actor_with_children): takes hits
  * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (D_80114C88[f09]), counts the halfword +0x332 down to 0
