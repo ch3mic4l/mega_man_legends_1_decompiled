@@ -6632,7 +6632,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
         Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);
         if (D_80098930 == 0x23) {
             life_max = PS1_RAM_REF(u16, D_800B5260[0]) + 0x10;
-            ((PL_WORK *)&PS1_RAM_REF(u8, D_800B51B0[0]))->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, D_800B5260[0]) here keeps the array's address in a register (5 differing lines) */
+            (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, D_800B5260[0]) here keeps the array's address in a register (5 differing lines) */
             PS1_RAM_REF(s16, D_800B521E[0]) = life_max;
             Player_life_charge(1);
         } else if (D_80098930 == 0x24) {
