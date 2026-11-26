@@ -74,7 +74,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -211,7 +211,7 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
-void func_801068A4(StgRec *arg0);
+void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -516,7 +516,10 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Then func_80032488 (always). */
-void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 vertical_speed;
     u16 counter;
 
@@ -539,6 +542,9 @@ void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
     }
     func_80032488(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", St05_step_scene_actor_vertical_coast);
+#endif
 
 
 /* Raise the scene actor counter toward 0x600 and increase its step every fourth tick.

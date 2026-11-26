@@ -1084,7 +1084,7 @@ void St00_scaling_object_take_queued_substate(StgRec *obj) {
 }
 
 /* Entry 1 of D_8011C94C: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
-void func_80112AC0(StgRec *obj) {
+void St00_scaling_object_step_toward_10_percent(StgRec *obj) {
     if (obj->f0D != 10) {
         obj->f0D -= 1;
     } else {
@@ -1094,7 +1094,7 @@ void func_80112AC0(StgRec *obj) {
 }
 
 /* Entry 2 of D_8011C94C: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
-void func_80112AF4(StgRec *obj) {
+void St00_scaling_object_step_toward_100_percent(StgRec *obj) {
     if (obj->f0D == 100) {
         obj->f09 = 0;
         obj->f0C = 0;
@@ -2774,13 +2774,13 @@ void St00_wait_player_near_set_flag_607(StgRec *rec) {
 
 /* The state after St00_wait_player_near_set_flag_607 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
-void func_80115DF4(StgRec *obj) {
+void St00_step_shrink_y_scale_to_zero(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
     }
     /* f0B is read again, not cached: a local gives 8 differing lines (64 -> 52 B) */
-    *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
+    *(s16 *)&obj->f20 = (u32)obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
@@ -2923,8 +2923,8 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
  * is byte-identical but refused for this array. Original matching extent: 724 B.
- * Assembly-derived fixture: st00_func_801161D4; the device C is preserved. */
-void func_801161D4(StgRec *obj) {
+ * Assembly-derived fixture: st00_Stg_step_breakable_ruin_hit; the device C is preserved. */
+void Stg_step_breakable_ruin_hit(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Eight pos;
     u32 hit;
@@ -2980,10 +2980,10 @@ void func_801161D4(StgRec *obj) {
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_step_breakable_ruin_hit);
 #endif
 
-/* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
+/* The tipping-over state of a breakable stage object (the state after Stg_step_breakable_ruin_hit's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
@@ -3325,7 +3325,7 @@ void StgFx_dispatch_source_or_child_a(ObjHdr *h) {
 /* Every fourth call (f0B counts them) spawns a kind-3 effect at the object's position (f1C/f1E/f20) spread by a random offset
  * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. MATCHING (m7-swfix16; was FUNCTIONAL): each axis adds
  * the random term with its offset (`+= rand() % 20 - 10`), so the position is read after the call and the offset taken off it, as the
- * original does, and f0E is tested as a signed byte (as func_80117094 does). Measured in place with tools/diff.py St00_emit_jittered_fx_every_fourth_call: the
+ * original does, and f0E is tested as a signed byte (as St00_emit_fx_every_eighth_call_then_free does). Measured in place with tools/diff.py St00_emit_jittered_fx_every_fourth_call: the
  * FUNCTIONAL form (`fx->f1C = fx->f1C - 10 + rand() % 20`, f0E unsigned), 35 differing lines, 444 vs 448 B; `+=` on the first axis
  * only, 23 lines, 444 B; `+=` on all three with f0E unsigned, 1 line. */
 void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
@@ -3361,37 +3361,37 @@ void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
 
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
-void func_80117094(StgFx *a) {
-    StgFx *e;
-    s32 t;
-    if ((a->f0B & 7) == 0) {
-        e = (StgFx *)func_80031618();
-        e->kind = 3;
-        e->f2 = 2;
-        e->f3 = 1;
-        e->f0C = 2;
-        e->f0D = 1;
-        e->f0E = a->f0E;
-        e->f1C = a->f1C;
-        e->f20 = a->f20;
-        e->f1E = a->f1E;
-        if ((s8)e->f0E == 7) { /* codegen: e->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
-            e->f14 = 0x3C880006;
+void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
+    StgFx *fx;
+    s32 table_step;
+    if ((emitter->f0B & 7) == 0) {
+        fx = (StgFx *)func_80031618();
+        fx->kind = 3;
+        fx->f2 = 2;
+        fx->f3 = 1;
+        fx->f0C = 2;
+        fx->f0D = 1;
+        fx->f0E = emitter->f0E;
+        fx->f1C = emitter->f1C;
+        fx->f20 = emitter->f20;
+        fx->f1E = emitter->f1E;
+        if ((s8)fx->f0E == 7) { /* codegen: fx->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
+            fx->f14 = 0x3C880006;
         } else {
-            e->f14 = 0x3C880026;
+            fx->f14 = 0x3C880026;
         }
-        t = D_8011CD74[(s8)e->f0E];
-        e->f22 = 0x80;
-        e->f24 = 1;
-        e->f0B = 0x20;
-        e->f28 = 0x100;
-        e->f23 = 0;
-        e->f18 = ((u32)t << 7) | 0x2E000000;
-        e->f2C = (u32)(u16)e->f24 << 8;
+        table_step = D_8011CD74[(s8)fx->f0E];
+        fx->f22 = 0x80;
+        fx->f24 = 1;
+        fx->f0B = 0x20;
+        fx->f28 = 0x100;
+        fx->f23 = 0;
+        fx->f18 = ((u32)table_step << 7) | 0x2E000000;
+        fx->f2C = (u32)(u16)fx->f24 << 8;
     }
-    a->f0B++;
-    if (a->f0B > 0x10) {
-        func_80031988((u8 *)a);
+    emitter->f0B++;
+    if (emitter->f0B > 0x10) {
+        func_80031988((u8 *)emitter);
     }
 }
 

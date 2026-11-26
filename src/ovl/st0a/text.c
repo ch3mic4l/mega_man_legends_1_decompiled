@@ -263,55 +263,55 @@ extern u8 D_80115034[];
  * position << 16, and f05 += 1. State 2: Scene_spawn_record(D_80114F5C + i * 0x14) for i = 2..6, player f09 += 1, f05 += 1. State 3:
  * D_800C0F96[0] = 0, mask 0x20 into the player's fBD, state = 0x80, f0B = 0, f06 = 0, Cd_enqueue_4_id(0x2000000A), f05 = 0,
  * f04 += 1. Afterwards (all states) Camera_step_scene_script() and Scene_step_script_record(). */
-void func_80100860(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 i; /* narrow loop index: the original sign-extends it (sll/sra 24); an s32 index changes 59 lines and shrinks the function from 540 to 508 bytes */
+void St0a_step_scene_place_player_cd_0A(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s8 spawn_index; /* narrow loop index: the original sign-extends it (sll/sra 24); an s32 index changes 59 lines and shrinks the function from 540 to 508 bytes */
 
-    switch (r->f05) {
+    switch (scene->f05) {
     case 0:
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80114FE8);
-        ((StgHdlRec *)r)->fA4 = PS1_A(D_80115034);
-        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
+        ((StgHdlRec *)scene)->fA4 = PS1_A(D_80115034);
+        STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
         func_8002EE90(0xA, 0x80);
         Scene_spawn_record(D_80114F5C);
         Scene_spawn_record(D_80114F5C + 0x14);
-        r->f05++;
+        scene->f05++;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedPos.x = -0xD00;
-            pl->savedPos.y = -0x601;
-            pl->savedPos.z = 0x2600;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0;
-            pl->savedRot.z = 0;
-            pl->f448 = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
-            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
-            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
-            r->f05++;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedPos.x = -0xD00;
+            player->savedPos.y = -0x601;
+            player->savedPos.z = 0x2600;
+            player->savedRot.x = 0;
+            player->savedRot.y = 0;
+            player->savedRot.z = 0;
+            player->f448 = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
+            player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
+            player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
+            scene->f05++;
         }
         break;
     case 2:
-        for (i = 2; i < 7; i++) {
-            Scene_spawn_record(D_80114F5C + i * 0x14);
+        for (spawn_index = 2; spawn_index < 7; spawn_index++) {
+            Scene_spawn_record(D_80114F5C + spawn_index * 0x14);
         }
-        pl->f09++;
-        r->f05++;
+        player->f09++;
+        scene->f05++;
         break;
     case 3:
         D_800C0F96[0] = 0;
-        pl->fBD |= 0x20;
-        r->state = 0x80;
-        r->f0B = 0;
-        r->f06 = 0;
+        player->fBD |= 0x20;
+        scene->state = 0x80;
+        scene->f0B = 0;
+        scene->f06 = 0;
         Cd_enqueue_4_id(0x2000000A);
-        r->f05 = 0;
-        r->f04++;
+        scene->f05 = 0;
+        scene->f04++;
         break;
     }
     Camera_step_scene_script();
@@ -600,52 +600,52 @@ extern s16 D_8011B600;
  * Case 1 waits for func_80042238(player), then sets the player's kind 3, f09 1, saved position (-0x1280, -1, 0x1E80) with its fixed-point copy,
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads D_801154CC
  * (Scene_spawn_record), calls Fade_start_task(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with Camera_step_scene_script and Scene_step_script_record. */
-void func_801011B4(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+void St0a_step_scene_place_player_cd_09(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (r->f05) {
+    switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80115558);
-        ((StgHdlRec *)r)->fA4 = PS1_A(D_801155A4);
-        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
+        ((StgHdlRec *)scene)->fA4 = PS1_A(D_801155A4);
+        STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
         D_800AD146 = 0x7F;
         D_8011B5FC = -0x259;
         D_8011B600 = 8;
-        r->state = 0x80;
-        r->f0B = 0;
-        r->f05++;
+        scene->state = 0x80;
+        scene->f0B = 0;
+        scene->f05++;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedPos.x = -0x1280;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1E80;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0x400;
-            pl->savedRot.z = 0;
-            pl->f00 &= 0xFD;
-            pl->f448 = 0x30;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
-            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
-            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
-            r->f05++;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedPos.x = -0x1280;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1E80;
+            player->savedRot.x = 0;
+            player->savedRot.y = 0x400;
+            player->savedRot.z = 0;
+            player->f00 &= 0xFD;
+            player->f448 = 0x30;
+            player->fBD |= 0x10;
+            player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
+            player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
+            player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
+            scene->f05++;
         }
         break;
     case 2:
-        if (r->f0B < 0x2D) {
-            r->f0B++;
+        if (scene->f0B < 0x2D) {
+            scene->f0B++;
         } else {
-            r->f0B = 0;
+            scene->f0B = 0;
             Scene_spawn_record(D_801154CC);
             Fade_start_task(7);
             Cd_enqueue_4_id(0x20000009);
-            r->f05 = 0;
-            r->f04++;
+            scene->f05 = 0;
+            scene->f04++;
         }
         break;
     }

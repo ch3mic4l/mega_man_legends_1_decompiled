@@ -12878,3 +12878,45 @@ The first final PC check found the st1a shared-header declaration still at func_
 
 - Corrected st05 0x801183FC from `St05_step_paprika_voice_cue` to `St05_step_paprika_text_cue`: the counter reaches 8, then `func_80053A08(0, 4)` requests stage text entry 4 in slot 0. The callee forwards to `func_8005382C` with `STAGE_MSG_DATA`; neither body establishes a voice request. Updated the definition, INCLUDE_ASM fallback, four declarations, symbol, naming row and comment with tools/rename.py. FUNCTIONAL tier and executable statements retained verbatim.
 - P3: lane1 m7-stgsingle32 claimed six already-released swfix functions after m7-stgsingle31; the orchestrator directed lane1 to leave those addresses. This round changes only the Paprika cue identifier/comment.
+## m7-stgsingle32 r1
+
+Live claims rechecked under ruling 23. Each retained rename preserves the body forms and PS1 bytes.
+
+- `st06:func_801010E4` -> `St06_spawn_actor_pair_from_sources`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st06:func_801011D8` -> `St06_spawn_actor_from_source`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_801068A4` -> `St05_init_scene_cue_script`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st04:func_80101C1C` -> `St04_step_player_message_scene`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st03:func_8010D3E4` -> `St03_step_idle`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st00:func_801161D4` -> `Stg_step_breakable_ruin_hit`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011A9EC` -> `St05_step_attack_actor_shadow`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011E490` -> `Stg_step_downtown_spark_trail`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80100E08` -> `Title_step_glyph_cues`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011E334` -> `St05_step_kind9_animation_rows`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011FD90` -> `St05_step_actor_move_with_sparkles`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80114CA0` -> `St05_step_actor_brake_reverse`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80114B8C` -> `St05_step_actor_brake_forward`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80110550` -> `St05_step_scene_actor_vertical_coast`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st06:func_80111DF0` -> `St06_apply_hit_damage_mode_3`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011466C` -> `St05_step_paired_actor_wait_60_frames`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st0f:func_80103C28` -> `St0f_init_turn_sequence_actor`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st0f:func_80103E08` -> `Stg_select_city_hall_turn_dialogue`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st0b:func_8010B6D8` -> `St0b_init_actor_chase_group`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_801019DC` -> `St05_init_title_scene_script`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_8012B44C` -> `St05_scale_model_matrix_0x200`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80112AC0` -> `St00_scaling_object_step_toward_10_percent`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80112AF4` -> `St00_scaling_object_step_toward_100_percent`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st02:func_80105724` -> `Stg_fx7_spawn`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_80124F9C` -> `St05_step_slot_brightness_or_volume`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80115DF4` -> `St00_step_shrink_y_scale_to_zero`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+
+## m7-stgsingle33 r1
+
+Resolved the competing single-copy proposal rows using their bodies and dispatch context.
+
+- st00 0x80117094: applied `St00_emit_fx_every_eighth_call_then_free`, the m7-stgsingle23 r1 proposal. `D_8011CD6C` dispatches the kind-3 emitter; the f0B low-bit test and retirement at >0x10 support the cadence/lifetime name over the generic m7-stgsingle9 pulse name. Existing fixture and registries follow the rename. Parameters/locals now name emitter, fx and table_step; bodies retain their original forms.
+- st0a 0x80100860: applied `St0a_step_scene_place_player_cd_0A` from m7-stgsingle23 r1; superseded the generic Woods entry name. `D_80114F50[0]` places the player, spawns seven rows and requests CD 0x2000000A. Updated the shared two-function fixture and registries; renamed only scene/player/spawn_index identifiers in the body. The historical pytestfix1 audit keeps its original address/name evidence.
+- st0a 0x801011B4: applied `St0a_step_scene_place_player_cd_09` from m7-stgsingle23 r1; superseded the generic Woods CD-entry name. `D_801154C0[0]` places and rotates the player, waits 45 calls, spawns the scene, fades and requests CD 0x20000009. The shared fixture/registries follow the second identifier; scene/player locals retain the body forms.
+- Settled the remaining eight conflicts without changing their bodies: st17 spiral (radius/angle/axial depth), st02 reset/effect ramp (reset and timed counters), st04 animation chain and quarter-turn hit check, st05 dual cursors and scene-choice script, st0b mode/payload, st0e flagged-model initializer. Losing rows are superseded; duplicate stgapply29 rows defer to their earlier identical rows. Winners remain proposals for the baseline form/device/extent findings recorded beside them. st02 is additionally held by running lane1 task mml-m7-stgsingle32-r1.
+- Full-extent masked-hash census over 10,840 game extents leaves just two st10-st1f func_ singletons without proposals: st13 0x8010D9F8 (60 B) and st14 0x8010D9F8 (56 B). Both are FUNCTIONAL stale caller-frame continuation tails (PC_HOOK/stale_tail), not independently callable stage routines; no honest callable name is proposed. st17 0x80103E6C already has proposals; 0x80105CF8 was already surveyed with its name kept.
+- Prior stgsingle31 review: P2 text-cue correction is already in BASE; P3's six stage addresses were dropped by lane1's current claims, so there is no duplicate rename/demotion to resolve here. No historical claim row is edited.
+- Final comment review restored the article in the emitter codegen note (the local-identifier replacement had also changed the prose word). C tokens remain unchanged.

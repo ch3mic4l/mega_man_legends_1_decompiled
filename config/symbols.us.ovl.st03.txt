@@ -309,6 +309,7 @@ St03_defer_record_3C0_free_A8D4 = 0x8010A8D4; // type:func
 St03_defer_record_3C0_free_C934 = 0x8010C934; // type:func
 St03_init_forest_dialog_lead = 0x8010D020; // type:func
 St03_defer_record_3C0_free_D3C4 = 0x8010D3C4; // type:func
+St03_step_idle = 0x8010D3E4; // type:func
 St03_defer_record_3C0_free_DC34 = 0x8010DC34; // type:func
 St03_defer_record_3C0_free_EC34 = 0x8010EC34; // type:func
 St03_defer_record_48_free_FB18 = 0x8010FB18; // type:func

@@ -76,7 +76,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -447,7 +447,7 @@ void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
 
 /* Sets the table pointer at fA4 to D_801307FC, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). */
-void func_801068A4(StgRec *obj) {
+void St05_init_scene_cue_script(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     *(u32 *)((u8 *)obj + 0xA4) = PS1_A(&D_801307FC);
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -474,7 +474,7 @@ void func_80053AA4(s32);
 extern u8 D_800B51B9;
 void Scene_add_fade_step(s32);
 
-/* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for D_80098A72 == 0.
+/* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: St05_init_scene_cue_script(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for D_80098A72 == 0.
  * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
  * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
@@ -482,7 +482,7 @@ void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
     switch (h->f04) {
     case 0:
-        func_801068A4(h);
+        St05_init_scene_cue_script(h);
         h->f04++;
         break;
     case 1:

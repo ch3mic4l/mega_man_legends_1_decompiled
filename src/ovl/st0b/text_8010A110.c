@@ -938,9 +938,9 @@ extern u32 D_80098844;
 
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
  * sub-record at h+0x3C (Chase_init), writes constants to f158, +0x15C and +0x64, calls St0b_set_actor_or_parts_tint with 0x4210, clears f78, f44, f09,
- * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
-/* Address name retained: group initializer; owning actor identity unproven. */
-void func_8010B6D8(StgRec *rec, s32 *group_words) {
+ * the state and f0B, increases pos.y by 0x100 (down) (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
+/* Group initializer; owning actor identity remains unproven. */
+void St0b_init_actor_chase_group(StgRec *rec, s32 *group_words) {
     u8 *group = (u8 *)group_words;
     s32 kind_x4;
 
@@ -1038,7 +1038,7 @@ typedef struct {
 PS1_LAYOUT(StgDash, 0x24);
 
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher St0b_step_lake_actor_dispatch passes it), a halfword of flag bits at +0x14 (the record's f31C). */
-/* Mode 1 of the lake actor (D_8011B404[1], after the set-up func_8010B6D8; St0b_step_lake_actor_dispatch runs it), a state machine on f09 (1 to 4): `obj` is the record, `grp` its
+/* Mode 1 of the lake actor (D_8011B404[1], after the set-up St0b_init_actor_chase_group; St0b_step_lake_actor_dispatch runs it), a state machine on f09 (1 to 4): `obj` is the record, `grp` its
  * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
  *   0x02: Stg_step_lake_actor_dash (when 0x40 is also set) and St0b_apply_hit_damage_and_flash (which reads a damage word at +0x34 of the record it gets) run first;
  *   fAC (animation number): 0 goes to 1 on 0x04 when f03 == 1 and to 2 on 0x800; 1 goes back to 0 when fA7 is -1 and to 2 on 0x800;

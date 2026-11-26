@@ -138,13 +138,13 @@ void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
     }
 }
 
-/* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls func_801010E4(D_8012271C), else func_8001DA8C(2) and Scene_start_transition(0xB). Then f04 = 0xFF. */
+/* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls St06_spawn_actor_pair_from_sources(D_8012271C), else func_8001DA8C(2) and Scene_start_transition(0xB). Then f04 = 0xFF. */
 void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
         if (Sce_flag_test(0x2CU) == 0) {
             if (Sce_flag_test(2U) != 0) {
-                func_801010E4(D_8012271C);
+                St06_spawn_actor_pair_from_sources(D_8012271C);
             } else {
                 func_8001DA8C(2U);
                 Scene_start_transition(0xB);
@@ -226,7 +226,7 @@ void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
 }
 
 /* Slot 1 of the area handler table D_80122520 (slot 4 is the copy St06_start_scene_1A_or_spawn_pair_once_b, identical asm). */
-/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123EFC + 0x50), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
+/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(D_80123EFC + 0x50), else St06_spawn_actor_pair_from_sources(D_8012271C). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(D_8012271C). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -237,21 +237,21 @@ void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
                 Scene_start_transition(0x1A);
             } else {
                 if (Sce_flag_test(0x2CU) != 0) {
-                    func_801010E4(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+                    St06_spawn_actor_pair_from_sources(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
                 } else {
                     goto title_default;
                 }
             }
         } else {
 title_default:
-            func_801010E4(D_8012271C);
+            St06_spawn_actor_pair_from_sources(D_8012271C);
         }
         stg->f04 = 0xFF;
     }
 }
 
 /* Slot 4 of the area handler table D_80122520 (slot 1 is St06_start_scene_1A_or_spawn_pair_once_a). */
-/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123EFC + 0x50), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
+/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, St06_spawn_actor_pair_from_sources(D_80123EFC + 0x50), else St06_spawn_actor_pair_from_sources(D_8012271C). If Sce_flag_test(0x13) is set, St06_spawn_actor_pair_from_sources(D_8012271C). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -262,14 +262,14 @@ void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
                 Scene_start_transition(0x1A);
             } else {
                 if (Sce_flag_test(0x2CU) != 0) {
-                    func_801010E4(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+                    St06_spawn_actor_pair_from_sources(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
                 } else {
                     goto title_default;
                 }
             }
         } else {
 title_default:
-            func_801010E4(D_8012271C);
+            St06_spawn_actor_pair_from_sources(D_8012271C);
         }
         stg->f04 = 0xFF;
     }
@@ -420,13 +420,13 @@ PS1_LAYOUT(St06SpawnSource, 0x1C);
 STATIC_ASSERT(STG_OFF(St06SpawnSource, f08) == 0x8, st06_spawn_source_off_f08);
 STATIC_ASSERT(STG_OFF(St06SpawnSource, pos) == 0xC, st06_spawn_source_off_pos);
 extern St06SpawnSource D_80122688;
-void func_801011D8(St06SpawnSource *);
+void St06_spawn_actor_from_source(St06SpawnSource *);
 
 /* Areas 1 and 4 of the flag table D_80122650, a Stg_flag_1FF_set variant: from scene 2 on it spawns the actor of the source
- * record D_80122688 (func_801011D8). It always sets 0x1FF and returns 0. */
+ * record D_80122688 (St06_spawn_actor_from_source). It always sets 0x1FF and returns 0. */
 s32 St06_flag_1FF_set_with_scene_2_spawn(TitleCtl *ctl) {
     if (D_800C1B62[0] >= 2) {
-        func_801011D8(&D_80122688);
+        St06_spawn_actor_from_source(&D_80122688);
     }
     func_8001DA8C(0x1FF);
     return 0;
@@ -442,7 +442,7 @@ s32 Stg_flag_1FF_set(TitleCtl *ctl) {
 /* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
  * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
-void func_801010E4(u8 *base) {
+void St06_spawn_actor_pair_from_sources(u8 *base) {
     s32 i;
     u8 *src;
     StgRec *d;
@@ -472,14 +472,14 @@ void func_801010E4(u8 *base) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801010E4);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", St06_spawn_actor_pair_from_sources);
 #endif
 
-/* Like one pass of func_801010E4 on the source record arg0, without the slot store: d = Pool_take_class20_actor(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
+/* Like one pass of St06_spawn_actor_pair_from_sources on the source record arg0, without the slot store: d = Pool_take_class20_actor(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
 /* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
  * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
-void func_801011D8(St06SpawnSource *src_ptr) {
+void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
     StgRec *d;
     StgMove *m;
     StgPos *p;
@@ -504,7 +504,7 @@ void func_801011D8(St06SpawnSource *src_ptr) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801011D8);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", St06_spawn_actor_from_source);
 #endif
 
 /* func_80031824 on the records stored in D_8012BEC8 and D_8012BECC. */
@@ -584,7 +584,7 @@ extern u32 D_801228A0;
  * D_80098A58 to clear and then, like step 0, call func_8001F1DC and select a new D_800BC7F0 value and the record D_80122754 (step 16 also clears the player byte +0x448); steps 9 and
  * 11 only wait for the pad bit. Steps 2, 5, 8, 10, 12, 15 and 18 start one of the sounds func_80053A08(0, 0xC..0x12) and note which sprite object (h->f0A, 1 or 2) speaks.
  * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for D_80098A72 to reach 0, calls Fade_start_task(1) and goes on; step 21 waits for it again;
- * step 22 shuts the scene down (frees both sprite objects, runs func_801010E4, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
+ * step 22 shuts the scene down (frees both sprite objects, runs St06_spawn_actor_pair_from_sources, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
  * (func_8001DE84) with f0B bit 7 clear jumps to step 20 and sets f0B |= 0x81. */
 void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     switch (h->sub) {
@@ -731,7 +731,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         Camera_reset_to_player();
         func_80031824(PS1_P(u8, h->obj));
         func_80031824(PS1_P(u8, h->f28));
-        func_801010E4(D_8012271C);
+        St06_spawn_actor_pair_from_sources(D_8012271C);
         h->f00 = 0;
         break;
     }
