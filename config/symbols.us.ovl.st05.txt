@@ -636,3 +636,4 @@ St05_step_scene_actor_vertical_coast = 0x80110550; // type:func
 St05_step_paired_actor_wait_60_frames = 0x8011466C; // type:func
 St05_init_title_scene_script = 0x801019DC; // type:func
 St05_step_slot_brightness_or_volume = 0x80124F9C; // type:func
+Stg_step_aimed_signal = 0x80113100; // type:func
