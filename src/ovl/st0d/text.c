@@ -1198,17 +1198,17 @@ void St0d_animation_preview_setup(StgRec *ctl) {
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_8010288C(u8 *rec, void *cur);
+void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur);
 extern u32 D_8010D440[];
 extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
 
 /* Per frame: copies pos, fix and rot to pos2, fix2 and rot2, sets fAD = fAC, then calls
- * D_8010D440[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and func_8010288C(rec, sub).
+ * D_8010D440[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and Stg_step_model_row_script_pair_7E(rec, sub).
  * If fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at +0x4E2) and returns;
  * otherwise calls func_80032488(obj).
  */
-/* FAKEMATCH(D7): the +0x4E0 cursor is a raw u8 * + K view held across the handler call and func_8010288C and read after them; not a real member, so the 11-08 two-call rule does not cover it (D7, refused 2026-11-02) */
+/* FAKEMATCH(D7): the +0x4E0 cursor is a raw u8 * + K view held across the handler call and Stg_step_model_row_script_pair_7E and read after them; not a real member, so the 11-08 two-call rule does not cover it (D7, refused 2026-11-02) */
 void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
     /* The init cursor supplies f02 and the typed handler argument (D7, 2026-11-02). */
     u32 animation;
@@ -1220,7 +1220,7 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
     ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
     init = (StgInitA *)((u8 *)obj + 0x4E0); /* PS1-layout: sub-record at +0x4E0 */
     PS1_FN(StgFnInit, D_8010D440[((StgRec *)obj)->f08])((StgRec *)obj, (s32)PS1_A(D_800C4C48), init);
-    func_8010288C((u8 *)obj, init);
+    Stg_step_model_row_script_pair_7E((u8 *)obj, init);
     animation = (u8)((StgRec *)obj)->fAC; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
     if (animation != ((StgRec *)obj)->fAD) {
         func_800322A8((u8 *)obj, (s32)animation, (s32)init->f02);
@@ -1493,7 +1493,7 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
  * 0x2A, 0x33, 6)); fD is then set to (s8)fC in every case. The second cursor does the same with
  * the script at f08, index f11, current byte fF, last byte f10 and the id 0x130012, with the same
  * func_8002D404 arguments (0x2A, 0x33, 6). */
-void func_8010288C(u8 *rec, void *cur) {
+void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *scripts = (StgScriptCur *)cur;
     s8 idx; /* NEEDED: s32 gives 16 differing lines (formlint) */

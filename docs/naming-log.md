@@ -12018,3 +12018,10 @@ m7-stgapply19 / m7-stgapply47: Both 156 B copies append the descriptor-selected 
 
 - `st06 func_80110A54` -> `St06_actor_append_near_object_a`.
 - `st06 func_80111D54` -> `St06_actor_append_near_object_b`.
+
+## m7-stgunblock8 r1 family 328
+
+Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances paired row 0x10/0x12 model scripts, 0x7E stops and 0x7F rewinds, with the 0x2A/0x33/6 delta decoder. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0d func_8010288C` -> `Stg_step_model_row_script_pair_7E`.
+- `st1a func_801144C8` -> `Stg_step_model_row_script_pair_7E`.
