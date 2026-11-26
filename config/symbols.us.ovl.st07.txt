@@ -125,3 +125,4 @@ Stg_init_animated_actor_c = 0x80102FCC; // type:func
 St07_step_vertex_scripts_0F_12 = 0x801031F0; // type:func
 St07_step_vertex_scripts_10_13 = 0x80103C6C; // type:func
 Stg_restart_track_0F_10 = 0x80103138; // type:func
+Stg_restart_track_11_12 = 0x80103194; // type:func
