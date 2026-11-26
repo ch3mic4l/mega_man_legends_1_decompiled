@@ -646,3 +646,5 @@ St1a_defer_record_48_free_96F4 = 0x801296F4; // type:func
 St1a_defer_record_48_free_9A04 = 0x80129A04; // type:func
 St1a_defer_record_48_free_A6D4 = 0x8012A6D4; // type:func
 St1a_defer_record_48_free_A964 = 0x8012A964; // type:func
+St1a_step_actor_animation_801C = 0x8011801C; // type:func
+St1a_defer_record_24_free_B95C = 0x8012B95C; // type:func

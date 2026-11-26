@@ -12574,3 +12574,8 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 ## m7-stgfam5plus5 r1: more-st0e
 
 - `st0e:func_8010E880` -> `St0e_defer_record_24_free_E880`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: more-st1a
+
+- `st1a:func_8011801C` -> `St1a_step_actor_animation_801C`: New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c; identifier-only rename and complete consumers.
+- `st1a:func_8012B95C` -> `St1a_defer_record_24_free_B95C`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.

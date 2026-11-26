@@ -2050,6 +2050,6 @@ void Stg_dispatch_subtype_i(StgRec *h) {
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8012B95C(StgRec *rec) {
+void St1a_defer_record_24_free_B95C(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

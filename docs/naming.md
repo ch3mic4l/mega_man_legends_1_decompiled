@@ -10087,3 +10087,10 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0e 0x8010E880` | `St0e_defer_record_24_free_E880` (was `func_8010E880`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c. |
+
+## m7-stgfam5plus5 r1: st1a individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8011801C` | `St1a_step_actor_animation_801C` (was `func_8011801C`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c. |
+| `st1a 0x8012B95C` | `St1a_defer_record_24_free_B95C` (was `func_8012B95C`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c. |
