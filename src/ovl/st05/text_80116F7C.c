@@ -1093,8 +1093,8 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         PS1_RAM_REF(u8, D_800B55F8) = 0x82;
         obj->f0F = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
-        PS1_RAM_REF(s16, D_800B55F2) = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
-        obj->f56 = PS1_RAM_REF(s16, D_800B55F2) - 0x800;
+        PS1_RAM_REF(u16, D_800B55F2) = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        obj->f56 = PS1_RAM_REF(u16, D_800B55F2) - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
