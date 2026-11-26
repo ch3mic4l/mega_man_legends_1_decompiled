@@ -303,7 +303,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/text_80101270.c", "77c1c1b58316", ["2f9d11ac8e45"]),
         "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/text_80101270.c", "77c1c1b58316", ["2f9d11ac8e45"]),
         "St17_timed_paired_script_actor_update": ("fm-st17-timedpair", "src/ovl/st17/text_8010702C.c", "77c1c1b58316",
-                                                  ["2f9d11ac8e45", "47b7c783a64b", "b9df3235002f"]),
+                                                  ["fa44f5d8f076", "2f9d11ac8e45", "47b7c783a64b", "b9df3235002f"]),
         "St17_group_0B_actor_update": ("fm-st17-group0b", "src/ovl/st17/text_80109334.c", "77c1c1b58316",
                                        ["2f9d11ac8e45", "05d2b5c45efc"]),
     }
@@ -320,6 +320,13 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         same = [f for f in fam if f["function"] == e["function"]]
         assert len({f["body_sha256"] for f in same}) == 1 and len({f["commits"] for f in same}) == 1, e["id"]
     assert len(hist) + len(pitch) + len(fam) == len([e for e in entries if e["tool"] == "fakematch"])
+    # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
+    timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
+    assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]
+    for e in timed:
+        assert e["body_sha256"] == "3287824655bc75b74c8fa198eb8fd196d2cfa7265c25626ec581ef81b837783a", e["id"]
+        assert e["commits"].split()[1] == "fa44f5d8f0763dd1ca3ebfa050a462b039d7b80b", e["id"]
+        assert "orchestrator 2026-11-25 12:40" in e["ruling"] and "m7-stgapply72fix r1" in e["ruling"], e["id"]
     for e in pitch:
         commits = e["commits"].split()
         assert any(c.startswith("7f3b88db85c0") for c in commits) and any(c.startswith("ec8420c4e06a") for c in commits), e["id"]

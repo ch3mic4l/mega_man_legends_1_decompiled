@@ -340,7 +340,7 @@ void Stg_anim_8_on_window_flag_a(StgRec *r) {
     }
 }
 
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 
 /* Clear the animation request on entry. Once the script posts
  * flag 0x609, consume it, queue animation 0x10 and advance. */
@@ -355,7 +355,7 @@ void Stg_forest_script_wait_for_anim_cue(StgRec *actor) {
         /* fallthrough */
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
-            func_8001DCD0(0x609U);
+            Sce_flag_clear(0x609U);
             actor->fAC = 0x10;
             actor->state = actor->state + 1;
         }
@@ -368,9 +368,9 @@ extern SVECTOR D_8011709C[];
 /* Advances animation on cues from scene flag 0x609, then turns toward D_8011709C.
  * Sets flag 0x607 when the turn completes. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s1 at entry (addiu s1, s0, 0x348) and keeps it across Sce_flag_test /
- * func_8001DCD0 for its one store; sub is a real member's own type, set at its declaration. */
-/* Equivalence test (kept): src/pc/functest/st03_Stg_forest_script_turn_on_cue.c (every step, the re-reads after func_8001DCD0 and func_80031BEC, the call order). */
-/* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across Sce_flag_test and func_8001DCD0 (two calls) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
+ * Sce_flag_clear for its one store; sub is a real member's own type, set at its declaration. */
+/* Equivalence test (kept): src/pc/functest/st03_Stg_forest_script_turn_on_cue.c (every step, the re-reads after Sce_flag_clear and func_80031BEC, the call order). */
+/* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across Sce_flag_test and Sce_flag_clear (two calls) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void Stg_forest_script_turn_on_cue(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 turn;
@@ -381,7 +381,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
-            func_8001DCD0(0x609U);
+            Sce_flag_clear(0x609U);
             rec->fAC = 0x14;
             rec->state = rec->state + 1;
             sub->f4 = 0x46;
@@ -395,7 +395,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         break;
     case 3:
         if (Sce_flag_test(0x609U) != 0) {
-            func_8001DCD0(0x609U);
+            Sce_flag_clear(0x609U);
             rec->fAC = 0x11;
             rec->f56 = 0x800;
             rec->state = rec->state + 1;
@@ -403,7 +403,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         break;
     case 4:
         if (Sce_flag_test(0x609U) != 0) {
-            func_8001DCD0(0x609U);
+            Sce_flag_clear(0x609U);
             rec->fAC = 1;
             rec->state = rec->state + 1;
         }
@@ -427,10 +427,10 @@ extern s16 D_801170A8;
 
 /* Waits for scene flag 0x609, then walks toward D_801170A4.
  * Signals arrival with flag 0x607 and plays sound 0x10B on the marked animation frame. */
-/* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s0 at entry and keeps it across Sce_flag_test / func_8001DCD0 for its one store;
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s0 at entry and keeps it across Sce_flag_test / Sce_flag_clear for its one store;
  * sub is a real member's own type, set at its declaration. */
 /* Equivalence test (kept): src/pc/functest/st03_Stg_forest_script_walk_on_cue.c (both steps, the signed distance compare, the re-reads after each call, the call order). */
-/* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across Sce_flag_test and func_8001DCD0 (two calls) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
+/* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across Sce_flag_test and Sce_flag_clear (two calls) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void Stg_forest_script_walk_on_cue(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 turn;
@@ -443,7 +443,7 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
-            func_8001DCD0(0x609);
+            Sce_flag_clear(0x609);
             rec->fAC = 2;
             rec->state = rec->state + 1;
             sub->f4 = 0x5A;

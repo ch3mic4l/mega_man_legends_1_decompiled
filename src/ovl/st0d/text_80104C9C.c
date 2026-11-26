@@ -30,7 +30,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void Sce_flag_select_in_group(u32);
@@ -46,7 +46,7 @@ extern s8 D_800C1B61[];
 extern u32 D_8010C3FC[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 void Scene_spawn_list(void *);
 void Stg_configure_boat_shop_tile(s32);
 void St0d_set_stage_entry_request(s8, s8);
@@ -200,7 +200,7 @@ extern u32 D_8010DC60[];
 extern s32 D_8010DC74[];
 
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
- * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (func_80017C30(0xA), the proposed Fade_start_task, when it is set), clears the bit,
+ * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (Fade_start_task(0xA), the proposed Fade_start_task, when it is set), clears the bit,
  * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
  * D_800C356F entry) before func_80052528 and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
@@ -230,7 +230,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
                 if (test_flag_id == 0x7FFFFFFF) {
                     rec->f09 = 4;
                 } else if (Sce_flag_test(test_flag_id) != 0) {
-                    func_80017C30(0xA);
+                    Fade_start_task(0xA);
                     rec->f09 = 3;
                 } else {
                     rec->f0E = 0;
@@ -240,7 +240,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
         } else {
             if (test_flag_id != sound_id) {
                 if (Sce_flag_test(test_flag_id) != 0) {
-                    func_80017C30(0xA);
+                    Fade_start_task(0xA);
                     rec->f09 = 3;
                 } else {
                     rec->f0E = 0;
@@ -2002,14 +2002,14 @@ void Stg_camera_scene_step(void *object, void *args) {
             Camera_move_end_scene_restore(); rec->f09 = 4;
             break;
         case 1:
-            func_80017C30(0xa); rec->f09 = 3;
+            Fade_start_task(0xa); rec->f09 = 3;
             break;
         case 2: {
             u32 flag = St0d_scene_arg(args, 2);
             if (flag == 0x7fffffff) {
                 Camera_move_end_scene_restore(); rec->f09 = 4;
             } else if (Sce_flag_test(flag)) {
-                func_80017C30(0xa); rec->f09 = 3;
+                Fade_start_task(0xa); rec->f09 = 3;
             } else {
                 St0d_scene_set_latch(args, 0);
                 Camera_move_end_scene_restore(); rec->f09 = 4;
@@ -3779,35 +3779,59 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     } while (i < 6);
 }
 
-/* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
-#ifdef NON_MATCHING
+/* Draws two sprite packets for the slot: both at (f1C + (rsin(angle) * 30 * steps >> 12), f1E + 4 * steps, f20 + (rcos(angle) * 30 *
+ * steps >> 12)), moved 100 units along side1 = (angle + 0x400) & 0xFFF for the first and side2 = (side1 - 0x800) & 0xFFF for the
+ * second; constant words 0x2EF0A0A0, 0x3D484080, 0xE409F, 0x5F80, 0x5F9F, word 6 = 0x80 - 4 * steps. Functest st0d_Stg_draw_slot_pair_spread. */
+/* FAKEMATCH(ps1-split, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19), as in Stg_draw_slot_single */
 void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
-    s32 step = steps;
-    s32 ang = (s16)angle;
-    s32 a = ((u32)angle + 0x400u) & 0xFFF;
-    s32 b;
-    SVECTOR position;
+    StgFx *fx = (StgFx *)rec;
+    StgPos p;
+    s32 step;
+    s32 side1;
+    s32 side2;
     u32 *packet;
+    s32 sx;
+    s32 sz;
 
-    position.vx = (u16)(u32)rec->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
-    position.vz = (u16)rec->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
-    position.vy = (u16)((u32)rec->f1C >> 16) + step * 4; /* PS1-layout */
-    position.vx += (rsin(a) * 100) >> 12;
-    position.vz += (rcos(a) * 100) >> 12;
-    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
+    sx = rsin((s16)angle) * 0x1E;
+    p.x = fx->f1C + ((sx * steps) >> 12);
+    sz = rcos((s16)angle) * 0x1E;
+    p.z = fx->f20 + ((sz * steps) >> 12);
+    step = steps * 4;
+    p.y = fx->f1E + step;
+    side1 = (angle + 0x400) & 0xFFF;
+    p.x += (rsin(side1) * 100) >> 12;
+    p.z += (rcos(side1) * 100) >> 12;
+    packet = Effect_take_sprite_primitive();
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0xE409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    packet[6] = 0x80 - step;
+    packet[8] = 0;
+    PS1_RESIDUE(p.w);
+    packet[2] = PS1_GET_HALF_PAIR_WORD(p.x, p.y);
+    packet[4] = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
 
-    b = (a - 0x800) & 0xFFF;
-    position.vx = (u16)(u32)rec->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
-    position.vz = (u16)rec->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
-    position.vx += (rsin(b) * 100) >> 12;
-    position.vz += (rcos(b) * 100) >> 12;
-    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
+    sx = rsin((s16)angle) * 0x1E;
+    p.x = fx->f1C + ((sx * steps) >> 12);
+    sz = rcos((s16)angle) * 0x1E;
+    p.z = fx->f20 + ((sz * steps) >> 12);
+    side2 = (side1 - 0x800) & 0xFFF;
+    p.x += (rsin(side2) * 100) >> 12;
+    p.z += (rcos(side2) * 100) >> 12;
+    packet = Effect_take_sprite_primitive();
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0xE409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    packet[6] = 0x80 - step;
+    packet[8] = 0;
+    packet[2] = PS1_GET_HALF_PAIR_WORD(p.x, p.y);
+    packet[4] = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_draw_slot_pair_spread);
-#endif
 
 extern u32 D_801124E4[];
 

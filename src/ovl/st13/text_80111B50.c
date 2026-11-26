@@ -45,7 +45,7 @@ void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
@@ -1282,7 +1282,7 @@ void Stg_run_row_handler(StgHdlRec *rec) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
@@ -1345,13 +1345,13 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         }
         break;
     case 4:
-        func_80017C30(3);
+        Fade_start_task(3);
         St13_install_scene_38_script((StgHdlRec *)gate);
         gate->step++;
         /* fallthrough */
     case 5:
         if (D_80098A72 == 0 && (*PS1_P(u8, gate->fA4) == 0xFF || func_8001DE84() != 0)) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             func_8001DA8C(0x21);
             gate->step = 0xA;
         }

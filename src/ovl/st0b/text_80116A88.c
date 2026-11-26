@@ -102,7 +102,7 @@ void St0b_cue_set_actor_mode_2(StgHdlRec *h);
 void St0b_step_cue_set_child_mode_2(StgHdlRec *h);
 void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
 void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
@@ -620,7 +620,7 @@ extern u8 D_80098788;
  * health bar locks it starts message 2, waits for the message window, plays sound 0x101, waits for D_80098A72 and D_80098788
  * to clear, clears HUD row 5, releases the player with its motion fields cleared and sets flag 0x1B; else f09 = 5. */
 /* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
- * 1: when mask 0x08000000 of D_80098A58 is clear: func_8001A008(0x101, 0, 0), state++. 2: Sound_request_mix_fade(0x10), func_80017C30(0xA), state++.
+ * 1: when mask 0x08000000 of D_80098A58 is clear: func_8001A008(0x101, 0, 0), state++. 2: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state++.
  * 3: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
  * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state = 0. */
 void Stg_lake_finish_spawn_waves(StgRec *rec) {
@@ -646,7 +646,7 @@ void Stg_lake_finish_spawn_waves(StgRec *rec) {
         break;
     case 2:
         Sound_request_mix_fade(0x10U);
-        func_80017C30(0xAU);
+        Fade_start_task(0xAU);
         rec->state = rec->state + 1;
         return;
     case 3:
@@ -724,7 +724,7 @@ extern u32 D_800C1C84[];
  * 1: when Actor_has_weapon_action(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
  * func_8001A008(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: func_8002EE90(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
  * otherwise func_80053A08(4, 6), func_8001A008(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
- * 4: when mask 0x800000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), func_80017C30(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++.
+ * 4: when mask 0x800000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++.
  * 6: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
  * cleared, func_8001DA8C(0x1F), f08 = 2, f09 = 0, state = 0. */
 /* Stop the active audio when needed and play the next cue.
@@ -778,7 +778,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
     case 4:
         if (!(D_80098A58 & 0x800000)) {
             Sound_request_mix_fade(0x10U);
-            func_80017C30(0xAU);
+            Fade_start_task(0xAU);
             controller->state = (controller->state + 1);
             return;
         }
@@ -824,7 +824,7 @@ extern u32 D_80120368;
  * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
  * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: St0b_step_encounter_sound_cue(rec); once R f6E is 0 or below: when Stg_health_bar_lock_if_alive() is not 0
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
- * 5: when mask 0x08000000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
+ * 5: when mask 0x08000000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), func_8001A008(0x101, 0, 0), Fade_start_task(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
  * state = 0. While state is below 4 it ends with St0b_enter_mode_5_when_health_bar_empty(rec). */
 /* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
@@ -886,7 +886,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         if (!(D_80098A58 & 0x08000000)) {
             Sound_request_mix_fade(0x10U);
             func_8001A008(0x101, 0, 0);
-            func_80017C30(0xAU);
+            Fade_start_task(0xAU);
             controller->state = controller->state + 1;
         }
         break;

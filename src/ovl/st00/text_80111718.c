@@ -131,7 +131,7 @@ s32 Cd_is_reading(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_8001DE84(void);
-void func_8001DCD0(u32);
+void Sce_flag_clear(u32);
 void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
@@ -386,7 +386,7 @@ void Stg_watch_update(StgRec *);
  * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; the others none), byte +8 = 1, and then the
  * state handler Stg_watch_update. MATCHING again since m7-stagerule1 (F301), with the body of its MATCHING st09 sibling Stg_watch_init (0x801178B4): the three -1 bytes
  * are stored through s8 views, which keeps them apart from the 0xFF of D_801224ED without the parked `none` local (devicelint D4) of the older
- * form. Each case calls func_8001DCD0 itself (the original's cases 9 and 14 keep their own branch). Equivalence test (kept):
+ * form. Each case calls Sce_flag_clear itself (the original's cases 9 and 14 keep their own branch). Equivalence test (kept):
  * src/pc/functest/st00_Stg_watch_init.c. */
 void Stg_watch_init(StgRec *obj) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below */
@@ -399,25 +399,25 @@ void Stg_watch_init(StgRec *obj) {
     D_801224ED[0] = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
-        func_8001DCD0(0x630);
+        Sce_flag_clear(0x630);
         break;
     case STAGE_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CARDON_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CLOZER_RUINS:
-        func_8001DCD0(0x620);
+        Sce_flag_clear(0x620);
         break;
     case STAGE_LAKE_RUINS:
-        func_8001DCD0(0x609);
+        Sce_flag_clear(0x609);
         break;
     case STAGE_MAIN_GATE:
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
         break;
     case STAGE_SUB_CITY:
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         break;
     }
     obj->f08 = 1;
@@ -935,7 +935,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_tile_trigger_wait)
 
 /* State 2 of the stage object that Stg_tile_trigger_wait opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
  * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
- * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (func_8001DCD0) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
+ * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (Sce_flag_clear) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
 void Stg_tile_trigger_open(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -952,13 +952,13 @@ void Stg_tile_trigger_open(StgRec *door) {
         door->f08 += 1;
         door->f00 &= 0xFD;
         func_8001A008(0x185, 0, 0);
-        func_8001DCD0(0x7B2);
+        Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
 }
 
 /* The door's state 3 (after Stg_tile_trigger_open): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the player's tile is no longer the one
- * kept in word +0x44 (that arm also clears event 0x7B1 with func_8001DCD0). The start is the same either way: timer f0B = 0x10, the matrix rebuilt (scale 0x1000, the
+ * kept in word +0x44 (that arm also clears event 0x7B1 with Sce_flag_clear). The start is the same either way: timer f0B = 0x10, the matrix rebuilt (scale 0x1000, the
  * coefficient at +0x18 set to 0, rotated about Y by f0C), f08 + 1, the mask 0x02 set in the flag byte f00, event 0x7B2 set (func_8001DA8C), sound 0x106 at the door's point
  * (+0x38). (Named from the asm; what the next state does with the phase is for that state.) */
 void Stg_tile_trigger_start_close(StgRec *door) {
@@ -1001,14 +1001,14 @@ void Stg_tile_trigger_start_close(StgRec *door) {
         door->f00 |= 2;
         func_8001DA8C(0x7B2);
         func_8001A050(0x106, &door->f38);
-        func_8001DCD0(0x7B1);
+        Sce_flag_clear(0x7B1);
     }
 }
 
 /* State 4 of the floor trigger's state table (st00 D_8011C928): grows its X scale back from 0 to 0x1000 over 0x10 frames (the
  * halfword +0x18 = (0x10 - f0B) << 8, Y-turned by f0C << 10), the reverse of state 2's shrink; at the end goes to f08 5, plays
  * sound 0x186 and clears scene flag 0x7B2
- * (func_8001DCD0). docs/emulator.md calls the object a door. */
+ * (Sce_flag_clear). docs/emulator.md calls the object a door. */
 void Stg_tile_trigger_close(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record */
     s32 *record_words = (s32 *)door;
@@ -1024,7 +1024,7 @@ void Stg_tile_trigger_close(StgRec *door) {
     if (door->f0B == 0) {
         door->f08 += 1;
         func_8001A008(0x186, 0, 0);
-        func_8001DCD0(0x7B2);
+        Sce_flag_clear(0x7B2);
     }
 }
 
@@ -2486,7 +2486,7 @@ void St00_step_scene_flag_61D_prompt(StgRec *actor, u8 *entry) {
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 actor->f00 |= 1;
-                func_8001DCD0(0x60E);
+                Sce_flag_clear(0x60E);
             }
             break;
         case 1:
@@ -2545,7 +2545,7 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
                     *countdown = 0x3C;
                 }
             }
-            func_8001DCD0(0x620);
+            Sce_flag_clear(0x620);
             break;
         case 1:
             *countdown = *countdown - 1;
@@ -2587,7 +2587,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             if (D_8011CCE0 >= 0x3D) {
                 if (St00_test_record_in_entry_box(rec, cue) != 0) {
                     cue[8] = 2; /* PS1-layout */
-                    func_80017C30(0xA);
+                    Fade_start_task(0xA);
                 }
             } else {
                 D_8011CCE0 += 1;
@@ -2608,7 +2608,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
                 Cd_wait_idle();
                 player->f170 = track;
                 func_8002EE90(0x2FF, 0xA);
-                func_80017C30(2);
+                Fade_start_task(2);
             }
             break;
         case 4:
@@ -2648,7 +2648,7 @@ void func_80115A4C(ObjHdr *hdr) {
  * 0x18..0x28 and f40 = 0x808080. With f03 != 0 it sets f08 = 5. With f03 == 0 it sets f08 = 1,
  * the halfword at 0x20 = 0, the word at 0x44 = Map_cell_tile(&f38), the word at 0x2C = the
  * node of that STAGE_IDX record and the word at 0x30 = func_8003AC24(0x40500). Either way it
- * ends with func_8001DCD0(0x607). */
+ * ends with Sce_flag_clear(0x607). */
 void St00_init_object_unless_flag_607(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w;
@@ -2676,7 +2676,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
         w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
         w[12] = func_8003AC24(0x40500);
     }
-    func_8001DCD0(0x607);
+    Sce_flag_clear(0x607);
 }
 
 /* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the

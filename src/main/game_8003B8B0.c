@@ -90,7 +90,7 @@ void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 l
     if (level < 3) {
         func_8001DA8C(level_flag);
     } else {
-        func_8001DCD0(level_flag);
+        Sce_flag_clear(level_flag);
     }
 }
 
@@ -167,7 +167,7 @@ void Stage_apply_city_hall_level(u32 *counter, u32 limit, u32 tag, s32 stage) {
     if (level < 3) {
         func_8001DA8C(0x23D);
     } else {
-        func_8001DCD0(0x23D);
+        Sce_flag_clear(0x23D);
     }
 }
 

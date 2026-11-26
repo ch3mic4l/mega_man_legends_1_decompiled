@@ -192,12 +192,12 @@ void Scene_door_phase1(u8 *rec) {
         break;
     case 4:
     case 12:
-        func_8001DCD0(0x7B1);
+        Sce_flag_clear(0x7B1);
         rec[5] = rec[5] + 1;  /* PS1-layout */
         break;
     case 13:
         if (Sce_flag_test(0x7B2) == 0) {
-            func_8001DCD0(0x7B0);
+            Sce_flag_clear(0x7B0);
             func_8001DA8C(0x7B3);
             rec[5] = 0;  /* PS1-layout */
             rec[4] = rec[4] + 1;  /* PS1-layout */
@@ -223,7 +223,7 @@ void Scene_door_phase2(u8 *scene) {
     PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
     Camera_reset_to_player();
-    func_8001DCD0(0x7B3);
+    Sce_flag_clear(0x7B3);
     scene[0] = 0; /* PS1-layout */
 }
 
@@ -3070,96 +3070,74 @@ s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_diagonal);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_wall_resolve_corner.c); 88 differing lines (the shape of Map_wall_resolve_diagonal without the division). A callee of
- * Map_edge_move.
- * For `mode` (0..3; another mode returns 0) the distances to the scratchpad's edges, 16-bit values subtracted in 32 bits: dx = S+0xF8 (modes 0, 2) or S+0xF0 (1, 3)
- * minus x, dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus z (x and z the halfwords at pos +0 and +4; the loads are in this order: edge x, x, edge z, z). Of the two the smaller
- * in size keeps its sign pattern: |dz| < |dx| gives e[0] = +|dz| when dx > 0 else -|dz|, e[2] = dz; otherwise e[0] = dx, e[2] = +|dx| when dz > 0 else -|dx|.
- * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero and |e[0]| >= |e[1]| the y move is made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1;
- * every other case pos[0] += e[0], pos[2] += e[2], Map_record_move_x(e), Map_record_move_z(e), result 0. */
-/* mainretry4: FUNCTIONAL, 88 differing lines, 532 bytes; see docs/hard-m7-mainretry4.md. */
+/* Resolves a diagonal/corner wall push for `mode` (0..3; another mode returns 0): computes dx/dz from the scratchpad edges (0xF8/0xF0, 0xF4/0xFC)
+ * minus pos[0]/pos[2], clamps the larger axis to the smaller magnitude keeping signs, computes edge_delta[1] from 0xF2/0xFA minus 0xC2 based on 0xD2,
+ * and either applies the X/Z push (calling Map_record_move_x/z, returning 0) when 0xD2 == 0 or |edge_delta[0]| < |edge_delta[1]|, or applies the Y push
+ * (0xFF = 0x20, 0x102 = -edge_delta[1], returning 1). Equivalence test: src/pc/functest/Map_wall_resolve_corner.c. */
 s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
-    s16 e[3];
-    s32 fx, fz, dx, dz, ax, az;
+    s16 edge_delta[3];
+    s32 dx, dz, abs_dx, abs_dz;
 
     switch (mode) {
     case 0:
-        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
-        dx = pos[0];
-        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - pos[0];
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pos[2];
         break;
     case 1:
-        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
-        dx = pos[0];
-        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - pos[0];
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pos[2];
         break;
     case 2:
-        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
-        dx = pos[0];
-        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - pos[0];
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - pos[2];
         break;
     case 3:
-        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
-        dx = pos[0];
-        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - pos[0];
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - pos[2];
         break;
     default:
         return 0;
     }
-    dz = pos[2];
-    dx = fx - dx;
-    dz = fz - dz;
-    ax = dx;
-    if (ax < 0) {
-        ax = -ax;
+    abs_dx = dx;
+    if (abs_dx < 0) {
+        abs_dx = -abs_dx;
     }
-    az = dz;
-    if (az < 0) {
-        az = -az;
+    abs_dz = dz;
+    if (abs_dz < 0) {
+        abs_dz = -abs_dz;
     }
-    if (az < ax) {
-        if (dx > 0) {
-            e[0] = az;
+    if (abs_dz < abs_dx) {
+        if (dx <= 0) {
+            edge_delta[0] = -abs_dz;
         } else {
-            e[0] = -az;
+            edge_delta[0] = abs_dz;
         }
-        e[2] = dz;
+        edge_delta[2] = dz;
     } else {
-        e[0] = dx;
-        if (dz > 0) {
-            e[2] = ax;
+        edge_delta[0] = dx;
+        if (dz <= 0) {
+            edge_delta[2] = -abs_dx;
         } else {
-            e[2] = -ax;
+            edge_delta[2] = abs_dx;
         }
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
-        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        edge_delta[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
-        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        edge_delta[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0) {
-        s32 dy = e[1];
-        ax = e[0];
-        if (ax < 0) {
-            ax = -ax;
-        }
-        if (dy >= 0 ? ax >= dy : ax >= -dy) {
-            pos[1] += e[1];
-            *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
-            return 1;
-        }
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) == 0 || (edge_delta[0] < 0 ? -edge_delta[0] : edge_delta[0]) < (edge_delta[1] < 0 ? -edge_delta[1] : edge_delta[1])) {
+        pos[0] += edge_delta[0];
+        pos[2] += edge_delta[2];
+        Map_record_move_x(edge_delta);
+        Map_record_move_z(edge_delta);
+        return 0;
     }
-    pos[0] += e[0];
-    pos[2] += e[2];
-    Map_record_move_x(e);
-    Map_record_move_z(e);
-    return 0;
+    pos[1] += edge_delta[1];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -edge_delta[1];
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_corner);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move_nearer.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
@@ -3989,17 +3967,13 @@ void Hit_queue_target(u8 *rec) {
     *((u16 *)(rec + 0x7C)) = 0; /* PS1-layout: the target's hit result */
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: instruction-derived queue fixture in src/pc/functest/Contact_run_queue.c. */
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
-/* Runs the queued tests (the 12-byte records from D_800BC058 to D_80098894) against every queued target (the words from D_800BC360 to D_80098898):
- * a record about the target itself is skipped; kinds 0 and 2 call Contact_move_target (mode 0 / 1) and 1 and 3 Contact_test_object (flag 0 / 1) on the record,
- * kinds 4..7 first copy the object's three halfwords (+0x38..+0x3C) and two words (+0x14, +0x44) into the work block D_8009A784 (each halfword
- * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 Contact_move_target with -1 and mode 1; kinds 5, 7
- * Contact_test_object with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
- * same target is tested again, up to nine times, then the next one. Last empties both queues. */
+/* Runs the queued tests (12-byte records D_800BC058..D_80098894) against every queued target (D_800BC360..D_80098898): skips self-hits,
+ * dispatches kinds 0..3 directly to Contact_move_target/Contact_test_object and kinds 4..7 via the copied coordinate work block D_8009A784,
+ * stores the first nonzero hit in target+0x7C and retests up to 9 times before advancing; clears both queues at the end.
+ * Equivalence test: src/pc/functest/Contact_run_queue.c. */
 /* Complete contact work block, including the two coordinate copies and vectors. */
 typedef struct {
     u16 position[3], reserved06;
@@ -4012,96 +3986,127 @@ typedef struct {
 } ContactQueueWork;
 PS1_LAYOUT(ContactQueueWork, 0x78);
 void Contact_run_queue(void) {
-    u32 *tgt = (u32 *)D_800BC360; /* PS1-layout */
-    HitRec *rec;
-    ContactQueueWork *w;
-    u8 *o;
-    s32 n = 0;
+    s32 retry_count = 0;
+    u32 *target_ptr = (u32 *)D_800BC360; /* PS1-layout */
+    HitRec *hit_rec;
+    ContactQueueWork *work;
     s32 hit;
-    u32 a, b, c;
+    u32 pos_x, pos_y, pos_z;
 
-    if (tgt != PS1_P(u32, D_80098898[0])) {
+    if (target_ptr != PS1_P(u32, D_80098898[0])) {
+        work = (ContactQueueWork *)D_8009A784;
         do {
             hit = 0;
-            rec = (HitRec *)D_800BC058;
-            if (rec != PS1_P(HitRec, D_80098894[0])) {
+            hit_rec = (HitRec *)D_800BC058;
+            if (hit_rec != PS1_P(HitRec, D_80098894[0])) {
                 do {
                     hit = 0;
-                    if (rec->obj != *tgt) {
-                        switch ((u32)rec->kind) {
+                    if (hit_rec->obj == *target_ptr) {
+                        hit_rec++;
+                        continue;
+                    }
+                    {
+                        s32 kind = hit_rec->kind;
+                        s32 arg = hit_rec->arg;
+                        u32 val = hit_rec->val;
+
+                        switch ((u32)kind) {
                         case 0:
-                            hit = Contact_move_target(rec->obj, *tgt, rec->arg, 0);
+                            hit = Contact_move_target(hit_rec->obj, *target_ptr, arg, 0);
                             break;
                         case 1:
-                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 0);
+                            hit = Contact_test_object(hit_rec->obj, *target_ptr, hit_rec->obj, arg, val, 0);
                             break;
                         case 2:
-                            hit = Contact_move_target(rec->obj, *tgt, rec->arg, 1);
+                            hit = Contact_move_target(hit_rec->obj, *target_ptr, arg, 1);
                             break;
                         case 3:
-                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 1);
+                            hit = Contact_test_object(hit_rec->obj, *target_ptr, hit_rec->obj, arg, val, 1);
                             break;
                         case 4:
-                        case 5:
                         case 6:
-                        case 7:
-                            w = (ContactQueueWork *)D_8009A784;
-                            o = PS1_P(u8, rec->obj);
-                            a = *(u16 *)(o + 0x38);
-                            w->position2[0] = a;
-                            w->position[0] = a;
-                            b = *(u16 *)(o + 0x3A);
-                            w->position2[1] = b;
-                            w->position[1] = b;
-                            c = *(u16 *)(o + 0x3C);
-                            w->fixed2[0] = a << 16;
-                            w->fixed[0] = a << 16;
-                            w->fixed2[1] = b << 16;
-                            w->fixed[1] = b << 16;
-                            w->zero40[0] = 0;
-                            w->zero40[1] = 0;
-                            w->zero40[2] = 0;
-                            w->zero30[0] = 0;
-                            w->zero30[1] = 0;
-                            w->zero30[2] = 0;
-                            w->position2[2] = c;
-                            w->position[2] = c;
-                            w->fixed2[2] = c << 16;
-                            w->fixed[2] = c << 16;
+                            pos_x = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x38); /* PS1-layout */
+                            work->position2[0] = pos_x;
+                            work->position[0] = pos_x;
+                            pos_y = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x3A); /* PS1-layout */
+                            work->position2[1] = pos_y;
+                            work->position[1] = pos_y;
+                            pos_z = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x3C); /* PS1-layout */
+                            pos_x <<= 16;
+                            pos_y <<= 16;
+                            work->fixed2[0] = pos_x;
+                            work->fixed[0] = pos_x;
+                            work->fixed2[1] = pos_y;
+                            work->fixed[1] = pos_y;
+                            work->zero40[0] = 0;
+                            work->zero40[1] = 0;
+                            work->zero40[2] = 0;
+                            work->zero30[0] = 0;
+                            work->zero30[1] = 0;
+                            work->zero30[2] = 0;
+                            work->position2[2] = pos_z;
+                            work->position[2] = pos_z;
+                            pos_z <<= 16;
+                            work->fixed2[2] = pos_z;
+                            work->fixed[2] = pos_z;
                             /* PS1-layout: source words +0x14 and +0x44, after all coordinate stores. */
-                            w->word74 = *(u32 *)(o + 0x14);
-                            w->word64 = *(u32 *)(o + 0x44);
-                            if ((rec->kind & 1) == 0) {
-                                hit = Contact_move_target(PS1_A(w) - 0x14, *tgt, -1, 1);
-                            } else {
-                                hit = Contact_test_object(PS1_A(w) - 0x14, *tgt, rec->obj, -1, rec->val, 1);
-                            }
+                            work->word74 = *(u32 *)(PS1_P(u8, hit_rec->obj) + 0x14);
+                            work->word64 = *(u32 *)(PS1_P(u8, hit_rec->obj) + 0x44);
+                            hit = Contact_move_target(PS1_A(work) - 0x14, *target_ptr, -1, 1);
+                            break;
+                        case 5:
+                        case 7:
+                            pos_x = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x38); /* PS1-layout */
+                            work->position2[0] = pos_x;
+                            work->position[0] = pos_x;
+                            pos_y = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x3A); /* PS1-layout */
+                            work->position2[1] = pos_y;
+                            work->position[1] = pos_y;
+                            pos_z = *(u16 *)(PS1_P(u8, hit_rec->obj) + 0x3C); /* PS1-layout */
+                            pos_x <<= 16;
+                            pos_y <<= 16;
+                            work->fixed2[0] = pos_x;
+                            work->fixed[0] = pos_x;
+                            work->fixed2[1] = pos_y;
+                            work->fixed[1] = pos_y;
+                            work->zero40[0] = 0;
+                            work->zero40[1] = 0;
+                            work->zero40[2] = 0;
+                            work->zero30[0] = 0;
+                            work->zero30[1] = 0;
+                            work->zero30[2] = 0;
+                            work->position2[2] = pos_z;
+                            work->position[2] = pos_z;
+                            pos_z <<= 16;
+                            work->fixed2[2] = pos_z;
+                            work->fixed[2] = pos_z;
+                            /* PS1-layout: source words +0x14 and +0x44, after all coordinate stores. */
+                            work->word74 = *(u32 *)(PS1_P(u8, hit_rec->obj) + 0x14);
+                            work->word64 = *(u32 *)(PS1_P(u8, hit_rec->obj) + 0x44);
+                            hit = Contact_test_object(PS1_A(work) - 0x14, *target_ptr, hit_rec->obj, -1, val, 1);
                             break;
                         }
                     }
                     if (hit != 0) {
                         break;
                     }
-                    rec++;
-                } while (rec != PS1_P(HitRec, D_80098894[0]));
+                    hit_rec++;
+                } while (hit_rec != PS1_P(HitRec, D_80098894[0]));
             }
             if (hit != 0) {
-                *(s16 *)(PS1_P(u8, *tgt) + 0x7C) = hit;
-                n++;
-                if (n < 9) {
+                *(s16 *)(PS1_P(u8, *target_ptr) + 0x7C) = hit;
+                retry_count++;
+                if (retry_count < 9) {
                     continue;
                 }
             }
-            n = 0;
-            tgt++;
-        } while (tgt != PS1_P(u32, D_80098898[0]));
+            retry_count = 0;
+            target_ptr++;
+        } while (target_ptr != PS1_P(u32, D_80098898[0]));
     }
     D_80098894[0] = PS1_A(D_800BC058);
     D_80098898[0] = PS1_A(D_800BC360);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_run_queue);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_test_object.c (pc_functest: recording doubles for the six callees that are asm or in another
@@ -5627,7 +5632,7 @@ s32 Moji_cmd_9A_sce_flag_set(MojiSlot *slot) {
 
 /* A MojiCmdFn: clears the scene flag whose number is the halfword after the command byte (the counterpart of Moji_cmd_9A_sce_flag_set); the parse position steps by 3. Returns 1. */
 s32 Moji_cmd_9B_sce_flag_clear(MojiSlot *slot) {
-    func_8001DCD0((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
+    Sce_flag_clear((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
     slot->w6C += 3;
     return 1;
 }
@@ -6614,7 +6619,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
 
     if (Sce_flag_test(0x2EE) != 0) {
         Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
-        func_8001DCD0(D_80098930 | 0x500);
+        Sce_flag_clear(D_80098930 | 0x500);
         Buster_levels_rebuild();
     } else {
         Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);

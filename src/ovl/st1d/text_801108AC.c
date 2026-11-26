@@ -40,25 +40,25 @@ void Stg_watch_init(StgRec *obj) {
     D_8011A6D9 = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
-        func_8001DCD0(0x630);
+        Sce_flag_clear(0x630);
         break;
     case STAGE_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CARDON_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CLOZER_RUINS:
-        func_8001DCD0(0x620);
+        Sce_flag_clear(0x620);
         break;
     case STAGE_LAKE_RUINS:
-        func_8001DCD0(0x609);
+        Sce_flag_clear(0x609);
         break;
     case STAGE_MAIN_GATE:
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
         break;
     case STAGE_SUB_CITY:
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         break;
     }
     obj->f08 = 1;
@@ -369,86 +369,79 @@ void Subcity_step_spawn_rows_or_facing_tint(ObjHdr *object) {
     }
 }
 
-#ifdef NON_MATCHING
 extern StgSpawnMap D_80114FD0[];
-extern u16 D_80114FF0[];
+extern StgSpawnTurn D_80114FF0[]; /* unsized: the code indexes it by the kind byte's low nibble without a bound (game data uses 0..3) */
 extern u8 D_800C1B8E[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 56 differing lines, 932 B against 936
- * (docs/hard-m7-sweep70.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80114FD0 has an entry for the stage
- * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
- * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x34, state 5; the high nibble of
- * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
- * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+/* Run by Subcity_step_spawn_rows_or_facing_tint (script 0xFF). When D_80114FD0 has an entry for Game_stage[0] / [1], walks the scratchpad tile window and,
+ * for each tile whose node key a row of that entry's spawn list matches, makes two class-0x34 objects (Pool_take_classE0_object) at the tile's IDX position
+ * plus the row's offsets and the turn's offsets (D_80114FF0), turned f0C quarters about Y. D_800C1B8E counts the matched rows (the count goes into f0D).
+ * The same loop as st0e and st1a Stg_spawn_pass (include/ovl/stgspawnpass.h). */
 void Stg_spawn_pass(void) {
-    StgSpawnMap *m;
-    StgSpawnRow *row;
-    StgRec *o;
-    s16 *tiles;
-    u32 rows = 0;
+    s32 row;
+    StgRec *obj;
+    StgPos tile_pos; /* the tile's IDX position, copied here and never read (the original's dead 8-byte copy to the stack at sp+0x10) */
     s32 found = 0;
-    s32 x, y, x0, y0, x1, y1, k, cnt, cell, off, nodekey;
+    s32 map;
+    s32 x0, x1, y0, y1, x, y, which, count, tile_index;
+    u32 node_key;
+    StgSpawnRow *rows = PS1_P(StgSpawnRow, D_80114FD0[0].rows);
 
-    for (m = D_80114FD0; m->stage != 0xFF; m++) {
-        if (Game_stage[0] == m->stage && D_800C1B61[0] == m->entry) {
-            rows = m->rows;
+    for (map = 0; D_80114FD0[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == D_80114FD0[map].stage && Game_stage[1] == D_80114FD0[map].entry) {
+            rows = PS1_P(StgSpawnRow, D_80114FD0[map].rows);
             found = 1;
             break;
         }
     }
     if (found) {
-        cnt = D_800C1B8E[0];
+        count = D_800C1B8E[0];
         y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
         x0 = TILEWIN_X0;
         x1 = TILEWIN_X1;
         for (y = y0; y < y1; y++) {
             for (x = x0; x < x1; x++) {
-                tiles = PS1_P(s16, TILEWIN_MAP);
-                cell = tiles[(y - y0) * TILEWIN_WIDTH + (x - x0)];
-                if (cell <= 0)
-                    continue;
-                off = cell * 12;
-                nodekey = *PS1_P(s32, IDX_TILE_NODE(off));
-                row = PS1_P(StgSpawnRow, rows);
-                do {
-                    if (row->key == (u32)nodekey) {
-                        for (k = 0; k < 2; k++) {
-                            o = (StgRec *)Pool_take_classE0_object();
-                            if (o == NULL)
-                                continue;
-                            o->f00 = 5;
-                            o->f02 = 0x34;
-                            o->f03 = row->kind[k] >> 4;
-                            func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
-                            o->f0D = cnt;
-                            o->f0C = row->kind[k] & 0xF;
-                            o->f38.x = D_80114FF0[o->f0C * 2] + IDX_TILE_X(off) + row->dx;
-                            o->f38.z = D_80114FF0[o->f0C * 2 + 1] + IDX_TILE_Z(off) + row->dz;
-                            o->f38.y = IDX_TILE_Y(off) + row->dy;
-                            *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
-                            o->f1C = 0;
-                            o->f20 = 0x1000;
-                            o->f24 = 0;
-                            o->f28 = 0x1000;
-                            RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                            *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
-                            o->f2C = IDX_TILE_NODE(off);
-                            o->f30 = func_8003AC24(row->head);
+                tile_index = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
+                if (tile_index > 0) {
+                    node_key = *PS1_P(u32, IDX_TILES[tile_index].rec.node);
+                    row = 0;
+                    do {
+                        if (rows[row].key == node_key) {
+                            for (which = 0; which < 2; which++) {
+                                obj = (StgRec *)Pool_take_classE0_object();
+                                if (obj != NULL) {
+                                    obj->f00 = 5;
+                                    obj->f02 = 0x34;
+                                    obj->f03 = rows[row].kind[which] >> 4;
+                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    obj->f0C = rows[row].kind[which] & 0xF;
+                                    obj->f0D = count;
+                                    tile_pos = IDX_TILES[tile_index].tile.pos;
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + rows[row].dx + D_80114FF0[obj->f0C].dx;
+                                    obj->f38.z = D_80114FF0[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + rows[row].dz);
+                                    obj->f38.y = IDX_TILES[tile_index].rec.b + rows[row].dy;
+                                    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
+                                    obj->f1C = 0;
+                                    obj->f20 = 0x1000;
+                                    obj->f24 = 0;
+                                    obj->f28 = 0x1000;
+                                    RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
+                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    obj->f2C = IDX_TILES[tile_index].rec.node;
+                                    obj->f30 = func_8003AC24(rows[row].head);
+                                }
+                            }
+                            count++;
+                            D_800C1B8E[0]++;
                         }
-                        cnt++;
-                        D_800C1B8E[0]++;
-                    }
-                    row++;
-                } while (row->head != 0);
+                        row++;
+                    } while (rows[row].head != 0);
+                }
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass);
-#endif
 
 void Stg_spawn_pass_nodes(void);
 
@@ -580,7 +573,7 @@ void Subcity_step_key_door(StgRec *door) {
         player->f184 = 0;
         if ((player->fBD & 0x40) == 0) {
             player->fBD |= 0x40;
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             func_8001DA8C(0x5F);
             door->f08 = 6;
             door->f09 = 0;
@@ -708,7 +701,7 @@ void Stg_spawn_pass_nodes(void) {
         x1 = TILEWIN_X1;
         y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
-        func_8001DCD0(0x5F);
+        Sce_flag_clear(0x5F);
         for (y = y0; y < y1; y++) {
             for (x = x0; x < x1; x++) {
                 cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];

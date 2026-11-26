@@ -180,9 +180,9 @@ PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
 extern u32 D_8012F458[];
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
- * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
+ * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
@@ -210,7 +210,7 @@ extern u32 D_80130638[];
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern u32 D_80098A58;
 void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
@@ -5458,13 +5458,13 @@ void func_8012354C(StgRec *rec) {
 
 extern s16 D_80098A72;
 
-/* With the mask 0x08000000 of D_80098A58 clear. f09 0 calls func_80017C30(0xA) and moves to f09 1 (returns). f09 1 stores constants in
+/* With the mask 0x08000000 of D_80098A58 clear. f09 0 calls Fade_start_task(0xA) and moves to f09 1 (returns). f09 1 stores constants in
  * D_800C3560..D_800C3571 and D_800C1B89/8A and moves to f09 2 (returns). Otherwise, when D_800C356C is 2 and D_80098A72 is 0, it adds 1
  * to D_800C356C and calls func_80042314 on the player's record. */
 void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         if (obj->f09 == 0) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             obj->f09 = obj->f09 + 1;
             return;
         }
@@ -8311,18 +8311,18 @@ s32 Stg_selected_react(StgRec *obj) {
 
 void Sce_flag_select_in_group(u32 arg0);
 
-/* Scene flags 0x220 and 0x221 (func_8001DA8C sets a scene flag, func_8001DCD0 clears one). When both are set: clears both and calls Sce_flag_select_in_group(0x2E0). When only
+/* Scene flags 0x220 and 0x221 (func_8001DA8C sets a scene flag, Sce_flag_clear clears one). When both are set: clears both and calls Sce_flag_select_in_group(0x2E0). When only
  * 0x220 is set: clears 0x220 and sets 0x221. When 0x220 is clear: sets 0x220. */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
-        func_8001DCD0(0x220U);
-        func_8001DCD0(0x221U);
+        Sce_flag_clear(0x220U);
+        Sce_flag_clear(0x221U);
         Sce_flag_select_in_group(0x2E0);
         return;
     }
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
         if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) == 0) {
-            func_8001DCD0(0x220U);
+            Sce_flag_clear(0x220U);
             func_8001DA8C(0x221U);
             return;
         }

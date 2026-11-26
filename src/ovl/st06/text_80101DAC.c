@@ -42,7 +42,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
         break;
     case 2:
         if (Sce_flag_test(0x607) != 0) {
-            func_8001DCD0(0x607);
+            Sce_flag_clear(0x607);
             STG_SET_BYTE_PAIR(r->f08, r->f09, 0x20, 0);
             r->f02++;
         }
@@ -61,7 +61,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
         STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
         if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as St06_step_timed_actor_mode_flag_609 does */
             pl->f448 = 0x30;
-            func_8001DCD0(0x608);
+            Sce_flag_clear(0x608);
             r->f02++;
         } else {
             pl->savedRot.y = (pl->savedRot.y - 0x30) & 0xFFF;
@@ -73,7 +73,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
 }
 
 /* Five-step sequence on the record at D_8012BE94, stepped by r->f02 (+0x02): step 0 sets its f56 (+0x56) to 0x200;
- * steps 1..3 each wait for Sce_flag_test(0x608) and then clear that flag (func_8001DCD0) and set the record's f09 (+0x09),
+ * steps 1..3 each wait for Sce_flag_test(0x608) and then clear that flag (Sce_flag_clear) and set the record's f09 (+0x09),
  * zero its state halfword (+0x0A..0x0B) and move to the next step (step 1 also calls func_8001DA8C(0x607) and sets f0D = 0,
  * step 2 clears 0x607 and sets f0D = 1, f56 = 0, step 3 sets f09 = 1 and calls func_80053A08(0, 0xB));
  * step 4 waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001DA8C(0x604) and advances. */
@@ -87,7 +87,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
         break;
     case 1:
         if (Sce_flag_test(0x608U) != 0) {
-            func_8001DCD0(0x608U);
+            Sce_flag_clear(0x608U);
             func_8001DA8C(0x607U);
             s->f09 = 3;
             ((StgStateHw *)s)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
@@ -97,8 +97,8 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
         break;
     case 2:
         if (Sce_flag_test(0x608U) != 0) {
-            func_8001DCD0(0x608U);
-            func_8001DCD0(0x607U);
+            Sce_flag_clear(0x608U);
+            Sce_flag_clear(0x607U);
             s->f09 = 3;
             ((StgStateHw *)s)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
             s->f0D = 1;
@@ -108,7 +108,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
         break;
     case 3:
         if (Sce_flag_test(0x608U) != 0) {
-            func_8001DCD0(0x608U);
+            Sce_flag_clear(0x608U);
             s->f09 = 1;
             ((StgStateHw *)s)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
             func_80053A08(0, 0xB);
@@ -127,7 +127,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
 /* Three-step sequence on r (step at +0x02, halfword counter at +0x08), acting on the record at D_8012BE98: step 0 loads the
  * counter with 0x258 and falls into step 1, which counts it down each call; at zero it sets the record's f09 (+0x09) to 2,
  * zeroes its state halfword (+0x0A..0x0B) and advances; step 2 waits for Sce_flag_test(0x609), clears that flag
- * (func_8001DCD0) and advances. */
+ * (Sce_flag_clear) and advances. */
 void St06_step_timed_actor_mode_flag_609(StgRec *r) {
     s32 phase;
     u32 remaining;
@@ -152,7 +152,7 @@ void St06_step_timed_actor_mode_flag_609(StgRec *r) {
         break;
     case 2:
         if (Sce_flag_test(0x609) != 0) {
-            func_8001DCD0(0x609);
+            Sce_flag_clear(0x609);
             r->f02 = r->f02 + 1;
         }
         break;
