@@ -635,7 +635,6 @@ St1a_defer_record_3C0_free_7930 = 0x80107930; // type:func
 St1a_defer_record_3C0_free_D448 = 0x8010D448; // type:func
 St1a_defer_record_3C0_free_057C = 0x8011057C; // type:func
 St1a_defer_class40_free_78F0 = 0x801178F0; // type:func
-St1a_defer_class40_free_9AF8 = 0x80119AF8; // type:func
 St1a_defer_record_10C_free_0E50 = 0x80120E50; // type:func
 St1a_defer_record_10C_free_367C = 0x8012367C; // type:func
 St1a_defer_classE0_free_7380 = 0x80127380; // type:func
