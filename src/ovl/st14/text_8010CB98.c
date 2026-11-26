@@ -924,6 +924,7 @@ extern s32 D_800C4C58;
 
 /* When state == 0: func_800322A8(rec, 0x10, 0), state += 1. Every call, when D_800C4C58 == 0x4B:
  * func_8010E594(rec, the sub-record at +0x500, 1). */
+#ifdef NON_MATCHING
 void func_8010E28C(StgRec *rec) {
     StgRec *subrecord = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
@@ -935,6 +936,9 @@ void func_8010E28C(StgRec *rec) {
         func_8010E594((s32)PS1_A(rec), (void *)subrecord, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E28C);
+#endif
 
 /* When state == 0: func_800322A8(rec, 0x11, 0), the bytes at +0x10B and +0x117 = -1, the bytes at
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
