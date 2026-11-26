@@ -615,3 +615,4 @@ Stg_start_second_script_cursor_e = 0x801165D4; // type:func
 Stg_start_second_script_cursor_f = 0x801190EC; // type:func
 Stg_clear_entry_word = 0x8010097C; // type:func
 Stg_set_mode_1 = 0x8012C1B4; // type:func
+Stg_door_open_on_flag_7B1_at_tile = 0x80125B50; // type:func
