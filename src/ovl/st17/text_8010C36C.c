@@ -4601,7 +4601,7 @@ extern u32 D_8011C630[];
  * ORs f06 with 0x20 and switches on the byte D_800989FC: 1, 2, 3 set f03 = 0, 1, 2; any other value
  * sets f08 = 3 and returns. Then sets f1C = 0, state = 0, f0B = 0 and increments f09. Whenever it
  * gets to the end (also when f09 was not 0) calls the handler D_8011C630[f03] with obj. */
-void func_80114DD0(StgRec *obj) {
+void St17_select_entry_variant_and_dispatch(StgRec *obj) {
     if (obj->f09 == 0) {
         if (D_800C4C48[0] != 0) {
             return;
