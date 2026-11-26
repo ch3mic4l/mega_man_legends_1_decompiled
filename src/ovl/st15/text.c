@@ -335,7 +335,7 @@ void St15_cue_actor_phase_1_and_clear_timer_flag(StgRec *scene) {
 }
 
 /* On f10 == 0: record at f28 gets f09 = 2, state = 0. */
-void func_801007B8(StgRec *r) {
+void St15_cue_second_actor_phase_2(StgRec *r) {
     StgRec *rec28;
 
     if (r->f10 == 0) {
