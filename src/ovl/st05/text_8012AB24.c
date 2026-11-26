@@ -1069,7 +1069,7 @@ s32 Map_ground_height(s16 *p);
  * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
  * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
  * views over the halfword pairs are PS1 layout. */
-void func_8012B15C(StgRec *obj) {
+void St05_step_object_fall_and_flatten(StgRec *obj) {
     MATRIX *m;
     /* NEEDED (formlint): local `ground`: s16 -> s32: 19 differing lines, size 316 -> 304 B. */
     s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
