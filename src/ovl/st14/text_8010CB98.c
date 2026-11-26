@@ -924,6 +924,7 @@ extern s32 D_800C4C58;
 
 /* When state == 0: func_800322A8(rec, 0x10, 0), state += 1. Every call, when D_800C4C58 == 0x4B:
  * func_8010E594(rec, the sub-record at +0x500, 1). */
+#ifdef NON_MATCHING
 void func_8010E28C(StgRec *rec) {
     StgRec *subrecord = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
@@ -935,6 +936,9 @@ void func_8010E28C(StgRec *rec) {
         func_8010E594((s32)PS1_A(rec), (void *)subrecord, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E28C);
+#endif
 
 /* When state == 0: func_800322A8(rec, 0x11, 0), the bytes at +0x10B and +0x117 = -1, the bytes at
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
@@ -969,6 +973,7 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 
 /* When state == 0: func_800322A8(rec, 0x12, 0), func_8010E594(rec, the sub-record at +0x500, 5),
  * state += 1. */
+#ifdef NON_MATCHING
 void func_8010E3EC(StgRec *rec) {
     StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
     if (rec->state == 0) {
@@ -977,6 +982,9 @@ void func_8010E3EC(StgRec *rec) {
         rec->state += 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E3EC);
+#endif
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
@@ -1025,6 +1033,7 @@ extern s32 D_80115D78[];
 
 /* Resets the sub-record r: the halfwords at +0, +4, +6 and +0xA = 0, the halfwords at +2 and +8 =
  * -1, the word at +0xC = D_80115D54[table_index], the word at +0x10 = D_80115D78[table_index]. the first parameter is unused. */
+#ifdef NON_MATCHING
 void func_8010E594(s32 unused, StgRec *r, s32 table_index) {
     STG_SET_BYTE_PAIR(r->f04, r->f05, 0, 0);
     STG_SET_BYTE_PAIR(r->f00, r->f01, 0, 0);
@@ -1035,6 +1044,9 @@ void func_8010E594(s32 unused, StgRec *r, s32 table_index) {
     *(u32 *)((u8 *)r + 0x0C) = D_80115D54[table_index]; /* PS1-layout */
     r->f10 = D_80115D78[table_index];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E594);
+#endif
 
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
@@ -3156,6 +3168,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
  * * 2 is stored with the result, ORed with ~0x7FFF (so mask 0x8000 is set in the stored halfword).
  * When the mode is 0: only when f0D == 0, func_800176DC(the address in the word at +0x14,
  * D_800AD168 + start * 2, count / 16). */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 unused_frame[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
@@ -3203,6 +3216,9 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_anim_palette_step);
+#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * Steps the animation script (StgAnim view): c = the entry; prev_image = cur_image. When the
