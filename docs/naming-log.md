@@ -12422,3 +12422,16 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st13:func_801109F0` -> `St13_defer_record_3C0_free_09F0`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
 - `st13:func_80111E70` -> `St13_defer_class40_free_1E70`: sole direct callee `Pool_defer_class40_free` establishes the pool release; identifier-only rename and complete consumers.
 - `st13:func_801150D4` -> `St13_defer_record_24_free_50D4`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st19
+
+- `st19:func_80104104` -> `St19_defer_record_3C0_free_4104`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_80105E10` -> `St19_defer_record_3C0_free_5E10`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_8010B320` -> `St19_defer_record_10C_free_B320`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_8010C248` -> `St19_defer_record_10C_free_C248`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_8010E798` -> `St19_defer_record_48_free_E798`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_8010ED08` -> `St19_defer_record_48_free_ED08`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_80110200` -> `St19_defer_record_48_free_0200`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_80110380` -> `St19_defer_record_48_free_0380`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st19:func_80109834` -> `St19_spawn_kind5_effect_at_pos_9834`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st19:func_80109854` -> `St19_spawn_kind5_effect_at_pos_9854`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.

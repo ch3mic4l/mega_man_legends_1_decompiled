@@ -2046,7 +2046,7 @@ void St19_update_linked_part(u8 *part) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80104104(u8 *rec) {
+void St19_defer_record_3C0_free_4104(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -2981,7 +2981,7 @@ void St19_update_eight_point_actor(u8 *record) {
 }
 
 /* Calls func_80031824(rec). */
-void func_80105E10(u8 *rec) {
+void St19_defer_record_3C0_free_5E10(u8 *rec) {
     func_80031824(rec);
 }
 

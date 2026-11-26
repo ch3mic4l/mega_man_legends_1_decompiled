@@ -172,7 +172,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_80117718[];
-void func_80104104(u8 *arg0);
+void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
@@ -201,7 +201,7 @@ void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
-void func_80105E10(u8 *arg0);
+void St19_defer_record_3C0_free_5E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
@@ -236,8 +236,8 @@ void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
-void func_80109834(StgRec *arg0);
-void func_80109854(StgRec *arg0);
+void St19_spawn_kind5_effect_at_pos_9834(StgRec *arg0);
+void St19_spawn_kind5_effect_at_pos_9854(StgRec *arg0);
 extern u8 D_80117F17[];
 extern u8 D_80117F19[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
@@ -249,7 +249,7 @@ extern u32 D_80118094[];
 void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
-void func_8010B320(u8 *arg0);
+void St19_defer_record_10C_free_B320(u8 *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 extern u8 D_80118198[];
@@ -650,7 +650,7 @@ void Stg_facing_actor_select_request(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010C248(StgRec *rec) {
+void St19_defer_record_10C_free_C248(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -2023,7 +2023,7 @@ void Stg_particle_start(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010E798(StgRec *rec) {
+void St19_defer_record_48_free_E798(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -2202,7 +2202,7 @@ void Stg_colour_pulse_step(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010ED08(StgRec *rec) {
+void St19_defer_record_48_free_ED08(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
