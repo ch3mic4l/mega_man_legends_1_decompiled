@@ -75,7 +75,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
-void St05_init_title_scene_script(StgRec *arg0);
+void func_801019DC(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -561,7 +561,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
  * +0xA7 is -1, 2 -> 3 then), runs the phase handler D_80131900[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
-void St05_step_object_phase_and_animation(u8 *rec, u8 *sub);
+void func_80119188(u8 *rec, u8 *sub);
 s32 func_8001A050(s32, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
@@ -1036,7 +1036,7 @@ extern u32 D_801378B0[];
  * two state bytes, and moves the record to mode 1. */
 void St05_init_turned_model_object(StgRec *obj) {
     MATRIX *m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-    /* unused frame slot shared with the sibling functions St05_step_aimed_signal_handshake, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
 
     obj->f00 |= 6;
