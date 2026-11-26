@@ -786,8 +786,8 @@ void func_80101154(StgHdlRec *h) {
     }
     if (((StgRec *)h)->f10 >= 0x73) {
         p = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
-        *p = (u16)(*p + 0xB);
-        D_800BBC02 = (u16) D_800BBC02 + 0x21;
+        *p = (*p + 0xB);
+        D_800BBC02 = D_800BBC02 + 0x21;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
         func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
