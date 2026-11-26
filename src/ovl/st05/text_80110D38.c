@@ -133,7 +133,7 @@ extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
 void func_80102944(void);
 extern u32 D_8012EF08[];
-void Stg_dispatch_f04(StgRec *arg0);
+void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);

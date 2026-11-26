@@ -141,8 +141,7 @@ extern u32 D_80105B80[];
 
 /* Run the handler the controller's state byte selects (called with the controller still in a0, as the original leaves it). */
 /* Proposed Title_dispatch_state. Dispatches D_80105B80 by the controller state. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04(TitleCtl *c) {
+void func_80100330(TitleCtl *c) {
     PS1_FN(TitleFn, D_80105B80[c->state])(c);
 }
 
@@ -162,7 +161,7 @@ void func_8001F1DC(void);
 s32 Cd_is_reading(void);
 void Cd_enqueue_4_id(u32);
 
-/* A title controller handler (entry 0 of D_80105B80, called by Stg_dispatch_f04), on the sub-state at +5: 0 sets the scripts and the eight
+/* A title controller handler (entry 0 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 sets the scripts and the eight
  * title records up and asks for the CD (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it
  * for 30 frames (sound 2 at frame 10), then installs the next scripts and goes to state 1. Every frame ends with the START bit of
  * D_800C0C2A turning on bit 0 of +0xA. */

@@ -909,8 +909,7 @@ s32 Stg_flag_1FF_set(StgRec *h) {
 extern u32 D_8010AFC0[];
 
 /* Runs the handler of a stage record: calls the function that the table D_8010AFC0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04(StgRec *obj) {
+void func_80101B44(StgRec *obj) {
     PS1_FN(StgFn, D_8010AFC0[obj->f04])(obj);
 }
 

@@ -278,7 +278,6 @@ void Stg_scene_slots_reset(void) {
 }
 
 /* Runs the handler of a stage record: calls the function that the table D_801231D4 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04(StgRec *obj) {
+void func_80102430(StgRec *obj) {
     PS1_FN(StgFn, D_801231D4[obj->f04])(obj);
 }

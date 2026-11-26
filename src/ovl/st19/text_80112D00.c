@@ -304,7 +304,7 @@ void St19_step_kind_03_emitter_or_particle(ObjHdr *h);
 void func_80110200(StgRec *h);
 void func_80110380(StgRec *h);
 extern u32 D_80118510[];
-void Stg_dispatch_f04(StgRec *arg0);
+void func_801103A0(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);

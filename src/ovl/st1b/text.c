@@ -238,8 +238,7 @@ void Flutter_end_scene_dialogue(StgRec *scene) {
 extern u32 D_8010C574[];
 
 /* Runs the handler of a stage record: calls the function that the table D_8010C574 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04(StgRec *obj) {
+void func_8010076C(StgRec *obj) {
     PS1_FN(StgFn, D_8010C574[obj->f04])(obj);
 }
 

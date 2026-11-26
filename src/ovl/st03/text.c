@@ -915,8 +915,7 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
 extern u32 D_80115370[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80115370 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04(StgRec *obj) {
+void func_80101D18(StgRec *obj) {
     PS1_FN(StgFn, D_80115370[obj->f04])(obj);
 }
 
@@ -2174,8 +2173,7 @@ void Stg_finish_forest_turn_scene(StgRec *rec) {
 extern u32 D_801166A8[];
 
 /* Runs the handler of a stage record: calls the function that the table D_801166A8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04_b(StgRec *obj) {
+void func_80104328(StgRec *obj) {
     PS1_FN(StgFn, D_801166A8[obj->f04])(obj);
 }
 
@@ -2345,8 +2343,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
 extern u32 D_801166B4[];
 
 /* Runs the handler of a stage record: calls the function that the table D_801166B4 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04_c(StgRec *obj) {
+void func_8010489C(StgRec *obj) {
     PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
 }
 

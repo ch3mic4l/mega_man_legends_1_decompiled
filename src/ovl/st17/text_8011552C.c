@@ -894,8 +894,7 @@ void St17_undo_record_scroll_and_free(StgFx *fx) {
 extern u32 D_80121230[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80121230 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04(StgRec *obj) {
+void func_80116AC8(StgRec *obj) {
     PS1_FN(StgFn, D_80121230[obj->f04])(obj);
 }
 
@@ -1572,8 +1571,7 @@ void St17_copy_title_record_entry(s32 selection_index, s32 entry_index) {
 extern u32 D_80121A38[];
 
 /* Calls the handler at index f04 of the table D_80121A38 with the record. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04_b(StgRec *obj) {
+void func_80117CB0(StgRec *obj) {
     PS1_FN(StgFn, D_80121A38[obj->f04])(obj);
 }
 
@@ -2150,8 +2148,7 @@ void St17_step_player_byte_script_pair(PL_WORK *player) {
 extern u32 D_80121FDC[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80121FDC holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04_c(StgRec *obj) {
+void func_80118C94(StgRec *obj) {
     PS1_FN(StgFn, D_80121FDC[obj->f04])(obj);
 }
 

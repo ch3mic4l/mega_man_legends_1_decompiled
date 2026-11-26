@@ -218,8 +218,7 @@ void St0b_spawn_list_set_FF_97D4_2(StgRec *rec) {
 extern u32 D_801198A0[];
 
 /* Runs the handler of a stage record: calls the function that the table D_801198A0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04(StgRec *obj) {
+void func_80100808(StgRec *obj) {
     PS1_FN(StgFn, D_801198A0[obj->f04])(obj);
 }
 
@@ -628,7 +627,6 @@ void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t) {
 extern u32 D_80119D08[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80119D08 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04_b(StgRec *obj) {
+void func_80101234(StgRec *obj) {
     PS1_FN(StgFn, D_80119D08[obj->f04])(obj);
 }

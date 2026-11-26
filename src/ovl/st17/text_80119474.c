@@ -115,14 +115,14 @@ void func_80115014(StgRec *arg0);
 extern u32 D_8011C648[];
 void func_80116930(ObjHdr *arg0);
 extern u32 D_80121230[];
-void Stg_dispatch_f04(StgRec *arg0);
+void func_80116AC8(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 void St17_request_entry_2arg(s32 arg0, s32 arg1);
 extern u8 D_800BBA90;
 extern u8 D_80121278[];
 void St17_cue_02_00_request_entry_2(StgRec *arg0);
 extern u32 D_80121A38[];
-void Stg_dispatch_f04_b(StgRec *arg0);
+void func_80117CB0(StgRec *arg0);
 void func_8011864C(StgRec *);
 void func_80118654(StgRec *);
 void func_801188B0(StgRec *);
@@ -133,7 +133,7 @@ void Stg_sequence_pair_select_first_2B78(s32 arg0);
 extern u32 D_80121FCC[];
 void Stg_sequence_pair_select_second_2B78(s32 arg0);
 extern u32 D_80121FDC[];
-void Stg_dispatch_f04_c(StgRec *arg0);
+void func_80118C94(StgRec *arg0);
 void func_801192B4(StgRec *);
 void func_801192BC(StgRec *);
 void Cd_enqueue_4_id(u32);
@@ -847,7 +847,6 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
 extern u32 D_80122A7C[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80122A7C holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04_d(StgRec *obj) {
+void func_8011A710(StgRec *obj) {
     PS1_FN(StgFn, D_80122A7C[obj->f04])(obj);
 }

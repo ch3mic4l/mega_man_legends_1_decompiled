@@ -1017,8 +1017,7 @@ void func_80101F84(void *record) {
 extern u32 D_80113228[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80113228 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-/* Calls this record's f04-indexed table entry with the record. */
-void Stg_dispatch_f04(StgRec *obj) {
+void func_80101FA4(StgRec *obj) {
     PS1_FN(StgFn, D_80113228[obj->f04])(obj);
 }
 

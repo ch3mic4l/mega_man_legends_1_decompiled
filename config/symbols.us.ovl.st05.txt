@@ -579,4 +579,3 @@ St05_step_scene_actor_timed_tables = 0x8011FA7C; // type:func
 St05_step_scene_actor_turn_after_animation = 0x8011FBA4; // type:func
 St05_step_linked_signal_sounds = 0x8011366C; // type:func
 Stg_route_member_check_stop = 0x8012A83C; // type:func
-Stg_dispatch_f04 = 0x80102A6C; // type:func
