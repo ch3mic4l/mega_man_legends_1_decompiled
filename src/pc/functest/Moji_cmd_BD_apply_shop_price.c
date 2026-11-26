@@ -22,15 +22,15 @@ static void wh(u8*p,u32 o,u16 v){memcpy(p+o,&v,2);}
 static void same(void){fm_save(&actual);FT_CHECK(fm_cmp("Moji_cmd_BD_apply_shop_price","call",&want,&actual)==0);}
 static s32 flag(u32 n){FT_CHECK(n==0x2EE);FT_CHECK(event++==0);same();return refund? -1:0;}
 static long long hook(int kind,long long a,long long b,long long c){
- u8 *p=want.ram;unsigned item=p[0x98930];
+ u8 *p=want.ram;unsigned item=p[0x98930]; /* PS1-layout: item byte 98930; saved shot counts C1B8C/C1B8D. */
  if(event==1){
   FT_CHECK(kind==FTG_43294);FT_CHECK(a==(refund?(s32)(half(p,0x8FD3C+item*2)>>2):-(s32)half(p,0x8FD3C+item*2)));FT_CHECK(b==0&&c==0);same();
-  if(mutate){p[0x98930]=(u8)(case_id*17+0x23);ps1ram[0x98930]=p[0x98930];}
+  if(mutate){p[0x98930]=(u8)(case_id*17+0x23);ps1ram[0x98930]=p[0x98930];} /* PS1-layout: item byte 98930; saved shot counts C1B8C/C1B8D. */
   if(!refund){
-   item=p[0x98930];
+   item=p[0x98930]; /* PS1-layout: item byte 98930; saved shot counts C1B8C/C1B8D. */
    if(item==0x23){u16 max=(u16)(half(p,0xB5260)+0x10);wh(p,0xB5260,max);wh(p,0xB521E,max);/* real charge(1) leaves the equal signed halfwords unchanged */}
-   else if(item==0x24){p[0xC1B8C]=3;p[0xC1B8D]=3;}
-   else if(item==0x25){p[0xC1B8D]++;p[0xC1B8C]=p[0xC1B8D];}
+   else if(item==0x24){p[0xC1B8C]=3;p[0xC1B8D]=3;} /* PS1-layout: item byte 98930; saved shot counts C1B8C/C1B8D. */
+   else if(item==0x25){p[0xC1B8D]++;p[0xC1B8C]=p[0xC1B8D];} /* PS1-layout: item byte 98930; saved shot counts C1B8C/C1B8D. */
   }
  }else if(event==2){
   FT_CHECK(kind==(refund?FTG_DCD0:FTG_DA8C));FT_CHECK(a==(s32)(item|0x500));FT_CHECK(b==0&&c==0);same();
