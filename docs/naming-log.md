@@ -12553,3 +12553,9 @@ The first final PC check found the st1a shared-header declaration still at func_
 ## m7-stgsingle34 r1 — mode and payload wrapper
 
 Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_payload` (132 B), consolidating its identical duplicate proposal. D_8011A938[f09] dispatch precedes optional animation and the conditional +0x4E0 payload-script call. The only non-identifier C edit adds the missing PS1-layout comment; FAKEMATCH(D7) body tokens and its assembly-derived fixture oracle stay unchanged. The fixture and registry identifiers follow the new name. Lane6 m7-stgfam5plus6 claims neighboring functions, not this wrapper or the changed declarations.
+
+## m7-stgsingle34 r1 — deferred winners
+
+Settled the non-shared conflicting proposal rows by their bodies: st04 quarter-turn hit check and animation chain, st05 scene-choice script (identical duplicate), aimed-signal handshake and dual cursors, and st02 flight reset/effect ramp. Losing rows are superseded; winners remain proposals where the fresh form/extent or section checks block application. The four m7-stgsingle33 shared rows are left to swfix under the brief's priority rule.
+
+The checked actor-walk rename cc3082e4d0 was reverted by 3aa9632c21 after branchclash found eight st05 declaration conflicts with lane6. The tilt trial was restored without a commit; its required consumers share those sections. Neither original game body changed in the resulting tree.
