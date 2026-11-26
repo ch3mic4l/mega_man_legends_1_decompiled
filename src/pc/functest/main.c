@@ -1096,7 +1096,7 @@ static const struct {
     {"st1d_Stg_init_actor_with_children", functest_st1d_Stg_init_actor_with_children},
     {"st09_Stg_init_actor_with_children", functest_st09_Stg_init_actor_with_children},
 
-    {"st04_func_80100594", functest_st04_func_80100594},
+    {"st04_St04_spawn_area_list_by_flags_z_trigger", functest_st04_St04_spawn_area_list_by_flags_z_trigger},
     {"st04_St04_init_north_gate_camera_actor", functest_st04_St04_init_north_gate_camera_actor},
     {"st04_St04_init_north_gate_tutorial_actor", functest_st04_St04_init_north_gate_tutorial_actor},
     {"st08_Stg_award_a_part_spawn", functest_st08_Stg_award_a_part_spawn},

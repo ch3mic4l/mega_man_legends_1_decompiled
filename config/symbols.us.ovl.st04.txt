@@ -214,3 +214,4 @@ Stg_waypoint_actor_init = 0x80107DB0; // type:func
 Stg_route_phase_pause = 0x80107F80; // type:func
 Stg_dispatch_f04 = 0x80101B44; // type:func
 Stg_set_mode_1 = 0x80109FDC; // type:func
+St04_spawn_area_list_by_flags_z_trigger = 0x80100594; // type:func
