@@ -288,7 +288,7 @@ extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
-void func_8010C644(StgRec *h);
+void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);

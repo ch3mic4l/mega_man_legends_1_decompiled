@@ -911,7 +911,7 @@ void func_801190BC(StgRec *arg0, void *arg1, void *arg2);
 void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 void St1a_step_model_row_script_pair_rows_0D_0F(StgRec *, void *);
-void func_80119AF8(StgRec *arg0);
+void St1a_defer_class40_free_9AF8(StgRec *arg0);
 s32 MainGate_spawn_kind_13_actor(void);
 s32 St1a_choose_next_state(StgRec *);
 s32 St1a_foe_apply_hit_damage(StgRec *);

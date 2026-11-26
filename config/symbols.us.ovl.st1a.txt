@@ -650,3 +650,4 @@ St1a_step_actor_animation_801C = 0x8011801C; // type:func
 St1a_defer_record_24_free_B95C = 0x8012B95C; // type:func
 Stg_actor_hit_hop_launch = 0x8010E470; // type:func
 Stg_ground_obj_mode1_watch = 0x8010EB74; // type:func
+St1a_defer_class40_free_9AF8 = 0x80119AF8; // type:func
