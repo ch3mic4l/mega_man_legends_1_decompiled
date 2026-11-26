@@ -1,4 +1,5 @@
 #include "common.h"
+#include "cardwork.h"
 #include "ps1ptr.h"
 #include "cdring.h"
 #include "ps1ops.h"
@@ -977,21 +978,6 @@ void Card_clear_screen_work(void) {
     D_80098914[0] = 0;
 }
 
-/* The card screens' work block at D_80098910 (PS1-layout, 0x14 bytes): active byte, the mode word (the argument of func_800665FC), the state
- * (index into D_8008FD10) and the sub-state (index into D_8008FD20) and step bytes, copies of the pad edge/state words taken at each call. */
-typedef struct {
-    u16 active;     /* 0x00 */
-    u16 mode;       /* 0x02 */
-    s8 state;       /* 0x04 */
-    s8 sub;         /* 0x05 */
-    s8 step;        /* 0x06 */
-    s8 flag7;       /* 0x07 */
-    u16 edge;       /* 0x08 */
-    u16 pad;        /* 0x0A */
-    s32 timer;      /* 0x0C */
-    s32 wait;       /* 0x10 */
-} ScreenWork;
-PS1_LAYOUT(ScreenWork, 0x14);
 typedef s32 ScreenFn(ScreenWork *w);
 
 extern u32 D_8008FD10[]; /* per state: PS1 code address of the handler */
@@ -1014,16 +1000,17 @@ extern u8 D_80097FFC[];  /* the 8 default bytes */
 extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte buffer */
 
 /* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
- * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's). */
+ * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's).
+ * PS1_RAM_REF makes the shared block opaque on PC; the separate PS1 names preserve the original address loads. */
 s32 func_800665FC(s32 mode) {
     u16 edge = D_800C0C2A[0];
     u16 pad = D_800C0C26[0];
-    s32 state = *(s8 *)D_80098914;
+    s32 state = PS1_RAM_REF(s8, *(s8 *)D_80098914);
 
-    D_80098912[0] = mode;
-    D_8009891A[0] = edge;
-    D_80098918[0] = pad;
-    return PS1_FN(ScreenFn, D_8008FD10[state])((ScreenWork *)&D_80098910);
+    PS1_RAM_REF(s16, D_80098912[0]) = mode;
+    PS1_RAM_REF(u16, D_8009891A[0]) = edge;
+    PS1_RAM_REF(u16, D_80098918[0]) = pad;
+    return PS1_FN(ScreenFn, D_8008FD10[state])((ScreenWork *)&PS1_RAM_REF(s16, D_80098910));
 }
 
 void Save_slots_init(void);
