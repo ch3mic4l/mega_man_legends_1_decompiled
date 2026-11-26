@@ -12290,3 +12290,48 @@ demotions) is not in master yet, so its function rows were treated as live.
 ## m7-stgfam5plus4 r1
 
 Named every member of the six-copy, 64-B st00 init-or-step family found by the full-extent census (384 B total): `Stg_init_or_step_object`, `_b`..`_f`, in address order. The existing comments and named init/update callees supply the behavior; there was no earlier proposal. The short wrappers inspect f08 and run exactly one of their two targets. Definitions, the st00 public declaration and symbol entries move together; no types, bodies, fixture registrations or FAKEMATCH keys change. Families 6 and 11 were already fully named on the Step 0 merge BASE.
+## m7-stgunblock9 r1 family 628
+
+m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f08 tables D_8011068C / D_801177A8 / D_80115568. The enclosing Stg_switch_gate_frame_update applies f2C as vertical scale; after the scene flags and zero choice result, this step subtracts 0x40 until zero, then changes owner and child f08 to 2 and starts fade task 8. The name identifies these observed operations, without assigning an object identity. Calls align position by position in all copies. Marker Y subtracts 0x96 (up). Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st0e func_8010B9D0` -> `Stg_scene_flag_wait_and_shrink`.
+- `st13 func_80107640` -> `Stg_scene_flag_wait_and_shrink`.
+- `st14 func_80103B10` -> `Stg_scene_flag_wait_and_shrink`.
+
+## m7-stgunblock9 r1 family 532
+
+StgFx_step_particle_emitter from m7-solsw90 r1, superseding m7-solsw88 r1 Stg_fx_trail_step: 532 B: parent f28 yaw rotates the local offset; RotMatrixY and ApplyMatrixSV place the emitter. The f0E counter calls func_80031618 and rand twice every fourth tick, initializes a detached radial child, and resets even on allocation failure. The source-or-child dispatch calls StgFx_init_particle_emitter then this step for f0D zero; StgFx_child_step_radial handles the children. The emitter name states the allocation behaviour rather than assuming a trail identity. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these three copies. No body form or member token changed.
+
+- `st00 func_80117D80` -> `StgFx_step_particle_emitter`.
+- `st02 func_80104AB8` -> `StgFx_step_particle_emitter`.
+- `st16 func_801024B8` -> `StgFx_step_particle_emitter`.
+
+## m7-stgunblock9 r1 family 140
+
+StgFx_spawn_attached from m7-solsw90 r1, superseding m7-solsw88 r1 Stg_fx6_spawn: 140 B: func_80031618 allocates kind 1 / class 6 / f0D zero and stores parent f28, three local halfword offsets and subtype; returns NULL on exhaustion. Paired callers use the same parent and mirrored X offsets; later parent-yaw handlers apply the offsets. Attachment describes those stores; no object identity claimed. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly the listed family copies. No body form or member token changed.
+
+- `st00 func_801185BC` -> `StgFx_spawn_attached`.
+- `st02 func_801052F4` -> `StgFx_spawn_attached`.
+- `st16 func_80102CF4` -> `StgFx_spawn_attached`.
+
+## m7-stgunblock9 r1 family 120
+
+Stg_title_controller_phase_2_cue_row_1 from m7-stgpair10 r1: 120 B per copy; phase-table slot 2 starts animation 0x10, cues row 1 at scene tick 0x4B. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0e func_80100D88` -> `Stg_title_controller_phase_2_cue_row_1`.
+- `st14 func_8010E28C` -> `Stg_title_controller_phase_2_cue_row_1`.
+
+## m7-stgunblock9 r1 family 104title
+
+Stg_title_controller_phase_4_start_row_5 from m7-stgpair10 r1: 104 B per copy; phase-table slot 4 starts animation 0x12 and row 5 only in state 0. D7 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0e func_80100EE8` -> `Stg_title_controller_phase_4_start_row_5`.
+- `st14 func_8010E3EC` -> `Stg_title_controller_phase_4_start_row_5`.
+
+## m7-stgunblock9 r1 closure
+
+The full-extent census leaves no additional unnamed all-C two- or three-copy family beyond the reviewed pool. The 824 B st0e/st13/st14 family stays unchanged: st0e names Stg_fx_spawn_radial_burst, while the other two call overlay-local func_8010D9F8; a masked call match cannot prove their identities. The faulted radial-burst proposal is not applied. The 232 B st09/st13/st1a family remains unchanged: st1a has unproved historical callee renames at 5a59a5bfe57e, cb319e623082, 47a85245d424 and 8ee29da41f70. An own-function rename cannot supply their missing scoped proof. The 128 B st09/st14/st1a family remains unchanged: the st09 and st1a promotion bodies at d5b87519aead differ from their FUNCTIONAL predecessors. No acceptance keys or body forms changed.
+
+The four 92 B st07/st15 track families were each retried as a whole, failed branchclash against lane6 in src/ovl/st07/text.c, and were reverted whole after a byte-identical make check. The Stg_restart_track names remain chosen proposals; neither overlay copy is left partly renamed.
+
+The explicit st03/st06/main exclusions, st1a 80129B7C/80129E68 (different callees), singleton rows and families of four or more stay outside this pass. stgapply22's remaining two-copy kind-5 placement pair is already named St1a_fx_spawn_kind5_f3_2_at_pos and its _b twin on BASE. Applied families retain their original tiers, including the title pairs and scene shrink family already FUNCTIONAL on BASE. Historical claims remain unchanged; only this task's own row is added and released.

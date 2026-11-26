@@ -441,3 +441,5 @@ Stg_init_or_step_object_c = 0x8010F074; // type:func
 Stg_init_or_step_object_d = 0x8010F314; // type:func
 Stg_init_or_step_object_e = 0x80112994; // type:func
 Stg_init_or_step_object_f = 0x80112B9C; // type:func
+StgFx_step_particle_emitter = 0x80117D80; // type:func
+StgFx_spawn_attached = 0x801185BC; // type:func

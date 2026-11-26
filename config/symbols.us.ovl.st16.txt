@@ -67,3 +67,5 @@ Stg_clear_entry_word = 0x80100270; // type:func
 St16_cue_clear_flag_and_start_link_phase_1 = 0x801003D8; // type:func
 Stg_dispatch_vertex_A_phase = 0x80101264; // type:func
 Stg_dispatch_vertex_B_phase = 0x80101CE8; // type:func
+StgFx_step_particle_emitter = 0x801024B8; // type:func
+StgFx_spawn_attached = 0x80102CF4; // type:func

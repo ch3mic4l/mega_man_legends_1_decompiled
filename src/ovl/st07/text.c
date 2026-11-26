@@ -1532,7 +1532,7 @@ void Stg_step_actor_motion_40(StgRec *a) {
 void Stg_step_optional_actor_animation(StgRec *actor);
 
 /* Init: func_8002F9C4(r, NULL), func_800322A8(r, 0, 0); f158 = 0x02000200, f15C = 0x42100200; f08 += 1; then Stg_step_optional_actor_animation(r). */
-/* Proposed Stg_init_animated_actor. Initializes model and animation zero, scale and colour, advances f08
+/* Stg_init_animated_actor. Initializes model and animation zero, scale and colour, advances f08
  * and calls Stg_step_optional_actor_animation. */
 void Stg_init_animated_actor(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
@@ -1701,7 +1701,7 @@ void Stg_step_actor_motion_snapshot(StgRec *obj) {
 
 void Stg_step_actor_animation(StgRec *actor);
 /* Init: same as Stg_init_animated_actor but ends by calling Stg_step_actor_animation(r). */
-/* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
+/* Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
  * calls Stg_step_actor_animation. */
 void Stg_init_animated_actor_b(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
@@ -1812,7 +1812,7 @@ void St07_step_actor_anim_0(ObjHdr *h) {
 
 void Stg_step_actor_animation_b(StgRec *actor);
 /* Init: same as Stg_init_animated_actor but ends by calling Stg_step_actor_animation_b(r). */
-/* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
+/* Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
  * calls Stg_step_actor_animation_b. */
 void Stg_init_animated_actor_c(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);

@@ -1353,7 +1353,7 @@ void Stg_obj_init_child(StgRec *obj) {
         }
         STG_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
     }
-    func_8010B9D0(obj);
+    Stg_scene_flag_wait_and_shrink(obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
@@ -1363,7 +1363,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
 #ifdef NON_MATCHING
-void func_8010B9D0(StgRec *rec) {
+void Stg_scene_flag_wait_and_shrink(StgRec *rec) {
     StgPos marker_pos;
     u32 scene_flag;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -1429,7 +1429,7 @@ void func_8010B9D0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B9D0);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_scene_flag_wait_and_shrink);
 #endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
