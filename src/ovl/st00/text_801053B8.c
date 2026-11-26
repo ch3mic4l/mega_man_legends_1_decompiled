@@ -623,10 +623,10 @@ const SVECTOR D_801000CC = {0, 0, 0, 0};
 
 void Stg_step_bobbing_object(StgRec *rec);
 void Stg_init_bobbing_object(StgRec *rec);
-/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* The same function as st00's Stg_init_or_step_object (identical asm: tools/families.py). */
 /* Calls Stg_init_bobbing_object on entry and Stg_step_bobbing_object on subsequent
  * updates, using f08 to select the call. */
-void func_8010602C(ObjHdr *h) {
+void Stg_init_or_step_object_b(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         Stg_step_bobbing_object((StgRec *)h);
         return;
@@ -641,7 +641,7 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
-/* First frame of a bobbing object (state 0 of func_8010602C): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
+/* First frame of a bobbing object (state 0 of Stg_init_or_step_object_b): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
  * f44, yaw, f1D8 and the rest height f1DA), sets the scale to 0x200 and the colour to 0x4210, arms the wave at 0x1E0 (StgWave:
  * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; Stg_step_bobbing_object then bobs it. */
 void Stg_init_bobbing_object(StgRec *rec) {

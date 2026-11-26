@@ -131,7 +131,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
@@ -236,7 +236,7 @@ void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
-void func_80107054(TitleCtl *h);
+void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
@@ -245,13 +245,13 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
-void func_801075B4(TitleCtl *h);
+void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h);
 void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
-void func_801076E8(TitleCtl *h);
+void St05_spawn_actor_list_11_08E0_0(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
-void func_8010781C(TitleCtl *h);
+void St05_spawn_actor_list_13_08F4_0(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
@@ -283,7 +283,7 @@ extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
-void func_8010C1F4(StgRec *arg0);
+void St05_init_variant_actor(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
@@ -466,7 +466,7 @@ typedef void St05ObjFn(u8 *, u8 *);
  * src/pc/functest/st05_St05_step_phase_object_frame.c. */
 void St05_step_phase_object_frame(ObjHdr *h);
 extern u8 D_80131920[];
-/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields St05_init_kind0_stage_object sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 typedef struct {
@@ -533,8 +533,8 @@ extern St05Start D_80131910[];
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
- * test: src/pc/functest/st05_func_80118FF8.c. */
-void func_80118FF8(u8 *rec, u8 *sub);
+ * test: src/pc/functest/st05_St05_init_kind0_stage_object.c. */
+void St05_init_kind0_stage_object(u8 *rec, u8 *sub);
 extern u32 D_80131900[];
 /* The records St05_apply_hit_damage works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
  * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */
@@ -580,7 +580,6 @@ void Stg_spawn_effect_pair_below(StgRec *, u16 *);
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-void func_80119718(u8 *rec, u16 *s);
 extern s16 D_8013192C[36];
 /* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
@@ -1063,13 +1062,11 @@ void St05_init_turned_model_object(StgRec *obj) {
 
 s32 Map_ground_height(s16 *p);
 
-/* Fall step of the same object (sub-state 1 of func_8012B078's mode table): rebuilds the matrix at +0x18 as the identity each frame; f09 0 starts the fall (fall speed
- * word f4C = 0x400000 = 64.0, fixed-point height f48 = the position's y), then every frame lowers the height by the speed, slows the speed by 4.0 (it falls, then rises),
- * puts the integer height into the position and, while it is still above the ground (Map_ground_height's height at the position minus 0x14), tumbles the matrix by
- * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
- * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
- * views over the halfword pairs are PS1 layout. */
-void func_8012B15C(StgRec *obj) {
+/* D_801378A0[1] tosses and tumbles the object: it rises, then falls
+ * (negative Y is up). On reaching the queried floor minus 0x14, it lands,
+ * flattens the matrix and advances the mode; func_8012B44C scales it.
+ * Fixed-point height/speed words span f48/f4A and f4C/f4E (PS1-layout). */
+void St05_step_object_toss_tumble_and_land(StgRec *obj) {
     MATRIX *m;
     /* NEEDED (formlint): local `ground`: s16 -> s32: 19 differing lines, size 316 -> 304 B. */
     s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
@@ -1088,7 +1085,7 @@ void func_8012B15C(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
     switch (obj->f09) {
     case 0:
-        STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0x40); /* the fixed-point fall speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
+        STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0x40); /* the fixed-point toss speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
         *(s32 *)((u8 *)obj + 0x48) = (u32)(s32)obj->f38.y << 0x10; /* PS1-layout */
         obj->f09++;
         /* fallthrough */

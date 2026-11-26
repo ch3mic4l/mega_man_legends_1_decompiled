@@ -54,7 +54,7 @@ import sys
 import tempfile
 
 ENT = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;(.*)$")
-SYMFILE = re.compile(r"^config/symbols\.us\.(?:ovl\.)?([A-Za-z0-9_]+)\.txt$")
+SYMFILE = re.compile(r"^config/symbols\.us\.(?:ovl\.)?([A-Za-z0-9_]+|main\.extern)\.txt$")
 # files the earlier mergetip.sh resolvers own (union rows, registries, symbol merges, release lists, the playthrough hub)
 OWNED = re.compile(r"^(docs/claims\.md|docs/naming-log\.md|docs/naming\.md|config/symbols\..*|src/pc/functest/(functest\.h|main\.c|wraps\.c)"
                    r"|config/release_milestones\.yaml|docs/commands\.md|tests/test_release_check\.py|docs/pc-playthrough\.md)$")
@@ -413,6 +413,10 @@ def resolve(path, base, ours, theirs, t_ours, t_theirs):
     """The merged text, or Refused. T_OURS/T_THEIRS: tables() of each side."""
     if OWNED.match(path):
         raise Refused(f"{path} belongs to another resolver")
+    # Overlay aliases visible to main must not become global main rename maps:
+    # another overlay can define the same address/name. Leave these to a human.
+    if any(t.get("main.extern", ({}, {}, {}))[2] for t in (t_ours, t_theirs)):
+        raise Refused("main external overlay alias changed; merge its consumers manually")
     m_ours = {u: {o: n for o, (n, _a) in t[2].items()} for u, t in t_ours.items()}
     m_theirs = {u: {o: n for o, (n, _a) in t[2].items()} for u, t in t_theirs.items()}
     both = {}

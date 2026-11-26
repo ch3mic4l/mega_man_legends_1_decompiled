@@ -32,7 +32,7 @@ extern u8 D_801068A8[];
 void Stg_install_kind_handlers(void);
 void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
-void func_80100204(void);
+void St02_set_scene_flag_600(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_start_transition(s32 arg0);
 extern u8 D_80106C28[];
@@ -117,7 +117,7 @@ void St02_scene_step_actor_spin(StgRec *arg0);
 void func_80102450(StgRec *);
 void St02_init_actor_half_turn_y(StgRec *arg0);
 void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
-void func_80102538(StgRec *arg0);
+void St02_scene_step_actor_pre_departure(StgRec *arg0);
 void Stg_scene_step_actor_departure(StgRec *arg0);
 void func_801026E0(StgRec *arg0);
 extern u32 D_801074F4[];
@@ -690,7 +690,7 @@ extern u8 D_80107AC5[];
 /* Follows the parent with a yaw-rotated offset, advances the four-frame texture and
  * emits a detached child every fourth call: the emitter's per-frame step after StgFx_init_particle_emitter.
  * Family 532: the same code in st00 and st16. */
-void func_80104AB8(StgFx *fx) {
+void StgFx_step_particle_emitter(StgFx *fx) {
     s32 yaw_mtx[8];
     SVECTOR local_offset;
     SVECTOR world_offset;
@@ -754,14 +754,14 @@ void func_80104AB8(StgFx *fx) {
 }
 
 /* A kind-6 effect handler. For the trail source (f0D == 0): on its first frame StgFx_init_particle_emitter, then always
- * its step func_80104AB8. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * its step StgFx_step_particle_emitter. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
  * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
 void StgFx_particle_source_or_radial_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
             StgFx_init_particle_emitter((StgFx *)rec);
         }
-        func_80104AB8((StgFx *)rec);
+        StgFx_step_particle_emitter((StgFx *)rec);
         return;
     }
     StgFx_child_step_radial(rec);
@@ -992,8 +992,8 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 }
 
 /* Allocates a kind-6 source with parent address, local offset and subtype; returns NULL
- * when full. Proposed name: Stg_fx6_spawn (copies and caller outside pool). */
-StgFx *func_801052F4(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
+ * when full. Family 140: StgFx_spawn_attached in st00, st02 and st16. */
+StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

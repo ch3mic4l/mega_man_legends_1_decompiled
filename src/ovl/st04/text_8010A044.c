@@ -33,7 +33,7 @@ extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-void func_8010044C(void);
+void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
@@ -265,7 +265,7 @@ extern u8 D_80111D0C[];
  * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
  * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
-void func_8010A044(StgRec *obj) {
+void St04_step_held_player_message_music(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {

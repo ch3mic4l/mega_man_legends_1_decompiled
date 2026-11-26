@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, positions, counters and offsets read by hand from the asm. */
-/* Test of st0b `func_80105790` (src/ovl/st0b/text_80101270.c, MATCHING; PC symbol st0b__func_80105790), written for
+/* Test of st0b `St0b_step_timed_player_chase` (src/ovl/st0b/text_80101270.c, MATCHING; PC symbol st0b__St0b_step_timed_player_chase), written for
  * m7-mainname15fix r1: it drives every path of the state switch (the local `st`, retyped u8 -> u32 in a920b4c977).
  *   - state 0: state = 1, fAC = 3, f44 = 0x80, f4C = 0x20, the word +0x3E4 = 0, mask 0x200 of the halfword +0x380 set, then state 1;
  *   - state 1: the horizontal squared distance to the player (dx * dx + dz * dz) at most 0x7FFFFF: f44 -= 0x20 when f44 is not 0;
@@ -15,7 +15,7 @@
 #include "plwork.h"
 #include <string.h>
 
-void st0b__func_80105790(StgRec *rec);
+void st0b__St0b_step_timed_player_chase(StgRec *rec);
 extern u8 D_800B51B0[];
 
 #define REC 0x001F0000u
@@ -37,7 +37,7 @@ static u32 w32(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }
 static void sw32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static void sh16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 
-void functest_st0b_func_80105790(void) {
+void functest_st0b_St0b_step_timed_player_chase(void) {
     static const u8 states[] = {0, 1, 2, 3, 0x80, 0xFF};
     static const s16 f44s[] = {0, 0x20, 0xF0, 0xFF, 0x100, 0x7FF0, -0x10};
     static const u32 counters[] = {0, 0x5AA, 0x5AB, 0x5AC, 0x7FFFFFFFu, 0xFFFFFFFFu};
@@ -90,7 +90,7 @@ void functest_st0b_func_80105790(void) {
         }
         sw32(exp + 0x3E4, w32(exp + 0x3E4) + 1);
         g_turns = g_moves = 0;
-        st0b__func_80105790(rec);
+        st0b__St0b_step_timed_player_chase(rec);
         FT_CHECK(memcmp(r, exp, REC_LEN) == 0);
         FT_CHECK(g_turns == (run1 ? 1u : 0u) && g_moves == (run1 ? 1u : 0u));
         if (run1) {

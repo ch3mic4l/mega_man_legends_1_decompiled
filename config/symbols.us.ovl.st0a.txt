@@ -275,4 +275,5 @@ Stg_spark_groups_step = 0x80108958; // type:func
 Stg_dispatch_f04 = 0x80100824; // type:func
 Stg_dispatch_f04_b = 0x80101178; // type:func
 Stg_set_f89_low6 = 0x80108624; // type:func
+St0a_setup_area_locks = 0x801004E4; // type:func
 Stg_dispatch_subtype = 0x8011422C; // type:func

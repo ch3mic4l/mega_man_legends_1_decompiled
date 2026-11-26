@@ -33,7 +33,7 @@ extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-void func_8010044C(void);
+void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
@@ -261,7 +261,7 @@ void func_80042314(u8 *);
  * kind 3, sets the player's f448 timer, requests the messages 0xD2 and 0xD3 of slot 0, and at the end restores
  * the player (func_80042314) and flags it (f00 bit 1) once the stage is idle (func_8003A13C); every step
  * advances f09 when done. */
-void func_8010A32C(StgRec *obj) {
+void St04_step_held_player_messages_D2_D3(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {

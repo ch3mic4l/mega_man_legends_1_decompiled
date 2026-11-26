@@ -131,7 +131,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
@@ -236,7 +236,7 @@ void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
-void func_80107054(TitleCtl *h);
+void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
@@ -245,13 +245,13 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
-void func_801075B4(TitleCtl *h);
+void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h);
 void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
-void func_801076E8(TitleCtl *h);
+void St05_spawn_actor_list_11_08E0_0(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
-void func_8010781C(TitleCtl *h);
+void St05_spawn_actor_list_13_08F4_0(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
@@ -283,7 +283,7 @@ extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
-void func_8010C1F4(StgRec *arg0);
+void St05_init_variant_actor(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
@@ -1508,7 +1508,7 @@ void St05_step_phase_object_frame(ObjHdr *obj) {
 extern u8 D_80131920[];
 void func_8002F9C4(u8 *, u8 *);
 
-/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields St05_init_kind0_stage_object sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 typedef struct {
@@ -1576,56 +1576,56 @@ extern St05Start D_80131910[];
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * Matching: the sub-block's four zero words are stored before its two 8s (after them: 6 differing lines, the registers of the call's first two arguments
- * are scheduled differently). Equivalence test (kept): src/pc/functest/st05_func_80118FF8.c. */
-void func_80118FF8(u8 *rec, u8 *sub) {
-    St05Obj *o = (St05Obj *)rec;
-    St05Sub *s = (St05Sub *)sub;
-    St05Start *e;
-    u32 cur;
-    s32 ty;
-    s32 v;
+ * are scheduled differently). Equivalence test (kept): src/pc/functest/st05_St05_init_kind0_stage_object.c. */
+void St05_init_kind0_stage_object(u8 *rec, u8 *sub) {
+    St05Obj *object = (St05Obj *)rec;
+    St05Sub *sub_work = (St05Sub *)sub;
+    St05Start *start_entry;
+    u32 start_address;
+    s32 descriptor_byte;
+    s32 health;
 
-    cur = PS1_A(D_80131910) + (u32)((s32)o->f0C * 8); /* the asm reads +0xC first; the displacement is signed and may lie before the table */
-    s->f00 = 0xA;
-    s->f04 = 0;
-    s->f06 = 0;
-    s->f08 = 0;
-    s->f0C = -1;
-    ty = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[0xA]; /* the asm loads the type record's byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
-    s->f20 = 0;
-    s->f24 = 0;
-    s->f18 = 0;
-    s->f1C = 0;
-    s->f14 = 8;
-    s->f12 = 8;
-    e = PS1_P(St05Start, cur);
-    s->f10 = ty;
-    Chase_init((u8 *)s + 0x28, 0xB, 0); /* PS1-layout */
-    o->f00 |= 2;
-    func_8002F9C4((u8 *)o, 0);
-    o->f158 = 0x02000200;
-    o->f15C = 0x200;
-    ((s16 *)&o->f15C)[1] = 0x4210;
-    o->f54 = 0;
-    o->f56 = e->f56;
-    o->f58 = 0;
-    o->pos.x = e->x;
-    o->pos.y = e->y;
-    o->pos.z = e->z; /* the load-then-store form (user 2026-11-09, carry Q1 2026-11-11): the asm loads e->z here, ahead of the stores below (the start entry may lie anywhere in RAM), and stores it after them */
-    o->x32 = (u32)(s32)o->pos.x << 16;
-    o->fAD = 0xFF;
-    o->f64 = 0;
-    o->fAC = 0;
-    o->y32 = (u32)(s32)o->pos.y << 16;
-    o->z32 = (u32)(s32)o->pos.z << 16;
-    v = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[8] << 4;
-    o->f78 = PS1_A(D_80131920);
-    o->f08 = 1;
-    o->f09 = 0;
-    o->f0A = 0;
-    o->f6E = v;
-    o->fB0 = v;
-    o->fB2 = v;
+    start_address = PS1_A(D_80131910) + (u32)((s32)object->f0C * 8); /* the asm reads +0xC first; the displacement is signed and may lie before the table */
+    sub_work->f00 = 0xA;
+    sub_work->f04 = 0;
+    sub_work->f06 = 0;
+    sub_work->f08 = 0;
+    sub_work->f0C = -1;
+    descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[0xA]; /* the asm loads the type record'sub_work byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
+    sub_work->f20 = 0;
+    sub_work->f24 = 0;
+    sub_work->f18 = 0;
+    sub_work->f1C = 0;
+    sub_work->f14 = 8;
+    sub_work->f12 = 8;
+    start_entry = PS1_P(St05Start, start_address);
+    sub_work->f10 = descriptor_byte;
+    Chase_init((u8 *)sub_work + 0x28, 0xB, 0); /* PS1-layout */
+    object->f00 |= 2;
+    func_8002F9C4((u8 *)object, 0);
+    object->f158 = 0x02000200;
+    object->f15C = 0x200;
+    ((s16 *)&object->f15C)[1] = 0x4210;
+    object->f54 = 0;
+    object->f56 = start_entry->f56;
+    object->f58 = 0;
+    object->pos.x = start_entry->x;
+    object->pos.y = start_entry->y;
+    object->pos.z = start_entry->z; /* the load-then-store form (user 2026-11-09, carry Q1 2026-11-11): the asm loads start_entry->z here, ahead of the stores below (the start entry may lie anywhere in RAM), and stores it after them */
+    object->x32 = (u32)(s32)object->pos.x << 16;
+    object->fAD = 0xFF;
+    object->f64 = 0;
+    object->fAC = 0;
+    object->y32 = (u32)(s32)object->pos.y << 16;
+    object->z32 = (u32)(s32)object->pos.z << 16;
+    health = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[8] << 4;
+    object->f78 = PS1_A(D_80131920);
+    object->f08 = 1;
+    object->f09 = 0;
+    object->f0A = 0;
+    object->f6E = health;
+    object->fB0 = health;
+    object->fB2 = health;
 }
 
 extern u32 D_80131900[];

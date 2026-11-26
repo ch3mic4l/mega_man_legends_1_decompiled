@@ -189,6 +189,7 @@ def test_unit_names_reads_the_symbols_files(tmp_path):
     (cfg / "symbols.us.ovl.st03.txt").write_text("Zz_row = 0x80100010; // type:func\nD_80100100 = 0x80100100;\n")
     (cfg / "symbols.us.main.txt").write_text("Zz_main = 0x80010400; // type:func size:0x10\n")
     (cfg / "symbols.us.main.psyq.txt").write_text("Zz_lib = 0x80068100; // type:func\n")
+    (cfg / "symbols.us.main.extern.txt").write_text("Zz_overlay = 0x80100010; // type:func\n")
     assert families.unit_names(tmp_path) == {("st03", 0x80100010): "Zz_row", ("main", 0x80010400): "Zz_main"}
 
 

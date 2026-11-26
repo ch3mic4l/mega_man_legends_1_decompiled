@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `func_80118FF8` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__func_80118FF8): the kind-0 handler of the stage object's
+/* Equivalence test of `St05_init_kind0_stage_object` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__St05_init_kind0_stage_object): the kind-0 handler of the stage object's
  * step driver, the set-up run. It sets the sub-block (record +0x328) counters, calls Chase_init on the sub-block's +0x28, sets bit 1 of the record's first byte (read after that call),
  * calls the bank wrapper func_8002F9C4 on the record, fills the record's position (+0x14.. from the 8-byte start entry D_80131910 + (s8)(+0xC) * 8) and the 16.16 copies, and sets the
  * height-derived +0x6E/+0xB0/+0xB2 (byte +8 of the object type record, looked up a second time through D_80098844 and the record's byte +2, times 16).
@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_80118FF8(u8 *o, u8 *s);
+void st05__St05_init_kind0_stage_object(u8 *o, u8 *s);
 
 #define TAB1 0x00098844u /* D_80098844: the PS1 address of the pointer table */
 #define PT 0x001A0000u   /* the pointer table: one PS1 address per object type */
@@ -178,7 +178,7 @@ static u32 type_rec(u32 t) {
     return p;
 }
 
-/* func_80118FF8.s: the asm in its order */
+/* St05_init_kind0_stage_object.s: the asm in its order */
 static void model(u32 o) {
     u32 s = o + 0x328, ent, a2, v0, v1, t, h, c0, ez32, yv;
     s32 c;
@@ -333,7 +333,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_80118FF8: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "St05_init_kind0_stage_object: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -375,7 +375,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_80118FF8(ps1ram + cs->rec, ps1ram + cs->rec + 0x328);
+    st05__St05_init_kind0_stage_object(ps1ram + cs->rec, ps1ram + cs->rec + 0x328);
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
@@ -412,7 +412,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             }
         }
         if (!ok) {
-            fprintf(stderr, "func_80118FF8: literal row \"%s\": the call list differs\n", cs->name);
+            fprintf(stderr, "St05_init_kind0_stage_object: literal row \"%s\": the call list differs\n", cs->name);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -448,7 +448,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_80118FF8: %s (rec 0x%X, c %d): the C and the asm model differ\n", cs->name, cs->rec, cs->c);
+                fprintf(stderr, "St05_init_kind0_stage_object: %s (rec 0x%X, c %d): the C and the asm model differ\n", cs->name, cs->rec, cs->c);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -523,13 +523,13 @@ static void row_at(Lit *l, const char *name, u32 rec, u32 height, s8 c, u8 t, u8
     st(l, 0x58, 2, 0, 1);
     st(l, 0x14, 2, x, 1);
     st(l, 0x16, 2, y, 1);
-    st(l, 0x1C, 4, (u32)((s32)(s16)x << 16), 1);
+    st(l, 0x1C, 4, ((u32)x << 16), 1);
     st(l, 0xAD, 1, 0xFF, 1);
     st(l, 0x64, 4, 0, 1);
     st(l, 0xAC, 1, 0, 1);
     st(l, 0x18, 2, z, 1);
-    st(l, 0x20, 4, (u32)((s32)(s16)y << 16), 1);
-    st(l, 0x24, 4, (u32)((s32)(s16)z << 16), 1);
+    st(l, 0x20, 4, ((u32)y << 16), 1);
+    st(l, 0x24, 4, ((u32)z << 16), 1);
     st(l, 0x78, 4, (PS1_KSEG0_BASE | 0x131920U), 1);
     st(l, 0x08, 1, 1, 1);
     st(l, 0x09, 1, 0, 1);
@@ -637,7 +637,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_st05_func_80118FF8(void) {
+void functest_st05_St05_init_kind0_stage_object(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -655,7 +655,7 @@ void functest_st05_func_80118FF8(void) {
     }
     sweep(4000);
     FT_CHECK(ft_gen_hook == NULL);
-    printf("func_80118FF8: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
+    printf("St05_init_kind0_stage_object: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_C_UNSIGNED; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
@@ -667,7 +667,7 @@ void functest_st05_func_80118FF8(void) {
             continue;
         }
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80118FF8: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "St05_init_kind0_stage_object: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }
