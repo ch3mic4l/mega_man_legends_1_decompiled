@@ -118,6 +118,9 @@ typedef union ShlFlightPos { StgPos point; s16 coords[4]; } ShlFlightPos;
 PS1_LAYOUT(ShlFlightPos, 8);
 typedef struct ShlFlightHead { u8 prefix[0x14]; ShlFlightPos position; } ShlFlightHead;
 PS1_LAYOUT(ShlFlightHead, 0x1C);
+/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void Shl03_update_shot(u8 *record) {
     /* Unused slot sp+0x10..0x2F shared with the original per-frame shot
      * siblings shl_06:Shl06_update_shot and shl_04:Shl04_update_follow. */
@@ -171,6 +174,9 @@ void Shl03_update_shot(u8 *record) {
         Shl_spawn_trail_effect((ShlSrc *)shot);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_03/nonmatchings/text", Shl03_update_shot);
+#endif
 
 /* Proposed Shl03_impact_variants; deferred with the body-edit lint rollback. */
 extern u8 D_800D8E2C[];
