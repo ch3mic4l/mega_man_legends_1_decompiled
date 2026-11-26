@@ -6,6 +6,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
+| lane3 | m7-pcbounds3 r1 (`mml-m7-pcbounds3-r1`): `src/main/game_80017618.c` Load_screen_expand_ring, Load_screen_step_grey_overlay and Sound_command_start_sep; FadeCtl/D_80098A68/6C and D_800AD140/152 declarations; matching new fixtures and scoped registry rows; live task snapshot and mainname36 function rows checked, no overlap | in progress; claimed before edits |
+| lane3 | m7-pcbounds3 r1 (`mml-m7-pcbounds3-r1`): `include/cardwork.h` shared ScreenWork declaration; `include/ps1ptr.h` PS1_RAM_REF portability macro for opaque host extern accesses; fixture registry main.c declarations/rows for claimed functions only; live worktree rows checked, no overlapping macro | in progress; claimed before edits |
 | lane3 | m7-pcbounds3 r1 (`mml-m7-pcbounds3-r1`): `src/main/game_80037534.c` Camera_scene_step; D_80098660/62/64 declarations and existing fixture; related memmap/symbol/config entries; checked live tasks and their worktree claim rows, no overlapping function | in progress; claimed before edits |
 | lane3 | m7-pcbounds3 r1 (`mml-m7-pcbounds3-r1`): `src/main/game_80064060.c` func_800665FC, Card_clear_screen_work; ScreenWork and D_80098910/12/14/18/1A declarations; new fixtures; related memmap/symbol/config entries; checked live tasks and their worktree claim rows, no overlapping function | in progress; claimed before edits |
 | lane3 | m7-pcbounds3 r1 (`mml-m7-pcbounds3-r1`): `src/ovl/st09/text_80115014.c` St09_update_pacing_object; D_8011E9B8/BC/C0 declarations; new fixture; related memmap/symbol/config entries; checked live tasks and their worktree claim rows, no overlapping function | in progress; claimed before edits |
