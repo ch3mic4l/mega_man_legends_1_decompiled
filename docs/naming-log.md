@@ -13020,3 +13020,11 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 | --- | --- | --- |
 | `st1a 0x80129B7C` | `MainGate_count_down_camera_offset_sprite` | Calls MainGate_place_camera_offset_sprite each frame, subtracts 2 from f0B and releases the sprite when zero. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
 | `st1a 0x80129E68` | `MainGate_count_down_owner_orbit_sprite` | Calls Stg_place_owner_orbit_sprite each frame, subtracts 2 from f0B and releases the sprite when zero. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+
+### m7-stgfam5plus6 r1: forward-wrapper
+
+Individual census/table proposals, applied after exact-section ruling-23 and BASE lint checks. All C bodies retain their tiers and forms. Table entries below are the behaviour evidence.
+
+| Unit and address | Name | Source and behaviour |
+| --- | --- | --- |
+| `st0e 0x801085B4` | `St0e_run_cardon_hit_reaction_markers` | One-call forwarding wrapper of the table-backed Cardon hit-reaction/marker dispatcher at 0x80107C58. The callee's named handlers establish its individual subject after item 3. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |

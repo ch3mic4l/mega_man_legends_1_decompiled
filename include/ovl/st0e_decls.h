@@ -311,7 +311,7 @@ void St0e_defer_classE0_free_857C(StgRec *h);
 void func_8010859C(StgRec *unused);
 void func_801085A4(StgRec *unused);
 void func_801085AC(StgRec *unused);
-void func_801085B4(StgRec *arg0);
+void St0e_run_cardon_hit_reaction_markers(StgRec *arg0);
 void St0e_dispatch_cardon_burst_actor(ObjHdr *arg0);
 void St0e_apply_burst_actor_damage(StgRec *arg0);
 void St0e_step_cardon_proximity_bursts(StgRec *arg0);

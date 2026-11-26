@@ -3748,7 +3748,7 @@ void func_801085A4(StgRec *unused) {}
 void func_801085AC(StgRec *unused) {}
 
 /* St0e_dispatch_cardon_hit_reaction_markers(rec). */
-void func_801085B4(StgRec *rec) {
+void St0e_run_cardon_hit_reaction_markers(StgRec *rec) {
     St0e_dispatch_cardon_hit_reaction_markers(rec);
 }
 
