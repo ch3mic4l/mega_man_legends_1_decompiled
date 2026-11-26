@@ -447,16 +447,16 @@ void Stg_check_forest_scene_trigger(TitleCtl *controller) {
     }
 }
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 
 /* Slot 0 of the area handler table D_80114F7C (slots 1 and 2: St03_spawn_actor_lists_13_25_4F7C_1,
- * St03_spawn_actor_list_15_4F7C_2). When f04 is 0: takes a class-0x20 actor slot (func_80031418) and,
+ * St03_spawn_actor_list_15_4F7C_2). When f04 is 0: takes a class-0x20 actor slot (Pool_take_class20_actor) and,
  * when it got one, marks it in use (byte 0 = 1) as kind 9 (byte 2) with byte 4 = 2. Then f04 = 0xFF. */
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h) {
     u8 *obj;
 
     if (((StgRec *)h)->f04 == 0) {
-        obj = func_80031418();
+        obj = Pool_take_class20_actor();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout */
             obj[2] = 9; /* PS1-layout */
@@ -2007,7 +2007,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
     StgRec *actor;
 
     if (func_80042238((u8 *)player) != 0) {
-        actor = (StgRec *)func_80031418();
+        actor = (StgRec *)Pool_take_class20_actor();
         if (actor != NULL) {
             actor->f00 = 1;
             actor->f02 = 0x24;

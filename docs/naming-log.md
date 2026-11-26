@@ -12021,3 +12021,10 @@ demotions) is not in master yet, so its function rows were treated as live.
     files, demoted to FUNCTIONAL under the orchestrator's 2026-11-25 20:40 ruling (C kept under `NON_MATCHING`, byte-identical at
     BASE): st00 `St00_setup_ruin_exit_scene` (0x9C bytes) and st02 `Stg_scene_init_script` (0x154 bytes); and the doubled
     declarations (st05 `text.c` and st0d `text.c` three each, st19 `text_801106C4.c`, `text_80112D00.c`, `text_801141F4.c` two each).
+- Second master merge `056de72521` (master had since merged swfix's st1d work, which had made the pool allocators' st1d
+  `text_80105FB0.c` call lines conflict). Live at that point: running lane1 m7-stgapply77, lane6 m7-stgfam5plus2; swfix
+  m7-devsweep7fix parked (so devsweep7's rows stay live); lane3 m7-stgunblock7 in review; queued swfix m7-stgsingle29 (its brief
+  names only `func_8003D6DC`, left alone) and decomp m7-gatefix143fix.
+  - `func_80031418` -> `Pool_take_class20_actor` (`pool_alloc.c`; the m7-mainname2 r1 proposal): takes the first free 0x3C0-byte
+    class 0x20 slot of the 16 and clears its header. After the merge its only blockers were a doubled declaration in st05
+    `text_801060D4.c` and the functest's untagged slot-record runs, each repaired in its own commit first.

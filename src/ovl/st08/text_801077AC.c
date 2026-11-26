@@ -93,7 +93,7 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);

@@ -438,7 +438,7 @@ s32 Stg_flag_1FF_set(TitleCtl *ctl) {
     return 0;
 }
 
-/* Twice (source records 0x14 bytes apart starting at base): d = func_80031418(); when not NULL, stores d in slot i of the pair D_8012BEC8/D_8012BECC, then f00 = 1, f02 = src[1], f04 = src[2], f03 = 1, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the z of the StgPos at src+0xC, rot.y = its w, and fix.x/y/z = the StgPos x/y/z << 16. */
+/* Twice (source records 0x14 bytes apart starting at base): d = Pool_take_class20_actor(); when not NULL, stores d in slot i of the pair D_8012BEC8/D_8012BECC, then f00 = 1, f02 = src[1], f04 = src[2], f03 = 1, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the z of the StgPos at src+0xC, rot.y = its w, and fix.x/y/z = the StgPos x/y/z << 16. */
 /* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
  * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
@@ -451,7 +451,7 @@ void func_801010E4(u8 *base) {
 
     src = base;
     for (i = 0; i < 2; i++) {
-        d = (StgRec *)func_80031418();
+        d = (StgRec *)Pool_take_class20_actor();
         if (d != NULL) {
             m = (StgMove *)d;
             p = (StgPos *)(src + 0x0C); /* PS1-layout */
@@ -475,7 +475,7 @@ void func_801010E4(u8 *base) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801010E4);
 #endif
 
-/* Like one pass of func_801010E4 on the source record arg0, without the slot store: d = func_80031418(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
+/* Like one pass of func_801010E4 on the source record arg0, without the slot store: d = Pool_take_class20_actor(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
 /* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
  * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
@@ -484,7 +484,7 @@ void func_801011D8(St06SpawnSource *src_ptr) {
     StgMove *m;
     StgPos *p;
 
-    d = (StgRec *)func_80031418();
+    d = (StgRec *)Pool_take_class20_actor();
     if (d != NULL) {
         m = (StgMove *)d;
         p = &src_ptr->pos;

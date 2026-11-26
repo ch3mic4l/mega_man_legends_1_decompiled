@@ -492,7 +492,7 @@ void func_80101420(StgRec *rec) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_801016E8(TitleCtl *ctl) {}
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 
 /* Spawn the kind-9 Tron talk point and the kind-0x2A Paprika actor.
@@ -516,7 +516,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
         talk_point->f24 = 0x145F0000;
         func_80030150(((StgMotionArr *)talk_point)->fix.values, ((StgMotionArr *)talk_point)->pos.values);
     }
-    paprika = (StgRec *)func_80031418();
+    paprika = (StgRec *)Pool_take_class20_actor();
     if (paprika != NULL) {
         paprika->f00 = 1;
         paprika->f02 = 0x2A;

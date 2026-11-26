@@ -405,7 +405,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80030150(s32 *fix, s16 *pos);
 s32 func_800302E4(u8 *, u8 *);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);

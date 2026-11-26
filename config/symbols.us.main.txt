@@ -1275,3 +1275,4 @@ Contact_clear_carry_links = 0x80052528; // type:func
 Weapon_get_slot_range = 0x80037634; // type:func
 Actor_anim_unpack_pose = 0x80033A28; // type:func
 Scene_spawn_record = 0x8001EAE8; // type:func
+Pool_take_class20_actor = 0x80031418; // type:func

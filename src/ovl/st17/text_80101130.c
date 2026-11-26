@@ -307,9 +307,9 @@ void St17_spawn_flyby_fx_set_18(StgRec *obj) {
     } while (i < 0x18);
 }
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void func_80031824(u8 *arg0);
-/* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
+/* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
@@ -325,7 +325,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     s32 row_idx;
     u32 entry_idx;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     row_count = (u8)count_arg; /* NEEDED (formlint): without the cast, 22 differing lines, size 324 -> 340 B */
     if (rec == NULL) {
         return NULL;
@@ -372,7 +372,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record with func_80031418 (NULL when none) and, for kind 0, 1 or 3, fills it in: the table at +0x88 gets its
+/* Allocates a record with Pool_take_class20_actor (NULL when none) and, for kind 0, 1 or 3, fills it in: the table at +0x88 gets its
  * constants by kind and, for each row, eight 16-byte entries whose first word is entry_val (+8 per row). Any other kind frees the
  * record with func_80031824 and returns NULL. Otherwise returns the record. */
 u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val) {
@@ -383,7 +383,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val) {
     u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
     u8 entry_idx;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     if (rec == NULL) {
         return NULL;
     }

@@ -63,7 +63,7 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
@@ -1154,7 +1154,7 @@ void St05_spawn_uptown_kind_32_pair(void) {
     u8 *actor;
 
     do {
-        actor = func_80031418();
+        actor = Pool_take_class20_actor();
         if (actor != 0) {
             /* PS1-layout: actor header bytes at +0, +2, +3, +4 and +0xC. */
             actor[0] = 1;
