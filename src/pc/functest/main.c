@@ -1,3 +1,4 @@
+void functest_Sound_command_start_sep(void);
 void functest_Load_screen_expand_ring(void);
 void functest_Load_screen_step_grey_overlay(void);
 void functest_st09_St09_update_pacing_object(void);
@@ -76,6 +77,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"Sound_command_start_sep", functest_Sound_command_start_sep},
     {"Load_screen_expand_ring", functest_Load_screen_expand_ring},
     {"Load_screen_step_grey_overlay", functest_Load_screen_step_grey_overlay},
     {"func_800665FC", functest_func_800665FC},

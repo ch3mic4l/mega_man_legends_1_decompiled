@@ -2005,7 +2005,7 @@ void Sound_command_start_sep(u8 *request) {
     s32 sep_offset;
     u8 *sound_work;
 
-    sound_work = D_800AD140;
+    sound_work = &PS1_RAM_REF(u8, D_800AD140[0]);
     bank_index = Sound_find_bank_slot(cmd[0] & 0x3F); /* PS1-layout: command bank bits in byte 0. */
     if (bank_index == -1) {
         return;
@@ -2016,7 +2016,7 @@ void Sound_command_start_sep(u8 *request) {
     }
     slot = D_80098AF8 + (cmd[2] >> 4); /* PS1-layout: player slot from the high nibble at +2. */
     if (*(s32 *)(request + 4) == 0 && slot->played != 0 && slot->cmd == *(s16 *)(request + 2)) { /* PS1-layout */
-        D_800AD152[0] = 0x7F;
+        PS1_RAM_REF(s16, D_800AD152[0]) = 0x7F;
         return;
     }
     if ((cmd[2] & 0xF) < slot->prio) {
