@@ -70,7 +70,7 @@ void Stg_near_actor_release(StgRec *rec);
 extern u32 D_80105EEC[];
 void Stg_idle_run(StgRec *obj);
 extern u8 D_80105EFC[][16];
-s32 func_8010383C(s32);
+s32 Stg_is_kind_11(s32);
 void Stg_idle_wait_start(StgRec *r);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *r);

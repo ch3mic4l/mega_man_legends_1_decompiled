@@ -3491,14 +3491,14 @@ void Stg_idle_run(StgRec *obj) {
 }
 
 extern u8 D_8011B1B0[][16];
-s32 func_80109B68(s32);
+s32 Stg_is_kind_11(s32);
 /* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
- * Sets fAC from func_80109B68(f02), f350 from a random entry (rand() & 0xF) of the row of
+ * Sets fAC from Stg_is_kind_11(f02), f350 from a random entry (rand() & 0xF) of the row of
  * D_8011B1B0 picked by f0E & 3, and increments state. */
 void Stg_idle_wait_start(StgRec *rec) {
     u8 *row = D_8011B1B0[rec->f0E & 3];
 
-    rec->fAC = func_80109B68(rec->f02);
+    rec->fAC = Stg_is_kind_11(rec->f02);
     rec->f350 = row[rand() & 0xF];
     rec->state++;
 }
@@ -3572,7 +3572,7 @@ s32 Stg_near_walk_anim(u8);
 extern u8 D_8011B27C[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
  * Picks s from D_8011B21C, indexed by (f0D & 0x30) plus a random 0..15. Case 0 sets fAC from
- * Stg_near_walk_anim(f02) and f44 from Stg_near_move_speed(rec, 1). Case 1 sets fAC from func_80109B68(f02)
+ * Stg_near_walk_anim(f02) and f44 from Stg_near_move_speed(rec, 1). Case 1 sets fAC from Stg_is_kind_11(f02)
  * and uses row 1 of D_8011B25C. Otherwise, if the tail's f16 equals (s16)f1E, s becomes 0xFF; else
  * sets fAC from Stg_near_walk_anim(f02), f64 from the tail's fA (plus 0x800, masked 0xFFF, when f14 is
  * 0) and uses D_8011B27C. Always stores a random entry of the row in the tail's f8; adds s + 1 to
@@ -3592,7 +3592,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         rec->f44 = Stg_near_move_speed(rec, 1);
         break;
     case 1:
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         row = D_8011B25C[1];
         break;
     default:
@@ -3617,7 +3617,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
  * Calls func_8002FEA4(rec, f44, 0, 0). If --f35E is 0, sets f64 to the low nibble of f0F (f35C
  * nonzero) or the high nibble (else), shifted left 8, and state to 5. Else if --f350 is 0 sets
  * state to 1. Else, when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero, sets fAC from
- * func_80109B68(f02), f350 to 0x3C and state to 9. */
+ * Stg_is_kind_11(f02), f350 to 0x3C and state to 9. */
 void Stg_near_mode1_walk(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     if (--rec->f35E == 0) {
@@ -3627,7 +3627,7 @@ void Stg_near_mode1_walk(StgRec *rec) {
     } else if (--rec->f350 == 0) {
         rec->state = 1;
     } else if (Stg_player_in_front_box(rec, 0x40, 0x64) != 0) {
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         rec->f350 = 0x3C;
         rec->state = 9;
     }
@@ -3662,13 +3662,13 @@ void Stg_near_mode1_turn_around(StgRec *rec) {
 
 /* State 5 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to the heading at the end of the leg.
  * Takes the turn func_80031D5C(f64, f56, 0x40). When it is 0, sets f350 to 0x14, fAC from
- * func_80109B68(f02) and increments state. Always adds the turn to f56, masked 0xFFF. */
+ * Stg_is_kind_11(f02) and increments state. Always adds the turn to f56, masked 0xFFF. */
 void Stg_near_mode1_leg_end_turn(StgRec *rec) {
     s16 delta = func_80031D5C(rec->f64, rec->f56, 0x40);
 
     if (delta == 0) {
         rec->f350 = 0x14;
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         rec->state++;
     }
     rec->f56 = (rec->f56 + delta) & 0xFFF;
@@ -3688,7 +3688,7 @@ void Stg_near_mode1_action_start(StgRec *rec) {
 }
 
 /* State 7 of near-actor mode 1 (the table of Stg_near_mode1_run): waits out the action, then heads back along the leg.
- * When fA7 is negative and f02 is not 0x49, sets fAC from func_80109B68(f02). Then, when the
+ * When fA7 is negative and f02 is not 0x49, sets fAC from Stg_is_kind_11(f02). Then, when the
  * tail's --f8 reaches 0: if f02 is 0x49 sets fAC to 9 and state to 10, else sets fAC from
  * Stg_near_walk_anim(f02) and increments state; in both cases sets f64 from the tail's fA (plus 0x800,
  * masked 0xFFF, when f14 is 0) and copies the tail's f1E to f16. */
@@ -3696,7 +3696,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
     StgSubTail *t = (StgSubTail *)&rec->sub;
 
     if (rec->fA7 < 0 && rec->f02 != 0x49) {
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
     }
     if (--t->f8 == 0) {
         if (rec->f02 == 0x49) {
@@ -3833,7 +3833,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
         countdowns = D_8011B2B8[0];
         break;
     case 1:
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         countdowns = D_8011B2B8[1];
         rec->state += 3;
         break;
@@ -3854,7 +3854,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
  * tail's +0xC and the fix triple to pos << 16. Step: func_8002FEA4(rec, f44, 0, 0), then --f18; at
  * 0 sets f64 to f56 + 0x800 (masked 0xFFF), flips f16 and sets state to 1; else --f8: at 0 sets
  * state to 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero sets fAC from
- * func_80109B68(f02), f8 to 0x3C and state to 6. */
+ * Stg_is_kind_11(f02), f8 to 0x3C and state to 6. */
 void Stg_near_mode2_walk(StgRec *rec) {
     StgSubTail *tail;
 
@@ -3893,7 +3893,7 @@ step:
         if (tail->f8 == 0) {
             rec->state = 1;
         } else if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
-            rec->fAC = func_80109B68(rec->f02);
+            rec->fAC = Stg_is_kind_11(rec->f02);
             tail->f8 = 0x3C;
             rec->state = 6;
         }
@@ -3903,7 +3903,7 @@ step:
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
- * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_80109B68(f02),
+ * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_is_kind_11(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {
@@ -3923,7 +3923,7 @@ void Stg_turn_step(StgRec *obj) {
     } else if (--tail->f8 == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
-        obj->fAC = func_80109B68(obj->f02);
+        obj->fAC = Stg_is_kind_11(obj->f02);
         tail->f8 = 0x3C;
         obj->state = 6;
         return;
@@ -4051,7 +4051,7 @@ void Stg_wander_pick(StgRec *rec) {
         }
         break;
     case 1:
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         break;
     case 2:
         hx = t->f14;
@@ -4165,7 +4165,7 @@ void Stg_wander_wait(StgRec *hdr) {
 
 /* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
  * When Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero: saves state in f360 and fAC in f362, sets state
- * to 6 and fAC from func_80109B68(f02). Else sets state to 1 when --f350 reaches 0, calls
+ * to 6 and fAC from Stg_is_kind_11(f02). Else sets state to 1 when --f350 reaches 0, calls
  * func_8002FEA4(rec, f44, 0, 0) and adds 0x80 to f56 (masked 0xFFF). */
 void Stg_wander_circle(StgRec *rec) {
     if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
@@ -4173,7 +4173,7 @@ void Stg_wander_circle(StgRec *rec) {
         /* NEEDED (formlint): cast `(u8)` removed: 9 differing lines, size 168 -> 176 B. */
         rec->f362 = (u8)rec->fAC;
         rec->state = 6;
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
     } else {
         if (--rec->f350 == 0) {
             rec->state = 1;
@@ -4234,7 +4234,7 @@ void Stg_near_mode4_face_begin(StgRec *obj) {
     obj->sub.cnt++;
     obj->sub.f4 = obj->f56;
     obj->sub.f2 = obj->fAC;
-    obj->fAC = func_80109B68(obj->f02);
+    obj->fAC = Stg_is_kind_11(obj->f02);
     sub = &obj->sub;
     /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
@@ -4265,25 +4265,25 @@ void Stg_near_mode4_face_track(StgRec *obj) {
     if (D_800987B0[0] == 0) {
         sub->cnt = 3;
         sub->flags &= 0xFFFB;
-        obj->fAC = func_80109B68(obj->f02);
+        obj->fAC = Stg_is_kind_11(obj->f02);
     }
 }
 
 extern s8 D_800987B0[];
 /* State 2 of near-actor mode 4 (also of mode 6): keeps facing the player; when the animation ends (fA7 < 0) back to state 1.
  * Adds (s16)func_80031BEC(pos, D_800B51C4, f56, sub.f6) to f56, masked 0xFFF. When fA7 is
- * negative, sets fAC from func_80109B68(f02) and decrements sub.cnt. When D_800987B0[0] is 0, sets
- * sub.cnt to 3, clears mask 0x04 of sub.flags and sets fAC from func_80109B68(f02). */
+ * negative, sets fAC from Stg_is_kind_11(f02) and decrements sub.cnt. When D_800987B0[0] is 0, sets
+ * sub.cnt to 3, clears mask 0x04 of sub.flags and sets fAC from Stg_is_kind_11(f02). */
 void Stg_near_mode4_face_anim_wait(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->sub.f6)) & 0xFFF;
     if (rec->fA7 < 0) {
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         rec->sub.cnt--;
     }
     if (D_800987B0[0] == 0) {
         rec->sub.cnt = 3;
         rec->sub.flags &= 0xFFFB;
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
     }
 }
 
@@ -4370,7 +4370,7 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
     obj->sub.cnt++;
     obj->sub.f4 = obj->f56;
     obj->sub.f2 = obj->fAC;
-    obj->fAC = func_80109B68(obj->f02);
+    obj->fAC = Stg_is_kind_11(obj->f02);
     sub = &obj->sub;
     /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
@@ -4400,7 +4400,7 @@ void Stg_near_mode5_face_track(StgRec *obj) {
     if (D_800987B0[0] == 0) {
         sub->cnt = 3;
         sub->flags &= 0xFFFB;
-        obj->fAC = func_80109B68(obj->f02);
+        obj->fAC = Stg_is_kind_11(obj->f02);
     }
 }
 
@@ -4435,7 +4435,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
  * Saves f56 in sub.f4 and fAC in sub.f2, then calls Stg_player_in_front_box(rec, 0xFA, 0xC8). Nonzero: sets
- * fAC from func_80109B68(f02), sub.f6 to the absolute value of func_80031BEC(pos, player pos, f56,
+ * fAC from Stg_is_kind_11(f02), sub.f6 to the absolute value of func_80031BEC(pos, player pos, f56,
  * 0x800) >> 3, increments sub.cnt and passes f0C on. Zero: sets sub.f6 to 1 when
  * func_80031BEC(pos, player pos, f56, 0x20) is positive (else 0), fAC to 3 or 4 by the same test,
  * sub.cnt to 4 and passes f0C + 1 on. Finally calls func_80063BC8(pos, 0, 0, that byte). */
@@ -4450,7 +4450,7 @@ void Stg_near_mode6_begin(StgRec *rec) {
     r = Stg_player_in_front_box(rec, 0xFA, 0xC8);
     sub = &rec->sub;
     if (r) {
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         /* NEEDED (formlint): cast `(s16)` removed: 7 differing lines, size 340 -> 332 B; cast `(s16)` removed: 6 differing lines, size 340 -> 336 B. */
         sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3)
                                                                       /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 340 -> 332 B. */
@@ -4491,11 +4491,11 @@ void Stg_near_mode6_behind_wait(StgRec *rec) {
 
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
- * When fA7 is negative, sets fAC from func_80109B68(f02) and then overwrites it with sub.f2, sets
+ * When fA7 is negative, sets fAC from Stg_is_kind_11(f02) and then overwrites it with sub.f2, sets
  * mask 0x02 of sub.flags and sets f09 to f0D & 7. */
 void Stg_near_mode6_behind_end(StgRec *rec) {
     if (rec->fA7 < 0) {
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         rec->fAC = rec->sub.f2;
         rec->sub.flags |= 2;
         rec->f09 = rec->f0D & 7;
@@ -4518,7 +4518,7 @@ extern s32 D_800A396C;
  * Saves f56 in sub.f4 and fAC in sub.f2, sets D_800B51B9 to 0x10 and D_800B51BA to 0, clears mask
  * 0x02 of the player's f00, and calls Camera_move_start_scene_hold with a vector of (pos.x, pos.y
  * - 0x30, pos.z), 0x100, Bearing_between_svec(pos, player pos) and D_800A396C + 0x6C. Then sets fAC from
- * func_80109B68(f02), sub.f6 to the absolute value of func_80031BEC(pos, player pos, f56, 0x800)
+ * Stg_is_kind_11(f02), sub.f6 to the absolute value of func_80031BEC(pos, player pos, f56, 0x800)
  * >> 3 and increments sub.cnt. */
 void Stg_near_mode7_camera_begin(StgRec *rec) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
@@ -4537,7 +4537,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
     v[2] = rec->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
     Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
-    rec->fAC = func_80109B68(rec->f02);
+    rec->fAC = Stg_is_kind_11(rec->f02);
     sub = &rec->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0)
@@ -4564,14 +4564,14 @@ void Stg_near_mode7_request_post(StgRec *rec) {
 s32 Camera_move_end_scene_restore(void);
 /* State 2 of near-actor mode 7: faces the player; request done: camera back and state 4; main state 6 entered: state 3.
  * Adds func_80031BEC(pos, D_800B51C4, f56, sub.f6) to f56, masked 0xFFF. Then, when D_800987B0[0]
- * is 0: clears mask 0x04 of sub.flags, adds 2 to sub.cnt, sets fAC from func_80109B68(f02) and
+ * is 0: clears mask 0x04 of sub.flags, adds 2 to sub.cnt, sets fAC from Stg_is_kind_11(f02) and
  * calls Camera_move_end_scene_restore(). Else, when D_800C1B10 is 6, increments sub.cnt. */
 void Stg_near_mode7_face_track(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->sub.f6)) & 0xFFF;
     if (D_800987B0[0] == 0) {
         rec->sub.flags &= 0xFFFB;
         rec->sub.cnt += 2;
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         Camera_move_end_scene_restore();
     } else if (D_800C1B10 == 6) {
         rec->sub.cnt++;
@@ -4652,13 +4652,13 @@ void Stg_near_mode8_face_track(StgRec *rec) {
 
 /* State 2 of near-actor mode 8: turns back to the saved heading; with the animation ended, restores it and hands the actor back to its mode f0D & 7.
  * Takes the turn func_80031D5C(sub.f4, f56, sub.f6). When fA7 is negative and (s16)turn is 0, sets
- * fAC from func_80109B68(f02) and then overwrites it with sub.f2, sets mask 0x02 of sub.flags and
+ * fAC from Stg_is_kind_11(f02) and then overwrites it with sub.f2, sets mask 0x02 of sub.flags and
  * sets f09 to f0D & 7. Always adds (s16)turn to f56, masked 0xFFF. */
 void Stg_near_mode8_face_end(StgRec *rec) {
     s32 delta = func_80031D5C(rec->sub.f4, rec->f56, rec->sub.f6);
 
     if (rec->fA7 < 0 && (s16)delta == 0) {
-        rec->fAC = func_80109B68(rec->f02);
+        rec->fAC = Stg_is_kind_11(rec->f02);
         rec->fAC = rec->sub.f2;
         rec->sub.flags |= 2;
         rec->f09 = rec->f0D & 7;
@@ -4714,7 +4714,7 @@ s32 Stg_near_action_anim(s32 kind) {
 }
 
 /* Returns 1 when the low byte of kind is 0x11, else 0. */
-s32 func_80109B68(s32 kind) {
+s32 Stg_is_kind_11(s32 kind) {
     return (kind & 0xFF) == 0x11;
 }
 

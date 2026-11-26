@@ -43,11 +43,11 @@ static long long rng(int kind,long long a,long long b,long long c) {
     return rands++ == 0 ? 0x123 : 0x207;
 }
 static long long idle_helper(int kind,long long a,long long b,long long c) { note(kind,a,b); return c; }
-s32 __real_st05__func_8010FCC8(s32);
+s32 __real_st05__Stg_is_kind_11(s32);
 static long long st05_idle(int kind,long long a,long long b,long long c) {
     FT_CHECK(kind==FTG_ST05_ANIM && b==0 && c==0);
     note(FTG_IDLE_IDLE,a,0);
-    return __real_st05__func_8010FCC8((s32)a);
+    return __real_st05__Stg_is_kind_11((s32)a);
 }
 /* st19 helper doubles: 378C returns 0x500 + mode, 374C 0x14C (the byte store keeps 0x4C), 373C 0x13C. */
 static s32 st19_helper(s32 which,StgRec *rec,s32 arg) {

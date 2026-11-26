@@ -197,3 +197,4 @@ Stg_turn_z_offset_return_xplus_up = 0x8010B610; // type:func
 Stg_cue_player_walk_neg_z_30_ticks = 0x801013C0; // type:func
 Stg_cue_player_walk_pos_z = 0x8010143C; // type:func
 Stg_dispatch_f04 = 0x8010012C; // type:func
+Stg_is_kind_11 = 0x80105580; // type:func

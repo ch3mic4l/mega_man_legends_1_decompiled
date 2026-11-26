@@ -622,7 +622,7 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
-s32 func_8010BC10(s32);
+s32 Stg_is_kind_11(s32);
 s32 Stg_near_walk_anim(u8);
 s16 Stg_near_move_speed(StgRec *, s32);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);

@@ -4,7 +4,7 @@
  *   - sel := S[rand() & 0xF] (one lbu); the three callees below are C in the same overlay file and run for real in the test (they have no side effects):
  *   - sel == 0: r[0xA] += (halfword r+0x35E == 0) ? 1 : 2; if (r[0xD] & 8) { halfword r+0x44 := Stg_near_move_speed(r, 2), r[0xAC] := 2 }
  *               else { halfword r+0x44 := Stg_near_move_speed(r, 1), r[0xAC] := Stg_near_walk_anim(r[2]) }; row 0;
- *   - sel == 1: r[0xAC] := func_801072E0(r[2]); r[0xA] += 3; row 1;
+ *   - sel == 1: r[0xAC] := Stg_is_kind_11(r[2]); r[0xA] += 3; row 1;
  *   - sel == 2: r[0xAC] := Stg_near_walk_anim(r[2]); halfword r+0x364 := (halfword r+0x56 + 0x800) & 0xFFF; r[0xA] += 4; row 2;
  *   - any other sel: nothing, row 0;
  *   - last: halfword r+0x350 := the byte row[rand() & 0xF] (lbu, so never negative).
