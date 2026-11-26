@@ -1435,6 +1435,7 @@ extern u16 D_80118932[];
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words).
  * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
@@ -1465,6 +1466,9 @@ void Stg_anim_palette_step(StgAnim *a) {
         func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", Stg_anim_palette_step);
+#endif
 
 /* The command step of the animation record (called by Stg_anim_update).
  * Anim step. prev_image = cur_image. With the current command's ctl byte (s8) negative: -1
