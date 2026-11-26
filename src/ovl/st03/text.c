@@ -111,9 +111,9 @@ void Stg_entry_setup(void) {
                 D_800C1B89[0] = 3;
                 D_800C1B8A[0] = 1;
                 D_800C1B8B[0] = 0;
-                D_800B55FE[0] = 1;
+                PS1_RAM_REF(s8, D_800B55FE[0]) = 1;
             } else if (Sce_flag_test(3) == 0) {
-                D_800B55FE[0] = 0;
+                PS1_RAM_REF(s8, D_800B55FE[0]) = 0;
                 pl->f00 |= 3;
             }
             break;
