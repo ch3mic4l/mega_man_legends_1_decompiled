@@ -248,3 +248,4 @@ St0e_defer_classE0_free_C694 = 0x8010C694; // type:func
 St0e_defer_record_48_free_D9D8 = 0x8010D9D8; // type:func
 St0e_defer_record_48_free_E2B4 = 0x8010E2B4; // type:func
 St0e_defer_record_24_free_E880 = 0x8010E880; // type:func
+Stg_step_cardon_hit_reaction_and_markers = 0x80107DE0; // type:func

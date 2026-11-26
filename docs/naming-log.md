@@ -12090,6 +12090,9 @@ Settles reviewed singleton proposals after full-range and live-section checks. F
 - `st05:func_8012B15C` -> `St05_step_object_fall_and_flatten`: 316 B. m7-stgsingle9: D_801378A0[1] tumbles the object while falling; the floor query selects flat orientation and the next mode. Re-tested against all open branches rather than retaining an obsolete swfix conflict. No member/local token changes; baseline full extent and form checks pass.
 - `st0a:func_801004E4` -> `St0a_setup_area_locks`: 76 B. m7-stgsingle23 / m7-stgsingle9: final call in Stg_entry_setup clears spawn tracking through Scene_clear_spawned_actor_tracking, clears D_800989FC and passes D_80114EE8 and the area-indexed D_80114EF0 row to Scene_apply_area_lock_rows. Historical segroute3 claim was checked by exact task/attempt; no live candidate section overlaps. BASE device/form/full extent checks are clean.
 - `st05:func_80119718` -> `St05_step_turn_angle_ramp`: 340 B. m7-stgapply25: func_80119188 calls this unless hold flag 0x200 is set. Flag 0x80 raises f54 by 0x20 toward 0x200; flag 0x100 then gates the fourth-tick paired spawn. Without 0x80 it clears the counter and lowers f54 toward zero. f80 gates one-shot sound flag 0x800. Duplicate cross-TU declarations were removed in a separate declaration-only commit before this identifier-only rename; the body and local names remain unchanged.
+
+Correction carried from m7-stgsingle29fix r1 by m7-stgsingle31 r1: the object handler is now `St05_step_object_toss_tumble_and_land`: it rises first, then falls (negative Y is up), tumbles while airborne and lands flat. The `func_80119718` -> `St05_step_turn_angle_ramp` rename was reverted to a proposal because the stgsingle30 claim was live during that fix round. These notes correct the original pass entries above without rewriting their history.
+
 - `st04:func_80100594` -> `St04_spawn_area_list_by_flags_z_trigger`: 764 B. m7-stgsingle23 / m7-stgsingle9: area callback D_8010AF2C chooses spawn lists by story flags, then flag 0x46 enters the player-Z gate and held-player scenes 0x60F/0x610. This name distinguishes initial list selection and Z trigger from a generic scene step. BASE uses STG_SET_BYTE_QUAD on the player, clearing the earlier D16 objection; full extent and form checks pass. Reapplied after the unrelated transient st15/lane3 conflict cleared; the full all-branch check is retained.
 - `st09:func_80106904` -> `St09_step_chase_player_hop_at_drop`: 504 B. m7-stgsingle23 / m7-stgsingle9: D_8011DEBC[7] turns toward player, moves for countdown 0x78, and selects hop mode 6 on pos.y - pos2.y >= 0x21, restoring the prior position. Positive Y is down, hence drop. The old D16 store at +0xA is now STG_SET_BYTE_PAIR(state,f0B); baseline full extent and form checks pass. Reapplied after the unrelated transient st15/lane3 conflict cleared; the full all-branch check is retained.
 Applied four complete families: the last hopper and row-handler copies, all 36
@@ -12287,6 +12290,17 @@ demotions) is not in master yet, so its function rows were treated as live.
     `func_801161D4`, st0e `func_8010BFB4` for `Sce_flag_set`), which a demotion ruling for D5/D7 does not cover; st10
     `func_80100C10` is also m7-devsweep7's. `Nearobj_append_single` stays held by its D16 class B site.
 
+## m7-stgsingle31 r1
+
+Identifier-only retries after exact-C demotions where necessary; negative Y is up. Original proposal provenance is retained in docs/naming.md.
+
+- `st03:func_8010D020` -> `St03_init_forest_dialog_lead` (148 B), from m7-stgnamesw1 r1 / m7-stgapply68 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st05:func_801183FC` -> `St05_step_paprika_voice_cue` (100 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st05:func_80118640` -> `St05_step_paprika_scene_flag` (68 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st05:func_80118684` -> `St05_finish_paprika_scene` (120 B), from m7-stgsingle8 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st0e:func_80107DE0` -> `Stg_step_cardon_hit_reaction_and_markers` (676 B), from m7-stgsingle3 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st14:func_80100784` -> `St14_start_scene_25` (520 B), from m7-stgsingle19 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
+- `st19:func_80114BDC` -> `St19_step_group_0A_actor` (228 B), from m7-stgsingle19 r1; complete unit declarations/callers, symbols and any existing fixture/registry references renamed. Original C body forms preserved.
 ## m7-stgfam5plus4 r1
 
 Named every member of the six-copy, 64-B st00 init-or-step family found by the full-extent census (384 B total): `Stg_init_or_step_object`, `_b`..`_f`, in address order. The existing comments and named init/update callees supply the behavior; there was no earlier proposal. The short wrappers inspect f08 and run exactly one of their two targets. Definitions, the st00 public declaration and symbol entries move together; no types, bodies, fixture registrations or FAKEMATCH keys change. Families 6 and 11 were already fully named on the Step 0 merge BASE.
@@ -12822,3 +12836,8 @@ Stg_restart_track_12_13 from m7-solsw89 r1; chosen by m7-stgunblock8 r1. 92 B pe
 Six complete families and the two explicitly authorized stale-tail singletons are named: 16 functions, 3,464 B. Five copies (952 B) retain exact C as FUNCTIONAL after history refusal; no production body repair or acceptance-key edit. The stgfam5plus3 dependency merged during this task and all four 92 B track families were retried whole. The full-extent remaining pool has only the explicitly excluded st1a 92 B pair with different callees; no eligible 2/3-copy family remains. Historical claim rows are unchanged; this task releases its own claim.
 
 The first final PC check found the st1a shared-header declaration still at func_8010E470. The follow-up [sym] commit renames that declaration only, repeats the claim release, and retests the corrected tip. No game-C body changed.
+
+## m7-stgsingle31fix r1
+
+- Corrected st05 0x801183FC from `St05_step_paprika_voice_cue` to `St05_step_paprika_text_cue`: the counter reaches 8, then `func_80053A08(0, 4)` requests stage text entry 4 in slot 0. The callee forwards to `func_8005382C` with `STAGE_MSG_DATA`; neither body establishes a voice request. Updated the definition, INCLUDE_ASM fallback, four declarations, symbol, naming row and comment with tools/rename.py. FUNCTIONAL tier and executable statements retained verbatim.
+- P3: lane1 m7-stgsingle32 claimed six already-released swfix functions after m7-stgsingle31; the orchestrator directed lane1 to leave those addresses. This round changes only the Paprika cue identifier/comment.
