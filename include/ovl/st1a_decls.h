@@ -546,7 +546,7 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32);
 s32 Cd_is_busy(void);
 void Fade_start_task(u32);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 s32 func_8001A050(s32, StgPos *);
 void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);

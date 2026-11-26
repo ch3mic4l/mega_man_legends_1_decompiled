@@ -2,12 +2,12 @@
 /* Test of the MATCHING `Player_resume_sounds` (src/main/game_8005ECE0.c), the return-to-play sound requests of states 4, 7 and 8. The expectation is read from the
  * original's asm (one `lw` of the word +8, masked with 0xFFFF00 and compared with 0x40300), not taken from the C:
  *
- *   - cue 0x8C: func_8001A008(0x8C, 0, 0) is queued exactly when the byte +9 is 3 and the byte +0xA is 4; the bytes +8 and +0xB (outside the mask) never matter.
+ *   - cue 0x8C: Sound_queue_command(0x8C, 0, 0) is queued exactly when the byte +9 is 3 and the byte +0xA is 4; the bytes +8 and +0xB (outside the mask) never matter.
  *     Each byte is varied alone over all 256 values with the other at its match, and both together over a grid, so a test of one byte only, of the wrong byte or
  *     of the wrong value fails;
  *   - then, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one func_8001A050 at the record's +0x3C8 by the mode +0x170: 4 -> 0x123, 7 -> 0x12B,
  *     0xC -> 0x134, 0xD -> 0x136; any other mode, +0x178, or bits 0xC0 gives none.
- * Both callees are the recording doubles (the generic hook for func_8001A008, ft_hook_func_8001A050); the record is not written. */
+ * Both callees are the recording doubles (the generic hook for Sound_queue_command, ft_hook_func_8001A050); the record is not written. */
 #include "functest.h"
 #include "wraps.h"
 

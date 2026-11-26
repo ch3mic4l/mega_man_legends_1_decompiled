@@ -106,11 +106,11 @@ s32 Start_choice_list_step(u32 *state_word) {
 
             ST(4) = answer;
             if (answer != 0xFF) {
-                func_8001A008(0x82, 1, 0);
+                Sound_queue_command(0x82, 1, 0);
                 D_80098A58 |= 0x4000;
                 ST(1)++;
             } else {
-                func_8001A008(0x83, 1, 0);
+                Sound_queue_command(0x83, 1, 0);
             }
         } else if (Start_cancel_check() != 0) {
             ST(1) += 5;
@@ -311,18 +311,18 @@ void Start_choice_refill_life(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(0x524) == 0) {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
             ST(2) += 2;
             return;
         }
         if (PLAYER_LIFE == PLAYER_LIFE_MAX) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             func_8005382C(0, START_TEXT, 0x40);
             ST(2) += 2;
             return;
         }
         if (START_COUNT == 0) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             func_8005382C(0, START_TEXT, 0x41);
             ST(2) += 2;
             return;
@@ -405,7 +405,7 @@ void Start_choice_toggle_setting(u32 *state_word) {
             ST(2)++;
             return;
         }
-        func_8001A008(0x83, 1, 0);
+        Sound_queue_command(0x83, 1, 0);
         ST(2) += 2;
         return;
     case 1:
@@ -477,7 +477,7 @@ void Start_choice_toggle_mode10(u32 *state_word) {
             }
             D_800B531B[0] ^= 2;
         } else {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
         }
         ST(2)++;
         break;
@@ -498,10 +498,10 @@ void Start_choice_show_message(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             func_8005382C(0, START_TEXT, ST(5));
         } else {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
         }
         ST(2)++;
         break;
@@ -531,11 +531,11 @@ void Start_choice_open_support(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             func_8005382C(0, START_TEXT, 0x4C);
             ST(2)++;
         } else {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
             ST(1) = 2;
             ST(2) = 0;
         }
@@ -675,10 +675,10 @@ void Start_choice_show_if_unlocked(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0 || Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x521) != 0 || Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x522) != 0) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             func_8005382C(0, START_TEXT, 0x47);
         } else {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
         }
         ST(2)++;
         break;
@@ -887,7 +887,7 @@ s32 Start_down_menu_step(u32 *state_word) {
             u32 ans = flags & 0xFF;
             switch (ans) {
             case 0:
-                func_8001A008(0x82, 1, 0);
+                Sound_queue_command(0x82, 1, 0);
                 ST(1)++;
                 break;
             case 1: {
@@ -911,7 +911,7 @@ s32 Start_down_menu_step(u32 *state_word) {
                 break;
             }
             case 2:
-                func_8001A008(0x83, 1, 0);
+                Sound_queue_command(0x83, 1, 0);
                 Moji_work_stop_all();
                 Screen_fx_stop(-1);
                 Cd_enqueue_6(0x16);
@@ -953,17 +953,17 @@ s32 Start_down_menu_step(u32 *state_word) {
         }
         if (D_80098A58 & 0x40000000) {
             if (ST(4) == 0xD) {
-                func_8001A008(0x82, 1, 0);
+                Sound_queue_command(0x82, 1, 0);
                 ST(1) += 2;
             } else if (Sce_flag_test(list_pos + 0x4C0) != 0) {
-                func_8001A008(0x82, 1, 0);
+                Sound_queue_command(0x82, 1, 0);
                 func_8005382C(0, START_TEXT, ST(4) + 0xE4);
                 ST(1)++;
             } else {
-                func_8001A008(0x83, 1, 0);
+                Sound_queue_command(0x83, 1, 0);
             }
         } else if (pad & 0x1008) {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
             ST(1) += 2;
         } else {
             Start_choice_cycle(state_word);
@@ -1021,7 +1021,7 @@ s32 Start_pad_layout_step(u32 *state_word) {
     case 2:
         if ((D_80098A58 & 0x40000000) || (D_800C0C2A[0] & 8)) {
             if (D_800C0C2A[0] & 8) {
-                func_8001A008(0x83, 1, 0);
+                Sound_queue_command(0x83, 1, 0);
             }
             Moji_work_stop_all();
             Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
@@ -1120,7 +1120,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_reset_player_if_chan
  * effects, queues CD command 0x16 and returns 1; else 0. */
 s32 Start_cancel_check(void) {
     if (D_800C0C2A[0] & 0x1008) {
-        func_8001A008(0x83, 1, 0);
+        Sound_queue_command(0x83, 1, 0);
         Moji_work_stop_all();
         Screen_fx_stop(-1);
         Cd_enqueue_6(0x16);
@@ -1135,7 +1135,7 @@ void Start_choice_cycle(u32 *state_word) {
     u32 pad = D_800C0C2A[0];
 
     if (pad & 0xC00) {
-        func_8001A008(0x82, 1, 0);
+        Sound_queue_command(0x82, 1, 0);
         Moji_work_stop_all();
         Screen_fx_stop(-1);
         if (pad & 0x400) {
@@ -1821,7 +1821,7 @@ void Player_resume_sounds(u8 *player) {
 
     /* cc1 folds the two adjacent byte tests into the asm's one word read at +8 (lw, mask 0xFFFF00 == 0x40300) */
     if (pl->f09 == 3 && pl->f0A == 4) {
-        func_8001A008(0x8C, 0, 0);
+        Sound_queue_command(0x8C, 0, 0);
     }
     bits = pl->f174 & 0xC0;
     if (bits != 0 && bits == 0x40) {

@@ -367,7 +367,7 @@ extern u8 D_8010C4E8[], D_8010C588[];
 extern s8 D_8010C47E;
 extern s8 D_800B55FE[];
 
-/* Draw set-up of the title entry D_800C1B61 selects (st0c's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010C3A4, the entry's rectangle
+/* Draw set-up of the title entry D_800C1B61 selects (st0c's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from D_8010C3A4, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. In scene D_800C1B62 = 0 D_800B55FE becomes 1 when
  * flag 0x1A is set, else 0; in any other scene D_8010C47E becomes 3 (below scene 7) or 0x1B and the player's byte f44E 1. Then the spawn list (func_8002EA50), the block and record
  * (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_entry_finish_tracking_and_flags. The player pointer is formed after the 0x48 store, before the scene branch (v1),
@@ -379,7 +379,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    func_80022FD4(PS1_P(u32, D_8010C3A4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_8010C3A4[D_800C1B61[0]]));
     rect_off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;

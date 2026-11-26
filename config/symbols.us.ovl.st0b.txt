@@ -406,6 +406,7 @@ St0b_defer_record_24_free_6A68 = 0x80116A68; // type:func
 Stg_init_script_pair_cursor = 0x80102D90; // type:func
 Stg_init_script_pair_cursor_b = 0x801033C8; // type:func
 Stg_init_script_pair_cursor_c = 0x80103BC8; // type:func
+St0b_step_mode_and_payload = 0x80103D5C; // type:func
 Stg_init_script_pair_cursor_d = 0x80104404; // type:func
 St0b_dispatch_lake_multipart_companion = 0x8010CC58; // type:func
 St0b_dispatch_homing_orb = 0x8010FA3C; // type:func

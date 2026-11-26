@@ -1,6 +1,6 @@
-/* Equivalence test of the MATCHING `func_80022FD4` (src/main/game_800203A8.c; promoted in m7-functd7 r2, the test and its asm model stay): fills the title object's eleven 0x38-byte records from eleven
+/* Equivalence test of the MATCHING `Backdrop_load_layers` (src/main/game_800203A8.c; promoted in m7-functd7 r2, the test and its asm model stay): fills the title object's eleven 0x38-byte records from eleven
  * halfword tables. Title rung of `build/pc/fncov/default.json` (a leaf: no call).
- * The expectation comes from the original asm, read instruction by instruction (func_80022FD4.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Backdrop_load_layers.s of the matching build's split):
  *
  *   - the signed byte at D_800C356C is compared with -1: when it is -1 the byte at D_800C4C48 decides: non-zero returns at once (nothing, not even
  *     the scratchpad word, is touched), zero goes on WITHOUT clearing anything; any other value (0, 1, 0x7F, 0x80, 0xFE, ...) first stores zero in the
@@ -32,7 +32,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80022FD4(u32 *arg0);
+void Backdrop_load_layers(u32 *arg0);
 
 #define OFF_356C 0x000C356Cu /* D_800C356C: s8 */
 #define OFF_4C48 0x000C4C48u /* D_800C4C48: u8 */
@@ -281,16 +281,16 @@ static void run_case(const Case *c, u32 tag, int by_construction) {
         sp_expect = sp54_model;
     }
 
-    func_80022FD4((u32 *)(ps1ram + strip(c->table_arg)));
+    Backdrop_load_layers((u32 *)(ps1ram + strip(c->table_arg)));
 
     ok = windows_equal(ps1ram, want, &bad);
     if (!ok)
-        fprintf(stderr, "func_80022FD4: case %u: 0x%X: got 0x%02X want 0x%02X (356C %d 4C48 %u)\n", tag, bad, ps1ram[bad], want[bad], c->c356c, c->c4c48);
+        fprintf(stderr, "Backdrop_load_layers: case %u: 0x%X: got 0x%02X want 0x%02X (356C %d 4C48 %u)\n", tag, bad, ps1ram[bad], want[bad], c->c356c, c->c4c48);
     FT_CHECK(ok);
     {
         u32 sp = (u32)g_scratch[0x54] | ((u32)g_scratch[0x55] << 8) | ((u32)g_scratch[0x56] << 16) | ((u32)g_scratch[0x57] << 24);
         if (sp != sp_expect)
-            fprintf(stderr, "func_80022FD4: case %u: scratch 0x54 is 0x%08X, want 0x%08X\n", tag, sp, sp_expect);
+            fprintf(stderr, "Backdrop_load_layers: case %u: scratch 0x54 is 0x%08X, want 0x%08X\n", tag, sp, sp_expect);
         FT_CHECK(sp == sp_expect);
     }
 }
@@ -330,7 +330,7 @@ static void base_case(Case *c) {
     c->sp54_before = 0xC0DE0054u;
 }
 
-void functest_func_80022FD4(void) {
+void functest_Backdrop_load_layers(void) {
     static const u16 EDGE[] = {0u, 1u, 0x7FFFu, 0x8000u, 0xFFFFu, 0x00FFu, 0x0100u, 0xFF00u, 0x8001u, 0x7F00u};
     enum { NEDGE = sizeof(EDGE) / sizeof(EDGE[0]) };
     static const s8 B356C[] = {-1, 0, 1, 0x7F, -128, -2, 0x55};

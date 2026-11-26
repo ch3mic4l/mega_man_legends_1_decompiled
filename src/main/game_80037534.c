@@ -172,7 +172,7 @@ void Stage_idx_clear_hp(u16 rec) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d = 0;
 }
 
-/* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
+/* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; Camera_set_shake_from_distance is told the point, 0x1E, 0x3E8 and
  * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
  * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
  * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. Stage_idx_break_record calls it with bits 0 or 4 and 4.
@@ -204,7 +204,7 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     pos.x += shift.x;
     pos.y += (s16)shift.y >> 1;
     pos.z += shift.z;
-    func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
+    Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
     step_a = 0x1000 >> PS1_SHIFT_COUNT(bits1 - 1);
     count1 = 1 << PS1_SHIFT_COUNT(bits1 - 1);
     step_b = 0x1000 >> PS1_SHIFT_COUNT(bits2 - 1);
@@ -640,7 +640,7 @@ extern u16 D_800C0D92[];
 extern s8 D_800B55FD[];
 extern u8 D_80097D5C[];
 extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
-extern s16 D_80098660, D_80098662, D_80098664; /* three small objects, not one point: the asm stores D_80098662/64 gp-relative, which aspsx 2.56 gives an extern only without an offset */
+extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
 void Camera_build_eye(void);
 void Camera_run_queued_command(void);
 void Camera_step_behind_player(void);
@@ -765,10 +765,10 @@ void Camera_scene_step(void) {
                     cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
                 }
                 if (D_800B55FD[0] == 1) {
-                    D_80098660 = cam->f98;
-                    D_80098662 = cam->f9C;
-                    D_80098664 = cam->fA0;
-                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
+                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
+                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
+                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
+                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
                         D_80097D48 = 0x3C;
                         D_80097D2C += 0xA;
                     } else if (D_80097D48 == 0) {
@@ -915,17 +915,17 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 
 /* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
  * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
-#define CAMW4(o) (*(s32 *)((u8 *)&D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
-#define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
+#define CAMW4(o) (*(s32 *)((u8 *)&PS1_RAM_REF(CameraWork, D_800A3958) + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
+#define CAMB4(o) (*((u8 *)&PS1_RAM_REF(CameraWork, D_800A3958) + (o))) /* PS1-layout: a byte of the camera block */
 /* Follow behind the player while the scene camera is held. Blend between two
  * distances on a pad press, then aim with the current shake offset. */
 void Camera_step_behind_player(void) {
-    u8 *camera = (u8 *)&D_800A3958; /* PS1-layout */
+    u8 *camera = (u8 *)&PS1_RAM_REF(CameraWork, D_800A3958); /* PS1-layout */
 
-    D_800A39A0[0] = D_800B51C4[0];
-    D_800A39A4[0] = D_800B51C6[0] - 0xD2;
-    D_800A39A8[0] = D_800B51C8[0];
-    D_800A3968[0] = D_800B5206[0] + 0x800;
+    PS1_RAM_REF(s32, D_800A39A0[0]) = D_800B51C4[0];
+    PS1_RAM_REF(s32, D_800A39A4[0]) = D_800B51C6[0] - 0xD2;
+    PS1_RAM_REF(s32, D_800A39A8[0]) = D_800B51C8[0];
+    PS1_RAM_REF(s32, D_800A3968[0]) = D_800B5206[0] + 0x800;
     if (Camera_distance_blend_active != 0) {
         s32 remaining = --Camera_distance_blend_frames;
         if (remaining == 0) {
@@ -950,7 +950,7 @@ void Camera_step_behind_player(void) {
         }
     }
     *(s32 *)(camera + 0x4C) -= camera[7]; /* PS1-layout: subtract shake from the aim height */
-    D_800A3960[0] = 1;
+    PS1_RAM_REF(u8, D_800A3960[0]) = 1;
     Camera_build_orbit_matrix((s32 *)(camera + 0x48) /* PS1-layout: target */,
                   *(s32 *)(camera + 0xC) /* PS1-layout: distance */,
                   *(s32 *)(camera + 0x10) /* PS1-layout: heading */,
@@ -1130,18 +1130,20 @@ void Camera_set_shake_offset(s32 power) {
 }
 
 /* For positive power and a point within far, set the vertical shake offset
- * from the distance to the camera eye at scratchpad +0x28. The below-near
- * branch writes a stack slot and leaves the measured distance in the
- * quotient. The division traps if near equals far. */
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
-    VECTOR d;
+ * from the distance to the camera eye at scratchpad +0x28. The asm stores each
+ * difference to the stack and squares the register copy (dx, dy, dz). The
+ * below-near branch writes a stack slot and leaves the measured distance in
+ * the quotient. The division traps if near equals far. */
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos) {
+    VECTOR d; /* dead stores, as in the original: the asm writes the three differences (and N below near) to sp+0x10..0x18 and never reads them */
     u32 dist;
+    s32 dx, dy, dz;
 
     if (power > 0) {
-        d.vx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) - pos[0];
-        d.vy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) - pos[1];
-        d.vz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) - pos[2];
-        dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+        d.vx = dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) - pos[0];
+        d.vy = dy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) - pos[1];
+        d.vz = dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) - pos[2];
+        dist = SquareRoot0(dx * dx + dy * dy + dz * dz);
         if (dist <= far) {
             if (dist < near) {
                 d.vz = near;

@@ -184,7 +184,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -529,11 +529,11 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
  * actor positions to record a turn amount and sets player fields before handing the actor's
  * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */
 s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     SVECTOR *actor_pos;
     SVECTOR *player_pos;
 
-    if (D_800B5334 == PS1_A(obj)) {
+    if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(obj)) {
         actor_pos = (SVECTOR *)&obj->pos;
         player_pos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
@@ -770,7 +770,7 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
         break;
     case 2:
         if (actor->fA6 != 0) {
-            func_8001A008(0x111, 0, 0);
+            Sound_queue_command(0x111, 0, 0);
         }
         actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64)) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
@@ -978,8 +978,8 @@ void St05_step_message_0B_camera(StgRec *obj) {
     step = obj->f09;
     switch (step) {
     case 0:
-        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
-        *D_800C4C48 = 1;
+        PS1_RAM_REF(u8, D_800C4C48[1]) = 0xFF; /* PS1-layout: Scene_work byte +1, the D_800C4C49 alias */
+        PS1_RAM_REF(u8, D_800C4C48[0]) = 1;
         player->f00 &= 0xFD;
         focus[0] = obj->f180[0].vx;
         focus[1] = obj->f180[0].vy - 0x20;
@@ -1009,8 +1009,8 @@ void St05_step_message_0B_camera(StgRec *obj) {
             player->f00 |= 2;
             obj->f08 = 1;
             obj->f0E = D_80131894[obj->f0D * 2];
-            D_800C4C49 = 0;
-            *D_800C4C48 = 0;
+            PS1_RAM_REF(u8, D_800C4C49) = 0;
+            PS1_RAM_REF(u8, D_800C4C48[0]) = 0;
         }
         break;
     }
@@ -1038,7 +1038,7 @@ void St05_step_paprika_scene_start(StgRec *obj) {
         break;
     case 1:
         if (D_80098788 == 0) {
-            func_8001A008(0xB, 0, 0);
+            Sound_queue_command(0xB, 0, 0);
             obj->f0B = 0;
             obj->f09++;
         }
@@ -1333,7 +1333,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         break;
     case 1:
         if (D_80098788 == 0) {
-            func_8001A008(0xB, 0, 0);
+            Sound_queue_command(0xB, 0, 0);
             rec->f0F++;
         }
         break;
@@ -1673,7 +1673,7 @@ PS1_LAYOUT(St05HitSub, 0x24);
 void St05_apply_hit_damage(St05Hit *, St05HitSub *);
 void St05_tick_timer_and_test_walk_bounds(u8 *, u16 *);
 s32 St05_is_outside_walk_bounds(s16, s16, u32);
-void func_80119718(u8 *, u16 *);
+void St05_step_turn_angle_ramp(u8 *, u16 *);
 void St05_turn_tilt_or_sway(u8 *, u16 *);
 void St05_ease_height_to_selected_level(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
@@ -1691,7 +1691,7 @@ void func_80119188(u8 *rec, u8 *sub) {
     }
     St05_tick_timer_and_test_walk_bounds(rec, s);
     if (!(*s & 0x200)) {
-        func_80119718(rec, s);
+        St05_step_turn_angle_ramp(rec, s);
         St05_turn_tilt_or_sway(rec, s);
         St05_ease_height_to_selected_level(rec, s);
     }
@@ -1900,7 +1900,7 @@ void Stg_spawn_effect_pair_below(StgRec *, u16 *);
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-void func_80119718(u8 *rec, u16 *s) {
+void St05_step_turn_angle_ramp(u8 *rec, u16 *s) {
     if (rec[0xAC] == 1) {
         s[0] &= 0xFF7F;
     }
@@ -1938,7 +1938,7 @@ void func_80119718(u8 *rec, u16 *s) {
 
 /* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
  * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
- * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by func_80119718. */
+ * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by St05_step_turn_angle_ramp. */
 void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
     s32 forward[4];
     StgPosArr angles;

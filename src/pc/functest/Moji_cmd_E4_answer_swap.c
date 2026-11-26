@@ -6,8 +6,8 @@
  *   - the word +0 &= 0xFFBFFFFF; L0 = D_800B5600 (3 bytes), L4 = D_800B5604 (32 bytes); the pad word D_80098B30 = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
  *     that | L4[D_8009899C + (s8)D_800BB8B1] << 8 (the byte of slot 2's +0x71); the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
  *   - else Screen_fx_stop(0), Screen_fx_stop(1), THEN the word +0xB8 is read:
- *       & 0x10080000 (the halfword +0xBA & 0x1008): func_8001A008(0x83, 1, 0) and the common tail;
- *       else if the halfword +0xBA & 0x4000: func_8001A008(0x82, 1, 0), THEN the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C]; old = *e;
+ *       & 0x10080000 (the halfword +0xBA & 0x1008): Sound_queue_command(0x83, 1, 0) and the common tail;
+ *       else if the halfword +0xBA & 0x4000: Sound_queue_command(0x82, 1, 0), THEN the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C]; old = *e;
  *       *e = L0[D_80098B2D]; L0[D_80098B2D] = old; Buster_levels_rebuild() (no argument), then the common tail;
  *       else, x = D_8009899C, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
  *       x == 0 and 0 < y: Screen_fx_start(0, 0x20019); the call returns 0;

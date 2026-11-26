@@ -200,7 +200,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
@@ -270,7 +270,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (rec->fA6 == 1) {
-            func_8001A008(0x10C, 0, 0);
+            Sound_queue_command(0x10C, 0, 0);
         }
         if ((s16)turn == 0) {
             func_8001DA8C(0x606U);
@@ -286,7 +286,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         if (rec->fA6 == 1) {
-            func_8001A008(0x10C, 0, 0);
+            Sound_queue_command(0x10C, 0, 0);
         }
         dx = rec->pos.x - *(s16 *)(sub + 0xC);  /* PS1-layout */
         dz = rec->pos.z - *(s16 *)(sub + 0x10); /* PS1-layout */

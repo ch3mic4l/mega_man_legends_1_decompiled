@@ -1,3 +1,17 @@
+void functest_st05_St05_step_message_0B_camera(void);
+void functest_st05_Stg_talk_npc_wait_select_b(void);
+void functest_st05_func_801037CC(void);
+void functest_st04_Stg_talk_npc_wait_select(void);
+void functest_st00_St00_step_scene_flag_614_prompt(void);
+void functest_st00_St00_step_scene_flag_61C_prompt(void);
+void functest_Moji_cmd_BD_apply_shop_price(void);
+void functest_Camera_step_behind_player(void);
+void functest_Sound_command_start_sep(void);
+void functest_Load_screen_expand_ring(void);
+void functest_Load_screen_step_grey_overlay(void);
+void functest_st00_Stg_child_actor_step(void);
+void functest_st09_St09_update_pacing_object(void);
+void functest_func_800665FC(void);
 void functest_st09_Stg_init_actor_with_children(void);
 void functest_st17_St17_group_0B_step_scene_scripts(void);
 void functest_st17_St17_group_0B_step_timed_text(void);
@@ -72,6 +86,20 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st05_St05_step_message_0B_camera", functest_st05_St05_step_message_0B_camera},
+    {"st05_Stg_talk_npc_wait_select_b", functest_st05_Stg_talk_npc_wait_select_b},
+    {"st05_func_801037CC", functest_st05_func_801037CC},
+    {"st04_Stg_talk_npc_wait_select", functest_st04_Stg_talk_npc_wait_select},
+    {"Moji_cmd_BD_apply_shop_price", functest_Moji_cmd_BD_apply_shop_price},
+    {"Camera_step_behind_player", functest_Camera_step_behind_player},
+    {"Sound_command_start_sep", functest_Sound_command_start_sep},
+    {"Load_screen_expand_ring", functest_Load_screen_expand_ring},
+    {"Load_screen_step_grey_overlay", functest_Load_screen_step_grey_overlay},
+    {"func_800665FC", functest_func_800665FC},
+    {"st00_St00_step_scene_flag_614_prompt", functest_st00_St00_step_scene_flag_614_prompt},
+    {"st00_St00_step_scene_flag_61C_prompt", functest_st00_St00_step_scene_flag_61C_prompt},
+    {"st00_Stg_child_actor_step", functest_st00_Stg_child_actor_step},
+    {"st09_St09_update_pacing_object", functest_st09_St09_update_pacing_object},
     {"st17_St17_group_0B_step_scene_scripts", functest_st17_St17_group_0B_step_scene_scripts},
     {"st17_St17_group_0B_step_timed_text", functest_st17_St17_group_0B_step_timed_text},
     {"st17_St17_group_0B_init_scene_variant_actor", functest_st17_St17_group_0B_init_scene_variant_actor},
@@ -201,7 +229,7 @@ static const struct {
     {"Map_clip_box", functest_Map_clip_box},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
     {"Game_format_play_time", functest_Game_format_play_time},
-    {"func_80022FD4", functest_func_80022FD4},
+    {"Backdrop_load_layers", functest_Backdrop_load_layers},
     {"Actor_texture_apply_uv_offset", functest_Actor_texture_apply_uv_offset},
     {"Actor_texture_select_cells", functest_Actor_texture_select_cells},
     {"Fade_draw_overlay", functest_Fade_draw_overlay},
@@ -318,6 +346,7 @@ static const struct {
     {"Actor_try_weapon_request", functest_Actor_try_weapon_request},
     {"Map_part_collide", functest_Map_part_collide},
     {"func_800341BC", functest_func_800341BC},
+    {"Camera_set_shake_from_distance", functest_Camera_set_shake_from_distance},
     {"Nearobj_append_pair", functest_Nearobj_append_pair},
     {"func_800318D8", functest_func_800318D8},
     {"Pool_defer_child_effect_free", functest_Pool_defer_child_effect_free},
@@ -838,7 +867,9 @@ static const struct {
     {"st0b_St0b_variant_script_actor_update", functest_st0b_St0b_variant_script_actor_update},
     {"st0b_St0b_script_actor_A570_update", functest_st0b_St0b_script_actor_A570_update},
     {"st0b_St0b_lake_cued_actor_update", functest_st0b_St0b_lake_cued_actor_update},
-    {"st0b_func_80103D5C", functest_st0b_func_80103D5C},
+    {"st0b_St0b_step_mode_and_payload", functest_st0b_St0b_step_mode_and_payload},
+    {"st00_Stg_anim_palette16_step", functest_st00_Stg_anim_palette16_step},
+    {"st00_func_80114504", functest_st00_func_80114504},
     {"st0b_St0b_start_animation_0_script_row_0", functest_st0b_St0b_start_animation_0_script_row_0},
 
     {"st09_Stg_start_hit_knockback", functest_st09_Stg_start_hit_knockback},

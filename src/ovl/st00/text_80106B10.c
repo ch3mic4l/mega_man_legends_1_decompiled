@@ -65,7 +65,7 @@ s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
-void func_80119580(StgAnim *);
+void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
@@ -107,7 +107,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
-void func_80022FD4(u32 *);
+void Backdrop_load_layers(u32 *);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
@@ -280,8 +280,8 @@ extern u32 D_80098A58;
  * animation 0 when Stg_interactive_object_available answers nonzero, else animation 2 (speed 0x10) and sets group flag 2; 2 waits for the player to be bound to the record (PL_WORK f184) and
  * lets Stg_interactive_object_facing_test end the wait (nonzero: next state; zero: the player is released); 3 waits for func_80042238 on the player, then puts the player in state 3 with the
  * animation 0x30, clears his word +0xC, func_8002EE90(0x3FE, 1) and marks the record (flag bits 1); 4 goes on; 5 starts the animation 1 and sound 0x103 until the group
- * flag 2 comes up; 7 (nonzero Stg_interactive_object_available) acts by the signed bytes +0xD, +0xE and +0xC: kind 0 / 1 func_80063BC8, bit 0x80 func_8005C150 and scene flag 0x400 + byte +0xC,
- * else func_8005C150 / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag 0x400 + byte +0xC and the player's animation 0x35; zero: func_8005C150(2, 2, 0, 0); 8 (unless
+ * flag 2 comes up; 7 (nonzero Stg_interactive_object_available) acts by the signed bytes +0xD, +0xE and +0xC: kind 0 / 1 func_80063BC8, bit 0x80 Moji_start_row_message and scene flag 0x400 + byte +0xC,
+ * else Moji_start_row_message / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag 0x400 + byte +0xC and the player's animation 0x35; zero: Moji_start_row_message(2, 2, 0, 0); 8 (unless
  * D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until the group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10
  * releases the player (func_8002EE90(0x3FE, 2), func_80042314, f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
@@ -353,23 +353,23 @@ void Stg_interactive_object_state(StgRec *obj) {
             } else if (v & 0x80) {
                 s32 n = ((v & 0x7F) << 8) | obj->f0E;
 
-                func_8005C150(2, 1, n, 0);
+                Moji_start_row_message(2, 1, n, 0);
                 func_8001DA8C((s8)obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 c = obj->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, obj->f0E, 0);
+                    Moji_start_row_message(2, 0, obj->f0E, 0);
                 }
                 func_8001DA8C((s8)obj->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         obj->f08 = obj->f08 + 1;
         break;
@@ -1256,7 +1256,7 @@ void Stg_charge_forward(StgRec *obj) {
                     ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
             func_8001A050(0xC2, &((StgMove *)obj)->pos);
         }
         return;
@@ -1359,7 +1359,7 @@ void Stg_follow_four_point_route(StgRec *rec) {
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)rec)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)rec)->pos);
             func_8001A050(0xC2, &((StgMove *)rec)->pos);
         }
         break;
@@ -1384,7 +1384,7 @@ step_fall:
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)rec)->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)rec)->pos);
             func_8001A050(0xC2, &((StgMove *)rec)->pos);
         }
         t->f04 = t->f04 - 1;
@@ -1682,7 +1682,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
 
 extern s16 D_8011C168[3];
 /* Entry 6 of the two-child actor's f09 table: a wind-up (animation 0xB, sound 0xBF) that cues both children (f09 3),
- * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (func_800398F8) and sound 0xC1, and a
+ * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (Camera_set_shake_from_distance) and sound 0xC1, and a
  * timed recovery before the done flag. Also in st09. */
 void Stg_ground_slam_with_children(StgRec *rec) {
     StgSeq4E0 *t;
@@ -1740,7 +1740,7 @@ void Stg_ground_slam_with_children(StgRec *rec) {
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&rec->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&rec->pos);
             func_8001A050(0xC1, &rec->pos);
         }
         break;
@@ -1825,7 +1825,7 @@ void Stg_ground_slam_then_midpoint(StgRec *rec) {
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&rec->pos);
+            Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&rec->pos);
             func_8001A050(0xC1, &rec->pos);
         }
         break;

@@ -468,7 +468,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st00 0x80119580` | `Stg_anim_palette_fade` proposed | func | MATCHING; the function interpolates sixteen palette colours by elapsed animation ticks, or copies the previous palette once. Renaming is deferred because its declarations are in lane3/lane4-owned st00 files. Local names describe palette slot, colours, channels and timing. The shared palette globals retain their names; their broader ownership is not established. |
+| `st00 0x80119580` | `Stg_anim_palette_fade` superseded by `Stg_anim_palette16_step` (m7-stgsingle34 r1) | func | MATCHING; the function interpolates sixteen palette colours by elapsed animation ticks, or copies the previous palette once. Renaming is deferred because its declarations are in lane3/lane4-owned st00 files. Local names describe palette slot, colours, channels and timing. The shared palette globals retain their names; their broader ownership is not established. |
 
 ### m7-retry5a actor dialogue naming pass
 
@@ -12290,6 +12290,36 @@ demotions) is not in master yet, so its function rows were treated as live.
     `func_801161D4`, st0e `func_8010BFB4` for `Sce_flag_set`), which a demotion ruling for D5/D7 does not cover; st10
     `func_80100C10` is also m7-devsweep7's. `Nearobj_append_single` stays held by its D16 class B site.
 
+## m7-stgsingle32 r1
+
+Live claims rechecked under ruling 23. Each retained rename preserves the body forms and PS1 bytes.
+
+- `st06:func_801010E4` -> `St06_spawn_actor_pair_from_sources`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st06:func_801011D8` -> `St06_spawn_actor_from_source`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_801068A4` -> `St05_init_scene_cue_script`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st04:func_80101C1C` -> `St04_step_player_message_scene`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st03:func_8010D3E4` -> `St03_step_idle`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st00:func_801161D4` -> `Stg_step_breakable_ruin_hit`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011A9EC` -> `St05_step_attack_actor_shadow`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011E490` -> `Stg_step_downtown_spark_trail`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80100E08` -> `Title_step_glyph_cues`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011E334` -> `St05_step_kind9_animation_rows`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011FD90` -> `St05_step_actor_move_with_sparkles`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80114CA0` -> `St05_step_actor_brake_reverse`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80114B8C` -> `St05_step_actor_brake_forward`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80110550` -> `St05_step_scene_actor_vertical_coast`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st06:func_80111DF0` -> `St06_apply_hit_damage_mode_3`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011466C` -> `St05_step_paired_actor_wait_60_frames`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st0f:func_80103C28` -> `St0f_init_turn_sequence_actor`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st0f:func_80103E08` -> `Stg_select_city_hall_turn_dialogue`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st0b:func_8010B6D8` -> `St0b_init_actor_chase_group`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_801019DC` -> `St05_init_title_scene_script`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_8012B44C` -> `St05_scale_model_matrix_0x200`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80112AC0` -> `St00_scaling_object_step_toward_10_percent`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80112AF4` -> `St00_scaling_object_step_toward_100_percent`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st02:func_80105724` -> `Stg_fx7_spawn`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_80124F9C` -> `St05_step_slot_brightness_or_volume`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80115DF4` -> `St00_step_shrink_y_scale_to_zero`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
 ## m7-stgsingle31 r1
 
 Identifier-only retries after exact-C demotions where necessary; negative Y is up. Original proposal provenance is retained in docs/naming.md.
@@ -12737,6 +12767,43 @@ spawn-pair and single-spawn helpers stay proposals under the section skip rule.
 Applied 22 single-copy st00-st0f names (4,684 B): st00 6/504 B, st01 1/248 B, st02 2/208 B, st04 1/168 B, st05 9/2,868 B and st06 3/688 B. All retain their tier and PS1 code. The full-extent BASE census contains 89 functions / 28,620 B; dispositions and per-function evidence are retained in `.team/m7-stgsingle30-r1-census.tsv` and the task report. The 13 addresses in the orchestrator exclusion remain unchanged, including their comments. Conflicting trials were reverted in own commits: st06 801010E4/801011D8, st05 80119188/801019DC and st0b 8010B6D8. The independent st06 pair and st05 signal helper were reapplied only after clean section checks.
 
 The ruled `PL_BASE_FROM_F09` grant follows the identifier rename of st05 80101420 only; negative tests keep the old identifier, wrong overlay and wrappers refused. No accepted-finding key changes were required. Historical claim rows were preserved; the own claim is released here. The carried m7-stgapply78 P3 now says the excluded walker task is done and its walker family named.
+
+## m7-mainname36 r1
+
+Main naming pass under ruling 23 (live claims only), BASE `9bade98b7d`. Method as in m7-mainname35 r1: each candidate renamed alone in a
+scratch worktree on a temporary `[sym]` commit, checked with `tools/branchclash.py`, devicelint, extentlint, xdeclcheck and fakematch, and its
+hunks mapped to functions against the live claim rows (rows naming functions by name resolved through the maps; released rows skipped). The
+clean ones were applied in the lane with make check and formlint `--range BASE` before each commit. The historical docs `tools/rename.py`
+rewrote (`docs/hard-*.md`, `docs/pc-*.md`, `docs/playthrough/`, `docs/sound-d9-*.md`) and the fakematch test fixtures keep the old names.
+
+- **Named (5 functions, 912 B):**
+  - `func_80022FD4` -> `Backdrop_load_layers` (368 B, `game_800203A8.c`; `d1d3aee175`): the m7-mainname23 r1 proposal, twice taken back for
+    the FAKEMATCH `Stg_entry_setup` copies' fakematch line. As a `[sym]` default-name rename (subject, scoped symbol rows, old name declared
+    nowhere) fakematch accepts it: 38 findings, BASE's 38. Eight Stg_entry_setup and own functests PASS.
+  - `func_800398F8` -> `Camera_set_shake_from_distance` (244 B, `game_80037534.c`; `db85377fd8`): its own formlint finding (three rereads
+    PLAIN MATCHES) was fixed first in `e6f077ec69` (`d.vx = dx = ...`: the asm stores each difference and squares the register copy; `d`'s dead
+    stores commented for devicelint D6), with the new asm-derived functest `Camera_set_shake_from_distance` (11 literal rows, 20,000 scenes
+    against an asm model; five hand mutants fail it). The six st19 `void ...();` declarations got the full prototype (extentlint).
+  - `func_8005C150` -> `Moji_start_row_message` (200 B, `game_800485E4.c`; `b79cbc6dd1`): starts a text-row table message, mode 0 / 1
+    preloading `Moji_call_index` / the price word. New name (behaviour).
+  - `func_8001A008` -> `Sound_queue_command` (72 B, `game_80017618.c`; `2fc58d5ee4`): appends a kind-0 sound command record. New name
+    (behaviour); duplicate declarations in `game_8003BE40.c` and st05 `text_8012B314.c` / `text_8012BD2C.c` made single (extentlint).
+  - `func_8002DE04` -> `Table_set_row8` (28 B, `game_8002D004.c`; `5343dce95f`): the store twin of `Table_copy_row8`. New name (siblings).
+- **Comments or locals only:** none (the five named functions already had their comments and locals).
+- **Proposals left, with blockers:**
+  - `func_8001E6C0` `Camera_init_scene_motion`: hunks inside functions of live rows (st04 `text.c` `func_80101C1C`, st05 `text.c`
+    `func_80101330` / `func_801019DC`: m7-stgsingle32; st14 `text.c` `func_80100784`: m7-stgsingle31) and a branchclash conflict with swfix on
+    st14 `text.c`.
+  - `func_8003648C` `Chase_step_toward_player`: formlint in its st1d caller `Stg_gunner_update` (three PLAIN MATCHES locals, three NEEDED
+    sites without a comment); out of time for the body repair and its functest (naming.md row).
+  - `func_8003AC24` (`Stage_hed_find_node` idea, 120 B): devicelint D16 cast-wide store in st0e `func_8010BFB4` (`text_80109094.c`), which has
+    no functest (a demotion needs one); its functest file also needs a `/* PS1-layout */` tag when it moves with the name.
+  - `func_800665FC`, `func_80042044`: their own or a caller's lints (extentlint / D15; D12 in the leave-alone `func_8003D6DC`).
+  - Blocked by live rows or branchclash at the scan: `func_8002CA10`, `func_8002D320`, `func_8002D404`, `func_80053AA4`, `func_800302E4`,
+    `func_8002FEA4`, `func_80063BC8`, `func_800322A8`, `func_80031824`, `func_80030150`, `func_8001DE84`, `func_8001A050`, `func_80051B68`,
+    `func_80048E6C`, `func_8001F1DC`, `func_80053A08`, `func_8002F9C4`, `func_8003A13C` (no names proposed this pass).
+- **Kept `func_`:** `func_80039CA0` (roles unresolved, no C callers), `func_80020A40` (clears a write-only word), the twelve empty 8-byte stubs
+  (no callers); `func_80031EF0` left to swfix (fnname9 row).
 ## m7-mainname35 r1
 Main naming pass under ruling 23 (live claims only), BASE `2f3a772a1d` (the Step 0 master merge), with a second master merge at
 `81dcb52fa3`. As in m7-mainname34 r1, each candidate was probed in a scratch worktree first (the rename as a temporary commit there,
@@ -13048,10 +13115,37 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 | --- | --- | --- |
 | `st1a 0x80129A24` | `St1a_dispatch_camera_offset_sprite` | Table `D_80138DB0` (80138DB0): `MainGate_init_camera_offset_sprite`, `MainGate_follow_owner_camera_offset_sprite`, `MainGate_count_down_camera_offset_sprite`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
 | `st1a 0x80129D28` | `St1a_dispatch_owner_orbit_sprite` | Table `D_80138DBC` (80138DBC): `MainGate_init_owner_orbit_sprite`, `MainGate_step_owner_orbit_sprite`, `MainGate_count_down_owner_orbit_sprite`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
-## m7-stgsingle32 r1
+## m7-stgsingle34 r1
 
-Live claims rechecked under ruling 23. Each retained rename preserves the body forms and PS1 bytes.
+### m7-stgsingle34 r1: st0f entry transition
 
+`st0f:func_80100E3C` -> `Stg_step_city_hall_entry_transition` (280 B), the m7-stgsingle4 r1 proposal. The state byte, count gate, two spawn lists and flag 0x1FF cover entry transitions; the older m7-stgsingle3 return-only name is superseded. Identifier-only; existing comment and locals retained.
+
+### m7-stgsingle34 r1: palette16
+
+`st00:func_80119580` -> `Stg_anim_palette16_step` (460 B), m7-frc2 proposal (`docs/hard-m7-frc2.md`), supersedes m7-retry5a palette_fade: the unflagged path copies rather than fades. MATCHING (restored by m7-stgsingle34fix r1): the original D5 citation is valid. Same-file Stg_sprite_fx_fade_shrink (0x80118EF4) has the same 0x20 frame, ra at 0x18 and untouched sp+0x10..0x17; Frame R1 permits its signed-narrow frame as a sibling (11-07 rule; docs/hard-m7-frc2.md:13). Original executable body retained; the erroneous demotion is reversed.
+
+## m7-stgsingle34 r1 — mode and payload wrapper
+
+Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_payload` (132 B), consolidating its identical duplicate proposal. D_8011A938[f09] dispatch precedes optional animation and the conditional +0x4E0 payload-script call. The only non-identifier C edit adds the missing PS1-layout comment; FAKEMATCH(D7) body tokens and its assembly-derived fixture oracle stay unchanged. The fixture and registry identifiers follow the new name. Lane6 m7-stgfam5plus6 claims neighboring functions, not this wrapper or the changed declarations.
+
+## m7-stgsingle34 r1 — deferred winners
+
+Settled the non-shared conflicting proposal rows by their bodies: st04 quarter-turn hit check and animation chain, st05 scene-choice script (identical duplicate), aimed-signal handshake and dual cursors, and st02 flight reset/effect ramp. Losing rows are superseded; winners remain proposals where the fresh form/extent or section checks block application. The four m7-stgsingle33 shared rows are left to swfix under the brief's priority rule.
+
+The checked actor-walk rename cc3082e4d0 was reverted by 3aa9632c21 after branchclash found eight st05 declaration conflicts with lane6. The tilt trial was restored without a commit; its required consumers share those sections. Neither original game body changed in the resulting tree.
+
+## m7-stgsingle34 r1 entry-op list
+
+Tried st00 `func_80114504` -> `St00_run_entry_op_list` (208 B), the
+m7-stgsingle23 r1 proposal. Reverted all identifier consumers after
+branchclash reported text_80118B1C.c conflicting with master and lane6.
+Retained only the byte-identical u32 promotion before both coordinate shifts
+and its synthetic fixture under the original function name. Assembly uses
+lhu/sll16/sra25/sh; fixture uses independent signed floor division, every
+halfword pattern, sentinel/callback cases and exact parent RAM/R4 isolation.
+The x-shift 25 -> 24 mutant failed with 65,024 child failures; restored body
+passed 131,247 child checks and five parent checks (before identifier rollback).
 - `st06:func_801010E4` -> `St06_spawn_actor_pair_from_sources`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
 - `st06:func_801011D8` -> `St06_spawn_actor_from_source`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
 - `st05:func_801068A4` -> `St05_init_scene_cue_script`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
@@ -13090,3 +13184,21 @@ Resolved the competing single-copy proposal rows using their bodies and dispatch
 - Full-extent masked-hash census over 10,840 game extents leaves just two st10-st1f func_ singletons without proposals: st13 0x8010D9F8 (60 B) and st14 0x8010D9F8 (56 B). Both are FUNCTIONAL stale caller-frame continuation tails (PC_HOOK/stale_tail), not independently callable stage routines; no honest callable name is proposed. st17 0x80103E6C already has proposals; 0x80105CF8 was already surveyed with its name kept.
 - Prior stgsingle31 review: P2 text-cue correction is already in BASE; P3's six stage addresses were dropped by lane1's current claims, so there is no duplicate rename/demotion to resolve here. No historical claim row is edited.
 - Final comment review restored the article in the emitter codegen note (the local-identifier replacement had also changed the prose word). C tokens remain unchanged.
+
+## m7-stgcensus1 r1
+
+Applied four cleared proposals: st05 Stg_step_aimed_signal (428 B), St05_step_turn_angle_ramp (340 B), St05_scale_model_matrix_0x200 (56 B), and support Support_step_screen (68 B). Definitions, declarations, callers, fixtures and symbol registries follow each rename. Existing comments and body forms remain unchanged. The 18-copy low-byte kind-0x11 predicate family remains unnamed: complete consumer checks found inherited form findings in st05 Stg_turn_step, st13 Stg_near_mode2_pick, and st1c Stg_turn_step / Stg_near_mode6_begin. The census distinguishes 405 actual C definitions from declaration matches and records every exclusion in the task report. Own claim released.
+### m7-stgsingle34fix r1: demotion audit
+
+Restored palette MATCHING as described above. The only other demotion attempted by m7-stgsingle34 was st05 `func_80110A00` in cc3082e4d0: its stated issue was plain timer/cast forms, not a frame gap, so Frame R1 has no citation to validate there. 3aa9632c21 already reverted its entire rename/demotion after section conflicts. The net original range has no other demotion; no other game C is changed in this fix. The palette oracle is retained as extra coverage of the restored MATCHING body.
+## m7-stgsingle35 r1
+
+- st04 `func_80106E84` -> `St04_step_anim_chain_10_11_17` (268 B), proposed by m7-stgsingle23 r1 and selected by m7-stgsingle33 r1. Source: linked body and its dispatch callers; animation IDs 0x10, 0x11 and 0x17 are explicit. Separate repair d41438a6f9 removes five plain casts and gives the f2/cnt halfword read its named pair macro. Focused fixture passes 345,600 sanitizer checks; wrong timer 0x15 mutant fails. This rename changes identifiers only; existing readable locals and short comment retained.
+
+- st17 `func_80103E6C` -> `St17_step_part_spiral`; proposal m7-stgsingle17 r1, selected in m7-stgsingle33 r1. D_8011B044 row 1 advances the radius and angle, derives X/Y from sine/cosine and applies axial Z impulses; negative Y is up. The depth local is now s32 after a separate byte-identical repair. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
+
+- st02 `func_80101154` -> `St02_step_flight_reset_and_effect_ramp`; proposal m7-stgsingle9 r1, selected in m7-stgsingle33 r1. D_8010738C row 22 resets the linked actor at frame zero, ramps the two effect counters from frame 0x73 and emits effect 7 on every eighth scratchpad tick. Two redundant casts were removed in a separate byte-identical repair. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
+
+- st04 `func_80106F90` -> `St04_step_quarter_turn_hit_check`; proposal m7-stgsingle23 r1, selected in m7-stgsingle33 r1. D_8010CA4C handler turns by a quarter turn, moves through func_8002FEA4, records the hit result from func_8004B414, then undoes the turn and sets completion bit 1. Plain casts and the paired read were repaired separately with defined field access. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.
+
+- st0e `func_8010BFB4` -> `Stg_init_flagged_model_effect`; proposal m7-stgsingle3 r1, selected in m7-stgsingle33 r1. Initializes the model colours, vertex cache and tile state used by Stg_step_flagged_model_effect; flag 0x62D restores cached colours. Original C retained as FUNCTIONAL: the computed +0xC store spans four fields (D16), and attempted typed views changed code generation. Demotion is authorized by m7-stgsingle35 r1. Linked comparison and byte-identical check recorded in the m7-stgsingle35 r1 report; focused synthetic assembly oracle passes and rejects its behavior mutant.

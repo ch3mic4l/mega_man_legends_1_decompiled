@@ -20,7 +20,7 @@ static long long hook(int k,long long a,long long b,long long c) {
     else { FT_CHECK(k==FTG_SHL03_8CF4); events[n++]=6; }
     return 0;
 }
-/* Stands in for func_800398F8, which reads pos[0], pos[1] and pos[2]: the hook does the same indexed halfword
+/* Stands in for Camera_set_shake_from_distance, which reads pos[0], pos[1] and pos[2]: the hook does the same indexed halfword
  * reads through the passed pointer, which must be the record's position at +0x14. */
 static long long debris(int k,long long a,long long b,long long c) {
     const s16 *pos=(const s16 *)(intptr_t)a; unsigned i;

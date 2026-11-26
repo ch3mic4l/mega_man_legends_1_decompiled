@@ -22,7 +22,7 @@ s32 Stg_interactive_object_facing_test(StgRec *);
 /* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 picks
  * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by Stg_interactive_object_available; 2 waits until the player is bound to the record (PL_WORK f184) and Stg_interactive_object_facing_test answers
  * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, func_8002EE90(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
- * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, func_8005C150, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
+ * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, Moji_start_row_message, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
 #ifdef NON_MATCHING
@@ -94,23 +94,23 @@ void Stg_interactive_object_state(StgRec *rec) {
             } else if (v & 0x80) {
                 s32 n = ((u32)(v & 0x7F) << 8) | rec->f0E;
 
-                func_8005C150(2, 1, n, 0);
+                Moji_start_row_message(2, 1, n, 0);
                 func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 c = (s8)rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, rec->f0E, 0);
+                    Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
                 func_8001DA8C((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         rec->f08 = rec->f08 + 1;
         break;

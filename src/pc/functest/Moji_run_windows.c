@@ -10,7 +10,7 @@
  *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: Cd_is_reading() (bit 0x20 of D_80098AB8) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
  *         The parse loop: c = the byte at R+0x6C. c >= 0x84: the handler D_8008A91C[c] (a word per opcode, from 0x84 entries below the table's first handler) with R; nonzero
  *         loops, zero leaves. c < 0x84: the halfword +4 lowered by 1; when it is <= 0 (signed): +4 := speed (+0x3F) >> 1 when flags & 0x8000000 is clear, hB8 & 0x1000 and flags
- *         & 0x40000 clear (the flags reloaded), else speed; +0x6C += 1; flags (reloaded) & 0x60000000 clear: func_8001A008(0x84, 0, 0x64) when flags & 0x40000 is clear, then
+ *         & 0x40000 clear (the flags reloaded), else speed; +0x6C += 1; flags (reloaded) & 0x60000000 clear: Sound_queue_command(0x84, 0, 0x64) when flags & 0x40000 is clear, then
  *         flags |= 0x40000000. Then +4 (lh) zero: flags |= 0x40000000 and loop; nonzero leaves. Leaving: speed nonzero or flags & 0x10000000 ends the loop, else it loops.
  *         The draw: a DR_AREA at P (P += 0xC first) set to D_80097F50[B] and linked into ot[(lb R+0x3D)] (the tag's top byte kept, the low 24 bits from ot, then ot's low 24
  *         bits := the primitive's; DB read once per link, the layer twice); +0x78 := 0x80, +0x14 := +0x48, +0x10 := +8, +0x73 := 0, +0xBE := 0, +0x3E := +0x3C, +0x12 := +0xA +
@@ -23,7 +23,7 @@
  *
  * The handlers are recording doubles behind a private R4 table (fake addresses, pc_r4_install): eight command handlers, eight draw handlers and four end handlers, a fixed
  * behaviour each (`cmd_k`, `draw_k`, `end_k`); opcode c reaches the doubles numbered (c - 0x84) & 7 in both tables, so a wrong index calls a different double. Each call is logged
- * with the five slots, D_80098A58, D_80098B2C and P as they are at the call (Cd_enqueue_2 and func_8001A008 through the generic hook, with their arguments). Cd_is_reading runs
+ * with the five slots, D_80098A58, D_80098B2C and P as they are at the call (Cd_enqueue_2 and Sound_queue_command through the generic hook, with their arguments). Cd_is_reading runs
  * for real (MATCHING; the test sets the status byte). SetDrawArea, SetDrawMode and GetTPage are the PC library's (src/pc/psyq/libgpu.c), called by the model as by the C.
  *
  * Expectations: (1) the literal rows, written down by hand from the list above (the bytes that change and the calls); (2) `model()`, the asm above over ps1ram with the same
@@ -365,7 +365,7 @@ static const char *const r4_n[] = {"cmd0", "cmd1", "cmd2", "cmd3", "cmd4", "cmd5
                                    "end0", "end1", "end2", "end3"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 20, NULL, 0};
 
-/* the generic hook: Cd_enqueue_2 and func_8001A008 */
+/* the generic hook: Cd_enqueue_2 and Sound_queue_command */
 static long long gen(int kind, long long a, long long b, long long c) {
     ev_add(kind, (int)a, -1, b, c);
     return 0;

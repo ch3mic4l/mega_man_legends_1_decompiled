@@ -80,7 +80,7 @@ void Shl04_update_follow(StgRec *rec) {
     rec->pos.z = follow_z + (follow_z - obj->z) * 4;
     if (Contact_probe_and_damage((u8 *)rec, 0x80) != 0) {
         func_800D8ADC(rec, 1);
-        func_8001A008(0x125, 0, 0);
+        Sound_queue_command(0x125, 0, 0);
     }
     if (obj->f170 != 4) {
         Pool_defer_child_effect_free((u8 *)rec);
@@ -88,7 +88,7 @@ void Shl04_update_follow(StgRec *rec) {
     }
     timer = obj->timer;
     if (timer == 0) {
-        func_8001A008(0x124, 0, 0);
+        Sound_queue_command(0x124, 0, 0);
         Pool_defer_child_effect_free((u8 *)rec);
         return;
     }
@@ -96,12 +96,12 @@ void Shl04_update_follow(StgRec *rec) {
         obj->timer = timer - 1;
     }
     if (obj->f100 > D_80089AB6) {
-        func_8001A008(0x124, 0, 0);
+        Sound_queue_command(0x124, 0, 0);
         Pool_defer_child_effect_free((u8 *)rec);
         return;
     }
     if (obj->f174 == 0) {
-        func_8001A008(0x124, 0, 0);
+        Sound_queue_command(0x124, 0, 0);
         Pool_defer_child_effect_free((u8 *)rec);
         return;
     }

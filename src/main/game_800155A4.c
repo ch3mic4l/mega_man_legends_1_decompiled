@@ -527,7 +527,7 @@ void Start_menu_state(GameRec *rec) {
 /* Main state 5, the SUPPORT screen (the request byte +0x81 = 1 sends Game_play_state here; nine stage-overlay functions write the 1; that they are the support car's terminal is a hypothesis, untraced). Step 0 sets
  * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the
  * frame; 1 runs the frame until D_80098810 is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
- * overlay (Support_init, Light_fixed_models); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (func_801D816C): a positive answer is the destination
+ * overlay (Support_init, Light_fixed_models); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (Support_step_screen): a positive answer is the destination
  * (file 0x17, Game_request_flutter_takeoff, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
  * and returns to state 3 (step 1, or step 6 when D_800C356C is set). */
 void Support_screen_state(GameRec *rec) {
@@ -595,7 +595,7 @@ void Support_screen_state(GameRec *rec) {
 #ifdef VERSION_PC
             dest = PC_HOOK(support_frame);
 #else
-            dest = func_801D816C();
+            dest = Support_step_screen();
 #endif
             if (dest != 0) {
                 if (dest > 0) {
@@ -791,7 +791,7 @@ void Game_over_state(GameRec *game) {
 #ifdef VERSION_PC
         PC_HOOK(sound_request, 0x41);
 #else
-        ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
+        ((void (*)())Sound_queue_command)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
 #endif
         Fade_start_task(2);
         break;
@@ -861,7 +861,7 @@ void Game_over_alt_state(GameRec *game) {
 #ifdef VERSION_PC
         PC_HOOK(sound_request, 0x41);
 #else
-        ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
+        ((void (*)())Sound_queue_command)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
 #endif
         Fade_start_task(2);
         break;

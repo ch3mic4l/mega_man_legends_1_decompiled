@@ -12,7 +12,7 @@ typedef void Support_init_fn(void);
 typedef s32 Support_frame_fn(void);
 
 Support_init_fn Support_init;
-Support_frame_fn func_801D816C;
+Support_frame_fn Support_step_screen;
 
 /* The call type of the command tables Support_model_a_handlers / Support_model_b_handlers (src/ovl/support/text.c, called through PS1_FN; tools/tablecheck.py): every handler takes the record's address and returns nothing. The
  * registered handlers of the tests (src/pc/functest/support_Support_draw_frame.c) are checked against this type. */

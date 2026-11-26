@@ -35,7 +35,7 @@ extern s8 D_800B5323;
 s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec) {
     s32 row;
     s8 selection; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 732 -> 728 B */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     DbgMenuSub *cursor = &rec->sub[0];
 
     switch (rec->sub[0].state) {
@@ -86,8 +86,8 @@ s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec) {
         }
         return 0;
     case 3:
-        if (rec->sub[0].prev != D_800B5321) {
-            D_800B5321 = D_800B5323 = rec->sub[0].prev;
+        if (rec->sub[0].prev != PS1_RAM_REF(s8, D_800B5321)) {
+            PS1_RAM_REF(s8, D_800B5321) = PS1_RAM_REF(s8, D_800B5323) = rec->sub[0].prev;
             Stage_sync_player_sounds();
             Cd_wait_idle();
         }
@@ -108,7 +108,7 @@ extern s8 D_800B531A;
 s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
     s32 row;
     s8 selection; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     DbgMenuSub *cursor = &menu->sub[1];
 
     switch (cursor->state) {
@@ -159,8 +159,8 @@ s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
         }
         return 0;
     case 3:
-        if (cursor->prev != D_800B531A) {
-            D_800B531A = cursor->prev;
+        if (cursor->prev != PS1_RAM_REF(s8, D_800B531A)) {
+            PS1_RAM_REF(s8, D_800B531A) = cursor->prev;
             Stage_sync_player_sounds();
             Cd_wait_idle();
         }
@@ -252,7 +252,7 @@ extern u8 D_800B531B; /* read signed (lb) */
 s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
     s32 row;
     s8 selected_row; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     DbgMenuSub *cursor = &rec->sub[3];
 
     switch (cursor->state) {
@@ -303,8 +303,8 @@ s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
         }
         return 0;
     case 3:
-        if (cursor->prev != (s8)D_800B531B) {
-            D_800B531B = cursor->prev;
+        if (cursor->prev != (s8)PS1_RAM_REF(s8, D_800B531B)) {
+            PS1_RAM_REF(s8, D_800B531B) = cursor->prev;
             Stage_sync_player_sounds();
             Cd_wait_idle();
         }

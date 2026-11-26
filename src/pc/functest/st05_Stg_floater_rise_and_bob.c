@@ -8,9 +8,9 @@
  *     state 2; 2 = the counter == 0x40 sets it to 0; the halfword +0x54 (when not 0) minus 0x10 and 0xFFF; +0x56 plus 0x20 and 0xFFF; +0x58 plus 0x10 and 0xFFF unless it is 0x400; +0x16 = +0x4E plus
  *     ((+0x46 * the halfword D_800BBCF8[counter]) >> 12), +0x20 = +0x46 << 12, the counter plus 1 and 0x3F; any other state: nothing;
  *   - then, for every state: dx = x - the player's x, dy = |y - the player's y|, dz = z - the player's z (the halfwords at +0x14, +0x16, +0x18 of both records, the player's record at
- *     D_800B51B0); with dy < 0x80 and dx * dx + dz * dz < 0x400 (signed, 32 bits): func_8001A008(5, 0, 0), the byte +9 = 4, the halfword +0xA = 0.
+ *     D_800B51B0); with dy < 0x80 and dx * dx + dz * dz < 0x400 (signed, 32 bits): Sound_queue_command(5, 0, 0), the byte +9 = 4, the halfword +0xA = 0.
  *
- * func_8001A008 is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, FTG_A008; the production sound request does not run). The expectation is `model()`, the asm in its order on the
+ * Sound_queue_command is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, FTG_A008; the production sound request does not run). The expectation is `model()`, the asm in its order on the
  * same start image (the order of the loads is the asm's: they do not overlap the stores, since the record and the player's record are apart). Independent of the model: (1) **literal rows**: the
  * call list and the stores as numbers, the expected complete image = the initial image plus those stores, compared byte for byte with the C's result and the unflawed model's (a shared stray store
  * must be rejected); (2) every byte outside the record, the sound list and the table window is unchanged. Flawed models (a wrong limit, an unsigned or unreduced distance, a missed |dy|, the wrong

@@ -1942,7 +1942,7 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_door_open_on_flag_7B1_at_tile);
 #endif
 
-/* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
+/* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -1958,7 +1958,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
     if (door->f0B == 0) {
         door->f08 += 1;
         door->f00 &= 0xFD;
-        func_8001A008(0x185, 0, 0);
+        Sound_queue_command(0x185, 0, 0);
         Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
@@ -2010,12 +2010,12 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
     }
 }
 
-/* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). Always sets the matrix at +0x18 to diagonal 0x1000 (words 0x1C, 0x24 = 0), halfword +0x18 = (0x10 - f0B) << 8, then RotMatrixY(f0C << 10, matrix). */
+/* f0B--; when it reaches 0: f08++, Sound_queue_command(0x186, 0, 0), Sce_flag_clear(0x7B2). Always sets the matrix at +0x18 to diagonal 0x1000 (words 0x1C, 0x24 = 0), halfword +0x18 = (0x10 - f0B) << 8, then RotMatrixY(f0C << 10, matrix). */
 void Stg_obj_regrow_x(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     if (rec->f0B == 0) {
         rec->f08++;
-        func_8001A008(0x186, 0, 0);
+        Sound_queue_command(0x186, 0, 0);
         Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */

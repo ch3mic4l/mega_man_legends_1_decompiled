@@ -7,7 +7,7 @@
  *   - phase 0: the byte +0x112 and the halfwords +0x116, +0xB4 = 0, the phase +1, then +0x48 = 0 when (+0x148 AND the mask) is zero; Actor_action_flags_reset (the byte +0x174 and +0x177 = 0,
  *     +0x175 &= 0xFE, +0x104 = +0xAC, +0x100 = +0xA4: read before 41DDC changes them), 41DDC(rec, 0x10, 0, 1) (force: +0xAD = 0xFF, +0xAC = 0x10, +0xA4 = 0);
  *   - phase 1: only when the signed byte +0xA7 is -1: +0x74 = 1, the phase +1, +0xAD = +0xAC (before 41DDC), +0x46 = -0x320 when bit 0 of +0x16B is set else -0x1C0, Actor_action_set_flag0
- *     (+0x175 |= 1), 41DDC(rec, 0x11, 0, 1), E068(rec, 0), sound request 0x92 (func_8001A008);
+ *     (+0x175 |= 1), 41DDC(rec, 0x11, 0, 1), E068(rec, 0), sound request 0x92 (Sound_queue_command);
  *   - phase 2: E068(rec, the signed byte +0x112), then with (+0x138 AND the entry mask) nonzero +0x46 += 0x30 (halfword, stored) and, when that sum is not negative as a halfword,
  *     41DDC(rec, 0x12, 0, 1) and the phase (loaded after the call: E068 may have set it) + 2; with it zero the phase + 1;
  *   - phase 3: E068, then h = the signed +0x46: when -h < 0x241 (the slti) 41DDC(rec, 0x12, 0, 1), +0x46 = 0, the phase (loaded after the call) + 2; else +0x46 = h + 0x240;
@@ -39,7 +39,7 @@
 void Actor_action_jump(u8 *rec);
 void Actor_stick_step(u8 *rec, s16 idx);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 
@@ -142,7 +142,7 @@ static void model(u8 *r, Stat *st) {
         Actor_action_set_flag0(r);
         Actor_anim_request(r, 0x11, 0, 1);
         Actor_stick_step(r, 0);
-        func_8001A008(0x92, 0, 0);
+        Sound_queue_command(0x92, 0, 0);
         return;
     case 2:
         /* PS1-layout: Actor work record at +0x112, +0x74. */

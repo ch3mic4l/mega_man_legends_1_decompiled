@@ -6,10 +6,10 @@
  *     So the eight bytes D_800987F0..F7 are 0 except byte +4, the mode. Nothing is called.
  *   - Island_map_step (508 B): lb the step D_800987F0 and lhu the pad D_800C0C2A, both at entry. Step 1 -> the step-1 arm; a step below 2 that is not 0 (negative) -> returns 0; step 2 -> the step-2 arm;
  *     every other step (3 .. 0x7F) returns 0. Nothing is stored for those.
- *       step 0: Island_map_marker_draw(); Island_map_draw(); then pad & 0x1009 (the pad of the ENTRY): func_8001A008(0x83, 1, 0), returns 1 (the step stays). Else with a = (pad & 0x4828) == 0 and
+ *       step 0: Island_map_marker_draw(); Island_map_draw(); then pad & 0x1009 (the pad of the ENTRY): Sound_queue_command(0x83, 1, 0), returns 1 (the step stays). Else with a = (pad & 0x4828) == 0 and
  *       b = (pad & 0x480) == 0: a == b returns 0 at once (no sound, no store); b set (a clear): the cursor D_800987F5 (lbu) + 1 stored; the mode D_800987F4 (lb) above 0: the sign-extended
  *       cursor 3 or more clears it, else (mode 0 or below) 2 or more; b clear (a set): the cursor - 1 stored, and when it is negative (as a signed byte) it becomes 2 when the mode (lb) is above
- *       0, else 1. Both then func_8001A008(0x82, 1, 0) and the step byte (lbu, read AFTER the calls) + 1, returns 0.
+ *       0, else 1. Both then Sound_queue_command(0x82, 1, 0) and the step byte (lbu, read AFTER the calls) + 1, returns 0.
  *       step 1: the mode (lb) zero: Cd_enqueue_6 of the halfword (lh) D_8008DB28[(s8)cursor], else of D_8008DB2C[(s8)cursor]; then the step (read after) + 1; returns 0.
  *       step 2: Cd_is_busy() zero: the step byte := 0; returns 0 either way (the delay slot of the branch clears v0 after the test).
  *
@@ -17,7 +17,7 @@
  * pseudo-random bytes into the menu bytes and the pad halfword, so that an early read of the step, the cursor, the mode or the pad is seen (the model replays the same writes). The compare is
  * the whole of ps1ram and the scratchpad after the run (an image that the model leaves, stray bytes anywhere differ), with controls that the compare rejects a changed byte inside and outside the windows.
  *
- * What the callees read: Island_map_marker_draw and Island_map_draw draw into the scratchpad's primitive list and read Game_work (b50, b51); func_8001A008 queues a sound; Cd_enqueue_6 / Cd_is_busy the CD queue:
+ * What the callees read: Island_map_marker_draw and Island_map_draw draw into the scratchpad's primitive list and read Game_work (b50, b51); Sound_queue_command queues a sound; Cd_enqueue_6 / Cd_is_busy the CD queue:
  * state this caller never writes. The windows are the menu bytes (and the guards around them), the pad, the game byte, the two tables; every other byte is checked by the final compare.
  *
  * Expectations: (1) the literal rows, written down by hand from the list above: the bytes changed, the events (kind and arguments), the answer; (2) `model_*()`, the asm above over ps1ram with the

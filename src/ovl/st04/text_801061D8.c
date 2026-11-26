@@ -1969,7 +1969,7 @@ void Stg_award_a_wait(StgRec *obj) {
 
 s32 func_80042238(u8 *);
 /* Award object A, entry 1: holds the player (kind 3); when Stg_award_a_ready posts f0E through func_80063BC8 (f0D 0) or shows the item / Zenny
- * message (func_8005C150 modes 0 / 1) and sets scene flag 0x400 + f0C, else the empty message (mode 2); then waits for the message window
+ * message (Moji_start_row_message modes 0 / 1) and sets scene flag 0x400 + f0C, else the empty message (mode 2); then waits for the message window
  * (D_80098A58 mask 0x08000000) and releases the player (func_80042314). The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2000,18 +2000,18 @@ void Stg_award_a_give(StgRec *obj) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
-                    func_8005C150(0, 1, scaled / 10, 0);
+                    Moji_start_row_message(0, 1, scaled / 10, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 47 differing lines, size 480 -> 460 B. */
                 } else if ((s8)obj->f0E != -1) {
-                    func_8005C150(0, 0, obj->f0E, 0);
+                    Moji_start_row_message(0, 0, obj->f0E, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 } else {
-                    func_8005C150(0, 2, 0, 0);
+                    Moji_start_row_message(0, 2, 0, 0);
                 }
             }
         } else {
-            func_8005C150(0, 2, 0, 0);
+            Moji_start_row_message(0, 2, 0, 0);
         }
         obj->state = obj->state + 1;
         break;

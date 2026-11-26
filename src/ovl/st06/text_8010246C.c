@@ -141,7 +141,7 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001A008(9, 0, 0);
+            Sound_queue_command(9, 0, 0);
             scene->f05 += 1;
         }
         break;
@@ -403,7 +403,7 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
     switch (scene->f06) {
     case 0:
         if (D_80098788 == 0) {
-            func_8001A008(0xA, 0, 0);
+            Sound_queue_command(0xA, 0, 0);
             scene->f06 += 1;
         }
         break;
