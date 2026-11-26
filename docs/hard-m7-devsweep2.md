@@ -650,7 +650,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st09: func_80112E7C, func_801130F0, func_801131FC, func_80113490, func_80119390, func_80119D6C
 - st0a: func_80111EB0, func_80112250
 - st0b: Stg_anim_palette_step, func_8010E8DC, func_80110B5C, func_80110DD0, func_80111170, func_80113120, func_80116228, func_801185D4
-- st0c: func_8010B6D8
+- st0c: Stg_turn_z_variant_update
 - st0d: Stg_anim_palette_step, func_8010A010, func_8010ABDC
 - st0e: func_80106E9C, func_80109DEC, func_8010D118
 - st10: func_8010BAC0, func_8010BC54, func_8010BE48, func_8010CC4C, func_8010D818

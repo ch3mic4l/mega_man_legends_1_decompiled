@@ -12004,3 +12004,10 @@ Stg_slot_emitter_spiral_step from m7-stgpair7 r1: 496 B per copy; table slot 1, 
 
 - `st0b func_80115570` -> `Stg_slot_emitter_spiral_step`.
 - `st0d func_8010B08C` -> `Stg_slot_emitter_spiral_step`.
+
+## m7-stgunblock8 r1 family 276
+
+Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant runner initializes and scales its matrix, then multiplies the Z rotation. D5 demoted preserving the original C before this identifier-only rename. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
+
+- `st0b func_801185D4` -> `Stg_turn_z_variant_update`.
+- `st0c func_8010B6D8` -> `Stg_turn_z_variant_update`.
