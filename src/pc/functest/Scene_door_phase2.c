@@ -4,7 +4,7 @@
  *
  *   - the argument is kept (s0); func_80042314 is called with the player record, the address of D_800B51B0 (the first call, before any store);
  *   - the WORD at D_800B51B8 (the record's bytes +8..+0xB) is set to 0 (one word store), the byte D_800A395C is set to 1;
- *   - Camera_reset_to_player is called (no arguments), then func_8001DCD0 with 0x7B3;
+ *   - Camera_reset_to_player is called (no arguments), then Sce_flag_clear with 0x7B3;
  *   - last, the byte `rec[0]` is set to 0. Nothing else is written, nothing is returned.
  *
  * So the order is observable: the three callees are doubles (the generic hook of wraps.c: FTG_42314, FTG_39820, FTG_DCD0) that record their arguments and the state of the three places the
@@ -85,7 +85,7 @@ typedef enum {
     F_BYTE_2,      /* D_800A395C := 2 */
     F_BYTE_LATE,   /* D_800A395C set after Camera_reset_to_player */
     F_NO_BYTE,     /* D_800A395C not written */
-    F_SWAP_CALLS,  /* func_8001DCD0 before Camera_reset_to_player */
+    F_SWAP_CALLS,  /* Sce_flag_clear before Camera_reset_to_player */
     F_SOUND_B2,    /* 0x7B2 */
     F_ARG_REC,     /* func_80042314 gets rec */
     F_WORD_LATE,   /* the word cleared after Camera_reset_to_player */

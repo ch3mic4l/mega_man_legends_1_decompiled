@@ -7,7 +7,7 @@
  *     the table address a word of the slot (a PS1 address, KSEG0 or KSEG1 here); the word +0x18 = 0; the bytes D_801224EC = 0xFF and D_801224ED = 0xFF;
  *   - the stage byte, unsigned compared with 0x1E (sltiu), picks one of the 30 slots of the jump table jtbl_8010027C (head data of the overlay; the slots decoded
  *     from the .word list and the target blocks, a throw-away script, not from the C): slot 0 -> event 0x630, 9 and 14 -> 0x610, 19 -> 0x620, 20 -> 0x609,
- *     26 -> 0x605, 29 -> 0x604, every other slot (so also 25 and 28) and every other value (30 and above, negative) none; an event goes to func_8001DCD0
+ *     26 -> 0x605, 29 -> 0x604, every other slot (so also 25 and 28) and every other value (30 and above, negative) none; an event goes to Sce_flag_clear
  *     (clears the bit 0x80 >> (event & 7) of the byte Sce_flag[event >> 3]; the events here are below 0x640, so the lists it also keeps are not touched);
  *   - byte +8 = 1, then Stg_watch_update(record), the real C callee (its own test: st00_Stg_watch_update.c). With the record just reset (R's key +0x1C = 0xFF, D_801224ED = 0xFF) the
  *     callee does only this to the image: each entry of the list the word +0x14 addresses whose key is not -1 and whose box holds the player's cell sets R's word +0x18 =
@@ -19,7 +19,7 @@
  * Expectations. (1) The literal rows: the complete image (record 0x40 bytes, the event flags, the pad copies and the pair array, the four pad words, the player's halfwords, the
  * stage and entry bytes, the slot table, the word tables, the six entry lists and the target records) = the initial image with only the changes listed by hand (`want`), the
  * callee's changes included: they are derived by hand from the six lists (L0 empty; L1 one entry, key 7, in the player's box; L2 two entries, keys -1 and 5, both in the box; L3 key 0
- * in the box; L4 key 7 outside the box; L5 key -1 in the box). (2) `model()`, the asm's code over the same bytes with its own arithmetic (no call of func_8001DCD0: the flag
+ * in the box; L4 key 7 outside the box; L5 key -1 in the box). (2) `model()`, the asm's code over the same bytes with its own arithmetic (no call of Sce_flag_clear: the flag
  * clear is written out) and the real callee, run first on the initial image, then everything is restored and the C runs: model == literal == C on the whole image. The
  * collateral-store control (`fi_control`) and the model-only controls (`g_wrong` 1..10, each must be rejected by the literal rows): 9 delays the D_801224ED store until after
  * the call (the callee's branch A then processes a stale pair whose edge sets a flag), 10 delays the +0x1C store (the callee then compares the entries' keys with the old

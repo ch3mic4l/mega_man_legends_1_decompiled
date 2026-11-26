@@ -975,7 +975,7 @@ void Title_start_scene(u8 *task) {
         D_80098810[0] = 0;
         *(s16 *)(task + 0xA) = 0; /* PS1-layout */
         Title_step_scene_objects(task);
-        func_80017C30(2);
+        Fade_start_task(2);
         task[0] = 2; /* PS1-layout */
         task[1] = 1; /* PS1-layout */
         break;
@@ -998,7 +998,7 @@ void Title_step_scene_hold(u8 *task) {
         if (D_80098A72[0] != 0) {
             break;
         }
-        func_80017C30(2);
+        Fade_start_task(2);
         task[1]++; /* PS1-layout */
         /* fall through */
     case 1:
@@ -1018,7 +1018,7 @@ void Title_step_scene_hold(u8 *task) {
         *(u16 *)(task + 4) = hold_left; /* PS1-layout */
         if ((hold_left << 16) == 0) {
             task[1]++; /* PS1-layout */
-            func_80017C30(10);
+            Fade_start_task(10);
         }
         break;
     case 4:
@@ -1086,7 +1086,7 @@ void Title_menu_step(u8 *obj) {
         if (D_80098A72[0] != 0) {
             break;
         }
-        func_80017C30(1);
+        Fade_start_task(1);
         obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
@@ -1145,19 +1145,19 @@ void Title_menu_step(u8 *obj) {
             switch ((s8)obj[0xC]) { /* PS1-layout */
             case 0:
                 obj[1] += 2; /* PS1-layout */
-                func_80017C30(0x16);
+                Fade_start_task(0x16);
                 func_8001A008(0xA6, 0, 0);
                 break;
             case 1:
                 obj[0] = 5; /* PS1-layout */
                 obj[1] = 0; /* PS1-layout */
-                func_80017C30(9);
+                Fade_start_task(9);
                 func_8001A008(0xA7, 0, 0);
                 break;
             case 2:
                 obj[0] = 6; /* PS1-layout */
                 obj[1] = 0; /* PS1-layout */
-                func_80017C30(9);
+                Fade_start_task(9);
                 func_8001A008(0xA8, 0, 0);
                 break;
             case 3:
@@ -1195,10 +1195,10 @@ void Title_menu_step(u8 *obj) {
 
 /* The title's Continue object (kind 5; the object is the byte record `task`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
  * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
- * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
+ * starts fade 1 (Fade_start_task) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
  * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
- * returns); step 4 calls func_80017C30(0x16) and leaves for Game_run_main_task when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
+ * returns); step 4 calls Fade_start_task(0x16) and leaves for Game_run_main_task when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in Menu_draw_backdrop. */
 s32 func_800665FC(s32 arg0);
 
@@ -1210,7 +1210,7 @@ void Title_continue_step(u8 *task) {
             Title_menu_tabs_draw((s8)task[0xC]); /* PS1-layout */
             break;
         }
-        func_80017C30(1);
+        Fade_start_task(1);
         task[1]++; /* PS1-layout: step at +1 */
         /* fall through */
     case 1:
@@ -1231,11 +1231,11 @@ void Title_continue_step(u8 *task) {
         break;
     case 4:
         if (D_800C1B92[0] == 1) {
-            func_80017C30(0x16);
+            Fade_start_task(0x16);
             Menu_draw_backdrop();
             Thread_request_reopen(Game_run_main_task);
         } else {
-            func_80017C30(9);
+            Fade_start_task(9);
             Title_update_scene_frame();
             task[0] = 4; /* PS1-layout: kind at +0 */
             task[1] = 0; /* PS1-layout: step at +1 */
@@ -1259,7 +1259,7 @@ void Title_message_step(u8 *task) {
             Title_menu_tabs_draw((s8)task[0xC]); /* PS1-layout */
             break;
         }
-        func_80017C30(1);
+        Fade_start_task(1);
         task[1]++; /* PS1-layout */
         /* fall through */
     case 1:
@@ -1274,7 +1274,7 @@ void Title_message_step(u8 *task) {
             if (D_800C0C2A[0] & 8) {
                 func_8001A008(0x83, 1, 0);
             }
-            func_80017C30(9);
+            Fade_start_task(9);
             task[0] = 4; /* PS1-layout */
             task[1] = 0; /* PS1-layout */
         }

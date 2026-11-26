@@ -40,25 +40,25 @@ void Stg_watch_init(StgRec *obj) {
     D_8011A6D9 = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
-        func_8001DCD0(0x630);
+        Sce_flag_clear(0x630);
         break;
     case STAGE_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CARDON_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CLOZER_RUINS:
-        func_8001DCD0(0x620);
+        Sce_flag_clear(0x620);
         break;
     case STAGE_LAKE_RUINS:
-        func_8001DCD0(0x609);
+        Sce_flag_clear(0x609);
         break;
     case STAGE_MAIN_GATE:
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
         break;
     case STAGE_SUB_CITY:
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         break;
     }
     obj->f08 = 1;
@@ -573,7 +573,7 @@ void Subcity_step_key_door(StgRec *door) {
         player->f184 = 0;
         if ((player->fBD & 0x40) == 0) {
             player->fBD |= 0x40;
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             func_8001DA8C(0x5F);
             door->f08 = 6;
             door->f09 = 0;
@@ -701,7 +701,7 @@ void Stg_spawn_pass_nodes(void) {
         x1 = TILEWIN_X1;
         y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
-        func_8001DCD0(0x5F);
+        Sce_flag_clear(0x5F);
         for (y = y0; y < y1; y++) {
             for (x = x0; x < x1; x++) {
                 cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];

@@ -20,7 +20,7 @@ void Scene_start_transition(s32 arg0);
 s32 Sce_flag_test(u32 n);
 
 /* Clears scene flag n (for the flags 0x500..0x51F also removes its entry from the two lists D_800B5604 / D_800B5600). The reverse of func_8001DA8C. */
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 
 /* Applies the pairs of bytes of the table a, the flag parameters taken from the matching entries of the table b, up to the first zero byte of a. */
 void Scene_apply_area_lock_rows(u8 *a, u8 *b);

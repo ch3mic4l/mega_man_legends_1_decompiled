@@ -59,7 +59,7 @@ void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
@@ -113,7 +113,7 @@ extern u8 D_80118C9D;
 
 /* Sets f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = an entry of
  * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
- * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls func_8001DCD0
+ * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls Sce_flag_clear
  * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
  * Slot 0 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_init(StgRec *rec) {
@@ -131,25 +131,25 @@ void Stg_watch_init(StgRec *rec) {
     D_80118C9D = 0xFF;
     switch (Game_stage[0]) {
     case STAGE_OPENING_RUIN:
-        func_8001DCD0(0x630);
+        Sce_flag_clear(0x630);
         break;
     case STAGE_RUINS: /* cases 9 and 14 keep separate identical bodies: grouping the labels changes the switch code and table */
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CARDON_RUINS:
-        func_8001DCD0(0x610);
+        Sce_flag_clear(0x610);
         break;
     case STAGE_CLOZER_RUINS:
-        func_8001DCD0(0x620);
+        Sce_flag_clear(0x620);
         break;
     case STAGE_LAKE_RUINS:
-        func_8001DCD0(0x609);
+        Sce_flag_clear(0x609);
         break;
     case STAGE_MAIN_GATE:
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
         break;
     case STAGE_SUB_CITY:
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
         break;
     }
     rec->f08 = 1;
@@ -782,7 +782,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
             obj->f0D--;
             return;
         }
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         obj->f09 = 3;
         return;
     }
@@ -1325,7 +1325,7 @@ void Stg_hit_switch_press(StgRec *rec) {
 }
 
 /* While f0B is nonzero, decrements it and returns. Then sets the word at +0x2C to 0x1000 and f09 =
- * 0, and calls func_8001DCD0(0x605), (0x606) or (0x604) for f05 == 0, 1 or 2 (nothing for other
+ * 0, and calls Sce_flag_clear(0x605), (0x606) or (0x604) for f05 == 0, 1 or 2 (nothing for other
  * values). */
 void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
@@ -1338,11 +1338,11 @@ void Stg_hit_switch_hold_release(StgRec *r) {
     *(s32 *)((u8 *)r + 0x2C) = 0x1000; /* PS1-layout */
     r->f09 = 0;
     if (t == 0) {
-        func_8001DCD0(0x605);
+        Sce_flag_clear(0x605);
     } else if (t == 1) {
-        func_8001DCD0(0x606);
+        Sce_flag_clear(0x606);
     } else if (t == 2) {
-        func_8001DCD0(0x604);
+        Sce_flag_clear(0x604);
     }
 }
 
@@ -1432,7 +1432,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * (0x608 in stage 0xE) is set, calls func_80053A30 and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1 (while the
  * signed D_80098A58 is >= 0), when scene flag 0x608 (0x60B in stage 0xE) is set and the low byte of D_80098A58 is 0: plays sound 0x17A once (f0B);
  * then if f2C is non-zero it subtracts 0x40 from f2C and returns, otherwise it sets f08 = 2, clears bit 6 of Player_work fBD, sets scene flag 0x1E (stage 0xE)
- * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8) and returns. In every other state-1 case it clears bit 6 of
+ * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls Fade_start_task(8) and returns. In every other state-1 case it clears bit 6 of
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
@@ -1482,23 +1482,23 @@ void func_80107640(u8 *header) {
                     func_8001DA8C(0x27);
                 }
                 PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
-                func_80017C30(8);
+                Fade_start_task(8);
                 return;
             }
             pl->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                func_8001DCD0(0x608);
+                Sce_flag_clear(0x608);
             } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-                func_8001DCD0(0x605);
+                Sce_flag_clear(0x605);
             }
         } else {
             pl->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                func_8001DCD0(0x608);
+                Sce_flag_clear(0x608);
             } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
-                func_8001DCD0(0x605);
+                Sce_flag_clear(0x605);
             }
         }
     }
@@ -1807,7 +1807,7 @@ void Stg_row_spawn_walk(StgRec *rec, u32 table) {
                 continue;
             }
             if (Sce_flag_test(0x60C) != 0) {
-                func_8001DCD0(0x60C);
+                Sce_flag_clear(0x60C);
             }
             obj = (StgRowObj *)func_80031418();
             if (obj != NULL) {
@@ -2083,7 +2083,7 @@ void func_80108840(StgRec *rec) {
 
 /* Sets the matrix at +0x18 to the diagonal 0x1000, then its first halfword to f0B << 8 and
  * RotMatrixY(f0C << 10) on it; decrements f0B. When f0B reaches 0: f08++, clears mask 0x02 of f00,
- * func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and stores the word at +0x30 into the .node of
+ * func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and stores the word at +0x30 into the .node of
  * STAGE_IDX record [word at +0x44]. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -2101,7 +2101,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
         door->f08 += 1;
         door->f00 &= 0xFD;
         func_8001A008(0x185, 0, 0);
-        func_8001DCD0(0x7B2);
+        Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
 }
@@ -2109,7 +2109,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
 /* When Sce_flag_test(0x7B0) is set and Sce_flag_test(0x7B1) is not, or when 0x7B0 is clear and the
  * word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, rebuilds the matrix at +0x18
  * (diagonal 0x1000, RotMatrixY(f0C << 10)), f08++, ORs mask 0x02 into f00, func_8001DA8C(0x7B2),
- * func_8001A050(0x106, &f38). Only the 0x7B0-clear path also calls func_8001DCD0(0x7B1). */
+ * func_8001A050(0x106, &f38). Only the 0x7B0-clear path also calls Sce_flag_clear(0x7B1). */
 void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -2151,11 +2151,11 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
-        func_8001DCD0(0x7B1U);
+        Sce_flag_clear(0x7B1U);
     }
 }
 
-/* Decrements f0B; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). In
+/* Decrements f0B; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). In
  * every case it then rebuilds the matrix at +0x18 (diagonal 0x1000, first halfword (0x10 - f0B) <<
  * 8, RotMatrixY(f0C << 0xA)). */
 void Stg_obj_regrow_x(StgRec *rec) {
@@ -2163,7 +2163,7 @@ void Stg_obj_regrow_x(StgRec *rec) {
     if (rec->f0B == 0) {
         rec->f08++;
         func_8001A008(0x186, 0, 0);
-        func_8001DCD0(0x7B2U);
+        Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */

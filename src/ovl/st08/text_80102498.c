@@ -35,7 +35,7 @@ extern u8 D_801122D0[];
 extern u8 D_80112300[];
 extern u8 D_8011234C[];
 void Stg_install_kind_handlers(void);
-void func_8001DCD0(u32);
+void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
 void Scene_apply_area_lock_rows(u8 *, u8 *);
@@ -98,7 +98,7 @@ void func_80101FA4(StgRec *arg0);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
@@ -322,7 +322,7 @@ extern u8 D_800A395C;
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
  * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
+ * f05++. Case 1 calls Cd_enqueue_2, Sce_flag_clear, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * Camera_reset_to_player() and sets f00 = 0. */
 void func_80102A24(StgRec *r) {
@@ -343,7 +343,7 @@ void func_80102A24(StgRec *r) {
         return;
     case 1:
         Cd_enqueue_2(0, 1, 0);
-        func_8001DCD0(0x549);
+        Sce_flag_clear(0x549);
         func_8001DA8C(0x37);
         Scene_add_fade_step(0x18);
         Sce_flag_select_in_group(0x2E8);

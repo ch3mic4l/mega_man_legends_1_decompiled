@@ -226,7 +226,7 @@ void Sce_flag_select_in_group(u32 selected_flag) {
         if (selected_flag == group_flag) {
             func_8001DA8C(group_flag);
         } else {
-            func_8001DCD0(group_flag);
+            Sce_flag_clear(group_flag);
         }
     }
 }
@@ -261,9 +261,9 @@ void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_sec
             return;
         }
     } else {
-        func_8001DCD0(slot + 0x7E0);
+        Sce_flag_clear(slot + 0x7E0);
     }
-    func_8001DCD0(slot + 0x7C0);
+    Sce_flag_clear(slot + 0x7C0);
 }
 
 /* Applies up to eight area lock entries from parallel ID and flag rows.

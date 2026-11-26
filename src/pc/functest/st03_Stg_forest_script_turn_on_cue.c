@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st03 Stg_forest_script_turn_on_cue.s, 356 B).
  * The six-step script on scene flag 0x609: the state byte +0xA selects (jump table, 6 entries; 6 and up do nothing); state 0
- * steps to 1 and falls through. Steps 1, 3, 4 call Sce_flag_test(0x609) and, when it is nonzero, func_8001DCD0(0x609); the state
+ * steps to 1 and falls through. Steps 1, 3, 4 call Sce_flag_test(0x609) and, when it is nonzero, Sce_flag_clear(0x609); the state
  * byte is read again AFTER that call (lbu 0xA) and stored +1. Step 1 also sets fAC = 0x14 and the halfword +0x34C (sub +4) = 0x46,
  * step 3 fAC = 0x11 and f56 = 0x800, step 4 fAC = 1. Step 2 tests the signed byte fA7 < 0 (fAC = 0x15). Step 5 calls
  * func_80031BEC(rec + 0x14, D_8011709C, (s16)f56, 0x40), re-reads f56 after it, stores (f56 + r) & 0xFFF, and only when the low
@@ -46,7 +46,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 #define M8(o) win_model[(o)]
 static void m16(u32 o, u16 v) { memcpy(win_model + o, &v, 2); }
 static u16 g16(u32 o) { u16 v; memcpy(&v, win_model + o, 2); return v; }
-/* The asm, step by step. flaw 1: no re-read of the state after func_8001DCD0; flaw 2: the step-5 test on the whole r. */
+/* The asm, step by step. flaw 1: no re-read of the state after Sce_flag_clear; flaw 2: the step-5 test on the whole r. */
 static void model(unsigned flaw) {
     u8 st = M8(0xA), v;
     if (st >= 6) return;

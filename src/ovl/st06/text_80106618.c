@@ -542,15 +542,15 @@ void func_801074F0(StgRec *obj) {
     PS1_FN(StgFn, D_801245F0[obj->f04])(obj);
 }
 
-/* At f10 (+0x10) == 0: func_8001DCD0(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
- * func_80017C30(9), clears the state byte (+0x0A) and calls func_8001F158(). */
+/* At f10 (+0x10) == 0: Sce_flag_clear(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
+ * Fade_start_task(9), clears the state byte (+0x0A) and calls func_8001F158(). */
 void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_8001DCD0(((StgRec *)h)->f06 + 0x243);
+        Sce_flag_clear(((StgRec *)h)->f06 + 0x243);
         func_80053A08(0, 0x49);
     }
     if (!(D_80098A58 & 0x08000000)) {
-        func_80017C30(9);
+        Fade_start_task(9);
         ((StgRec *)h)->state = 0;
         func_8001F158();
     }
@@ -558,7 +558,7 @@ void St06_cue_message_49_then_advance(StgHdlRec *h) {
 
 /* When D_80098A72 is 0: func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
  * the tables at D_801245FC/D_80124600/D_80124604, D_800B55D8/DC/E0 from the same words shifted left 16, and D_800B55F2 from
- * the entry in D_80124608. Then f07 = 1, func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801247D8[f06], func_80017C30(1) and
+ * the entry in D_80124608. Then f07 = 1, func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801247D8[f06], Fade_start_task(1) and
  * func_8001F158(). */
 /* Load the scene entry selected by the controller.
  * Use its spawn coordinates, heading and camera before advancing the script. */
@@ -575,7 +575,7 @@ void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
         ((StgRec *)controller)->f07 = 1;
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = D_801247D8[((StgRec *)controller)->f06];
-        func_80017C30(1U);
+        Fade_start_task(1U);
         func_8001F158();
     }
 }
@@ -611,8 +611,8 @@ void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h) {
 }
 
 /* At f10 (+0x10) == 1: if (s8)St06_find_set_flag_243_to_245() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
- * pointer is word f06 of the table at +0x24; otherwise func_80017C30(9), state byte (+0x0A) = 0 and f04 = 4. At any other
- * f10, once mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state byte = 0 and func_8001F158(). */
+ * pointer is word f06 of the table at +0x24; otherwise Fade_start_task(9), state byte (+0x0A) = 0 and f04 = 4. At any other
+ * f10, once mask 0x08000000 of D_80098A58 is clear: Fade_start_task(9), state byte = 0 and func_8001F158(). */
 void St06_step_message_4B_cue(StgHdlRec *h) {
     u8 *rec;
 
@@ -624,13 +624,13 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
             PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0D = 1; /* PS1-layout: the word table at 0x24, indexed by f06 */
             return;
         }
-        func_80017C30(9);
+        Fade_start_task(9);
         ((StgRec *)h)->state = 0;
         ((StgRec *)h)->f04 = 4;
         return;
     }
     if (!(D_80098A58 & 0x08000000)) {
-        func_80017C30(9);
+        Fade_start_task(9);
         ((StgRec *)h)->state = 0;
         func_8001F158();
     }
@@ -642,8 +642,8 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
 /* When D_80098A72 is 0: func_80031824 on the record whose pointer is word f06 of the table at +0x24; f06 = St06_find_set_flag_243_to_245();
  * func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
  * tables at D_801245FC..D_80124608 as in func_801075A0; calls func_8001F1DC(), func_8001E6C0(0, 0, 0), sets
- * D_800BC7F0 = D_801247D8[f06], func_80017C30(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
- * func_8001DCD0(f06 + 0x243). */
+ * D_800BC7F0 = D_801247D8[f06], Fade_start_task(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
+ * Sce_flag_clear(f06 + 0x243). */
 void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
     u32 sel;
 
@@ -662,13 +662,13 @@ void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = D_801247D8[((StgRec *)h)->f06];
-        func_80017C30(1U);
+        Fade_start_task(1U);
         ((StgRec *)h)->f04 = 3;
         ((StgRec *)h)->f08 = 1;
         ((StgRec *)h)->f10 = 0;
         ((StgRec *)h)->f09 = 0;
         ((StgHdlRec *)h)->fA4 = PS1_A(D_801247F4);
-        func_8001DCD0(((StgRec *)h)->f06 + 0x243);
+        Sce_flag_clear(((StgRec *)h)->f06 + 0x243);
     }
 }
 

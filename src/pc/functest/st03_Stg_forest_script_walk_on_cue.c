@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st03 Stg_forest_script_walk_on_cue.s, 360 B).
  * The scripted walk on scene flag 0x609, by the state byte +0xA: 0 stores state + 1 and falls into 1; 1 calls Sce_flag_test(0x609)
- * and, when nonzero, func_8001DCD0(0x609), re-reads the state after it and stores fAC = 2, state + 1 and the halfword +0x34C
+ * and, when nonzero, Sce_flag_clear(0x609), re-reads the state after it and stores fAC = 2, state + 1 and the halfword +0x34C
  * (sub +4) = 0x5A; 2 calls func_80031BEC(rec + 0x14, D_801170A4, (s16)f56, 0x50), re-reads f56 and stores (f56 + r) & 0xFFF,
  * calls func_8002FEA4(rec, 0x140, 0, 0) and func_8004B414(rec), then reads the s16 pos.x (+0x14) and pos.z (+0x18) and the s16
  * words D_801170A4 / D_801170A8: when dx*dx + dz*dz (32-bit, signed compare, slti) < 0x800 it calls func_8001DA8C(0x607) and

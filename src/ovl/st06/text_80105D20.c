@@ -56,7 +56,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
 
     switch (rec->f04) {
     case 0:
-        func_80017C30(2);
+        Fade_start_task(2);
         St06_select_scene_script_by_flag_629(rec);
         rec->f04 += 1;
         pl->f00 |= 3;
@@ -128,7 +128,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 6:
         if (D_800C356C == 0) {
-            func_80017C30(2);
+            Fade_start_task(2);
             func_8001E6C0(0, 0, 0);
             rec->f04 += 1;
             func_8001F158();
@@ -194,7 +194,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
         func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         func_8001DA8C(0x2C);
-        func_8001DCD0(0x7E0);
+        Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
         return;
@@ -267,7 +267,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f2C)->f44 = 0;
             PS1_P(StgRec, rec->f30)->f56 = 0x800;
             PS1_P(StgRec, rec->f30)->f44 = 0;
-            func_80017C30(1);
+            Fade_start_task(1);
             rec->f04 += 1;
         }
         return;
@@ -280,7 +280,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f30));
             func_8001EAE8(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
             func_8001EAE8(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
-            func_8001DCD0(0x7E0);
+            Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
         return;
@@ -319,7 +319,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        func_8001DCD0(0x7E0);
+        Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
         return;

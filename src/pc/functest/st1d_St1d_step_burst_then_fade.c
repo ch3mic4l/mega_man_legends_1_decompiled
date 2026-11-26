@@ -7,9 +7,9 @@
  *       fx = func_80031618() (the pool allocator: a double here); when fx != NULL: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = g[0x52] & 3, and the halfwords
  *       fx+0x38 / 0x3A / 0x3C = (halfword h + s * 8 + 0x180 / 0x182 / 0x184) + (halfword g+0x38 / 0x3A / 0x3C, the copied bytes);
  *     always, last, on every path of state 0: g[0x4C] = (u16)g[0x4C] - 1 (a halfword store);
- *   - state 1: func_8005D6E8(h) (the effect-set starter: a double), then func_80017C30(0xE) (a double), then h[0x0A] += 1 (after the calls);
+ *   - state 1: func_8005D6E8(h) (the effect-set starter: a double), then Fade_start_task(0xE) (a double), then h[0x0A] += 1 (after the calls);
  *   - state 2: when the signed halfword D_80098A72 == 0: h[0x00] &= 0xFD, then h[0x0A] += 1;
- *   - state 3: func_80017C30(6), then h[0x0A] += 1 (after the call);
+ *   - state 3: Fade_start_task(6), then h[0x0A] += 1 (after the call);
  *   - state 4: when D_80098A72 == 0: h[0x08] = 2.
  * The doubles log their calls in order: the call's kind and argument, the state byte, the halfword g[0x4C] and the bytes g+0x38..0x3F at the call (the allocator returns the case's
  * effect record or NULL).
@@ -18,7 +18,7 @@
  * construction (independent of the model): literal rows with the stores as numbers. Model-only controls (each must differ from the asm model on at least three cases): no state
  * store when v == 0, the test (v & 1), the table index & 3, a stride of 16, only four bytes copied, the copy from e+4, fx[0] 4, fx[2] 0x40, fx[3] 0x80, fx[0xD] = & 7, the first sum
  * without the copied halfword, the second sum from the first halfword, no decrement, the decrement only with an effect record, a stray store at h+0x433, state 1 without the
- * func_80017C30 call, its two calls swapped, func_80017C30(0xD), func_80017C30(7) in state 3, state 2 without the f00 clear, the clear 0xFB, the state 4 value 3, states 2 and 4
+ * Fade_start_task call, its two calls swapped, Fade_start_task(0xD), Fade_start_task(7) in state 3, state 2 without the f00 clear, the clear 0xFB, the state 4 value 3, states 2 and 4
  * ignoring D_80098A72, a state above 4 doing the decrement, the state 1 increment before the calls, D_80098A72 tested as a byte, v == 0 tested as a byte, a byte decrement. */
 #include "functest.h"
 #include "wraps.h"
@@ -272,7 +272,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
 
 /* literal rows, written by hand from the description above. In state 0 the table entry picked is (g52 & 7), its index byte is `s`, its bytes e+2..e+9 are `bytes`, and the three
  * halfwords at h + s * 8 + 0x180 are `sv`; the expected values are worked out by hand (halfwords are little-endian pairs of the copied bytes). `nev` and `ev` are the expected calls:
- * 'a' the allocator, 'e' the effect-set starter, 'E' func_80017C30(0xE), '6' func_80017C30(6). */
+ * 'a' the allocator, 'e' the effect-set starter, 'E' Fade_start_task(0xE), '6' Fade_start_task(6). */
 typedef struct {
     u8 st, b00, b08, g52, slot, fxslot, fxnull;
     u16 g4C, d98;
@@ -299,13 +299,13 @@ static const Lit lits[] = {
     {0, 0x11, 0x22, 0xFF, 1, 2, 0, 0x8000, 0, 0, {0xF1, 0xF2, 0xF3, 0xF4, 0xF5, 0xF6, 0xF7, 0xF8}, {0x0000, 0x0001, 0x8000}, 0, 0x11, 0x22, 0x7FFF, 1, 3, {0xF2F1, 0xF4F4, 0x76F5}, "a"},
     /* state 0, count 0x0100: nonzero, so no state step; the pick runs; the count borrows across the byte: 0x00FF; entry 4, index 1 */
     {0, 0x11, 0x22, 0x04, 0, 0, 0, 0x0100, 0, 1, {0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x11, 0x22}, {0x1234, 0x5678, 0x9ABC}, 0, 0x11, 0x22, 0x00FF, 1, 0, {0xCDDE, 0x3444, 0x9AAA}, "a"},
-    /* state 1: the effect-set starter, func_80017C30(0xE), then the state byte 2 */
+    /* state 1: the effect-set starter, Fade_start_task(0xE), then the state byte 2 */
     {1, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 2, 0x11, 0x22, 0x1234, 0, 0, {0, 0, 0}, "eE"},
     /* state 2, D_80098A72 == 0: f00 clears bit 0x02, the state byte 3 */
     {2, 0xFF, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 3, 0xFD, 0x22, 0x1234, 0, 0, {0, 0, 0}, ""},
     /* state 2, D_80098A72 == 0x100: nothing (the test is the whole halfword) */
     {2, 0xFF, 0x22, 0, 0, 0, 0, 0x1234, 0x0100, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 2, 0xFF, 0x22, 0x1234, 0, 0, {0, 0, 0}, ""},
-    /* state 3: func_80017C30(6), then the state byte 4 */
+    /* state 3: Fade_start_task(6), then the state byte 4 */
     {3, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 4, 0x11, 0x22, 0x1234, 0, 0, {0, 0, 0}, "6"},
     /* state 4, D_80098A72 == 0: h[8] = 2 */
     {4, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 4, 0x11, 0x02, 0x1234, 0, 0, {0, 0, 0}, ""},

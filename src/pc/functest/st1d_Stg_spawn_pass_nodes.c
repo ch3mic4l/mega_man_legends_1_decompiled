@@ -3,7 +3,7 @@
  * object Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's, which stg_spawn_pass.c tests). The asm (Stg_spawn_pass_nodes.s of the matching build's split), step by step:
  *   - sp38 = sp40 = 0 (the done flags of the two groups), s5 = 0 and the found flag a2 = 0; the table T = D_80115220 has 8-byte entries (stage byte, entry byte, a word at +4), ended by a first byte of
  *     0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], s5 = the word at +4 (the list of spawn rows) and a2 = 1; the first hit stops the walk;
- *   - a2 == 0: return. Else the window of the scratchpad is read (x0 = lbu 0x1F800040, y0 = 0x41, x1 = 0x42, y1 = 0x43), then func_8001DCD0(0x5F) is called (a real function of main: it clears a scenario
+ *   - a2 == 0: return. Else the window of the scratchpad is read (x0 = lbu 0x1F800040, y0 = 0x41, x1 = 0x42, y1 = 0x43), then Sce_flag_clear(0x5F) is called (a real function of main: it clears a scenario
  *     flag); if not (y0 < y1) return;
  *   - y from y0 while y < y1, x from x0 while x < x1 (signed compares): cell = lh at (lw 0x1F800048) + 2 * ((y - y0) * lhu 0x1F800044 + (x - x0)); cell <= 0: next tile. Else off = 12 * cell,
  *     D_8011A758 = the first word of the tile's node (the word at D_8015C008 + off is the node's address);
@@ -15,7 +15,7 @@
  *   - group 1 (when sp40 == 0): the same with the rows one place on (s5 + 0x10, the pointer p = s5 + 0x10, s5 + 0x30; s3 = 1, 3, so p0[3] = (s3 == 1 ? 0 : 2)), the key compared is D_8011A758 **read again**
  *     (group 0 may have retargeted it), the done flag is sp40. Nothing else is written but the stack.
  * The callees run for real (Pool_take_classE0_object: the first free record of the pool D_800BF118 and its in-use word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one
- * entry for each f03 value so that a hit stores the entry's word at record + 0x88, f03 or the byte at +0xD deciding which; RotMatrixY, the library routine; func_8001DCD0) except func_8003AC24, a
+ * entry for each f03 value so that a hit stores the entry's word at record + 0x88, f03 or the byte at +0xD deciding which; RotMatrixY, the library routine; Sce_flag_clear) except func_8003AC24, a
  * recording double (the hook of wraps.h): it logs its key and returns the address of node (key + number of calls so far) % 4, so the order and the keys show and the result is a valid node address.
  *
  * Expectations. (1) `lits`: a literal scene (the expected object fields written as numbers from the description above). (2) `model()`: the asm above on a register copy over the same image, calling the
@@ -39,7 +39,7 @@ void st1d__Stg_spawn_pass_nodes(void);
 u8 *Pool_take_classE0_object(void);
 s32 func_8003AC24(s32 key);
 void func_8002F9C4(u8 *, u8 *);
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 
 #define A(off) (PS1_KSEG0_BASE + (off))
 #define O_STAGE 0x000C1B60u /* Game_stage (the stage byte, then the entry byte) */
@@ -52,7 +52,7 @@ void func_8001DCD0(u32 n);
 #define O_ROWS 0x00171000u  /* the spawn row lists (0x100 bytes each) */
 #define O_TILES 0x00172000u /* the s16 map of tile indexes */
 #define O_ENT 0x0016C000u   /* the entry table of func_8002F9C4: ENTRY_TABLE_STAGE */
-#define O_SCE 0x000BE378u   /* Sce_flag: func_8001DCD0 clears a bit of it */
+#define O_SCE 0x000BE378u   /* Sce_flag: Sce_flag_clear clears a bit of it */
 #define NCELL 6
 #define NODES 4
 #define MAXLOG 64
@@ -96,7 +96,7 @@ enum {
     F_G1ROW0,      /* group 1 reads the rows of group 0 */
     F_NORETARGET,  /* no retarget */
     F_ENTRYF03,    /* func_8002F9C4 gets the address of f03 instead of f0D */
-    F_NOCLEAR,     /* func_8001DCD0 not called */
+    F_NOCLEAR,     /* Sce_flag_clear not called */
     F_ZFROMY,      /* the z position from the tile's y */
     F_CELLOFF,     /* f44 gets off, not the tile index */
     F_CELLZERO,    /* a tile index 0 spawns too */
@@ -126,7 +126,7 @@ static void d78_model(unsigned flaw) {
     x1 = g_scratch[0x42];
     y1 = g_scratch[0x43];
     if (flaw != F_NOCLEAR)
-        func_8001DCD0(0x5F);
+        Sce_flag_clear(0x5F);
     if (!(y0 < y1))
         return;
     for (y = y0; y < y1; y++) {
@@ -203,7 +203,7 @@ static u32 rn(Rng *r) {
 static const u32 KEYS[NODES] = {0x12340001u, 0x23450002u, 0x34560003u, 0x45670004u};
 
 /* the pool and the tables every case shares: byte 1 of each record is 0x10 (the class Table_lookup_entry looks up), the entry table has an entry for each byte value (class 0x10, record byte 2 = 0x35,
- * byte 2 of the entry = the value), so that the byte looked up (f0D for o + 0xD; f03 for o + 3) shows in the record's +0x88 as the entry's word 0x100010 + 0x10 * value; the scenario flags are all set so that func_8001DCD0(0x5F) shows */
+ * byte 2 of the entry = the value), so that the byte looked up (f0D for o + 0xD; f03 for o + 3) shows in the record's +0x88 as the entry's word 0x100010 + 0x10 * value; the scenario flags are all set so that Sce_flag_clear(0x5F) shows */
 static void common(void) {
     u32 k;
 
@@ -473,7 +473,7 @@ static int lits(void) {
         fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal: in-use word %08X (want F0000000)\n", d78_rd32(O_USED));
         ok = 0;
     }
-    /* func_8001DCD0(0x5F) cleared one scenario bit, and nothing else outside the pool, the in-use word, the key word, the tile record 2's node word and the scenario flags changed */
+    /* Sce_flag_clear(0x5F) cleared one scenario bit, and nothing else outside the pool, the in-use word, the key word, the tile record 2's node word and the scenario flags changed */
     {
         int cleared = 0;
 
