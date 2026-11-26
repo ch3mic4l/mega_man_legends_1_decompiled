@@ -1410,6 +1410,7 @@ void func_80103B10(u8 *h);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
+#ifdef NON_MATCHING
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x80103A34 precedes func_8002F9C4. */
@@ -1459,6 +1460,9 @@ void Stg_obj_init_child(u8 *obj_raw) {
     }
     func_80103B10((u8 *)obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
+#endif
 
 void Moji_work_stop_all(void);
 /* Test the lowered object position and advance the scene-flag transition.
