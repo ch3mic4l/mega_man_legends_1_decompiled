@@ -17,10 +17,10 @@ void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void) {
         u16 flags = (u16)(0xA400 | ((c & 1) ? 0x100 : 0) | ((c & 8) ? 1 : 0));
         u16 want = (u16)(flags | ((c & 7) ? 1 : 0));
         memset(rec, 0x5A, sizeof(saved));
-        rec[0xA] = 2;
-        rec[0xF] = (u8)(0x80 | ((c >> 1) & 1));
-        rec[0xE] = (u8)(0x40 | ((c >> 2) & 1));
-        memcpy(rec + 0x328, &flags, 2);
+        rec[0xA] = 2; /* PS1-layout */
+        rec[0xF] = (u8)(0x80 | ((c >> 1) & 1)); /* PS1-layout */
+        rec[0xE] = (u8)(0x40 | ((c >> 2) & 1)); /* PS1-layout */
+        memcpy(rec + 0x328, &flags, 2); /* PS1-layout */
         memcpy(expected, rec, sizeof(expected));
         memcpy(expected + 0x328, &want, 2);
         st05__St05_turn_to_point_ahead_of_linked_object_2264((StgRec *)rec);
