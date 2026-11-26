@@ -10042,3 +10042,12 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0d 0x8010B27C` | `St0d_defer_record_48_free_B27C` (was `func_8010B27C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+## m7-stgfam5plus5 r1: st17 individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st17 0x8010532C` | `St17_defer_record_48_free_532C` (was `func_8010532C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st17 0x801103F4` | `St17_spawn_kind5_effect_at_pos_03F4` (was `func_801103F4`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+| `st17 0x80110414` | `St17_spawn_kind5_effect_at_pos_0414` (was `func_80110414`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+| `st17 0x80115014` | `St17_defer_record_24_free_5014` (was `func_80115014`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c. |

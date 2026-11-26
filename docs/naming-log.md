@@ -12541,3 +12541,10 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 ## m7-stgfam5plus5 r1: st0d
 
 - `st0d:func_8010B27C` -> `St0d_defer_record_48_free_B27C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st17
+
+- `st17:func_8010532C` -> `St17_defer_record_48_free_532C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st17:func_801103F4` -> `St17_spawn_kind5_effect_at_pos_03F4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st17:func_80110414` -> `St17_spawn_kind5_effect_at_pos_0414`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st17:func_80115014` -> `St17_defer_record_24_free_5014`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
