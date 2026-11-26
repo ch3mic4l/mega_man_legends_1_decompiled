@@ -247,3 +247,14 @@ call. This removes its raw-region D7 form and the narrow cast at +0x34C.
 The unsigned-byte counter preserves observed narrowing (s32 misses 24
 lines / 352 B against 388 B). Plain linked C matches; its FUNCTIONAL
 fixture and registry entries are removed. No configure_pc entry names it.
+
+## st19 eight-point initializer (m7-swpromo3fix r1)
+
+The initializer now shares the existing `St19MuzzleRec` and `St19MuzzleWork`
+with its update. Class-0x20 kind 0x41 uses the 0x3C0-byte pool; the declared
+0x36C record owns the +0x2E8 work region and +0x334 chase bytes. The existing
+layout assertions cover the angles, counts and dispatch state. This uses form 2.
+Two initial halfword zero writes are explicitly volatile before their later
+0xF0/0x68 overwrites: removing either misses two/one linked lines respectively.
+The allowed volatile class makes this FAKEMATCH, with its existing registered
+assembly-derived fixture retained, including NULL-child low-RAM behavior.
