@@ -509,17 +509,17 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 }
 
 /* The copy of st18 Stg_apply_slot5_vertex_pair_10.
- * D_80113E98 = 0; func_8002D320(f88, 0x110010, func_8002D404(the byte at the address in D_80113E94, 0x2A, 0x33, 6)). */
+ * D_80113E98 = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(the byte at the address in D_80113E94, 0x2A, 0x33, 6)). */
 void Stg_apply_slot5_vertex_pair_10(StgRec *obj) {
     D_80113E98 = 0;
-    func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80113E94), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80113E94), 0x2A, 0x33, 6));
 }
 
 /* The copy of st18 Stg_apply_slot5_vertex_pair_12.
- * D_80113EA0 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113E9C, 0x2A, 0x33, 6)). */
+ * D_80113EA0 = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(the byte at the address in D_80113E9C, 0x2A, 0x33, 6)). */
 void Stg_apply_slot5_vertex_pair_12(StgRec *obj) {
     D_80113EA0 = 0;
-    func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113E9C), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80113E9C), 0x2A, 0x33, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -675,8 +675,8 @@ void St1b_step_vertex_cue_actor(ObjHdr *h) {
 void Flutter_update_talk_actor(ObjHdr *header) {
     StgRec *actor = (StgRec *)header;
     PS1_FN(StgFn, D_8010E8FC[actor->f08])(actor);
-    func_8002D320(actor->f88, 0x110010, func_8002D404(0, 0x33, 0x37, 5));
-    func_8002D320(actor->f88, 0x130012, func_8002D404(0, 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(actor->f88, 0x110010, Math_pack_divmod_scaled(0, 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(actor->f88, 0x130012, Math_pack_divmod_scaled(0, 0x33, 0x37, 5));
 }
 
 /* Initializes the talk flags, actor motion and model state,
@@ -898,17 +898,17 @@ void Flutter_begin_target_actor_talk(s32 object_addr) {
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_10.
- * D_80113EB0 = 0; func_8002D320(f88, 0x110010, func_8002D404(the byte at the address in D_80113EAC, 0x33, 0x37, 5)). */
+ * D_80113EB0 = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(the byte at the address in D_80113EAC, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_10(StgRec *obj) {
     D_80113EB0 = 0;
-    func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80113EAC), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80113EAC), 0x33, 0x37, 5));
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_12.
- * D_80113EB8 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113EB4, 0x33, 0x37, 5)). */
+ * D_80113EB8 = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(the byte at the address in D_80113EB4, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_12(StgRec *obj) {
     D_80113EB8 = 0;
-    func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113EB4), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80113EB4), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,

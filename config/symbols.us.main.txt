@@ -1284,3 +1284,5 @@ Moji_start_row_message = 0x8005C150; // type:func
 Table_set_row8 = 0x8002DE04; // type:func
 Sound_queue_command = 0x8001A008; // type:func
 Shadow_queue_at_ground = 0x8002CA10; // type:func
+Model_rows_copy_with_delta = 0x8002D320; // type:func
+Math_pack_divmod_scaled = 0x8002D404; // type:func

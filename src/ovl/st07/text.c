@@ -21,8 +21,8 @@ extern u32 D_80108C18;
 extern s16 D_80108C1C;
 extern u32 D_80108C28, D_80108C30;
 extern s16 D_80108C2C;
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 D_80108C10;
 extern s16 D_80108C14;
 
@@ -1855,20 +1855,20 @@ void St07_dispatch_animated_actor_b(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801066E8[obj->f08])(obj);
 }
 
-/* Clears the counter D_80108C14 and calls func_8002D320(f88, 0x10000f, func_8002D404(byte at *D_80108C10, 0x33, 0x37, 5)). */
+/* Clears the counter D_80108C14 and calls Model_rows_copy_with_delta(f88, 0x10000f, Math_pack_divmod_scaled(byte at *D_80108C10, 0x33, 0x37, 5)). */
 /* Stg_restart_track_0F_10. Clears D_80108C14 and applies the current D_80108C10 command to model
- * entries 0x0F/0x10 through func_8002D320. */
+ * entries 0x0F/0x10 through Model_rows_copy_with_delta. */
 void Stg_restart_track_0F_10(StgRec *r) {
     D_80108C14 = 0;
-    func_8002D320(r->f88, 0x10000f, func_8002D404(*PS1_P(u8, D_80108C10), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(r->f88, 0x10000f, Math_pack_divmod_scaled(*PS1_P(u8, D_80108C10), 0x33, 0x37, 5));
 }
 
-/* Clears the counter D_80108C1C and calls func_8002D320(f88, 0x120011, func_8002D404(byte at *D_80108C18, 0x33, 0x37, 5)). */
+/* Clears the counter D_80108C1C and calls Model_rows_copy_with_delta(f88, 0x120011, Math_pack_divmod_scaled(byte at *D_80108C18, 0x33, 0x37, 5)). */
 /* Stg_restart_track_11_12. Clears D_80108C1C and applies the current D_80108C18 command to model
- * entries 0x11/0x12 through func_8002D320. */
+ * entries 0x11/0x12 through Model_rows_copy_with_delta. */
 void Stg_restart_track_11_12(StgRec *r) {
     D_80108C1C = 0;
-    func_8002D320(r->f88, 0x120011, func_8002D404(*PS1_P(u8, D_80108C18), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(r->f88, 0x120011, Math_pack_divmod_scaled(*PS1_P(u8, D_80108C18), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -2179,8 +2179,8 @@ void Stg_reset_byte_scripts(StgRec *a, StgSeq *q, s32 n) {
 
 /* Steps the two scripts of the sub-record q (see Stg_reset_byte_scripts) once for the actor a: for each script the index (+0xA / +0xD) advances by
  * one unless the byte after the current one is 0x7E (stay) or 0x7F (back to 0); the value at the index is kept (+8 / +0xB) and, when it
- * differs from the one kept last time (+9 / +0xC), func_8002D320 gets the actor's word +0x88, 0x110010 (first script) or 0x130012
- * (second) and what func_8002D404 returns for the value, 0x2A, 0x40 and 6. */
+ * differs from the one kept last time (+9 / +0xC), Model_rows_copy_with_delta gets the actor's word +0x88, 0x110010 (first script) or 0x130012
+ * (second) and what Math_pack_divmod_scaled returns for the value, 0x2A, 0x40 and 6. */
 /* Steps both byte scripts, obeying hold 0x7E and loop 0x7F, and applies changed values to model-entry
  * pairs 0x10/0x11 and 0x12/0x13. */
 void Stg_step_byte_scripts(StgRec *a, StgSeq *q) {
@@ -2196,7 +2196,7 @@ void Stg_step_byte_scripts(StgRec *a, StgSeq *q) {
     }
     q->f8 = PS1_P(u8, q->f0)[q->fA];
     if ((s8)q->f8 != q->f9) { /* NEEDED: removing s8 gives 12 differing lines, 328 -> 332 B. */
-        func_8002D320(a->f88, 0x110010, func_8002D404((s8)q->f8, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
+        Model_rows_copy_with_delta(a->f88, 0x110010, Math_pack_divmod_scaled((s8)q->f8, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
     }
     q->f9 = q->f8;
     t = ((s8 *)PS1_P(u8, q->f4))[q->fD + 1]; /* NEEDED: caching q->f4 gives 7 differing lines, 328 -> 324 B. */
@@ -2209,28 +2209,28 @@ void Stg_step_byte_scripts(StgRec *a, StgSeq *q) {
     }
     q->fB = PS1_P(u8, q->f4)[q->fD];
     if ((s8)q->fB != q->fC) { /* NEEDED: removing s8 gives 11 differing lines, 328 -> 332 B. */
-        func_8002D320(a->f88, 0x130012, func_8002D404((s8)q->fB, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
+        Model_rows_copy_with_delta(a->f88, 0x130012, Math_pack_divmod_scaled((s8)q->fB, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
     }
     q->fC = q->fB;
 }
 
 void Stg_restart_track_10_11(StgRec *);
 
-/* Clears the counter D_80108C2C and calls func_8002D320(f88, 0x110010, func_8002D404(byte at *D_80108C28, 0x2A, 0x40, 6)). */
+/* Clears the counter D_80108C2C and calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at *D_80108C28, 0x2A, 0x40, 6)). */
 /* Stg_restart_track_10_11. Clears D_80108C2C and applies the current D_80108C28 command to model
- * entries 0x10/0x11 through func_8002D320. */
+ * entries 0x10/0x11 through Model_rows_copy_with_delta. */
 void Stg_restart_track_10_11(StgRec *r) {
     D_80108C2C = 0;
-    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80108C28), 0x2A, 0x40, 6));
+    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80108C28), 0x2A, 0x40, 6));
 }
 
 extern s16 D_80108C34;
-/* Clears the counter D_80108C34 and calls func_8002D320(f88, 0x130012, func_8002D404(byte at *D_80108C30, 0x2A, 0x40, 6)). */
+/* Clears the counter D_80108C34 and calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at *D_80108C30, 0x2A, 0x40, 6)). */
 /* Stg_restart_track_12_13. Clears D_80108C34 and applies the current D_80108C30 command to model
- * entries 0x12/0x13 through func_8002D320. */
+ * entries 0x12/0x13 through Model_rows_copy_with_delta. */
 void Stg_restart_track_12_13(StgRec *r) {
     D_80108C34 = 0;
-    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108C30), 0x2A, 0x40, 6));
+    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80108C30), 0x2A, 0x40, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,

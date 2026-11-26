@@ -872,20 +872,20 @@ _Static_assert(FT_SAME_TYPE(__real_st05__St05_spawn_kind3_fx_at_four_points, St0
 
 /* Stg_step_animation_block's callees (st05_Stg_step_animation_block.c), through ft_hook_anim */
 FtAnimHook *ft_hook_anim;
-void __real_func_8002D320(u32 a, u32 b, s32 c);
-void __wrap_func_8002D320(u32 a, u32 b, s32 c) {
+void __real_Model_rows_copy_with_delta(u32 a, u32 b, s32 c);
+void __wrap_Model_rows_copy_with_delta(u32 a, u32 b, s32 c) {
     if (ft_hook_anim != NULL) {
         ft_hook_anim(FTA_D320, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c), 0);
     } else {
-        __real_func_8002D320(a, b, c);
+        __real_Model_rows_copy_with_delta(a, b, c);
     }
 }
-s32 __real_func_8002D404(u32 a, s32 b, s32 c, u32 d);
-s32 __wrap_func_8002D404(u32 a, s32 b, s32 c, u32 d) {
+s32 __real_Math_pack_divmod_scaled(u32 a, s32 b, s32 c, u32 d);
+s32 __wrap_Math_pack_divmod_scaled(u32 a, s32 b, s32 c, u32 d) {
     if (ft_hook_anim != NULL) {
         return (s32)ft_hook_anim(FTA_D404, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c), FTG_ARG(d));
     }
-    return __real_func_8002D404(a, b, c, d);
+    return __real_Math_pack_divmod_scaled(a, b, c, d);
 }
 
 /* Pool_free_below_entry_area's callees (Pool_free_below_entry_area.c), through ft_hook_pool */

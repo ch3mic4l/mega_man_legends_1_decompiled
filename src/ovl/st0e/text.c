@@ -592,11 +592,11 @@ typedef struct {
     u32 f10;
 } StgSelPair;
 PS1_LAYOUT(StgSelPair, 0x14);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 /* Steps two s16 sequences of the record blk, one pointed to by fC (index f4, current value f0, previous f2) and one by f10 (index fA, current f6, previous f8).
  * For each: unless the next entry is 0x3FFF, the index is reset to 0 when the next entry is 0x7FFF and increments otherwise; the current value is the entry at the index.
- * When the current value differs from the previous one: func_8002D320(the word at obj + 0x88, 0x110010 (first sequence) or 0x130012 (second), func_8002D404(value, 0x2A, 0x33, 6)). The previous value is then set to the current one, whether or not they differed. */
+ * When the current value differs from the previous one: Model_rows_copy_with_delta(the word at obj + 0x88, 0x110010 (first sequence) or 0x130012 (second), Math_pack_divmod_scaled(value, 0x2A, 0x33, 6)). The previous value is then set to the current one, whether or not they differed. */
 void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     StgSelPair *r = blk;
 
@@ -610,7 +610,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     }
     r->f0 = PS1_P(s16, r->fC)[r->f4];
     if (r->f0 != r->f2) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
     /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
@@ -623,7 +623,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     }
     r->f6 = PS1_P(s16, r->f10)[r->fA];
     if (r->f6 != r->f8) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, func_8002D404(r->f6, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->f6, 0x2A, 0x33, 6));
     }
     r->f8 = r->f6;
 }

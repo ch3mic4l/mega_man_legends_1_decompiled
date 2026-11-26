@@ -569,8 +569,8 @@ extern FtFadeHook *ft_hook_fade;
 typedef s32 FtCdReady(void);
 extern FtCdReady *ft_hook_cd_ready;
 
-/* st05's Stg_step_animation_block (st05_Stg_step_animation_block.c): the sound-effect starter func_8002D320 and the effect-id lookup func_8002D404 (main), through a hook of their own (not the generic one: that one has three
- * arguments and func_8002D404 has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is func_8002D404's (func_8002D320's is ignored). NULL (every other test) calls the production function. */
+/* st05's Stg_step_animation_block (st05_Stg_step_animation_block.c): the sound-effect starter Model_rows_copy_with_delta and the effect-id lookup Math_pack_divmod_scaled (main), through a hook of their own (not the generic one: that one has three
+ * arguments and Math_pack_divmod_scaled has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is Math_pack_divmod_scaled's (Model_rows_copy_with_delta's is ignored). NULL (every other test) calls the production function. */
 typedef long long FtAnimHook(int kind, long long a, long long b, long long c, long long d);
 extern FtAnimHook *ft_hook_anim;
 enum { FTA_D320 = 1, FTA_D404 };

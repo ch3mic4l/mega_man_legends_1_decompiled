@@ -576,8 +576,8 @@ typedef struct {
     s8 f11;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
-s32 func_8002D404(u32, s32, s32, u32);
-void func_8002D320(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
 /* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py). */
 void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     StgScriptCur *cursor = (StgScriptCur *)cur;
@@ -595,7 +595,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     }
     cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
     if ((s8)cursor->fC != cursor->fD) {
-        func_8002D320(rec->f88, 0x110010, func_8002D404((s8)cursor->fC, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x2A, 0x40, 6));
     }
     cursor->fD = cursor->fC;
     idx2 = cursor->f11;
@@ -609,7 +609,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     }
     cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
     if ((s8)cursor->fF != cursor->f10) {
-        func_8002D320(rec->f88, 0x130012, func_8002D404((s8)cursor->fF, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x2A, 0x40, 6));
     }
     cursor->f10 = cursor->fF;
 }

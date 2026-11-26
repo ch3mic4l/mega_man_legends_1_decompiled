@@ -1072,14 +1072,14 @@ void Stg_init_script_pair_cursor(void *unused, StgTabRec *table_state, s32 index
     table_state->f10 = D_8011A548[index];
 }
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 
 /* Advances two halfword scripts held in the block blk. For each one, when the entry after the
  * current index is not 0x3FFF, the index is reset to 0 if that entry is 0x7FFF, else incremented.
  * The current entry is then stored (f00 from the script at f0C indexed by f04, f06 from the script
  * at f10 indexed by f0A) and, when it differs from the previous value (f02, f08), calls
- * func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(entry, 0x33, 0x37, 5));
+ * Model_rows_copy_with_delta(rec f88, 0x10000F (0x120011 for the second), Math_pack_divmod_scaled(entry, 0x33, 0x37, 5));
  * f02 and f08 are then updated.
  * Family 332, the first st0b copy (St0b_variant_script_actor_update's +0x4E0 block); _b and st19's copy are the same code. */
 void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *blk) {
@@ -1099,7 +1099,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *blk) {
     entry = *(u16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2);
     scripts->f00 = entry;
     if ((s16)entry != scripts->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)entry, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x10000F, Math_pack_divmod_scaled((s16)entry, 0x33, 0x37, 5));
     }
     scripts->f02 = scripts->f00;
 
@@ -1116,7 +1116,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *blk) {
     entry = *(u16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2);
     scripts->f06 = entry;
     if ((s16)entry != scripts->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)entry, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x120011, Math_pack_divmod_scaled((s16)entry, 0x33, 0x37, 5));
     }
     scripts->f08 = scripts->f06;
 }
@@ -1286,7 +1286,7 @@ void Stg_init_script_pair_cursor_b(void *unused, StgTabRec *table_state, s32 ind
  * current index is not 0x3FFF, the index is reset to 0 if that entry is 0x7FFF, else incremented.
  * The current entry is then stored (f00 from the script at f0C indexed by f04, f06 from the script
  * at f10 indexed by f0A) and, when it differs from the previous value (f02, f08), calls
- * func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(entry, 0x33, 0x37, 5));
+ * Model_rows_copy_with_delta(rec f88, 0x10000F (0x120011 for the second), Math_pack_divmod_scaled(entry, 0x33, 0x37, 5));
  * f02 and f08 are then updated.
  * Family 332, st0b's second copy (_b by the suffix rule; St0b_script_actor_A570_update's block); the same code as the first. */
 void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *rec, void *blk) {
@@ -1306,7 +1306,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *rec, void *blk) 
     entry = *(u16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2);
     scripts->f00 = entry;
     if ((s16)entry != scripts->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)entry, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x10000F, Math_pack_divmod_scaled((s16)entry, 0x33, 0x37, 5));
     }
     scripts->f02 = scripts->f00;
 
@@ -1323,7 +1323,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *rec, void *blk) 
     entry = *(u16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2);
     scripts->f06 = entry;
     if ((s16)entry != scripts->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)entry, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x120011, Math_pack_divmod_scaled((s16)entry, 0x33, 0x37, 5));
     }
     scripts->f08 = scripts->f06;
 }
@@ -1545,7 +1545,7 @@ void Stg_init_script_pair_cursor_c(void *rec, StgTabRec *sub, s32 idx) {
  * current index is not 0x3FFF, the index is reset to 0 if that entry is 0x7FFF, else incremented.
  * The current entry is then stored (f00 from the script at f0C indexed by f04, f06 from the script
  * at f10 indexed by f0A) and, when it differs from the previous value (f02, f08), calls
- * func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(entry, 0x2A, 0x40, 6));
+ * Model_rows_copy_with_delta(rec f88, 0x110010 (0x130012 for the second), Math_pack_divmod_scaled(entry, 0x2A, 0x40, 6));
  * f02 and f08 are then updated. */
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *rec, void *blk) {
     StgTabRec *t = (StgTabRec *)blk;
@@ -1564,7 +1564,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40_a(void *rec, void *blk) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
     t->f00 = val;
     if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x110010, Math_pack_divmod_scaled((s16)val, 0x2A, 0x40, 6));
     }
     t->f02 = t->f00;
 
@@ -1581,7 +1581,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40_a(void *rec, void *blk) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
     t->f06 = val;
     if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x130012, Math_pack_divmod_scaled((s16)val, 0x2A, 0x40, 6));
     }
     t->f08 = t->f06;
 }
@@ -1823,7 +1823,7 @@ void Stg_init_script_pair_cursor_d(void *rec, StgTabRec *sub, s32 idx) {
  * current index is not 0x3FFF, the index is reset to 0 if that entry is 0x7FFF, else incremented.
  * The current entry is then stored (f00 from the script at f0C indexed by f04, f06 from the script
  * at f10 indexed by f0A) and, when it differs from the previous value (f02, f08), calls
- * func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(entry, 0x2A, 0x40, 6));
+ * Model_rows_copy_with_delta(rec f88, 0x110010 (0x130012 for the second), Math_pack_divmod_scaled(entry, 0x2A, 0x40, 6));
  * f02 and f08 are then updated. */
 void Stg_step_model_row_halfword_script_pair_2A_40_b(void *rec, void *blk) {
     StgTabRec *t = (StgTabRec *)blk;
@@ -1842,7 +1842,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40_b(void *rec, void *blk) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
     t->f00 = val;
     if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x110010, Math_pack_divmod_scaled((s16)val, 0x2A, 0x40, 6));
     }
     t->f02 = t->f00;
 
@@ -1859,7 +1859,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40_b(void *rec, void *blk) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
     t->f06 = val;
     if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x130012, Math_pack_divmod_scaled((s16)val, 0x2A, 0x40, 6));
     }
     t->f08 = t->f06;
 }

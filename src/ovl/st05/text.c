@@ -173,8 +173,8 @@ void Title_step_message_07_player_placement(TitleCtl *controller) {
     }
 }
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45E;
 extern s8 D_8012E45F;
 
@@ -192,8 +192,8 @@ void Title_step_player_turn_and_model_cues(TitleCtl *ctl) {
         PS1_P(StgRec, ctl->obj)->f0E = 0xF;
     }
     if (ctl->f10 == 0xAC) {
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E45E, 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E45F, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)D_8012E45E, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E45F, 0x33, 0x37, 5));
     }
 }
 
@@ -245,12 +245,12 @@ void Title_step_glyph_cues(TitleCtl *ctl) {
         /* PS1-layout: D_8012E45C is the first byte of a table of six (s8, s8) glyph pairs (D_8012E45D the second byte of pair 0; D_8012E466/D_8012E467 are
          * pair 5), indexed by the pair f10 - 1; the other units declare the pair bytes as scalars, so each byte is read from its own base. The stride is
          * written as a shift: the `* 2` form folds the -1 into the table address (`%lo(D_8012E45C - 2)`), the original keeps the `addiu -1`. */
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, func_8002D404((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45C))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45D))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45C))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45D))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0xF) {
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E466, 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E467, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)D_8012E466, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E467, 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0x1E) {
         func_80053A08(0, 9);
@@ -263,11 +263,11 @@ void Title_step_glyph_cues(TitleCtl *ctl) {
         } else if (glyph == 0) {
             ctl->f0A = idx - *(u8 *)&D_8012E468[idx + 1]; /* the low byte of the next entry is the count to jump back by (the original reads one byte) */
         }
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E468[ctl->f0A], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E468[ctl->f0A], 0x33, 0x37, 5));
         ctl->f0A++;
     }
     if (ctl->f10 == 0x89) {
-        func_8002D320(PS1_P(StgRec, ctl->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E467, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E467, 0x33, 0x37, 5));
     }
 }
 
@@ -340,8 +340,8 @@ void Title_open_message_0E_and_cue_paprika(TitleCtl *hdr) {
 void Title_open_message_08_and_apply_model_cues(TitleCtl *header) {
     StgHdlRec *handler = (StgHdlRec *)header;
     if (((StgRec *)handler)->f10 == 0) {
-        func_8002D320(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E45C, 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E45D, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)D_8012E45C, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E45D, 0x33, 0x37, 5));
         func_80053A08(0, 8);
         PS1_P(StgRec, ((StgRec *)handler)->f24)->f0F = 0;
         PS1_P(StgRec, ((StgRec *)handler)->f24)->f08 = 4;

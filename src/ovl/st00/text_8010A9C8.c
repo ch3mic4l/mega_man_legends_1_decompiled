@@ -50,8 +50,8 @@ typedef struct {
     u8 pad3;
 } Ent4;
 extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
@@ -1158,20 +1158,20 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     return 1;
 }
 
-/* D_80122460 = D_8011C2A8[table_index]; D_80122464 = 0; func_8002D320(f88, 0x110010, func_8002D404(the
+/* D_80122460 = D_8011C2A8[table_index]; D_80122464 = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(the
  * byte at the address D_80122460, 0x2A, 0x33, 6)). */
 void Stg_start_sequence_a(StgRec *rec, s32 table_index) {
     D_80122460 = D_8011C2A8[table_index];
     D_80122464 = 0;
-    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122460), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80122460), 0x2A, 0x33, 6));
 }
 
-/* D_80122468 = D_8011C2E0[table_index]; D_8012246C = 0; func_8002D320(f88, 0x130012, func_8002D404(the
+/* D_80122468 = D_8011C2E0[table_index]; D_8012246C = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(the
  * byte at the address D_80122468, 0x2A, 0x33, 6)). */
 void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
     D_80122468 = D_8011C2E0[table_index];
     D_8012246C = 0;
-    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122468), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80122468), 0x2A, 0x33, 6));
 }
 
 #ifdef NON_MATCHING
@@ -1199,7 +1199,7 @@ void Stg_step_sequences_ab(StgRec *a) {
     if ((s16)n == p->ticks) {
         D_80122460 = c + 4;
         D_80122464 = 0;
-        func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(a->f88, 0x110010, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
     }
     d = PS1_P_LOW(StgSeq, D_80122468)->ticks;
     if (d <= 0) {
@@ -1213,7 +1213,7 @@ void Stg_step_sequences_ab(StgRec *a) {
     if ((s16)n == p->ticks) {
         D_80122468 = c + 4;
         D_8012246C = 0;
-        func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(a->f88, 0x130012, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
     }
 }
 #else
@@ -1720,21 +1720,21 @@ void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
 
 extern u32 D_8011C5CC[];
 /* Starts the first message/script list slot: stores the idx-th pointer of table D_8011C5CC in D_80122478, clears D_8012247C, then
- * calls func_8002D320 on obj's field f88 with a value from func_8002D404 of the first byte of that data. Called by
+ * calls Model_rows_copy_with_delta on obj's field f88 with a value from Math_pack_divmod_scaled of the first byte of that data. Called by
  * Stg_step_sequence_triggers_sprite with a trigger's value; idx is that value. */
 void Stg_start_sprite_sequence_a(StgRec *obj, s32 idx) {
     D_80122478 = D_8011C5CC[idx];
     D_8012247C = 0;
-    func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122478), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80122478), 0x2A, 0x33, 6));
 }
 
 extern u32 D_8011C5F4[];
 /* Same as Stg_start_sprite_sequence_a for the second list: stores the idx-th pointer of table D_8011C5F4 in D_80122480, clears D_80122484, then
- * calls func_8002D320 on obj's field f88. Called by Stg_step_sequence_triggers_sprite with a trigger's value; idx is that value. */
+ * calls Model_rows_copy_with_delta on obj's field f88. Called by Stg_step_sequence_triggers_sprite with a trigger's value; idx is that value. */
 void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
     D_80122480 = D_8011C5F4[idx];
     D_80122484 = 0;
-    func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
 }
 
 #ifdef NON_MATCHING
@@ -1764,7 +1764,7 @@ void Stg_step_sprite_sequences(StgRec *obj) {
             D_80122478 = next + t * 4;
         }
         D_8012247C = 0;
-        func_8002D320(obj->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeq, D_80122478)->id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122478)->id, 0x2A, 0x33, 6));
     }
     n = D_80122484 + 1;
     D_80122484 = n;
@@ -1778,7 +1778,7 @@ void Stg_step_sprite_sequences(StgRec *obj) {
             D_80122480 = next + t * 4;
         }
         D_80122484 = 0;
-        func_8002D320(obj->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeq, D_80122480)->id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122480)->id, 0x2A, 0x33, 6));
     }
 }
 #else
@@ -2124,20 +2124,20 @@ void St00_step_scene_actor_fade_in_and_publish_position(ObjHdr *h) {
 
 extern u32 D_8011C784[];
 /* Starts the first message/script list slot (this overlay's second set): stores the idx-th pointer of table D_8011C784 in D_80122490,
- * clears D_80122494, then calls func_8002D320 on obj's field f88. Called by Stg_step_sequence_triggers_sprite_alt with a trigger's value. */
+ * clears D_80122494, then calls Model_rows_copy_with_delta on obj's field f88. Called by Stg_step_sequence_triggers_sprite_alt with a trigger's value. */
 void Stg_start_sprite_alt_sequence_a(StgRec *obj, s32 idx) {
     D_80122490 = D_8011C784[idx];
     D_80122494 = 0;
-    func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122490), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80122490), 0x2A, 0x33, 6));
 }
 
 extern u32 D_8011C790[];
 /* Same for the second list: stores the idx-th pointer of table D_8011C790 in D_80122498, clears D_8012249C, then calls
- * func_8002D320 on obj's field f88. Called by Stg_step_sequence_triggers_sprite_alt with a trigger's value. */
+ * Model_rows_copy_with_delta on obj's field f88. Called by Stg_step_sequence_triggers_sprite_alt with a trigger's value. */
 void Stg_start_sprite_alt_sequence_b(StgRec *obj, s32 idx) {
     D_80122498 = D_8011C790[idx];
     D_8012249C = 0;
-    func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
 }
 
 #ifdef NON_MATCHING
@@ -2167,7 +2167,7 @@ void Stg_step_sprite_sequences_alt(StgRec *obj) {
             D_80122490 = next + t * 4;
         }
         D_80122494 = 0;
-        func_8002D320(obj->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeq, D_80122490)->id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122490)->id, 0x2A, 0x33, 6));
     }
     n = D_8012249C + 1;
     D_8012249C = n;
@@ -2181,7 +2181,7 @@ void Stg_step_sprite_sequences_alt(StgRec *obj) {
             D_80122498 = next + t * 4;
         }
         D_8012249C = 0;
-        func_8002D320(obj->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeq, D_80122498)->id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122498)->id, 0x2A, 0x33, 6));
     }
 }
 #else

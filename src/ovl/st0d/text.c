@@ -1481,16 +1481,16 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 
-void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
-s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
+void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
+s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 
 /* Steps the two script cursors of cur (StgScriptCur). For the first, with the script at the word
  * f04 and the index in fE, it reads the byte at index + 1; when that byte is not 0x7E it sets fE
  * to 0 if the byte is 0x7F and to index + 1 otherwise. It stores the byte at the new index in fC,
- * and when (s8)fC differs from fD calls func_8002D320(rec->f88, 0x110010, func_8002D404((s8)fC,
+ * and when (s8)fC differs from fD calls Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)fC,
  * 0x2A, 0x33, 6)); fD is then set to (s8)fC in every case. The second cursor does the same with
  * the script at f08, index f11, current byte fF, last byte f10 and the id 0x130012, with the same
- * func_8002D404 arguments (0x2A, 0x33, 6). */
+ * Math_pack_divmod_scaled arguments (0x2A, 0x33, 6). */
 void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *scripts = (StgScriptCur *)cur;
@@ -1507,7 +1507,7 @@ void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
     }
     scripts->fC = PS1_P(u8, scripts->f04)[scripts->fE];
     if ((s8)scripts->fC != scripts->fD) {
-        func_8002D320(obj->f88, 0x110010, func_8002D404((s8)scripts->fC, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)scripts->fC, 0x2A, 0x33, 6));
     }
     scripts->fD = scripts->fC;
     idx2 = scripts->f11;
@@ -1520,7 +1520,7 @@ void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
     }
     scripts->fF = PS1_P(u8, scripts->f08)[scripts->f11];
     if ((s8)scripts->fF != scripts->f10) {
-        func_8002D320(obj->f88, 0x130012, func_8002D404((s8)scripts->fF, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)scripts->fF, 0x2A, 0x33, 6));
     }
     scripts->f10 = scripts->fF;
 }
@@ -1964,9 +1964,9 @@ void Stg_start_second_script_cursor_b(void *unused, StgInitA *init, s32 index) {
 /* Steps two script cursors of cur. For the first, with the script at the word f04 and the index
  * in fE, it reads the byte at index + 1; when that byte is not 0x3F it sets fE to 0 if the byte is
  * 0x7F and to index + 1 otherwise. It stores the byte at the new index in fC, and when (s8)fC
- * differs from fD calls func_8002D320(rec->f88, 0x110010, func_8002D404((s8)fC, 0x33, 0x37, 5));
+ * differs from fD calls Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)fC, 0x33, 0x37, 5));
  * fD is then set to (s8)fC in every case. The second cursor does the same with the script at f08,
- * index f11, current byte fF, last byte f10 and the id 0x130012, with the same func_8002D404
+ * index f11, current byte fF, last byte f10 and the id 0x130012, with the same Math_pack_divmod_scaled
  * arguments (0x33, 0x37, 5). */
 void Stg_step_model_row_script_pair_3F(StgRec *rec, StgInitA *cur) {
     s8 idx; /* narrow: the asm sign-extends the index (s32: 12 differing lines) */
@@ -1988,7 +1988,7 @@ void Stg_step_model_row_script_pair_3F(StgRec *rec, StgInitA *cur) {
     b = PS1_P(u8, cur->f04)[(s8)cur->fE];
     cur->fC = b;
     if ((s8)b != cur->fD) {
-        func_8002D320(rec->f88, 0x110010, func_8002D404((s8)b, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)b, 0x33, 0x37, 5));
     }
     cur->fD = cur->fC;
     idx2 = cur->f11;
@@ -2003,7 +2003,7 @@ void Stg_step_model_row_script_pair_3F(StgRec *rec, StgInitA *cur) {
     b2 = PS1_P(u8, cur->f08)[(s8)cur->f11];
     cur->fF = b2;
     if ((s8)b2 != cur->f10) {
-        func_8002D320(rec->f88, 0x130012, func_8002D404((s8)b2, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)b2, 0x33, 0x37, 5));
     }
     cur->f10 = cur->fF;
 }
@@ -2170,7 +2170,7 @@ void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 index) {
 /* Steps one script cursor of sub, with the script at the word f04 and the index in fE. It reads
  * the byte at index + 1; when that byte is not 0x7E it sets fE to 0 if the byte is 0x7F and to
  * index + 1 otherwise. It stores the byte at the new index in fC, and when (s8)fC differs from fD
- * calls func_8002D320(rec->f88, 0xC000B, func_8002D404((s8)fC, 0x1F, 0x21, 8)); fD is then set to
+ * calls Model_rows_copy_with_delta(rec->f88, 0xC000B, Math_pack_divmod_scaled((s8)fC, 0x1F, 0x21, 8)); fD is then set to
  * (s8)fC in every case. */
 void St0d_step_model_row_script_7E(StgRec *rec, StgInitA *sub) {
     s8 idx;
@@ -2190,7 +2190,7 @@ void St0d_step_model_row_script_7E(StgRec *rec, StgInitA *sub) {
     b = PS1_P(u8, sub->f04)[(s8)sub->fE];
     sub->fC = b;
     if ((s8)b != sub->fD) {
-        func_8002D320(rec->f88, 0xC000B, func_8002D404((s8)b, 0x1F, 0x21, 8));
+        Model_rows_copy_with_delta(rec->f88, 0xC000B, Math_pack_divmod_scaled((s8)b, 0x1F, 0x21, 8));
     }
     sub->fD = sub->fC;
 }

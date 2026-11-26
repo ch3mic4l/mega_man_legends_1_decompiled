@@ -860,9 +860,9 @@ void Stg_init_script_pair_cursor(void *owner, St19Rec14 *sub, s32 idx) {
     sub->f10 = D_80119B60[idx];
 }
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
-/* Steps two halfword streams of the record tab. Stream A is at f0C with index f04, stream B at f10 with index f0A. For each: when the entry after the current one is not 0x3FFF, the index goes back to 0 if that entry is 0x7FFF, else index++. The current entry is stored in f00 (A) or f06 (B); when it differs from the last value (f02 or f08), func_8002D320(rec->f88, 0x10000F for A, 0x120011 for B, func_8002D404(value, 0x33, 0x37, 5)) is called. The last value (f02 or f08) is then updated.
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
+/* Steps two halfword streams of the record tab. Stream A is at f0C with index f04, stream B at f10 with index f0A. For each: when the entry after the current one is not 0x3FFF, the index goes back to 0 if that entry is 0x7FFF, else index++. The current entry is stored in f00 (A) or f06 (B); when it differs from the last value (f02 or f08), Model_rows_copy_with_delta(rec->f88, 0x10000F for A, 0x120011 for B, Math_pack_divmod_scaled(value, 0x33, 0x37, 5)) is called. The last value (f02 or f08) is then updated.
  * Family 332: the same code as st0b's two copies (St19_early_script_actor_frame_update's +0x4E0 block). */
 void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *tab) {
     StgTabRec *scripts = (StgTabRec *)tab;
@@ -881,7 +881,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *tab) {
     entry = *(u16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2);
     scripts->f00 = entry;
     if ((s16)entry != scripts->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)entry, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x10000F, Math_pack_divmod_scaled((s16)entry, 0x33, 0x37, 5));
     }
     scripts->f02 = scripts->f00;
 
@@ -898,7 +898,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *tab) {
     entry = *(u16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2);
     scripts->f06 = entry;
     if ((s16)entry != scripts->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)entry, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x120011, Math_pack_divmod_scaled((s16)entry, 0x33, 0x37, 5));
     }
     scripts->f08 = scripts->f06;
 }

@@ -61,8 +61,8 @@ void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
@@ -2696,8 +2696,8 @@ void St05_step_kind9_animation(StgRec *rec) {
     } else if (D_80131A70[rec->f0D * 2] != -1) {
         func_80032488(rec);
     }
-    func_8002D320(rec->f88, 0x10000F, func_8002D404(D_80131B00[D_8013807C * 2], 0x33, 0x37, 5));
-    func_8002D320(rec->f88, 0x120011, func_8002D404(D_80131B01[D_8013807C * 2], 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x10000F, Math_pack_divmod_scaled(D_80131B00[D_8013807C * 2], 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x120011, Math_pack_divmod_scaled(D_80131B01[D_8013807C * 2], 0x33, 0x37, 5));
     if (pl->f184 == PS1_A(rec)) {
         rec->f09 = 1;
         rec->state = 0;
@@ -3010,11 +3010,11 @@ void Stg_step_animation_block(ObjHdr *header) {
     }
     cue = animation->f0C;
     if ((s16)animation->f0E != cue) {
-        func_8002D320(obj->f88, 0x10000F, func_8002D404((u32)cue, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((u32)cue, 0x33, 0x37, 5));
     }
     cue = animation->f10;
     if ((s16)animation->f12 != cue) {
-        func_8002D320(obj->f88, 0x120011, func_8002D404((u32)cue, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((u32)cue, 0x33, 0x37, 5));
     }
 }
 
@@ -3776,7 +3776,7 @@ void St05_init_halfword_table_pair(u8 *block, s32 table_index) {
 
 /* Steps two halfword tables of the block (StgTabRec). For the first, f00 is saved to f02 and the index f04 advances along the halfwords
  * at the address f0C: unless the next entry is 0x3FFF it adds 1, or clears the index when that entry is 0x7FFF; f00 is then the entry at
- * the index. When it changed, func_8002D320(f88, 0x10000F, func_8002D404(value, 0x33, 0x37, 5)) is called. The second table does the
+ * the index. When it changed, Model_rows_copy_with_delta(f88, 0x10000F, Math_pack_divmod_scaled(value, 0x33, 0x37, 5)) is called. The second table does the
  * same with f06, f08, f0A and the address f10, and the call uses 0x120011. */
 void St05_step_halfword_table_pair(StgRec *obj, StgTabRec *table_record) {
     StgTabRec *t = table_record;
@@ -3796,7 +3796,7 @@ void St05_step_halfword_table_pair(StgRec *obj, StgTabRec *table_record) {
     /* NEEDED (formlint): cast `(s16)` removed (expression): 13 differing lines, size 328 -> 332 B. */
     if ((s16)val != t->f02) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines. */
-        func_8002D320(obj->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((s16)val, 0x33, 0x37, 5));
     }
 
     t->f08 = t->f06;
@@ -3813,7 +3813,7 @@ void St05_step_halfword_table_pair(StgRec *obj, StgTabRec *table_record) {
     /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 328 -> 332 B. */
     if ((s16)val != t->f08) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines. */
-        func_8002D320(obj->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((s16)val, 0x33, 0x37, 5));
     }
 }
 

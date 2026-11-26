@@ -19,8 +19,8 @@ void func_80032488(void *);
 
 extern u32 D_801084FC;
 extern s16 D_80108500;
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 D_801084F4;
 extern s16 D_801084F8;
 
@@ -542,16 +542,16 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
     }
 }
 
-/* D_801084F8 = 0; func_8002D320(f88, 0x10000F, func_8002D404(byte at D_801084F4, 0x33, 0x37, 5)). */
+/* D_801084F8 = 0; Model_rows_copy_with_delta(f88, 0x10000F, Math_pack_divmod_scaled(byte at D_801084F4, 0x33, 0x37, 5)). */
 void Stg_restart_track_0F_10(StgRec *rec) {
     D_801084F8 = 0;
-    func_8002D320(rec->f88, 0x10000f, func_8002D404(*PS1_P(u8, D_801084F4), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x10000f, Math_pack_divmod_scaled(*PS1_P(u8, D_801084F4), 0x33, 0x37, 5));
 }
 
-/* D_80108500 = 0; func_8002D320(f88, 0x120011, func_8002D404(byte at D_801084FC, 0x33, 0x37, 5)). */
+/* D_80108500 = 0; Model_rows_copy_with_delta(f88, 0x120011, Math_pack_divmod_scaled(byte at D_801084FC, 0x33, 0x37, 5)). */
 void Stg_restart_track_11_12(StgRec *rec) {
     D_80108500 = 0;
-    func_8002D320(rec->f88, 0x120011, func_8002D404(*PS1_P(u8, D_801084FC), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x120011, Math_pack_divmod_scaled(*PS1_P(u8, D_801084FC), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -706,18 +706,18 @@ void Stg_init_and_run_object(ObjHdr *header) {
 
 extern s16 D_80108510;
 extern u32 D_8010850C;
-/* D_80108510 = 0; func_8002D320(f88, 0x110010, func_8002D404(byte at D_8010850C, 0x2A, 0x40, 6)). */
+/* D_80108510 = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at D_8010850C, 0x2A, 0x40, 6)). */
 void Stg_restart_track_10_11(StgRec *rec) {
     D_80108510 = 0;
-    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010850C), 0x2A, 0x40, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_8010850C), 0x2A, 0x40, 6));
 }
 
 extern s16 D_80108518;
 extern u32 D_80108514;
-/* D_80108518 = 0; func_8002D320(f88, 0x130012, func_8002D404(byte at D_80108514, 0x2A, 0x40, 6)). */
+/* D_80108518 = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at D_80108514, 0x2A, 0x40, 6)). */
 void Stg_restart_track_12_13(StgRec *rec) {
     D_80108518 = 0;
-    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,

@@ -1048,8 +1048,8 @@ void Stg_init_script_pair_cursor(s32 unused, StgRec *r, s32 table_index) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_init_script_pair_cursor);
 #endif
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 
 typedef struct {
     s16 f0;
@@ -1066,8 +1066,8 @@ PS1_LAYOUT(StgSelPair, 0x14);
 /* Steps two (s16) tables of the record r (a StgSelPair), table words at +0xC and +0x10. For each:
  * when the entry after the current index is not 0x3FFF, the index (+4 / +0xA) is reset to 0 if
  * that entry is 0x7FFF, else incremented; the current entry (+0 / +6) is then loaded; when it
- * differs from the previous one (+2 / +8), func_8002D320(the word at obj + 0x88, 0x110010 /
- * 0x130012, func_8002D404(entry, 0x2A, 0x33, 6)) is called; the previous entry is then set to the
+ * differs from the previous one (+2 / +8), Model_rows_copy_with_delta(the word at obj + 0x88, 0x110010 /
+ * 0x130012, Math_pack_divmod_scaled(entry, 0x2A, 0x33, 6)) is called; the previous entry is then set to the
  * current one. */
 void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     StgSelPair *r = sel;
@@ -1082,7 +1082,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     }
     r->f0 = PS1_P(s16, r->fC)[r->f4];
     if (r->f0 != r->f2) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
     /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
@@ -1095,7 +1095,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
     }
     r->f6 = PS1_P(s16, r->f10)[r->fA];
     if (r->f6 != r->f8) {
-        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, func_8002D404(r->f6, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->f6, 0x2A, 0x33, 6));
     }
     r->f8 = r->f6;
 }
