@@ -1114,6 +1114,8 @@ track:
 }
 
 /* f0F++; when (s8)f0F is 8: func_80053A08(0, 4), f0C, f0E and f0F = 0, f09++. */
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form findings in the word counter and narrow field cast; no focused repair fixture. Original C retained verbatim. */
+#ifdef NON_MATCHING
 void func_801183FC(StgRec *obj) {
     u8 counter;
 
@@ -1128,6 +1130,9 @@ void func_801183FC(StgRec *obj) {
         obj->f09 = (u8) (obj->f09 + 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801183FC);
+#endif
 
 /* Runs Paprika's timed hop and landing, then steps through the follow-up animation cues. Advances
  * to the handler that signals event 0x641. */
