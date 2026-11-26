@@ -3614,7 +3614,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 extern u32 D_8011C250[];
 
 /* Calls the handler D_8011C250[f3] with the record. */
-void func_80113088(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C250[fx->f3])(fx);
 }
@@ -3847,7 +3847,7 @@ void St17_emit_sparks_negative_z(StgFx *emitter) {
 extern u32 D_8011C288[];
 
 /* Calls the handler D_8011C288[f3] with the record. */
-void func_8011381C(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C288[fx->f3])(fx);
 }
@@ -4625,7 +4625,7 @@ void func_80114DD0(StgRec *obj) {
 extern u32 D_8011C63C[];
 
 /* Calls the handler D_8011C63C[f3] with the record. */
-void func_80114EC4(StgRec *h) {
+void Stg_dispatch_subtype_c(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C63C[fx->f3])(fx);
 }

@@ -508,7 +508,7 @@ void Stg_spin_object_release(StgRec *rec) {
 extern u32 D_801154E0[];
 
 /* Calls D_801154E0[f3](rec). */
-void func_80101EB4(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801154E0[fx->f3])(fx);
 }

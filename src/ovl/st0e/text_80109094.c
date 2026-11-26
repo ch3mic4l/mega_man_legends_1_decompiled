@@ -448,7 +448,7 @@ void Stg_spin_object_release(StgRec *rec) {
 }
 
 /* Calls D_80110604[f3](fx) as a StgFxFn. */
-void func_80109D74(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80110604[fx->f3])(fx);
 }
@@ -1432,7 +1432,7 @@ void Stg_obj_child_release(StgRec *rec) {
 }
 
 /* Calls D_801106A0[f3](fx) as a StgFxFn. */
-void func_8010BC64(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801106A0[fx->f3])(fx);
 }

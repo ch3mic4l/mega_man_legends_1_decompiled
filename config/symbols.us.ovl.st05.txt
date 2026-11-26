@@ -582,3 +582,4 @@ St05_step_linked_signal_sounds = 0x8011366C; // type:func
 Stg_floater_collect = 0x80123094; // type:func
 Stg_dispatch_state = 0x8012C9B0; // type:func
 Stg_dispatch_f04 = 0x80102A6C; // type:func
+Stg_dispatch_subtype = 0x801230E8; // type:func

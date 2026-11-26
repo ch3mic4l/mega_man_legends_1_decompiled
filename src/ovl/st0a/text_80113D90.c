@@ -487,6 +487,6 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
 extern u32 D_80116594[];
 
 /* Calls the handler D_80116594[f3] with the record. */
-void func_8011422C(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80116594[((StgFx *)h)->f3])(((StgFx *)h));
 }

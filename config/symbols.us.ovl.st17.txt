@@ -355,3 +355,7 @@ Stg_start_second_script_cursor_d = 0x80108354; // type:func
 Stg_start_second_script_cursor_e = 0x801091C4; // type:func
 Stg_start_second_script_cursor_f = 0x80109744; // type:func
 Stg_set_f89_low6 = 0x80101D04; // type:func
+Stg_dispatch_subtype = 0x80113088; // type:func
+Stg_dispatch_subtype_b = 0x8011381C; // type:func
+Stg_dispatch_subtype_c = 0x80114EC4; // type:func
+Stg_dispatch_subtype_d = 0x80116930; // type:func

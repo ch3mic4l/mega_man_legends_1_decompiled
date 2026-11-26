@@ -5321,7 +5321,7 @@ void Stg_floater_collect(StgRec *obj) {
 extern u32 D_801321B4[];
 
 /* Runs the function that the table D_801321B4 holds at the effect record's f3, with the record. */
-void func_801230E8(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *effect = (StgFx *)h;
     PS1_FN(StgFxFn, D_801321B4[effect->f3])(effect);
 }

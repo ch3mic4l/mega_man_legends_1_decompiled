@@ -1131,8 +1131,8 @@ void Stg_burst_step(StgFx *fx) {
 extern u32 Stg_fx7_handlers[];
 
 /* Dispatches kind-7 effects through Stg_fx7_handlers by subtype f3.
- * Proposed name: Stg_dispatch_subtype; generic dispatcher copies lie outside the pool. */
-void func_801056E8(ObjHdr *h) {
+ * Stg_dispatch_subtype: the complete 36-copy family was named by m7-stgapply77. */
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, Stg_fx7_handlers[fx->f3])(fx);
 }

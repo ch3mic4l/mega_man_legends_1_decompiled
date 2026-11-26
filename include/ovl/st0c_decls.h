@@ -350,7 +350,7 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_step(StgRec *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-void func_801091E4(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void Stg_route_actor_run(StgFx *arg0);
 void Stg_route_actor_init(StgRec *arg0);
 void Stg_route_actor_step(StgRec *arg0);

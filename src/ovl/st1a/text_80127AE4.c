@@ -622,7 +622,7 @@ void Stg_sprite_fx_fade_spread(StgRec *record) {
 }
 
 /* Calls D_80138CF8[f3](fx). */
-void func_8012897C(ObjHdr *h) {
+void Stg_dispatch_subtype_g(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80138CF8[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
@@ -907,7 +907,7 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
 
 
 /* Calls D_80138D74[f3](fx). */
-void func_801293A4(ObjHdr *h) {
+void Stg_dispatch_subtype_h(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80138D74[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
@@ -2041,7 +2041,7 @@ void func_8012B8E4(ObjHdr *hdr) {
 }
 
 /* Calls D_801396CC[f3](fx). */
-void func_8012B920(StgRec *h) {
+void Stg_dispatch_subtype_i(StgRec *h) {
     PS1_FN(StgFxFn, D_801396CC[((StgFx *)h)->f3])(((StgFx *)h));
 }
 

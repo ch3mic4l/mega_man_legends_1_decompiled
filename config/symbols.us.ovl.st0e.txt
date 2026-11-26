@@ -221,3 +221,5 @@ Stg_effect_rise_to_apex = 0x8010D8E4; // type:func
 Stg_floater_collect = 0x80105FA0; // type:func
 Stg_player_contact_tip_over = 0x8010B468; // type:func
 Stg_fx_sparks_init = 0x8010DE44; // type:func
+Stg_dispatch_subtype = 0x80109D74; // type:func
+Stg_dispatch_subtype_b = 0x8010BC64; // type:func

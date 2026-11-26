@@ -654,7 +654,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 extern u32 D_801093F4[];
 
 /* Calls the function D_801093F4[f3] with obj. */
-void func_80106798(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *obj = (StgFx *)h;
     PS1_FN(StgFxFn, D_801093F4[obj->f3])(obj);
 }

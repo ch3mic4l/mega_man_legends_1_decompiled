@@ -1086,7 +1086,7 @@ void func_80112B18(ObjHdr *hdr) {
 }
 
 /* Calls D_8011558C[f3](rec). */
-void func_80112B54(StgRec *h) {
+void Stg_dispatch_subtype(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011558C[fx->f3])(fx);
 }
