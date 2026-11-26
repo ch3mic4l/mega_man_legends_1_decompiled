@@ -1156,6 +1156,7 @@ static const struct {
     {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
     {"Bearing_step_pitch", functest_Bearing_step_pitch},
     {"st00_func_80117D80", functest_st00_func_80117D80},
+    {"st00_func_80117094", functest_st00_func_80117094},
     {"st00_func_80118648", functest_st00_func_80118648},
     {"st08_Stg_walker_appear_at_player", functest_st08_Stg_walker_appear_at_player},
     {"st05_St05_hold_player_when_free", functest_st05_St05_hold_player_when_free},

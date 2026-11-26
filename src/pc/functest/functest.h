@@ -1205,6 +1205,7 @@ void functest_Bearing_step_pitch(void);
 void functest_Player_build_view_matrix(void);
 void functest_d16grab_restore(void);
 void functest_st00_func_80117D80(void);
+void functest_st00_func_80117094(void);
 void functest_st00_func_80118648(void);
 void functest_st08_Stg_walker_appear_at_player(void);
 void functest_st05_St05_hold_player_when_free(void);
