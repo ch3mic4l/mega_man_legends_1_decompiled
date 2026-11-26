@@ -968,3 +968,17 @@ sample (`cd:12+120` / `cd:12+181`): area 5 0 / 2, area 9 0 / 1, generator 0 / 0.
 **Size if chosen:** the code is small (S: about 85 lines, the reverted commit); landing it as the default needs the routes re-rooted from
 `card-road-stage10` and from the Clozer routes' common start (L: 183 entries depend on them). An opt-in switch beside `--cd-timing` (S)
 would keep the release chain but the gate's card moments run on the default.
+
+## Stage set-up default retry (m7-cdphase2 r1, 2026-11-26)
+
+The user's 2026-11-26 ruling is to preserve original CD timing; a fast-loading option belongs after 1.0. The fitted stage set-up CPU charge was reapplied experimentally at the renamed hook sites with the same rates above. It remains **uncommitted**: the required route and picture gates did not all pass, so the existing `cpu` default still omits this stage set-up charge. No fast-loading option was added.
+
+The synthetic `pc_cdtest` control passed 35,368 checks, including the 2,173-tick Clozer and 1,249-tick Apple totals; removing the lit-primitive charge made both total assertions fail. These are synthetic operation counts from the earlier fit, not a newly measured runtime census. `make check` stayed green with the experimental hooks.
+
+The first road geometry split was pass 12291 on returning from the Junk Shop: yaw 1920 versus 2176 and Z -425 versus -437. A fresh ordinary-pad walk reached Data, Yass, and the stage-10 save pose. `statecmp` compared the original save at 30476 with the candidate at 30349: 72/75 keys equal, with only the permitted HP (80 to 72), pass and `rand_calls` differences. Its direct children did not all replay. Advancing the final Continue CROSS from `cd:9+1500` to `+1499` restored the gauge child, and the mines child passed unchanged; the six longer Woods legs still failed. The earliest subsequent geometry split was pass 14819. Several aim-boundary repairs and an ordinary UP pulse at 17025 restored later stretches, but the best sequential repair next diverged at pass 18106 and did not finish the fight. The road candidate and dependent input edits were not committed.
+
+For all eight Clozer roots, the first strict split was the boat turn at `cd:85+38` (pass 33385), yaw 1593 versus 1609. Shortening RIGHT at `cd:85+33` from four passes to three restored all eight root endpoints. Each segment was compared against its own original input tail with `statecmp`; all 75/75 keys matched. The boss save card was byte-identical, and all eight of its direct children passed from that newly generated card. This shared-prefix candidate was retained with the experiment rather than committed ahead of the unresolved road chain.
+
+Fresh Redux references (two identical boots per card group) and charged-PC comparisons were also made for the six requested `cd:12+120` / `+181` moments on retained, pre-charge earned cards. These are **diagnostic**, not newly re-rooted production frame fixtures: area 5 early, area 9 early, and both generator samples MATCH; area 5 later differs at two pixels (maximum channel difference 9), and area 9 later at one pixel (maximum 57). Both sides reach passes 5212 / 5273. No acknowledgement or production frame moment was added.
+
+Task evidence is retained under ignored `build/pc/cdphase2/` and `.team/m7-cdphase2-r1-*.txt`: `attempt-all.patch`, the road and Woods candidate press files, per-root Clozer captures, state comparisons and diagnostic frame comparisons. The next retry needs a completed Woods fight and six matching pictures before the stage set-up charge can become the default.
