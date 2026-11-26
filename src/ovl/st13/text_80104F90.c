@@ -32,7 +32,7 @@
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_801069B8(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -969,7 +969,7 @@ void func_801068E4(StgFx *hdr) {
 /* Sets the words at +0x18..+0x34 to 0x1000/0 (identity scale), the halfwords at
  * +0x30/+0x32/+0x34 = 0, mask 0x06 ORed into byte 0, RotMatrixYXZ from the vector at +0x30 into
  * the matrix at +0x18, func_8002F9C4(b, b + 3), f08 = 1, f09 = 0, the word at +0x40 = 0x2C808080,
- * then func_801069B8(record). */
+ * then Stg_dispatch_held_burst_phase(record). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     /* PS1-layout: identity matrix at +0x18..+0x34, angles at +0x30..+0x34,
@@ -991,13 +991,13 @@ void Stg_burst_object_init(StgRec *r) {
     *(u8 *)(b + 8) = 1;
     *(u8 *)(b + 9) = 0;
     *(u32 *)(b + 0x40) = 0x2C808080;
-    func_801069B8(r);
+    Stg_dispatch_held_burst_phase(r);
 }
 
 extern u32 D_80117770[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117770 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801069B8(StgRec *obj) {
+void Stg_dispatch_held_burst_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80117770[obj->f09])(obj);
 }
 

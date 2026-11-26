@@ -1300,7 +1300,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", St00_place_at_actor_po
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113010(StgRec *obj) {
+void St00_dispatch_attachment_transform_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA10[obj->f09])(obj);
 }
 
@@ -1343,7 +1343,7 @@ void St00_step_object_vertical_jitter(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA28 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113130(StgRec *obj) {
+void St00_dispatch_vertical_jitter_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA28[obj->f09])(obj);
 }
 
@@ -1489,7 +1489,7 @@ void Stg_dispatch_state_m(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA58 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801134E4(StgRec *obj) {
+void St00_dispatch_matrix_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA58[obj->f09])(obj);
 }
 
@@ -1520,7 +1520,7 @@ void Stg_dispatch_state_n(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA70 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801135A0(StgRec *obj) {
+void St00_dispatch_z_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA70[obj->f09])(obj);
 }
 
@@ -1592,7 +1592,7 @@ void Stg_dispatch_state_o(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA8C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113768(StgRec *obj) {
+void St00_dispatch_fall_land_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA8C[obj->f09])(obj);
 }
 
@@ -1699,7 +1699,7 @@ void Stg_dispatch_state_p(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CAB8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113BB4(StgRec *obj) {
+void St00_dispatch_texture_scroll_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CAB8[obj->f09])(obj);
 }
 

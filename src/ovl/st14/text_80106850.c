@@ -53,7 +53,7 @@ void func_801023C4(StgRec *arg0);
 extern u32 D_80115524[];
 void func_80102DB4(StgFx *arg0);
 extern u32 D_80115530[];
-void func_80102E88(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_80102EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);

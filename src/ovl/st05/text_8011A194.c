@@ -6395,7 +6395,7 @@ void St05_step_slot_actor_tumble(StgRec *rec) {
 extern u32 D_801322A0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801322A0 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80125354(StgRec *obj) {
+void St05_dispatch_slot_actor_launch_phase(StgRec *obj) {
     PS1_FN(StgFn, D_801322A0[obj->f09])(obj);
 }
 

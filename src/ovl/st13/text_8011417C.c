@@ -97,7 +97,7 @@ void func_80105EF4(StgRec *arg0);
 extern u32 D_80117764[];
 void func_801068E4(StgFx *arg0);
 extern u32 D_80117770[];
-void func_801069B8(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_801069F4(StgRec *arg0);
 void func_80106DD4(StgFx *arg0);
 void func_80106E10(StgFx *arg0);
@@ -621,7 +621,7 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
 extern u32 D_80118C60[];
 
 /* Calls the handler whose address is D_80118C60[f09] with the record. */
-void func_80114CF0(StgRec *rec) {
+void St13_dispatch_boss_trio_controller_phase(StgRec *rec) {
     PS1_FN(StgFn, D_80118C60[rec->f09])(rec);
 }
 void Hud_life_gauge_blink_hold(void);

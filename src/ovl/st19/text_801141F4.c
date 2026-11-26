@@ -429,7 +429,7 @@ void St19_group_09_step_clip_08(StgRec *arg0);
 void St19_group_09_step_clip_09(StgRec *arg0);
 void St19_group_09_step_clips_0A_and_0B(StgRec *actor);
 extern u32 D_80119D20[];
-void func_801141B8(StgRec *arg0);
+void St19_dispatch_group_09_phase(StgRec *arg0);
 void Stg_step_model_row_script_pair_rows_10_12(StgRec *, St19ScriptCur *);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C50;
@@ -463,7 +463,7 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
         Stg_start_second_script_cursor(h, sub, 0);
         ((StgRec *)h)->f08 += 1;
     }
-    func_801141B8((StgRec *)h);
+    St19_dispatch_group_09_phase((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
         if (scene->f10 == 1) {
@@ -730,7 +730,7 @@ void St19_step_actor_clip_05(StgRec *actor) {
 extern u32 D_80119D50[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80119D50 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80114BA0(StgRec *obj) {
+void St19_dispatch_actor_clip_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80119D50[obj->f09])(obj);
 }
 
@@ -738,7 +738,7 @@ void func_8002F9C4(u8 *a, u8 *b);
 
 /* Saves the previous position, fixed-point position and rotation (pos2, fix2, rot2) and fAC in fAD. When f08 is 0:
  * func_8002F9C4, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
- * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (func_80114BA0). */
+ * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (St19_dispatch_actor_clip_phase). */
 void func_80114BDC(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -754,7 +754,7 @@ void func_80114BDC(ObjHdr *h) {
         ((StgRec *)h)->fAD = 0xFF;
         ((StgRec *)h)->f08++;
     }
-    func_80114BA0((StgRec *)h);
+    St19_dispatch_actor_clip_phase((StgRec *)h);
 }
 
 extern u32 D_80119D68[];
@@ -1159,7 +1159,7 @@ void St19_group_0B_step_clips_11_to_13(StgRec *actor) {
 extern u32 D_8011A3A8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011A3A8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80115888(StgRec *obj) {
+void St19_dispatch_group_0B_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011A3A8[obj->f09])(obj);
 }
 
@@ -1194,7 +1194,7 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
         Stg_start_second_script_cursor_b(h, sub, 0x1B);
         ((StgRec *)h)->f08 += 1;
     }
-    func_80115888((StgRec *)h);
+    St19_dispatch_group_0B_phase((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
         if (scene->f10 == 1) {

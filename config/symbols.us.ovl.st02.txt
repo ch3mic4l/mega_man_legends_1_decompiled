@@ -175,3 +175,5 @@ Stg_dispatch_state_c = 0x80103990; // type:func
 Stg_dispatch_state_d = 0x80103A7C; // type:func
 Stg_dispatch_state_e = 0x80103CA0; // type:func
 Stg_dispatch_subtype = 0x801056E8; // type:func
+St02_dispatch_animation_phase = 0x80103CDC; // type:func
+Stg_dispatch_flight_motion_phase = 0x801040D8; // type:func

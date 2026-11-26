@@ -375,3 +375,6 @@ Stg_start_second_script_cursor_b = 0x80116038; // type:func
 Stg_set_mode_1 = 0x80108038; // type:func
 Stg_dispatch_subtype = 0x8010AEBC; // type:func
 Stg_dispatch_subtype_b = 0x8010FAC4; // type:func
+St19_dispatch_group_09_phase = 0x801141B8; // type:func
+St19_dispatch_actor_clip_phase = 0x80114BA0; // type:func
+St19_dispatch_group_0B_phase = 0x80115888; // type:func

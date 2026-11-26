@@ -189,7 +189,7 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
 extern u32 D_8011AEE4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011AEE4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010093C(ObjHdr *hdr) {
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011AEE4[obj->f09])(obj);
 }
