@@ -736,7 +736,7 @@ extern u32 D_8013764C[];
 void func_801279D0(ObjHdr *arg0);
 extern u8 D_80137FA0[];
 extern u16 D_80137FB0;
-void St05_step_timed_x_tilt(StgRec *arg0);
+void func_80127AD0(StgRec *arg0);
 void func_80127C28(StgRec *arg0);
 /* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
  * func_800341BC writes its handle into. */

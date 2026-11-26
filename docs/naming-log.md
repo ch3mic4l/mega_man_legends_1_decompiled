@@ -12359,4 +12359,3 @@ Live claims rechecked under ruling 23. Each retained rename preserves the body f
 - `st05:func_8011E490` -> `Stg_step_downtown_spark_trail`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
 - `st05:func_80100E08` -> `Title_step_glyph_cues`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
 - `st05:func_8011E334` -> `St05_step_kind9_animation_rows`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
-- `st05:func_80127AD0` -> `St05_step_timed_x_tilt`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
