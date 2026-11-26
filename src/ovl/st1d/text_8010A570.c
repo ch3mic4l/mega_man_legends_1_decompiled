@@ -218,7 +218,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
  * same value through the tail pointer at +0x348 (u38.h.f380) and returns. Otherwise calls
  * func_8002FEA4(rec, f44, 0, 0). */
 #ifdef NON_MATCHING
-void func_8010AB28(StgRec *rec) {
+void Stg_actor_reaction_run(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
@@ -236,7 +236,7 @@ void func_8010AB28(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AB28);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_actor_reaction_run);
 #endif
 
 /* When f56 equals f380, sets f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC

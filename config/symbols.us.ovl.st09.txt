@@ -302,3 +302,4 @@ Stg_dispatch_zero_or_other_state_d = 0x80116928; // type:func
 Stg_dispatch_state = 0x8010C5F8; // type:func
 Stg_dispatch_state_b = 0x8010DED8; // type:func
 Stg_dispatch_f04 = 0x8010074C; // type:func
+Stg_actor_reaction_run = 0x8010D3A4; // type:func

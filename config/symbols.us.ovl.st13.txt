@@ -339,3 +339,4 @@ Stg_dispatch_state_b = 0x8010E048; // type:func
 Stg_walker_enter_step = 0x80110FF4; // type:func
 Stg_set_mode_1 = 0x8011499C; // type:func
 Stg_is_kind_11 = 0x8010B7DC; // type:func
+Stg_actor_reaction_run = 0x8010EDF4; // type:func
