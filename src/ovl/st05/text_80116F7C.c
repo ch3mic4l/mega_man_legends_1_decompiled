@@ -529,11 +529,11 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
  * actor positions to record a turn amount and sets player fields before handing the actor's
  * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */
 s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     SVECTOR *actor_pos;
     SVECTOR *player_pos;
 
-    if (D_800B5334 == PS1_A(obj)) {
+    if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(obj)) {
         actor_pos = (SVECTOR *)&obj->pos;
         player_pos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */

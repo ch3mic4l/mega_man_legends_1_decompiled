@@ -1,3 +1,4 @@
+void functest_st05_Stg_talk_npc_wait_select_b(void);
 void functest_st05_func_801037CC(void);
 void functest_st04_Stg_talk_npc_wait_select(void);
 void functest_st00_St00_step_scene_flag_614_prompt(void);
@@ -84,6 +85,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st05_Stg_talk_npc_wait_select_b", functest_st05_Stg_talk_npc_wait_select_b},
     {"st05_func_801037CC", functest_st05_func_801037CC},
     {"st04_Stg_talk_npc_wait_select", functest_st04_Stg_talk_npc_wait_select},
     {"Moji_cmd_BD_apply_shop_price", functest_Moji_cmd_BD_apply_shop_price},
