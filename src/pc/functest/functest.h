@@ -1292,4 +1292,4 @@ void functest_st05_St05_defer_record_10C_free_2C34(void);
 
 void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);
 
-void functest_st04_func_80106E84(void);
+void functest_st04_St04_step_anim_chain_10_11_17(void);

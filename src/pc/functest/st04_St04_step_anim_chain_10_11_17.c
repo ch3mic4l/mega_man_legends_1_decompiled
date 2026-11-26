@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st04__func_80106E84(StgRec *obj);
+void st04__St04_step_anim_chain_10_11_17(StgRec *obj);
 static StgRec record;
 static u8 expected[sizeof(record)];
 
@@ -52,7 +52,7 @@ static void oracle(void) {
     if (decrement_negative()) store_half(0x348, (u16)(load_half(0x348) | 1u));
 }
 
-void functest_st04_func_80106E84(void) {
+void functest_st04_St04_step_anim_chain_10_11_17(void) {
     static const u8 states[] = {0, 1, 2, 3, 4, 0xFF};
     static const u16 timers[] = {0, 1, 2, 19, 20, 0x7FFF, 0x8000, 0x8001, 0xFFFE, 0xFFFF};
     unsigned s, t, seed, i, frame;
@@ -69,7 +69,7 @@ void functest_st04_func_80106E84(void) {
                 /* First call covers the selected edge; subsequent calls cover the chain. */
                 for (frame = 0; frame < (s == 0 ? 130u : 1u); ++frame) {
                     oracle();
-                    st04__func_80106E84(&record);
+                    st04__St04_step_anim_chain_10_11_17(&record);
                     FT_CHECK(memcmp(&record, expected, sizeof(record)) == 0);
                 }
             }

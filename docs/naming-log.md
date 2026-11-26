@@ -12853,3 +12853,7 @@ The first final PC check found the st1a shared-header declaration still at func_
 
 - Corrected st05 0x801183FC from `St05_step_paprika_voice_cue` to `St05_step_paprika_text_cue`: the counter reaches 8, then `func_80053A08(0, 4)` requests stage text entry 4 in slot 0. The callee forwards to `func_8005382C` with `STAGE_MSG_DATA`; neither body establishes a voice request. Updated the definition, INCLUDE_ASM fallback, four declarations, symbol, naming row and comment with tools/rename.py. FUNCTIONAL tier and executable statements retained verbatim.
 - P3: lane1 m7-stgsingle32 claimed six already-released swfix functions after m7-stgsingle31; the orchestrator directed lane1 to leave those addresses. This round changes only the Paprika cue identifier/comment.
+
+## m7-stgsingle35 r1
+
+- st04 `func_80106E84` -> `St04_step_anim_chain_10_11_17` (268 B), proposed by m7-stgsingle23 r1 and selected by m7-stgsingle33 r1. Source: linked body and its dispatch callers; animation IDs 0x10, 0x11 and 0x17 are explicit. Separate repair d41438a6f9 removes five plain casts and gives the f2/cnt halfword read its named pair macro. Focused fixture passes 345,600 sanitizer checks; wrong timer 0x15 mutant fails. This rename changes identifiers only; existing readable locals and short comment retained.

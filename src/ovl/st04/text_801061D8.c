@@ -708,7 +708,7 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
  * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
-void func_80106E84(StgRec *obj) {
+void St04_step_anim_chain_10_11_17(StgRec *obj) {
     StgSub *subrec;
 
     subrec = &obj->sub;
