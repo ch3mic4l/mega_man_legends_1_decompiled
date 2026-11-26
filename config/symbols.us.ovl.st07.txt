@@ -124,4 +124,3 @@ Stg_step_timed_tracks_b = 0x80103C6C; // type:func
 Stg_init_animated_actor = 0x801026F8; // type:func
 Stg_init_animated_actor_b = 0x80102C18; // type:func
 Stg_init_animated_actor_c = 0x80102FCC; // type:func
-Stg_restart_track_12_13 = 0x80103C10; // type:func
