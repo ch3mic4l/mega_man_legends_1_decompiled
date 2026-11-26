@@ -924,6 +924,7 @@ extern s32 D_800C4C58;
 
 /* When state == 0: func_800322A8(rec, 0x10, 0), state += 1. Every call, when D_800C4C58 == 0x4B:
  * Stg_init_script_pair_cursor(rec, the sub-record at +0x500, 1). */
+/* FAKEMATCH(D7, edited body): the typed owning-member address is held across the animation call; its kind cast is outside the 2026-11-11 R2 no-view exception. */
 void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     StgTabRec *subrecord = &((StgTitleRec *)rec)->script;
 
@@ -969,6 +970,7 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 
 /* When state == 0: func_800322A8(rec, 0x12, 0), Stg_init_script_pair_cursor(rec, the sub-record at +0x500, 5),
  * state += 1. */
+/* FAKEMATCH(D7, edited body): the typed owning-member address is held across the animation call; its kind cast is outside the 2026-11-11 R2 no-view exception. */
 void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
     StgTabRec *r = &((StgTitleRec *)rec)->script;
     if (rec->state == 0) {

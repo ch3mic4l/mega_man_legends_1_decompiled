@@ -44,7 +44,7 @@ static long long hook(int kind,long long a,long long b,long long c) {
     return 0;
 }
 static void model(unsigned phase,unsigned flaw) {
-    u8 *r=image+16;
+    u8 *r=image+16; /* PS1-layout: synthetic record bytes +3, +A, +56, +10B, +117, +143, +147, +14B, +14F. */
     if(r[0xA]==0) {
         if(phase==5) { u16 v=r[3]?0x400:0x100; memcpy(r+0x56,&v,2); }
         event(FTG_22A8,phase==5?0x14:0xE + (int)phase);
