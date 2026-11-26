@@ -1240,7 +1240,7 @@ static const struct {
     {"st03_Stg_follow_waypoint_route", functest_st03_Stg_follow_waypoint_route},
     {"st1a_Stg_actor_take_hit", functest_st1a_Stg_actor_take_hit},
     {"st1d_Stg_actor_take_hit", functest_st1d_Stg_actor_take_hit},
-    {"func_800355F0", functest_func_800355F0},
+    {"Player_build_view_matrix", functest_Player_build_view_matrix},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

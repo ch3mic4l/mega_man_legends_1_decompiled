@@ -90,8 +90,9 @@ extern u16 D_800B5206[], D_800B52C6[]; /* the player records' angle halfwords, 0
 /* Build the view transform for a player slot. The X rotation uses the
  * negated pitch argument. The Y rotation adds the slot's halfwords at
  * +0x56 and +0x116 and a half turn. Transpose the resulting rotation
- * and use it to transform (-x, 0x96 - y, -z) for translation. */
-MATRIX *func_800355F0(MATRIX *out, s32 player_slot, s32 pitch) {
+ * and use it to transform (-x, 0x96 - y, -z) for translation. No caller
+ * is known in main or the overlays (the address is never referenced). */
+MATRIX *Player_build_view_matrix(MATRIX *out, s32 player_slot, s32 pitch) {
     SVECTOR angles;
     VECTOR eye_offset;
     MATRIX rotation;
