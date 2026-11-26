@@ -1494,8 +1494,7 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
 
 /* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
  * When f0C == 0x5A: St02_spawn_kind_0D_at_offset(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
-/* Proposed: Stg_scene_step_actor_ascent. */
-void func_80102538(StgRec *rec) {
+void St02_scene_step_actor_pre_departure(StgRec *rec) {
     u32 t;
 
     t = *(u8 *)&rec->f0C + 1;
