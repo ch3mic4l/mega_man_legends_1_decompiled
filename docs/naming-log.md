@@ -11869,3 +11869,7 @@ m7-mainpromo2, swfix m7-swpromo2; m7-ovlpromo2fix and m7-swpromo1 are done and m
   `Camera_init_scene_motion`, and the 5 devicelint-held rows of m7-mainname31 item 2 (not re-probed).
 - The rest of the pool has no honest name: the thirteen 8 / 12-byte stubs m7-mainname31 r1 listed and `func_80039CA0` (two inputs'
   roles unresolved). The pool of address-named main MATCHING / FAKEMATCH functions is spent for this pass.
+
+## m7-ovlpromo5 r1
+
+The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
