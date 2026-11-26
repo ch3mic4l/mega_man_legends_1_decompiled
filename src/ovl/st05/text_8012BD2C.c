@@ -440,7 +440,7 @@ extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void func_801175C8(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_c(StgRec *arg0);
-void St05_step_paprika_voice_cue(StgRec *arg0);
+void St05_step_paprika_text_cue(StgRec *arg0);
 void St05_step_paprika_scene_flag(StgRec *arg0);
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
