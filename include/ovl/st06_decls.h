@@ -466,7 +466,7 @@ void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *h);
 s32 St06_flag_1FF_set_with_flags_7E1_7E5(TitleCtl *h);
 s32 St06_flag_1FF_set_with_scene_2_spawn(TitleCtl *arg0);
 s32 Stg_flag_1FF_set(TitleCtl *arg0);
-void func_801010E4(u8 *);
+void St06_spawn_actor_pair_from_sources(u8 *);
 void St06_release_record_pair(void);
 void St06_setup_or_step_sprite_dialogue(StgRec *arg0);
 void Stg_city_hall_setup_sprite_dialogue(StgRec *);
