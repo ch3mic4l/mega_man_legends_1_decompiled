@@ -197,11 +197,12 @@ void functest_func_8002C8CC(void) {
             n = probe_cases[i].n;
             q = n * 12;
             memset(a, 0x5A, ACTLEN);
-            put16(a + 0x14, 0x1234u + (u32)i);
-            put16(a + 0x16, h16);
-            put16(a + 0x18, 0x4321u + (u32)i);
-            put16(a + 0x56, 0x9ABCu + (u32)i);
-            a[0x76] = 0;
+            /* PS1-layout: actor fields +0x14, +0x16, +0x18, +0x56 and flag +0x76 */
+            put16(a + 0x14, 0x1234u + (u32)i); /* PS1-layout */
+            put16(a + 0x16, h16); /* PS1-layout */
+            put16(a + 0x18, 0x4321u + (u32)i); /* PS1-layout */
+            put16(a + 0x56, 0x9ABCu + (u32)i); /* PS1-layout */
+            a[0x76] = 0; /* PS1-layout */
             probe_ret = probe_cases[i].probe_h;
             fill_queue(5u + (u32)i);
             memcpy(want, ps1ram + QUEUE, QLEN);
