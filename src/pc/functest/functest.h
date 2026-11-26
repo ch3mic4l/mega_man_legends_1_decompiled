@@ -386,7 +386,7 @@ void functest_st1a_St1a_choose_next_state(void);
 void functest_st1a_Stg_actor_wait_anim_end_start_clip_0D(void);
 void functest_st1a_St1a_init_actor_owner_states(void);
 void functest_st1a_MainGate_step_scene_raising_objects(void);
-void functest_st1a_func_80122A24(void);
+void functest_st1a_St1a_spawn_heading_effects_and_fade(void);
 void functest_st1a_Stg_actor_chaser_frame_update(void);
 void functest_st13_Stg_actor_chaser_frame_update(void);
 void functest_st1a_MainGate_setup_area_1_intro(void);

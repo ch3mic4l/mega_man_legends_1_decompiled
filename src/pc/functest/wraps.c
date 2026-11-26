@@ -2533,8 +2533,8 @@ void Stg_update_multi_part_actor(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__Stg_update_multi_part_actor, Stg_update_multi_part_actor), "st0b component step double type");
 /* st19's St19_update_proximity_actor (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_7DD4, st19__St19_update_proximity_actor, (StgRec * a), (a), a, 0, 0)
-void func_80107DD4(StgRec *);
-_Static_assert(FT_SAME_TYPE(st19__St19_update_proximity_actor, func_80107DD4), "st19 step double type");
+void St19_update_proximity_actor(StgRec *);
+_Static_assert(FT_SAME_TYPE(st19__St19_update_proximity_actor, St19_update_proximity_actor), "st19 step double type");
 /* st19's callees of St19_step_group_09_actor_cues and St19_step_group_0B_actor_cues (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_4668, st19__Stg_start_first_script_cursor, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_4690, st19__Stg_start_second_script_cursor, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
