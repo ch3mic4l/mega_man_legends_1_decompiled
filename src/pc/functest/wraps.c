@@ -1740,7 +1740,7 @@ _Static_assert(FT_SAME_TYPE(Stg_roamer_frame, ObjCall), "Stg_roamer_frame (inclu
 _Static_assert(FT_SAME_TYPE(St05_step_paired_actor_frame, ObjCall), "St05_step_paired_actor_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
 _Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
 _Static_assert(FT_SAME_TYPE(Stg_eighth_scale_actor_frame_update, ObjCall), "Stg_eighth_scale_actor_frame_update (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
-_Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
+_Static_assert(FT_SAME_TYPE(St05_defer_record_10C_free_2C34, StgFn), "St05_defer_record_10C_free_2C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
 _Static_assert(FT_SAME_TYPE(st05__St05_update_mode_object, St05_update_mode_object), "st05__St05_update_mode_object (the FTG_D double) vs St05_update_mode_object");
 _Static_assert(FT_SAME_TYPE(__real_st05__St05_update_mode_object, St05_update_mode_object), "__real_st05__St05_update_mode_object vs St05_update_mode_object");
 _Static_assert(FT_SAME_TYPE(st05__St05_update_mode_object, StgFn), "st05__St05_update_mode_object vs the StgFn of the state tables");

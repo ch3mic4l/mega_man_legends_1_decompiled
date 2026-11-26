@@ -56,12 +56,12 @@ extern u32 D_801154E0[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80115500[];
 void func_80101EF0(StgFx *arg0);
-void func_801023C4(StgRec *arg0);
+void St14_defer_classE0_free_23C4(StgRec *arg0);
 extern u32 D_80115524[];
 void func_80102DB4(StgFx *arg0);
 extern u32 D_80115530[];
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
-void func_80102EC4(StgRec *arg0);
+void St14_defer_classE0_free_2EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
@@ -69,7 +69,7 @@ void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
 void Stg_player_contact_release(StgFx *h);
 void func_80103604(StgFx *arg0);
-void func_801037E8(u8 *arg0);
+void St14_defer_classE0_free_37E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
@@ -78,11 +78,11 @@ void func_80104EDC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80115A58[];
 void func_801053B4(ObjHdr *arg0);
-void func_8010583C(StgRec *arg0);
+void St14_defer_record_48_free_583C(StgRec *arg0);
 extern u32 D_80115A74[];
 void func_8010585C(ObjHdr *arg0);
-void func_80105D08(StgRec *arg0);
-void func_80106418(u8 *arg0);
+void St14_defer_record_48_free_5D08(StgRec *arg0);
+void St14_defer_record_3C0_free_6418(u8 *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80042314(u8 *);
 void Stg_interactive_object_setup(StgRec *);
@@ -389,7 +389,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
 }
 
 /* Calls func_80031824(h). */
-void func_80108B04(StgRec *h) {
+void St14_defer_record_3C0_free_8B04(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     func_80031824(record_bytes);
 }
@@ -517,7 +517,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
 }
 
 extern u32 D_80115B34[];
-typedef void StgU8Fn(u8 *); /* D_80115B34 holds func_80109AEC, which takes the record as u8 * */
+typedef void StgU8Fn(u8 *); /* D_80115B34 holds St14_defer_record_3C0_free_9AEC, which takes the record as u8 * */
 
 /* Saves the record's pos, fix and rot into pos2, fix2 and rot2, then runs the D_80115B34
  * handler for f08. When f03 == 2 and f08 != 0 it also plays sounds 0x190/0x191 (func_8001A050)
@@ -858,7 +858,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80109AEC(u8 *rec) {
+void St14_defer_record_3C0_free_9AEC(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -869,7 +869,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
  * = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec). Then,
  * in both cases, when f03 == 2: the halfword f15E = -0x8000 and bytes +0x64 to +0x66 = 0. */
 void Stg_actor_variant_wait_player_near(u8 *record_bytes) {
-    StgRec *rec = (StgRec *)record_bytes; /* PS1-layout: D_80115B34 is called with u8 *, as func_80109AEC takes it */
+    StgRec *rec = (StgRec *)record_bytes; /* PS1-layout: D_80115B34 is called with u8 *, as St14_defer_record_3C0_free_9AEC takes it */
     u8 *colour_bytes;
 
     colour_bytes = (u8 *)rec + 0x64; /* PS1-layout */
@@ -1821,7 +1821,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
  * when f380 < f56 else 0xD, func_800322A8(rec, fAC, 0), state = 4, f380 stored again through
  * the StgTail348 view at +0x348, and return. Otherwise only func_8002FEA4(rec, f44, 0, 0). */
 #ifdef NON_MATCHING
-void func_8010B4F8(StgRec *rec) {
+void Stg_actor_reaction_run(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
@@ -1839,7 +1839,7 @@ void func_8010B4F8(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B4F8);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_reaction_run);
 #endif
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1, fCA

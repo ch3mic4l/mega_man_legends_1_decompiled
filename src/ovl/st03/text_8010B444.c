@@ -200,7 +200,7 @@ void func_8010A594(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
-void func_8010A8D4(StgRec *rec);
+void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);

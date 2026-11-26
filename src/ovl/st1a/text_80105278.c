@@ -1315,7 +1315,7 @@ void Stg_actor_mode_update(StgRec *rec) {
 
 /* Passes the record to func_80031824 for release.
  * The owning object is unknown. */
-void func_80107930(StgRec *header) {
+void St1a_defer_record_3C0_free_7930(StgRec *header) {
     u8 *record = (u8 *)header;
     func_80031824(record);
 }

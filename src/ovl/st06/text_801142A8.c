@@ -74,7 +74,7 @@ void Stg_step_scene_actor_reposition(StgRec *actor, s32 spare) {
 }
 
 /* Calls func_80031824(r); spare is unused. */
-void func_80114430(StgRec *r, s32 spare) {
+void St06_defer_record_3C0_free_4430(StgRec *r, s32 spare) {
     func_80031824((u8 *)r);
 }
 
@@ -496,7 +496,7 @@ void St06_step_timed_actor_forward_motion(StgRec *r) {
 }
 
 /* Calls func_80032488(r). */
-void func_80115248(StgRec *r) {
+void St06_step_actor_animation_5248(StgRec *r) {
     func_80032488(r);
 }
 
@@ -618,7 +618,7 @@ void St06_init_forward_motion_launch(StgRec *r) {
 }
 
 /* Calls func_80032488(rec_ptr). */
-void func_801155C8(StgRec *h) {
+void St06_step_actor_animation_55C8(StgRec *h) {
     void *rec_ptr = (void *)h;
     func_80032488(rec_ptr);
 }

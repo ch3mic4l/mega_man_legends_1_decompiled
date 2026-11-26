@@ -1074,7 +1074,7 @@ void Stg_particle_start(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010532C(StgRec *rec) {
+void St17_defer_record_48_free_532C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 

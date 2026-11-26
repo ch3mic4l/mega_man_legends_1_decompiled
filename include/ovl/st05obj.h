@@ -26,7 +26,7 @@ s32 St05_paired_actor_take_hit(StgRec *obj);
 s32 St05_paired_actor_take_counted_hit(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
 /* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by Stg_eighth_scale_actor_frame_update): returns the object to its pool; StgFn, as the table's dispatch calls it. */
-void func_80122C34(StgRec *obj);
+void St05_defer_record_10C_free_2C34(StgRec *obj);
 /* Entry 3 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
 void Stg_turn_shoot_substate(StgRec *obj);
 /* Entry 2 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 2): the throw; StgFn, as the table's dispatch calls it. */
@@ -93,7 +93,7 @@ typedef struct {
 } St05Rec328;
 PS1_LAYOUT(St05Rec328, 0x60);
 /* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of D_80131398, so StgFn): it calls St05_turn_to_point_ahead_of_linked_object. */
-void func_80112264(StgRec *obj);
+void St05_turn_to_point_ahead_of_linked_object_2264(StgRec *obj);
 /* What it calls (src/ovl/st05/text_80111F80.c): the approach of the object to the object linked at +0x35C. */
 void St05_turn_to_point_ahead_of_linked_object(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
