@@ -595,3 +595,5 @@ Stg_dispatch_zero_or_other_state = 0x8010E430; // type:func
 Stg_dispatch_zero_or_other_state_b = 0x80116D08; // type:func
 Stg_dispatch_zero_or_other_state_c = 0x80116E10; // type:func
 Stg_dispatch_zero_or_other_state_d = 0x801173F0; // type:func
+Stg_dispatch_state = 0x8010E100; // type:func
+Stg_dispatch_state_b = 0x8011750C; // type:func

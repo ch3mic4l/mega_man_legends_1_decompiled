@@ -985,7 +985,8 @@ void Stg_actor_chase_until_dash_range(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80131E80 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010E100(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_80131E80[obj->state])(obj);
 }
 

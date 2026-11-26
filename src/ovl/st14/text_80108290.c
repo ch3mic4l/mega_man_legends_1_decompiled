@@ -1328,7 +1328,8 @@ void Stg_actor_update_fade(StgRec *rec) {
 extern u32 D_80115B98[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115B98 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010A74C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_80115B98[obj->state])(obj);
 }
 
@@ -2219,7 +2220,8 @@ void Stg_actor_chase_until_dash_range(StgRec *rec) {
 extern u32 D_80115C10[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115C10 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010C02C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, D_80115C10[obj->state])(obj);
 }
 

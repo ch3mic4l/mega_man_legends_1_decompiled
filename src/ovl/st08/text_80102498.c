@@ -510,7 +510,8 @@ void Stg_near_actor_release(StgRec *rec) {
 extern u32 D_801138A4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801138A4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80102F6C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_801138A4[obj->state])(obj);
 }
 
