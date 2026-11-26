@@ -6333,7 +6333,7 @@ void St05_init_actor_at_floor(StgRec *rec) {
 /* FUNCTIONAL: Formlint: inherited cached field and timer width forms remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_80124F9C(StgRec *obj) {
+void St05_step_slot_brightness_or_volume(StgRec *obj) {
     StgPos effect_pos;
     u8 *ent;
     /* NEEDED (formlint): local `c`: u8 -> u32: 13 differing lines. */
@@ -6372,7 +6372,7 @@ void func_80124F9C(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124F9C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_slot_brightness_or_volume);
 #endif
 
 /* Mode 0 of D_801322A0 (before St05_step_slot_actor_tumble): launches the actor: 0x600 against the player's heading (sine and cosine negated) and
