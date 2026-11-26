@@ -937,6 +937,7 @@ void Stg_turn_z_unless_mode_0(StgRec *r) {
 /* When f08 is 0: mask 4 of f00 set, func_8002F9C4(hdr, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then, in every case, it calls the handler D_8010D83C[f03](hdr),
  * stores the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
+#ifdef NON_MATCHING
 void func_8010B6D8(ObjHdr *hdr) {
     u8 *mat;
     VECTOR sv;
@@ -980,6 +981,9 @@ void func_8010B6D8(ObjHdr *hdr) {
     RotMatrixZ(*(s16 *)((u8 *)hdr + 0xC) /* PS1-layout */, (MATRIX *)rm);
     MulMatrix((MATRIX *)mat, (MATRIX *)rm);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80109B1C", func_8010B6D8);
+#endif
 
 /* Calls the handler D_8010D848[f08](rec), then the word at 0x48 = 0. */
 void Stg_run_state_clear_f48(ObjHdr *h) {
