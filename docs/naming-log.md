@@ -11829,41 +11829,39 @@ against the functions the live rows of other lanes name, then devicelint / exten
 - `main:Map_wall_resolve_corner` (`src/main/game_800485E4.c`, 536 B): promoted FUNCTIONAL -> MATCHING (plain C: per-case edge differences, flipped sign branches, X/Z push before Y push); locals `edge_delta`, `dx`, `dz`, `abs_dx`, `abs_dz`.
 - `main:Contact_run_queue` (`src/main/game_800485E4.c`, 804 B): promoted FUNCTIONAL -> MATCHING (plain C: separate case 4/6 and 5/7 arms, `work` hoisted before the outer loop, `continue` on self-hit, in-place `<<= 16`); locals `retry_count`, `target_ptr`, `hit_rec`, `work`, `hit`, `pos_x`, `pos_y`, `pos_z`, `kind`, `arg`, `val`.
 
-## m7-stgapply74 r1: four-overlay family audit (2026-11-25)
+## m7-stgapply74 r1: four-overlay family audit, corrected by m7-stgapply74fix r1 (2026-11-25)
 
-BASE `6b726e640dfd17a65d3de05a22ccd9291ed01147`; no renames or body edits. After `make expected`, `tools/families.py --extent --trivial` found 24 full-extent masked-hash groups with at least four distinct stage overlays and a MATCHING default-name member. Seven groups have an outstanding proposal at a surviving default-name address. The table uses the refreshed scan's one-based group numbers; sizes are per copy. Multiple copies in one overlay count only once toward eligibility. Hash equality alone does not establish common callee or actor semantics.
+Original census BASE `6b726e640dfd17a65d3de05a22ccd9291ed01147`; fix BASE `100809d0f0cdc1fc7b05a172a2c1fbde03d21e23`. The refreshed full-extent masked-hash census has 24 groups with at least four distinct stage overlays and a MATCHING default-name member. Sizes below are per copy; reviewed existing names remain unchanged. Hash equality alone does not establish common callees or actor roles.
 
-The brief explicitly excludes a family if another function in any copy's file carries inherited D5/D7/scalar-extern findings. A single unaccepted D5/D7 witness suffices below. Those witnesses are outside this family, so this task cannot repair them. The complete member lists and full baseline diagnostic text are attached to the task report. No historical claim row or proposal row was rewritten.
+The original file-wide exclusion was wrong. Eligibility now examines the definition and every caller, declaration and attached comment the complete rename set edits. A diagnostic elsewhere in the file is irrelevant. Baseline device/extent findings below belong to those actual edited functions or declarations; form probes cover the remaining candidates. Public `servbot show` reads establish live claims under ruling 23. No historical claim row was rewritten.
 
-| Group | Bytes/copy | Copies / overlays | Disposition and BASE witness |
+| Group | Bytes/copy | Copies / overlays | Final disposition and function-scoped BASE witness |
 |---|---|---|---|
-| 200 | 884 | 6 / 6 | Faulted proposal: st0c `func_80102568` -> `Stg_hopper_bounce_drop` (m7-stgname8 r1). Its m7-stgname8fix r1 review P3 [D16 cast-wide-store] remains: `src/ovl/st0c/text.c:1270` clears `state` and `f0B` through a cast halfword store. m7-d16sweep5fix deferred it because `f0B` is rewritten before an observable use, so no distinguishing fixture is available. No allowed repair attempted. |
-| 96 | 296 | 10 / 5 | Inherited D5 unused-local in another function: `src/ovl/st07/text.c:2928` `Stg_anim_palette_step`. |
-| 325 | 184 | 5 / 5 | Inherited D7 early-address in another function: `src/ovl/st09/text_8010A13C.c:1055` `Stg_chase_player_timed`. |
-| 257 | 136 | 6 / 5 | Inherited D7 early-address in another function: `src/ovl/st09/text_8010A13C.c:1055` `Stg_chase_player_timed`. |
-| 258 | 124 | 6 / 6 | Inherited D7 early-address in another function: `src/ovl/st03/text_8010EC54.c:944` `func_8011006C`. |
-| 260 | 116 | 6 / 5 | Inherited D7 early-address in another function: `src/ovl/st0e/text_80109094.c:1308` `Stg_obj_init_child`. |
-| 130 | 72 | 9 / 6 | Inherited D7 early-address in another function: `src/ovl/st0e/text.c:470` `func_80100D88`. |
-| 112 | 68 | 10 / 4 | Inherited D5 unused-local in another function: `src/ovl/st15/text.c:1220` `Stg_anim_palette_step`. |
-| 14 | 64 | 30 / 17 | Inherited D5 unused-local in another function: `src/ovl/st00/text_801010C4.c:246` `Title_step_cue_00_timed_actor_modes`. |
-| 18 | 64 | 19 / 6 | Inherited D7 early-address in another function: `src/ovl/st09/text_8010A13C.c:1055` `Stg_chase_player_timed`. |
-| 3 | 60 | 232 / 30 | Inherited D5 unused-local in another function: `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint`. |
-| 4 | 60 | 110 / 25 | Inherited D5 unused-local in another function: `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint`. |
-| 8 | 60 | 49 / 18 | Inherited D5 unused-local in another function: `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint`. |
-| 9 | 60 | 35 / 18 | Inherited D5 unused-local in another function: `src/ovl/st05/text.c:364` `func_80101330`. |
-| 13 | 60 | 36 / 18 | Inherited D5 unused-local in another function: `src/ovl/st00/text_80111718.c:1247` `St00_set_matrix_at_slot0_actor_midpoint`. |
-| 17 | 40 | 20 / 5 | Inherited D5 unused-local in another function: `src/ovl/st16/text_80100F68.c:1230` `Stg_anim_palette_step`. |
-| 19 | 40 | 19 / 5 | Inherited D5 unused-local in another function: `src/ovl/st16/text_80100F68.c:1230` `Stg_anim_palette_step`. |
-| 2 | 32 | 270 / 29 | Inherited D5 unused-local in another function: `src/ovl/st00/text_801010C4.c:246` `Title_step_cue_00_timed_actor_modes`. |
-| 67 | 16 | 18 / 18 | Inherited D7 early-address in another function: `src/ovl/st03/text_801048E0.c:1025` `Stg_turn_relative_to_player`. |
-| 87 | 16 | 10 / 10 | Inherited D5 unused-local in another function: `src/ovl/st07/text.c:2928` `Stg_anim_palette_step`. |
-| 280 | 16 | 6 / 6 | Inherited D7 early-address in another function: `src/ovl/st03/text_8010EC54.c:944` `func_8011006C`. |
-| 198 | 12 | 7 / 7 | Inherited D5 unused-local in another function: `src/ovl/st03/text_80111524.c:1340` `Stg_anim_palette_step`. |
-| 446 | 12 | 4 / 4 | Inherited D5 unused-local in another function: `src/ovl/st0d/text_80104C9C.c:2908` `Stg_anim_palette_step`. |
-| 1 | 8 | 313 / 30 | Inherited D5 unused-local in another function: `src/ovl/st00/text_801010C4.c:246` `Title_step_cue_00_timed_actor_modes`. |
+| 200 | 884 | 6 / 6 | Skipped, faulted proposal: st0c `func_80102568`, `src/ovl/st0c/text.c:1270`, D16 cast halfword store covers `state` and `f0B`; m7-stgname8fix P3 and m7-d16sweep5fix leave the distinguishing fixture unresolved. |
+| 96 | 296 | 10 / 5 | Skipped, reached caller `Stg_trigger_slot5_vertex_scripts`, `src/ovl/st18/text.c:455`: extentlint rejects an untagged byte view in the function whose attached comment references this family. |
+| 325 | 184 | 5 / 5 | Skipped, definition `func_8010EDF4`, `src/ovl/st13/text_80104F90.c:5533`: D7 early `tail` address crosses a call. |
+| 257 | 136 | 6 / 5 | Skipped, reached caller `Stg_actor_variant_step`, `src/ovl/st13/text_80104F90.c:4359`: D7 early `g64` address crosses a call. |
+| 258 | 124 | 6 / 6 | Skipped, definition `func_8010F6B8`, `src/ovl/st03/text_8010EC54.c:621,629`: formlint measures the needed u16/s16 casts (1 and 4 differing lines, latter 124 to 120 B), both without required comments. |
+| 260 | 116 | 6 / 5 | Skipped, definition `func_80108840`, `src/ovl/st13/text_80104F90.c:2074`: D5 pad cites siblings outside its file. |
+| 130 | 72 | 9 / 6 | Skipped, reached caller `func_80100D88`, `src/ovl/st0e/text.c:470`: D7 early +0x500 subrecord address crosses a call. |
+| 112 | 68 | 10 / 4 | Applied 10 surviving defaults as `Stg_init_and_run_object` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 14 | 64 | 30 / 17 | Skipped, live other-lane caller claim: `func_801019A8`, `src/ovl/st0c/text.c`, is in running lane3 task `mml-m7-stgunblock6-r1` (public show); its attached comment references this family. |
+| 18 | 64 | 19 / 6 | Applied 19 surviving defaults as `Stg_dispatch_zero_or_other_state` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 3 | 60 | 232 / 30 | Skipped, reached caller `St05_init_turned_model_object`, `src/ovl/st05/text_8012AB24.c:1041`: D5 pad cites siblings outside its file. |
+| 4 | 60 | 110 / 25 | Applied 39 surviving defaults as `Stg_dispatch_state` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 8 | 60 | 49 / 18 | Skipped, reached caller `Stg_burst_object_init`, `src/ovl/st13/text_80104F90.c:975`: extentlint rejects an untagged +0x18 byte view. |
+| 9 | 60 | 35 / 18 | Applied 35 surviving defaults as `Stg_dispatch_f04` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 13 | 60 | 36 / 18 | Skipped, renamed declaration `func_80113EA4`, `src/ovl/st00/text_80118B1C.c`: duplicate declarations at lines 30 and 544. |
+| 17 | 40 | 20 / 5 | Applied 20 surviving defaults as `Stg_start_first_script_cursor` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 19 | 40 | 19 / 5 | Applied 19 surviving defaults as `Stg_start_second_script_cursor` and per-overlay address-order suffixes. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 2 | 32 | 270 / 29 | Skipped, no honest shared role: the masked hash combines pool-release wrappers with camera-script, effect-spawn and unrelated helper wrappers. For example st06 `func_80102878` calls `Camera_step_scene_script`, st06 `func_8011BEC8` calls `Stg_fx_spawn_kind5_at_pos`, and st00 `func_80102864` calls `func_80031824`. A common release name would be false; existing reviewed names and actor-specific proposals stay. |
+| 67 | 16 | 18 / 18 | Skipped, renamed declaration `func_8010A44C`, `src/ovl/st03/text_801048E0.c`: duplicate declarations at lines 1997 and 2992 (other reached duplicate sites also remain). |
+| 87 | 16 | 10 / 10 | Applied 10 surviving defaults as `Stg_clear_entry_word`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 280 | 16 | 6 / 6 | Applied 6 surviving defaults as `Stg_walker_enter_step`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 198 | 12 | 7 / 7 | Applied 7 surviving defaults as `Stg_set_mode_1`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 446 | 12 | 4 / 4 | Applied 4 surviving defaults as `Stg_set_f89_low6`. All copies, reached callers/comments, declarations and symbol rows are covered; other reviewed names stay. |
+| 1 | 8 | 313 / 30 | Skipped, no honest shared role: 313 empty hook bodies span unrelated actor tables. Actor-specific proposals for st0a `func_8010CBB4` and st1a `func_8012369C` describe different hooks; an empty return supplies no common actor role. |
 
-The newly included trivial group 446 contains st0a `func_80108624`, st0b `func_80109FA0`, st0d `func_80108758`, and st17 `func_80101D04`: each stores `value & 0x3F` to `StgRec89.f89`. Its own body is simple, but the st0d file also has D5 in `Stg_anim_palette_step` and D7 in `func_8010B08C`. It stays unnamed under the same inherited-file rule.
+Group 446 is eligible despite unrelated D5/D7 elsewhere in st0d: all four definitions store `value & 0x3F` into `StgRec89.f89`, so the family is named `Stg_set_f89_low6`. Group 87 uses the reviewed NEW-BETTER `Stg_clear_entry_word` wording; nothing demonstrates a counter. Group 280 applies the reviewed `Stg_walker_enter_step` proposals. Group 198 uses neutral `Stg_set_mode_1` wording for the shared f08 store; it does not infer a common actor role. Empty hooks in group 1 and mixed-callee wrappers in group 2 stay unchanged for the specific reasons above. St16 `func_801003D8` and its two proposals remain reserved for the user. Two- and three-overlay families remain outside this pool. No default-name FUNCTIONAL member occurs in the pool.
 
-Proposal-bearing groups (largest first): 200, 2, 67, 87, 280, 198, 1. Group 198 has actor-specific mode-1 proposals; empty hooks in group 1 likewise have different actor roles. No shared role is inferred from their tiny identical stores or returns. St16 `func_801003D8` stays for the user (two proposals). Families with only 2-3 distinct overlays remain lane3's scope. No default-name FUNCTIONAL member occurs in the four-overlay pool.
-
-Live-claim overlap was also observed on current lane branches (read-only queue database): decomp m7-mainname32 r1, lane3 m7-stgunblock6 r1, lane6 m7-ovlpromo5 r1, and swfix m7-swpromo3 r1. The dispositions above rely on the independent inherited-lint / faulted-proposal exclusions; no rename was attempted, so no claim was acquired or released. No registry, configuration, synthetic dependency, accepted-finding key, or game body changed.
+The public queue reads succeed. Lane3 `mml-m7-stgunblock6-r1` was running at the eligibility check and covers the group-14 caller; lane6 `mml-m7-ovlpromo5-r1` and swfix `mml-m7-swpromo3-r1` scopes were checked by their exact task ids and named sections, rather than treating their overlay ranges as whole-file claims. The report retains those public reads, the complete member/function audit, per-family build/conflict results and final range checks. No private queue adapter or SQLite query was used for this fix round.
