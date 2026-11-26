@@ -1292,3 +1292,5 @@ void functest_st00_Stg_step_breakable_ruin_hit(void);
 void functest_st05_St05_defer_record_10C_free_2C34(void);
 
 void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);
+
+void functest_st0e_Stg_obj_init_child(void);
