@@ -824,14 +824,13 @@ void Game_restore_saved_work(void) {
     D_800C1B8C[0] = D_800B5FB0[0];
     D_800C1B8D[0] = D_800B5FB1[0];
     D_800C1B72[0] = D_800B5F82[0];
-    *(s32 *)(D_800C1B10 + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
-    PS1_ORDER(); /* PC only: the host compiler takes D_800C1B74 for an object other than D_800C1B10 and may swap the stores (nothing on the PS1 build) */
-    PS1_SET_BYTE_PAIR(D_800C1B74[0], D_800C1B75[0], 0, 0); /* the two request bytes (the low halfword of the word just stored), one halfword store on the PS1 */
-    if (D_800C1B10[0x66] >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
-        D_800C1B10[0x66] = 0;
+    *(s32 *)(&PS1_RAM_REF(u8, D_800C1B10[0]) + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
+    PS1_SET_BYTE_PAIR(PS1_RAM_REF(u8, D_800C1B74[0]), PS1_RAM_REF(u8, D_800C1B75[0]), 0, 0); /* the two request bytes (the low halfword of the word just stored), one halfword store on the PS1 */
+    if (PS1_RAM_REF(u8, D_800C1B10[0x66]) >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
+        PS1_RAM_REF(u8, D_800C1B10[0x66]) = 0;
     }
-    if (D_800C1B10[0x67] >= 6) {
-        D_800C1B10[0x67] = 0;
+    if (PS1_RAM_REF(u8, D_800C1B10[0x67]) >= 6) {
+        PS1_RAM_REF(u8, D_800C1B10[0x67]) = 0;
     }
     *(Raw8 *)D_800C3560 = *(Raw8 *)D_800B5F70;
     D_800C3570[0] = 2;
