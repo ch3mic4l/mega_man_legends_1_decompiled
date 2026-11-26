@@ -1,5 +1,5 @@
 /* DATA-OK: formula-built RAM only; the offsets are the record, the player and the globals the function names. No game bytes.
- * Test of st08 func_80102A24 (src/ovl/st08/text_80102498.c; PC symbol st08__func_80102A24), the per-frame switch on the record's f05,
+ * Test of st08 St08_finish_painter_lipstick_scene (src/ovl/st08/text_80102498.c; PC symbol st08__St08_finish_painter_lipstick_scene), the per-frame switch on the record's f05,
  * case 1 and the states with no arm (m7-mainname17fix r1: the review asked for a case-1 test of the PL_WORK.f0A member increment).
  * Case 1, in order: Cd_enqueue_2(0, 1, 0); Sce_flag_clear(0x549); func_8001DA8C(0x37); Scene_add_fade_step(0x18); Sce_flag_select_in_group(0x2E8)
  * (real: func_8001DA8C(0x2E8) and Sce_flag_clear for the other eleven of 0x2E0..0x2EB); func_80042314(player); D_800A395C = 1;
@@ -18,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st08__func_80102A24(StgRec *r);
+void st08__St08_finish_painter_lipstick_scene(StgRec *r);
 
 #define REC 0x001D0000u
 #define PLO 0x000B51B0u /* D_800B51B0, Player_work */
@@ -81,7 +81,7 @@ static void model(void) {
     ram[REC] = 0;
 }
 
-void functest_st08_func_80102A24(void) {
+void functest_st08_St08_finish_painter_lipstick_scene(void) {
     static const u8 states[] = {1, 2, 3, 7, 0x80, 0xFF};
     static const u8 f0as[] = {0, 1, 0x7F, 0x80, 0xFE, 0xFF};
     u8 *save = malloc(PS1_RAM_SIZE);
@@ -115,7 +115,7 @@ void functest_st08_func_80102A24(void) {
                 ram = ps1ram;
                 which = 1;
                 nlog = 0;
-                st08__func_80102A24((StgRec *)(ps1ram + REC));
+                st08__St08_finish_painter_lipstick_scene((StgRec *)(ps1ram + REC));
                 FT_CHECK(nlog == want);
                 FT_CHECK(memcmp(logs[0], logs[1], sizeof logs[0]) == 0);
                 FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);

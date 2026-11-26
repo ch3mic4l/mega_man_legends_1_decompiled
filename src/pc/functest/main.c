@@ -113,7 +113,7 @@ static const struct {
     {"st08_Stg_route_group_unpack_slots", functest_st08_Stg_route_group_unpack_slots},
     {"st13_Stg_throwable_fly", functest_st13_Stg_throwable_fly},
     {"st13_Stg_actor_anim_then_return_to_chase", functest_st13_Stg_actor_anim_then_return_to_chase},
-    {"st08_func_80102A24", functest_st08_func_80102A24},
+    {"st08_St08_finish_painter_lipstick_scene", functest_st08_St08_finish_painter_lipstick_scene},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_Stg_spawn_player_orbit_shot", functest_st05_Stg_spawn_player_orbit_shot},

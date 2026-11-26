@@ -325,7 +325,7 @@ extern u8 D_800A395C;
  * f05++. Case 1 calls Cd_enqueue_2, Sce_flag_clear, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * Camera_reset_to_player() and sets f00 = 0. */
-void func_80102A24(StgRec *r) {
+void St08_finish_painter_lipstick_scene(StgRec *r) {
     switch (r->f05) {
     case 0:
         ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
