@@ -3188,3 +3188,9 @@ s32 __real_st09__Stg_child_take_hit(StgRec *);
 s32 st09__Stg_child_take_hit(StgRec *p) {
     return ft_hook_st09_Stg_child_take_hit ? ft_hook_st09_Stg_child_take_hit(p) : __real_st09__Stg_child_take_hit(p);
 }
+
+FtStgDistance *ft_hook_Stg_distance_3s16;
+u32 __real_st05__Stg_distance_3s16(StgPos *, StgPos *);
+u32 st05__Stg_distance_3s16(StgPos *a, StgPos *b) {
+    return ft_hook_Stg_distance_3s16 ? ft_hook_Stg_distance_3s16(a, b) : __real_st05__Stg_distance_3s16(a, b);
+}
