@@ -12500,3 +12500,12 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st0a:func_8010AEE4` -> `St0a_defer_record_3C0_free_AEE4`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
 - `st0a:func_80113A48` -> `St0a_defer_record_48_free_3A48`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
 - `st0a:func_8010F0D4` -> `St0a_release_woods_boss_F0D4`: New individual name, sole direct callee `St0a_woods_boss_release`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st10
+
+- `st10:func_80105068` -> `St10_defer_record_3C0_free_5068`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st10:func_801065FC` -> `St10_defer_record_3C0_free_65FC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st10:func_80107B88` -> `St10_defer_record_3C0_free_7B88`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st10:func_80108C48` -> `St10_defer_record_3C0_free_8C48`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st10:func_8010A380` -> `St10_spawn_kind5_effect_at_pos_A380`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st10:func_8010A3A0` -> `St10_spawn_kind5_effect_at_pos_A3A0`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
