@@ -1243,7 +1243,6 @@ void func_80109370(StgRec *r, u32 flags) {
     s32 sval;
     s32 val;
 
-    /* NEEDED: removing (u16) changes one instruction, with the same size. */
     val = (u16)r->f66;
     if (flags == 0) {
         val = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -1252,7 +1251,6 @@ void func_80109370(StgRec *r, u32 flags) {
             val = 0x10;
         }
         if (flags & 0xA00) {
-            /* NEEDED: removing (s16) changes four lines, 124 -> 120 bytes. */
             sval = (s16)val;
             val = -sval;
         }

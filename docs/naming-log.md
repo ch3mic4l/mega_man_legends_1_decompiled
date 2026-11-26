@@ -11939,7 +11939,7 @@ as FAKEMATCH -> FUNCTIONAL in the carry-over documentation fix.
 | 67 | Removed nine duplicate st03 `func_8010A44C` prototypes; byte-identical. Rename deferred pending live-claim clearance. |
 | 96 | Tagged the two st18 slot-5/slot-6 schedule byte views; byte-identical, focused extentlint clean. Rename deferred pending live-claim clearance; prior audit also reports scalar-address declarations in this family's functions. |
 | 8 | Tagged the st13/st14 `Stg_burst_object_init` byte-view runs and call arguments; byte-identical, focused extentlint clean. Rename deferred pending live-claim clearance. |
-| 258 | Measured and documented the needed st03/st08 unsigned-halfword and signed-halfword casts. st10 has a measured plain `u16 velocity` -> `u32` form, left unapplied; body repair would require its focused equivalence fixture and mutant. Rename deferred pending live-claim clearance. |
+| 258 | Measured st03/st08 casts and the matching st10 `u16 velocity` -> `u32` plain form. Reverted this attempt's st03/st08 comment edits after branchclash found conflicts with lane6 in both files; measurements retained as evidence. Existing cast comments/eligibility and the live-claim gate remain unresolved. |
 | 325 | Deferred before rename eligibility: prior audit's five D7 early tail pointers remain; no plain-form repair or demotion claimed. |
 | 257 | Deferred before rename eligibility: prior audit's st13 `Stg_actor_variant_step` D7 pointer remains; no plain-form repair or demotion claimed. |
 | 130 | Deferred before rename eligibility: prior audit's st0e/st14 D7 views and other inherited findings remain; no plain-form repair or demotion claimed. |
