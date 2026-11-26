@@ -17,7 +17,7 @@ void func_80105250(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80104264(StgRec *);
+void St02_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *emitter);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -383,7 +383,7 @@ void St02_defer_record_48_free_4244(StgRec *rec) {
 extern u32 D_80107AB8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107AB8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104264(StgRec *obj) {
+void St02_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, D_80107AB8[obj->f08])(obj);
 }
 
@@ -417,7 +417,7 @@ void Stg_particle_emitter_step(StgRec *emitter) {
             *(u32 *)(child + 0x28) = emitter->f28; /* PS1-layout: effect record field */
             *(u32 *)(child + 0x2C) = PS1_A(emitter); /* PS1-layout: effect record field */
             for (step = 0; step < *(u16 *)((u8 *)emitter + 0x26); step++) { /* PS1-layout: effect record field */
-                func_80104264((StgRec *)child);
+                St02_dispatch_particle((StgRec *)child);
             }
             *(u16 *)((u8 *)emitter + 0x26) = 0; /* PS1-layout: effect record field */
             emitter->f0B = rand() & 3;
@@ -429,7 +429,7 @@ void Stg_particle_emitter_step(StgRec *emitter) {
  * or releases a state-2 emitter through func_80031988. The visible effect identity is unknown. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
-        func_80104264((StgRec *)h);
+        St02_dispatch_particle((StgRec *)h);
         return;
     }
     if (((StgRec *)h)->f08 != 2) {

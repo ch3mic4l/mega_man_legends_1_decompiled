@@ -489,7 +489,7 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
     Stg_actor_run_step_and_animate_b((StgRec *)header);
 }
 
-/* State-0 init, run by the object-loop handler func_801065AC while f08 is 0: f00 |= 2, the model set-up
+/* State-0 init, run by the object-loop handler St1b_step_scene_cue_actor while f08 is 0: f00 |= 2, the model set-up
  * func_8002F9C4(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, then f08++.
  * Flutter_init_actor_model_b (text_80106810.c) is the same code. */
 void Flutter_init_actor_model_a(StgRec *obj) {
@@ -590,7 +590,7 @@ void Flutter_step_scene_actor_cue(StgRec *actor) {
 }
 
 /* An object-loop handler (slot 0x58 of an ObjCall table): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801065AC(ObjHdr *h) {
+void St1b_step_scene_cue_actor(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_model_a((StgRec *)h);
     }

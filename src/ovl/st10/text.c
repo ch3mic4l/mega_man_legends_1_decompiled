@@ -2614,7 +2614,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 extern u32 D_8011465C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011465C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104D48(ObjHdr *hdr) {
+void St10_dispatch_watcher(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011465C[obj->f08])(obj);
 }

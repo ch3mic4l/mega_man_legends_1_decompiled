@@ -270,7 +270,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(ObjHdr *arg0);
+void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
@@ -284,7 +284,7 @@ extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
-void func_8010C644(StgRec *h);
+void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -371,7 +371,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
-void func_8010FE10(ObjHdr *arg0);
+void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
@@ -424,7 +424,7 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
-void func_801169F0(ObjHdr *arg0);
+void St05_dispatch_support_choice_actor(ObjHdr *arg0);
 extern u32 D_80131808[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
@@ -434,7 +434,7 @@ extern s32 D_80131824[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
-void func_80117344(ObjHdr *arg0);
+void St05_dispatch_offset_actor_b(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
 void St05_defer_record_3C0_free_75C8(StgRec *arg0);
@@ -665,7 +665,7 @@ extern u32 D_801322A8[];
 void func_801253B0(StgRec *arg0);
 void Stg_advance_record_state(StgRec *arg0);
 extern u32 D_801322B8[];
-void func_80125600(StgRec *arg0);
+void St05_dispatch_player_following_actor(StgRec *arg0);
 extern u32 D_801322C4[];
 void St05_dispatch_f0C_handler_a(ObjHdr *h);
 extern u32 D_801323AC[];
@@ -728,7 +728,7 @@ void Stg_tile_cube_wait_event_set(StgRec *arg0);
 void func_801278C8(StgRec *arg0);
 void func_801278D0(StgRec *arg0);
 extern u32 D_80137644[];
-void func_801278D8(ObjHdr *arg0);
+void St05_dispatch_hit_kind_7_model(ObjHdr *arg0);
 void St05_step_queue_hit_kind_7(StgRec *arg0);
 extern u32 D_8013764C[];
 void func_801279D0(ObjHdr *arg0);
@@ -1021,7 +1021,7 @@ s32 St05_finish_scene_from_flags(void) {
 extern u32 D_801378A0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801378A0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8012B078(ObjHdr *hdr) {
+void St05_dispatch_tossed_interaction_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801378A0[obj->f08])(obj);
 }
@@ -1029,7 +1029,7 @@ void func_8012B078(ObjHdr *hdr) {
 void func_8012B44C(StgRec *arg0);
 extern u32 D_801378B0[];
 
-/* Init step of the stage object func_8012B078 runs (sub-state 0 of its mode table D_801378A0): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
+/* Init step of the stage object St05_dispatch_tossed_interaction_object runs (sub-state 0 of its mode table D_801378A0): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
  * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
  * and scaled by 0x200 on each axis (func_8012B44C), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */

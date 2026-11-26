@@ -13,7 +13,7 @@ extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
-void func_8010534C(StgRec *);
+void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
@@ -38,7 +38,6 @@ void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St17_defer_record_48_free_532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
-void func_8010534C(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
 void St17_effect_rows_run(ObjHdr *arg0);
@@ -371,17 +370,17 @@ void St17_timed_paired_script_actor_update(ObjHdr *h) {
     St17_step_actor_script_pair((StgRec *)h, sub);
 }
 
-void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
+void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 arg2);
 
 /* State 0 of the timed paired-script actor (D_8011B648[0], before St17_step_timed_paired_script_cues): sets scale, colour
- * 0x4210 and f00 mask 0x02, starts clip 1, cues paired script 6 on the +0x4E0 cursor (func_80107AA4) and advances f09. */
+ * 0x4210 and f00 mask 0x02, starts clip 1, cues paired script 6 on the +0x4E0 cursor (Stg_init_script_pair_cursor) and advances f09. */
 void St17_init_timed_paired_script_actor(StgRec *obj) {
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 0x2;
     func_8002F9C4((u8 *)obj, 0);
     func_800322A8((u8 *)obj, 1, 0);
-    func_80107AA4(obj, (StgTabRec *)obj->f4E0, 6);
+    Stg_init_script_pair_cursor(obj, (StgTabRec *)obj->f4E0, 6);
     obj->f0D = 0;
     obj->f09 += 1;
 }
@@ -396,25 +395,25 @@ void St17_step_timed_paired_script_cues(StgRec *actor) {
     switch (D_800C4C58) {
     case 0x1E:
         func_800322A8((u8 *)actor, 2, 0);
-        func_80107AA4(actor, cursor, 0);
+        Stg_init_script_pair_cursor(actor, cursor, 0);
         break;
     case 0x2D:
-        func_80107AA4(actor, cursor, 1);
+        Stg_init_script_pair_cursor(actor, cursor, 1);
         break;
     case 0x5F:
-        func_80107AA4(actor, cursor, 2);
+        Stg_init_script_pair_cursor(actor, cursor, 2);
         break;
     case 0x64:
-        func_80107AA4(actor, cursor, 3);
+        Stg_init_script_pair_cursor(actor, cursor, 3);
         break;
     case 0x78:
         func_800322A8((u8 *)actor, 3, 0);
         break;
     case 0x8C:
-        func_80107AA4(actor, cursor, 4);
+        Stg_init_script_pair_cursor(actor, cursor, 4);
         break;
     case 0xBE:
-        func_80107AA4(actor, cursor, 5);
+        Stg_init_script_pair_cursor(actor, cursor, 5);
         break;
     }
 }
@@ -423,7 +422,7 @@ extern u32 D_8011B700[];
 extern u32 D_8011B71C[];
 
 /* Resets the halfword scripts of t: f04 = f00 = f0A = f06 = 0, f08 = f02 = -1, f0C = D_8011B700[script_index], f10 = D_8011B71C[script_index]. */
-void func_80107AA4(StgRec *unused, StgTabRec *t, s32 script_index) {
+void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 script_index) {
     t->f04 = 0;
     t->f00 = 0;
     t->f0A = 0;

@@ -88,7 +88,7 @@ void func_80118518(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80116B7C(StgRec *);
+void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -375,7 +375,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void St00_defer_record_10C_free_0834(StgRec *rec);
 extern u32 D_8011C88C[];
-void func_801116DC(ObjHdr *hdr);
+void St00_dispatch_watch(ObjHdr *hdr);
 extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
 extern u8 D_801224EC[], D_801224ED[];
 void Stg_watch_update(StgRec *);
@@ -3225,7 +3225,7 @@ void St00_defer_record_48_free_6B5C(StgRec *rec) {
 extern u32 D_8011CD54[];
 
 /* State dispatcher of a stage object: calls the handler D_8011CD54[f08] with the object. */
-void func_80116B7C(StgRec *obj) {
+void St00_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, D_8011CD54[obj->f08])(obj);
 }
 
@@ -3261,7 +3261,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
             *(u32 *)(p + 0x28) = rec->f28; /* PS1-layout */
             *(u32 *)(p + 0x2C) = PS1_A(rec); /* PS1-layout */
             for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
-                func_80116B7C((StgRec *)p);
+                St00_dispatch_particle((StgRec *)p);
             }
             *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
             rec->f0B = rand() & 3;
@@ -3272,7 +3272,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 /* An object-loop handler (D_8011A604[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
-        func_80116B7C((StgRec *)h);
+        St00_dispatch_particle((StgRec *)h);
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
@@ -4256,7 +4256,7 @@ void St00_step_piece_emitter_or_piece(ObjHdr *h) {
 
 extern u32 D_8011CE60[];
 /* Object step (D_8011A604 entry, ObjCall): runs the handler D_8011CE60[f08] on the slot viewed as a StgRec. */
-void func_80118AE0(ObjHdr *h) {
+void St00_dispatch_sprite_fx(ObjHdr *h) {
     PS1_FN(StgFn, D_8011CE60[((StgRec *)h)->f08])((StgRec *)h);
 }
 

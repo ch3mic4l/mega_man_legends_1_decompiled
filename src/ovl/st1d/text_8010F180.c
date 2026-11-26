@@ -465,7 +465,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *fx) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114F08 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010FEBC(ObjHdr *hdr) {
+void St1d_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80114F08[obj->f08])(obj);
 }
@@ -717,7 +717,7 @@ void Stg_enemy_shot_release(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114F24 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80110870(ObjHdr *hdr) {
+void St1d_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80114F24[obj->f08])(obj);
 }

@@ -53,7 +53,7 @@ void functest_st19_St19_step_actor_clip_07_script_cues(void) {
     u8 saved[SIZE]; s32 saved_timer=D_800C4C58;
     unsigned s,t,m,i;
     memcpy(saved,ps1ram+BASE,SIZE);
-    ft_gen_hook=call; ft_hook_st19_func_801139E4=substep;
+    ft_gen_hook=call; ft_hook_st19_Stg_init_script_pair_cursor=substep;
     for(s=0;s<4;s++)for(t=0;t<sizeof(times)/sizeof(times[0]);t++)for(m=0;m<3;m++) {
         for(i=0;i<SIZE;i++)model[i]=(u8)(i*29+s*13+t*7+m);
         model[R+0xA]=states[s];
@@ -66,6 +66,6 @@ void functest_st19_St19_step_actor_clip_07_script_cues(void) {
         FT_CHECK(seen==count && D_800C4C58==timer);
         FT_CHECK(memcmp(ps1ram+BASE,model,SIZE)==0);
     }
-    ft_gen_hook=NULL; ft_hook_st19_func_801139E4=NULL;
+    ft_gen_hook=NULL; ft_hook_st19_Stg_init_script_pair_cursor=NULL;
     memcpy(ps1ram+BASE,saved,SIZE); D_800C4C58=saved_timer;
 }

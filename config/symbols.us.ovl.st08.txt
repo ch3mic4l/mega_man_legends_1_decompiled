@@ -298,3 +298,6 @@ St08_defer_record_10C_free_A8F0 = 0x8010A8F0; // type:func
 St08_defer_record_10C_free_AD74 = 0x8010AD74; // type:func
 St08_defer_record_10C_free_BC9C = 0x8010BC9C; // type:func
 St08_update_score_scene_1F84 = 0x80101F84; // type:func
+St08_dispatch_timed_trial = 0x80110BA0; // type:func
+St08_dispatch_five_tile_animation = 0x801119F0; // type:func
+St08_dispatch_two_tile_animation = 0x80111D24; // type:func
