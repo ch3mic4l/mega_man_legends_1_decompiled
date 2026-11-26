@@ -224,7 +224,7 @@ static const struct {
     {"Weapon_refill_normal_row_one", functest_Weapon_refill_normal_row_one},
     {"Contact_clear_carry_links", functest_Contact_clear_carry_links},
     {"Save_encode_title_glyphs", functest_Save_encode_title_glyphs},
-    {"func_80067E6C", functest_func_80067E6C},
+    {"Score_records_init", functest_Score_records_init},
     {"Game_reset_start_work", functest_Game_reset_start_work},
     {"func_80042238", functest_func_80042238},
     {"Actor_anim_step_secondary", functest_Actor_anim_step_secondary},

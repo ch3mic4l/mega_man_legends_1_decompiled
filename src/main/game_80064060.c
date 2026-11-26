@@ -1709,7 +1709,7 @@ void Sce_flag_enable_initial_weapon(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80067E6C.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Score_records_init.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 75 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
 extern u32 D_8008FF64[]; /* nine words */
 extern u32 D_8008D034[]; /* nine pairs */
@@ -1721,9 +1721,10 @@ void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16
 
 /* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md.
  * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
- * from the saved copy D_800B7AF0. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init (what the records
- * hold is not established, so the address name stays). */
-void func_80067E6C(s32 restore) {
+ * from the saved copy D_800B7AF0. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
+ * score records: word +0 is the value Moji_draw_CD_write_number_glyphs prints through Timer_write_glyphs, and the halfwords from +4 hold the
+ * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
+void Score_records_init(s32 restore) {
     typedef struct {u32 b, c;} Pair;
     PS1_LAYOUT(Pair, 8);
     s32 i;
@@ -1756,5 +1757,5 @@ void func_80067E6C(s32 restore) {
 }
 
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E6C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Score_records_init);
 #endif

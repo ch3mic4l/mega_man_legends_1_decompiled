@@ -128,7 +128,7 @@ void functest_Map_cells_around_point(void);
 void functest_Weapon_refill_normal_row_one(void);
 void functest_Contact_clear_carry_links(void);
 void functest_Save_encode_title_glyphs(void);
-void functest_func_80067E6C(void);
+void functest_Score_records_init(void);
 void functest_Game_reset_start_work(void);
 void functest_func_80042238(void);
 void functest_Actor_anim_step_secondary(void);

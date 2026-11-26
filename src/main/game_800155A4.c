@@ -125,7 +125,7 @@ void Player_stage_reset(s32);
 void Sce_flag_init(s32);
 void Stage_choice_init(s32);
 void Map_visit_init(s32);
-void func_80067E6C(s32);
+void Score_records_init(s32);
 void Music_request_area_sequence(void);
 void Stage_select_kind_tables(void);
 
@@ -155,7 +155,7 @@ void Game_init_state(GameRec *game) {
     Sce_flag_init(restore_mode);
     Stage_choice_init(restore_mode);
     Map_visit_init(restore_mode);
-    func_80067E6C(restore_mode);
+    Score_records_init(restore_mode);
     Player_clear_request();
     Music_request_area_sequence();
     game->state = 1;
