@@ -60,7 +60,7 @@ void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
 extern u32 D_801198A0[];
-void func_80100808(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
@@ -97,7 +97,7 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 D_80119D08[];
-void func_80101234(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void St0b_cue_set_actor_mode_2(StgHdlRec *h);
 void St0b_step_cue_set_child_mode_2(StgHdlRec *h);
 void St0b_cue_set_actor_mode_3(StgHdlRec *h);
@@ -116,11 +116,11 @@ void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h);
 extern u8 D_80119D3C[];
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
-void func_80102234(StgRec *arg0);
+void Stg_dispatch_f04_c(StgRec *arg0);
 void Stg_scene_run_until_fade_done(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
-void func_80102DD8(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 D_8011A420[];
 void St0b_variant_script_actor_update(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
@@ -133,7 +133,7 @@ void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
 void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_80103410(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *, void *);
 extern u32 D_8011A570[];
 void St0b_script_actor_A570_update(ObjHdr *h);
 void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
@@ -265,7 +265,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80109B68(s32 arg0);
 extern u8 D_8011B0F4[];
-void func_80109FA0(StgRec89 *arg0, s32 arg1);
+void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
 void Stg_spark_class_run(ObjHdr *arg0);
 typedef void StgSubFn(StgRec *, s32);
@@ -1353,17 +1353,19 @@ void func_8011847C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_801184B8(StgRec *unused) {}
 
-/* f38.x -= 2 and f38.y += 1; when f38.y is then 0x64, f09++. */
-void func_801184C0(StgRec *r) {
-    u16 new_x;
-    s16 new_y;
+/* f09 phase 1 of the turn object's variant 1 (D_8011C41C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
+ * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
+ * to the empty hold phase 2. Stg_turn_z_offset_return_xplus_up (phase 3) slides it back. */
+void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
+    /* the asm's widths (formlint NEEDED): new_y as s32 is 6 differing lines, size 68 -> 56 B; new_x as u32 or s32
+     * 10 differing lines */
+    u16 new_x = r->f38.x - 2;
+    s16 new_y = r->f38.y + 1;
 
-    new_x = (u16) (r->f38.x - 2);
-    new_y = (s16) (r->f38.y + 1);
     r->f38.y = new_y;
-    r->f38.x = (s16) new_x;
+    r->f38.x = new_x;
     if (new_y == 0x64) {
-        r->f09 = (u8) (r->f09 + 1);
+        r->f09++;
     }
 }
 

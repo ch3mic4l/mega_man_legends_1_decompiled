@@ -132,7 +132,7 @@ extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
 void func_80102944(void);
 extern u32 D_8012EF08[];
-void func_80102A6C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
@@ -458,7 +458,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
                     if (tail->flags & 0x80) {
                         if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                             *(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ += 1;
-                            func_80047228(obj, &((StgMove *)obj)->pos, 1);
+                            Stage_pickup_drop_row(obj, &((StgMove *)obj)->pos, 1);
                         }
                     }
                     tail->flags |= 0x80;

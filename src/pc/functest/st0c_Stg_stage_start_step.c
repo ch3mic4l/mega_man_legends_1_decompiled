@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic record, player and camera values only. m7-mainname24fix r1: st0c func_801019A8's state 5, whose
+/* DATA-OK: synthetic record, player and camera values only. m7-mainname24fix r1: state 5 of st0c Stg_stage_start_step (was func_801019A8), whose
  * camera copy da18005890 rewrote (`savedFix.x >> 16` for the three s32 temporaries; byte-identical by make check).
  * ASM (state 5): jal func_80101968(rec); jal Stg_cue_player_run(&Player_work); s1 = &D_800C356C; if lb 0(s1) == -1:
  * lh Player_work+0x42A, +0x42E, +0x432 (the upper halves of savedFix x/y/z), lhu +0x442 (savedRot.y), then sh to
@@ -19,7 +19,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0c__func_801019A8(StgHdlRec *);
+void st0c__Stg_stage_start_step(StgHdlRec *);
 extern u8 D_800B51B0[];
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -77,7 +77,7 @@ static long long cc_hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-void functest_st0c_func_801019A8(void) {
+void functest_st0c_Stg_stage_start_step(void) {
     u8 saved[CC_WIN], savepl[sizeof(PL_WORK)], want[CC_WIN];
     s16 savecam[4], cam[4], ctl[4];
     s32 xyz[3];
@@ -108,7 +108,7 @@ void functest_st0c_func_801019A8(void) {
             cc_want[3] = (s16)k->roty;
             memcpy(want, ps1ram + CC_REC, CC_WIN);
             cc_calls = 0;
-            st0c__func_801019A8((StgHdlRec *)(ps1ram + CC_REC));
+            st0c__Stg_stage_start_step((StgHdlRec *)(ps1ram + CC_REC));
             FT_CHECK(cc_calls == 4);
             cc_cam(cam);
             FT_CHECK(memcmp(cam, cc_copy ? cc_want : cc_sent, sizeof cam) == 0);

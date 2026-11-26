@@ -24,7 +24,8 @@
 extern u32 D_8010BE80[];
 
 /* Calls the handler D_8010BE80[f04] (the byte at +4) with the record. */
-void func_8010012C(StgRec *rec) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
     PS1_FN(StgFn, D_8010BE80[rec->f04])(rec);
 }
 
@@ -836,14 +837,14 @@ void func_80101968(StgHdlRec *rec) {
     }
 }
 
-/* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
+/* The step handler of the stage-start scene (the same function as st0b Stg_stage_start_step; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls Sound_request_mix_fade (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs Stg_stage_start_setup_cue_script on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
  * done, then calls Fade_start_task (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), Stg_cue_player_run on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_step_scene_script and Scene_step_script_record and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
-void func_801019A8(StgHdlRec *hdl) {
+void Stg_stage_start_step(StgHdlRec *hdl) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
     switch (((StgRec *)hdl)->f04) {
     case 0:
@@ -885,7 +886,7 @@ void func_801019A8(StgHdlRec *hdl) {
         Stg_cue_player_run((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
-            /* the upper halves of the player's 16.16 savedFix words (the st0b copy func_80118D40's form) */
+            /* the upper halves of the player's 16.16 savedFix words (the st0b copy Stg_stage_start_step's form) */
             D_800C3560 = ((PL_WORK *)D_800B51B0)->savedFix.x >> 16;
             D_800C3562 = ((PL_WORK *)D_800B51B0)->savedFix.y >> 16;
             D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
@@ -1225,7 +1226,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
  * group at 0x348: state 4 spawns four effects (kind 3) at the vectors of obj->f180 that the row D_8010CEA4[f0B] names, one row each time the counter sub->f4 reaches
  * D_8010CEA0[f0B] (while fewer than 3 hits are counted in sub->f34), and advances f0B modulo 4 and the counter modulo 0x40; when bit 0x20000000 of the group's word at 0x14 is set it
  * instead turns toward the bearing func_80031F84 gives and falls into state 0 (animation 4, launch velocity (0x100, -0x300), sound 0xA2); states 1 and 2 move the record
- * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, func_80047228
+ * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, Stage_pickup_drop_row
  * from the second landing on), sets the small hop velocity (0x60, -0x200) and goes to the next state; state 3 waits for the byte fA4 to clear, then sets animation 5. Every call sets
  * the colour word f15E = 0x190C. */
 void func_80102568(StgRec *obj) {
@@ -1266,8 +1267,9 @@ void func_80102568(StgRec *obj) {
         } else {
             obj->f56 = r;
         }
-        /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; D16 deferred (m7-d16sweep5fix r1): case 0 rewrites f0B before any read or call, so no fixture can tell the pair macro from a state-only store */
+        /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size): the
+         * named pair macro (class A1, user 2026-11-08); case 0 below stores f0B again before any read or call. */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* fall through */
     case 0:
         obj->fAC = 4;
@@ -1300,7 +1302,7 @@ void func_80102568(StgRec *obj) {
                     if (sub->flags & 0x80) {
                         if (sub->f34 < 3) {
                             sub->f34++;
-                            func_80047228((u8 *)obj, &obj->pos, 1);
+                            Stage_pickup_drop_row((u8 *)obj, &obj->pos, 1);
                         }
                     }
                     sub->flags |= 0x80;

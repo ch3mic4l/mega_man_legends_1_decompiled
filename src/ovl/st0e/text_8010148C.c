@@ -1379,7 +1379,8 @@ void Stg_actor_update_fade(u8 *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011035C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103E30(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_8011035C[obj->state])(obj);
 }
 
@@ -2506,8 +2507,10 @@ void Stg_floater_hop_to_floor(StgRec *obj) {
     }
 }
 
-/* State 0: func_800318D8(rec); func_8001DA8C(0x611); state += 1. */
-void func_80105FA0(StgRec *rec) {
+/* f09 mode 4 of the floater's mode table D_801103D8 (the st05 copy's twin), selected when the player touches it:
+ * in state 0 only, returns its own pool slot (func_800318D8), sets scene flag 0x611 (func_8001DA8C) and does
+ * state++; after that it does nothing. */
+void Stg_floater_collect(StgRec *rec) {
     if (rec->state == 0) {
         func_800318D8((u8 *)rec);
         func_8001DA8C(0x611U);
@@ -2708,7 +2711,8 @@ void Stg_leaper_queue_hit_test(StgRec *rec) {
 }
 
 /* State 0: Stg_leaper_tilt_forward(rec); otherwise Stg_leaper_walk_step(rec). */
-void func_801065F0(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_tilt_forward(rec);
     } else {
@@ -2857,7 +2861,8 @@ void Stg_leaper_wait_step(StgRec *rec) {
 }
 
 /* State 0: Stg_leaper_turn_to_player(rec); otherwise Stg_leaper_approach_step(rec). */
-void func_801069C8(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_turn_to_player(rec);
     } else {
@@ -2917,7 +2922,8 @@ block_10:
 }
 
 /* State 0: Stg_leaper_leap_air(rec); otherwise Stg_leaper_leap_rebound_fall(rec). */
-void func_80106BA4(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_leap_air(rec);
     } else {

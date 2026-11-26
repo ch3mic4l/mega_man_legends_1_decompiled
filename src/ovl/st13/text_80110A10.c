@@ -52,16 +52,16 @@ extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
-void func_80101134(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
-void func_8010123C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_b(StgRec *arg0);
 void func_8010160C(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
-void func_8010181C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 extern u32 D_80117534[];
-void func_80101938(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
@@ -75,13 +75,13 @@ extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
-void func_80103DB4(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *);
-void func_8010418C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_e(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
-void func_80104368(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
@@ -205,7 +205,7 @@ void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_801184E4[];
-void func_8010E048(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -437,7 +437,8 @@ void Stg_intro_step(StgRec *rec) {
 }
 
 /* f08 = 1, f09 = 0. */
-void func_80110FF4(StgRec *rec) {
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *rec) {
     rec->f08 = 1;
     rec->f09 = 0;
 }

@@ -1,6 +1,8 @@
 """tools/reportlint.py: a report's status line, tested revision, release evidence, the brief's checks and DONE against undone items, in a temp
 git tree; and tools/pc/release_check.py's `dirty` list, which the evidence rule reads."""
+import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -20,8 +22,9 @@ Also: `.venv/bin/python -m pytest -q tests/test_release_check.py tests/test_pc_f
 """
 
 
-def git(tree, *args):
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tree, check=True, capture_output=True, text=True).stdout.strip()
+def git(tree, *args, env=None):
+    run_env = {**os.environ, **env} if env else None
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tree, check=True, capture_output=True, text=True, env=run_env).stdout.strip()
 
 
 @pytest.fixture
@@ -30,9 +33,11 @@ def tree(tmp_path):
     (tmp_path / ".gitignore").write_text(".team/\nbuild/\n")
     (tmp_path / "a.txt").write_text("one\n")
     git(tmp_path, "add", "-A")
-    git(tmp_path, "commit", "-qm", "base")
+    git(tmp_path, "commit", "-qm", "base",
+        env={"GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"})
     (tmp_path / "a.txt").write_text("two\n")
-    git(tmp_path, "commit", "-qam", "[tools] the route")
+    git(tmp_path, "commit", "-qam", "[tools] the route",
+        env={"GIT_AUTHOR_DATE": "2026-01-01T00:01:00Z", "GIT_COMMITTER_DATE": "2026-01-01T00:01:00Z"})
     (tmp_path / ".team").mkdir()
     (tmp_path / "brief.md").write_text(BRIEF)
     return tmp_path
@@ -1770,3 +1775,206 @@ def test_harden1_item3_cited_exit_picks_the_named_run_among_disagreeing_runs(tre
     found, _ = new_rules(tree, "- make hygiene: exit 0\n  (`m7-x-r1-hyg-fail.txt`)\n")
     assert [r for r, _ in found] == ["K4"] and "m7-x-r1-hyg-fail.txt` exit 1" in found[0][1], found
     assert new_rules(tree, "- make hygiene: exit 1\n  (`m7-x-r1-hyg-fail.txt`)\n") == ([], [])
+
+
+# --- m7-retrotool5 r1: T1/T2 later-task HEAD moves, F1 no-code ranges, U2 all-digit short shas ---
+
+
+def _range_report(tree, base, tip, checks="- make check: OK\n"):
+    text = (f"# m7-x r1 report\n## Summary\n- done\nReview range: `{base}..{tip}`\n"
+            f"## Checks\n{checks}\nTested: {tip} (make check)\nSTATUS: DONE\n")
+    p = tree / ".team/m7-x-r1-report.md"
+    p.write_text(text)
+    return p
+
+
+def test_retrotool5_t1_t2_moved_by_later_task(tree, capsys):
+    """Control (a): tip + Step 0 master merge + commits naming a later task -> one [T1-info] line, no T1/T2 finding, exit 0."""
+    base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    p = _range_report(tree, base, tip)
+    git(tree, "checkout", "-qb", "lane4", tip)
+    git(tree, "branch", "-f", "master", base)
+    git(tree, "checkout", "-q", "master")
+    (tree / "master_file.txt").write_text("from master\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[docs] unrelated master commit")
+    git(tree, "checkout", "-q", "lane4")
+    git(tree, "merge", "--no-ff", "--no-edit", "-q", "master")
+    (tree / "other.txt").write_text("later\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[docs] Claim m7-other r1: later work")
+    (tree / "other.txt").write_text("later 2\n")
+    git(tree, "commit", "-qam", "[tools] m7-other r1: finish later work")
+    assert rp.lint(p, None, tree) == []
+    rc = rp.main([str(p)])
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert "[T1-info] HEAD moved by later task(s): m7-other r1" in out, out
+    assert out.count("[T1-info]") == 1, out
+    assert "reportlint: 0 findings" in out, out
+
+
+def test_retrotool5_t1_t2_own_task_merge_is_finding(tree, capsys):
+    """P2 #1 control: a merge whose subject names the report's own task never suppresses T1/T2."""
+    base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
+    p = _range_report(tree, base, tip)
+    git(tree, "checkout", "-qb", "own-fix-side", base)
+    (tree / "own_side.txt").write_text("own fix\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-x r1: side fix")
+    git(tree, "checkout", "-q", branch)
+    git(tree, "merge", "--no-ff", "-m", "[tools] m7-x r1: merge own-task fix", "-q", "own-fix-side")
+    found = rp.lint(p, None, tree)
+    assert sorted(rules(found)) == ["T1", "T2"], found
+    rc = rp.main([str(p)])
+    out = capsys.readouterr().out
+    assert rc == 1 and "[T1-info]" not in out, out
+
+
+def test_retrotool5_t1_t2_own_task_commit_is_finding(tree, capsys):
+    """Control (b): valid later-task move first gives [T1-info] + exit 0, then an own-task commit restores T1/T2."""
+    base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    p = _range_report(tree, base, tip)
+    (tree / "other.txt").write_text("later\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
+    assert rp.lint(p, None, tree) == []
+    rc_ok = rp.main([str(p)])
+    out_ok = capsys.readouterr().out
+    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
+    (tree / "a.txt").write_text("three\n")
+    git(tree, "commit", "-qam", "[tools] m7-x r1: extra edit after report")
+    found = rp.lint(p, None, tree)
+    assert sorted(rules(found)) == ["T1", "T2"], found
+    rc = rp.main([str(p)])
+    out = capsys.readouterr().out
+    assert rc == 1 and "[T1-info]" not in out, out
+
+
+def test_retrotool5_t1_t2_unprefixed_commit_is_finding(tree, capsys):
+    """Control (c): valid later-task move first gives [T1-info] + exit 0, then an unprefixed commit restores T1/T2."""
+    base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    p = _range_report(tree, base, tip)
+    (tree / "other.txt").write_text("later\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
+    assert rp.lint(p, None, tree) == []
+    rc_ok = rp.main([str(p)])
+    out_ok = capsys.readouterr().out
+    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
+    (tree / "a.txt").write_text("three\n")
+    git(tree, "commit", "-qam", "[tools] stray tweak with no task id")
+    found = rp.lint(p, None, tree)
+    assert sorted(rules(found)) == ["T1", "T2"], found
+    rc = rp.main([str(p)])
+    out = capsys.readouterr().out
+    assert rc == 1 and "[T1-info]" not in out, out
+
+
+def test_retrotool5_t1_t2_tip_not_ancestor_is_finding(tree, capsys):
+    """Control (d): ancestor tip moved by later task gives [T1-info] + exit 0; non-ancestor tip keeps T1/T2."""
+    base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
+    git(tree, "checkout", "-qb", "side-tip", base)
+    (tree / "side.txt").write_text("side\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-x r1: side commit")
+    side_tip = git(tree, "rev-parse", "HEAD")
+    git(tree, "checkout", "-q", branch)
+    (tree / "other.txt").write_text("later\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
+    p_ok = _range_report(tree, base, tip)
+    assert rp.lint(p_ok, None, tree) == []
+    rc_ok = rp.main([str(p_ok)])
+    out_ok = capsys.readouterr().out
+    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
+    p = _range_report(tree, base, side_tip)
+    found = rp.lint(p, None, tree)
+    assert sorted(rules(found)) == ["T1", "T2"], found
+    rc = rp.main([str(p)])
+    out = capsys.readouterr().out
+    assert rc == 1 and "[T1-info]" not in out, out
+
+
+def test_retrotool5_f1_no_code_range_vs_code_range(tree):
+    """Controls (e) and (f): docs/tools-only range with no-farm sentence -> no F1; touching src/ or a build config -> F1."""
+    base = git(tree, "rev-parse", "HEAD")
+    (tree / "docs").mkdir()
+    (tree / "tools").mkdir()
+    (tree / "config").mkdir()
+    (tree / "docs/notes.md").write_text("notes\n")
+    (tree / "tools/helper.py").write_text("x = 1\n")
+    (tree / "config/lint_accepted.yaml").write_text("accepted: []\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[docs] docs/tools/lint registry only")
+    tip_nocode = git(tree, "rev-parse", "HEAD")
+    # Control (e): no code changed + report says no farm run is needed -> no F1
+    found, _ = new_rules(tree, "- farm: no farm run is needed (docs/tools only)\n", FARM_BRIEF, base=base, head=tip_nocode)
+    assert [r for r, _ in found] == [], found
+    # Without the no-farm sentence, F1 still fires
+    found_silent, _ = new_rules(tree, "- make check: OK\n", FARM_BRIEF, base=base, head=tip_nocode)
+    assert [r for r, _ in found_silent] == ["F1"], found_silent
+    # Control (f): range touching one src/ file -> F1 as before even with the no-farm sentence
+    (tree / "src/main").mkdir(parents=True)
+    (tree / "src/main/foo.c").write_text("int foo(void) { return 0; }\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[main] add foo.c")
+    tip_src = git(tree, "rev-parse", "HEAD")
+    found_src, _ = new_rules(tree, "- farm: no farm run is needed\n", FARM_BRIEF, base=base, head=tip_src)
+    assert [r for r, _ in found_src] == ["F1"], found_src
+    # Build config change (config/compilers.yaml) also still requires F1
+    (tree / "config/compilers.yaml").write_text("units: {}\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] touch build config")
+    tip_cfg = git(tree, "rev-parse", "HEAD")
+    found_cfg, _ = new_rules(tree, "- farm: no farm run is needed\n", FARM_BRIEF, base=tip_src, head=tip_cfg)
+    assert [r for r, _ in found_cfg] == ["F1"], found_cfg
+
+
+def test_retrotool5_f1_rename_out_of_code_requires_farm(tree):
+    """P2 #2 control: moving src/main/foo.c to docs/foo.c still counts as code and requires F1."""
+    (tree / "src/main").mkdir(parents=True)
+    (tree / "docs").mkdir(exist_ok=True)
+    (tree / "src/main/foo.c").write_text("int foo(void) { return 0; }\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[main] add foo.c")
+    base = git(tree, "rev-parse", "HEAD")
+    git(tree, "mv", "src/main/foo.c", "docs/foo.c")
+    git(tree, "commit", "-qm", "[docs] move foo.c out of src")
+    tip = git(tree, "rev-parse", "HEAD")
+    found, _ = new_rules(tree, "- farm: no farm run is needed\n", FARM_BRIEF, base=base, head=tip)
+    assert [r for r, _ in found] == ["F1"], found
+
+
+def _digit_commit(tree, parent, tree_sha, ts):
+    """Create a real commit in TREE whose 7-char short sha is all digits."""
+    n = 0
+    while True:
+        body = (f"tree {tree_sha}\nparent {parent}\n"
+                f"author t <t@t> {ts} +0000\ncommitter t <t@t> {ts} +0000\n\ndigit-sha {n}\n").encode()
+        sha = hashlib.sha1(f"commit {len(body)}\0".encode() + body).hexdigest()
+        if sha[:7].isdigit():
+            written = subprocess.run(["git", "hash-object", "-t", "commit", "-w", "--stdin"],
+                                     cwd=tree, input=body, check=True, capture_output=True).stdout.decode().strip()
+            assert written == sha
+            return sha
+        n += 1
+
+
+def test_retrotool5_u2_all_digit_short_sha(tree):
+    """Item 4 control: all-digit 7-char commit shas are resolved by U2; non-commit numbers stay unresolved."""
+    head = git(tree, "rev-parse", "HEAD")
+    tree_sha = git(tree, "rev-parse", "HEAD^{tree}")
+    c1 = _digit_commit(tree, head, tree_sha, 1700000100)
+    c2 = _digit_commit(tree, c1, tree_sha, 1700000200)
+    git(tree, "reset", "--hard", "-q", c2)
+    b7, t7 = c1[:7], c2[:7]
+    assert b7.isdigit() and t7.isdigit()
+    found_bad, _ = new_rules(tree, f"- `{t7}` precedes `{b7}`.\n", base=c1, head=c2)
+    assert [r for r, _ in found_bad] == ["U2"], found_bad
+    found_ok, _ = new_rules(tree, f"- `{b7}` precedes `{t7}`.\n", base=c1, head=c2)
+    assert [r for r, _ in found_ok] == [], found_ok
+    found_num, _ = new_rules(tree, "- `98765432` precedes `12345678`.\n", base=c1, head=c2)
+    assert [r for r, _ in found_num] == [], found_num

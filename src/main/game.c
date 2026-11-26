@@ -543,44 +543,32 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Thread_init_slots.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
 extern u32 Thread_routine_defaults[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
 
 /* Initializes all four thread slots and their BIOS TCB status words. Each gets its own stack and the BIOS gp.
  * Copies nine routine addresses to THREAD_ROUTINES and makes slot 0 current. */
 void Thread_init_slots(void) {
-    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS);
+    /* The asm holds 0x100 (BIOS kernel variable table base) in $t2 ahead of the loop and loads 0x110 as kvars[4] (0x10($t2)). */
+    u32 *kvars = PS1_KUSEG_P(u32, PS1_KVAR_TCB - 0x10);
+    s32 i;
+    u32 gp = PS1_P(Tcb, *PS1_KUSEG_P(u32, PS1_KVAR_TCB))->gp;
     u32 *routine_dst;
-    s32 index;
-    u32 stack_addr = THREAD_STACKS;
-    u32 tcb_offset = sizeof(Tcb);
-    /* The kernel variable at 0x110 holds the base of the TCB table; the game reads it as `lw 0x110($zero)` (KUSEG), as PS1_KUSEG_P
-     * does on the PS1 (the KSEG0 alias of the same word on the PC). Entry 0's gp is every slot's gp. m7-retry41mfix: 22 differing
-     * lines (diff.py --nonmatching), 188 / 188 B, score 995 (was 27, 192 B); left: the asm's 0x100 base register for the loop's read. */
-    u32 tcb_table = *PS1_KUSEG_P(u32, PS1_KVAR_TCB);
-    u32 gp = PS1_P(Tcb, tcb_table)->gp;
 
-    for (index = 0; index < 4; index++) {
-        slot->state = 0;
-        slot->tcb = *PS1_KUSEG_P(u32, PS1_KVAR_TCB) + tcb_offset; /* before sp/gp: the order the asm's register use needs (an order device, refused for MATCHING 11-04/11-09) */
-        slot->sp = stack_addr;
-        stack_addr += 0x400;
-        slot->gp = gp;
-        tcb_offset += sizeof(Tcb);
-        PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
-        slot->restore = 0;
-        slot++;
+    for (i = 0; i < 4; i++) {
+        ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[i].state = 0;
+        /* Carry Q1: kvars[4] is loaded before the sp/gp stores (may-alias u32 load/store in cc1); (i * 3 + 3) << 6 is (i + 1) * sizeof(Tcb). */
+        ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[i].tcb = kvars[4] + ((i * 3 + 3) << 6);
+        ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[i].sp = THREAD_STACKS + i * 0x400;
+        ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[i].gp = gp;
+        PS1_P(Tcb, ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[i].tcb)->sr = 0x40000404;
+        ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[i].restore = 0;
     }
     routine_dst = (u32 *)MEMMAP_PTR(THREAD_ROUTINES);
-    for (index = 0; index < 9; index++) {
-        *routine_dst++ = Thread_routine_defaults[index];
+    for (i = 0; i < 9; i++) {
+        *routine_dst++ = Thread_routine_defaults[i];
     }
     D_801F8300[0] = THREAD_SLOTS;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", Thread_init_slots);
-#endif
 
 typedef void ThreadFn(void);
 

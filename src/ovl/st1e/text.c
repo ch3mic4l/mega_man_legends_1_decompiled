@@ -52,7 +52,7 @@ void Stg_install_object_tables(void) {
     D_800B5320 = 0;
 }
 
-void func_8010028C(void);
+void Stg_clear_entry_word(void);
 extern u32 D_80104190[], D_80104238[], D_8010426C[], D_801043B8[];
 extern u8 D_80104288[], D_801043A0[];
 extern s8 D_800B55FE[];
@@ -64,7 +64,7 @@ void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_8010028C follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
 /* FAKEMATCH(F354, addr-across-call): the table word's address is taken early, before the 0x48 store (the F354 early pointer, refused 2026-11-03), and the rect entry's x-byte address is formed before func_80022FD4 and read after it (an address across a call, refused 2026-11-02) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -96,12 +96,13 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_801043A0[D_801043B8[entry] * 8], &D_80104288[entry * 40]);
     Map_overlay_select_stage_row(0);
-    func_8010028C();
+    Stg_clear_entry_word();
 }
 
 extern u32 D_800989FC;
 /* Clears the word D_800989FC. */
-void func_8010028C(void) {
+/* Clears the shared entry word D_800989FC after entry setup. */
+void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
@@ -1119,11 +1120,11 @@ void Stg_actor_run_step_and_animate(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80103DC8[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101C74(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Ending_init_forward_actor((StgRec *)h);
+void Stg_init_and_run_object(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Ending_init_forward_actor((StgRec *)header);
     }
-    Stg_actor_run_step_and_animate((StgRec *)h);
+    Stg_actor_run_step_and_animate((StgRec *)header);
 }
 
 void Ending_refresh_model_and_step_actor(StgRec *arg0);

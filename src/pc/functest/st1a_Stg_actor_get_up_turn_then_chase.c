@@ -1,6 +1,7 @@
-/* DATA-OK: synthetic records, expected calls derived from the asm. m7-stgunblock5 r1: st1a func_801176B0 and st13
- * func_80101ADC (60 B each, MATCHING, the same asm), tested for the st1a formlint repair (the `(s16)` cast on the f56
- * store dropped: `rec->f56 -= 0x400`, the st13 copy's form). The asm of each, with the record's asm offsets (PS1-layout):
+/* DATA-OK: synthetic records, expected calls derived from the asm. m7-stgunblock5 r1: the st1a and st13 copies of
+ * Stg_actor_get_up_turn_then_chase (were func_801176B0, func_80101ADC; 76 B each, MATCHING, the same asm), tested
+ * for the st1a formlint repair (the `(s16)` cast on the f56 store dropped: `rec->f56 -= 0x400`, the st13 copy's
+ * form). The asm of each, with the record's asm offsets (PS1-layout):
  *   lb v0, 0xA7(a0); beqz -> jal func_80032488 (a0 = the record); else lhu v0, 0x56(a0); addiu v0, -0x400;
  *   jal Stg_actor_return_to_chase with sh v0, 0x56(a0) in its delay slot (a0 = the record); return.
  * So the f56 store lands before the call, and nothing else in the record changes. Both callees are recording doubles
@@ -13,10 +14,10 @@
 #include <stdint.h>
 #include <string.h>
 
-void st13__func_80101ADC(StgRec *rec);
-void st1a__func_801176B0(StgRec *rec);
-_Static_assert(FT_SAME_TYPE(st13__func_80101ADC, StgFn), "stage handler signature");
-_Static_assert(FT_SAME_TYPE(st1a__func_801176B0, StgFn), "stage handler signature");
+void st13__Stg_actor_get_up_turn_then_chase(StgRec *rec);
+void st1a__Stg_actor_get_up_turn_then_chase(StgRec *rec);
+_Static_assert(FT_SAME_TYPE(st13__Stg_actor_get_up_turn_then_chase, StgFn), "stage handler signature");
+_Static_assert(FT_SAME_TYPE(st1a__Stg_actor_get_up_turn_then_chase, StgFn), "stage handler signature");
 
 #define T_REC 0x150000u
 #define T_WIN 0x100u
@@ -37,10 +38,10 @@ static long long record_call(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-void functest_st1a_func_801176B0(void) {
+void functest_st1a_Stg_actor_get_up_turn_then_chase(void) {
     static const u8 fa7s[] = {0x00, 0x01, 0x02, 0x7F, 0x80, 0xFE, 0xFF};
     static const u16 f56s[] = {0x0000, 0x0001, 0x03FF, 0x0400, 0x0401, 0x7FFF, 0x8000, 0x83FF, 0xC000, 0xFFFF};
-    static StgFn *const fns[] = {st13__func_80101ADC, st1a__func_801176B0};
+    static StgFn *const fns[] = {st13__Stg_actor_get_up_turn_then_chase, st1a__Stg_actor_get_up_turn_then_chase};
     static const int doubles[] = {FTG_ST13_1BD8, FTG_ST1A_77AC};
     u8 saved[T_WIN], expected[T_WIN];
     u8 *record = ps1ram + T_REC;

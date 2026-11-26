@@ -18,7 +18,7 @@ void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
-void func_80100270(void);
+void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_801036BC[];
@@ -173,8 +173,8 @@ void func_80101264(StgRec *r) {
 }
 extern u8 D_800C4C52;
 
-void func_801014A4(void *arg0, StgInitA *arg1, s32 arg2);
-void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur);
 extern u8 D_800C4C50;
 extern u8 D_800C4C51;
@@ -197,8 +197,8 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
         ((StgRec *)header)->fAD = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
-        func_801014A4(header, cursor, 0);
-        func_801014CC(header, (StgInitB *)cursor, 0);
+        Stg_start_first_script_cursor(header, cursor, 0);
+        Stg_start_second_script_cursor(header, (StgInitB *)cursor, 0);
         ((StgRec *)header)->f08++;
     }
     func_80101264((StgRec *)header);
@@ -209,9 +209,9 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
             }
         } else if (cursor->f00 == 0xA) {
             if (D_800C4C52 == 0) {
-                func_801014CC(header, (StgInitB *)cursor, 1);
+                Stg_start_second_script_cursor(header, (StgInitB *)cursor, 1);
             } else {
-                func_801014CC(header, (StgInitB *)cursor, 3);
+                Stg_start_second_script_cursor(header, (StgInitB *)cursor, 3);
             }
             goto init_second; /* the 0xA arm joins the 0x3C step */
         }
@@ -219,11 +219,11 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
 step_switch:
         switch (cursor->f00) {
         case 0x32:
-            func_801014CC(header, (StgInitB *)cursor, 0);
+            Stg_start_second_script_cursor(header, (StgInitB *)cursor, 0);
             break;
         case 0x3C:
 init_second: /* shared with the 0xA arm, which jumps here */
-            func_801014A4(header, cursor, 1);
+            Stg_start_first_script_cursor(header, cursor, 1);
             break;
         }
 run_script:
@@ -237,7 +237,8 @@ extern u32 D_80103B8C[];
 /* Proposed Stg_select_vertex_A_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_801014A4(void *unused, StgInitA *init, s32 idx) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
@@ -249,7 +250,8 @@ extern u32 D_80103B9C[];
 /* Proposed Stg_select_vertex_A_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_801014CC(void *unused, StgInitB *init, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
@@ -536,10 +538,10 @@ void func_80101CE8(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }
 
-void func_80101F34(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80101F5C(void *arg0, StgInitB *arg1, s32 arg2);
-void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 
 /* Saves the actor pose and steps the second pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0x28, 0x78, 0xAA and 0xDC. */
@@ -562,8 +564,8 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         actor->fAD = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
-        func_80101F34(actor, cursor, 0);
-        func_80101F5C(actor, (StgInitB *)cursor, 0);
+        Stg_start_first_script_cursor_b(actor, cursor, 0);
+        Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
         actor->f08 = actor->f08 + 1;
     }
     func_80101CE8(actor);
@@ -572,22 +574,22 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         case 0:
             switch (cursor->f00) {
             case 0x28:
-                func_80101F5C(actor, (StgInitB *)cursor, 1);
-                func_80101F34(actor, cursor, 1);
+                Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 1);
+                Stg_start_first_script_cursor_b(actor, cursor, 1);
                 break;
             case 0x78:
-                func_80101F5C(actor, (StgInitB *)cursor, 0);
+                Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
                 break;
             }
             break;
         case 1:
             switch (cursor->f00) {
             case 0xAA:
-                func_80101FAC(actor, (StgInitB *)cursor, 1);
-                func_80101F84(actor, cursor, 1);
+                Stg_start_second_script_cursor_c(actor, (StgInitB *)cursor, 1);
+                Stg_start_first_script_cursor_c(actor, cursor, 1);
                 break;
             case 0xDC:
-                func_80101F5C(actor, (StgInitB *)cursor, 0);
+                Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
                 break;
             }
             break;
@@ -602,7 +604,8 @@ extern u32 D_80103C3C[];
 /* Proposed Stg_select_vertex_B_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_80101F34(void *unused, StgInitA *init, s32 idx) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
@@ -614,7 +617,8 @@ extern u32 D_80103C4C[];
 /* Proposed Stg_select_vertex_B_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_b(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
@@ -626,7 +630,8 @@ extern u32 D_80103C44[];
 /* Proposed Stg_select_vertex_C_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_80101F84(void *unused, StgInitA *init, s32 idx) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
@@ -638,7 +643,8 @@ extern u32 D_80103C54[];
 /* Proposed Stg_select_vertex_C_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_c(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
@@ -837,9 +843,8 @@ void func_801024B8(StgFx *);
  * 0x80, f23 0xA0, f18 0x2E202020, f28 = this record, +0x2C = rand() & 0xFFF, +0x2E = (rand() &
  * 0x1F) + 0x64, +0x30 = src f56, words +0x34/+0x38 = this record's +0x38/+0x3C); f0E = 0
  * afterwards either way. */
-/* Proposed StgFx_step_particle_emitter: follows the rotated parent offset, advances the sprite cycle
- * and spawns a radial particle every four ticks. Other overlay copies defer the family rename.
- */
+/* The emitter's per-frame step after StgFx_init_particle_emitter: follows the rotated parent offset, advances the
+ * sprite cycle and spawns a radial particle every four ticks. Family 532: the same code in st00 and st02. */
 void func_801024B8(StgFx *self) {
     s32 mtx[8];
     SVECTOR in;

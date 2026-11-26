@@ -31,7 +31,7 @@ extern u8 D_8010804C[];
 extern u8 D_80108050[];
 void Stg_install_kind_handlers(void);
 extern u32 D_800989FC;
-void func_801003B8(void);
+void Stg_clear_entry_word(void);
 void St12_spawn_list_8798_once(StgRec *arg0);
 void St12_spawn_list_87A0_once(StgRec *arg0);
 void func_80100878(StgHdlRec *arg0);

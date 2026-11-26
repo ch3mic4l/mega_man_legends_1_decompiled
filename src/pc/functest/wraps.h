@@ -1,5 +1,5 @@
 /* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), Actor_probe_player_direction (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
- * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_Stg_actor_mode_update.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and Stage_pickup_drop_row (asm; st00_Stg_actor_mode_update.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
 #ifndef FT_WRAPS_H
@@ -151,7 +151,7 @@ extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_Actor_probe_player_direction;
 extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
-extern FtFx47228 *ft_hook_func_80047228;
+extern FtFx47228 *ft_hook_Stage_pickup_drop_row;
 
 /* Camera_build_orbit_matrix (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
  * its own recording hook; NULL (every other test) calls the production function. */
@@ -181,7 +181,7 @@ typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 
-extern FtGenHook *ft_hook_st0c_camera; /* st0c_func_801019A8.c: st0c func_80101968 and Stg_cue_player_run; forwards when NULL */
+extern FtGenHook *ft_hook_st0c_camera; /* st0c_Stg_stage_start_step.c: st0c func_80101968 and Stg_cue_player_run; forwards when NULL */
 extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_St1a_bob_one_cycle_then_set_flag_58 opts into the shared tone double */
@@ -536,7 +536,7 @@ enum {
     FTG_ST05_NEAR_STEP,
     FTG_ST0A_NEAR_STEP,
     FTG_ST0C_NEAR_STEP,
-    /* st0c_func_801019A8.c: the two st0c callees of the case-5 camera copy (ft_hook_st0c_camera) */
+    /* st0c_Stg_stage_start_step.c: the two st0c callees of the case-5 camera copy (ft_hook_st0c_camera) */
     FTG_ST0C_1968, FTG_ST0C_14BC,
 
     /* st06_St06_init_offset_waypoint_actor.c, st06_func_80117160.c: the per-frame updates their set-ups end with */

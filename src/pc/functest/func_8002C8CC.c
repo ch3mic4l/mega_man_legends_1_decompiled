@@ -12,9 +12,11 @@
  *     asm saw, not the ones stored before them (the pre-fix C stored +8 first and read +0x56 afterwards, and read +0x16 after the count's store).
  *
  * The expected record is written by construction from that list, the whole queue area and the count compared. The cases: an ordinary actor; an actor inside the queue
- * record (A+0x56 is Q+8); an actor whose +0x16 is the count word D_800987D8; a count of 0x40 (nothing stored). The probe is not run (the byte +0x76 is nonzero in every case
- * but the last: the count of 0x40 returns before it). Data is synthetic, in `ps1ram`. */
+ * record (A+0x56 is Q+8); an actor whose +0x16 is the count word D_800987D8; a count of 0x40 (nothing stored); and seven non-full-queue cases with +0x76 == 0 that hook
+ * func_80048E6C (via ft_hook_func_80048E6C) to verify the actor argument, call count, and signed height clamp for probe results below, equal to, and above both a positive
+ * and a negative signed actor height. Data is synthetic, in `ps1ram`. */
 #include "functest.h"
+#include "wraps.h"
 
 #include "common.h"
 #include "memmap.h"
@@ -25,6 +27,18 @@
 #include <string.h>
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+s32 func_80048E6C(u8 *arg0);
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80048E6C, func_80048E6C), "height probe hook type");
+
+static s32 probe_ret;
+static int probe_calls;
+static u8 *probe_arg;
+
+static s32 h_probe(u8 *rec) {
+    probe_calls++;
+    probe_arg = rec;
+    return probe_ret;
+}
 
 #define QUEUE 0x000ACE00u /* D_800ACE00: 0x40 records of 12 bytes */
 #define QCOUNT 0x000987D8u /* D_800987D8 */
@@ -51,16 +65,21 @@ static void fill_queue(u32 seed) {
         ps1ram[QUEUE + k] = (u8)(((k + seed) * 3u + 0x11u) | 1u);
 }
 
-/* one call; `act` the actor's offset in ps1ram, `n` the count, the expectation `want` is the queue area and the count after */
-static void check_call(const char *what, u32 act, u32 n, s32 a1, s32 a2, s32 a3, const u8 *want_q, u32 want_cnt) {
+/* one call; `act` the actor's offset in ps1ram, `n` the count, the expectation `want` is the queue area, the count, and the probe call count after */
+static void check_call(const char *what, u32 act, u32 n, s32 a1, s32 a2, s32 a3, const u8 *want_q, u32 want_cnt, int want_calls) {
     int ok;
     u32 k;
 
+    probe_calls = 0;
+    probe_arg = NULL;
     put32(ps1ram + QCOUNT, n);
     func_8002C8CC(ps1ram + act, a1, a2, a3);
-    ok = memcmp(ps1ram + QUEUE, want_q, QLEN) == 0 && get32(ps1ram + QCOUNT) == want_cnt;
+    ok = memcmp(ps1ram + QUEUE, want_q, QLEN) == 0 && get32(ps1ram + QCOUNT) == want_cnt &&
+         probe_calls == want_calls && (want_calls == 0 || probe_arg == ps1ram + act);
     if (!ok) {
-        fprintf(stderr, "func_8002C8CC(%s): count 0x%X want 0x%X\n", what, (unsigned)get32(ps1ram + QCOUNT), (unsigned)want_cnt);
+        fprintf(stderr, "func_8002C8CC(%s): count 0x%X want 0x%X, probe_calls %d want %d, arg_ok %d\n",
+                what, (unsigned)get32(ps1ram + QCOUNT), (unsigned)want_cnt, probe_calls, want_calls,
+                want_calls == 0 || probe_arg == ps1ram + act);
         for (k = 0; k < QLEN; k++)
             if (ps1ram[QUEUE + k] != want_q[k]) {
                 fprintf(stderr, "  queue byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)k, ps1ram[QUEUE + k], want_q[k]);
@@ -76,6 +95,9 @@ void functest_func_8002C8CC(void) {
     u32 n, q;
     s32 a1 = 0x123, a2 = 0x1C0, a3 = 5;
     u32 f8 = (u32)a1 | ((u32)a3 << 14);
+    FtProbeRec *old_probe = ft_hook_func_80048E6C;
+
+    ft_hook_func_80048E6C = h_probe;
 
     /* 1. an ordinary actor: +0x14 = 0x1111, +0x16 = -5, +0x18 = 0x3333, +0x56 = 0xABCD, +0x76 = 1 */
     n = 7;
@@ -94,7 +116,7 @@ void functest_func_8002C8CC(void) {
     put16(want + q + 8, f8);
     put16(want + q + 6, (0xABCD & 0xFFF) | ((u32)(a2 >> 6) << 12));
     put16(want + q + 0xA, 0); /* h - the halfword = -5 - (-5 as unsigned) */
-    check_call("ordinary actor", ACT, n, a1, a2, a3, want, n + 1);
+    check_call("ordinary actor", ACT, n, a1, a2, a3, want, n + 1, 0);
 
     /* 2. the actor lies in the queue: A + 0x56 is the halfword Q+8 (n = 10, Q = QUEUE + 120), whose old value 0x1234 the asm reads before it stores +8 */
     n = 10;
@@ -116,7 +138,7 @@ void functest_func_8002C8CC(void) {
         put16(want + q + 8, f8);
         put16(want + q + 6, (0x1234 & 0xFFF) | ((u32)(a2 >> 6) << 12)); /* the OLD +0x56 */
         put16(want + q + 0xA, 0);
-        check_call("actor inside the queue (A+0x56 is Q+8)", act, n, a1, a2, a3, want, n + 1);
+        check_call("actor inside the queue (A+0x56 is Q+8)", act, n, a1, a2, a3, want, n + 1, 0);
     }
 
     /* 3. the actor's +0x16 is the count word (A = &D_800987D8 - 0x16): the asm reads it before the count's store, the count's old low half n = 10;
@@ -137,7 +159,7 @@ void functest_func_8002C8CC(void) {
         put16(want + q + 8, f8);
         put16(want + q + 6, (0x6666 & 0xFFF) | ((u32)(a2 >> 6) << 12));
         put16(want + q + 0xA, 0); /* h - the +0x16 read BEFORE the count's store (n): 0; read after it (n + 1) it would be 0xFFFF */
-        check_call("actor's +0x16 is the count word", act, n, a1, a2, a3, want, n + 1);
+        check_call("actor's +0x16 is the count word", act, n, a1, a2, a3, want, n + 1, 0);
         ps1ram[act + 0x76] = 0;
         put16(ps1ram + act + 0x14, 0);
         put16(ps1ram + act + 0x56, 0);
@@ -147,8 +169,54 @@ void functest_func_8002C8CC(void) {
     fill_queue(4);
     memcpy(want, ps1ram + QUEUE, QLEN);
     memset(a, 0, ACTLEN); /* +0x76 = 0, but the count 0x40 returns before it matters */
-    check_call("full queue", ACT, 0x40, a1, a2, a3, want, 0x40);
+    check_call("full queue", ACT, 0x40, a1, a2, a3, want, 0x40, 0);
 
+    /* 5..11. non-full queue with +0x76 == 0: probe runs once with actor, height is max(probe, (s16)+0x16) */
+    {
+        static const struct {
+            const char *name;
+            u32 n;
+            s16 actor_h;
+            s32 probe_h;
+            s16 want_h;
+        } probe_cases[] = {
+            {"probe below positive height (clamped)", 12,  20,  -10,  20},
+            {"probe equal to positive height",        13,  20,   20,  20},
+            {"probe above positive height",           14,  20,   55,  55},
+            {"probe below negative height (clamped)", 15, -50, -120, -50},
+            {"probe equal to negative height",        16, -50,  -50, -50},
+            {"probe above negative height (neg)",     17, -50,  -10, -10},
+            {"probe above negative height (pos)",     18, -50,   30,  30},
+        };
+        size_t i;
+
+        for (i = 0; i < sizeof(probe_cases) / sizeof(probe_cases[0]); i++) {
+            u16 h16 = (u16)probe_cases[i].actor_h;
+            u16 wh = (u16)probe_cases[i].want_h;
+
+            n = probe_cases[i].n;
+            q = n * 12;
+            memset(a, 0x5A, ACTLEN);
+            /* PS1-layout: actor fields +0x14, +0x16, +0x18, +0x56 and flag +0x76 */
+            put16(a + 0x14, 0x1234u + (u32)i); /* PS1-layout */
+            put16(a + 0x16, h16); /* PS1-layout */
+            put16(a + 0x18, 0x4321u + (u32)i); /* PS1-layout */
+            put16(a + 0x56, 0x9ABCu + (u32)i); /* PS1-layout */
+            a[0x76] = 0; /* PS1-layout */
+            probe_ret = probe_cases[i].probe_h;
+            fill_queue(5u + (u32)i);
+            memcpy(want, ps1ram + QUEUE, QLEN);
+            put16(want + q + 0, 0x1234u + (u32)i);
+            put16(want + q + 2, wh);
+            put16(want + q + 4, 0x4321u + (u32)i);
+            put16(want + q + 6, ((0x9ABCu + (u32)i) & 0xFFF) | ((u32)(a2 >> 6) << 12));
+            put16(want + q + 8, f8);
+            put16(want + q + 0xA, (u16)(wh - h16));
+            check_call(probe_cases[i].name, ACT, n, a1, a2, a3, want, n + 1, 1);
+        }
+    }
+
+    ft_hook_func_80048E6C = old_probe;
     memset(ps1ram + QUEUE, 0, QLEN);
     put32(ps1ram + QCOUNT, 0);
     memset(a, 0, ACTLEN);

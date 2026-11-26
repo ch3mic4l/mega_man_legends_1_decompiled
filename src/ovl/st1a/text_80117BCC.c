@@ -321,7 +321,7 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
 }
 
 /* An init step of a stage object (st1a): sets the record's flags, pose and the two colour words (f158, f15C/f15E), clears f78, sets
- * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls func_801190C4 / func_801190EC on the
+ * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls Stg_start_first_script_cursor_f / Stg_start_second_script_cursor_f on the
  * block, then splits on f03: 0 gives colour 0x421, fAC 1, init byte 0x12 = 0 and state f08 = 1; otherwise colour 0x4210, fAC 0,
  * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); block: its
  * 0x14-byte init block (StgAnimCursorBlock). D_80132C30[0]; Stg_step_scene_synced_actor is [1]. */
@@ -334,8 +334,8 @@ void Stg_scene_synced_actor_init(StgRec *rec, void *scene, void *block) {
     rec->fAD = 0xFF;
     ((StgAnimCursorBlock *)block)->f00 = 0;
     ((StgAnimCursorBlock *)block)->f02 = 0;
-    func_801190C4(rec, block, 0);
-    func_801190EC(rec, block, 0);
+    Stg_start_first_script_cursor_f(rec, block, 0);
+    Stg_start_second_script_cursor_f(rec, block, 0);
     if (rec->f03 == 0) {
         rec->f15E = 0x421;
         rec->fAC = 1;
@@ -353,8 +353,8 @@ void Stg_scene_synced_actor_init(StgRec *rec, void *scene, void *block) {
 }
 
 /* Table handler: switch on f09 (0 to 17), keyed on the other record scene's f09 and f10. Most
- * states wait for particular (scene->f09, scene->f10) values, then call func_801190C4 /
- * func_801190EC on the 0x4E0 sub-record with a table index, and/or set fAC, sub f02 = 0 and
+ * states wait for particular (scene->f09, scene->f10) values, then call Stg_start_first_script_cursor_f /
+ * Stg_start_second_script_cursor_f on the 0x4E0 sub-record with a table index, and/or set fAC, sub f02 = 0 and
  * f09++; states 0, 1, 2, 12, 14, 16 and 17 first set fAD = 0xFF. State 1 steps sub f00 and sets
  * f15E = ((f00 >> 3) + 1) * 0x421 (as s16) until it equals 0x4210, then clears f00 and f09++.
  * State 4 (scene f09 0xC, f10 1) sets sub f12 = 1 and subtracts 0x100 from pos.z and fix.z. State
@@ -389,13 +389,13 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         record->fAD = 0xFF;
         if (scene->f09 == 8) {
             if (scene->f10 == 0x1E) {
-                func_801190C4(record, (StgInitA *)sub, 8);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 8);
                 break;
             }
         }
         if (scene->f09 == 0xA && scene->f10 == 0xA) {
-            func_801190C4(record, (StgInitA *)sub, 9);
-            func_801190EC(record, (StgInitB *)sub, 9);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 9);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 9);
             record->f09 += 1;
         }
         break;
@@ -433,33 +433,33 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
             case 0x7D:
             case 0xD2:
             case 0x104:
-                func_801190C4(record, (StgInitA *)sub, 10);
-                func_801190EC(record, (StgInitB *)sub, 10);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 10);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 10);
                 break;
             case 0x69:
             case 0xC0:
             case 0xEB:
             case 0x14D:
-                func_801190C4(record, (StgInitA *)sub, 1);
-                func_801190EC(record, (StgInitB *)sub, 1);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 1);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
                 break;
             case 0x16D:
-                func_801190C4(record, (StgInitA *)sub, 3);
-                func_801190EC(record, (StgInitB *)sub, 0xB);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 3);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xB);
                 break;
             case 0x17C:
-                func_801190EC(record, (StgInitB *)sub, 0xC);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xC);
                 break;
             case 0x1AE:
-                func_801190EC(record, (StgInitB *)sub, 3);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 3);
                 break;
             }
         } else if (scene->f09 == 0xF && scene->f10 == 1) {
-            func_801190C4(record, (StgInitA *)sub, 4);
-            func_801190EC(record, (StgInitB *)sub, 4);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 4);
         } else if (scene->f09 == 0x10 && scene->f10 == 1) {
-            func_801190C4(record, (StgInitA *)sub, 3);
-            func_801190EC(record, (StgInitB *)sub, 5);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 3);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 5);
             record->f09 += 1;
         }
         break;
@@ -467,29 +467,29 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         if (scene->f09 == 0x10) {
             switch (scene->f10) {
             case 0xA:
-                func_801190EC(record, (StgInitB *)sub, 0xC);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xC);
                 break;
             case 0x23:
-                func_801190EC(record, (StgInitB *)sub, 5);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 5);
                 break;
             case 0x50:
-                func_801190C4(record, (StgInitA *)sub, 5);
-                func_801190EC(record, (StgInitB *)sub, 0xC);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 5);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xC);
                 break;
             case 0x82: /* identical to case 0x50, kept apart: merged arms compile to one block, the original has two */
-                func_801190C4(record, (StgInitA *)sub, 5);
-                func_801190EC(record, (StgInitB *)sub, 0xC);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 5);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xC);
                 break;
             case 0x64:
             case 0xB4:
-                func_801190EC(record, (StgInitB *)sub, 3);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 3);
                 break;
             case 0xC8:
-                func_801190C4(record, (StgInitA *)sub, 6);
-                func_801190EC(record, (StgInitB *)sub, 0xC);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 6);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xC);
                 break;
             case 0x122:
-                func_801190EC(record, (StgInitB *)sub, 6);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 6);
                 break;
             case 0x12C:
                 record->fAC = 5;
@@ -502,15 +502,15 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
     case 8:
         if (scene->f09 == 0x10) {
             if (scene->f10 == 0x140) {
-                func_801190C4(record, (StgInitA *)sub, 4);
-                func_801190EC(record, (StgInitB *)sub, 0xD);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xD);
             } else if (scene->f10 == 0x168) {
-                func_801190EC(record, (StgInitB *)sub, 7);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 7);
             }
         } else if (scene->f09 == 0x12 && scene->f10 == 1) {
             record->f56 = 0x100;
-            func_801190C4(record, (StgInitA *)sub, 4);
-            func_801190EC(record, (StgInitB *)sub, 4);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 4);
             record->fAC = 4;
             sub->f02 = 0;
             record->f09 += 1;
@@ -520,19 +520,19 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         if (scene->f09 == 0x12) {
             switch (scene->f10) {
             case 0x1E:
-                func_801190EC(record, (StgInitB *)sub, 0xD);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xD);
                 break;
             case 0x78:
                 record->fAC = 6;
                 sub->f02 = 0;
                 break;
             case 0xDC:
-                func_801190EC(record, (StgInitB *)sub, 4);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 4);
                 break;
             }
         } else if (scene->f09 == 0x14 && scene->f10 == 1) {
-            func_801190C4(record, (StgInitA *)sub, 1);
-            func_801190EC(record, (StgInitB *)sub, 1);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 1);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
             record->f09 += 1;
         }
         break;
@@ -540,42 +540,42 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         if (scene->f09 == 0x14) {
             switch (scene->f10) {
             case 0x14:
-                func_801190C4(record, (StgInitA *)sub, 4);
-                func_801190EC(record, (StgInitB *)sub, 0xA);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xA);
                 break;
             case 0x9F: /* the three arms are identical, kept apart as the original has three blocks */
-                func_801190C4(record, (StgInitA *)sub, 4);
-                func_801190EC(record, (StgInitB *)sub, 0xA);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xA);
                 break;
             case 0x116:
-                func_801190C4(record, (StgInitA *)sub, 4);
-                func_801190EC(record, (StgInitB *)sub, 0xA);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xA);
                 break;
             case 0x87:
             case 0xFE:
             case 0x1A4:
-                func_801190C4(record, (StgInitA *)sub, 1);
-                func_801190EC(record, (StgInitB *)sub, 1);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 1);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
                 break;
             case 0x1A9:
-                func_801190C4(record, (StgInitA *)sub, 7);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 7);
                 record->fAC = 7;
                 sub->f02 = 0;
                 break;
             case 0x217:
-                func_801190EC(record, (StgInitB *)sub, 4);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 4);
                 break;
             case 0x1AE:
             case 0x230:
-                func_801190EC(record, (StgInitB *)sub, 0xD);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xD);
                 break;
             }
         } else if (scene->f09 == 0x15 && scene->f10 == 1) {
             record->f56 = 0x400;
             record->fAC = 4;
             sub->f02 = 0;
-            func_801190C4(record, (StgInitA *)sub, 4);
-            func_801190EC(record, (StgInitB *)sub, 8);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 8);
             record->f09 += 1;
         }
         break;
@@ -585,21 +585,21 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
             case 0x28:
             case 0x69:
             case 0xBE:
-                func_801190EC(record, (StgInitB *)sub, 8);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 8);
                 break;
             case 0xA:
             case 0x3C:
             case 0x78:
             case 0xC8:
-                func_801190EC(record, (StgInitB *)sub, 0xE);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xE);
                 break;
             }
         } else if (scene->f09 == 0x17 && scene->f10 == 1) {
             record->f56 = 0;
             record->fAC = 8;
             sub->f02 = 0;
-            func_801190C4(record, (StgInitA *)sub, 1);
-            func_801190EC(record, (StgInitB *)sub, 1);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 1);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
             record->f09 += 1;
         }
         break;
@@ -624,27 +624,27 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
             case 0x5A:
             case 0xFA:
             case 0x19A:
-                func_801190C4(record, (StgInitA *)sub, 10);
-                func_801190EC(record, (StgInitB *)sub, 10);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 10);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 10);
                 break;
             case 0x3C:
             case 0xDC:
             case 0x190:
             case 0x1D6:
-                func_801190C4(record, (StgInitA *)sub, 1);
-                func_801190EC(record, (StgInitB *)sub, 1);
+                Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 1);
+                Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
                 break;
             }
         } else if (scene->f09 == 0x1F && scene->f10 == 0xA) {
-            func_801190C4(record, (StgInitA *)sub, 0xA);
-            func_801190EC(record, (StgInitB *)sub, 0xA);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 0xA);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 0xA);
             record->f09 += 1;
         }
         break;
     case 15:
         if (scene->f09 == 0x1F && scene->f10 == 0x14) {
-            func_801190C4(record, (StgInitA *)sub, 1);
-            func_801190EC(record, (StgInitB *)sub, 1);
+            Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 1);
+            Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
         }
         if (record->fA4 == 0x27) {
             record->fAC = 9;
@@ -670,7 +670,8 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
 void func_801190BC(StgRec *unused, void *unused1, void *unused2) {}
 
 /* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[script_index] on the init record cursor. */
-void func_801190C4(void *unused, StgInitA *cursor, s32 script_index) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor_f(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
@@ -678,7 +679,8 @@ void func_801190C4(void *unused, StgInitA *cursor, s32 script_index) {
 }
 
 /* Sets f11 = 0, fF = 0, f10 = -1 and f08 = D_80132D64[script_index] on the init record cursor. */
-void func_801190EC(void *unused, StgInitB *cursor, s32 script_index) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_f(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
