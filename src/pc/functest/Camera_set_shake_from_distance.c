@@ -9,7 +9,8 @@
  *     low word divided UNSIGNED (divu), the low 8 bits stored.
  *
  * What the memory is: the shake byte with 0x10 bytes on each side (D_800A3950 .. D_800A396F) and the scratchpad words +0x20 .. +0x37; every other byte of
- * both windows must stay as it was. The scratchpad is reached through MEMMAP_PTR(SCRATCHPAD()), as the C does.
+ * both windows must stay as it was. The scratchpad is reached through MEMMAP_PTR(SCRATCHPAD()), as the C does. Both windows and ft_hook_debris are saved
+ * first and restored exactly at the end (checked), so the tests that run after this one see what they saw before.
  *
  * Two independent expectations: (1) literal rows `ROWS` (the arguments, the eye, pos and the complete expected window: written from the description above,
  * with distances whose SquareRoot0 is exact (powers of two and 0x500 = the 3-4-5 triangle 0x300, 0x400, 0), not from the C); (2) `model()`, the asm's
@@ -140,6 +141,10 @@ void functest_Camera_set_shake_from_distance(void) {
     u32 tag = 1;
     unsigned reach[5] = {0};
 
+    Img saved, after;
+    FtGenHook *saved_hook = ft_hook_debris;
+
+    take(&saved); /* the shared RAM and scratchpad windows, restored exactly at the end */
     ft_hook_debris = NULL; /* the wraps.c double forwards to the production body */
 
     for (r = 0; r < sizeof(ROWS) / sizeof(ROWS[0]); r++, tag++) {
@@ -205,4 +210,9 @@ void functest_Camera_set_shake_from_distance(void) {
     }
     /* every path: P <= 0, D > F, a store with D >= N, a store with D < N */
     FT_CHECK(reach[0] > 100 && reach[1] > 100 && reach[2] > 100 && reach[3] > 100);
+
+    put(&saved);
+    ft_hook_debris = saved_hook;
+    take(&after);
+    FT_CHECK(memcmp(&after, &saved, sizeof(Img)) == 0 && ft_hook_debris == saved_hook);
 }
