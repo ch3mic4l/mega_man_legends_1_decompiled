@@ -12011,10 +12011,3 @@ Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant
 
 - `st0b func_801185D4` -> `Stg_turn_z_variant_update`.
 - `st0c func_8010B6D8` -> `Stg_turn_z_variant_update`.
-
-## m7-stgunblock8 r1 family 328
-
-Stg_step_model_row_script_pair_7E from m7-stgpair6 r1: 328 B per copy; advances paired row 0x10/0x12 model scripts, 0x7E stops and 0x7F rewinds, with the 0x2A/0x33/6 delta decoder. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these two copies. No body form or member token changed.
-
-- `st0d func_8010288C` -> `Stg_step_model_row_script_pair_7E`.
-- `st1a func_801144C8` -> `Stg_step_model_row_script_pair_7E`.

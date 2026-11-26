@@ -20,7 +20,7 @@
 #include "ovl/st1a_decls.h"
 /* Step 1 of script variant 0 (D_80132360, run by MainGate_dispatch_script_actor_variant after
  * MainGate_step_actor_intro_cues): snapshots pos, fix and rot, then steps f09 (0 to 16) on the scene's
- * f09/f10 cues, restarting the cursor scripts (Stg_start_first_script_cursor_b / Stg_start_second_script_cursor_b). Afterwards Stg_step_model_row_script_pair_7E,
+ * f09/f10 cues, restarting the cursor scripts (Stg_start_first_script_cursor_b / Stg_start_second_script_cursor_b). Afterwards func_801144C8,
  * the animation call (func_800322A8 when fAC changed, else func_80032488) and func_8002C8CC
  * when cursor f12 is set. */
 void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void *cursor_data) {
@@ -278,7 +278,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     }
-    Stg_step_model_row_script_pair_7E((u8 *)record, cursor);
+    func_801144C8((u8 *)record, cursor);
     anim = record->fAC;
     if (anim != record->fAD) {
         func_800322A8((u8 *)record, (s32)anim, (s32)cursor->f02);
@@ -301,7 +301,7 @@ typedef struct {
 PS1_LAYOUT(StgMsgCur, 0x14);
 
 /* Init step of an st1a stage object (caller not visible in C): sets the record up (flag 2, func_8002F9C4, the f158 group, f15E = 0x4210, animation 0x1A, f108 and f114),
- * starts the message cursor (f12 = 1, f02 = 0), runs the three sub-record initialisers (Stg_start_first_script_cursor_b with 0xB, Stg_start_second_script_cursor_b with 0xC, Stg_step_model_row_script_pair_7E), clears f09, state and f0B,
+ * starts the message cursor (f12 = 1, f02 = 0), runs the three sub-record initialisers (Stg_start_first_script_cursor_b with 0xB, Stg_start_second_script_cursor_b with 0xC, func_801144C8), clears f09, state and f0B,
  * advances f08 and starts the animation at the cursor's f02. */
 void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
@@ -320,7 +320,7 @@ void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cur
     record->f114 = 0x15;
     Stg_start_first_script_cursor_b(record, (StgInitA *)cursor, 0xB);
     Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0xC);
-    Stg_step_model_row_script_pair_7E((u8 *)record, cursor);
+    func_801144C8((u8 *)record, cursor);
     record->f09 = 0;
     record->state = 0;
     record->f0B = 0;
@@ -497,7 +497,7 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
     case 17:
         break;
     }
-    Stg_step_model_row_script_pair_7E((u8 *)record, cursor);
+    func_801144C8((u8 *)record, cursor);
     anim = record->fAC;
     if (anim != record->fAD) {
         func_800322A8((u8 *)record, (s32)anim, (s32)cursor->f02);
@@ -549,7 +549,7 @@ PS1_LAYOUT(StgScriptCur, 0x14);
  * f10, compared as s8) func_8002D320(rec's f88, 0x110010 / 0x130012, func_8002D404(byte, 0x2A,
  * 0x33, 6)) is called. The previous byte is then updated. The first cursor uses f04, fE, the
  * second f08, f11. */
-void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
+void func_801144C8(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
     s8 idx; /* NEEDED: s32 gives 16 differing lines (formlint) */
@@ -583,7 +583,7 @@ void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
     sc->f10 = sc->fF;
 }
 
-/* Steps the same two script cursors as Stg_step_model_row_script_pair_7E (stop at 0x7E, wrap to index 0 at 0x7F), but
+/* Steps the same two script cursors as func_801144C8 (stop at 0x7E, wrap to index 0 at 0x7F), but
  * instead of calling func_8002D320 it copies each new byte to fC and fD (first cursor) or fF and
  * f10 (second), and to the player record's f168 (first) or f169 (second), through D_800B51B0. */
 void MainGate_step_player_script_cursors(u8 *unused, void *cursor_data) {
@@ -771,7 +771,7 @@ void Stg_start_second_script_cursor_c(void *unused, StgInitB *cursor, s32 script
     cursor->f08 = D_801326C8[script_index];
 }
 
-/* Steps the two script cursors of cur like Stg_step_model_row_script_pair_7E, but the stop byte is 0x3F instead of
+/* Steps the two script cursors of cur like func_801144C8, but the stop byte is 0x3F instead of
  * 0x7E (0x7F still wraps to 0) and func_8002D404 gets (byte, 0x33, 0x37, 5). A changed byte calls
  * func_8002D320(rec's f88, 0x110010 / 0x130012, ...). */
 void Stg_step_model_row_script_pair_3F(StgRec *rec, void *cur) {
@@ -1188,7 +1188,7 @@ void Stg_start_second_script_cursor_d(void *unused, StgInitB *cursor, s32 script
     cursor->f08 = D_8013282C[script_index];
 }
 
-/* Steps the two script cursors of cur as Stg_step_model_row_script_pair_7E does (stop byte 0x7E, 0x7F wraps to index
+/* Steps the two script cursors of cur as func_801144C8 does (stop byte 0x7E, 0x7F wraps to index
  * 0) with func_8002D404(byte, 0x33, 0x37, 5); a changed byte calls func_8002D320(rec's f88,
  * 0x10000F / 0x120011, ...). */
 void Stg_step_model_row_script_pair_rows_10_12(u8 *rec, void *cur) {
@@ -1617,7 +1617,7 @@ void Stg_start_second_script_cursor_e(void *unused, StgInitB *cursor, s32 script
     cursor->f08 = D_80132A98[script_index];
 }
 
-/* Steps the two script cursors of cur as Stg_step_model_row_script_pair_7E does (stop byte 0x7E, 0x7F wraps to index
+/* Steps the two script cursors of cur as func_801144C8 does (stop byte 0x7E, 0x7F wraps to index
  * 0) with func_8002D404(byte, 0x2A, 0x40, 6); a changed byte calls func_8002D320(rec's f88,
  * 0x110010 / 0x130012, ...). */
 void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {

@@ -206,4 +206,3 @@ Stg_start_second_script_cursor = 0x80102864; // type:func
 Stg_start_second_script_cursor_b = 0x801036B8; // type:func
 Stg_set_f89_low6 = 0x80108758; // type:func
 Stg_slot_emitter_spiral_step = 0x8010B08C; // type:func
-Stg_step_model_row_script_pair_7E = 0x8010288C; // type:func

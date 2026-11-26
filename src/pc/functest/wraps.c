@@ -2840,7 +2840,7 @@ FTG_D(FTG_ST1A_4478, st1a__Stg_start_first_script_cursor_b, (void *a, void *b, s
 
 FTG_D(FTG_ST1A_44A0, st1a__Stg_start_second_script_cursor_b, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST1A_44C8, st1a__Stg_step_model_row_script_pair_7E, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST1A_44C8, st1a__func_801144C8, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST1A_7820, st1a__Stg_actor_start_spark_attack, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST1A_77AC, st1a__Stg_actor_return_to_chase, (u8 *a), (a), a, 0, 0)
@@ -2929,7 +2929,7 @@ FTG_D(FTG_ST0D_3690, st0d__Stg_start_first_script_cursor_b, (void *a, StgInitA *
 FTG_D(FTG_ST0D_36B8, st0d__Stg_start_second_script_cursor_b, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST09_7E54, st09__St09_three_mode_actor_run, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0F_NEARSTEP, st0f__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST0D_288C, st0d__Stg_step_model_row_script_pair_7E, (u8 *a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST0D_288C, st0d__func_8010288C, (u8 *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_390C, st0d__Stg_step_scene_animation, (StgRec *a, s32 b, StgInitA *c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_3CB8, st0d__St0d_step_model_row_script_7E, (StgRec *a, StgInitA *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_3C90, st0d__Stg_start_first_script_cursor_c, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)

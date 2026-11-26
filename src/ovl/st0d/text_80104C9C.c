@@ -154,7 +154,7 @@ extern s32 D_800BC778;
 void St0d_animation_preview_setup(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void Stg_step_model_row_script_pair_7E(u8 *, void *);
+void func_8010288C(u8 *, void *);
 extern u32 D_8010D440[];
 extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
