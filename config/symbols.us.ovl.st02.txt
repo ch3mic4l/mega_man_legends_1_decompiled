@@ -169,4 +169,3 @@ StgFx_child_step_radial = 0x80104A04; // type:func
 StgFx_child_step_growing_fade = 0x80104F9C; // type:func
 StgFx_particle_source_or_radial_child_update = 0x80104CCC; // type:func
 StgFx_sprite_pair_source_or_fading_child_update = 0x801051EC; // type:func
-StgFx_step_particle_emitter = 0x80104AB8; // type:func
