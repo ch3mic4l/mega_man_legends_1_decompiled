@@ -81,17 +81,13 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", Shadow_queue_actor_unclamped);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-s32 func_80048E6C(u8 *arg0);
-
 /* Queues one record (up to 0x40 of them; D_800987D8 is the count) for Shadow_draw_queue to draw: from the actor `actor`: its halfword +0x14, its height
  * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
  * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. */
+/* FAKEMATCH(F1, edited body): one-statement do { ... } while (0) around the D_800ACE02 height store keeps the n*12 offset split across the two halves (refused 2026-11-18) */
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
-    u32 n = D_800987D8_view[0];
-    s32 h, cnt, off;
-    u32 w56, w16;
+    u32 n = D_800987D8;
+    s32 h, off;
 
     if (n < 0x40) {
         off = n * 12;
@@ -100,25 +96,18 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
             h = *(s16 *)(actor + 0x16); /* PS1-layout */
         } else {
             h = func_80048E6C(actor);
-            w16 = *(s16 *)(actor + 0x16); /* PS1-layout */
-            if (h < (s32)w16) {
-                h = w16;
+            if (h < *(s16 *)(actor + 0x16)) { /* PS1-layout */
+                h = *(s16 *)(actor + 0x16); /* PS1-layout */
             }
         }
-        *(s16 *)((u8 *)D_800ACE02 + off) = h;
+        do { *(s16 *)((u8 *)D_800ACE02 + off) = h; } while (0); /* PS1-layout */
         D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-        w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
-        D_800ACE08[n * 6] = flags8 | (top2 << 14);
-        cnt = D_800987D8_view[0];
-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
-        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
-        D_800987D8_view[0] = cnt + 1;
-        D_800ACE0A[n * 6] = h - w16;
+        D_800ACE06[n * 6] = (*(u16 *)(actor + 0x56) & 0xFFF) | ((div64 >> 6) << 12); /* PS1-layout */
+        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14);
+        D_800ACE0A[n * 6] = h - *(u16 *)(actor + 0x16); /* PS1-layout */
+        D_800987D8 = D_800987D8 + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C8CC);
-#endif
 
 /* Queue a shadow at the probed ground height under the supplied position.
  * Pack angle and spread into +6, and radius and the source's extra bits into +8.
