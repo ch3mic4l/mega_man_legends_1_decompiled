@@ -262,7 +262,8 @@ void MainGate_step_box_message_07(StgFx *trigger) {
 }
 
 /* Sets f08 of fx to 1. */
-void func_8012C1B4(StgFx *fx) {
+/* Sets the mode byte f08 to 1. */
+void Stg_set_mode_1(StgFx *fx) {
     fx->f08 = 1;
 }
 

@@ -6,10 +6,10 @@
 #include "version.h"
 
 /* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
- * `__real_` and `__wrap_` entry points with it. func_80047228 is C now (game_80043F34.c); its type is the one of its caller (st00). */
+ * `__real_` and `__wrap_` entry points with it. Stage_pickup_drop_row is C now (game_80043F34.c); its type is the one of its caller (st00). */
 s32 Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
-void func_80047228(void *rec, void *pos, s32 arg);
+void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
 void func_80022FD4(u32 *tab);
 s32 Map_cell_tile(s16 *p);
 s32 Stage_idx_swap_node(s32 slot, s32 key);
@@ -38,7 +38,7 @@ s32 Weapon_get_attack_frame_offset(u8 *player, s32 slot_index);
 /* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_800358F0.c). */
 s32 func_8002FE74(u32 arg0);
 /* The same table halfword at +2 of the row chosen by the byte +0x4F6 (Projectile_step_homing compares a counter with it): an int return for the same reason. */
-s32 func_80037634(u8 *arg0, s32 arg1);
+s32 Weapon_get_slot_range(u8 *arg0, s32 arg1);
 /* The same table halfword at +1 of the row chosen by the byte +0x4F5 (Weapon_refill_normal_row_one and Weapon_charge_selected_special compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension
  * after the call is not in the original). */
 s32 Weapon_get_slot_max_charge(u8 *arg0, s32 arg1);

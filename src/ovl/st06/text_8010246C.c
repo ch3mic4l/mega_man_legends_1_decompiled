@@ -22,7 +22,7 @@
  * and state, f05 += 1 and falls into 1. Case 1: when func_80042238(player) is nonzero, sets
  * player kind = 3, f09 = 1, saved position (0, -1, -0x2580), saved rot.y = 0x800, f448 = 0x30,
  * D_800C0F96[0] = 0, fBD |= 0x10, the saved fix from the saved position << 16, calls
- * func_8001EAE8(&D_801231E0), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
+ * Scene_spawn_record(&D_801231E0), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
  * 0x6E, player fBD |= 0x20, Cd_enqueue_4_id(0xB000A), f05 += 1. Case 4: when Cd_is_reading() is
  * nonzero: func_8001F1DC(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
 void St06_setup_city_hall_intro(StgRec *r) {
@@ -54,7 +54,7 @@ void St06_setup_city_hall_intro(StgRec *r) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            func_8001EAE8((u8 *)&D_801231E0);
+            Scene_spawn_record((u8 *)&D_801231E0);
             r->f05 += 1;
         }
         break;
@@ -206,8 +206,9 @@ void Stg_step_intro_player_input(StgHdlRec *hdr) {
 }
 
 /* Calls the function D_80123490[r->f04] (f04 at +0x04) with r. */
-void func_80102A34(StgRec *r) {
-    PS1_FN(StgFn, D_80123490[r->f04])(r);
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *rec) {
+    PS1_FN(StgFn, D_80123490[rec->f04])(rec);
 }
 
 /* Wait until the player ends the preceding action, then choose the
@@ -330,7 +331,7 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
     player->f448 = 0;
     player->f00 &= ~2;
     player->fBD |= 0x10;
-    func_8001EAE8(D_801234AC);
+    Scene_spawn_record(D_801234AC);
     scene->state = 0x80;
     Stage_queue_sound_entry(0x60, 0, 1);
     scene->f05 = 0;
@@ -342,7 +343,7 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
  * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
  * f04 steps. Ends with Camera_step_scene_script() and Scene_step_script_record(). */
-void func_80102EB8(StgRec *r) {
+void St06_step_city_hall_scene_script(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }

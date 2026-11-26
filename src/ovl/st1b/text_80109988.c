@@ -96,7 +96,7 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
 }
 
 /* Calls D_8010EA5C[f3](rec). */
-void func_80109BF0(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *obj = (StgFx *)h;
     PS1_FN(StgFxFn, D_8010EA5C[obj->f3])(obj);
 }

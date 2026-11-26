@@ -40,7 +40,7 @@ void Stg_install_object_tables(void) {
     D_800B5320 = 0;
 }
 
-void func_80100270(void);
+void Stg_clear_entry_word(void);
 extern u32 D_801034C4[], D_80103570[], D_80103594[], D_80103698[];
 extern u8 D_801035A0[], D_80103618[];
 extern s8 D_800B55FE[];
@@ -53,7 +53,7 @@ void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st16's copy of the family; the form of st15:Stg_entry_setup): the entry's rectangle goes to scratchpad 0x40..0x47 and its word to 0x48,
  * STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list; D_800B55FE is cleared; then func_8002EA50, Scene_apply_environment, Map_overlay_select_stage_row(0) and
- * func_80100270 follow. */
+ * Stg_clear_entry_word follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -84,13 +84,14 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_80103618[D_80103698[entry] * 8], &D_801035A0[entry * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100270();
+    Stg_clear_entry_word();
 }
 
 extern s32 D_800989FC;
 
 /* Sets the word D_800989FC to 0. */
-void func_80100270(void) {
+/* Clears the shared entry word D_800989FC after entry setup. */
+void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
@@ -153,12 +154,10 @@ void Stg_request_10(s8 id) {
     D_800C3570 = 0xFF;
 }
 
-/* One-shot (f10 == 0): clears bit 1 of the byte at the address in f28, then sets f09 to 1 and the state to 0 on the record
- * whose address is in f24. */
 /* At f10 zero, clears mask 0x02 through f28 and puts the record at f24 in
- * state zero, phase one. The linked records are unidentified, so the address
- * name remains. */
-void func_801003D8(StgStepHdl *h) {
+ * state zero, phase one. Both flag stores address the same f28 byte;
+ * the two links remain unidentified. */
+void St16_cue_clear_flag_and_start_link_phase_1(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
 
     if (rec->f10 == 0) {
@@ -239,14 +238,14 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
 }
 
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
-u8 *func_8001EAE8(u8 *rec);
+u8 *Scene_spawn_record(u8 *rec);
 extern u32 D_800BC7F0;
 extern u8 D_801036FC[];
 extern u8 D_80103738[];
 extern u8 D_801038C8[];
 
 /* func_8001E6C0(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
- * D_801038C8; then three times func_8001EAE8(rec) with rec starting at D_801036FC and advancing by
+ * D_801038C8; then three times Scene_spawn_record(rec) with rec starting at D_801036FC and advancing by
  * 0x14 each time. */
 void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
     s32 i;
@@ -258,7 +257,7 @@ void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
     D_800BC7F0 = PS1_A(&D_80103738);
     h->fA4 = PS1_A(&D_801038C8);
     do {
-        func_8001EAE8(rec);
+        Scene_spawn_record(rec);
         i += 1;
         rec += 0x14;
     } while (i < 3);
@@ -490,7 +489,7 @@ void Stg_load_second_flight_scene_records(StgStepHdl *scene) {
     D_800BC7F0 = PS1_A(D_80103934);
     scene->fA4 = PS1_A(D_80103AD4);
     do {
-        func_8001EAE8(script_record);
+        Scene_spawn_record(script_record);
         index++;
         script_record += 0x14;
     } while (index < 3);

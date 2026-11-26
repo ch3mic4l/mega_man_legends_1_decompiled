@@ -32,7 +32,7 @@
 #include "stage_id.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -186,7 +186,7 @@ void Chase_init(u8 *, u8, u32);
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void func_80047228(void *, void *, s32);
+void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
@@ -727,11 +727,11 @@ typedef struct {
 } StgTabLink;
 PS1_LAYOUT(StgTabLink, 0x1C);
 extern u32 D_8011C054[];
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 /* Per-frame update of the two-child actor (kind table D_8011A4A8): copies pos, fix and rot to their second copies, sets f15E
  * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011C054[f08]; then animates (func_800322A8 on an fAC
- * change or func_80032488 with tail mask 0x10, else func_80033A28 and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
+ * change or func_80032488 with tail mask 0x10, else Actor_anim_unpack_pose and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -755,7 +755,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
             func_80032488(rec);
         }
     } else {
-        func_80033A28((u8 *)rec);
+        Actor_anim_unpack_pose((u8 *)rec);
         Actor_pose_build_yaw((u8 *)rec);
     }
     if (rec->f00 & 2) {
@@ -1574,7 +1574,7 @@ extern u16 D_8011C15C[];
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
- * (func_8005D6E8, Pool_defer_class40_free, func_800318D8) and drops a pickup row (func_80047228). Also in st09. */
+ * (func_8005D6E8, Pool_defer_class40_free, func_800318D8) and drops a pickup row (Stage_pickup_drop_row). Also in st09. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
     StgSeq4E0 *seq;
     StgFx *effect;
@@ -1674,7 +1674,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
             Pool_defer_class40_free((u8 *)actor);
             func_800318D8((u8 *)PS1_P(StgRec, seq->f34));
             func_800318D8((u8 *)PS1_P(StgRec, seq->f38));
-            func_80047228(actor, &actor->f180[0], actor->f03);
+            Stage_pickup_drop_row(actor, &actor->f180[0], actor->f03);
         }
         break;
     }

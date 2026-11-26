@@ -118,7 +118,7 @@ int pc_hook_st06_ray_hit(void *rec) {
     return PS1_FN(St06_ray_hit_fn, ST06_RAY_HIT_FN)((struct StgRec *)rec);
 }
 
-/* func_80101D94 of the stage-18 overlay, through the R4 lookup. */
+/* Stg_spawn_type_0B of the stage-18 overlay, through the R4 lookup. */
 typedef void St18_pool_slot_make_fn(void);
 
 void pc_hook_st18_pool_slot_make(void) {

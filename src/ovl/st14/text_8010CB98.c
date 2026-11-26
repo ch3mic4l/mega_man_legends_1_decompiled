@@ -45,10 +45,10 @@ void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
 extern u32 D_80115088[];
-void func_80100748(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
-void func_80100CC4(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void func_801010A0(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 D_80115414[];
@@ -56,14 +56,14 @@ void func_80101198(ObjHdr *arg0);
 extern u32 D_801154B0[];
 void func_80101C28(ObjHdr *arg0);
 extern u32 D_801154E0[];
-void func_80101EB4(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80115500[];
 void func_80101EF0(StgFx *arg0);
 void func_801023C4(StgRec *arg0);
 extern u32 D_80115524[];
 void func_80102DB4(StgFx *arg0);
 extern u32 D_80115530[];
-void func_80102E88(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_80102EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
@@ -91,7 +91,7 @@ void func_80109AEC(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
-void func_8010A74C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -100,10 +100,10 @@ void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80115BD4[];
 void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
-void func_8010C02C(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void func_8010C39C(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
-void func_8010C35C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
 void Stg_actor_release(StgRec *arg0);
 typedef struct {
@@ -851,13 +851,24 @@ void Stg_title_controller_run(ObjHdr *object) {
     Stg_step_model_row_sequence_pair(object, update_block);
 }
 
-/* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
+/* Class-0x40 kind 5, subkind 6: D_80114634[5] -> D_801144CC[6].
+ * Actor_step_pool_40 supplies a 0x5A4-byte slot; this kind uses 24 entries
+ * at +0x180 and the script at +0x500 within that slot. */
+typedef struct StgTitleRec {
+STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010 STG_REC_0C4_GENERIC STG_REC_0CC SVECTOR entries[24]; u8 pad240[0x88]; STG_REC_2C8 STG_REC_308
+STG_REC_350_GENERIC STG_REC_354 STG_REC_364_GENERIC STG_REC_36C_PREFIX
+u8 f4E0[0x14]; u32 f4F4; u8 pad4F8[8]; StgTabRec script;
+} StgTitleRec;
+PS1_LAYOUT(StgTitleRec, 0x514);
+STATIC_ASSERT(STG_OFF(StgTitleRec, entries[23].pad) == 0x23E, title_last_entry);
+STATIC_ASSERT(STG_OFF(StgTitleRec, script) == 0x500, title_script);
+
 /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state.
  * The same function as st0e's Stg_title_controller_init (identical asm: tools/families.py). */
+/* FAKEMATCH(D7, edited body): the script address is held across two calls for one use (2026-11-11 D7 R2 scope); direct member-at-use is 236 vs 252 B. Equivalence test kept: st14_Stg_title_controller_init. */
 void Stg_title_controller_init(StgRec *rec) {
-    StgTabRec *sub = (StgTabRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *sub = &((StgTitleRec *)rec)->script; /* PS1-layout */
     u32 i;
 
     rec->f00 |= 2;
@@ -869,12 +880,12 @@ void Stg_title_controller_init(StgRec *rec) {
     }
     rec->f158 = 0x02000200;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* PS1-layout: one word over f15C and f15E */
     rec->f15E = 0;
     for (i = 0; i < 0x18; i++) {
-        *(s16 *)((u8 *)rec + 0x186 + i * 8) = 0x4210; /* PS1-layout */
+        ((StgTitleRec *)rec)->entries[i].pad = 0x4210; /* PS1-layout */
     }
-    *(u16 *)((u8 *)rec + 0x22E) |= 0x8000; /* PS1-layout */
+    ((StgTitleRec *)rec)->entries[21].pad |= 0x8000; /* PS1-layout */
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0, 0);
     func_8010E594((s32)PS1_A(rec), (void *)sub, 0);
@@ -887,9 +898,7 @@ void Stg_title_controller_init(StgRec *rec) {
     rec->state = 0;
     rec->f0D++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_init);
-#endif
+
 
 /* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state += 1. Every call: pos.x += 3 if f03 ==
  * 0, else pos.z += 3; then pos2, fix2 and rot2 are copied from pos, fix and rot. */
@@ -915,7 +924,8 @@ extern s32 D_800C4C58;
 
 /* When state == 0: func_800322A8(rec, 0x10, 0), state += 1. Every call, when D_800C4C58 == 0x4B:
  * func_8010E594(rec, the sub-record at +0x500, 1). */
-void func_8010E28C(StgRec *rec) {
+#ifdef NON_MATCHING
+void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     StgRec *subrecord = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
     if (rec->state == 0) {
@@ -926,6 +936,9 @@ void func_8010E28C(StgRec *rec) {
         func_8010E594((s32)PS1_A(rec), (void *)subrecord, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_2_cue_row_1);
+#endif
 
 /* When state == 0: func_800322A8(rec, 0x11, 0), the bytes at +0x10B and +0x117 = -1, the bytes at
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
@@ -960,7 +973,8 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 
 /* When state == 0: func_800322A8(rec, 0x12, 0), func_8010E594(rec, the sub-record at +0x500, 5),
  * state += 1. */
-void func_8010E3EC(StgRec *rec) {
+#ifdef NON_MATCHING
+void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
     StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
@@ -968,6 +982,9 @@ void func_8010E3EC(StgRec *rec) {
         rec->state += 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_4_start_row_5);
+#endif
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
@@ -1016,6 +1033,7 @@ extern s32 D_80115D78[];
 
 /* Resets the sub-record r: the halfwords at +0, +4, +6 and +0xA = 0, the halfwords at +2 and +8 =
  * -1, the word at +0xC = D_80115D54[table_index], the word at +0x10 = D_80115D78[table_index]. the first parameter is unused. */
+#ifdef NON_MATCHING
 void func_8010E594(s32 unused, StgRec *r, s32 table_index) {
     STG_SET_BYTE_PAIR(r->f04, r->f05, 0, 0);
     STG_SET_BYTE_PAIR(r->f00, r->f01, 0, 0);
@@ -1026,6 +1044,9 @@ void func_8010E594(s32 unused, StgRec *r, s32 table_index) {
     *(u32 *)((u8 *)r + 0x0C) = D_80115D54[table_index]; /* PS1-layout */
     r->f10 = D_80115D78[table_index];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E594);
+#endif
 
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
@@ -1080,12 +1101,12 @@ void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
 }
 
 void Actor_pose_build_yaw(u8 *);
-void func_80033A28(u8 *);
+void Actor_anim_unpack_pose(u8 *);
 extern u32 D_80115D9C[];
 
 /* The step entry of the actor table D_801144EC (its only slot). Runs the phase handler D_80115D9C[f09],
  * then saves pos, fix and rot into pos2, fix2 and rot2. When f0D == 0 it ticks the animation
- * (func_80032488), else func_80033A28 and Actor_pose_build_yaw. Same asm as st19 Stg_actor_phase_update
+ * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st19 Stg_actor_phase_update
  * and Stg_actor_phase_update_b (other phase tables). */
 void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80115D9C[((StgRec *)h)->f09])((StgRec *)h);
@@ -1095,7 +1116,7 @@ void Stg_actor_phase_update(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488(h);
     } else {
-        func_80033A28((u8 *)h);
+        Actor_anim_unpack_pose((u8 *)h);
         Actor_pose_build_yaw((u8 *)h);
     }
 }
@@ -1607,7 +1628,8 @@ void St14_boss_finish_defeat_clip(StgRec *boss) {
 extern u32 D_80115E10[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115E10 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010F5AC(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_c(StgRec *obj) {
     PS1_FN(StgFn, D_80115E10[obj->state])(obj);
 }
 
@@ -3147,6 +3169,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
  * * 2 is stored with the result, ORed with ~0x7FFF (so mask 0x8000 is set in the stored halfword).
  * When the mode is 0: only when f0D == 0, func_800176DC(the address in the word at +0x14,
  * D_800AD168 + start * 2, count / 16). */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 unused_frame[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
@@ -3194,6 +3217,9 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_anim_palette_step);
+#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * Steps the animation script (StgAnim view): c = the entry; prev_image = cur_image. When the
@@ -3335,7 +3361,7 @@ void St14_init_zone_mask_from_flags(StgRec *r) {
 extern u32 D_80116200[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116200 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80112D70(StgRec *obj) {
+void St14_dispatch_lake_message_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80116200[obj->f09])(obj);
 }
 

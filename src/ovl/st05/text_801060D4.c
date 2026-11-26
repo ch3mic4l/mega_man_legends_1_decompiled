@@ -22,7 +22,7 @@
 #include "nearobj.h"
 #include "stage_id.h"
 extern u16 Game_stage;
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_step_scene_script(void);
@@ -63,7 +63,7 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
@@ -75,7 +75,7 @@ extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
@@ -125,9 +125,9 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
-void func_80102A6C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
@@ -387,7 +387,7 @@ extern s32 D_80130788[0x1D];
  * start stage program 1 and advance the scene cue. */
 void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
     if (D_80098A72 == 0) {
-        func_8001EAE8(D_80130774);
+        Scene_spawn_record(D_80130774);
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
         ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
         ((PL_WORK *)D_800B51B0)->savedPos.z = 0xB00;
@@ -639,7 +639,6 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
-u8 *func_80031418(void);
 
 /* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
  * marks the controller finished. The explicit comparison tree preserves the linked dispatch. */
@@ -726,7 +725,7 @@ s32 Map_cell_tile_attr(s16 *point);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
 
 /* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(8) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
-void func_80107054(TitleCtl *h) {
+void St05_spawn_area_list_08_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
@@ -916,7 +915,7 @@ void St05_spawn_actor_list_0E_08B8_2(TitleCtl *h) {
 }
 
 /* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0xF) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
-void func_801075B4(TitleCtl *h) {
+void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
@@ -954,7 +953,7 @@ void St05_spawn_actor_list_1A_08CC_4(TitleCtl *h) {
 }
 
 /* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0x11) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
-void func_801076E8(TitleCtl *h) {
+void St05_spawn_actor_list_11_08E0_0(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
@@ -992,7 +991,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *h) {
 }
 
 /* When f04 == 0: unless St05_test_flag_200_and_arm_object() & 0xFF, Stg_spawn_list_by_index(0x13) and, when Map_cell_tile_attr(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
-void func_8010781C(TitleCtl *h) {
+void St05_spawn_actor_list_13_08F4_0(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
@@ -1155,7 +1154,7 @@ void St05_spawn_uptown_kind_32_pair(void) {
     u8 *actor;
 
     do {
-        actor = func_80031418();
+        actor = Pool_take_class20_actor();
         if (actor != 0) {
             /* PS1-layout: actor header bytes at +0, +2, +3, +4 and +0xC. */
             actor[0] = 1;

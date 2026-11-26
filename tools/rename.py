@@ -527,6 +527,16 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
     if not present:
         report.note(f"  note: `{old}` does not occur in the C of {unit.id}: only the symbols file changes")
     address, already = symbol_edit(tree, unit, kind, old, new, address, report)
+    # Main's external overlay aliases are not definitions in main or visible to
+    # other overlays. Follow only the exact name/address of this overlay rename.
+    external = f"config/symbols.{VERSION}.main.extern.txt"
+    if unit.kind == "ovl":
+        external_text = tree.read(external)
+        entries = parse_symbols(external_text or "")
+        if old in entries and entries[old][0] == address:
+            rewritten, changed = replace_in_lines(external, external_text, name_re(old), new)
+            tree.set(external, rewritten)
+            report.edit(external, changed)
     if kind == "func":
         vis = parse_symbols(sym_text)
         # a `data` rename of a function symbol (or the reverse) is almost certainly a mistake

@@ -79,7 +79,7 @@ void func_80114430(StgRec *r, s32 spare) {
 }
 
 /* Calls the handler D_8012547C[f3](record); f3 is the index byte of the StgFx header. */
-void func_80114450(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx_rec = (StgFx *)h;
     PS1_FN(StgFxFn, D_8012547C[fx_rec->f3])(fx_rec);
 }
@@ -669,7 +669,7 @@ void St06_step_forward_motion_and_place_follower(StgRec *r) {
 }
 
 /* Calls the handler D_80125568[f3](record); f3 is the index byte of the StgFx header. */
-void func_80115764(ObjHdr *h) {
+void Stg_dispatch_subtype_c(ObjHdr *h) {
     StgFx *fx_rec = (StgFx *)h;
     PS1_FN(StgFxFn, D_80125568[fx_rec->f3])(fx_rec);
 }

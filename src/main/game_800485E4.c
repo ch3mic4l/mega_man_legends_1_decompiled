@@ -4257,11 +4257,11 @@ extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the in-use words declared [] (scalars outside the gp
- * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80052528.c
+ * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/Contact_clear_carry_links.c
  * (all four pools, every in-use bit, the callee on records that match and records off by one bit). */
 /* Clears the freed object's carry links in active slots of the four actor pools.
  * Each pool's bit 31 - slot selects the active records to inspect. */
-void func_80052528(s32 object_addr) {
+void Contact_clear_carry_links(s32 object_addr) {
     s32 i;
     u8 *slot;
     u32 bits;
@@ -4393,13 +4393,13 @@ typedef struct {
  * Called by Contact_test_object for each part. Returns collision flags, or zero without ground. */
 s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) {
     u8 *target_rec = PS1_P(u8, target);
-    s32 pad0[8]; /* Original sibling: Map_part_collide leaves sp+0x10..0xAF unused,
+    s32 pad0[8]; /* Original sibling Map_part_collide: frame 0xC8 leaves sp+0x10..0xAF unused,
                    * covering all of this function's sp+0x18..0x37 and sp+0x78..0x87. */
     s32 current_pos[4];
     s32 previous_pos[4];
     s32 object_pos[4];
     s32 object_prev[4];
-    s32 pad1[4]; /* Original sibling: Map_part_collide, as above. */
+    s32 pad1[4]; /* Original sibling Map_part_collide: frame 0xC8, as above. */
     s32 result;
     u32 flip;
 
@@ -9316,6 +9316,9 @@ void Hud_draw_stage_health_bar(u8 *row) {
  * The low byte of size overrides the screen width, and bits 8–15 override the height.
  * If both bytes are zero, use the record's dimensions. Texture coordinates always use
  * the record's dimensions. Links the quad into the display buffer's ordering table. */
+/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
@@ -9363,6 +9366,9 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     disp = D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
+#endif
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
@@ -10283,6 +10289,9 @@ extern BandColors Map_backdrop_colors[]; /* two rows, the upper and the lower ba
 /* Draws the map's backdrop: two Gouraud quads (POLY_G4, code 0x38) that cover the 320 x 240 screen, the upper band from y 0 to 120 and the lower from 120 to 240, with the corner colours of the band's four words
  * in the row of Map_backdrop_colors (the first corner's word gets the code byte), linked into the ordering table of D_80098934's DispBuf. The argument (Map_view_update passes its screen rectangle)
  * is not used. */
+/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void Map_backdrop_draw(RectU16 *unused) {
     s32 i = 0;
     u32 *spp = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
@@ -10309,6 +10318,9 @@ void Map_backdrop_draw(RectU16 *unused) {
         addPrim(&PS1_P(DispBuf, dbp)->ot, quad);
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_backdrop_draw);
+#endif
 
 extern s16 Player_camouflage_timer[]; /* one halfword; [] preserves absolute addressing */
 

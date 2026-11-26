@@ -67,7 +67,7 @@ extern u8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 D_8010C840[];
-void func_80100DB4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_request_mix_fade(u8);
 void func_8001E6C0(s32, s32, s32);
@@ -80,7 +80,7 @@ extern s32 D_8010C8B0[0x13]; /* the script words */
 extern u32 D_8010C8FC[4]; /* the handler table */
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void St0d_step_boat_repair_scene_start(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
@@ -122,7 +122,7 @@ typedef struct {
 } St0dReq;
 extern u8 D_800C3558[];
 extern u32 D_8010CF54[];
-void func_80101608(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
 void St0d_load_boat_shop_stage_request(s8 arg0);
@@ -144,7 +144,7 @@ extern s16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_800B55F8;
 void St0d_set_preview_player_pose(void);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 extern s32 D_800BC740;
 extern s32 D_800BC744;
 extern s32 D_800BC748;
@@ -154,14 +154,14 @@ extern s32 D_800BC778;
 void St0d_animation_preview_setup(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_8010288C(u8 *, void *);
+void Stg_step_model_row_script_pair_7E(u8 *, void *);
 extern u32 D_8010D440[];
 extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
-void func_80102068(ObjHdr *h);
+void Stg_step_scene_model_scripts_and_animation(ObjHdr *h);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8010283C(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
@@ -172,14 +172,14 @@ void St0d_run_boat_shop_script_actor(ObjHdr *h);
 extern u32 D_8010D5E0[];
 void St0d_dispatch_boat_shop_actor_state(StgRec *arg0, s32 *arg1, StgInitA *arg2);
 extern u32 D_8010D714[];
-void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8010D748[];
-void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 void St0d_run_scene_animation_actor(ObjHdr *h);
 extern u32 D_8010D7B8[];
-void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
 s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 extern u32 D_8010DBCC[];
@@ -193,7 +193,7 @@ void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
 void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
-void func_80052528(s32);
+void Contact_clear_carry_links(s32);
 extern s32 D_8010DC14[];
 extern s32 D_8010DC28[];
 extern u32 D_8010DC60[];
@@ -202,7 +202,7 @@ extern s32 D_8010DC74[];
 /* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
  * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (Fade_start_task(0xA), the proposed Fade_start_task, when it is set), clears the bit,
  * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
- * D_800C356F entry) before func_80052528 and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
+ * D_800C356F entry) before Contact_clear_carry_links and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
@@ -286,7 +286,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
                     D_800C3570 = 2;
                 }
             }
-            func_80052528((s32)PS1_A(rec));
+            Contact_clear_carry_links((s32)PS1_A(rec));
             func_800318D8((u8 *)rec);
         } else {
             rec->f0E = 1;
@@ -1557,7 +1557,6 @@ void Stg_near_mode6_behind_wait(StgRec *rec) {
     }
 }
 
-s32 func_80107C94(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When (s8)fA7 < 0: fAC = func_80107C94(f02), then fAC = sub.f2 (overwriting it), sub.flags |=
@@ -2066,7 +2065,7 @@ void Stg_camera_scene_step(void *object, void *args) {
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_camera_scene_step);
 #endif
 
-/* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
+/* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
@@ -2082,7 +2081,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     s32 row_idx;
     u32 entry_idx;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     row_count = (u8)count_arg; /* NEEDED (formlint): without the cast, 22 differing lines, size 324 -> 340 B */
     if (rec == NULL) {
         return NULL;
@@ -2127,7 +2126,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (func_80031418; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
+/* Allocates a record (Pool_take_class20_actor; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
  * 0x3F and +0x8A is actor->f01. Each row has 8 entries whose first word is entry_val, plus 8 for each further row. Any other kind releases
  * the record (func_80031824) and returns NULL. Returns the record. */
@@ -2139,7 +2138,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
     u8 entry_idx;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     if (rec == NULL) {
         return NULL;
     }
@@ -2197,7 +2196,8 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
 }
 
 /* f89 = x & 0x3F. */
-void func_80108758(StgRec89 *rec, s32 value) {
+/* Stores the low six bits of value in f89. */
+void Stg_set_f89_low6(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
 
@@ -3378,7 +3378,7 @@ s32 Stg_award_a_ready(StgRec *rec) {
     return 0;
 }
 
-/* Three times (i = 0..2): p = func_80031418(); when p != 0: p->f00 = 1, f02 = 0x10, f04 = 1,
+/* Three times (i = 0..2): p = Pool_take_class20_actor(); when p != 0: p->f00 = 1, f02 = 0x10, f04 = 1,
  * p->pos = rec->f38, f56 = i * 0x600, f1C, f20 and f24 = pos.x, pos.y and pos.z << 16. */
 void Stg_award_a_burst_spawn(StgRec *rec) {
     s32 i;
@@ -3386,7 +3386,7 @@ void Stg_award_a_burst_spawn(StgRec *rec) {
 
     i = 0;
     do {
-        child = (StgRec *)func_80031418();
+        child = (StgRec *)Pool_take_class20_actor();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0x10;
@@ -3608,7 +3608,8 @@ extern s32 D_801124B8[];
  * D_801124A8[f0D] >> 12 and +0x1E is reduced by D_801124B8[f0D]. For each of six 2-byte
  * entries at +0x28 it calls Stg_draw_slot_pair_spiral(rec, angle, step) and advances step (back to 0 at
  * 0x19) when mask 0x01 of the entry's flags is set, else sets that mask when i < (f0F >> 2). */
-void func_8010B08C(StgRec *rec) {
+#ifdef NON_MATCHING
+void Stg_slot_emitter_spiral_step(StgRec *rec) {
     u8 *obj;
     s32 k;
     u32 i;
@@ -3660,6 +3661,9 @@ void func_8010B08C(StgRec *rec) {
         i += 1;
     } while (i < 6U);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_slot_emitter_spiral_step);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010B27C(StgRec *rec) {

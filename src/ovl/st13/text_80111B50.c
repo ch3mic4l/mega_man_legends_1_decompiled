@@ -50,16 +50,16 @@ extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
-void func_80101134(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
-void func_8010123C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_b(StgRec *arg0);
 void func_8010160C(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
-void func_8010181C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 extern u32 D_80117534[];
-void func_80101938(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
@@ -73,32 +73,32 @@ extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
-void func_80103DB4(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *);
-void func_8010418C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_e(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
-void func_80104368(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
-void func_80104AF0(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
 void func_80104B2C(StgFx *arg0);
 extern u32 D_80117670[];
 void func_80104F54(ObjHdr *arg0);
 extern u32 D_80117720[];
-void func_801059E4(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_80117740[];
 void func_80105A20(StgFx *arg0);
 void func_80105EF4(StgRec *arg0);
 extern u32 D_80117764[];
 void func_801068E4(StgFx *arg0);
 extern u32 D_80117770[];
-void func_801069B8(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_801069F4(StgRec *arg0);
 void func_80106DD4(StgFx *arg0);
 void func_80106E10(StgFx *arg0);
@@ -197,14 +197,13 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010B7DC(s32 arg0);
 extern u8 D_8011818C[];
 void func_8010C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_801184E4[];
-void func_8010E048(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -213,7 +212,7 @@ void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
-void func_80110FF4(StgRec *arg0);
+void Stg_walker_enter_step(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 u8 *func_80031618(void);
 s32 Stg_actor4e0_pick_wander(StgRec *);
@@ -308,7 +307,7 @@ void Stg_actor4e0_step(StgRec *rec) {
                 fx->f38 = rec->pos;
             }
             Pool_defer_class40_free((u8 *)rec);
-            func_80047228(rec, &rec->pos, rec->f0D);
+            Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
             func_8001A050(0xA1, &rec->pos);
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
             break;
@@ -1058,7 +1057,7 @@ s32 Stg_actor4e0_pick_wander(StgRec *rec) {
 
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
- * is released and drops a pickup row (Pool_defer_class40_free, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * is released and drops a pickup row (Pool_defer_class40_free, Stage_pickup_drop_row); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st00. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1111,7 +1110,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                                 fx->f38 = rec->pos;
                             }
                             Pool_defer_class40_free((u8 *)rec);
-                            func_80047228(rec, &rec->pos, rec->f0D);
+                            Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
                             func_8001A050(0xA1, &rec->pos);
                         }
                         break;
@@ -1435,6 +1434,7 @@ extern u16 D_80118932[];
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words).
  * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
@@ -1465,6 +1465,9 @@ void Stg_anim_palette_step(StgAnim *a) {
         func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", Stg_anim_palette_step);
+#endif
 
 /* The command step of the animation record (called by Stg_anim_update).
  * Anim step. prev_image = cur_image. With the current command's ctl byte (s8) negative: -1

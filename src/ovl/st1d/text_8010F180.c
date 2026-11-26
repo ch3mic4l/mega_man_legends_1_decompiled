@@ -222,7 +222,8 @@ void Subcity_start_actor_anim_02(StgRec *actor) {
 /* Moves through func_8002FEA4 until collision flags or f80 select a turn.
  * Then records the opposite heading, selects animation 0xD or 0xE and
  * sets state 4. The actor identity is unknown. */
-void func_8010F738(StgRec *rec) {
+#ifdef NON_MATCHING
+void Subcity_step_actor_choose_turn(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x480000U) {
@@ -239,6 +240,9 @@ void func_8010F738(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", Subcity_step_actor_choose_turn);
+#endif
 
 /* Turns the actor toward the heading stored by the previous state.
  * On arrival, resets the mode, starts animation 1 and clears mask 0x01
@@ -269,22 +273,25 @@ void Subcity_step_actor_turn(StgRec *actor) {
     actor->f56 &= 0xFFF;
 }
 
-/* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). If y - pos2.y >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0). Otherwise pos.y = y and f20 = y << 16. */
-void func_8010F890(StgRec *rec) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow_b(StgRec *rec) {
+    s32 ground_y;
 
     func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
-    if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)rec);
+    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
         rec->fAC = 6;
         func_800322A8((u8 *)rec, 6, 0);
         return;
     }
-    rec->pos.y = y;
-    rec->f20 = (u32)y << 16;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 16;
 }
 
 /* pos2 = pos; fix2 = fix; rot2 = rot; then calls D_80114EFC[f08](rec). */

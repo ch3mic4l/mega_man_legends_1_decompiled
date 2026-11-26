@@ -41,12 +41,12 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(ObjHdr *arg0);
-void func_80101D04(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
+void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(ObjHdr *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
@@ -55,35 +55,35 @@ void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
 void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
-void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
-void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B5F8[];
-void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B600[];
-void func_80107308(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B774[];
-void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B780[];
-void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B7F4[];
-void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B804[];
-void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B954[];
-void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B978[];
-void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BA68[];
-void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011BA90[];
-void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BCD4[];
 void func_8010A4F4(ObjHdr *arg0);
 extern u32 D_8011BD08[];
-void func_8010AB3C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 extern u32 D_8011BD1C[];
-void func_8010B0F4(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
@@ -2122,6 +2122,7 @@ extern u8 D_8011BFA8[];
 extern u32 D_8011C0C0[];
 /* The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) D_8011C0E0. */
+#ifdef NON_MATCHING
 void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
     VECTOR dir;
@@ -2179,6 +2180,9 @@ void Stg_homing_shot_init(StgRec *obj) {
     Stg_homing_shot_add_near_entry(obj);
     PS1_FN(StgFn, D_8011C0C0[D_8011BFA8[obj->f03 * 0x2C]])(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_homing_shot_init);
+#endif
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_8011BF92[];
@@ -3403,7 +3407,7 @@ PS1_LAYOUT(St17P16, 16);
  * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
- * func_80037634, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
+ * Weapon_get_slot_range, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
 void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -3488,7 +3492,7 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x82;
     func_8002F9C4((u8 *)r, NULL);
     r->f02 = 0x2E;
-    r->f0B = func_80037634(D_800B51B0, 2);
+    r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
@@ -3614,7 +3618,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 extern u32 D_8011C250[];
 
 /* Calls the handler D_8011C250[f3] with the record. */
-void func_80113088(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C250[fx->f3])(fx);
 }
@@ -3847,7 +3851,7 @@ void St17_emit_sparks_negative_z(StgFx *emitter) {
 extern u32 D_8011C288[];
 
 /* Calls the handler D_8011C288[f3] with the record. */
-void func_8011381C(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C288[fx->f3])(fx);
 }
@@ -4291,6 +4295,7 @@ extern u16 D_8011C4E8[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
@@ -4320,6 +4325,9 @@ void Stg_anim_palette_step(StgAnim *a) {
         func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_anim_palette_step);
+#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
@@ -4593,7 +4601,7 @@ extern u32 D_8011C630[];
  * ORs f06 with 0x20 and switches on the byte D_800989FC: 1, 2, 3 set f03 = 0, 1, 2; any other value
  * sets f08 = 3 and returns. Then sets f1C = 0, state = 0, f0B = 0 and increments f09. Whenever it
  * gets to the end (also when f09 was not 0) calls the handler D_8011C630[f03] with obj. */
-void func_80114DD0(StgRec *obj) {
+void St17_select_entry_variant_and_dispatch(StgRec *obj) {
     if (obj->f09 == 0) {
         if (D_800C4C48[0] != 0) {
             return;
@@ -4625,7 +4633,7 @@ void func_80114DD0(StgRec *obj) {
 extern u32 D_8011C63C[];
 
 /* Calls the handler D_8011C63C[f3] with the record. */
-void func_80114EC4(StgRec *h) {
+void Stg_dispatch_subtype_c(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C63C[fx->f3])(fx);
 }

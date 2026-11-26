@@ -37,7 +37,7 @@ void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0e's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list): the entry's rectangle (include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; D_800B55FE is set to 1, and if D_800C1B88 is set and flag 0x1E is clear
- * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step func_8010030C follow. */
+ * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_clear_entry_word follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -71,11 +71,12 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_8010FE9C[D_8010FED4[entry] * 8], &D_8010FE24[entry * 40]);
     Map_overlay_select_stage_row(D_8010F294[D_800C1B61[0]]);
-    func_8010030C();
+    Stg_clear_entry_word();
 }
 
 /* D_800989FC = 0. */
-void func_8010030C(void) {
+/* Clears the shared entry word D_800989FC after entry setup. */
+void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
@@ -161,7 +162,8 @@ void Stg_area_start_transition_0_on_flag_7B0_5(StgRec *rec) {
 }
 
 /* Calls D_8010FF44[f04](rec). */
-void func_80100564(StgRec *rec) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
     PS1_FN(StgFn, D_8010FF44[rec->f04])(rec);
 }
 
@@ -169,7 +171,7 @@ void func_80100564(StgRec *rec) {
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32 x, s32 y, s32 z);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void func_8001F1DC(void);
 extern u8 D_80098788;
 extern u32 D_800BC7F0;
@@ -183,7 +185,7 @@ extern u32 D_80110128[];
  * State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
  * case 0: when func_80042238(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
  * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
- * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
+ * Scene_spawn_record(D_8010FF50) and Scene_spawn_record(D_8010FF50 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
  * case 2: f05++ when D_80098A72 is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); Fade_start_task(1); f05++.
  * case 4: when Cd_is_reading() is non-zero and D_80098A72 is 0: func_8001F1DC(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
@@ -208,8 +210,8 @@ void St0e_setup_cutscene(StgRec *rec) {
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010FF78);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_80110118);
-            func_8001EAE8(D_8010FF50);
-            func_8001EAE8(D_8010FF50 + 0x14);
+            Scene_spawn_record(D_8010FF50);
+            Scene_spawn_record(D_8010FF50 + 0x14);
             Camera_step_scene_script();
             Scene_step_script_record();
             rec->f05 += 1;
@@ -466,7 +468,8 @@ void Stg_title_controller_phase_1_walk(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: func_80101090(rec, the record at 0x500, 1). */
-void func_80100D88(StgRec *rec) {
+#ifdef NON_MATCHING
+void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     StgRec *sub = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
     if (rec->state == 0) {
@@ -477,6 +480,9 @@ void func_80100D88(StgRec *rec) {
         func_80101090((s32)PS1_A(rec), (void *)sub, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", Stg_title_controller_phase_2_cue_row_1);
+#endif
 
 /* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
  * Then a switch on D_800C4C58, each case calling func_80101090(r, the record at 0x500, n):
@@ -509,7 +515,8 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x12, 0); func_80101090(rec, the record at 0x500, 5); state++. */
-void func_80100EE8(StgRec *rec) {
+#ifdef NON_MATCHING
+void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
     StgRec *r = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
@@ -517,6 +524,9 @@ void func_80100EE8(StgRec *rec) {
         rec->state += 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", Stg_title_controller_phase_4_start_row_5);
+#endif
 
 extern u8 D_800C4C48[]; /* main's scene record */
 /* When the byte at +0x0A is 0: f56 = 0x100 (0x400 when f03 is nonzero), func_800322A8(r, 0x14, 0), the bytes at +0x117

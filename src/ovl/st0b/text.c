@@ -46,7 +46,7 @@ void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 
 void func_80031824(u8 *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80119D28[];
 
 extern u8 D_801190DC[];
@@ -218,7 +218,8 @@ void St0b_spawn_list_set_FF_97D4_2(StgRec *rec) {
 extern u32 D_801198A0[];
 
 /* Runs the handler of a stage record: calls the function that the table D_801198A0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80100808(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_801198A0[obj->f04])(obj);
 }
 
@@ -261,7 +262,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(&D_80119960);
         ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119C9C); /* PS1-layout */
-        func_8001EAE8(D_801198AC);
+        Scene_spawn_record(D_801198AC);
         obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 9;
         obj->state = 0;
@@ -286,9 +287,9 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         if ((D_80098A72 == 0) && (Cd_is_busy() == 0)) {
             Cd_enqueue_4_id(0x2000000D);
             Pool_defer_class40_free(PS1_P(u8, rec->f24));
-            func_8001EAE8(D_801198AC);
-            func_8001EAE8(D_801198AC + 0x14);
-            func_8001EAE8(D_801198AC + 0x28);
+            Scene_spawn_record(D_801198AC);
+            Scene_spawn_record(D_801198AC + 0x14);
+            Scene_spawn_record(D_801198AC + 0x28);
             rec->f05++;
         }
         break;
@@ -457,20 +458,20 @@ void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
 
 extern u8 D_801198FC[];
 
-/* When f10 is 0: func_8001EAE8 at D_801198FC, +0x14, +0x28, +0x3C and +0x50. */
+/* When f10 is 0: Scene_spawn_record at D_801198FC, +0x14, +0x28, +0x3C and +0x50. */
 void St0b_cue_spawn_five_entries(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
-        func_8001EAE8(D_801198FC);
-        func_8001EAE8(D_801198FC + 0x14);
-        func_8001EAE8(D_801198FC + 0x28);
-        func_8001EAE8(D_801198FC + 0x3C);
-        func_8001EAE8(D_801198FC + 0x50);
+        Scene_spawn_record(D_801198FC);
+        Scene_spawn_record(D_801198FC + 0x14);
+        Scene_spawn_record(D_801198FC + 0x28);
+        Scene_spawn_record(D_801198FC + 0x3C);
+        Scene_spawn_record(D_801198FC + 0x50);
     }
 }
 
 
-/* When f10 is 0: Pool_defer_class40_free on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
+/* When f10 is 0: Pool_defer_class40_free on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: Scene_spawn_record at
  * D_801198AC, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
 void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
     u8 *p;
@@ -486,15 +487,15 @@ void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
         ((StgRec *)h)->f06 = 0;
     }
     if (((StgRec *)h)->f06 == 0) {
-        func_8001EAE8(D_801198AC);
+        Scene_spawn_record(D_801198AC);
         p = PS1_P(u8, ((StgRec *)h)->f24);
         p[9] = 3;
         p[10] = 0;
-        func_8001EAE8(D_801198AC + 0x14);
+        Scene_spawn_record(D_801198AC + 0x14);
         p = PS1_P(u8, ((StgRec *)h)->f28);
         p[9] = 2;
         p[10] = 0;
-        func_8001EAE8(D_801198AC + 0x28);
+        Scene_spawn_record(D_801198AC + 0x28);
         q = PS1_P(u8, ((StgRec *)h)->f2C);
         q[9] = 0;
         q[10] = 0;
@@ -627,6 +628,7 @@ void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t) {
 extern u32 D_80119D08[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80119D08 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80101234(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, D_80119D08[obj->f04])(obj);
 }

@@ -63,7 +63,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_80104F10` | 20 | 20 | FUNCTIONAL unchanged | 400 / 400 | Eligible; Nested unsigned lifetime gate stays 20; threshold constant and copy/load register scheduling differ |
 | `st0e Stg_start_hit_knockback` | 1 | 1 | FUNCTIONAL unchanged | 220 / 220 | Foreign family: st09, st13 |
 | `st0e func_8010645C` | 1 | 1 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st13 |
-| `st0e func_80106898` | 5 | 5 | FUNCTIONAL unchanged | 168 / 168 | Foreign family: st09, st13 |
+| `st0e Stg_leaper_turn_back_step` | 5 | 5 | FUNCTIONAL unchanged | 168 / 168 | Foreign family: st09, st13 |
 | `st0e Stg_hoverer_chase_player` | 76 | 76 | FUNCTIONAL unchanged | 728 / 772 | Foreign family: st03, st05, st14, st1a |
 | `st0e func_801081AC` | 34 | 34 | FUNCTIONAL unchanged | 276 / 300 | Recorded exclusion: Recorded single-use +0xCC view and toggle scheduling; hard-m7-farmhits24 |
 | `st0e func_8010918C` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
@@ -71,7 +71,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e Stg_init_and_set_tile_node` | 1 | 1 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st13, st14 |
 | `st0e Stg_hit_switch_press` | 2 | 2 | FUNCTIONAL unchanged | 208 / 208 | Foreign family: st13, st14 |
 | `st0e Stg_obj_init_child` | 7 | 7 | FUNCTIONAL unchanged | 308 / 308 | Foreign family: st13, st14 |
-| `st0e func_8010B9D0` | 15 | 15 | FUNCTIONAL unchanged | 628 / 628 | Foreign family: st13, st14 |
+| `st0e Stg_scene_flag_wait_and_shrink` | 15 | 15 | FUNCTIONAL unchanged | 628 / 628 | Foreign family: st13, st14 |
 | `st0e Stg_row_spawn_walk` | 100 | 100 | FUNCTIONAL unchanged | 688 / 700 | Foreign family: st13, st14 |
 | `st0e func_8010D448` | 185 | 185 | FUNCTIONAL unchanged | 860 / 932 | Foreign family: st09, st13, st14, st1a |
 | `st0e func_8010D9F8` | 72 | 72 | FUNCTIONAL unchanged | 540 / 520 | Own-lane family: st0b copy (frozen this task; eligible family work next round) |
@@ -118,7 +118,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st19 func_80111B1C` | 23 | 23 | FUNCTIONAL unchanged | 236 / 236 | Recorded exclusion: Recorded output-store order device; hard-dwaudit and hard-m7-smallasm1 |
 | `st19 func_80113048` | 1 | 1 | FUNCTIONAL unchanged | 236 / 236 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st19 St19_step_actor_clip_06_script_cues` | 12 | 12 | FUNCTIONAL unchanged | 120 / 132 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st19 func_80113930` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st19 St19_step_actor_clip_01_slide_z` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st19 func_80114E60` | 29 | 29 | FUNCTIONAL unchanged | 344 / 356 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 
 ## Retry log

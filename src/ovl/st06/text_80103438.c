@@ -34,8 +34,8 @@ void St06_step_intro(StgRec *rec) {
             player->kind = 3;
             player->f09 = 0;
             player->f448 = 0;
-            func_8001EAE8(D_80123908);
-            func_8001EAE8(PS1_P(u8, PS1_A(D_80123908) + 0x28));
+            Scene_spawn_record(D_80123908);
+            Scene_spawn_record(PS1_P(u8, PS1_A(D_80123908) + 0x28));
             Cd_enqueue_4_id(0x2000000B);
             rec->f04++;
         }
@@ -53,7 +53,7 @@ void St06_step_intro(StgRec *rec) {
         if (*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ == 0x20) {
             rec->f04++;
             player->f00 ^= 2;
-            func_8001EAE8(D_8012391C);
+            Scene_spawn_record(D_8012391C);
         }
         break;
     case 4:
@@ -97,10 +97,11 @@ void St06_step_intro(StgRec *rec) {
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", St06_step_intro);
+/* Calls this record's f04-indexed table entry with the record. */
 #endif
 
 /* Runs the handler of a stage record: calls the function that the table D_801239E8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80103710(StgRec *obj) {
+void Stg_dispatch_f04_c(StgRec *obj) {
     PS1_FN(StgFn, D_801239E8[obj->f04])(obj);
 }
 
@@ -113,7 +114,7 @@ extern u8 D_80123E70[];
 extern u8 D_80123E80[];
 extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 
-/* Four-step sequence on f05: step 0 initialises (func_8001E6C0, func_8001EAE8, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
+/* Four-step sequence on f05: step 0 initialises (func_8001E6C0, Scene_spawn_record, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
  * D_80098A72 are 0); step 3 waits for Cd_is_reading, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
  * sets state mask 0x01 when func_8001DE84 is not 0 and calls Camera_step_scene_script and Scene_step_script_record. */
@@ -128,7 +129,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80123A30);
         h->fA4 = PS1_A(D_80123E70);
-        func_8001EAE8(D_801239F4);
+        Scene_spawn_record(D_801239F4);
         D_800BBA90[0] = D_80123EF0[0];
         *(u16 *)D_800BBAB0 = *(u16 *)(D_80123EF0 + 2);
         *(u16 *)D_800BBAB2 = *(u16 *)(D_80123EF0 + 4);
@@ -230,7 +231,7 @@ void St06_start_scene_actor_mode_1(StgHdlRec *handler) {
     if (((StgRec *)handler)->f10 == 0) {
         D_800BBA90[0] = 0;
         func_80031824(PS1_P(u8, ((StgRec *)handler)->f24));
-        func_8001EAE8(D_80123A08);
+        Scene_spawn_record(D_80123A08);
         St06_set_stage_6_entry_request(3);
     }
     if (((StgRec *)handler)->f10 == 1) {
@@ -305,7 +306,7 @@ void St06_step_scene_actor_modes_6_and_7(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 0: func_8001EAE8(D_80123A1C); sets f09 = 8 and state = 0 on the record at f28 (+0x28); then for the
+/* At f10 (+0x10) == 0: Scene_spawn_record(D_80123A1C); sets f09 = 8 and state = 0 on the record at f28 (+0x28); then for the
  * four 0x38-byte entries 1..4 of D_800BBA90 copies a byte and two halfwords (at +0x20 and +0x22, from D_800BBAB0 and
  * D_800BBAB2) from the 6-byte table D_80123EF6. */
 void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
@@ -316,7 +317,7 @@ void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
     StgRec *obj;
 
     if (stg->f10 == 0) {
-        func_8001EAE8(&D_80123A1C);
+        Scene_spawn_record(&D_80123A1C);
         n = 1;
         src = D_80123EF6;
         idx = 0x38;
@@ -491,13 +492,13 @@ void St06_cue_message_05_then_advance_script(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 0x1E: func_8001EAE8(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
+/* At f10 (+0x10) == 0x1E: Scene_spawn_record(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
  * f56 (+0x56) = 0x800, and calls func_8001F158(). */
 void St06_cue_spawn_and_face_actor_800_a(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
     if (r->f10 == 0x1E) {
-        func_8001EAE8(D_80123EFC);
+        Scene_spawn_record(D_80123EFC);
         PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 11 lines, 120 -> 100 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
@@ -606,8 +607,8 @@ void Stg_advance_player_entry1(StgHdlRec *hdr) {
 void func_801043F4(StgHdlRec *h) {}
 
 /* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
- * and f448 = 0x30; calls func_8001EAE8(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
- * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls func_8001EAE8 on the
+ * and f448 = 0x30; calls Scene_spawn_record(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
+ * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls Scene_spawn_record on the
  * three 0x14-byte records after D_80123EFC; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
  * (f56 = 0x800, f44 = 0). */
 void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
@@ -623,7 +624,7 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
         pl->savedFix.z = -0x510000;
         pl->savedRot.y = 0x800;
         pl->f448 = 0x30;
-        func_8001EAE8(D_80123EFC);
+        Scene_spawn_record(D_80123EFC);
         PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 38 lines, 432 -> 364 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->pos.x = 0x51;
         PS1_P(StgRec, r->f24)->pos.y = -1;
@@ -635,9 +636,9 @@ void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
         PS1_P(StgRec, r->f24)->f44 = 0;
-        func_8001EAE8(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
-        func_8001EAE8(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
-        func_8001EAE8(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
+        Scene_spawn_record(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
+        Scene_spawn_record(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
+        Scene_spawn_record(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
         PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f28)->f44 = 0;
         PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */
@@ -883,13 +884,13 @@ void St06_cue_message_07_then_advance_script(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 0x1E: func_8001EAE8(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
+/* At f10 (+0x10) == 0x1E: Scene_spawn_record(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
  * f56 (+0x56) = 0x800, and calls func_8001F158(). */
 void St06_cue_spawn_and_face_actor_800_b(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
     if (r->f10 == 0x1E) {
-        func_8001EAE8(D_80123EFC);
+        Scene_spawn_record(D_80123EFC);
         PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 11 lines, 120 -> 100 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
@@ -1022,8 +1023,8 @@ void Stg_advance_player_entry4(StgHdlRec *hdr) {
 void func_801052E8(StgHdlRec *h) {}
 
 /* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
- * and f448 = 0x30; calls func_8001EAE8(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
- * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls func_8001EAE8 on the
+ * and f448 = 0x30; calls Scene_spawn_record(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
+ * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls Scene_spawn_record on the
  * three 0x14-byte records after D_80123EFC; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
  * (f56 = 0x800, f44 = 0). */
 void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
@@ -1039,7 +1040,7 @@ void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
         pl->savedFix.z = -0x510000;
         pl->savedRot.y = 0x800;
         pl->f448 = 0x30;
-        func_8001EAE8(D_80123EFC);
+        Scene_spawn_record(D_80123EFC);
         PS1_P(StgRec, r->f24)->f03 = 0; /* r->f24 is reloaded for each store, as the asm does: one cached local changes 38 lines, 432 -> 364 B (formlint NEEDED) */
         PS1_P(StgRec, r->f24)->pos.x = 0x51;
         PS1_P(StgRec, r->f24)->pos.y = -1;
@@ -1051,9 +1052,9 @@ void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
         PS1_P(StgRec, r->f24)->f44 = 0;
-        func_8001EAE8(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
-        func_8001EAE8(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
-        func_8001EAE8(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
+        Scene_spawn_record(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
+        Scene_spawn_record(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
+        Scene_spawn_record(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
         PS1_P(StgRec, r->f28)->f56 = 0; /* r->f28 reloaded too: a local changes 2 lines, 432 -> 424 B (formlint NEEDED) */
         PS1_P(StgRec, r->f28)->f44 = 0;
         PS1_P(StgRec, r->f2C)->f56 = 0; /* likewise r->f2C: 2 lines, 432 -> 424 B (formlint NEEDED) */

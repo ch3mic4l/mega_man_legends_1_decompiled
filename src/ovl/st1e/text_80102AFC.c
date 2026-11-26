@@ -31,7 +31,7 @@ extern s8 D_800B5320;
 extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
 void Stg_install_object_tables(void);
 extern u32 D_800989FC;
-void func_8010028C(void);
+void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8010440C[];
@@ -54,7 +54,7 @@ void Ending_cue_19_toggle_actor_motion(StgRec *arg0);
 void Stg_request_entry(s32);
 void Ending_cue_1B_set_actor_pose(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_8010444C[];
@@ -69,7 +69,7 @@ void Ending_turn_and_move_actor(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void func_80032488(void *);
 extern u32 D_80104A24[];
-void func_80101C74(ObjHdr *h);
+void Stg_init_and_run_object(ObjHdr *h);
 void Ending_refresh_model_and_step_actor(StgRec *arg0);
 void Ending_init_entry_mode_actor(StgRec *arg0);
 void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
@@ -496,6 +496,7 @@ extern u16 D_80105B0E[];
  * palette base, colour count and fade mode. Updates D_800AD168 by blending previous/current
  * RGB15 colours by the tick fraction, or copying the previous colours once at tick zero.
  * Called by Stg_anim_update. */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgAnim *anim) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
@@ -526,6 +527,9 @@ void Stg_anim_palette_step(StgAnim *anim) {
         func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_anim_palette_step);
+#endif
 
 /* The command step of the animation record (called by Stg_anim_update).
  * Saves the current image, advances/jumps the command

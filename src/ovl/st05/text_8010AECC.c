@@ -20,7 +20,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 extern u16 Game_stage;
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_step_scene_script(void);
@@ -61,7 +61,7 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
@@ -73,7 +73,7 @@ extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
@@ -130,9 +130,9 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
-void func_80102A6C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
@@ -235,7 +235,7 @@ void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
-void func_80107054(TitleCtl *h);
+void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
@@ -244,18 +244,18 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
-void func_801075B4(TitleCtl *h);
+void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h);
 void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
-void func_801076E8(TitleCtl *h);
+void St05_spawn_actor_list_11_08E0_0(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
-void func_8010781C(TitleCtl *h);
+void St05_spawn_actor_list_13_08F4_0(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
-/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void Stg_roamer_clear_flag_02(StgRec *arg0);
@@ -268,7 +268,7 @@ extern u8 D_80130ADC[4][4]; /* four rows of four f180 indexes, by f0B */
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void func_80047228(void *rec, void *pos, s32 arg);
+void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
 
 /* Sub-state 2 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object Stg_hopper_init sets up, a hop: state 0 sets the animation 0x25, the offset pair +0x44 / +0x46 (-0xB, -0x18), +0x110 = 7, the
  * countdown +4 = 4, clears the sub-record's +8 and its flags bit 3. State 1 counts down; at 1 and 0 the record is moved by the pair (func_8002FEA4, then the collision func_8004B414); below 0 the countdown becomes 0xB and the
@@ -353,9 +353,9 @@ void Stg_hopper_hop_back(StgRec *obj) {
  * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[D_80130ADC[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3 (both tests gate the records and f0B only); t f4 = (t f4 + 1) & 0x3F runs whenever that mask is clear. With the mask set:
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
  * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
- * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls func_80047228(rec, pos, 1), then sets t flag 0x80;
+ * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls Stage_pickup_drop_row(rec, pos, 1), then sets t flag 0x80;
  * in either case func_8001A050(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C.
- * Mode 3 of the hopping actor's mode table D_80130AB8: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table D_80130AB8: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *obj) {
     StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
@@ -426,7 +426,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                     if (t->flags & 0x80) {
                         if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
                             *(s16 *)((u8 *)t + 0x34) /* PS1-layout */ += 1;
-                            func_80047228(obj, &((StgMove *)obj)->pos, 1);
+                            Stage_pickup_drop_row(obj, &((StgMove *)obj)->pos, 1);
                         }
                     }
                     t->flags |= 0x80;
@@ -932,7 +932,7 @@ void Chase_init(u8 *, u8, u32);
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f54 = f58 = 0; words at +0x64, +0x44, +0x48 cleared; sub flags = 0xE; words at +0x34C, +0x350, +0x35C, +0x360 cleared;
  * halfword at +0x37C = 0; Chase_init(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
  * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then St05_hopper_b_shadow_step(rec). */
-void func_8010C1F4(StgRec *obj) {
+void St05_init_variant_actor(StgRec *obj) {
     s32 descriptor_value;
 
     obj->f00 |= 2;
@@ -995,7 +995,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * by the block test func_8003648C on the record at +0x36C (only while flag 0x20 is clear), runs Stg_actor_shadow_take_hit_b when flag 4 is set, and then the handler of
  * D_80130B48[f09]. Flag 1 (the handler finished) puts sub-states 0..2, 4 and 5 back to 4, clears state/f0B and the flag; the countdown at +0xA runs down.
  * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
- * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init func_8010C1F4
+ * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init St05_init_variant_actor
  * and through the state table D_80130B3C. */
 void St05_hopper_b_shadow_step(StgRec *obj) {
     StgTail348 *tail;

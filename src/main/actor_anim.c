@@ -142,7 +142,7 @@ void Actor_anim_select(void *rec, s32 unused, u32 anim_id, s32 entry_idx) {
 }
 
 typedef struct { u32 w[5]; } B20; /* the 20-byte rotation part of a MATRIX, copied as five words */
-void func_80033A28(u8 *rec);
+void Actor_anim_unpack_pose(u8 *rec);
 void Actor_pose_build_yaw(u8 *rec);
 
 /* Selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
@@ -157,7 +157,7 @@ void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
     entry = anim + entry_idx;
     *(u32 *)(rec + 0x98) = entry;
     *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
-    func_80033A28(rec);
+    Actor_anim_unpack_pose(rec);
     Actor_pose_build_yaw(rec);
 }
 
@@ -173,7 +173,7 @@ void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
     entry = anim + entry_idx;
     *(u32 *)(rec + 0x98) = entry;
     *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
-    func_80033A28(rec);
+    Actor_anim_unpack_pose(rec);
 }
 
 /* Step the primary animation when its key stays the same. When the hold
@@ -253,6 +253,9 @@ PS1_LAYOUT(ActAnimStep, 0x108);
  * MATCHING (m7-farmperm3): saves the entry before reusing its local for
  * the zero test (separate test local: 7 differing lines). A finished
  * animation can leave a nonaddress entry word; translate only at zero. */
+/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
     ActAnimStep *actor = record;
     AnimEntry *entry;
@@ -283,11 +286,14 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Actor_anim_step_secondary);
+#endif
 
 /* Animation tick of an actor record (PS1-layout; twin of Actor_anim_step_primary): counts the delay byte (+0xA5) down; at 0 reads the
  * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
  * (b & 0x7F) of the animation at +0x94, otherwise the next entry. The entry's first word becomes +0xA4. Then calls
- * func_80033A28 (pose reload) and Actor_pose_build_yaw. Called every frame by the stage overlays. */
+ * Actor_anim_unpack_pose (pose reload) and Actor_pose_build_yaw. Called every frame by the stage overlays. */
 void func_80032488(void *arg) {
     u8 *rec = arg;
     /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
@@ -327,13 +333,16 @@ void func_80032488(void *arg) {
             *(u32 *)(rec + 0xA4) = *PS1_P(u32, next_entry + 8);
         }
     }
-    func_80033A28(rec);
+    Actor_anim_unpack_pose(rec);
     Actor_pose_build_yaw(rec);
 }
 
-/* The twin of Actor_anim_step_primary and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
+/* The twin of Actor_anim_step_primary and func_80032488 that reloads only the pose (Actor_anim_unpack_pose): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
  * the entry 8 bytes on; the entry's first word becomes +0xA4. */
+/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void func_80032538(void *rec) {
     u8 *r = rec;
     s32 entry = *(u32 *)(r + 0x98);
@@ -367,8 +376,11 @@ void func_80032538(void *rec) {
             *(u32 *)(r + 0xA4) = *PS1_P(u32, next + 8);
         }
     }
-    func_80033A28(r);
+    Actor_anim_unpack_pose(r);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80032538);
+#endif
 
 /* The pose code (Actor_pose_build and its callees): the matrix being built at scratchpad 0xC0 (a MATRIX, translation at +0x14), the two frames' vectors
  * at 0x120 and 0x1A0, the shift byte at 0x74. */
@@ -649,7 +661,7 @@ void Actor_bone_pose_build(u8 *actor, s32 bone_index, SVECTOR *rotation, SVECTOR
     VECTOR offset;
     VECTOR scale;
     /* Unused sp+0x30..0x37, shared with original pose-decoding sibling Actor_anim_decode_frames:
-     * its 0xC8-byte frame has no local access/address in sp+0x10..0x9F;
+     * its frame 0xC8 has no local access/address in sp+0x10..0x9F;
      * saves begin at sp+0xA0, and its two calls pass only three arguments. */
     SVECTOR frame_pad;
     SVECTOR scaled_pos;
@@ -896,7 +908,7 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
  * vectors at +0x120, preserving the pads. Output stays behind unread input.
  * Actor_joint_pose_build scales the signed root translation at +0x120 by eight
  * and reads rotations from +0x128 onward. */
-void func_80033A28(u8 *actor) {
+void Actor_anim_unpack_pose(u8 *actor) {
     /* PS1-layout: byte offsets into the record and the packed frame words */
     u32 *anim_frame_tables = PS1_P(u32, *(u32 *)(actor + 0xA0)); /* PS1-layout */
     u32 *frame_addresses = PS1_P(u32, anim_frame_tables[actor[0xAC]]);

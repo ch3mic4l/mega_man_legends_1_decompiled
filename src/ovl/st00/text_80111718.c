@@ -32,7 +32,7 @@
 #include "stage_id.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -183,7 +183,7 @@ void Chase_init(u8 *, u8, u32);
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void func_80047228(void *, void *, s32);
+void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
@@ -289,7 +289,7 @@ void St00_start_anim_14_after_frame_2D(StgRec *rec);
 void St00_step_move_z_until_frame_3B(StgRec *rec);
 void func_8010CDA0(StgRec *rec);
 extern u32 D_8011C440[];
-void func_8010CDA8(StgRec *obj);
+void Stg_dispatch_state(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
@@ -301,31 +301,31 @@ extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one hand
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void St00_step_pose_linked_actor_transition(StgRec *rec);
-void func_8010CFF8(StgRec *rec);
+void Stg_dispatch_zero_or_other_state(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);
 void St00_wait_frame_26_start_anim_22(StgRec *rec);
 void St00_move_x_minus_timed(StgRec *rec);
 void func_8010D184(StgRec *rec);
-void func_8010D18C(StgRec *obj);
+void Stg_dispatch_state_b(StgRec *obj);
 void St00_start_anim_1A(StgRec *rec);
 void St00_move_z_minus_until_frame(StgRec *rec);
 void func_8010D254(StgRec *rec);
-void func_8010D25C(StgRec *obj);
+void Stg_dispatch_state_c(StgRec *obj);
 void St00_start_anim_1B_once(StgRec *rec);
 void St00_start_anim_1C(StgRec *rec);
 void St00_wait_anim_frame_9(StgRec *rec);
 void St00_step_move_x_until_pose_20(StgRec *rec);
 void func_8010D3A4(StgRec *rec);
 extern u32 D_8011C498[];
-void func_8010D3AC(StgRec *obj);
+void Stg_dispatch_state_d(StgRec *obj);
 void St00_start_anim_1D(StgRec *rec);
 void St00_wait_anim_frame_8(StgRec *rec);
 void St00_step_actor_z_minus_until_frame_0D(StgRec *rec);
 void St00_move_down_until_frame(StgRec *rec);
 void func_8010D4F4(StgRec *rec);
 extern u32 D_8011C4A8[];
-void func_8010D4FC(StgRec *obj);
+void Stg_dispatch_state_e(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
@@ -337,7 +337,7 @@ void St00_wait_pose_3F(StgRec *rec);
 void St00_start_anim_20(StgRec *rec);
 void func_8010D760(StgRec *rec);
 extern u32 D_8011C4C4[];
-void func_8010D768(StgRec *obj);
+void Stg_dispatch_state_f(StgRec *obj);
 void St00_step_published_scene_actor_mode(StgRec *rec);
 void St00_step_scene_actor_and_publish_position(ObjHdr *h);
 void Stg_start_animation_0_a(StgRec *rec);
@@ -564,7 +564,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
 extern u8 D_801224EC[];
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
@@ -645,7 +645,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 
 /* Spawns the objects of the stage's list at the start of a stage: for each entry (up to the one whose first byte is -1) whose flag (+0x14) is clear and
- * whose class has a free record in its pool (func_80031418, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
+ * whose class has a free record in its pool (Pool_take_class20_actor, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
@@ -665,7 +665,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -1042,7 +1042,7 @@ void Stg_scaling_object_init(StgRec *);
 void St00_scaling_object_step(StgRec *);
 
 /* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run St00_scaling_object_step. */
-void func_80112994(ObjHdr *h) {
+void Stg_init_or_step_object_e(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_scaling_object_step((StgRec *)h);
     } else {
@@ -1052,7 +1052,7 @@ void func_80112994(ObjHdr *h) {
 
 extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
 
-/* The init of the scaling object (func_80112994 state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
+/* The init of the scaling object (Stg_init_or_step_object_e state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
  * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
  * PS1, PS1_SET_HALF_PAIR), f20 and f28 = 0x1000, f1C, f24 and f2C..f34 cleared, f08 + 1. */
 #ifdef NON_MATCHING
@@ -1117,10 +1117,12 @@ void St00_scaling_object_step(StgRec *obj) {
     *(s16 *)&record_words[10] = scale;
 }
 
-/* An object-loop handler (D_8011A6CC[3], slot 0x6C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80112B9C(ObjHdr *h) {
+/* Sixth init-or-step copy, object-loop slot D_8011A6CC[3] (0x6C), called through ObjCall.
+ * At f08 == 0 calls St00_init_object_unit_scale; otherwise Stg_dispatch_subtype.
+ * Argument: the object header viewed as a StgRec; no return value. */
+void Stg_init_or_step_object_f(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80113EA4((StgRec *)h);
+        Stg_dispatch_subtype((StgRec *)h);
     } else {
         St00_init_object_unit_scale((StgRec *)h);
     }
@@ -1300,7 +1302,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", St00_place_at_actor_po
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113010(StgRec *obj) {
+void St00_dispatch_attachment_transform_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA10[obj->f09])(obj);
 }
 
@@ -1343,7 +1345,7 @@ void St00_step_object_vertical_jitter(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA28 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113130(StgRec *obj) {
+void St00_dispatch_vertical_jitter_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA28[obj->f09])(obj);
 }
 
@@ -1398,7 +1400,8 @@ void St00_clamp_point_to_actor_height(StgRec *rec) {
 extern u32 D_8011CA34[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA34 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80113280(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_l(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA34[obj->state])(obj);
 }
 
@@ -1482,12 +1485,13 @@ void func_801134A0(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA48 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_801134A8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_m(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA48[obj->state])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA58 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801134E4(StgRec *obj) {
+void St00_dispatch_matrix_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA58[obj->f09])(obj);
 }
 
@@ -1512,12 +1516,13 @@ void St00_step_decrease_z_motion_word(StgRec *rec) {
 extern u32 D_8011CA68[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA68 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80113564(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_n(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA68[obj->state])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA70 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801135A0(StgRec *obj) {
+void St00_dispatch_z_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA70[obj->f09])(obj);
 }
 
@@ -1583,12 +1588,13 @@ void func_80113724(StgRec *rec) {
 extern u32 D_8011CA78[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA78 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8011372C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_o(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA78[obj->state])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA8C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113768(StgRec *obj) {
+void St00_dispatch_fall_land_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA8C[obj->f09])(obj);
 }
 
@@ -1689,12 +1695,13 @@ void func_80113B70(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CAA0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80113B78(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_p(StgRec *obj) {
     PS1_FN(StgFn, D_8011CAA0[obj->state])(obj);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CAB8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113BB4(StgRec *obj) {
+void St00_dispatch_texture_scroll_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CAB8[obj->f09])(obj);
 }
 
@@ -1811,7 +1818,7 @@ void func_80113E9C(StgRec *rec) {
 }
 
 /* Runs the handler of a stage record: calls the function that the table D_8011CAC0 holds at the record's byte f03 (offset 0x03), with the record as its argument. */
-void func_80113EA4(StgRec *rec) {
+void Stg_dispatch_subtype(StgRec *rec) {
     PS1_FN(StgFn, D_8011CAC0[rec->f03])(rec);
 }
 
@@ -1900,13 +1907,13 @@ void func_80114148(StgRec *obj) {
 void func_80114168(StgRec *obj) {
 }
 
-void func_80052528(s32);
+void Contact_clear_carry_links(s32);
 extern VECTOR D_8011CB08[1];
 
-/* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls func_80052528 on
+/* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls Contact_clear_carry_links on
  * the record and spawns a kind-5 effect (0x80, 0x42) at the record's point lifted by 0x80; phase 1 counts +0xC down from 1 and, at 0, moves on with the colour
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls Pool_defer_classE0_free on the record
- * and func_80047228 on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
+ * and Stage_pickup_drop_row on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
  * flag func_8001DA8C numbered by +0x46. */
 /* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st00_Stg_shootable_object_die. */
 void Stg_shootable_object_die(StgRec *obj) {
@@ -1920,7 +1927,7 @@ void Stg_shootable_object_die(StgRec *obj) {
         ((u8 *)obj)[0xC] = 1; /* PS1-layout */
         obj->f40 = 0x808080;
         PS1_AND_WORD_LO_U16(obj->f2C, 0xFFF7);
-        func_80052528(PS1_A(obj));
+        Contact_clear_carry_links(PS1_A(obj));
         e = (StgFx *)func_80031618();
         if (e != NULL) {
             e->kind = 5;
@@ -1943,14 +1950,14 @@ void Stg_shootable_object_die(StgRec *obj) {
         if ((s8)((u8 *)obj)[0xC] == 5) { /* PS1-layout */
             Pool_defer_classE0_free((u8 *)obj);
             if ((obj->f03 & 0xF) == 1) {
-                func_80047228(obj, &obj->f38, 2);
+                Stage_pickup_drop_row(obj, &obj->f38, 2);
                 func_8001DA8C(obj->f46);
                 return;
             }
             if ((obj->f03 & 0xF) == 2) {
                 func_8001DA8C(obj->f46);
             }
-            func_80047228(obj, &obj->f38, PS1_GET_WORD_HI_U16(*flag_hw) & 1);
+            Stage_pickup_drop_row(obj, &obj->f38, PS1_GET_WORD_HI_U16(*flag_hw) & 1);
             return;
         }
         obj->f40 += 0xFFDFDFE0;
@@ -2680,7 +2687,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
 }
 
 /* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
- * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
+ * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (St00_step_shrink_y_scale_then_free does the same
  * with +0x2C). */
 void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
@@ -2698,8 +2705,8 @@ void Camera_set_shake_offset(s32 arg0);
 
 /* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
  * byte +0x08, calls Camera_set_shake_offset(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
- * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
-void func_80115BD8(StgRec *rec) {
+ * rises from 0x200 to 0x1000 over the eight frames. The actor identity is unverified. */
+void St00_step_grow_y_scale_then_shake(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         rec->f08++;
@@ -2710,8 +2717,8 @@ void func_80115BD8(StgRec *rec) {
 }
 
 /* A waiting step of an st00 actor: once the scene flag 0x61F is set, loads the countdown byte +0x0B with 0x40, advances the step byte +0x08, sets the scene flag 0x60A and starts the
- * sound or effect 0x119 at the position +0x38 (func_8001A050). What the actor is is not identified, so the name stays. */
-void func_80115C4C(StgRec *rec) {
+ * sound or effect 0x119 at the position +0x38 (func_8001A050). The actor identity is unverified. */
+void St00_wait_flag_61F_set_flag_60A(StgRec *rec) {
     if (Sce_flag_test(0x61FU) != 0) {
         rec->f0B = 0x40;
         rec->f08++;
@@ -2720,9 +2727,9 @@ void func_80115C4C(StgRec *rec) {
     }
 }
 
-/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
- * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
-void func_80115CA4(StgRec *obj) {
+/* The countdown step that follows St00_wait_flag_61F_set_flag_60A (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
+ * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. The actor identity is unverified. */
+void St00_step_shrink_y_scale_then_free(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words;
     /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
@@ -2913,6 +2920,10 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
  * word +0x40 flashes; a selection of this object (the player's PL_WORK.f184) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
  * when they are used up or the kill bit is set it turns (the heading word +0x30 from the recorded hit direction unless its 4th halfword is set), counts
  * f08 up and sets the event 0x608 (0x609 if key & 0x1F); else the cell is cleared. At the end the effect func_800341BC and func_80051B68 are started on the object. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
+ * is byte-identical but refused for this array. Original matching extent: 724 B.
+ * Assembly-derived fixture: st00_func_801161D4; the device C is preserved. */
 void func_801161D4(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Eight pos;
@@ -2968,6 +2979,9 @@ void func_801161D4(StgRec *obj) {
     func_800341BC(pos.b, 0x50, 0, 0x8000, obj->f01, (u8 *)&D_80122620[obj->f03 & 1], 0x4000000, 0x800000, 0);
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+#endif
 
 /* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
@@ -3757,13 +3771,14 @@ void StgFx_init_particle_emitter(StgFx *fx) {
 extern u8 D_8011CE10[];
 extern u8 D_8011CE11[];
 
-void func_80117D80(StgFx *);
+void StgFx_step_particle_emitter(StgFx *);
 
 /* Effect step: rotates the offset held at +0x2C..+0x30 about Y by the parent's yaw (f28 -> f56)
  * and sets the position to the parent's plus that offset. Advances the animation (f34, f26 ->
  * f22/f23 from the table); every 4th call spawns a child effect (func_80031618) that takes
- * over this one's offset state. */
-void func_80117D80(StgFx *fx) {
+ * over this one's offset state. The emitter's per-frame step after StgFx_init_particle_emitter.
+ * Family 532: the same code in st02 and st16. */
+void StgFx_step_particle_emitter(StgFx *fx) {
     s32 yaw_mtx[8];
     SVECTOR in;
     SVECTOR out;
@@ -3828,14 +3843,14 @@ void func_80117D80(StgFx *fx) {
 
 void StgFx_init_particle_emitter(StgFx *);
 /* A D_8011CE50 effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then
- * always its orbiting step func_80117D80. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * always its orbiting step StgFx_step_particle_emitter. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
  * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
 void StgFx_particle_source_or_radial_child_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             StgFx_init_particle_emitter(fx);
         }
-        func_80117D80(fx);
+        StgFx_step_particle_emitter(fx);
         return;
     }
     StgFx_child_step_radial((StgRec *)fx);
@@ -4057,10 +4072,10 @@ void Stg_fx6_dispatch(ObjHdr *h) {
     }
 }
 
-/* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
+/* The same function as st02's StgFx_spawn_attached (identical asm: tools/families.py). */
 /* Allocates a kind 1 effect and stores the supplied parent address,
  * local offset and subtype. Returns the effect pointer. */
-StgFx *func_801185BC(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
+StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -4082,7 +4097,7 @@ StgFx *func_801185BC(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_
  * 1, f0E = 0x1E, f14 = 0x3D48002E, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f18 =
  * 0x2E202020, f24 = 6. Adds rand() & 3 to each of position[0..2], then f28, f2C, f30 = those
  * halfwords (sign-extended) << 16, f38.x = pos38_x, f38.y = pos38_y and the word at f38.z = word3C. */
-void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
+void St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
     StgFx *e;
 
     e = (StgFx *)func_80031618();
@@ -4215,11 +4230,11 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
         if ((s8)emitter->f0E == 0xF) {
             emitter->f09++;
         }
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
         break;
     case 1:
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
         emitter->f0E++;
         emitter->f34 += 0x10000;
         if ((s8)emitter->f0E == 0x1E) {

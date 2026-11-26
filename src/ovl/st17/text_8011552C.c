@@ -33,12 +33,12 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(ObjHdr *arg0);
-void func_80101D04(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
+void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(ObjHdr *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
@@ -47,35 +47,35 @@ void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
 void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
-void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
-void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B5F8[];
-void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B600[];
-void func_80107308(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B774[];
-void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B780[];
-void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B7F4[];
-void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B804[];
-void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011B954[];
-void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B978[];
-void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BA68[];
-void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011BA90[];
-void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BCD4[];
 void func_8010A4F4(ObjHdr *arg0);
 extern u32 D_8011BD08[];
-void func_8010AB3C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 extern u32 D_8011BD1C[];
-void func_8010B0F4(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
@@ -94,9 +94,9 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
 void func_80110C7C(ObjHdr *arg0);
 extern u32 D_8011C250[];
-void func_80113088(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_8011C288[];
-void func_8011381C(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_8011C290[];
 void func_80113858(StgFx *arg0);
 void St17_wait_for_screen_flash(StgRec *effect);
@@ -111,7 +111,7 @@ void func_80114D30(void);
 extern u32 D_8011C620[];
 void func_80114D94(ObjHdr *arg0);
 extern u32 D_8011C63C[];
-void func_80114EC4(StgRec *arg0);
+void Stg_dispatch_subtype_c(StgRec *arg0);
 void func_80115014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
@@ -362,7 +362,7 @@ void St17_step_air_battle_607(StgFx *header) {
     }
 }
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Hud_row5_setup(s16, s16, u8);
@@ -383,7 +383,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
     StgRec *pod;
 
     D_800C1B6E = PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[8] << 5;
-    pool_rec = (StgRec *)func_80031418();
+    pool_rec = (StgRec *)Pool_take_class20_actor();
     if (pool_rec != NULL) {
         pool_rec->f00 = 1;
         pool_rec->f02 = 0xA;
@@ -424,7 +424,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
     }
     Hud_row5_setup(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
     if (owner->f03 == 0) {
-        cam = (StgRec *)func_80031418();
+        cam = (StgRec *)Pool_take_class20_actor();
         if (cam != NULL) {
             cam->pos.x = 0;
             cam->f00 = 1;
@@ -513,7 +513,7 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
 
     slot = 0;
     do {
-        target = (StgRec *)func_80031418();
+        target = (StgRec *)Pool_take_class20_actor();
         if (target != NULL) {
             target->f00 = 1;
             target->f02 = 0x32;
@@ -827,7 +827,7 @@ s32 Stg_health_bar_lock_if_alive(void) {
 extern u32 D_8011C648[];
 
 /* Calls the handler that the table D_8011C648 holds at index f3, with the record. */
-void func_80116930(ObjHdr *h) {
+void Stg_dispatch_subtype_d(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C648[fx->f3])(fx);
 }
@@ -894,7 +894,8 @@ void St17_undo_record_scroll_and_free(StgFx *fx) {
 extern u32 D_80121230[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80121230 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80116AC8(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_80121230[obj->f04])(obj);
 }
 
@@ -905,7 +906,7 @@ extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
 void St17_copy_title_record_entry(s32 selection_index, s32 entry_index);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_8012123C[];
 s32 Cd_is_reading(void);
 void func_8001F1DC(void);
@@ -949,8 +950,8 @@ void St17_start_cd_scene(StgRec *rec) {
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121318);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218D0);
-        func_8001EAE8(D_8012123C);
-        func_8001EAE8(D_8012123C + 0x14);
+        Scene_spawn_record(D_8012123C);
+        Scene_spawn_record(D_8012123C + 0x14);
         St17_copy_title_record_entry(0, 0);
         D_800BBAB0 = 0;
         D_800BBA90 = 3;
@@ -1196,7 +1197,7 @@ void St17_cue_02_00_request_entry_2(StgRec *controller) {
     if (controller->f10 == 0) {
         D_800BBA90 = 0;
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        func_8001EAE8(D_80121278);
+        Scene_spawn_record(D_80121278);
         St17_request_entry_2arg(0, 2);
     }
 }
@@ -1218,14 +1219,14 @@ extern s8 D_800BBAF7;
 extern u8 D_801212DC[];
 
 /* When f10 == 0: St17_copy_title_record_entry(1, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 6, Pool_defer_class40_free on the
- * object at f24, func_8001EAE8(D_801212DC), St17_request_entry_2arg(0, 3). */
+ * object at f24, Scene_spawn_record(D_801212DC), St17_request_entry_2arg(0, 3). */
 void St17_cue_03_copy_title_release_link_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(1, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         Pool_defer_class40_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
-        func_8001EAE8(D_801212DC);
+        Scene_spawn_record(D_801212DC);
         St17_request_entry_2arg(0, 3);
     }
 }
@@ -1238,7 +1239,7 @@ void St17_cue_04_request_entry_2(StgRec *controller) {
     if (controller->f10 == 0) {
         linked_flags = PS1_P(u8, controller->f28);
         *linked_flags &= 0xFD;
-        func_8001EAE8(D_80121278);
+        Scene_spawn_record(D_80121278);
         St17_request_entry_2arg(0, 2);
     }
 }
@@ -1261,7 +1262,7 @@ void St17_cue_05_01_copy_title_and_release_link(StgRec *controller) {
         St17_copy_title_record_entry(2, 1);
         D_800BBAC8[0] = 3;
         func_80031824(PS1_P(u8, controller->f28));
-        func_8001EAE8(D_8012123C);
+        Scene_spawn_record(D_8012123C);
     }
 }
 
@@ -1270,7 +1271,7 @@ extern u8 D_801212F0[];
 extern s16 D_80121978[4];
 
 /* Switch on f10. Case 0 sets D_800BBAC8[0] = 0, calls St17_copy_title_record_entry(3, 0), sets D_800BBA90 = 3 and
- * D_800BBABF = 6, calls func_80031824 on the object at f24, func_8001EAE8 on D_801212F0 and
+ * D_800BBABF = 6, calls func_80031824 on the object at f24, Scene_spawn_record on D_801212F0 and
  * D_801212F0 + 0x14, and St17_request_entry_2arg(0, 1). Case 0x1E does f06 += 1; case 0x50 sets f06 = 0 and
  * D_800BC7D4 = 0. After the switch, whenever f06 != 0, D_800BC7D4 = the s16 D_80121978[(scratchpad
  * halfword at +0x2) & 3] shifted left 16. */
@@ -1283,8 +1284,8 @@ void St17_cue_06_request_entry_1_with_jitter(StgRec *obj) {
         D_800BBABF = 6;
         /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
-        func_8001EAE8(D_801212F0);
-        func_8001EAE8(D_801212F0 + 0x14);
+        Scene_spawn_record(D_801212F0);
+        Scene_spawn_record(D_801212F0 + 0x14);
         St17_request_entry_2arg(0, 1);
         break;
     case 0x1E:
@@ -1302,7 +1303,7 @@ void St17_cue_06_request_entry_1_with_jitter(StgRec *obj) {
 
 
 /* When f10 == 0: St17_copy_title_record_entry(0xC, 0), St17_copy_title_record_entry(6, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 2,
- * Pool_defer_class40_free on the object at f24, func_80031824 on the one at f28, func_8001EAE8(D_8012123C),
+ * Pool_defer_class40_free on the object at f24, func_80031824 on the one at f28, Scene_spawn_record(D_8012123C),
  * St17_request_entry_2arg(0, 3). */
 void St17_cue_07_copy_titles_release_links_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
@@ -1313,20 +1314,20 @@ void St17_cue_07_copy_titles_release_links_request_entry_3(StgRec *obj) {
         /* matching form: obj->f24 here hoists the load above the second byte store */
         Pool_defer_class40_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_80031824(PS1_P(u8, obj->f28));
-        func_8001EAE8(D_8012123C);
+        Scene_spawn_record(D_8012123C);
         St17_request_entry_2arg(0, 3);
     }
 }
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, func_80031824 on the object at f24,
- * func_8001EAE8(D_80121278), St17_request_entry_2arg(0, 2). */
+ * Scene_spawn_record(D_80121278), St17_request_entry_2arg(0, 2). */
 void St17_cue_08_release_link_spawn_and_request_entry_2(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
         /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
-        func_8001EAE8(D_80121278);
+        Scene_spawn_record(D_80121278);
         St17_request_entry_2arg(0, 2);
     }
 }
@@ -1334,7 +1335,7 @@ void St17_cue_08_release_link_spawn_and_request_entry_2(StgRec *obj) {
 extern u8 D_80121250[];
 
 /* When f10 == 0: St17_copy_title_record_entry(0xD, 0), D_800BBA90 = 3, St17_copy_title_record_entry(7, 1), D_800BBAC8[0] = 3,
- * D_800BBAF7 = 2, Pool_defer_class40_free on the object at f24, func_8001EAE8(D_80121250), St17_request_entry_2arg(0,
+ * D_800BBAF7 = 2, Pool_defer_class40_free on the object at f24, Scene_spawn_record(D_80121250), St17_request_entry_2arg(0,
  * 3). */
 void St17_cue_09_copy_titles_release_link_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
@@ -1344,14 +1345,14 @@ void St17_cue_09_copy_titles_release_link_request_entry_3(StgRec *obj) {
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 2;
         Pool_defer_class40_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
-        func_8001EAE8(D_80121250);
+        Scene_spawn_record(D_80121250);
         St17_request_entry_2arg(0, 3);
     }
 }
 
 /* When f10 == 0: St17_copy_title_record_entry(8, 0), D_800BBA90 = 3, D_800BBABF = 2, St17_copy_title_record_entry(9, 1),
  * D_800BBAC8[0] = 3, D_800BBAF7 = 6, Pool_defer_class40_free on the object at f28,
- * func_8001EAE8(D_8012123C). Separately, when f10 == 0x7C, D_800BBABF = 6. */
+ * Scene_spawn_record(D_8012123C). Separately, when f10 == 0x7C, D_800BBABF = 6. */
 void St17_cue_0A_00_copy_titles_and_spawn_record(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(8, 0);
@@ -1362,7 +1363,7 @@ void St17_cue_0A_00_copy_titles_and_spawn_record(StgRec *obj) {
         D_800BBAF7 = 6;
         /* the raw word read keeps the load after the stores (obj->f28 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         Pool_defer_class40_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x28) /* PS1-layout */));
-        func_8001EAE8(D_8012123C);
+        Scene_spawn_record(D_8012123C);
     }
     if (obj->f10 == 0x7C) {
         D_800BBABF = 6;
@@ -1391,7 +1392,7 @@ void St17_cue_0A_02_start_linked_actor(StgRec *scene) {
         St17_copy_title_record_entry(0xA, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
-        func_8001EAE8(D_80121250);
+        Scene_spawn_record(D_80121250);
         /* NEEDED (formlint plain variants): reread scene->f24 x2 cached in a new local of the field's
          * own type: 6 differing lines, size 188 -> 180 B.
          */
@@ -1416,16 +1417,16 @@ void St17_cue_0A_03_set_link_state_4_and_release(StgRec *obj) {
     }
 }
 
-/* When f10 == 0: Pool_defer_class40_free on the object at f28, func_8001EAE8 on D_80121278 plus 0, 0x14,
+/* When f10 == 0: Pool_defer_class40_free on the object at f28, Scene_spawn_record on D_80121278 plus 0, 0x14,
  * 0x28, 0x3C and 0x50, then St17_request_entry_2arg(0, 2). */
 void St17_cue_0B_00_spawn_five_and_request_entry_2(StgRec *obj) {
     if (obj->f10 == 0) {
         Pool_defer_class40_free(PS1_P(u8, obj->f28));
-        func_8001EAE8(D_80121278);
-        func_8001EAE8(D_80121278 + 0x14);
-        func_8001EAE8(D_80121278 + 0x28);
-        func_8001EAE8(D_80121278 + 0x3C);
-        func_8001EAE8(D_80121278 + 0x50);
+        Scene_spawn_record(D_80121278);
+        Scene_spawn_record(D_80121278 + 0x14);
+        Scene_spawn_record(D_80121278 + 0x28);
+        Scene_spawn_record(D_80121278 + 0x3C);
+        Scene_spawn_record(D_80121278 + 0x50);
         St17_request_entry_2arg(0, 2);
     }
 }
@@ -1571,7 +1572,8 @@ void St17_copy_title_record_entry(s32 selection_index, s32 entry_index) {
 extern u32 D_80121A38[];
 
 /* Calls the handler at index f04 of the table D_80121A38 with the record. */
-void func_80117CB0(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, D_80121A38[obj->f04])(obj);
 }
 
@@ -1591,8 +1593,8 @@ void St17_queue_scene_data_03(StgRec *scene) {
         D_800BC7F0 = PS1_A(D_80121ABC);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_80121B08);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
-        func_8001EAE8(D_80121A44);
-        func_8001EAE8(D_80121A44 + 0x14);
+        Scene_spawn_record(D_80121A44);
+        Scene_spawn_record(D_80121A44 + 0x14);
         scene->state = 0x80;
         scene->f05 = scene->f05 + 1;
         break;
@@ -1864,7 +1866,7 @@ void St17_set_stage17_entry_request_saved_pose_a(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 
 /* Two-step handler, step in f10. Step 0 clears the player's f448 byte, clears bit 1 of the flag byte of the player and
- * of the f28 and f24 objects, and issues two func_8001EAE8 calls and a St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 1) request. Step 1
+ * of the f28 and f24 objects, and issues two Scene_spawn_record calls and a St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 1) request. Step 1
  * takes a pool slot and initialises its bytes +0, +2 and +0xF. */
 void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
     u8 *obj;
@@ -1876,8 +1878,8 @@ void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
         ((PL_WORK *)D_800B51B0)->f00 &= lock_clear;
         *PS1_P(u8, stg->f28) &= lock_clear; /* PS1-layout */
         *PS1_P(u8, stg->f24) &= lock_clear; /* PS1-layout */
-        func_8001EAE8(D_80121A6C);
-        func_8001EAE8(D_80121A6C + 0x14);
+        Scene_spawn_record(D_80121A6C);
+        Scene_spawn_record(D_80121A6C + 0x14);
         St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 1);
     } else if (stg->f10 == 1) {
         obj = Pool_take_classC0_object();
@@ -1958,7 +1960,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
 extern u8 D_80121A94[];
 
 /* When f10 == 1: f05 = 4, state &= 0x7F, the player's f00 and byte 0 of the f28 object each &= ~2,
- * Pool_defer_class40_free on the f24 object, func_8001EAE8(D_80121A94), St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2). */
+ * Pool_defer_class40_free on the f24 object, Scene_spawn_record(D_80121A94), St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2). */
 void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     PL_WORK *pl;
     u8 *linked_bytes;
@@ -1972,7 +1974,7 @@ void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
         linked_bytes = PS1_P(u8, obj->f28);
         *linked_bytes &= mask;
         Pool_defer_class40_free(PS1_P(u8, obj->f24));
-        func_8001EAE8(D_80121A94);
+        Scene_spawn_record(D_80121A94);
         St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2);
     }
 }
@@ -1983,10 +1985,10 @@ void func_801188B0(StgRec *unused_0) {}
 /* Empty handler; the argument is unused. */
 void func_801188B8(StgRec *unused_0) {}
 
-/* Timeline 03 (D_80121F08) group 1, cue 3: when f10 == 0, spawns the record D_80121AA8 through func_8001EAE8. */
+/* Timeline 03 (D_80121F08) group 1, cue 3: when f10 == 0, spawns the record D_80121AA8 through Scene_spawn_record. */
 void St17_cue_timeline_03_spawn_record_1AA8(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_8001EAE8(D_80121AA8);
+        Scene_spawn_record(D_80121AA8);
     }
 }
 
@@ -2148,7 +2150,8 @@ void St17_step_player_byte_script_pair(PL_WORK *player) {
 extern u32 D_80121FDC[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80121FDC holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80118C94(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_c(StgRec *obj) {
     PS1_FN(StgFn, D_80121FDC[obj->f04])(obj);
 }
 
@@ -2169,12 +2172,12 @@ void St17_queue_scene_data_06(StgRec *scene) {
         D_800BC7F0 = PS1_A(D_80122088);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_801220D4);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
-        func_8001EAE8(D_80121FE8);
+        Scene_spawn_record(D_80121FE8);
         scene->state = 0x80;
         scene->f05 = scene->f05 + 1;
         break;
     case 1:
-        func_8001EAE8(D_80121FFC);
+        Scene_spawn_record(D_80121FFC);
         scene->f05 = scene->f05 + 1;
         /* fall through */
     case 2:
@@ -2349,7 +2352,7 @@ extern u8 D_80122010[];
 void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
 
 /* When f10 == 0: the player's f448 = 0, mask ~2 cleared from the player's f00 and from byte 0 of
- * the f24 and f28 objects, func_8001EAE8 on D_80122010 and D_80122010 + 0x14,
+ * the f24 and f28 objects, Scene_spawn_record on D_80122010 and D_80122010 + 0x14,
  * St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
  * nonnull, its byte 0 = 1, byte 2 = 6 and byte 0xF = 0. */
 void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
@@ -2366,8 +2369,8 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
         obj[0] &= mask; /* PS1-layout */
         obj = PS1_P(u8, record->f28);
         obj[0] &= mask; /* PS1-layout */
-        func_8001EAE8(D_80122010);
-        func_8001EAE8(D_80122010 + 0x14);
+        Scene_spawn_record(D_80122010);
+        Scene_spawn_record(D_80122010 + 0x14);
         St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 1);
     } else if (record->f10 == 1) {
         obj = Pool_take_classC0_object();

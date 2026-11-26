@@ -30,7 +30,7 @@
 #include "gamehelpers.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -184,7 +184,7 @@ void Chase_init(u8 *, u8, u32);
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void func_80047228(void *, void *, s32);
+void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
@@ -623,10 +623,10 @@ const SVECTOR D_801000CC = {0, 0, 0, 0};
 
 void Stg_step_bobbing_object(StgRec *rec);
 void Stg_init_bobbing_object(StgRec *rec);
-/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* The same function as st00's Stg_init_or_step_object (identical asm: tools/families.py). */
 /* Calls Stg_init_bobbing_object on entry and Stg_step_bobbing_object on subsequent
  * updates, using f08 to select the call. */
-void func_8010602C(ObjHdr *h) {
+void Stg_init_or_step_object_b(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         Stg_step_bobbing_object((StgRec *)h);
         return;
@@ -641,7 +641,7 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
-/* First frame of a bobbing object (state 0 of func_8010602C): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
+/* First frame of a bobbing object (state 0 of Stg_init_or_step_object_b): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
  * f44, yaw, f1D8 and the rest height f1DA), sets the scale to 0x200 and the colour to 0x4210, arms the wave at 0x1E0 (StgWave:
  * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; Stg_step_bobbing_object then bobs it. */
 void Stg_init_bobbing_object(StgRec *rec) {

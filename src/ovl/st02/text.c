@@ -95,7 +95,7 @@ extern u8 D_800989FC;
 
 /* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
 /* Proposed: Stg_set_entry_scene_flag. */
-void func_80100204(void) {
+void St02_set_scene_flag_600(void) {
     u8 *entry_flag;
 
     func_8001DA8C(0x600);
@@ -105,10 +105,10 @@ void func_80100204(void) {
 
 s32 Sce_flag_test(u32 arg0);
 void Scene_start_transition(s32 arg0);
-void func_80100204(void);
+void St02_set_scene_flag_600(void);
 extern u8 D_80106C28[];
 
-/* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
+/* When the byte D_800989FC is 0 calls St02_set_scene_flag_600(); then walks the 4-byte entries of
  * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
  * which Sce_flag_test(halfword) is nonzero, calls Scene_start_transition(byte at +2) and returns. */
 void St02_start_transition_by_scene_flag(void) {
@@ -117,7 +117,7 @@ void St02_start_transition_by_scene_flag(void) {
     u16 scene_flag;
 
     if (D_800989FC == 0) {
-        func_80100204();
+        St02_set_scene_flag_600();
     }
     entry = D_80106C28;
     scene_flag = *(u16 *)entry;
@@ -853,7 +853,7 @@ void Stg_scene_enable_actor_with_fill(StgHdlRec *scene) {
 /* When f10 == 0: f00 |= 2 on the records at f24 and f28, bit 1 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
  * D_800BBC00 = -0x50, D_800BBC02 = 0; func_8002EE90(0x40, 0x80). Always D_8010A5E4 = 0. */
 /* The original comment's bit 1 is mask 0x02. */
-void func_80101420(StgHdlRec *scene) {
+void St02_activate_flight_scene_links(StgHdlRec *scene) {
     StgRec *linked_actor;
     u8 *link34_flags;
 
@@ -1126,17 +1126,20 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
 }
 
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
 extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
 extern u32 D_8010738C[];
 
-/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
+/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; Scene_spawn_record on the five 0x14-byte entries of D_80107328. The record
  * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
  * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
+/* FUNCTIONAL: inherited D5 frame pad: its frame-slot siblings are in other stage overlays (a frame sibling must share the file, user 2026-11-07).
+ * Matching C at BASE 53d1f45b70 is the equivalence proof; retained for NON_MATCHING (m7-mainname34 r1). */
+#ifdef NON_MATCHING
 void Stg_scene_init_script(StgHdlRec *scene) {
     s32 effect_index;
     StgFx *fx;
@@ -1146,11 +1149,11 @@ void Stg_scene_init_script(StgHdlRec *scene) {
 
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80106C30);
-    func_8001EAE8(D_80107328);
-    func_8001EAE8(D_80107328 + 0x14);
-    func_8001EAE8(D_80107328 + 0x28);
-    func_8001EAE8(D_80107328 + 0x3C);
-    func_8001EAE8(D_80107328 + 0x50);
+    Scene_spawn_record(D_80107328);
+    Scene_spawn_record(D_80107328 + 0x14);
+    Scene_spawn_record(D_80107328 + 0x28);
+    Scene_spawn_record(D_80107328 + 0x3C);
+    Scene_spawn_record(D_80107328 + 0x50);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         D_8010A5D4 = PS1_A(fx);
@@ -1180,6 +1183,9 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     D_8010A5E0 = 0;
     scene->fA4 = PS1_A(D_8010738C);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_init_script);
+#endif
 
 /* When f08 is not 0xFF, calls the handler at word 1 of the table whose address is in fA4, with
  * the record. */
@@ -1494,8 +1500,7 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
 
 /* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
  * When f0C == 0x5A: St02_spawn_kind_0D_at_offset(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
-/* Proposed: Stg_scene_step_actor_ascent. */
-void func_80102538(StgRec *rec) {
+void St02_scene_step_actor_pre_departure(StgRec *rec) {
     u32 t;
 
     t = *(u8 *)&rec->f0C + 1;
@@ -1819,7 +1824,8 @@ extern u32 D_801076FC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801076FC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_80102F1C(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *rec) {
     PS1_FN(StgFn, D_801076FC[rec->state])(rec);
 }
 
@@ -1927,7 +1933,8 @@ extern u32 D_80107710[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107710 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_8010327C(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *rec) {
     PS1_FN(StgFn, D_80107710[rec->state])(rec);
 }
 
@@ -2173,7 +2180,8 @@ extern u32 D_80107994[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107994 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_80103990(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_c(StgRec *rec) {
     PS1_FN(StgFn, D_80107994[rec->state])(rec);
 }
 
@@ -2200,7 +2208,8 @@ extern u32 D_801079A0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079A0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_80103A7C(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_d(StgRec *rec) {
     PS1_FN(StgFn, D_801079A0[rec->state])(rec);
 }
 
@@ -2278,7 +2287,8 @@ extern u32 D_801079AC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079AC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
-void func_80103CA0(StgRec *rec) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_e(StgRec *rec) {
     PS1_FN(StgFn, D_801079AC[rec->state])(rec);
 }
 
@@ -2286,7 +2296,7 @@ extern u32 D_801079BC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079BC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_sequence_actor_cd. */
-void func_80103CDC(StgRec *rec) {
+void St02_dispatch_animation_phase(StgRec *rec) {
     PS1_FN(StgFn, D_801079BC[rec->f09])(rec);
 }
 
@@ -2295,13 +2305,13 @@ void Stg_step_sequence_triggers_cd(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
 void Stg_sync_linked_roll_to_anim(StgRec *);
 
-/* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
+/* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then St02_dispatch_animation_phase(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
  * Finally Stg_step_sequence_triggers_cd(obj) and Stg_sync_linked_roll_to_anim(obj). */
 void St02_step_sequence_actor_cd(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         Stg_init_sequence_actor_cd((StgRec *)obj);
     }
-    func_80103CDC((StgRec *)obj);
+    St02_dispatch_animation_phase((StgRec *)obj);
     if (((StgRec *)obj)->f0C == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         func_80032488((u8 *)(StgRec *)obj);

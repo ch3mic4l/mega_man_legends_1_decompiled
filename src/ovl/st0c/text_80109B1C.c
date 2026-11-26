@@ -464,7 +464,7 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x82;
     func_8002F9C4((u8 *)r, NULL);
     r->f02 = 0x2E;
-    r->f0B = func_80037634(D_800B51B0, 2);
+    r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
@@ -877,24 +877,26 @@ void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010D81C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010B580(StgRec *obj) {
+void Stg_dispatch_turn_z_offset_xplus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8010D81C[obj->f09])(obj);
 }
 
 /* Empty handler; the argument is unused. */
 void func_8010B5BC(StgRec *rec) {}
 
-/* f38.x -= 2 and f38.y += 1; when f38.y is then 0x64, f09++. */
-void func_8010B5C4(StgRec *r) {
-    u16 nx;
-    s16 ny;
+/* f09 phase 1 of the turn object's variant 1 (D_8010D82C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
+ * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
+ * to the empty hold phase 2. Stg_turn_z_offset_return_xplus_up (phase 3) slides it back. */
+void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
+    /* the asm's widths (formlint NEEDED): ny as s32 is 6 differing lines, size 68 -> 56 B; nx as u32 or s32
+     * 10 differing lines */
+    u16 nx = r->f38.x - 2;
+    s16 ny = r->f38.y + 1;
 
-    nx = (u16) (r->f38.x - 2);
-    ny = (s16) (r->f38.y + 1);
     r->f38.y = ny;
-    r->f38.x = (s16) nx;
+    r->f38.x = nx;
     if (ny == 0x64) {
-        r->f09 = (u8) (r->f09 + 1);
+        r->f09++;
     }
 }
 
@@ -911,14 +913,14 @@ void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010D82C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010B640(StgRec *obj) {
+void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8010D82C[obj->f09])(obj);
 }
 
 void func_8010B67C(void) {}
 
 /* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
- * the kind runner func_8010B6D8 passes to RotMatrixZ. The same code as st0b Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
+ * the kind runner Stg_turn_z_variant_update passes to RotMatrixZ. The same code as st0b Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
 void Stg_turn_z_step(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
@@ -935,13 +937,14 @@ void Stg_turn_z_unless_mode_0(StgRec *r) {
 /* When f08 is 0: mask 4 of f00 set, func_8002F9C4(hdr, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then, in every case, it calls the handler D_8010D83C[f03](hdr),
  * stores the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
-void func_8010B6D8(ObjHdr *hdr) {
+#ifdef NON_MATCHING
+void Stg_turn_z_variant_update(ObjHdr *hdr) {
     u8 *mat;
     VECTOR sv;
-    /* unused frame slot shared with the sibling functions st0b:func_801185D4 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
+    /* unused frame slot shared with the sibling functions st0b:Stg_turn_z_variant_update (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 gap[2]; /* unused frame space (the frame has room the locals do not use) */
     s32 rm[8]; /* the rotation matrix as 8 words */
-    /* unused frame slot shared with the sibling functions st0b:func_801185D4 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
+    /* unused frame slot shared with the sibling functions st0b:Stg_turn_z_variant_update (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad[16]; /* unused frame space */
 
     if (((StgRec *)hdr)->f08 == 0) {
@@ -978,6 +981,9 @@ void func_8010B6D8(ObjHdr *hdr) {
     RotMatrixZ(*(s16 *)((u8 *)hdr + 0xC) /* PS1-layout */, (MATRIX *)rm);
     MulMatrix((MATRIX *)mat, (MATRIX *)rm);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80109B1C", Stg_turn_z_variant_update);
+#endif
 
 /* Calls the handler D_8010D848[f08](rec), then the word at 0x48 = 0. */
 void Stg_run_state_clear_f48(ObjHdr *h) {

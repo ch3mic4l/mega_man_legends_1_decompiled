@@ -58,7 +58,7 @@ void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
-void func_80100BD4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void func_80100E60(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
@@ -147,7 +147,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_80104C00(s32 arg0);
 extern u8 D_801143A8[];
 extern u32 D_8011465C[];
 void func_80104D48(ObjHdr *arg0);
@@ -162,7 +161,7 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80108C48(StgRec *arg0);
-void func_8010924C(StgRec *arg0);
+void Stg_walker_enter_step(StgRec *arg0);
 extern u32 D_8011489C[];
 void func_80109A6C(ObjHdr *arg0);
 void func_8010A2C8(StgRec *arg0);
@@ -1004,15 +1003,15 @@ s32 Stg_award_a_ready(StgRec *obj) {
     return 0;
 }
 
-u8 *func_80031418(void);
-/* Three times (i = 0..2): fx = func_80031418(); when non-null: fx->f00 = 1, f02 = 0x10, f04 = 1, pos = obj->f38, f56 = i * 0x600, f1C, f20, f24 = pos.x << 16, pos.y << 16, pos.z << 16. */
+u8 *Pool_take_class20_actor(void);
+/* Three times (i = 0..2): fx = Pool_take_class20_actor(); when non-null: fx->f00 = 1, f02 = 0x10, f04 = 1, pos = obj->f38, f56 = i * 0x600, f1C, f20, f24 = pos.x << 16, pos.y << 16, pos.z << 16. */
 void Stg_award_a_burst_spawn(StgRec *obj) {
     s32 i;
     StgRec *fx;
 
     i = 0;
     do {
-        fx = (StgRec *)func_80031418();
+        fx = (StgRec *)Pool_take_class20_actor();
         if (fx != NULL) {
             fx->f00 = 1;
             fx->f02 = 0x10;

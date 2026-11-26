@@ -34,7 +34,7 @@ globals, and hooks. No assembly or game data is copied into tests.
 | `st1a_func_8011C080` | 27282 | 6820 valid weighted fixtures, bank/flag/life/repeat/random cases; 180 zero-total trap fixtures excluded from the defined domain. Repeat threshold >2 killed 1036 checks; restored PASS. |
 | `st1a_St1a_init_actor_owner_states` | 10243 | 5120 fixtures, four clobber modes, five owner aliases and byte wrap. Owner state 5 instead of 4 killed 9728 checks; restored PASS. |
 | `st1a_func_8010160C` | 15265 | 4320 fixtures: frame/phase boundaries, signed tile offsets, wrapping halfwords, aliased related records and post-call phase reload. Wrong-mask model control killed over 300 cases. |
-| `st1a_func_80122A24` | 6154 | 3072 fixtures: signed height/mode boundaries, nullable allocation, call changes and countdown wrap. Strict height >-30 killed 252 checks; restored PASS. |
+| `st1a_St1a_spawn_heading_effects_and_fade` | 6154 | 3072 fixtures: signed height/mode boundaries, nullable allocation, call changes and countdown wrap. Strict height >-30 killed 252 checks; restored PASS. |
 | `st1a_func_80122268` | 16257 | 4096 fixtures: every kind byte, special paths, signed coordinates, self/separate carrier, helper changes and sound-visible state. Phase increment by two killed 8064 checks; restored PASS. |
 | `st1a_St1a_register_motion_segments` | 16385 | 8192 fixtures: every signed speed byte, extreme fixed/velocity values, bound/position/ID changes across calls and distinct link/clear strides. Start distance 2 instead of 1 killed 3840 checks; restored PASS. |
 | `st1a_func_80102DD8` | 25649 | 6400 fixtures: signed frame boundaries, callback changes, self/separate linked object and title reset. Brightness 254 instead of 255 killed 272 checks; restored PASS. |

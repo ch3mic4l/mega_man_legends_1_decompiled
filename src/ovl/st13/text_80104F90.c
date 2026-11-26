@@ -32,7 +32,7 @@
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_801069B8(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -64,16 +64,16 @@ extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
-void func_80101134(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
-void func_8010123C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_b(StgRec *arg0);
 void func_8010160C(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
-void func_8010181C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 extern u32 D_80117534[];
-void func_80101938(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
@@ -87,19 +87,19 @@ extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
-void func_80103DB4(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *);
-void func_8010418C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_e(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
-void func_80104368(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
-void func_80104AF0(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
 void func_80104B2C(StgFx *arg0);
 extern u32 D_80117670[];
@@ -362,13 +362,13 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 /* Walks the StgSpawnEnt list of the header at the word +0x18 until id == -1; for each entry whose
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
- * func_80031418/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
+ * Pool_take_class20_actor/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
  * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
  * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
@@ -385,7 +385,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -465,7 +465,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
 extern u32 D_80117720[];
 
 /* Calls D_80117720[f3](record). */
-void func_801059E4(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80117720[fx->f3])(fx);
 }
@@ -969,9 +969,11 @@ void func_801068E4(StgFx *hdr) {
 /* Sets the words at +0x18..+0x34 to 0x1000/0 (identity scale), the halfwords at
  * +0x30/+0x32/+0x34 = 0, mask 0x06 ORed into byte 0, RotMatrixYXZ from the vector at +0x30 into
  * the matrix at +0x18, func_8002F9C4(b, b + 3), f08 = 1, f09 = 0, the word at +0x40 = 0x2C808080,
- * then func_801069B8(record). */
+ * then Stg_dispatch_held_burst_phase(record). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
+    /* PS1-layout: identity matrix at +0x18..+0x34, angles at +0x30..+0x34,
+     * state bytes +8/+9 and colour word +0x40 in the enclosing record. */
     *(u32 *)(b + 0x18) = 0x1000;
     *(u32 *)(b + 0x1C) = 0;
     *(u32 *)(b + 0x20) = 0x1000;
@@ -984,18 +986,18 @@ void Stg_burst_object_init(StgRec *r) {
     *(u16 *)(b + 0x32) = 0;
     *(u16 *)(b + 0x34) = 0;
     *b |= 6;
-    RotMatrixYXZ((SVECTOR *)(b + 0x30), (MATRIX *)(b + 0x18));
-    func_8002F9C4(b, b + 3);
+    RotMatrixYXZ((SVECTOR *)(b + 0x30) /* PS1-layout */, (MATRIX *)(b + 0x18) /* PS1-layout */);
+    func_8002F9C4(b, b + 3 /* PS1-layout: record flags byte +3 */);
     *(u8 *)(b + 8) = 1;
     *(u8 *)(b + 9) = 0;
     *(u32 *)(b + 0x40) = 0x2C808080;
-    func_801069B8(r);
+    Stg_dispatch_held_burst_phase(r);
 }
 
 extern u32 D_80117770[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117770 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801069B8(StgRec *obj) {
+void Stg_dispatch_held_burst_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80117770[obj->f09])(obj);
 }
 
@@ -1022,11 +1024,11 @@ void Stg_burst_object_wait_hold(StgRec *rec) {
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void func_8010D9F8(s32, s32, s32, void *);
 
 /* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
- * build stops there) on a square around a point 0x301 above the object, func_80052528, scene flag 0x60C when f05
+ * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
  * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 func_80102F6C. */
 void func_80106A9C(StgRec *rec) {
     StgPos p;
@@ -1088,7 +1090,7 @@ void func_80106A9C(StgRec *rec) {
     p.x += 0x3E;
     func_8010D9F8(0, 4, 1, &p);
 
-    func_80052528((s32)PS1_A(rec));
+    Contact_clear_carry_links((s32)PS1_A(rec));
     if (rec->f05 != 0) {
         func_8001DA8C(0x60CU);
     }
@@ -1198,8 +1200,10 @@ void Stg_player_contact(StgRec *obj) {
     }
 }
 
-/* The halfword f34 = (f34 - 0x50) & 0xFFF; when that is below 0xC01, f34 = 0xC00 and f09 = 2. */
-void func_801070D8(StgRec *rec) {
+/* f09 state 1 of the contact object's sub-state table (D_80117784[1]), after Stg_player_contact sets f09 = 1 on a hit:
+ * each tick turns the Z angle f34 (the SVECTOR at f30 that the frame update turns into its matrix) by -0x50, kept
+ * in 0..0xFFF; once it is 0xC00 or less (a quarter turn from 0) clamps it to 0xC00 and f09 = 2, the empty state. */
+void Stg_player_contact_tip_over(StgRec *rec) {
     s32 ang;
 
     ang = (*(u16 *)&rec->f34 - 0x50) & 0xFFF;
@@ -1366,7 +1370,7 @@ void Stg_switch_gate_frame_update(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-void func_80107640(u8 *);
+void Stg_scene_flag_wait_and_shrink(u8 *);
 
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
@@ -1377,6 +1381,7 @@ void func_80107640(u8 *);
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
 /* Initializes the object and its child, then runs the next setup step.
  * The child purpose and the remaining offset fields are unidentified. */
+#ifdef NON_MATCHING
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *timer = &obj->f2C; /* D7 R2 (2026-11-11): addiu s2,s0,0x2C before func_8002F9C4; real member, one later store. */
@@ -1424,8 +1429,11 @@ void Stg_obj_init_child(u8 *obj_raw) {
         }
         PS1_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
     }
-    func_80107640((u8 *)obj);
+    Stg_scene_flag_wait_and_shrink((u8 *)obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
+#endif
 
 
 /* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605
@@ -1436,8 +1444,8 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
-/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
-void func_80107640(u8 *header) {
+#ifdef NON_MATCHING
+void Stg_scene_flag_wait_and_shrink(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
@@ -1503,6 +1511,9 @@ void func_80107640(u8 *header) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_scene_flag_wait_and_shrink);
+#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1778,7 +1789,7 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st0e and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1809,7 +1820,7 @@ void Stg_row_spawn_walk(StgRec *rec, u32 table) {
             if (Sce_flag_test(0x60C) != 0) {
                 Sce_flag_clear(0x60C);
             }
-            obj = (StgRowObj *)func_80031418();
+            obj = (StgRowObj *)Pool_take_class20_actor();
             if (obj != NULL) {
                 obj->f00 = row->f00;
                 obj->f02 = row->f02;
@@ -1909,7 +1920,7 @@ typedef struct {
 PS1_LAYOUT(StgSpawnRow20, 0x14);
 
 /* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
- * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from func_80031418 (the row's bytes,
+ * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from Pool_take_class20_actor (the row's bytes,
  * f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
  * position in f38). Other kinds and a NULL from the pool spawn nothing. `rec` is not read. */
 void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
@@ -1921,7 +1932,7 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     if (row->f00 != -1) {
         do {
             if (row->f01 == 0x20) {
-                actor = (StgRec *)func_80031418();
+                actor = (StgRec *)Pool_take_class20_actor();
                 if (actor != NULL) {
                     actor->f00 = row->f00;
                     actor->f02 = row->f02;
@@ -2069,6 +2080,7 @@ void Stg_obj_squash_init(StgRec *rec) {
 
 /* If Sce_flag_test(0x7B1) is set and the word at +0x44 equals Map_cell_tile of the player's pos:
  * f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
+#ifdef NON_MATCHING
 void func_80108840(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -2080,6 +2092,9 @@ void func_80108840(StgRec *rec) {
         func_8001A050(0x105, &rec->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108840);
+#endif
 
 /* Sets the matrix at +0x18 to the diagonal 0x1000, then its first halfword to f0B << 8 and
  * RotMatrixY(f0C << 10) on it; decrements f0B. When f0B reaches 0: f08++, clears mask 0x02 of f00,
@@ -3408,7 +3423,6 @@ void Stg_near_mode6_behind_wait(StgRec *rec) {
     }
 }
 
-s32 func_8010B7DC(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When the s8 fA7 is negative: fAC = func_8010B7DC(f02), then fAC = sub.f2 (overwriting it), sets
@@ -4324,7 +4338,7 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 extern u32 D_80118490[];
-void func_8010EF4C(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
 /* The small groups the handler keeps registers on (PS1-layout, offsets from the record start in the comments). */
@@ -4350,6 +4364,7 @@ PS1_LAYOUT(St13Grp1D8, 8);
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
  * instead, the code names the record's field.
  * Slot 1 of the actor variant's state table (D_80118480), after Stg_actor_variant_init: the per-frame step. */
+#ifdef NON_MATCHING
 void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR ofs;
     VECTOR rot;
@@ -4518,7 +4533,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         func_8001A050(0x15A, &rec->pos);
     }
     if (!(rec->f09 >= 5 && rec->f09 < 7) && rec->f09 != 7) {
-        func_8010EF4C(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && g64[2] /* PS1-layout */ == 0) {
@@ -4555,6 +4570,9 @@ void Stg_actor_variant_step(StgRec *rec) {
         func_8002C8CC((u8 *)rec, 0xA0, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_step);
+#endif
 
 /* State 2 of the actor variant's table (slot 0 Stg_actor_variant_init): the release.
  * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -5033,7 +5051,8 @@ void Stg_actor_update_fade(StgRec *rec) {
 extern u32 D_801184E4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801184E4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010E048(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, D_801184E4[obj->state])(obj);
 }
 
@@ -5529,6 +5548,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
 /* Chooses the return yaw and starts a turn animation when contact flags
  * or f80 meet the turn condition. Otherwise continues forward movement. */
+#ifdef NON_MATCHING
 void func_8010EDF4(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -5546,6 +5566,9 @@ void func_8010EDF4(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EDF4);
+#endif
 
 /* When (s16) f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1,
  * mask 0x01 cleared in fCA, func_800322A8(r, 1, 0); otherwise f56 -= 0x80 when f380 < f56, else +=
@@ -5571,24 +5594,25 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Calls func_80032488(r), fC4 = func_8004B414(r), y = func_80048E6C(r). When y - pos2.y >= 0x10:
- * f09 = 5, state = 0, fAC = 6, func_800322A8(r, 6, 0) and return; otherwise pos.y = y and f20 = y
- * << 16. */
-void func_8010EF4C(StgRec *rec) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow(StgRec *rec) {
+    s32 ground_y;
 
     func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
-    if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)rec);
+    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
         rec->fAC = 6;
         func_800322A8((u8 *)rec, 6, 0);
         return;
     }
-    rec->pos.y = y;
-    rec->f20 = (u32)y << 16;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 16;
 }
 
 extern u32 D_8011852C[];

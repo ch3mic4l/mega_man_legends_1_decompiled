@@ -587,7 +587,8 @@ void Stg_actor_return_to_chase(u8 *arg0);
 void Stg_actor_start_spark_attack(StgRec *arg0);
 
 /* Calls Stg_actor_idle_until_hit(rec) when state is 0, otherwise Stg_actor_anim_then_return_to_chase(rec). */
-void func_80101134(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_idle_until_hit(rec);
     } else {
@@ -630,7 +631,8 @@ void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
 
 /* Calls Stg_actor_chase_lead_in(rec) when state is 0, otherwise Stg_actor_chase_player(rec). */
-void func_8010123C(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_chase_lead_in(rec);
     } else {
@@ -837,7 +839,8 @@ void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
 
 /* Calls Stg_actor_charge_until_anim_end(rec) when state is 0, otherwise Stg_actor_turn_until_anim_end(rec). */
-void func_8010181C(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_charge_until_anim_end(rec);
     } else {
@@ -878,7 +881,8 @@ void Stg_actor_turn_until_anim_end(StgRec *r) {
 extern u32 D_80117534[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117534 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80101938(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_80117534[obj->state])(obj);
 }
 
@@ -915,7 +919,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* Sub-state 1 of the chaser's knocked-down phase (D_80117534[1]; 0 Stg_fall_arc_then_check_life, 2 func_80101ADC).
+/* Sub-state 1 of the chaser's knocked-down phase (D_80117534[1]; 0 Stg_fall_arc_then_check_life, 2 Stg_actor_get_up_turn_then_chase).
  * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
@@ -926,8 +930,10 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     func_80032488(rec);
 }
 
-/* When fA7 is nonzero: f56 -= 0x400, Stg_actor_return_to_chase(rec) and return. Otherwise func_80032488(rec). */
-void func_80101ADC(StgRec *rec) {
+/* Sub-state 2 of the chaser's knocked-down phase (D_80117534[2]), after Stg_actor_wait_anim_end_start_clip_0D: when the
+ * get-up clip ends (fA7 set) turns the heading f56 a quarter turn (-0x400) and goes back to the chase
+ * (Stg_actor_return_to_chase); until then it only ticks the animation (func_80032488). */
+void Stg_actor_get_up_turn_then_chase(StgRec *rec) {
     if (rec->fA7 != 0) {
         rec->f56 -= 0x400;
         Stg_actor_return_to_chase((u8 *) rec);
@@ -2053,7 +2059,8 @@ void Stg_leaper_tilt_forward(StgRec *arg0);
 void Stg_leaper_walk_step(StgRec *);
 
 /* Calls Stg_leaper_tilt_forward(rec) when state is 0, else Stg_leaper_walk_step(rec). */
-void func_80103DB4(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_d(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_tilt_forward(rec);
     } else {
@@ -2161,8 +2168,8 @@ void Stg_leaper_leap_start(StgRec *rec) {
 
 /* Steps heading f56 toward the target at +0xD6 and eases angle f54 toward zero.
  * When heading already equals the target, calls Stg_leaper_pick_action before changing either angle.
- * The same function as st09 func_8011661C (identical asm, F537). */
-void func_8010405C(StgRec *r) {
+ * The same function as st09 Stg_leaper_turn_back_step (identical asm, F537). */
+void Stg_leaper_turn_back_step(StgRec *r) {
     StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the Stg_leaper_pick_action call, which returns) and reads f0A through it on the stepping path */
     s32 angle;
 
@@ -2218,7 +2225,8 @@ void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *arg0);
 
 /* Calls Stg_leaper_turn_to_player(rec) when state is 0, else Stg_leaper_approach_step(rec). */
-void func_8010418C(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_e(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_turn_to_player(rec);
     } else {
@@ -2283,7 +2291,8 @@ void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 
 /* Calls Stg_leaper_leap_air(rec) when state is 0, else Stg_leaper_leap_rebound_fall(rec). */
-void func_80104368(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_f(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_leap_air(rec);
     } else {
@@ -2570,7 +2579,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 extern u32 D_80117660[];
 
 /* Calls D_80117660[f3](h) through a PS1_FN(StgFxFn) table. */
-void func_80104AF0(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80117660[((StgFx *)h)->f3])(((StgFx *)h));
 }
 

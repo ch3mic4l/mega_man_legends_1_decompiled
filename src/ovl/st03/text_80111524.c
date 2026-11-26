@@ -52,7 +52,7 @@ void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void St03_spawn_actor_list_16_4F58_0(TitleCtl *h);
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
@@ -81,12 +81,12 @@ s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
 void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
-void func_80101D18(StgRec *obj);
+void Stg_dispatch_f04(StgRec *obj);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *scene);
 extern u32 D_801166A8[];
-void func_80104328(StgRec *obj);
+void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
-void func_8010489C(StgRec *obj);
+void Stg_dispatch_f04_c(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void Stg_cue_player_run(StgRec *rec);
@@ -102,7 +102,7 @@ void Stg_run_row_handler(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
 void Stg_cue_player_run_b(StgRec *rec);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
 extern u8 D_80116810[];
@@ -199,7 +199,6 @@ void Stg_near_mode8_face_track(StgRec *rec);
 void Stg_near_mode8_face_end(StgRec *rec);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
-s32 func_8010A44C(s32 kind);
 extern u8 D_80116DAC[];
 extern u32 D_80117060[];
 void func_8010A594(ObjHdr *h);
@@ -260,7 +259,7 @@ void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
 void func_8010EC34(StgRec *rec);
-void func_8010F238(StgRec *rec);
+void Stg_walker_enter_step(StgRec *rec);
 void Stg_particle_start(StgRec *rec);
 void func_8010FB18(StgRec *rec);
 extern u32 D_801171D8[];
@@ -272,7 +271,7 @@ extern u32 D_80117260[];
 void Stg_run_route_phase(StgRec *rec);
 void func_80110768(StgRec *arg0);
 extern u32 D_8011734C[];
-void func_80110BEC(ObjHdr *h);
+void Stg_dispatch_subtype(ObjHdr *h);
 void func_80111050(u8 *rec);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
@@ -1674,7 +1673,8 @@ void func_801140BC(ObjHdr *hdr) {
 }
 
 /* f08 = 1. */
-void func_801140F8(StgRec *rec) {
+/* Sets the mode byte f08 to 1. */
+void Stg_set_mode_1(StgRec *rec) {
     rec->f08 = 1;
 }
 

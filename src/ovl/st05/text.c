@@ -29,7 +29,7 @@
 
 extern u16 Game_stage;
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 
 void Stg_spawn_list_by_index(s32 arg0);
 
@@ -405,9 +405,9 @@ void Camera_set_move_start(VECTOR *, s32, s32, s32);
 
 /* Advance title setup through player creation, CD completion and scene gates.
  * The final state places the player, restores the camera and frees owned
- * children. Proposed name: Title_finish_player_handoff. */
-/* FAKEMATCH(ps1-split, edited body): the record base for func_80042314 through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_func_80101420 */
-void func_80101420(StgRec *rec) {
+ * children during the title-to-player handoff. */
+/* FAKEMATCH(ps1-split, edited body): the record base for func_80042314 through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_St05_finish_title_player_handoff */
+void St05_finish_title_player_handoff(StgRec *rec) {
     u8 *player_mode;
     VECTOR camera_position;
 
@@ -492,7 +492,7 @@ void func_80101420(StgRec *rec) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_801016E8(TitleCtl *ctl) {}
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 
 /* Spawn the kind-9 Tron talk point and the kind-0x2A Paprika actor.
@@ -516,7 +516,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
         talk_point->f24 = 0x145F0000;
         func_80030150(((StgMotionArr *)talk_point)->fix.values, ((StgMotionArr *)talk_point)->pos.values);
     }
-    paprika = (StgRec *)func_80031418();
+    paprika = (StgRec *)Pool_take_class20_actor();
     if (paprika != NULL) {
         paprika->f00 = 1;
         paprika->f02 = 0x2A;
@@ -540,7 +540,7 @@ void func_801019DC(StgRec *);
 void Title_setup_after_disc_load(StgRec *);
 void Stg_run_row_handler_b(StgHdlRec *);
 void Title_step_place_player_after_load(StgRec *);
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern s8 D_80137DBC;
 extern s8 D_80137DF8;
 extern s16 D_8012EF00[];
@@ -602,7 +602,7 @@ void Title_step_disc_loader(StgRec *loader) {
             Stg_run_row_handler_b((StgHdlRec *)loader);
             Camera_step_scene_script();
             if (*(u8 *)&D_80137DBC != 0) {
-                func_80102944();
+                St05_draw_title_loader_background_tile();
             }
             switch ((u8)D_80137DF8) {
             case 0:
@@ -627,16 +627,16 @@ extern u8 D_800A395B;
 extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; func_801019DC passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
-   sets D_800BC7F0 = D_8012E874, func_8001EAE8(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
+   sets D_800BC7F0 = D_8012E874, Scene_spawn_record(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void func_801019DC(StgRec *rec) {
     rec->f0B = D_800A395A;
     rec->state = D_800A395B;
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E874);
-    func_8001EAE8(D_8012E7E8 + 0x14);
+    Scene_spawn_record(D_8012E7E8 + 0x14);
     ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012EE28);
     rec->f0B = 0;
     rec->state = 0;
@@ -662,12 +662,12 @@ void Title_setup_after_disc_load(StgRec *loader) {
     STG_SET_HALF_PAIR(loader->pos.x, loader->pos.y, 0, 0); /* the position's first word */
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
-    func_8001EAE8(D_8012E7E8);
-    func_8001EAE8(D_8012E7E8 + 0x28);
-    func_8001EAE8(D_8012E7E8 + 0x3C);
-    func_8001EAE8(D_8012E7E8 + 0x50);
-    func_8001EAE8(D_8012E7E8 + 0x64);
-    func_8001EAE8(D_8012E7E8 + 0x78);
+    Scene_spawn_record(D_8012E7E8);
+    Scene_spawn_record(D_8012E7E8 + 0x28);
+    Scene_spawn_record(D_8012E7E8 + 0x3C);
+    Scene_spawn_record(D_8012E7E8 + 0x50);
+    Scene_spawn_record(D_8012E7E8 + 0x64);
+    Scene_spawn_record(D_8012E7E8 + 0x78);
     SetTile(&tiles[0]);
     SetTile(&tiles[1]);
     tiles[1].r0 = 8;
@@ -1326,7 +1326,7 @@ extern u8 D_80137DE0[];
    D_80137DC0 (4 entries of 0x10 bytes per buffer index) and the second from D_80137DE0 (3 entries of 0xC) with
    func_800176DC, makes the second a draw mode with tpage GetTPage(2, 2, 0, 0), and links both into the D_80098934[0]
    ordering table at +0x74. */
-void func_80102944(void) {
+void St05_draw_title_loader_background_tile(void) {
     u8 *s0;
     u8 *s1;
     P_TAG *ot;
@@ -1345,7 +1345,8 @@ void func_80102944(void) {
 extern u32 D_8012EF08[];
 
 /* Runs the handler of a stage record: calls the function that the table D_8012EF08 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80102A6C(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_8012EF08[obj->f04])(obj);
 }
 
@@ -1649,7 +1650,7 @@ void Stg_step_intro_actor_motion(StgRec *scene) {
     switch (scene->f0B) {
     case 0:
         if (scene->f10 == 0x3C) {
-            func_8001EAE8(D_8012EF14);
+            Scene_spawn_record(D_8012EF14);
             scene->f0B += 1;
         }
         break;
@@ -1736,7 +1737,6 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
 }
 
 void func_80031988(u8 *arg0);
-u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
 
@@ -1754,11 +1754,10 @@ void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
             entry_index += 1;
             entry += 0x48;
         } while (entry_index < 0x40);
-        func_8001EAE8(D_8012EF28);
+        Scene_spawn_record(D_8012EF28);
     }
 }
 
-u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_8012EF3C[];
 
 /* Intro cue D_8012F3B8 + 0x24. Advance the linked actor at tick zero.
@@ -1768,7 +1767,7 @@ void St05_spawn_intro_actor_on_cue(TitleCtl *scene) {
         St05_advance_intro_actor_mode((StgRec *)scene);
     }
     if (((StgRec *)scene)->f07 == 1) {
-        func_8001EAE8(D_8012EF3C);
+        Scene_spawn_record(D_8012EF3C);
         ((StgRec *)scene)->f07 = ((StgRec *)scene)->f07 + 1;
     }
 }
@@ -3233,7 +3232,7 @@ extern StgEnt8 D_80130668[];
 extern u32 D_8012F454;
 extern u32 D_800C4C6C[];
 /* Loads the entry list_index (low byte, as s8) of the table D_80130668: entry f0 is a count and entry f4 the address of that many 20-byte
-   records. Clears D_8012F454, then for each record: idx = its first byte, func_8001EAE8 on the record, D_80138038[idx] =
+   records. Clears D_8012F454, then for each record: idx = its first byte, Scene_spawn_record on the record, D_80138038[idx] =
    D_800C4C6C[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
@@ -3248,7 +3247,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
         do {
             u8 *p = PS1_P(u8, i * 20 + e->f4);
             idx = *p;
-            func_8001EAE8(p);
+            Scene_spawn_record(p);
             i++;
             rec = D_80138038[idx] = D_800C4C6C[idx];
             PS1_P(u8, rec)[6] &= 0xDF;

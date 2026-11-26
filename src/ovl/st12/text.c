@@ -53,7 +53,7 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80108050);
 }
 
-void func_801003B8(void);
+void Stg_clear_entry_word(void);
 void func_8001DA8C(u32 arg0);
 extern u32 D_801080D4[], D_80108160[], D_801081D4[], D_80108330[];
 extern u8 D_801081E8[], D_801082B0[];
@@ -62,7 +62,7 @@ extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (func_8001DA8C) and D_800B55FE is cleared.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_801003B8 follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -92,12 +92,13 @@ void Stg_entry_setup(void) {
     entry2 = D_800C1B61[0];
     Scene_apply_environment((u8 *)&D_801082B0[D_80108330[entry2] * 8], &D_801081E8[entry2 * 40]);
     Map_overlay_select_stage_row(0);
-    func_801003B8();
+    Stg_clear_entry_word();
 }
 
 extern u32 D_800989FC;
 /* D_800989FC = 0. */
-void func_801003B8(void) {
+/* Clears the shared entry word D_800989FC after entry setup. */
+void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
@@ -410,13 +411,13 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
 }
 
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u32 D_800BC7F0;
 extern u8 D_80108804[];
 extern u8 D_801088F4[];
 extern u8 D_80108AF0[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then func_8001EAE8 on each of the 12 entries of D_80108804 (stride 0x14). */
+/* func_8001E6C0(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then Scene_spawn_record on each of the 12 entries of D_80108804 (stride 0x14). */
 void St12_init_entry_scene_records(StgHdlRec *controller) {
     u8 *entry;
     s32 i;
@@ -427,7 +428,7 @@ void St12_init_entry_scene_records(StgHdlRec *controller) {
     D_800BC7F0 = PS1_A(D_801088F4);
     controller->fA4 = PS1_A(D_80108AF0);
     do {
-        func_8001EAE8(entry);
+        Scene_spawn_record(entry);
         i += 1;
         entry += 0x14;
     } while (i < 0xC);

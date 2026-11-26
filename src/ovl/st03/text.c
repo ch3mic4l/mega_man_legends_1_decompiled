@@ -19,7 +19,7 @@
 
 void Stg_spawn_list_by_index(s32);
 void Stg_run_queued_obj_handlers(void);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 
 s32 func_8003648C(void *, u8 *);
 
@@ -281,7 +281,7 @@ extern u32 D_800C4C6C[];
 
 /* State machine of a scene controller on ctl->state. State 0 tests scene flags (func_8001DA58) in a fixed order and calls Stg_spawn_list_by_index
  * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to
- * 3 instead; the flag 0xC branch also calls Stg_run_queued_obj_slot(0) and func_8001EAE8 when flag 0x22 is set and flag 0x45 is clear), then sets the
+ * 3 instead; the flag 0xC branch also calls Stg_run_queued_obj_slot(0) and Scene_spawn_record when flag 0x22 is set and flag 0x45 is clear), then sets the
  * state to 2 or 0xFF (the last three branches call func_8001DA8C(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
  * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, Stg_run_queued_obj_handlers, Stg_spawn_list_by_index(0xA), state
  * 0xFF). State 4 keeps D_800C4C6C[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
@@ -297,7 +297,7 @@ void func_8001DA8C(u32 arg0);
 extern u8 D_80116754[];
 
 void St03_step_area_2_scene_select(TitleCtl *ctl) {
-    u8 *spawned; /* the object func_8001EAE8 returns for the table at D_80116754 */
+    u8 *spawned; /* the object Scene_spawn_record returns for the table at D_80116754 */
     ObjHdr *actor;
     u32 val; /* the first actor slot saved across the scene change in state 4 */
 
@@ -320,7 +320,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
             Stg_spawn_list_by_index(9);
             if (Sce_flag_test(0x22) != 0 && Sce_flag_test(0x45) == 0) {
                 Stg_run_queued_obj_slot(0);
-                spawned = func_8001EAE8(D_80116754);
+                spawned = Scene_spawn_record(D_80116754);
                 spawned[6] &= 0xDF; /* PS1-layout */
             }
             ctl->state = 0xFF;
@@ -447,16 +447,16 @@ void Stg_check_forest_scene_trigger(TitleCtl *controller) {
     }
 }
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 
 /* Slot 0 of the area handler table D_80114F7C (slots 1 and 2: St03_spawn_actor_lists_13_25_4F7C_1,
- * St03_spawn_actor_list_15_4F7C_2). When f04 is 0: takes a class-0x20 actor slot (func_80031418) and,
+ * St03_spawn_actor_list_15_4F7C_2). When f04 is 0: takes a class-0x20 actor slot (Pool_take_class20_actor) and,
  * when it got one, marks it in use (byte 0 = 1) as kind 9 (byte 2) with byte 4 = 2. Then f04 = 0xFF. */
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h) {
     u8 *obj;
 
     if (((StgRec *)h)->f04 == 0) {
-        obj = func_80031418();
+        obj = Pool_take_class20_actor();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout */
             obj[2] = 9; /* PS1-layout */
@@ -915,7 +915,8 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
 extern u32 D_80115370[];
 
 /* Runs the handler of a stage record: calls the function that the table D_80115370 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80101D18(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_80115370[obj->f04])(obj);
 }
 
@@ -1920,7 +1921,7 @@ void Stg_step_camera_and_scene_scripts(StgHdlRec *scene) {
 extern StgEnt8 D_80116578[];
 extern u32 D_8011536C;
 
-/* D_8011536C = 0. With e = D_80116578[(s8)arg0]: for i in 0..e->f0 - 1, p = the byte record at e->f4 + i * 20 (PS1 address), idx = *p; func_8001EAE8(p);
+/* D_8011536C = 0. With e = D_80116578[(s8)arg0]: for i in 0..e->f0 - 1, p = the byte record at e->f4 + i * 20 (PS1 address), idx = *p; Scene_spawn_record(p);
  * D_8011CB30[idx] = D_800C4C6C[idx]; mask 0x20 of byte 6 of that record is cleared; D_8011536C |= 0x80000000 >> idx. */
 void Stg_spawn_list_by_index(s32 entry_index) {
     StgEnt8 *e = &D_80116578[(s8)entry_index];
@@ -1933,7 +1934,7 @@ void Stg_spawn_list_by_index(s32 entry_index) {
         do {
             u8 *p = PS1_P(u8, i * 20 + e->f4);
             idx = *p;
-            func_8001EAE8(p);
+            Scene_spawn_record(p);
             i++;
             rec = D_8011CB30[idx] = D_800C4C6C[idx];
             PS1_P(u8, rec)[6] &= 0xDF;
@@ -2006,7 +2007,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
     StgRec *actor;
 
     if (func_80042238((u8 *)player) != 0) {
-        actor = (StgRec *)func_80031418();
+        actor = (StgRec *)Pool_take_class20_actor();
         if (actor != NULL) {
             actor->f00 = 1;
             actor->f02 = 0x24;
@@ -2173,7 +2174,8 @@ void Stg_finish_forest_turn_scene(StgRec *rec) {
 extern u32 D_801166A8[];
 
 /* Runs the handler of a stage record: calls the function that the table D_801166A8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80104328(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, D_801166A8[obj->f04])(obj);
 }
 
@@ -2343,7 +2345,8 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
 extern u32 D_801166B4[];
 
 /* Runs the handler of a stage record: calls the function that the table D_801166B4 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_8010489C(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_c(StgRec *obj) {
     PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
 }
 

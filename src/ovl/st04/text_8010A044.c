@@ -33,7 +33,7 @@ extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-void func_8010044C(void);
+void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
@@ -109,7 +109,7 @@ void St04_spawn_area_list_39(StgRec *arg0);
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *h);
 s32 Stg_flag_1FF_set(StgRec *h);
 extern u32 D_8010AFC0[];
-void func_80101B44(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8010AFBC;
@@ -198,7 +198,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_80104A24(s32 arg0);
 extern u8 D_8010C6C0[];
 extern u32 D_8010C974[];
 void func_80104B6C(ObjHdr *h);
@@ -243,7 +242,7 @@ void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80111D14[];
 void func_80109FA0(ObjHdr *arg0);
-void func_80109FDC(StgRec *arg0);
+void Stg_set_mode_1(StgRec *arg0);
 extern u8 D_800987B5;
 extern u8 D_80111CE0[];
 void St04_read_request_selection(StgRec *arg0);
@@ -266,7 +265,7 @@ extern u8 D_80111D0C[];
  * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
  * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
-void func_8010A044(StgRec *obj) {
+void St04_step_held_player_message_music(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {
@@ -349,15 +348,15 @@ void func_8010A248(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80111D20[obj->f08])(obj);
 }
 
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 
-/* Spawns a child from the spawn record D_80111D2C through func_8001EAE8, clears one of its flags and
+/* Spawns a child from the spawn record D_80111D2C through Scene_spawn_record, clears one of its flags and
  * keeps it in obj->f1C, then moves obj on to its next step. */
 void St04_spawn_scene_child_actor(StgRec *obj) {
     StgRec *child;
 
-    child = (StgRec *)func_8001EAE8(D_80111D2C);
+    child = (StgRec *)Scene_spawn_record(D_80111D2C);
     child->f06 &= 0xDF;
     obj->f1C = (s32)PS1_A(child);
     obj->f08 = 1;

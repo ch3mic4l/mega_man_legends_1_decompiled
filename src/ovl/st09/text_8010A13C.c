@@ -54,7 +54,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
-void func_8010074C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
@@ -619,7 +619,7 @@ void Stg_actor_variant_init(u8 *obj) {
     Stg_actor_variant_step((u8 *)actor);
 }
 
-void func_8010D4FC(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 extern u32 D_8011E00C[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
@@ -801,7 +801,7 @@ void Stg_actor_variant_step(u8 *h) {
     }
     st = actor->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_8010D4FC(actor);
+        Stg_actor_ground_follow(actor);
     }
     if (actor->f03 == 2) {
         if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1281,7 +1281,8 @@ void Stg_actor_update_fade(u8 *actor) {
 extern u32 D_8011E060[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E060 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010C5F8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_8011E060[obj->state])(obj);
 }
 
@@ -1752,6 +1753,7 @@ void Stg_actor_reaction_run_start(u8 *h) {
 }
 
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_8010D3A4(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -1770,6 +1772,9 @@ void func_8010D3A4(u8 *hdr) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D3A4);
+#endif
 
 /* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
 void Stg_actor_reaction_turn_back(u8 *h) {
@@ -1794,22 +1799,25 @@ void Stg_actor_reaction_turn_back(u8 *h) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* func_80032488; fC4 = func_8004B414; y = func_80048E6C. When y minus pos2.y is >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); otherwise pos.y = y and f20 = y << 16. */
-void func_8010D4FC(StgRec *r) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow(StgRec *r) {
+    s32 ground_y;
 
     func_80032488(r);
     r->fC4 = func_8004B414((u8 *)r);
-    y = func_80048E6C((u8 *)r);
-    if (y - ((StgMove *)r)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)r);
+    if (ground_y - ((StgMove *)r)->pos2.y >= 0x10) {
         r->f09 = 5;
         r->state = 0;
         r->fAC = 6;
         func_800322A8((u8 *)r, 6, 0);
         return;
     }
-    r->pos.y = y;
-    r->f20 = (u32)y << 16;
+    r->pos.y = ground_y;
+    r->f20 = (u32)ground_y << 16;
 }
 
 extern u32 D_8011E09C[];
@@ -1876,7 +1884,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_init);
 extern u32 D_8011E0B4[];
 void Stg_take_hit_stun_threshold(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
-void func_8010DAFC(StgRec *r);
+void Stg_actor_queue_near_record(StgRec *r);
 
 /* Mode slot 1 of the actor (st09 D_8011E09C; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
  * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
@@ -1902,7 +1910,7 @@ void Stg_actor_update(StgRec *obj) {
             func_80032488(obj);
         }
         Stg_ground_check_flags(obj);
-        func_8010DAFC(obj);
+        Stg_actor_queue_near_record(obj);
         if (obj->f00 & 2) {
             func_8002C8CC((u8 *)obj, 0x78, 0x200, 0);
         }
@@ -2012,12 +2020,15 @@ void Stg_actor_hit_hop_start(void *arg) {
     Stg_actor_airborne_move(rec);
 }
 
-/* The word at f368 = 0; the position at +0x360 = pos; f362 -= 0x50; func_800341BC (+0x360, 0x50, 0, 0x8000, f01, +0x368, the word at f378 | 0x04080000, 0x800000, 0). */
-void func_8010DAFC(StgRec *r) {
-    STG_SET_HALF_PAIR(r->f368, r->f36A, 0, 0);
-    *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
-    r->f362 = r->f362 - 0x50;
-    func_800341BC((u8 *)r + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout */, *(u32 *)&r->f378 | 0x04080000, 0x800000, 0);
+/* Queues the actor in the near-object table, once a frame from Stg_actor_update when f08 != 2: clears the word
+ * at +0x368, copies pos to the StgPos at +0x360 and raises its y by 0x50 (negative Y is up), then appends it with
+ * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000, 0), which writes
+ * nothing when the table already holds 64 entries. The same function as the st14 and st1a copies (identical asm). */
+void Stg_actor_queue_near_record(StgRec *actor) {
+    STG_SET_HALF_BYTE_BYTE(actor->f368, actor->f36A, actor->f36B, 0, 0, 0); /* the word at +0x368: f368, f36A and f36B */
+    *(StgPos *)((u8 *)actor + 0x360) /* PS1-layout */ = ((StgMove *)actor)->pos;
+    actor->f362 = actor->f362 - 0x50;
+    func_800341BC((u8 *)actor + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, actor->f01, (u8 *)actor + 0x368 /* PS1-layout */, *(u32 *)&actor->f378 | 0x04080000, 0x800000, 0);
 }
 
 /* Ground check: builds a flag word at +0x35C (bit 0 when func_8004B414 returns a bit in 0xF00). If f74 is 0, compares the
@@ -2138,7 +2149,8 @@ void Stg_actor_chase_until_dash_range(StgRec *r) {
 extern u32 D_8011E0D8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E0D8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010DED8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, D_8011E0D8[obj->state])(obj);
 }
 
@@ -2261,11 +2273,12 @@ void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *arg0);
 
 /* state == 0: func_8010E248; otherwise Stg_actor_hit_hop_land. */
-void func_8010E208(StgRec *r) {
-    if (r->state == 0) {
-        func_8010E248(r);
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
+    if (rec->state == 0) {
+        func_8010E248(rec);
     } else {
-        Stg_actor_hit_hop_land(r);
+        Stg_actor_hit_hop_land(rec);
     }
 }
 
@@ -3183,7 +3196,7 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
 }
 
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 extern u32 D_8011E154[];
 
 /* The sub-record at 0x4E0 and the two words after it, as Stg_two_child_actor_update keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
@@ -3203,7 +3216,7 @@ PS1_LAYOUT(StgTabLink, 0x1C);
 
 /* Per-frame update of the two-child actor (kind table D_8011CCB8): copies pos, fix and rot to their second copies, sets the
  * halfword at +0x15E to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011E154[f08]; then animates (func_800322A8 on an fAC
- * change or func_80032488 with tail mask 0x10, else func_80033A28 and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
+ * change or func_80032488 with tail mask 0x10, else Actor_anim_unpack_pose and Actor_pose_build_yaw), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -3227,7 +3240,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
             func_80032488(rec);
         }
     } else {
-        func_80033A28((u8 *)rec);
+        Actor_anim_unpack_pose((u8 *)rec);
         Actor_pose_build_yaw((u8 *)rec);
     }
     if (rec->f00 & 2) {

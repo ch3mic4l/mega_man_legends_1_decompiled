@@ -27,7 +27,7 @@
 #include "actorhit.h"
 #include "stage_id.h"
 extern u16 Game_stage;
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_step_scene_script(void);
@@ -68,7 +68,7 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
@@ -80,7 +80,7 @@ extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
@@ -137,9 +137,9 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
-void func_80102A6C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
@@ -242,7 +242,7 @@ void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
-void func_80107054(TitleCtl *h);
+void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
@@ -251,18 +251,18 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
-void func_801075B4(TitleCtl *h);
+void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h);
 void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
-void func_801076E8(TitleCtl *h);
+void St05_spawn_actor_list_11_08E0_0(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
-void func_8010781C(TitleCtl *h);
+void St05_spawn_actor_list_13_08F4_0(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
-/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void Stg_roamer_clear_flag_02(StgRec *arg0);
@@ -290,7 +290,7 @@ extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u8 D_8013227C[];
-void func_8010C1F4(StgRec *arg0);
+void St05_init_variant_actor(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
@@ -376,7 +376,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010FCC8(s32 arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
@@ -415,8 +414,8 @@ extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
-void func_801143D8(StgRec *arg0);
-void func_801144D4(StgRec *arg0);
+void Stg_step_paired_actor_state_a(StgRec *arg0);
+void Stg_step_paired_actor_state_b(StgRec *arg0);
 void func_8011466C(StgRec *arg0);
 extern u32 D_80131424[];
 void St05_set_state_and_dispatch_f03(StgRec *arg0);
@@ -474,7 +473,7 @@ typedef void St05ObjFn(u8 *, u8 *);
  * src/pc/functest/st05_St05_step_phase_object_frame.c. */
 void St05_step_phase_object_frame(ObjHdr *h);
 extern u8 D_80131920[];
-/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields St05_init_kind0_stage_object sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 #include "stgqueue.h"
@@ -543,8 +542,8 @@ extern St05Start D_80131910[];
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
- * test: src/pc/functest/st05_func_80118FF8.c. */
-void func_80118FF8(u8 *rec, u8 *sub);
+ * test: src/pc/functest/st05_St05_init_kind0_stage_object.c. */
+void St05_init_kind0_stage_object(u8 *rec, u8 *sub);
 extern u32 D_80131900[];
 /* The records St05_apply_hit_damage works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
  * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */
@@ -590,7 +589,6 @@ void Stg_spawn_effect_pair_below(StgRec *, u16 *);
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-void func_80119718(u8 *rec, u16 *s);
 extern s16 D_8013192C[36];
 /* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
@@ -617,11 +615,11 @@ void Stage_pickup_drop_first(void *rec, void *pos);
  * state 1 or 2 by St05_is_outside_walk_bounds at the point 0x3C00 ahead (the facing in quarters). State 1 turns by 0x20 and moves 0xC0; with the point inside, the countdown is re-armed, flag
  * bit 3 set and the state moves on. State 2 moves 0x100; with the point inside and the floor probe func_80048EA4 at or above -0x27F, flag 0x400 and the next state; with the point
  * outside it turns and moves 0xC0. In states 1 and 2 the countdown runs down and at zero the state is 4. State 3 adds the step to the height (8, 0xC at frame 30, 0x10 at 50),
- * moving while the frame counter is below 0x3C, until the height reaches -0xBF or a hit field fires. State 4 keeps adding it, spawns a companion record (func_80031418) and calls
+ * moving while the frame counter is below 0x3C, until the height reaches -0xBF or a hit field fires. State 4 keeps adding it, spawns a companion record (Pool_take_class20_actor) and calls
  * Stage_pickup_drop_first at count 4, the effect 0xA1 (a kind-5 record 0x42 at a random point near the position) every fourth count, and moves on after count 9. State 5 sets flag
  * bit 0. Below state 4 an effect record (kind 1, 0xB) is spawned at the position each frame. */
 #define SW ((StgRec *)rec)
-void func_8011A194(u8 *rec, u16 *s) {
+void St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s) {
     s32 off[4];
     s16 pos[4];
     StgFx *fx;
@@ -713,7 +711,7 @@ void func_8011A194(u8 *rec, u16 *s) {
         SW->f20 = (u32)(s32)SW->pos.y << 16;
         if ((s16)s[2] == 4) {
             SW->f00 &= 0xFD;
-            n = (StgRec *)func_80031418();
+            n = (StgRec *)Pool_take_class20_actor();
             if (n != NULL) {
                 n->f00 = 1;
                 n->f02 = 0;
@@ -1943,7 +1941,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
         obj->f08 = 2;
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-        func_80052528((s32)PS1_A(obj));
+        Contact_clear_carry_links((s32)PS1_A(obj));
         break;
     }
 }
@@ -5308,19 +5306,21 @@ void Stg_floater_hop_to_floor(StgRec *obj) {
     }
 }
 
-/* In state 0 only, calls func_800318D8 on the record, plays func_8001DA8C(0x611) and adds 1 to the state. */
-void func_80123094(StgRec *obj) {
+/* f09 mode 4 of the floater's mode table D_80132190, which Stg_floater_rise_and_bob selects when the player touches
+ * it: in state 0 only, returns its own pool slot (func_800318D8), sets scene flag 0x611 (func_8001DA8C) and does
+ * state++; after that it does nothing. */
+void Stg_floater_collect(StgRec *obj) {
     if (obj->state == 0) {
         func_800318D8((u8 *)obj);
         func_8001DA8C(0x611U);
-        obj->state = (u8) (obj->state + 1);
+        obj->state++;
     }
 }
 
 extern u32 D_801321B4[];
 
 /* Runs the function that the table D_801321B4 holds at the effect record's f3, with the record. */
-void func_801230E8(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *effect = (StgFx *)h;
     PS1_FN(StgFxFn, D_801321B4[effect->f3])(effect);
 }
@@ -6394,7 +6394,7 @@ void St05_step_slot_actor_tumble(StgRec *rec) {
 extern u32 D_801322A0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801322A0 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80125354(StgRec *obj) {
+void St05_dispatch_slot_actor_launch_phase(StgRec *obj) {
     PS1_FN(StgFn, D_801322A0[obj->f09])(obj);
 }
 
@@ -6674,9 +6674,9 @@ void Stg_hit_spin_step(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
 #endif
 
-/* Calls func_80052528 with the record's address, then frees the record with func_800318D8. */
+/* Calls Contact_clear_carry_links with the record's address, then frees the record with func_800318D8. */
 void St05_clear_carry_links_and_free(StgRec *obj) {
-    func_80052528(PS1_A(obj));
+    Contact_clear_carry_links(PS1_A(obj));
     func_800318D8((u8 *)obj);
 }
 
@@ -7229,7 +7229,7 @@ void Stg_shot_init(StgRec *shot) {
     shot->f02 = 0x82;
     func_8002F9C4((u8 *)shot, NULL);
     shot->f02 = 0x2E;
-    shot->f0B = func_80037634(D_800B51B0, 2);
+    shot->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
@@ -8725,7 +8725,7 @@ s32 Stg_award_a_ready(StgRec *obj) {
     return 0;
 }
 
-/* Three times (counter 0..2): allocates a record (func_80031418) and, when that works, sets f00 to 1, f02 to 0x10 and f04 to 1, copies the position at +0x38
+/* Three times (counter 0..2): allocates a record (Pool_take_class20_actor) and, when that works, sets f00 to 1, f02 to 0x10 and f04 to 1, copies the position at +0x38
  * of obj into its pos, sets f56 to the counter times 0x600 and loads the words f1C/f20/f24 with pos.x/y/z << 16. */
 void Stg_award_a_burst_spawn(StgRec *obj) {
     s32 i;
@@ -8733,7 +8733,7 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
 
     i = 0;
     do {
-        fx = (StgRec *)func_80031418();
+        fx = (StgRec *)Pool_take_class20_actor();
         if (fx != NULL) {
             fx->f00 = 1;
             fx->f02 = 0x10;

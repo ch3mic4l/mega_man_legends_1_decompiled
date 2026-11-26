@@ -27,7 +27,7 @@
 #include "stgreq_ids.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -298,7 +298,7 @@ void Title_step_cue_01_actor_modes(TitleCtl *c) {
 
 
 /* Title controller: at its counter 0 the object takes f09 = 4 and state 0. */
-void func_8010148C(TitleCtl *c) {
+void St00_step_scene2_cue_02_slot0_mode_4(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in St00_step_scene2_cue_03_slot0_mode_5 below */
         PS1_P(StgRec, c->obj)->state = 0;
@@ -532,9 +532,9 @@ void func_80101880(TitleCtl *c) {
 extern u8 D_8011B388[0x12C];
 extern u8 D_8011B4B4[];
 extern u8 D_8011BA4C[];
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 
-/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
+/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls Scene_spawn_record for the 14 entries of 0x14 bytes
  * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
 void St00_init_scene_camera_and_records(TitleCtl *c) {
     s32 i;
@@ -545,7 +545,7 @@ void St00_init_scene_camera_and_records(TitleCtl *c) {
     i = 0;
     p = D_8011B388;
     do {
-        func_8001EAE8(p);
+        Scene_spawn_record(p);
         i += 1;
         p += 0x14;
     } while (i < 0xE);
@@ -799,8 +799,11 @@ extern u8 D_8011BB3C[];
 extern u8 D_8011BE44[];
 
 /* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
- * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
+ * sets D_800C3588 to 2, calls Scene_spawn_record for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
  * cb and clears f0B, f0A and f0C. */
+/* FUNCTIONAL: inherited D5 frame pad: its frame-slot siblings are in other st00 source files (a frame sibling must share the file, user 2026-11-07).
+ * Matching C at BASE 53d1f45b70 is the equivalence proof; retained for NON_MATCHING (m7-mainname34 r1). */
+#ifdef NON_MATCHING
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* unused frame slot shared with the sibling functions Stg_kind_actor_update, St00_step_actor_contact_dispatch, Stg_two_child_actor_step_hud (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
@@ -810,13 +813,16 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011BB3C);
     D_800C3588 = 2;
-    func_8001EAE8(D_8011BB14);
-    func_8001EAE8(D_8011BB14 + 0x14);
+    Scene_spawn_record(D_8011BB14);
+    Scene_spawn_record(D_8011BB14 + 0x14);
     c->cb = PS1_A(D_8011BE44);
     c->f0B = 0;
     c->f0A = 0;
     c->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", St00_setup_ruin_exit_scene);
+#endif
 
 
 /* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
@@ -1012,7 +1018,7 @@ void Stg_actor_setup(StgRec *rec) {
 
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void func_80047228(void *, void *, s32);
+void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 Stg_actor_take_hit(StgRec *);
 
@@ -1083,7 +1089,7 @@ void Stg_actor_mode_update(StgRec *rec) {
             }
             func_80031824((u8 *)rec);
             /* PS1-layout: rec + 0x180, s16 at s + 0x6 */
-            func_80047228(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
+            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
         }
     }

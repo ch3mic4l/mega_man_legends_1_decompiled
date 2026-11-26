@@ -93,14 +93,14 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
-void func_80101FA4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -127,12 +127,12 @@ extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
-void func_80102B58(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 D_80113874[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801138A4[];
-void func_80102F6C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 extern u8 D_801138B4[][16];
 s32 func_8010545C(s32);
 void Stg_idle_wait_start(StgRec *arg0);
@@ -210,7 +210,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010545C(s32 arg0);
 extern u8 D_801137F8[];
 extern u32 D_80113AAC[];
 void Stg_paired_mover_run(StgRec *arg0);
@@ -229,7 +228,7 @@ void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
 void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
-void func_80106714(ObjHdr *h);
+void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
@@ -887,7 +886,7 @@ void func_801088EC(StgRec *rec) {
 }
 
 s32 Stg_walker_wait_select(StgRec *arg0);
-void func_80109370(StgRec *arg0, u32 arg1);
+void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
@@ -953,7 +952,7 @@ void Stg_walker_step(StgRec *obj) {
             sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
             obj->f09 = 0xA;
         } else {
-            func_80109370(obj, hit);
+            Stg_walker_pick_turn_rate(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
@@ -1108,9 +1107,10 @@ void Stg_intro_step(StgRec *rec) {
 }
 
 /* Sets f08 = 1 and f09 = 0. */
-void func_80108EF0(StgRec *r) {
-    r->f08 = 1;
-    r->f09 = 0;
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *rec) {
+    rec->f08 = 1;
+    rec->f09 = 0;
 }
 
 /* Steps actor movement and decay while checking the steering subrecord and target distance.
@@ -1236,25 +1236,28 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         break;
     }
 }
+/* Pick f66 from collision flags and the current rate. Zero flags choose a random
+ * multiple of four using the scratchpad halfword; mask 0x500 selects +16.
+ * Mask 0xA00 then negates the signed 16-bit rate. Only f66 is stored. */
+void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
+    s32 signed_rate;
+    s32 rate;
 
-/* Sets f66 from flags: 0 -> ((rand() * scratchpad halfword at +2) & 0xF) - 8, times 4; otherwise f66 keeps its value, becomes 0x10 when flags has mask 0x500 set, and is then negated when mask 0xA00 is set. */
-void func_80109370(StgRec *r, u32 flags) {
-    s32 sval;
-    s32 val;
-
-    val = (u16)r->f66;
-    if (flags == 0) {
-        val = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    /* NEEDED (formlint): removing (u16) changes 1 assembly line (124 B unchanged). */
+    rate = (u16)record->f66;
+    if (hit_flags == 0) {
+        rate = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        if (flags & 0x500) {
-            val = 0x10;
+        if (hit_flags & 0x500) {
+            rate = 0x10;
         }
-        if (flags & 0xA00) {
-            sval = (s16)val;
-            val = -sval;
+        if (hit_flags & 0xA00) {
+            /* NEEDED (formlint): removing (s16) changes 4 assembly lines, 124 -> 120 B. */
+            signed_rate = (s16)rate;
+            rate = -signed_rate;
         }
     }
-    r->f66 = val;
+    record->f66 = rate;
 }
 
 extern s32 D_80118528[4];
@@ -1957,14 +1960,14 @@ void func_8010A8F0(StgRec *h, u32 unused) {
 extern u32 D_80113FF8[];
 
 /* Calls the handler D_80113FF8[f3] with the record. */
-void func_8010A910(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80113FF8[fx->f3])(fx);
 }
 
 extern u32 D_80114000[];
 
-/* Reached through D_80113FF8 by the effect dispatcher func_8010A910 (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
+/* Reached through D_80113FF8 by the effect dispatcher Stg_dispatch_subtype (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
  * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
 /* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
  * handler D_80114000[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the

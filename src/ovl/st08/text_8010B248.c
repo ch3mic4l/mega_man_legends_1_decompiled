@@ -92,14 +92,14 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
-void func_80101FA4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -126,12 +126,12 @@ extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
-void func_80102B58(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 D_80113874[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801138A4[];
-void func_80102F6C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 extern u8 D_801138B4[][16];
 s32 func_8010545C(s32);
 void Stg_idle_wait_start(StgRec *arg0);
@@ -209,7 +209,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010545C(s32 arg0);
 extern u8 D_801137F8[];
 extern u32 D_80113AAC[];
 void Stg_paired_mover_run(StgRec *arg0);
@@ -228,7 +227,7 @@ void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
 void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
-void func_80106714(ObjHdr *h);
+void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
@@ -267,7 +266,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void func_801088EC(StgRec *arg0);
-void func_80108EF0(StgRec *arg0);
+void Stg_walker_enter_step(StgRec *arg0);
 extern u32 D_80113FC4[];
 void func_80109710(ObjHdr *arg0);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
@@ -281,7 +280,7 @@ void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void func_8010A8E8(StgRec *h, u32 arg1);
 void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
-void func_8010A910(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
@@ -705,7 +704,7 @@ extern s32 D_800C4C58;
 
 /* The twin of Stg_react_or_slide_actor for this record (hit word at +0xBC, state
  * f08): on a hit, sound 0x160 and the D_800C4C58 count; every fifth count spawns
- * a func_80031418 record (kind 8), the others a func_80031518 one (kind 0x21).
+ * a Pool_take_class20_actor record (kind 8), the others a func_80031518 one (kind 0x21).
  * Otherwise slide pos.x down by 0x14 to 0 (f58 -= 0x100). Then matrix and draw. */
 void Stg_react_with_periodic_effect(StgRec *rec) {
     s32 *count;
@@ -722,7 +721,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
         /* add modulo 32 bits as the MIPS addiu does */
         *count = (s32)((u32)*count + 1u);
         if (*count % 5 == 0) {
-            spark = func_80031418();
+            spark = Pool_take_class20_actor();
             if (spark != NULL) {
                 spark[0] = 1; /* PS1-layout */
                 spark[2] = 8; /* PS1-layout */
@@ -823,7 +822,7 @@ extern u32 D_801140C0[];
 void func_800318D8(u8 *arg0);
 
 /* Frees the record with func_800318D8 when SCENE_STATE_BYTE is 0xB; otherwise calls the handler D_801140C0[f08](rec). */
-void func_8010C37C(ObjHdr *h) {
+void Stg_run_scene_object_until_phase_B_b(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
         func_800318D8((u8 *)h);
         return;
@@ -2149,14 +2148,14 @@ s32 Stg_award_a_ready(StgRec *r) {
     return 0;
 }
 
-/* Three times (k = 0..2): takes a record from func_80031418; when there is one: f00 = 1, f02 = 0x10, f04 = 1, pos = r's f38, f56 = k * 0x600, and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
+/* Three times (k = 0..2): takes a record from Pool_take_class20_actor; when there is one: f00 = 1, f02 = 0x10, f04 = 1, pos = r's f38, f56 = k * 0x600, and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
 void Stg_award_a_burst_spawn(StgRec *r) {
     s32 k;
     StgRec *child;
 
     k = 0;
     do {
-        child = (StgRec *)func_80031418();
+        child = (StgRec *)Pool_take_class20_actor();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0x10;
@@ -2823,7 +2822,7 @@ void St08_init_static_model_once(StgFx *h) {
 extern u32 D_80114224[];
 
 /* Calls the handler D_80114224[f3](fx). */
-void func_80110084(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80114224[fx->f3])(fx);
 }

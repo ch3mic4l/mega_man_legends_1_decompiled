@@ -8,16 +8,16 @@
 #include "runtime.h"
 #include <string.h>
 
-void st07__func_801031F0(StgRec *);
-void st07__func_80103C6C(StgRec *);
-void st15__func_80100D80(StgRec *);
-void st15__func_801012B4(StgRec *);
-void st18__func_80100878(StgRec *);
-void st18__func_801013D4(StgRec *);
-void st1b__func_8010887C(void *);
-void st1b__func_801094D8(StgRec *);
-void st1e__func_8010200C(StgRec *);
-void st1e__func_80102818(StgRec *);
+void st07__St07_step_vertex_scripts_0F_12(StgRec *);
+void st07__St07_step_vertex_scripts_10_13(StgRec *);
+void st15__St15_step_vertex_scripts_0F_12(StgRec *);
+void st15__St15_step_vertex_scripts_10_13(StgRec *);
+void st18__Stg_step_slot5_vertex_scripts(StgRec *);
+void st18__Stg_step_slot6_vertex_scripts(StgRec *);
+void st1b__Stg_step_slot5_vertex_scripts(void *);
+void st1b__Stg_step_slot6_vertex_scripts(StgRec *);
+void st1e__Stg_step_slot5_vertex_scripts(StgRec *);
+void st1e__Stg_step_slot6_vertex_scripts(StgRec *);
 
 #define REC 0x140000u
 #define ENTRY 0x180000u
@@ -57,16 +57,16 @@ static void run(unsigned which, u32 global) {
         memcpy(ps1ram, expected, sizeof expected);
         calls = 0;
         switch (which) {
-        case 0: st07__func_801031F0((StgRec *)(ps1ram + REC)); break;
-        case 1: st07__func_80103C6C((StgRec *)(ps1ram + REC)); break;
-        case 2: st15__func_80100D80((StgRec *)(ps1ram + REC)); break;
-        case 3: st15__func_801012B4((StgRec *)(ps1ram + REC)); break;
-        case 4: st18__func_80100878((StgRec *)(ps1ram + REC)); break;
-        case 5: st18__func_801013D4((StgRec *)(ps1ram + REC)); break;
-        case 6: st1b__func_8010887C(ps1ram + REC); break;
-        case 7: st1b__func_801094D8((StgRec *)(ps1ram + REC)); break;
-        case 8: st1e__func_8010200C((StgRec *)(ps1ram + REC)); break;
-        default: st1e__func_80102818((StgRec *)(ps1ram + REC)); break;
+        case 0: st07__St07_step_vertex_scripts_0F_12((StgRec *)(ps1ram + REC)); break;
+        case 1: st07__St07_step_vertex_scripts_10_13((StgRec *)(ps1ram + REC)); break;
+        case 2: st15__St15_step_vertex_scripts_0F_12((StgRec *)(ps1ram + REC)); break;
+        case 3: st15__St15_step_vertex_scripts_10_13((StgRec *)(ps1ram + REC)); break;
+        case 4: st18__Stg_step_slot5_vertex_scripts((StgRec *)(ps1ram + REC)); break;
+        case 5: st18__Stg_step_slot6_vertex_scripts((StgRec *)(ps1ram + REC)); break;
+        case 6: st1b__Stg_step_slot5_vertex_scripts(ps1ram + REC); break;
+        case 7: st1b__Stg_step_slot6_vertex_scripts((StgRec *)(ps1ram + REC)); break;
+        case 8: st1e__Stg_step_slot5_vertex_scripts((StgRec *)(ps1ram + REC)); break;
+        default: st1e__Stg_step_slot6_vertex_scripts((StgRec *)(ps1ram + REC)); break;
         }
         FT_CHECK(calls == 0);
         FT_CHECK(memcmp(ps1ram, expected, sizeof expected) == 0);

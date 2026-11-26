@@ -20,7 +20,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 extern u16 Game_stage;
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_step_scene_script(void);
@@ -61,7 +61,7 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
@@ -73,7 +73,7 @@ extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
@@ -130,9 +130,9 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
-void func_80102A6C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
@@ -235,7 +235,7 @@ void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
-void func_80107054(TitleCtl *h);
+void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
@@ -244,18 +244,18 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
-void func_801075B4(TitleCtl *h);
+void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h);
 void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
-void func_801076E8(TitleCtl *h);
+void St05_spawn_actor_list_11_08E0_0(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
-void func_8010781C(TitleCtl *h);
+void St05_spawn_actor_list_13_08F4_0(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
-/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void Stg_roamer_clear_flag_02(StgRec *arg0);
@@ -282,7 +282,7 @@ extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
-void func_8010C1F4(StgRec *arg0);
+void St05_init_variant_actor(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
@@ -368,7 +368,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010FCC8(s32 arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
@@ -514,7 +513,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_update_paired_acto
 
 /* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: St05_paired_actor_take_hit(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
  * that bit cleared. Then the halfword at +0x312 counts down to 0 and so does the one at +0x35A. */
-void func_801143D8(StgRec *rec) {
+void Stg_step_paired_actor_state_a(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
     u32 updated_flags;
@@ -548,8 +547,8 @@ void func_801143D8(StgRec *rec) {
 }
 
 
-/* As func_801143D8 (sub-record at +0x308, D_801313F8[f09]) but calls St05_paired_actor_take_counted_hit(rec) when f308 & 2. */
-void func_801144D4(StgRec *rec) {
+/* As Stg_step_paired_actor_state_a (sub-record at +0x308, D_801313F8[f09]) but calls St05_paired_actor_take_counted_hit(rec) when f308 & 2. */
+void Stg_step_paired_actor_state_b(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
     u32 updated_flags;
@@ -1122,8 +1121,8 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
  * (animation 6, 10 ticks), sets f09 = 5 and swaps the route (St05_swap_route_descriptors). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void St05_step_route_walk_and_retreat_0(StgRec *rec) {
-    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_2, func_801143D8 and
-     * func_801144D4 (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
+    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_2, Stg_step_paired_actor_state_a and
+     * Stg_step_paired_actor_state_b (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
     s32 value = -1; /* -1 (no link) for the link test of case 0, then the squared distance of cases 2 and 3: the asm holds -1 in a1 from the prologue and sums the distance into a1 */
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -1225,8 +1224,8 @@ wait:
  * retreats, then expires the pause through the same route flags and helpers). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void St05_step_route_walk_and_retreat_2(StgRec *rec) {
-    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_0, func_801143D8 and
-     * func_801144D4 (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
+    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_0, Stg_step_paired_actor_state_a and
+     * Stg_step_paired_actor_state_b (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
     s32 value = -1; /* -1 (no link) for the link test of case 0, then the squared distance of cases 2 and 3: the asm holds -1 in a1 from the prologue and sums the distance into a1 */
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -1545,7 +1544,7 @@ s16 St05_select_adjacent_route_exit(StgRec *actor) {
     return direction;
 }
 
-/* The hit reaction of the paired actors (the objects whose state table is D_801313F8: called by Stg_update_paired_actor and func_801143D8 while bit 1 of the
+/* The hit reaction of the paired actors (the objects whose state table is D_801313F8: called by Stg_update_paired_actor and Stg_step_paired_actor_state_a while bit 1 of the
  * sub-record +0x308's flags is set). The word at +0x31C is the hit it took: the low
  * 24 bits are the damage, bits 27 to 29 say the hit was one that hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of the companion object (+0x33C);
  * the object's life +0x6E (the old value kept in +0xB2) is reduced by the damage, and when it is used up and the companion's byte +0xE has not bit 7 the object is done for: sound
@@ -1586,7 +1585,7 @@ extern u32 D_80138020;
 extern u8 D_801317CC[];
 extern s32 D_801317D0[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-/* The paired actors' hit reaction with a damage counter at +0x35C (the sibling of St05_paired_actor_take_hit, called by func_801144D4, which runs the same state table D_801313F8, while bit 1 of the sub-record's
+/* The paired actors' hit reaction with a damage counter at +0x35C (the sibling of St05_paired_actor_take_hit, called by Stg_step_paired_actor_state_b, which runs the same state table D_801313F8, while bit 1 of the sub-record's
  * flags is set). The word at +0x31C is the hit it took: the low 24 bits are the damage, bits 27 to 29 say the hit hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of
  * the companion object (+0x33C) and takes the damage off the counter +0x35C; while the counter is above 0, or the companion's byte +0xE has bit 7, the sound is 0xA0. When it is used up the sound is
  * 0xA2, scene flag 0x605 is set and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is set and the globals D_80138078, D_80138080 and D_80138020 are set

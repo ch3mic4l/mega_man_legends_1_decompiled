@@ -74,3 +74,7 @@ Classification yields no permitted replacement macro at the three eligible D16 s
 | `src/ovl/st0f/text.c:2060` `Stg_step_player_turn_sequence` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
 
 Expected scoped counts after this pass: D5 35 -> 35; D7 16 -> 14; D16 9 -> 6; total 60 -> 55. Residuals are 54 live-claim findings and the one R2 lint false positive.
+
+## Review follow-up (m7-devsweep6 r1)
+
+The five demotions above (st01 func_80100A70; st06 func_801010E4, func_801011D8, func_80110AF0, func_80110BA4) have no registered functests. They rely on the inherited byte-identity proof only, as the sweep brief allows, rather than assembly-derived branch/call coverage. For func_80110BA4 the widened prev body was verified in the uncommitted plain-prev run; its equivalence also follows by inspection because the u8 source zero-extends. Its source comment now states that narrower proof accurately. Future assembly-derived fixtures remain separate work.

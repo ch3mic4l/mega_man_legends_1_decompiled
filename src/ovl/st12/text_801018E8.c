@@ -32,7 +32,7 @@ extern u8 D_8010804C[];
 extern u8 D_80108050[];
 void Stg_install_kind_handlers(void);
 extern u32 D_800989FC;
-void func_801003B8(void);
+void Stg_clear_entry_word(void);
 void St12_spawn_list_8798_once(StgRec *arg0);
 void St12_spawn_list_87A0_once(StgRec *arg0);
 void func_80100878(StgHdlRec *arg0);
@@ -1315,7 +1315,6 @@ void Stg_near_mode6_behind_wait(StgRec *obj) {
     }
 }
 
-s32 func_801043D0(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When fA7 < 0 (signed): fAC = func_801043D0(f02), then fAC = sub.f2 (overwriting it), sets mask

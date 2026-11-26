@@ -34,7 +34,7 @@ extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-void func_8010044C(void);
+void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
@@ -110,7 +110,7 @@ void St04_spawn_area_list_39(StgRec *arg0);
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *h);
 s32 Stg_flag_1FF_set(StgRec *h);
 extern u32 D_8010AFC0[];
-void func_80101B44(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8010AFBC;
@@ -199,7 +199,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_80104A24(s32 arg0);
 extern u8 D_8010C6C0[];
 extern u32 D_8010C974[];
 void func_80104B6C(ObjHdr *h);
@@ -437,15 +436,15 @@ s32 Stg_award_a_ready(StgRec *obj) {
     return 0;
 }
 
-u8 *func_80031418(void);
-/* Three times (i = 0..2): a record from func_80031418; if non-null: f00 = 1, f02 = 0x10, f04 = 1, pos = obj's f38, f56 = i * 0x600, f1C/f20/f24 = pos.x/y/z << 16. */
+u8 *Pool_take_class20_actor(void);
+/* Three times (i = 0..2): a record from Pool_take_class20_actor; if non-null: f00 = 1, f02 = 0x10, f04 = 1, pos = obj's f38, f56 = i * 0x600, f1C/f20/f24 = pos.x/y/z << 16. */
 void Stg_award_a_burst_spawn(StgRec *obj) {
     s32 spawn_index;
     StgRec *child;
 
     spawn_index = 0;
     do {
-        child = (StgRec *)func_80031418();
+        child = (StgRec *)Pool_take_class20_actor();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0x10;
@@ -629,7 +628,8 @@ void func_80109FA0(ObjHdr *hdr) {
 }
 
 /* f08 = 1. */
-void func_80109FDC(StgRec *obj) {
+/* Sets the mode byte f08 to 1. */
+void Stg_set_mode_1(StgRec *obj) {
     obj->f08 = 1;
 }
 

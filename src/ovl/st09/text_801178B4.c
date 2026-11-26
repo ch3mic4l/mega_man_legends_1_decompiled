@@ -47,7 +47,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
-void func_8010074C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
@@ -88,7 +88,7 @@ void func_8010B998(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
-void func_8010C5F8(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -100,10 +100,10 @@ void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
 extern u32 D_8011E09C[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
-void func_8010DED8(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
-void func_8010E208(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
@@ -115,7 +115,7 @@ void Stg_ground_obj_mode3_run(StgRec *arg0);
 extern u32 D_8011E134[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 extern u32 D_8011E154[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void func_8005D6E8(u8 *);
@@ -148,13 +148,13 @@ extern u16 D_8011E388[];
 void Stg_leaper_pick_action(StgRec *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
-void func_80116374(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_b(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *);
-void func_8011674C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
-void func_80116928(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void func_80116BB8(StgRec *arg0);
 extern u32 D_8011E398[];
 void func_80116BD8(ObjHdr *arg0);
@@ -423,11 +423,11 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -441,7 +441,7 @@ void Stg_watch_spawn_list(StgRec *r) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -886,7 +886,7 @@ void func_80118D98(StgRec *rec) {
 /* Empty: the body does nothing. */
 void func_80118DB8(StgRec *r) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
 /* State handler that spawns a kind-5 effect from f38, then counts down before
@@ -906,7 +906,7 @@ void Stg_shootable_object_die(StgRec *rec) {
         rec->f0C = 1;
         rec->f40 = 0x808080;
         PS1_AND_WORD_LO_U16(rec->f2C, 0xFFF7);
-        func_80052528(PS1_A(rec));
+        Contact_clear_carry_links(PS1_A(rec));
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 5;
@@ -931,14 +931,14 @@ void Stg_shootable_object_die(StgRec *rec) {
             Pool_defer_classE0_free((u8 *)rec);
             hit_kind = rec->f03 & 0xF;
             if (hit_kind == 1) {
-                func_80047228(rec, &rec->f38, 2);
+                Stage_pickup_drop_row(rec, &rec->f38, 2);
                 func_8001DA8C(rec->f46);
                 return;
             }
             if (hit_kind == 2) {
                 func_8001DA8C(rec->f46);
             }
-            func_80047228(rec, &rec->f38, PS1_GET_WORD_HI_U16(*p2C) & 1);
+            Stage_pickup_drop_row(rec, &rec->f38, PS1_GET_WORD_HI_U16(*p2C) & 1);
             return;
         }
         rec->f40 += 0xFFDFDFE0;

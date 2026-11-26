@@ -519,7 +519,7 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
 }
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; Stg_fx_spawn_radial_burst(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
- * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
+ * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; Contact_clear_carry_links(arg0); f08 = 2; returns.
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
  * Then func_80032488(arg0); f78 = the address of D_801102D4; Stage_trigger_test(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
@@ -556,7 +556,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
             *(Bytes8 *)(obj + 0x14) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
             obj[0xC] = 3; /* PS1-layout */
         }
-        func_80052528((s32)PS1_A(rec));
+        Contact_clear_carry_links((s32)PS1_A(rec));
         rec->f08 = 2;
         return;
     }
@@ -730,7 +730,7 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 extern u32 D_80110308[];
-void func_80104D34(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and func_80031DCC, then runs
@@ -905,7 +905,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     }
     st = rec->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_80104D34(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1379,7 +1379,8 @@ void Stg_actor_update_fade(u8 *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011035C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103E30(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_8011035C[obj->state])(obj);
 }
 
@@ -1848,6 +1849,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 
 /* When fC4 has any of mask 0xF00 or f80, compared unsigned, is above 0x200000: f380 = (f56 + 0x800) & 0xFFF; fAC = 0xE when f380 is below f56, else 0xD; func_800322A8(rec, fAC, 0); state = 4; the s16 at 0x380 = (f56 + 0x800) & 0xFFF again.
  * Otherwise func_8002FEA4(rec, f44, 0, 0). */
+#ifdef NON_MATCHING
 void func_80104BDC(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -1865,6 +1867,9 @@ void func_80104BDC(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104BDC);
+#endif
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at 0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8(rec, 1, 0).
  * Otherwise f56 moves by 0x80 towards f380 (down when f380 is below f56, else up). Then f56 &= 0xFFF. */
@@ -1889,23 +1894,25 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y is at least 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0).
- * Otherwise pos.y = y and f20 = y << 16. */
-void func_80104D34(StgRec *rec) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow(StgRec *rec) {
+    s32 ground_y;
 
     func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
-    if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)rec);
+    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
         rec->fAC = 6;
         func_800322A8((u8 *)rec, 6, 0);
         return;
     }
-    rec->pos.y = y;
-    rec->f20 = (u32)y << 16;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 16;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110398 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -2506,8 +2513,10 @@ void Stg_floater_hop_to_floor(StgRec *obj) {
     }
 }
 
-/* State 0: func_800318D8(rec); func_8001DA8C(0x611); state += 1. */
-void func_80105FA0(StgRec *rec) {
+/* f09 mode 4 of the floater's mode table D_801103D8 (the st05 copy's twin), selected when the player touches it:
+ * in state 0 only, returns its own pool slot (func_800318D8), sets scene flag 0x611 (func_8001DA8C) and does
+ * state++; after that it does nothing. */
+void Stg_floater_collect(StgRec *rec) {
     if (rec->state == 0) {
         func_800318D8((u8 *)rec);
         func_8001DA8C(0x611U);
@@ -2708,7 +2717,8 @@ void Stg_leaper_queue_hit_test(StgRec *rec) {
 }
 
 /* State 0: Stg_leaper_tilt_forward(rec); otherwise Stg_leaper_walk_step(rec). */
-void func_801065F0(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_tilt_forward(rec);
     } else {
@@ -2801,9 +2811,9 @@ void Stg_leaper_leap_start(StgRec *rec) {
 }
 
 /* When the heading f56 has reached the target f0A of the sub-record at +0xCC (record +0xD6), calls Stg_leaper_pick_action; otherwise steps a nonzero
- * f54 by 0x20 (up from 0x800, down below it) and f56 by 0x40 toward the target, both masked 0xFFF. Family F537: st09 func_8011661C,
- * st0e func_80106898, st13 func_8010405C. */
-void func_80106898(StgRec *actor) {
+ * f54 by 0x20 (up from 0x800, down below it) and f56 by 0x40 toward the target, both masked 0xFFF. Family F537: st09 Stg_leaper_turn_back_step,
+ * st0e Stg_leaper_turn_back_step, st13 Stg_leaper_turn_back_step. */
+void Stg_leaper_turn_back_step(StgRec *actor) {
     StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,a0,0xCC in the
                                                        * first branch's delay slot) and reads the target f0A (record +0xD6) through it (lh v0,0xA(a1)), with no call between */
     s16 turn;
@@ -2857,7 +2867,8 @@ void Stg_leaper_wait_step(StgRec *rec) {
 }
 
 /* State 0: Stg_leaper_turn_to_player(rec); otherwise Stg_leaper_approach_step(rec). */
-void func_801069C8(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_turn_to_player(rec);
     } else {
@@ -2917,7 +2928,8 @@ block_10:
 }
 
 /* State 0: Stg_leaper_leap_air(rec); otherwise Stg_leaper_leap_rebound_fall(rec). */
-void func_80106BA4(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_leap_air(rec);
     } else {
@@ -3853,9 +3865,9 @@ void St0e_step_cardon_proximity_bursts(StgRec *rec) {
     }
 }
 
-/* A record from func_80031418() (if any) gets f00 = 1, f02 = 0x3E, f03 = 0, f08 = 0, f09 = 0, state = 0, f0B = 0, pos and fix copied from the argument, and f54, f56 and f58 = 0. */
+/* A record from Pool_take_class20_actor() (if any) gets f00 = 1, f02 = 0x3E, f03 = 0, f08 = 0, f09 = 0, state = 0, f0B = 0, pos and fix copied from the argument, and f54, f56 and f58 = 0. */
 void St0e_spawn_child_at_pos(StgRec *src) {
-    StgRec *n = (StgRec *)func_80031418();
+    StgRec *n = (StgRec *)Pool_take_class20_actor();
 
     if (n != NULL) {
         n->f00 = 1;

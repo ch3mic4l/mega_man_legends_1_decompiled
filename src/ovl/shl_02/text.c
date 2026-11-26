@@ -118,7 +118,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
     shot->fB4 = 0x02808080;
     func_8002F9C4((u8 *)shot, NULL);
-    shot->f0B = func_80037634(D_800B51B0, 2);
+    shot->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);

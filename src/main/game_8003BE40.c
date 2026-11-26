@@ -975,6 +975,9 @@ void Actor_action_steer_forward(u8 *rec) {
 /* Action 4 chooses the turn animation from the active weapon and held buttons.
  * With no active weapon, holding both turn buttons plays the standing animation.
  * The modifier reduces the step and maximum turn passed to func_80042044. */
+/* FUNCTIONAL: D12 identical arms (F2, ruling 2026-11-18); the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void func_8003D6DC(u8 *rec) {
     /* a halfword (as s32 or u32: 1 differing line) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -1016,6 +1019,9 @@ void func_8003D6DC(u8 *rec) {
     }
     func_80042044(rec, turn_step, turn_limit);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
+#endif
 
 /* Action 5 turns by fixed steps for the selected direction.
  * It tracks the requested button while turning and clears the action when

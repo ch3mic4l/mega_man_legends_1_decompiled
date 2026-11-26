@@ -52,16 +52,16 @@ extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
-void func_80101134(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
-void func_8010123C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_b(StgRec *arg0);
 void func_8010160C(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
-void func_8010181C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 extern u32 D_80117534[];
-void func_80101938(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
@@ -75,32 +75,32 @@ extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
-void func_80103DB4(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *);
-void func_8010418C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_e(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
-void func_80104368(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
-void func_80104AF0(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
 void func_80104B2C(StgFx *arg0);
 extern u32 D_80117670[];
 void func_80104F54(ObjHdr *arg0);
 extern u32 D_80117720[];
-void func_801059E4(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_80117740[];
 void func_80105A20(StgFx *arg0);
 void func_80105EF4(StgRec *arg0);
 extern u32 D_80117764[];
 void func_801068E4(StgFx *arg0);
 extern u32 D_80117770[];
-void func_801069B8(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_801069F4(StgRec *arg0);
 void func_80106DD4(StgFx *arg0);
 void func_80106E10(StgFx *arg0);
@@ -198,14 +198,13 @@ void Stg_near_mode8_face_begin(StgRec *arg0);
 void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010B7DC(s32 arg0);
 extern u8 D_8011818C[];
 void func_8010C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_801184E4[];
-void func_8010E048(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -217,7 +216,7 @@ void func_801109F0(StgRec *arg0);
 void Scene_add_fade_step(s32);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
-void func_80111474(StgRec *arg0, u32 arg1);
+void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void func_800322A8(u8 *, s32, s32);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
@@ -284,7 +283,7 @@ void Stg_walker_step(StgRec *obj) {
             sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
             obj->f09 = 0xA;
         } else {
-            func_80111474(obj, hit);
+            Stg_walker_pick_turn_rate(obj, hit);
             obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
             Stg_walker_turn_back_after_hits(obj, hit);
             if (obj->f46 == 0) {
@@ -437,7 +436,8 @@ void Stg_intro_step(StgRec *rec) {
 }
 
 /* f08 = 1, f09 = 0. */
-void func_80110FF4(StgRec *rec) {
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *rec) {
     rec->f08 = 1;
     rec->f09 = 0;
 }
@@ -572,29 +572,28 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         break;
     }
 }
-
-/* Sets f66. With flags == 0: ((rand() * the halfword at scratchpad 0x2) & 0xF) - 8, times 4.
- * Otherwise starts from the old f66, becomes 0x10 when mask 0x500 of flags is set, then is negated
- * (as an s16) when mask 0xA00 is set. */
-void func_80111474(StgRec *rec, u32 flags) {
-    s32 old;
-    s32 v;
+/* Pick f66 from collision flags and the current rate. Zero flags choose a random
+ * multiple of four using the scratchpad halfword; mask 0x500 selects +16.
+ * Mask 0xA00 then negates the signed 16-bit rate. Only f66 is stored. */
+void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
+    s32 signed_rate;
+    s32 rate;
 
     /* matching form: the `(u16)` cast (without it: 1 differing line, same size) */
-    v = (u16)rec->f66;
-    if (flags == 0) {
-        v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    rate = (u16)record->f66;
+    if (hit_flags == 0) {
+        rate = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        if (flags & 0x500) {
-            v = 0x10;
+        if (hit_flags & 0x500) {
+            rate = 0x10;
         }
-        if (flags & 0xA00) {
+        if (hit_flags & 0xA00) {
             /* matching form: the `(s16)` cast (without it: 4 differing lines, 124 -> 120 B) */
-            old = (s16)v;
-            v = -old;
+            signed_rate = (s16)rate;
+            rate = -signed_rate;
         }
     }
-    rec->f66 = v;
+    record->f66 = rate;
 }
 
 extern s32 D_80118D1C[4];

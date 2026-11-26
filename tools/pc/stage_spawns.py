@@ -40,7 +40,7 @@ ENT_RE = (re.compile(r"SCRATCHPAD\(0x50\)\) = (D_[0-9A-F]{8})\["), re.compile(r"
 SPAWN_RE = re.compile(r"func_8002EA50\(PS1_P\(\w+, (D_[0-9A-F]{8})\[")
 # the default candidate where 0 does not keep the player in the stage (docs/pc-stagecards.md, "Stops"): stage 22's areas 0 and 2 run a scene that
 # transfers to stage 19 / 27 within about 1,000 passes, its area 1 stays; stage 24 area 0 reads st18's cursor D_801078B4 while it is 0 (st18
-# func_80100878, a NULL host pointer on the PC: SIGSEGV), its area 1 stands
+# Stg_step_slot5_vertex_scripts, a NULL host pointer on the PC: SIGSEGV), its area 1 stands
 AUTO_PICK = {22: 1, 24: 1}
 
 

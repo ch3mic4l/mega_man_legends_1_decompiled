@@ -203,16 +203,16 @@ void Stg_cue_player_run_b(u8 *player) {
 }
 
 /* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
- * of D_80124934, calls func_8001EAE8 on D_801248E4 + 0, + 0x14, + 0x28 and + 0x3C, then sets
+ * of D_80124934, calls Scene_spawn_record on D_801248E4 + 0, + 0x14, + 0x28 and + 0x3C, then sets
  * D_800B51B8 to 3 and D_800B51B9 and D_800B51BC to 0. */
 void St06_setup_scene_actors(StgHdlRec *h) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80124824);
     h->fA4 = PS1_A(D_80124934);
-    func_8001EAE8(D_801248E4);
-    func_8001EAE8(D_801248E4 + 0x14);
-    func_8001EAE8(D_801248E4 + 0x28);
-    func_8001EAE8(D_801248E4 + 0x3C);
+    Scene_spawn_record(D_801248E4);
+    Scene_spawn_record(D_801248E4 + 0x14);
+    Scene_spawn_record(D_801248E4 + 0x28);
+    Scene_spawn_record(D_801248E4 + 0x3C);
     D_800B51B8 = 3;
     D_800B51B9 = 0;
     D_800B51BC = 0;
@@ -588,10 +588,10 @@ void Stg_hopper_hop_back(StgRec *obj) {
  * = 0, f110 = 7, state++, sub f4 = sub f8 = 0, calls func_8001A050(0xA2, pos), then falls into
  * cases 1 and 2: func_8002FEA4 step, f46 += f4E, hit = func_8004B414; hit & 0xF00 adds 0x800 to
  * f56; hit & 0x1000 sets the sub flags masks 0x40 and 0x80 only when 0x40 was clear (first, if 0x80 was set and the
- * halfword at sub + 0x34 is below 3, adds 1 to that halfword and calls func_80047228(rec, pos, 1)), then
+ * halfword at sub + 0x34 is below 3, adds 1 to that halfword and calls Stage_pickup_drop_row(rec, pos, 1)), then
  * always calls func_8001A050(0xDA, pos) and sets f44 = 0x60, f46 = -0x200, state++ (all only when
  * hit & 0x1000 is nonzero). Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++.
- * Mode 3 of the hopping actor's mode table St06_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table St06_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *rec) {
     StgTail348 *sub;
     StgFx *fx;
@@ -619,9 +619,9 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = (u16)rec->f180[*(rec->f0B * 4 + tab + i)].vx;
-                        fx->f1E = (u16)rec->f180[*(rec->f0B * 4 + tab + i)].vy - off;
-                        fx->f20 = (u16)rec->f180[*(rec->f0B * 4 + tab + i)].vz;
+                        fx->f1C = rec->f180[*(rec->f0B * 4 + tab + i)].vx;
+                        fx->f1E = rec->f180[*(rec->f0B * 4 + tab + i)].vy - off;
+                        fx->f20 = rec->f180[*(rec->f0B * 4 + tab + i)].vz;
                         i++;
                         off += 0xC;
                     } while (i < 4);
@@ -672,7 +672,7 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
                     if (g & 0x80) {
                         if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout: halfword at +0x34 of the tail (record 0x37C) */
                             *(s16 *)((u8 *)sub + 0x34) += 1; /* PS1-layout */
-                            func_80047228(rec, &rec->pos, 1);
+                            Stage_pickup_drop_row(rec, &rec->pos, 1);
                         }
                     }
                     sub->flags |= 0x80;
@@ -2389,7 +2389,7 @@ void Stg_talker_turn_back_release_513C(StgRec *r) {
 }
 
 /* Calls the handler D_80125164[f3] with the record. */
-void func_8010C3CC(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx_rec = (StgFx *)h;
     PS1_FN(StgFxFn, D_80125164[fx_rec->f3])(fx_rec);
 }

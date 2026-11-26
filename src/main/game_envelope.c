@@ -409,15 +409,15 @@ void Scene_step_takeoff_row_09(StateRec *rec) {
     }
 }
 
-extern void func_80101D94(void); /* stage-18 overlay (src/ovl/st18/text.c) */
+extern void Stg_spawn_type_0B(void); /* stage-18 overlay (src/ovl/st18/text.c) */
 
-/* When the record's state word (+0x10, `busy`) is 0xA, calls the stage-18 overlay's func_80101D94, which takes a pool slot and sets it up as kind 1. The PC build reaches the overlay through a hook. */
+/* When the record's state word (+0x10, `busy`) is 0xA, calls the stage-18 overlay's Stg_spawn_type_0B, which takes a pool slot and sets it up as kind 1. The PC build reaches the overlay through a hook. */
 void Scene_make_takeoff_pool_slot(StateRec *rec) {
     if (rec->busy == 0xA) {
 #ifdef VERSION_PC
         PC_HOOK(st18_pool_slot_make);
 #else
-        func_80101D94();
+        Stg_spawn_type_0B();
 #endif
     }
 }
@@ -594,10 +594,10 @@ void Scene_start_takeoff_script(StateRec *rec) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0[0] = PS1_A(Scene_takeoff_camera_commands);
     rec->wordA4 = PS1_A(Scene_takeoff_handler_rows);
-    func_8001EAE8(Scene_takeoff_spawn_records);
-    func_8001EAE8(Scene_takeoff_spawn_records + 0x14); /* PS1-layout: 0x14-byte records */
-    func_8001EAE8(Scene_takeoff_spawn_records + 0x28);
-    func_8001EAE8(Scene_takeoff_spawn_records + 0x3C);
+    Scene_spawn_record(Scene_takeoff_spawn_records);
+    Scene_spawn_record(Scene_takeoff_spawn_records + 0x14); /* PS1-layout: 0x14-byte records */
+    Scene_spawn_record(Scene_takeoff_spawn_records + 0x28);
+    Scene_spawn_record(Scene_takeoff_spawn_records + 0x3C);
     rec->word64 = 0;
 }
 

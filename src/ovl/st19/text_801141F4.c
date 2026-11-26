@@ -17,7 +17,7 @@
 #include "plwork.h"
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -166,7 +166,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
@@ -220,7 +219,7 @@ void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
-void func_80108038(StgRec *arg0);
+void Stg_set_mode_1(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
 void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
@@ -244,7 +243,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
 void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
-void func_8010AEBC(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
 void func_8010C248(StgRec *arg0);
 extern u32 D_8011822C[];
@@ -286,7 +285,7 @@ extern u32 D_80118348[];
 void func_8010F5EC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80118480[];
-void func_8010FAC4(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_80118488[];
 void func_8010FB00(StgFx *arg0);
 extern u8 D_8011835C[];
@@ -303,7 +302,7 @@ void St19_step_kind_03_emitter_or_particle(ObjHdr *h);
 void func_80110200(StgRec *h);
 void func_80110380(StgRec *h);
 extern u32 D_80118510[];
-void func_801103A0(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
@@ -315,7 +314,7 @@ void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 extern s8 D_800B51B8;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
@@ -337,7 +336,6 @@ extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
 void func_80110AB8(StgHdlRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void Stg_script_pair_advance_player(u8 *);
@@ -357,7 +355,7 @@ void St19_spawn_kind_1F_pair(s32 mode);
 void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void St19_spawn_kind_41_actor(void);
 extern u32 D_8011F4A8[];
 extern u8 D_8011F4D6;
@@ -411,11 +409,11 @@ void St19_step_actor_clip_05_script_cues(StgRec *arg0);
 void St19_select_actor_script_by_stage_id(StgRec *arg0);
 void St19_step_actor_clip_06_script_cues(StgRec *arg0);
 void St19_step_actor_script_11_cues(StgRec *arg0);
-void func_80113548(StgRec *arg0);
+void St19_step_actor_clip_07_script_cues(StgRec *arg0);
 void St19_place_script_actor_at_z_300(StgRec *actor);
 void St19_step_actor_clip_09_script_cues(StgRec *actor);
 void St19_select_late_actor_script_cues(StgRec *arg0);
-void func_80113930(StgRec *arg0);
+void St19_step_actor_clip_01_slide_z(StgRec *arg0);
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
 void func_801139E4(void *arg0, St19Rec14 *arg1, s32 arg2);
@@ -430,16 +428,16 @@ void St19_group_09_step_clip_08(StgRec *arg0);
 void St19_group_09_step_clip_09(StgRec *arg0);
 void St19_group_09_step_clips_0A_and_0B(StgRec *actor);
 extern u32 D_80119D20[];
-void func_801141B8(StgRec *arg0);
+void St19_dispatch_group_09_phase(StgRec *arg0);
 void Stg_step_model_row_script_pair_rows_10_12(StgRec *, St19ScriptCur *);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C50;
-void func_80114668(void *arg0, St19ScriptCur *arg1, s32 arg2);
-void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *arg0, St19ScriptCur *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
 /* Saves the actor transform and initializes its cursors on entry.
  * Selects scripts from the group 9 scene cue and frame, then advances the cursors. */
-/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
+/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 St19_step_actor_clip_07_script_cues). */
 void St19_step_group_09_actor_cues(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
@@ -460,93 +458,93 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
         ((StgRec *)h)->fAD = 0xFF;
         sub->f02 = 0;
         sub->f00 = 0;
-        func_80114668(h, sub, 0);
-        func_80114690(h, sub, 0);
+        Stg_start_first_script_cursor(h, sub, 0);
+        Stg_start_second_script_cursor(h, sub, 0);
         ((StgRec *)h)->f08 += 1;
     }
-    func_801141B8((StgRec *)h);
+    St19_dispatch_group_09_phase((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
         if (scene->f10 == 1) {
-            func_80114690(h, sub, 0);
-            func_80114668(h, sub, 0);
+            Stg_start_second_script_cursor(h, sub, 0);
+            Stg_start_first_script_cursor(h, sub, 0);
         }
         break;
     case 7:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 1);
+            Stg_start_first_script_cursor(h, sub, 1);
         }
         if (scene->f10 == 0x14) {
-            func_80114690(h, sub, 1);
-            func_80114668(h, sub, 2);
+            Stg_start_second_script_cursor(h, sub, 1);
+            Stg_start_first_script_cursor(h, sub, 2);
         }
         break;
     case 9:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 3);
+            Stg_start_first_script_cursor(h, sub, 3);
         }
         if (scene->f10 == 0x18) {
-            func_80114668(h, sub, 4);
+            Stg_start_first_script_cursor(h, sub, 4);
         }
         if (scene->f10 == 0x20) {
-            func_80114668(h, sub, 0xC);
+            Stg_start_first_script_cursor(h, sub, 0xC);
         }
         break;
     case 11:
         if (scene->f10 == 1) {
-            func_80114690(h, sub, 3);
-            func_80114668(h, sub, 5);
+            Stg_start_second_script_cursor(h, sub, 3);
+            Stg_start_first_script_cursor(h, sub, 5);
         }
         if (scene->f10 == 0x14) {
-            func_80114668(h, sub, 5);
+            Stg_start_first_script_cursor(h, sub, 5);
         }
         if (scene->f10 == 0x32) {
-            func_80114668(h, sub, 5);
+            Stg_start_first_script_cursor(h, sub, 5);
         }
         break;
     case 12:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 5);
-            func_80114690(h, sub, 3);
+            Stg_start_first_script_cursor(h, sub, 5);
+            Stg_start_second_script_cursor(h, sub, 3);
         }
         if (scene->f10 == 0x32) {
-            func_80114668(h, sub, 5);
+            Stg_start_first_script_cursor(h, sub, 5);
         }
         if (scene->f10 == 0x8C) {
-            func_80114668(h, sub, 7);
+            Stg_start_first_script_cursor(h, sub, 7);
         }
         break;
     case 14:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 8);
-            func_80114690(h, sub, 4);
+            Stg_start_first_script_cursor(h, sub, 8);
+            Stg_start_second_script_cursor(h, sub, 4);
         }
         if (scene->f10 == 0xA) {
-            func_80114668(h, sub, 9);
-            func_80114690(h, sub, 5);
+            Stg_start_first_script_cursor(h, sub, 9);
+            Stg_start_second_script_cursor(h, sub, 5);
         }
         break;
     case 16:
         if (scene->f10 == 0xA) {
-            func_80114668(h, sub, 0xA);
-            func_80114690(h, sub, 2);
+            Stg_start_first_script_cursor(h, sub, 0xA);
+            Stg_start_second_script_cursor(h, sub, 2);
         }
         if (scene->f10 == 0x29) {
-            func_80114668(h, sub, 0xA);
-            func_80114690(h, sub, 2);
+            Stg_start_first_script_cursor(h, sub, 0xA);
+            Stg_start_second_script_cursor(h, sub, 2);
         }
         if (scene->f10 == 0x32) {
-            func_80114668(h, sub, 0xA);
+            Stg_start_first_script_cursor(h, sub, 0xA);
         }
         if (scene->f10 == 0x46) {
-            func_80114668(h, sub, 0xA);
-            func_80114690(h, sub, 7);
+            Stg_start_first_script_cursor(h, sub, 0xA);
+            Stg_start_second_script_cursor(h, sub, 7);
         }
         break;
     case 17:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 0xB);
-            func_80114690(h, sub, 6);
+            Stg_start_first_script_cursor(h, sub, 0xB);
+            Stg_start_second_script_cursor(h, sub, 6);
         }
         break;
     }
@@ -556,7 +554,8 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
 
 extern u32 D_80119CCC[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_80119CCC[idx]. */
-void func_80114668(void *rec, St19ScriptCur *ini, s32 idx) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->fE = 0;
     ini->fC = 0;
     ini->fD = -1;
@@ -565,7 +564,8 @@ void func_80114668(void *rec, St19ScriptCur *ini, s32 idx) {
 
 extern u32 D_80119D00[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_80119D00[idx]. */
-void func_80114690(void *rec, St19ScriptCur *ini, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
@@ -616,14 +616,14 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
 
 /* Slot 0 of the step table D_80119D50, the copy of St19_turn_start_animation_1_then_unpack_pose (D_80119D20). On
  * state 0 turns the actor to yaw f56 = -0x600, starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every
- * call then unpacks the pose (func_80033A28) and builds it (Actor_pose_build_yaw). */
+ * call then unpacks the pose (Actor_anim_unpack_pose) and builds it (Actor_pose_build_yaw). */
 void St19_turn_start_animation_1_then_unpack_pose_b(StgRec *r) {
     if (r->state == 0) {
         r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
-    func_80033A28((u8 *)r);
+    Actor_anim_unpack_pose((u8 *)r);
     Actor_pose_build_yaw((u8 *)r);
 }
 
@@ -640,7 +640,7 @@ void St19_step_actor_clip_02(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
@@ -696,7 +696,7 @@ void St19_step_actor_clip_04(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
@@ -717,7 +717,7 @@ void St19_step_actor_clip_05(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
@@ -729,7 +729,7 @@ void St19_step_actor_clip_05(StgRec *actor) {
 extern u32 D_80119D50[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80119D50 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80114BA0(StgRec *obj) {
+void St19_dispatch_actor_clip_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80119D50[obj->f09])(obj);
 }
 
@@ -737,7 +737,7 @@ void func_8002F9C4(u8 *a, u8 *b);
 
 /* Saves the previous position, fixed-point position and rotation (pos2, fix2, rot2) and fAC in fAD. When f08 is 0:
  * func_8002F9C4, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
- * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (func_80114BA0). */
+ * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (St19_dispatch_actor_clip_phase). */
 void func_80114BDC(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -753,14 +753,14 @@ void func_80114BDC(ObjHdr *h) {
         ((StgRec *)h)->fAD = 0xFF;
         ((StgRec *)h)->f08++;
     }
-    func_80114BA0((StgRec *)h);
+    St19_dispatch_actor_clip_phase((StgRec *)h);
 }
 
 extern u32 D_80119D68[];
 void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 /* Per-frame step of st19's group actor (an outer ObjCall handler, `D_80116408[7]`): runs its state handler
  * D_80119D68[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
- * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
+ * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_2A_40). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_group_actor_frame_update(ObjHdr *h) {
@@ -776,7 +776,7 @@ void St19_group_actor_frame_update(ObjHdr *h) {
     if (obj->f0D == 0) {
         func_80032488((u8 *)obj);
     } else {
-        func_80033A28((u8 *)obj);
+        Actor_anim_unpack_pose((u8 *)obj);
         Actor_pose_build_yaw((u8 *)obj);
     }
     Stg_step_model_row_halfword_script_pair_2A_40(obj, blk);
@@ -908,7 +908,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
 }
 
 /* Group 0B actor mode 0 (D_8011A3A8[0]): on entry sets the heading f56 to -0x380 and selects clip 1 (func_800322A8);
- * every frame it only unpacks and poses the current frame (func_80033A28, Actor_pose_build_yaw) without ticking the clip, so the
+ * every frame it only unpacks and poses the current frame (Actor_anim_unpack_pose, Actor_pose_build_yaw) without ticking the clip, so the
  * actor holds the clip's pose. */
 void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
     if (actor->state == 0) {
@@ -916,7 +916,7 @@ void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
         func_800322A8((u8 *)actor, 1, 0);
         actor->state = actor->state + 1;
     }
-    func_80033A28((u8 *)actor);
+    Actor_anim_unpack_pose((u8 *)actor);
     Actor_pose_build_yaw((u8 *)actor);
 }
 
@@ -1015,7 +1015,7 @@ void St19_step_actor_clip_0B(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
@@ -1023,8 +1023,6 @@ void St19_step_actor_clip_0B(StgRec *actor) {
         return;
     }
 }
-
-void func_80033A28(u8 *arg0);
 
 /* Selects clip 0x0C on entry. Reloads the pose in state one and
  * ticks the animation in state two. */
@@ -1035,7 +1033,7 @@ void St19_step_actor_clip_0C(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
@@ -1054,7 +1052,7 @@ void St19_step_actor_clip_0D(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
@@ -1110,10 +1108,10 @@ void St19_place_actor_and_step_left(StgRec *actor) {
     }
 }
 
-/* Calls func_80033A28 and Actor_pose_build_yaw on the record. */
+/* Calls Actor_anim_unpack_pose and Actor_pose_build_yaw on the record. */
 void St19_rebuild_actor_pose_yaw(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80033A28(p);
+    Actor_anim_unpack_pose(p);
     Actor_pose_build_yaw(p);
 }
 
@@ -1158,17 +1156,17 @@ void St19_group_0B_step_clips_11_to_13(StgRec *actor) {
 extern u32 D_8011A3A8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011A3A8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80115888(StgRec *obj) {
+void St19_dispatch_group_0B_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011A3A8[obj->f09])(obj);
 }
 
 void Stg_step_model_row_script_pair_2A_40(StgRec *, St19ScriptCur *);
-void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
-void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, St19ScriptCur *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
 /* Saves the actor transform and initializes its cursors on entry.
  * Selects scripts from the group 0x0B scene cue and frame, then advances the cursors. */
-/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
+/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 St19_step_actor_clip_07_script_cues). */
 void St19_step_group_0B_actor_cues(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
@@ -1189,175 +1187,175 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
         ((StgRec *)h)->fAD = 0xFF;
         sub->f02 = 0;
         sub->f00 = 0;
-        func_80116060(h, sub, 0);
-        func_80116038(h, sub, 0x1B);
+        Stg_start_first_script_cursor_b(h, sub, 0);
+        Stg_start_second_script_cursor_b(h, sub, 0x1B);
         ((StgRec *)h)->f08 += 1;
     }
-    func_80115888((StgRec *)h);
+    St19_dispatch_group_0B_phase((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 0);
+            Stg_start_first_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x32) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x5A) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x6E) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x82) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x96) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0xD2) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0xE6) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0xFA) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         break;
     case 1:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x1E) {
-            func_80116038(h, sub, 1);
-            func_80116060(h, sub, 2);
+            Stg_start_second_script_cursor_b(h, sub, 1);
+            Stg_start_first_script_cursor_b(h, sub, 2);
         }
         break;
     case 3:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 3);
-            func_80116038(h, sub, 2);
+            Stg_start_first_script_cursor_b(h, sub, 3);
+            Stg_start_second_script_cursor_b(h, sub, 2);
         }
         break;
     case 4:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 2);
-            func_80116060(h, sub, 3);
+            Stg_start_second_script_cursor_b(h, sub, 2);
+            Stg_start_first_script_cursor_b(h, sub, 3);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 3);
+            Stg_start_second_script_cursor_b(h, sub, 3);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 4);
-            func_80116060(h, sub, 4);
+            Stg_start_second_script_cursor_b(h, sub, 4);
+            Stg_start_first_script_cursor_b(h, sub, 4);
         }
         break;
     case 6:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 5);
+            Stg_start_first_script_cursor_b(h, sub, 5);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 6);
+            Stg_start_second_script_cursor_b(h, sub, 6);
         }
         if (scene->f10 == 0x3C) {
-            func_80116038(h, sub, 0x11);
+            Stg_start_second_script_cursor_b(h, sub, 0x11);
         }
         if (scene->f10 == 0x5A) {
-            func_80116038(h, sub, 0x11);
+            Stg_start_second_script_cursor_b(h, sub, 0x11);
         }
         if (scene->f10 == 0xC8) {
-            func_80116038(h, sub, 0x12);
+            Stg_start_second_script_cursor_b(h, sub, 0x12);
         }
         if (scene->f10 == 0x118) {
-            func_80116038(h, sub, 0x12);
+            Stg_start_second_script_cursor_b(h, sub, 0x12);
         }
         if (scene->f10 == 0x145) {
-            func_80116038(h, sub, 0x13);
+            Stg_start_second_script_cursor_b(h, sub, 0x13);
         }
         if (scene->f10 == 0x186) {
-            func_80116038(h, sub, 0x14);
+            Stg_start_second_script_cursor_b(h, sub, 0x14);
         }
         break;
     case 7:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 3);
+            Stg_start_first_script_cursor_b(h, sub, 3);
         }
         if (scene->f10 == 5) {
-            func_80116038(h, sub, 2);
+            Stg_start_second_script_cursor_b(h, sub, 2);
         }
         break;
     case 8:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 6);
+            Stg_start_first_script_cursor_b(h, sub, 6);
         }
         if (scene->f10 == 5) {
-            func_80116038(h, sub, 7);
+            Stg_start_second_script_cursor_b(h, sub, 7);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 8);
+            Stg_start_second_script_cursor_b(h, sub, 8);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0x15);
+            Stg_start_second_script_cursor_b(h, sub, 0x15);
         }
         if (scene->f10 == 0xAA) {
-            func_80116038(h, sub, 0x16);
+            Stg_start_second_script_cursor_b(h, sub, 0x16);
         }
         if (scene->f10 == 0xFA) {
-            func_80116038(h, sub, 0x17);
+            Stg_start_second_script_cursor_b(h, sub, 0x17);
         }
         if (scene->f10 == 0x12C) {
-            func_80116038(h, sub, 0x17);
+            Stg_start_second_script_cursor_b(h, sub, 0x17);
         }
         if (scene->f10 == 0x17C) {
-            func_80116038(h, sub, 0x18);
+            Stg_start_second_script_cursor_b(h, sub, 0x18);
         }
         break;
     case 9:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 9);
-            func_80116060(h, sub, 7);
+            Stg_start_second_script_cursor_b(h, sub, 9);
+            Stg_start_first_script_cursor_b(h, sub, 7);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 0xA);
+            Stg_start_second_script_cursor_b(h, sub, 0xA);
         }
         if (scene->f10 == 0x20) {
-            func_80116038(h, sub, 0xC);
-            func_80116060(h, sub, 8);
+            Stg_start_second_script_cursor_b(h, sub, 0xC);
+            Stg_start_first_script_cursor_b(h, sub, 8);
         }
         if (scene->f10 == 0x32) {
-            func_80116038(h, sub, 0xD);
-            func_80116060(h, sub, 9);
+            Stg_start_second_script_cursor_b(h, sub, 0xD);
+            Stg_start_first_script_cursor_b(h, sub, 9);
         }
         break;
     case 15:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0xC);
-            func_80116060(h, sub, 7);
+            Stg_start_second_script_cursor_b(h, sub, 0xC);
+            Stg_start_first_script_cursor_b(h, sub, 7);
         }
         if (scene->f10 == 0x28) {
-            func_80116038(h, sub, 0xE);
-            func_80116060(h, sub, 0xA);
+            Stg_start_second_script_cursor_b(h, sub, 0xE);
+            Stg_start_first_script_cursor_b(h, sub, 0xA);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0xE);
+            Stg_start_second_script_cursor_b(h, sub, 0xE);
         }
         if (scene->f10 == 0x6E) {
-            func_80116038(h, sub, 0x1A);
+            Stg_start_second_script_cursor_b(h, sub, 0x1A);
         }
         break;
     case 17:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0xF);
-            func_80116060(h, sub, 0xB);
+            Stg_start_second_script_cursor_b(h, sub, 0xF);
+            Stg_start_first_script_cursor_b(h, sub, 0xB);
         }
         if (scene->f10 == 0xE6) {
-            func_80116038(h, sub, 5);
+            Stg_start_second_script_cursor_b(h, sub, 5);
         }
         break;
     }
@@ -1367,7 +1365,8 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
 
 extern u32 D_8011A308[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[idx]. */
-void func_80116038(void *rec, St19ScriptCur *ini, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
@@ -1376,7 +1375,8 @@ void func_80116038(void *rec, St19ScriptCur *ini, s32 idx) {
 
 extern u32 D_8011A378[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_8011A378[idx]. */
-void func_80116060(void *rec, St19ScriptCur *ini, s32 idx) {
+/* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
+void Stg_start_first_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->fE = 0;
     ini->fC = 0;
     ini->fD = -1;

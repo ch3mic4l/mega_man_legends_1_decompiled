@@ -49,7 +49,7 @@ void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void St03_spawn_actor_list_16_4F58_0(TitleCtl *h);
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
@@ -78,12 +78,12 @@ s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
 void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
-void func_80101D18(StgRec *obj);
+void Stg_dispatch_f04(StgRec *obj);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *scene);
 extern u32 D_801166A8[];
-void func_80104328(StgRec *obj);
+void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 D_801166B4[];
-void func_8010489C(StgRec *obj);
+void Stg_dispatch_f04_c(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u8 D_800C4C48[];
 extern SVECTOR D_80100108;
@@ -310,23 +310,23 @@ void Stg_cue_player_run_b(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
 
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
 extern u8 D_80116810[];
 
 /* Calls func_8001E6C0(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at D_80116810, clears
- * mask 0x20 of byte 6 of the record returned by func_8001EAE8(D_801167E8), calls
- * func_8001EAE8(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
+ * mask 0x20 of byte 6 of the record returned by Scene_spawn_record(D_801167E8), calls
+ * Scene_spawn_record(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
     u8 *rec;
 
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80116794);
     scene->fA4 = PS1_A(D_80116810);
-    rec = func_8001EAE8(D_801167E8);
+    rec = Scene_spawn_record(D_801167E8);
     rec[6] = rec[6] & 0xDF;
-    func_8001EAE8(D_801167E8 + 0x14);
+    Scene_spawn_record(D_801167E8 + 0x14);
     D_800B51B8 = 3;
     D_800B51B9 = 0;
     D_800B51BC = 0;
@@ -2989,7 +2989,6 @@ void Stg_near_mode6_behind_wait(StgRec *rec) {
     }
 }
 
-s32 func_8010A44C(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When fA7 is negative: sets fAC = func_8010A44C(f02) and then overwrites it with sub.f2, sets

@@ -56,7 +56,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F312 (164 x5) | st0d func_80109324 | text_80104C9C | FUNCTIONAL | 0 (device form) | as st0a | early fE read + order | - | n | OUT: moved-read device |
 | F312 (164 x5) | st17 func_801028D0 | text_80101E74 | FUNCTIONAL | 0 (device form) | as st0a | early fE read + order | - | n | OUT: moved-read device |
 | F312 (164 x5) | st17 func_80106848 | text_80105A0C | FUNCTIONAL | 0 (device form) | as st0a | early fE read + order | - | n | OUT: moved-read device |
-| F534 (168 x3) | st09 func_8011661C | text_80115014 | FUNCTIONAL | 0 (device form) | devsweep2, d7conv1, functd7, farmhits23, stageasm35/39/47/49/53 | D7 sub pointer | st13:func_8010405C MATCHING (typed StgSubCC *sub, 2+ fields) | y (140k/210k, best 10) | IN(a): typed sub-record form (10-26) |
+| F534 (168 x3) | st09 Stg_leaper_turn_back_step | text_80115014 | FUNCTIONAL | 0 (device form) | devsweep2, d7conv1, functd7, farmhits23, stageasm35/39/47/49/53 | D7 sub pointer | st13:Stg_leaper_turn_back_step MATCHING (typed StgSubCC *sub, 2+ fields) | y (140k/210k, best 10) | IN(a): typed sub-record form (10-26) |
 | F228 (180 x6) | st09 Stg_actor_reaction_begin | text_8010A13C | FUNCTIONAL | 0 (device form) | devsweep2, functd7, stageasm18/37, farmhits23, stagefam1 | single-store +348 address held across call | - | y | OUT: D7 single-use pointer |
 | F228 (180 x6) | st0e Stg_actor_reaction_begin | text_8010148C | FUNCTIONAL | 0 (device form) | as st09 | D7 | - | y | OUT: D7 single-use pointer |
 | F228 (180 x6) | st1d Stg_actor_reaction_begin | text_8010A570 | FUNCTIONAL | 0 (device form) | as st09 | D7 | - | y | OUT: D7 single-use pointer |
@@ -109,7 +109,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F450 (536 x3) | st06 func_80119EFC | text_80117290 | FUNCTIONAL | 0 (device form) | families18, devsweep2, stageasm39/47, stagefam2 | prologue gw for one byte read | - | n | OUT: early-address device |
 | F706 (576 x2) | st00 func_80105DEC | text_801053B8 | FUNCTIONAL | 0 (device form) | devsweep2/3, userpath58/59, stageasm47, stagefam4 | to_origin=&origin held, one pass (D7, D10) | - | n | OUT: D7 (one pass only; 11-02 needs field use + pass) |
 | F706 (576 x2) | st09 func_80109C94 | text_801059D4 | FUNCTIONAL | 0 (device form) | devsweep3, farmhits23, stageasm49/53 | same | - | n | OUT: D7 |
-| F443 (628 x3) | st13 func_80107640 | text_80104F90 | FUNCTIONAL | 0 (device form) | devsweep2, families14, farmhits23, stageasm39-55, stagefam4, swfix15 | single-field ptr &rec->f2C (D7) | - | n | OUT: 0 only with D7 device |
+| F443 (628 x3) | st13 Stg_scene_flag_wait_and_shrink | text_80104F90 | FUNCTIONAL | 0 (device form) | devsweep2, families14, farmhits23, stageasm39-55, stagefam4, swfix15 | single-field ptr &rec->f2C (D7) | - | n | OUT: 0 only with D7 device |
 | F268 (1080 x5) | st09 func_8010A13C | text_8010A13C | FUNCTIONAL | 0 (device form) | devsweep2, swfix7, sweep70/98, farmhits23, stageasm42/49/52/53 | early read/address + store order | st00:func_80106B10, st1d:func_80113238 MATCHING; 11-01, 11-02 | n | IN(a): sibling C; store order/read reorder now allowed |
 | F268 (1080 x5) | st1a func_8010CBD4 | text_8010C530 | FUNCTIONAL | 0 (device form) | devsweep2, swfix7, sweep70/98, farmhits23, stageasm42-53 | early read/address + store order | st00/st1d MATCHING; 11-01, 11-02 | n | IN(a): sibling C |
 | F228 (180 x6) | st14 Stg_actor_reaction_begin | text_80108290 | FUNCTIONAL | 1 | as st09 | D7 | - | y | OUT: D7 single-use pointer |
@@ -124,7 +124,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F822 (248 x2) | st13 func_8010103C | text | FUNCTIONAL | 1 | devsweep2, repromote2, d7conv1, stageasm18/33/49/53, stagefam1 | single-use +0x4E0 ptr across call | - | y | OUT: D7 |
 | F822 (248 x2) | st1a func_80116C10 | text_80113460 | FUNCTIONAL | 1 | devsweep2, stageasm42/52, stagefam1 | same | - | n | OUT: D7 |
 | F487 (268 x3) | st13 func_80103C20 | text | FUNCTIONAL | 1 | devsweep2, d7-study, farmhits23, stageasm33-53, stagefam2 | single-use held pointer (D7) | - | n | OUT: D7 |
-| F534 (168 x3) | st0e func_80106898 | text_8010148C | FUNCTIONAL | 2 | devsweep2, d7conv1, functd7, farmhits23, stageasm35-53 | D7 sub pointer | st13:func_8010405C MATCHING (10-26 typed sub) | y | IN(a): typed sub-record form |
+| F534 (168 x3) | st0e Stg_leaper_turn_back_step | text_8010148C | FUNCTIONAL | 2 | devsweep2, d7conv1, functd7, farmhits23, stageasm35-53 | D7 sub pointer | st13:Stg_leaper_turn_back_step MATCHING (10-26 typed sub) | y | IN(a): typed sub-record form |
 | F515 (208 x3) | st0e Stg_hit_switch_press | text_80109094 | FUNCTIONAL | 2 | devsweep2, farmhits23/25, stageasm18/45/49/53/55, stagefam4 | D7 raw u32* f2C single use | - | y | OUT: D7 single use; permuter 195/205 |
 | F515 (208 x3) | st14 Stg_hit_switch_press | text_801011D4 | FUNCTIONAL | 2 | devsweep2, farmhits23/25, stageasm18/45/49/53/55, stagefam4 | D7 raw u32* f2C single use | - | y | OUT: D7 single use; permuter 195/205 |
 | F367 (280 x4) | st06 func_8010C0F4 | text_80107B94 | FUNCTIONAL | 2 | devsweep2, repromote2, farmhits25, stageasm39/47, stagefam6 | overlapping word+halfword store at +0x15C | - | y | OUT: overlap store device (width, not order) |
@@ -187,8 +187,8 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F189 (1032 x6) | st0a func_801131C4 | text_8010F1F0 | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44/47/56, sweep98 | store order (D10) | st05:Stg_shot_init, st0c:Stg_shot_init, st10:func_8010AF9C MATCHING; 11-01 | n | IN(a): port sibling C |
 | F189 (1032 x6) | st11 func_801076F8 | text_801041A4 | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44-56, sweep98 | store order | st05/st0c/st10 MATCHING; 11-01 store order | n | IN(a): port sibling C; functest exists |
 | F189 (1032 x6) | st17 func_801128C4 | text_8010C36C | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44-56, sweep98 | regalloc local + store order | st05/st0c/st10 MATCHING; 11-01 | n | IN(a): drop the local, use sibling C |
-| F443 (628 x3) | st0e func_8010B9D0 | text_80109094 | FUNCTIONAL | 15 | devsweep2, families14, farmhits23, stageasm39-55, stagefam4, swfix15 | single-field ptr &rec->f2C (D7) + call per arm | - | n | OUT: D7 single-field pointer; direct read 12 lines |
-| F443 (628 x3) | st14 func_80103B10 | text_801011D4 | FUNCTIONAL | 15 | devsweep2, families14, farmhits23, stageasm39-55, stagefam4, swfix15 | single-field ptr (D7) | - | n | OUT: D7 device |
+| F443 (628 x3) | st0e Stg_scene_flag_wait_and_shrink | text_80109094 | FUNCTIONAL | 15 | devsweep2, families14, farmhits23, stageasm39-55, stagefam4, swfix15 | single-field ptr &rec->f2C (D7) + call per arm | - | n | OUT: D7 single-field pointer; direct read 12 lines |
+| F443 (628 x3) | st14 Stg_scene_flag_wait_and_shrink | text_801011D4 | FUNCTIONAL | 15 | devsweep2, families14, farmhits23, stageasm39-55, stagefam4, swfix15 | single-field ptr (D7) | - | n | OUT: D7 device |
 | F274 (724 x5) | st14 Stg_actor_knockback_step | text_80108290 | FUNCTIONAL | 15 | stageasm28/45/51/55, farmhits17 | stageasm28 refused duplicated shared store/call | st09 func_8010CDEC, st0e Stg_actor_knockback_step, st13, st1d MATCHING | y | IN(a): port sibling form; risk the duplicated-tail form must pass review |
 | F371 (260 x4) | st11 func_80106D00 | text_801041A4 | FUNCTIONAL | 16 | stage rounds | regalloc a0 vs s0 | - | y | OUT: regalloc, permuter exhausted |
 | F164 (352 x7) | st13 func_8010C0DC | text_80104F90 | FUNCTIONAL | 16 | sw29, smallasm2, stageasm7/31/47/52, farmhits23, devsweep2, functd7 | D7 raw rec+0x308 single use | - | n | OUT: D7 raw byte ptr single use |
@@ -354,7 +354,7 @@ Not matched:
 - F730 st00 func_80104A08: the st09 func_801088B0 body gives 6 lines / 130. The target loads `D_80098844` before the 0x35C/0x360
   stores, which only st09's scalar `extern u32 D_80098844;` gives; st00 and main declare it an array, and the 10-28 ruling refuses a
   scalar extern for an array object. Reverted; FUNCTIONAL kept (4 lines, `PS1_ORDER` device), functest kept.
-- F534 (st09 func_8011661C, st0e func_80106898): excluded on inspection; the MATCHING st13 func_8010405C reads `sub->f0A` twice
+- F534 (st09 Stg_leaper_turn_back_step, st0e Stg_leaper_turn_back_step): excluded on inspection; the MATCHING st13 Stg_leaper_turn_back_step reads `sub->f0A` twice
   through the typed pointer (11-02: still D7), so the sibling carries the device (audit flag).
 
 Not reached (budget), ranked: F760 st00 func_8010C6B8 (40) and st02 func_80102ADC (42), slot-walker typed cursor (11-01 cursor

@@ -1,5 +1,5 @@
 /* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), Actor_probe_player_direction (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
- * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_Stg_actor_mode_update.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and Stage_pickup_drop_row (asm; st00_Stg_actor_mode_update.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
 #ifndef FT_WRAPS_H
@@ -151,7 +151,7 @@ extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_Actor_probe_player_direction;
 extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
-extern FtFx47228 *ft_hook_func_80047228;
+extern FtFx47228 *ft_hook_Stage_pickup_drop_row;
 
 /* Camera_build_orbit_matrix (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
  * its own recording hook; NULL (every other test) calls the production function. */
@@ -181,7 +181,7 @@ typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 
-extern FtGenHook *ft_hook_st0c_camera; /* st0c_func_801019A8.c: st0c func_80101968 and Stg_cue_player_run; forwards when NULL */
+extern FtGenHook *ft_hook_st0c_camera; /* st0c_Stg_stage_start_step.c: st0c Stg_run_row_handler and Stg_cue_player_run; forwards when NULL */
 extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_St1a_bob_one_cycle_then_set_flag_58 opts into the shared tone double */
@@ -190,7 +190,7 @@ extern int ft_st05_fade_wrap; /* st05_Stg_hit_spin_step opts into FTG_E3F0 */
 extern int ft_st05_callee_dbl; /* st05_Stg_hopper_init / 8012C6A0 opt into the St05_actor_shadow_step / St05_set_message_value_by_count doubles */
 extern int ft_st06_event_wrap; /* st06_St06_step_intro / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
-extern u8 *ft_eae8_ret; /* st06_St06_setup_scene_spawn_two_actors.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
+extern u8 *ft_eae8_ret; /* st06_St06_setup_scene_spawn_two_actors.c: what Scene_spawn_record returns while ft_st1a_wrap is set (NULL elsewhere) */
 /* st08_Stg_react_with_periodic_effect: private hook, inactive for every other fixture. */
 extern FtGenHook *ft_hook_st08_hit;
 /* st05_Stg_near_mode2_walk: private call boundaries, inactive outside its fixture. */
@@ -237,7 +237,7 @@ enum {
     FTG_SHL05_94C0, FTG_SHL05_90B0, FTG_SHL06_8C2C, FTG_SHL06_8D28, FTG_SHL06_8DD8, FTG_SHL06_8E44, FTG_NEARCLEAR, FTG_39B80,
     FTG_ST0F_3C28, FTG_ST0F_3CD8, FTG_ST0F_3E08, FTG_TURN1D5C, FTG_BUSY3A13C,
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
-    /* st05_func_80118FF8.c (the kind-0 set-up handler) */
+    /* st05_St05_init_kind0_stage_object.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
     /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its same-unit callee Stg_setup_area_locks */
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
@@ -309,7 +309,7 @@ enum {
     FTG_5D6E8,
     /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
-    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
+    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's Actor_anim_unpack_pose (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
@@ -536,14 +536,14 @@ enum {
     FTG_ST05_NEAR_STEP,
     FTG_ST0A_NEAR_STEP,
     FTG_ST0C_NEAR_STEP,
-    /* st0c_func_801019A8.c: the two st0c callees of the case-5 camera copy (ft_hook_st0c_camera) */
+    /* st0c_Stg_stage_start_step.c: the two st0c callees of the case-5 camera copy (ft_hook_st0c_camera) */
     FTG_ST0C_1968, FTG_ST0C_14BC,
 
     /* st06_St06_init_offset_waypoint_actor.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
     FTG_ST06_201C, FTG_ST06_7290,
     /* st05_St05_init_offset_actor_b.c: the per-frame update its set-up ends with */
     FTG_ST05_7490,
-    /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
+    /* st05_St05_init_offset_actor.c, st05_St05_init_variant_actor.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
     /* st05_St05_step_message_37.c, st05_St05_step_message_35.c, st05_St05_step_timed_trial.c: the same-overlay helpers of the 8012xxxx machines */
     FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
@@ -557,7 +557,7 @@ enum {
 };
 
 /* Pool_free_below_entry_area.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
- * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, func_80052528's address as given). NULL (every other test) calls the production function. */
+ * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, Contact_clear_carry_links's address as given). NULL (every other test) calls the production function. */
 typedef void FtPoolHook(int kind, long long a);
 extern FtPoolHook *ft_hook_pool;
 enum { FTP_REF = 1, FTP_187C, FTP_1930, FTP_18D8, FTP_1988, FTP_1A4C };

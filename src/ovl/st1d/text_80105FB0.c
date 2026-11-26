@@ -829,70 +829,86 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
 /* Sets up an actor of this stage (`rec` is its record; the set-up half of the per-frame steps above, caller not traced; g = the group at +0x328). Unless flag
  * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
  * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; if one cannot be had it gives back the ones taken (func_80031988) and leaves. It reads
- * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (func_80031418) into g + 0x4C (+0x374) and fills it from
+ * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (Pool_take_class20_actor) into g + 0x4C (+0x374) and fills it from
  * the table row D_80113FC0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
  * The same function as st09's Stg_init_actor_with_children (identical asm: tools/families.py). */
+typedef struct St1dChildSpawnRow {
+u8 kind, f01, f02, f03, f04, f05, f06, turn;
+u32 f08; StgPos pos;
+} St1dChildSpawnRow;
+PS1_LAYOUT(St1dChildSpawnRow, 0x14);
+typedef struct StgChildrenGroup {
+u16 flags; u8 pad02[2]; u32 f04, f08; u8 pad0C[8]; u32 f14, f18;
+u8 pad1C[0xC]; u32 f28; u8 pad2C[8]; u32 f34, f38, f3C, f40, f44, f48;
+u32 slots[5];
+} StgChildrenGroup;
+PS1_LAYOUT(StgChildrenGroup, 0x60);
+typedef struct StgChildrenRec { STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010 STG_REC_0C4_GENERIC STG_REC_0CC STG_REC_180_GENERIC STG_REC_2C8 STG_REC_308_EFFECT StgChildrenGroup children; } StgChildrenRec;
+PS1_LAYOUT(StgChildrenRec, 0x388);
+STATIC_ASSERT(STG_OFF(StgChildrenRec, children.slots) == 0x374, children_slot_start);
+
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the in-array slot index differs by 3 linked lines; forming slots - 1 is refused. */
 void Stg_init_actor_with_children(StgRec *rec) {
     s32 k;
-    u8 *g;
-    u8 *row;
+    StgChildrenGroup *g;
+    St1dChildSpawnRow *row;
     s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
     u8 *o;
-    u8 *m;
+    StgMove *m;
     u8 *n;
 
-    g = (u8 *)rec + 0x328; /* PS1-layout: the group, its pool slot addresses at +0x50..+0x5C and the effect object at +0x4C */
+    g = &((StgChildrenRec *)rec)->children; /* PS1-layout: the group, its pool slot addresses at +0x50..+0x5C and the effect object at +0x4C */
     if (!(rec->f0F & 0x40)) {
         i = 0;
         do {
             o = func_80031618();
-            *(u32 *)(g + 0x50 + i * 4) = PS1_A(o); /* PS1-layout */
+            g->slots[i + 1] = PS1_A(o); /* PS1-layout */
             if (o != NULL) {
                 *o = 9;
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[2] = 0xF; /* PS1-layout */
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[3] = 1; /* PS1-layout */
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[2] = 0xF; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[3] = 1; /* PS1-layout */
+                PS1_P(u8, g->slots[i + 1])[0xC] = ((u8 *)rec)[3] >> 4; /* PS1-layout */
             } else {
                 func_80031824((u8 *)rec);
                 while (i == 0) {
                     i = i - 1;
-                    func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
+                    func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
                 }
                 return;
             }
             i = i + 1;
         } while (i < 4);
-        rec->f0D = PS1_P(u8, *(u32 *)(g + 0x58))[1]; /* PS1-layout */
-        rec->f0E = PS1_P(u8, *(u32 *)(g + 0x5C))[1]; /* PS1-layout */
-        n = func_80031418();
-        *(u32 *)(g + 0x4C) = PS1_A(n); /* PS1-layout */
+        rec->f0D = PS1_P(u8, g->slots[3])[1]; /* PS1-layout */
+        rec->f0E = PS1_P(u8, g->slots[4])[1]; /* PS1-layout */
+        n = Pool_take_class20_actor();
+        g->slots[0] = PS1_A(n); /* PS1-layout */
         if (n != NULL) {
-            row = D_80113FC0 + rec->f0C * 0x14;
-            *n = row[0];
-            PS1_P(u8, *(u32 *)(g + 0x4C))[2] = row[2]; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(g + 0x4C))[3] = row[3]; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(g + 0x4C))[4] = row[4]; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(g + 0x4C))[5] = row[5]; /* PS1-layout */
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0xC) = *(u32 *)(row + 8); /* PS1-layout */
-            m = PS1_P(u8, *(u32 *)(g + 0x4C)); /* PS1-layout */
-            *(P8 *)(m + 0x2C) = *(P8 *)(row + 0xC); /* PS1-layout */
-            *(P8 *)(m + 0x14) = *(P8 *)(m + 0x2C); /* PS1-layout */
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x1C) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x34) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x14) << 16;
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x20) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x38) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x16) << 16;
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x24) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x3C) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x18) << 16;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x54) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x5C) = 0;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x56) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x5E) = row[7] << 4;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x58) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x60) = 0;
-            PS1_P(u8, *(u32 *)(g + 0x4C))[0xD] = ((u8 *)rec)[1]; /* PS1-layout */
+            row = &((St1dChildSpawnRow *)D_80113FC0)[rec->f0C];
+            *n = row->kind;
+            PS1_P(u8, g->slots[0])[2] = row->f02; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[3] = row->f03; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[4] = row->f04; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[5] = row->f05; /* PS1-layout */
+            PS1_SET_BYTE_QUAD_WORD(PS1_P(StgRec, g->slots[0])->f0C, PS1_P(StgRec, g->slots[0])->f0D, PS1_P(StgRec, g->slots[0])->f0E, PS1_P(StgRec, g->slots[0])->f0F, row->f08); /* PS1-layout */
+            m = PS1_P(StgMove, g->slots[0]); /* PS1-layout */
+            m->pos2 = row->pos; /* PS1-layout */
+            m->pos = m->pos2; /* PS1-layout */
+            PS1_P(StgMove, g->slots[0])->fix.x = PS1_P(StgMove, g->slots[0])->fix2.x = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.x << 16;
+            PS1_P(StgMove, g->slots[0])->fix.y = PS1_P(StgMove, g->slots[0])->fix2.y = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.y << 16;
+            PS1_P(StgMove, g->slots[0])->fix.z = PS1_P(StgMove, g->slots[0])->fix2.z = (u32)(s32)PS1_P(StgMove, g->slots[0])->pos.z << 16;
+            PS1_P(StgMove, g->slots[0])->rot.x = PS1_P(StgMove, g->slots[0])->rot2.x = 0;
+            PS1_P(StgMove, g->slots[0])->rot.y = PS1_P(StgMove, g->slots[0])->rot2.y = row->turn << 4;
+            PS1_P(StgMove, g->slots[0])->rot.z = PS1_P(StgMove, g->slots[0])->rot2.z = 0;
+            PS1_P(u8, g->slots[0])[0xD] = ((u8 *)rec)[1]; /* PS1-layout */
         } else {
             func_80031824((u8 *)rec);
             i = 0;
             do {
-                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
+                func_80031988(PS1_P(u8, g->slots[i + 1])); /* PS1-layout */
                 i = i + 1;
             } while (i < 4);
             return;
@@ -900,26 +916,25 @@ void Stg_init_actor_with_children(StgRec *rec) {
     }
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0); /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0); /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    *(u32 *)(g + 0x34) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x38) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x3C) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x40) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x44) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x48) = 0; /* PS1-layout */
-    *(u16 *)g = 6;
-    *(u32 *)(g + 4) = 0; /* PS1-layout */
-    *(u32 *)(g + 8) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x14) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x18) = 0; /* PS1-layout */
-    *(u32 *)(g + 0x28) = 0; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set below. */
+    g->f34 = 0; /* PS1-layout */
+    g->f38 = 0; /* PS1-layout */
+    g->f3C = 0; /* PS1-layout */
+    g->f40 = 0; /* PS1-layout */
+    g->f44 = 0; /* PS1-layout */
+    g->f48 = 0; /* PS1-layout */
+    g->flags = 6;
+    g->f04 = 0; /* PS1-layout */
+    g->f08 = 0; /* PS1-layout */
+    g->f14 = 0; /* PS1-layout */
+    g->f18 = 0; /* PS1-layout */
+    g->f28 = 0; /* PS1-layout */
     k = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
     rec->f78 = PS1_A(D_80114C94);
     rec->fB2 = rec->fB0 = rec->f6E = k;
@@ -931,7 +946,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     } else {
         rec->f09 = 0;
     }
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the state byte and the one after it */ /* PS1-layout: a halfword over state and f0B */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* PS1-layout: the state byte and the one after it */ /* PS1-layout: a halfword over state and f0B */
     rec->f15E = 0x4210;
 }
 #else
@@ -1239,9 +1254,9 @@ void Stg_actor_variant_init(StgRec *actor) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114CC0[];
-void func_8010AC80(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 
-/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when func_80031DCC against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the func_80031DCC test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls func_8010AC80(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
+/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when func_80031DCC against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the func_80031DCC test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls Stg_actor_ground_follow(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
  * Slot 1 of the actor variant's state table (D_80114CB0), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR sv;
@@ -1412,7 +1427,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         func_8001A050(0x15A, &rec->pos);
     }
     if (rec->f09 != 5 && rec->f09 != 6 && rec->f09 != 7) {
-        func_8010AC80(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && *(s8 *)(p64 + 2) /* PS1-layout: the byte at +0x66 */ == 0) {
@@ -1887,7 +1902,8 @@ void Stg_actor_update_fade(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114D14 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80109D7C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_80114D14[obj->state])(obj);
 }
 

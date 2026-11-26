@@ -622,7 +622,7 @@ void Stg_sprite_fx_fade_spread(StgRec *record) {
 }
 
 /* Calls D_80138CF8[f3](fx). */
-void func_8012897C(ObjHdr *h) {
+void Stg_dispatch_subtype_g(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80138CF8[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
@@ -802,29 +802,30 @@ void func_80128DE0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80138D18[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f08 = 1; f09 = 0; state = 0; f0B = 0; f0D = 0; f0E = 0; f0F = 0; then for each of the 4
- * eight-byte entries at +0x28: b0 = rand() & 0x1F, b1 = rand() & 0xF, b2 = (rand() & 0x3F) + 1, b3
- * = D_80138D08[f03 << 3] + (rand() & 0x1F), b4 = the halfword at D_80138D0A + (f03 << 3) (stored
- * into the byte), h6 = the halfword at D_80138D0C + (f03 << 3) + (rand() & 0x3F). */
-void func_80128E1C(StgRec *record) {
+/* Slot 0 of the spark effect's state table (D_80138D18[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
+ * f0B and f0D..f0F, then seeds the four 8-byte sparks at +0x28 from rand(): byte 0 0..0x1F, byte 1 0..0xF, byte 2
+ * (the lifetime) 1..0x40, byte 3 the f03 row's byte + 0..0x1F, byte 4 the row's halfword 2 (its low byte), halfword 6
+ * the row's halfword 4 + 0..0x3F; the rows: D_80138D08 (halfwords D_80138D0A, D_80138D0C). The same function as
+ * the st0e and st14 copies (identical asm). */
+void Stg_fx_sparks_init(StgRec *fx) {
     u8 i; /* asm: `andi s0,s2,0xff` narrows the counter (s2) that an addiu steps */
-    Ent8 *tab;
+    Ent8 *sparks;
 
-    tab = (Ent8 *)((u8 *)record + 0x28); /* PS1-layout */
-    record->f08 = 1;
-    record->f09 = 0;
-    record->state = 0;
-    record->f0B = 0;
-    record->f0D = 0;
-    record->f0E = 0;
-    record->f0F = 0;
+    sparks = (Ent8 *)((u8 *)fx + 0x28); /* PS1-layout */
+    fx->f08 = 1;
+    fx->f09 = 0;
+    fx->state = 0;
+    fx->f0B = 0;
+    fx->f0D = 0;
+    fx->f0E = 0;
+    fx->f0F = 0;
     for (i = 0; i < 4; i++) {
-        tab[i].b0 = (rand() & 0x1F);
-        tab[i].b1 = (rand() & 0xF);
-        tab[i].b2 = ((rand() & 0x3F) + 1);
-        tab[i].b3 = (D_80138D08[record->f03 << 3] + (rand() & 0x1F));
-        tab[i].b4 = *(u16 *)(D_80138D0A + (record->f03 << 3));
-        tab[i].h6 = (*(u16 *)(D_80138D0C + (record->f03 << 3)) + (rand() & 0x3F));
+        sparks[i].b0 = (rand() & 0x1F);
+        sparks[i].b1 = (rand() & 0xF);
+        sparks[i].b2 = ((rand() & 0x3F) + 1);
+        sparks[i].b3 = (D_80138D08[fx->f03 << 3] + (rand() & 0x1F));
+        sparks[i].b4 = *(u16 *)(D_80138D0A + (fx->f03 << 3));
+        sparks[i].h6 = (*(u16 *)(D_80138D0C + (fx->f03 << 3)) + (rand() & 0x3F));
     }
 }
 
@@ -906,7 +907,7 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
 
 
 /* Calls D_80138D74[f3](fx). */
-void func_801293A4(ObjHdr *h) {
+void Stg_dispatch_subtype_h(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80138D74[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
@@ -1951,6 +1952,7 @@ void Stg_anim_update(StgRec *record) {
  * + i) * 2 is set to the channels repacked, ORed with ~0x7FFF. When D_8013961C[kind * 3] == 0:
  * only when f0D == 0, func_800176DC(the table at the address in the word at +0x14, D_800AD168 +
  * start * 2, count / 16). */
+#ifdef NON_MATCHING
 void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 unused_frame[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
@@ -2003,6 +2005,9 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_anim_palette_step);
+#endif
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
  * prev_image = cur_image; ctl is the s8 control byte of the current entry. When ctl >= 0: entry +=
@@ -2040,7 +2045,7 @@ void func_8012B8E4(ObjHdr *hdr) {
 }
 
 /* Calls D_801396CC[f3](fx). */
-void func_8012B920(StgRec *h) {
+void Stg_dispatch_subtype_i(StgRec *h) {
     PS1_FN(StgFxFn, D_801396CC[((StgFx *)h)->f3])(((StgFx *)h));
 }
 

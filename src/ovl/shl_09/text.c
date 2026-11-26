@@ -140,7 +140,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     pitch = Camera_get_shot_pitch();
     rec->f54 = pitch;
     /* matching: the halfword through an address formed from the symbol; a plain `pl->rot.y` reads it from the constant address and the call
-     * to func_80037634 below then loads the record address again instead of deriving it from the one kept in a register */
+     * to Weapon_get_slot_range below then loads the record address again instead of deriving it from the one kept in a register */
     yaw = *(u16 *)&((PL_WORK *)D_800B51B0)->rot.y;
     rotation.vx = pitch;
     rec->f56 = yaw;
@@ -165,7 +165,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3); /* PS1-layout */
     Shl09_register_flying_collision(rec);
     rec->f0E = 4;
-    lifetime_value = func_80037634(D_800B51B0, 9);
+    lifetime_value = Weapon_get_slot_range(D_800B51B0, 9);
     rec->f08 = 1;
     rec->f0F = lifetime_value / 50;
 }

@@ -39,7 +39,7 @@ extern s32 D_800989FC;
 extern s32 D_80114EE8;
 extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
-void func_801004E4(void);
+void St0a_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
@@ -64,7 +64,7 @@ void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
 extern u8 D_80114EE0[];
 void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
-void func_80100824(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
@@ -109,7 +109,7 @@ void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
-void func_80101178(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
@@ -120,7 +120,7 @@ void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void Pool_defer_classE0_free(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
@@ -251,7 +251,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_801072E0(s32 arg0);
 extern u8 D_80115E74[];
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
@@ -656,8 +655,8 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
 }
 
-u8 *func_80031418(void);
-/* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
+u8 *Pool_take_class20_actor(void);
+/* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
@@ -673,7 +672,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     s32 row_idx;
     u32 entry_idx;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     row_count = (u8)count_arg; /* NEEDED (formlint): without the cast, 22 differing lines, size 324 -> 340 B */
     if (rec == NULL) {
         return NULL;
@@ -720,7 +719,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (func_80031418) and sets it up for kind 0, 1 or 3; any other kind frees it (func_80031824) and returns NULL.
+/* Allocates a record (Pool_take_class20_actor) and sets it up for kind 0, 1 or 3; any other kind frees it (func_80031824) and returns NULL.
  * The kind picks the table header (+0x88 style, +0x8B row count 3 or 6, +0x93, +0x98 colour word); the actor's f01 goes to +0x8A.
  * Each table row then gets a marker byte 7 and 8 entries of 16 bytes whose first word is entry_val (+8 per row), the rest cleared.
  * Returns the record, or NULL when the allocation fails. */
@@ -732,7 +731,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
     u8 entry_idx;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     if (rec == NULL) {
         return NULL;
     }
@@ -790,7 +789,8 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
 }
 
 /* f89 = value & 0x3F. */
-void func_80108624(StgRec89 *rec, s32 value) {
+/* Stores the low six bits of value in f89. */
+void Stg_set_f89_low6(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
 

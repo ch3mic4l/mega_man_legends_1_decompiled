@@ -19,7 +19,7 @@
 #include "stgreq_ids.h"
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -168,7 +168,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
@@ -221,7 +220,7 @@ void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
-void func_80107DD4(StgRec *actor);
+void St19_update_proximity_actor(StgRec *actor);
 s32 St19_pos_in_xz_box(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
 
@@ -263,7 +262,7 @@ static inline u32 Scr_next(StgScr348 *sc) {
  * 0x1AD and 0x1AE at the position (opcode 5), jumps by a signed byte (0x90) or through the table by rand() & 3 (0x91), sets or clears the
  * status word and flags mask 2 (0x92 to 0x94) or turns f56 by 0x800 (0x95). Opcode 3 skips 5 bytes and calls itself again when the player is
  * inside St19_pos_in_xz_box's 0x64 box of the record. The loop ends when the next byte has mask 0x40: the cursor steps over it, f08 goes up by 1
- * and func_80107DD4 is called. */
+ * and St19_update_proximity_actor is called. */
 /* Read actor script commands for movement, sound and control flow.
  * Advance to the timed handler when the cursor reaches the end-of-block flag. */
 void St19_read_actor_script_commands(StgRec *actor) {
@@ -384,13 +383,13 @@ void St19_read_actor_script_commands(StgRec *actor) {
         if (*operand & 0x40) {
             script->cur = PS1_A(operand + 1); /* PS1-layout: script byte stream */
             actor->f08++;
-            func_80107DD4(actor);
+            St19_update_proximity_actor(actor);
             return;
         }
     }
 }
 
-/* The tail group at +0x348 as func_80107DD4 sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
+/* The tail group at +0x348 as St19_update_proximity_actor sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
  * word at +0x34, the eight-byte vector copied from +0x180 at +0x38 and the word cleared at +0x40. */
 typedef struct {
     u8 pad0[0x14];
@@ -416,7 +415,7 @@ void Stg_select_proximity_actor_cues(StgRec *arg0);
 
 /* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
  * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
-void func_80107DD4(StgRec *actor) {
+void St19_update_proximity_actor(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
 
@@ -458,8 +457,9 @@ void func_80108018(StgRec *rec) {
 }
 
 /* Sets f08 to 1. */
-void func_80108038(StgRec *r) {
-    r->f08 = 1;
+/* Sets the mode byte f08 to 1. */
+void Stg_set_mode_1(StgRec *rec) {
+    rec->f08 = 1;
 }
 
 /* Counts f35E down by 1 (16-bit); when it reaches 0 sets f08 to 1. */
@@ -861,6 +861,7 @@ void Stg_homing_shot_add_near_entry(StgRec *arg0);
  * 0x808080, adds 1 to f08, loads f0B from a row byte, calls Stg_homing_shot_add_near_entry and then the handler
  * D_8011802C[D_80117F14 row byte](rec).
  * Slot 0 of the homing projectile's state table (by f08) D_8011804C. */
+#ifdef NON_MATCHING
 void Stg_homing_shot_init(StgRec *r) {
     SVECTOR sv;
     VECTOR dir;
@@ -917,6 +918,9 @@ void Stg_homing_shot_init(StgRec *r) {
     Stg_homing_shot_add_near_entry(r);
     PS1_FN(StgFn, D_8011802C[D_80117F14[r->f03 * 0x2C]])(r);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_homing_shot_init);
+#endif
 
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
@@ -1680,7 +1684,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_ring_rows_emit_fad
 extern u32 D_80118164[];
 
 /* Calls the handler D_80118164[f3] with the record (f3 is the byte at +3 of the effect record). */
-void func_8010AEBC(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80118164[fx->f3])(fx);
 }

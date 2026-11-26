@@ -22,8 +22,8 @@ static int dr_same(void) {
 
 void functest_d16grab_restore(void) {
     static void (*const users[])(void) = {
-        functest_st03_Stg_tile_script_event_run, functest_st03_Stg_walker_appear_at_player, functest_st04_func_8010A044,
-        functest_st04_func_8010A32C, functest_st05_St05_step_scene_670, functest_st05_St05_step_player_request_45_then_free,
+        functest_st03_Stg_tile_script_event_run, functest_st03_Stg_walker_appear_at_player, functest_st04_St04_step_held_player_message_music,
+        functest_st04_St04_step_held_player_messages_D2_D3, functest_st05_St05_step_scene_670, functest_st05_St05_step_player_request_45_then_free,
         functest_st0c_Stg_hold_marker_hold_player, functest_st10_Stg_hold_marker_hold_player, functest_st10_Stg_walker_appear_at_player,
         functest_st11_Stg_hold_marker_hold_player, functest_st12_Stg_walker_appear_at_player, functest_st13_Stg_tile_script_event_run,
         functest_st13_Stg_walker_appear_at_player, functest_st1b_Stg_tile_script_event_run, functest_st1b_Stg_walker_appear_at_player,

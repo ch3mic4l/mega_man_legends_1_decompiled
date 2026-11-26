@@ -15,7 +15,7 @@ Raised by the m7-extfam4 r1 review (three P2 lint) and m7-retrotool1 r1 (Questio
 
 - **Cause (measured):** nothing changed in devicelint or in the siblings. At extfam4's BASE (132d69510d), `devicelint --tree`
   over st04/st13/st18 already flags all three, with the same reason as now: their comments cite only siblings in other
-  overlays (`st02:func_8010628C`, ..., `st00:func_8010148C`, ..., `st1e func_80103B84`, ...), and the 2026-11-04/11-07 rulings
+  overlays (`st02:func_8010628C`, ..., `st00:St00_step_scene2_cue_02_slot0_mode_4`, ..., `st1e func_80103B84`, ...), and the 2026-11-04/11-07 rulings
   take only a sibling in the same source file. They did not show in `--range` before because their text had not changed. The
   extfam4 renames rewrote the cited names in their comments, so the functions entered extfam4's range and the old finding
   showed. The fourth case the brief names, st04 `Stg_step_thrown_object` (`:1525`, the brief's `:1523`), does not pass either:

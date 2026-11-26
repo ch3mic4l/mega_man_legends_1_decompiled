@@ -49,16 +49,16 @@ extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
-void func_80101134(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
-void func_8010123C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_b(StgRec *arg0);
 void func_8010160C(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
-void func_8010181C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 extern u32 D_80117534[];
-void func_80101938(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
@@ -72,32 +72,32 @@ extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
-void func_80103DB4(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
 void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *);
-void func_8010418C(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_e(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
-void func_80104368(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
-void func_80104AF0(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
 void func_80104B2C(StgFx *arg0);
 extern u32 D_80117670[];
 void func_80104F54(ObjHdr *arg0);
 extern u32 D_80117720[];
-void func_801059E4(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_80117740[];
 void func_80105A20(StgFx *arg0);
 void func_80105EF4(StgRec *arg0);
 extern u32 D_80117764[];
 void func_801068E4(StgFx *arg0);
 extern u32 D_80117770[];
-void func_801069B8(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_801069F4(StgRec *arg0);
 void func_80106DD4(StgFx *arg0);
 void func_80106E10(StgFx *arg0);
@@ -196,14 +196,13 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010B7DC(s32 arg0);
 extern u8 D_8011818C[];
 void func_8010C400(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_801184E4[];
-void func_8010E048(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
@@ -212,7 +211,7 @@ void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
-void func_80110FF4(StgRec *arg0);
+void Stg_walker_enter_step(StgRec *arg0);
 void func_80111E70(StgRec *arg0);
 extern u8 D_80118D42;
 extern u8 D_80118D40;
@@ -484,7 +483,8 @@ void func_80114960(ObjHdr *hdr) {
 }
 
 /* Sets f08 = 1. */
-void func_8011499C(StgRec *rec) {
+/* Sets the mode byte f08 to 1. */
+void Stg_set_mode_1(StgRec *rec) {
     rec->f08 = 1;
 }
 
@@ -621,7 +621,7 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
 extern u32 D_80118C60[];
 
 /* Calls the handler whose address is D_80118C60[f09] with the record. */
-void func_80114CF0(StgRec *rec) {
+void St13_dispatch_boss_trio_controller_phase(StgRec *rec) {
     PS1_FN(StgFn, D_80118C60[rec->f09])(rec);
 }
 void Hud_life_gauge_blink_hold(void);

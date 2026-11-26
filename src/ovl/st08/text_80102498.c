@@ -87,14 +87,14 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
-void func_80101FA4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -325,7 +325,7 @@ extern u8 D_800A395C;
  * f05++. Case 1 calls Cd_enqueue_2, Sce_flag_clear, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * Camera_reset_to_player() and sets f00 = 0. */
-void func_80102A24(StgRec *r) {
+void St08_finish_painter_lipstick_scene(StgRec *r) {
     switch (r->f05) {
     case 0:
         ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
@@ -359,7 +359,8 @@ void func_80102A24(StgRec *r) {
 extern u32 D_8011330C[];
 
 /* Runs the handler of a stage record: calls the function that the table D_8011330C holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80102B58(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, D_8011330C[obj->f04])(obj);
 }
 
@@ -510,7 +511,8 @@ void Stg_near_actor_release(StgRec *rec) {
 extern u32 D_801138A4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801138A4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80102F6C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_801138A4[obj->state])(obj);
 }
 
@@ -1498,7 +1500,6 @@ void Stg_near_mode6_behind_wait(StgRec *r) {
     }
 }
 
-s32 func_8010545C(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When fA7 < 0: sets fAC = func_8010545C(f02) and then overwrites it with sub.f2, sets mask
@@ -2070,7 +2071,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
 }
 
 void Actor_pose_build_yaw(u8 *);
-void func_80033A28(u8 *);
+void Actor_anim_unpack_pose(u8 *);
 
 /* Copy the motion history, move, and bounce at the depth or collision limit.
  * Advance rotation, animation and draw state after either branch. */
@@ -2104,7 +2105,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     }
     rec->f58 = rec->f58 + 0x400;
     func_80032538(rec);
-    func_80033A28((u8 *)rec);
+    Actor_anim_unpack_pose((u8 *)rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->f58;
     Actor_pose_build_yaw((u8 *)rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
@@ -2135,7 +2136,7 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
         obj->f54 = obj->f54 - 0x400;
     }
     func_80032538(obj);
-    func_80033A28((u8 *)obj);
+    Actor_anim_unpack_pose((u8 *)obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = obj->f54;
     Actor_pose_build_yaw((u8 *)obj);
     func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
@@ -2313,7 +2314,7 @@ void Stg_inward_slide_run(StgRec *obj) {
 extern u32 D_80113ACC[];
 
 /* When SCENE_STATE_BYTE is 0xB, func_80031824(rec); otherwise calls D_80113ACC[f08](rec). */
-void func_80106714(ObjHdr *h) {
+void Stg_run_scene_object_until_phase_B_a(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
         func_80031824((u8 *)(StgRec *)h);
         return;

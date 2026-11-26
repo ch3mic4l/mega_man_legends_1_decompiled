@@ -22,7 +22,7 @@
 #include "stage_id.h"
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -171,7 +171,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
@@ -225,7 +224,7 @@ void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
-void func_80108038(StgRec *arg0);
+void Stg_set_mode_1(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
 void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
@@ -249,7 +248,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
 void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
-void func_8010AEBC(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
@@ -1830,8 +1829,8 @@ s32 Stg_award_a_ready(StgRec *r) {
     return 0;
 }
 
-u8 *func_80031418(void);
-/* For i = 0..2: n = func_80031418(); if non-null: n f00 = 1, f02 = 0x10, f04 = 1, n pos = rec f38,
+u8 *Pool_take_class20_actor(void);
+/* For i = 0..2: n = Pool_take_class20_actor(); if non-null: n f00 = 1, f02 = 0x10, f04 = 1, n pos = rec f38,
  * n f56 = i * 0x600, n f1C, f20, f24 = pos x, y, z << 16. */
 void Stg_award_a_burst_spawn(StgRec *r) {
     s32 i;
@@ -1839,7 +1838,7 @@ void Stg_award_a_burst_spawn(StgRec *r) {
 
     i = 0;
     do {
-        n = (StgRec *)func_80031418();
+        n = (StgRec *)Pool_take_class20_actor();
         if (n != NULL) {
             n->f00 = 1;
             n->f02 = 0x10;

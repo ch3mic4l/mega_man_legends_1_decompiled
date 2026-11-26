@@ -217,6 +217,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
  * fAC = 0xE if f380 < f56 else 0xD, calls func_800322A8(rec, fAC, 0), sets state = 4, stores the
  * same value through the tail pointer at +0x348 (u38.h.f380) and returns. Otherwise calls
  * func_8002FEA4(rec, f44, 0, 0). */
+#ifdef NON_MATCHING
 void func_8010AB28(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -234,6 +235,9 @@ void func_8010AB28(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AB28);
+#endif
 
 /* When f56 equals f380, sets f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC
  * = 1, fCA &= 0xFE and calls func_800322A8(rec, 1, 0). Otherwise f56 is lowered by 0x80 if f380 <
@@ -259,24 +263,25 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Calls func_80032488, sets fC4 = func_8004B414 and y = func_80048E6C. When y - pos2.y >= 0x10 it
- * sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0) and returns; otherwise pos.y =
- * y and f20 = y << 16. */
-void func_8010AC80(StgRec *rec) {
-    s32 y;
+/* Update collision flags and read the ground height after the mode handler.
+ * A ground surface at least 0x10 below pos2.y starts the hop (mode 5, animation 6);
+ * Y increases downward. Otherwise place the actor at the ground height and
+ * update its fixed-point vertical position. */
+void Stg_actor_ground_follow(StgRec *rec) {
+    s32 ground_y;
 
     func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
-    if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
+    ground_y = func_80048E6C((u8 *)rec);
+    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
         rec->fAC = 6;
         func_800322A8((u8 *)rec, 6, 0);
         return;
     }
-    rec->pos.y = y;
-    rec->f20 = (u32)y << 16;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 16;
 }
 
 /* Copies pos to pos2 and fix to fix2, sets f15E = 0x4210 and sub.f6 = rand(), and f56 =
@@ -549,7 +554,8 @@ void Subcity_select_actor_clip_from_flags(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114D68 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010B6BC(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, D_80114D68[obj->state])(obj);
 }
 
@@ -653,32 +659,47 @@ PS1_LAYOUT(StgTmr, 8);
  * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; Chase_init sets up the group's
  * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
-#ifdef NON_MATCHING
+/* Kind 0x57 in the class-0x20 dispatcher: 0x3C0-byte pool slots.
+ * This owns the timer and gunner regions; no generic prefix view is used. */
+typedef struct StgGunner348 {
+u16 flags; s16 f02, f04, f06; u32 f08, f0C;
+u8 pad10[8]; u8 chase[0x10]; u8 pad28[0x38]; u32 ground; s16 heading, countdown;
+} StgGunner348;
+PS1_LAYOUT(StgGunner348, 0x68);
+typedef struct StgGunnerRec {
+STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010 STG_REC_0C4_GENERIC STG_REC_0CC SVECTOR f180[11]; StgTmr timer; u8 pad1E0[0xE8]; STG_REC_2C8 STG_REC_308_HEAD
+StgGunner348 gunner; u8 pad3B0[4]; u8 f3B4;
+} StgGunnerRec;
+PS1_LAYOUT(StgGunnerRec, 0x3B8);
+STATIC_ASSERT(STG_OFF(StgGunnerRec, timer) == 0x1D8, gunner_timer);
+STATIC_ASSERT(STG_OFF(StgGunnerRec, gunner) == 0x348, gunner_region);
+
+/* FAKEMATCH(D7, edited body): the timer address is held across a call; its assignment is below the header stores (2026-11-11 D7 R2 requires declaration initialisation). Initialising it at declaration misses 7 lines; a direct member store misses 21. Fixture st1d_Stg_init_actor_record kept. */
 void Stg_init_actor_record(StgRec *actor) {
     StgTmr *tmr;
-    u8 *group;
+    StgGunner348 *group;
     s32 hit_points;
 
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
-    group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (Stg_gunner_update, Stg_gunner_attack_step) */
-    func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
+    group = &((StgGunnerRec *)actor)->gunner; /* PS1-layout: the group at +0x348 */
+    tmr = &((StgGunnerRec *)actor)->timer; /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (Stg_gunner_update, Stg_gunner_attack_step) */
+    func_8002F9C4((u8 *)actor, &actor->f0F); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
-    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
+    ((StgGunnerRec *)actor)->gunner.f08 = 0; /* PS1-layout */
+    ((StgGunnerRec *)actor)->gunner.f0C = 0; /* PS1-layout */
     if (!(actor->f03 & 0xF0)) {
         actor->f3B4 = 0x28;
     } else {
         actor->f3B4 = 8;
     }
-    *(s16 *)(group + 0x66) = 0; /* PS1-layout */
+    group->countdown = 0; /* PS1-layout */
     tmr->f0 = 0;
-    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    Chase_init(group + 0x18, 7, -0x60); /* PS1-layout */
+    actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
+    Chase_init(group->chase, 7, -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
     actor->fAC = 0;
     actor->f08 = 1;
@@ -692,12 +713,10 @@ void Stg_init_actor_record(StgRec *actor) {
     actor->fB0 = hit_points;
     actor->fB2 = hit_points;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
-    *(u32 *)(group + 0x60) = func_8004B414((u8 *)actor); /* PS1-layout */
-    *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    group->ground = func_8004B414((u8 *)actor); /* PS1-layout */
+    group->heading = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_actor_record);
-#endif
+
 
 /* Slot 1 (the per-frame update) of the gunner's mode table (st1d D_80114DC0; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
@@ -1319,7 +1338,7 @@ void Stg_object_with_children_run(ObjHdr *h) {
 /* Table handler of the stage objects' step table D_80114E2C (state 0 of the table, run through PS1_FN): sets a stage object up
  * with two child objects. Marks the record live (bit 2 of f00), clears f54, f58, f78 and fAC, sets the word at f158 to 0x02000200,
  * the pair at f15C/f15E to 0x200 / 0x4210, calls func_8002F9C4 and func_800322A8 on it, then makes two children with
- * func_80031418 (a free object slot, 0 if none): each is initialised as object kind 0x48 numbered 0 or 1 (f03), takes the
+ * Pool_take_class20_actor (a free object slot, 0 if none): each is initialised as object kind 0x48 numbered 0 or 1 (f03), takes the
  * record's f56, f0C and f01 (as f0D), copies the position pair i (8 bytes at 0x188 + 8 * i) into its own position and scales
  * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
  * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
@@ -1344,7 +1363,7 @@ void Stg_init_object_with_children(u8 *header) {
     parent->fAC = 0;
     func_800322A8((u8 *)parent, 0, 0);
     for (child_index = 0; child_index < 2; child_index++) {
-        child = (StgRec *)func_80031418();
+        child = (StgRec *)Pool_take_class20_actor();
         if (child != 0) {
             /* child->f01 is read in each branch: a local holding it is 8 bytes shorter (404 -> 396 B) */
             if (child_index == 0) {
@@ -1522,7 +1541,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114E54[];
-void func_8010F890(StgRec *arg0);
+void Stg_actor_ground_follow_b(StgRec *arg0);
 
 /* Per frame, driven by f09. Sets mask 0x08 of fCA from func_8003648C(+0x368), counts down f1DD and
  * f1D8, and handles a damage word (the word at +0x350 & 0x00FFFFFF). With damage, f6E -= it; f6E
@@ -1530,7 +1549,7 @@ void func_8010F890(StgRec *arg0);
  * reaches byte [9] of the D_80098844 record with mask 0x10 of fCA clear, or mask 0x20000000 of the
  * word is set) or sound 0xA0 with f09 = 5 or 6. With no damage and f09 not in 2, 3, 4, 5, 8 and
  * mask 0x10 of fCA clear, picks f09 and state from f80 and func_80031DCC. Then
- * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, func_8010F890 unless f09
+ * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, Stg_actor_ground_follow_b unless f09
  * is 5, 6 or 7, func_800341BC spawns at f180[0] (two more through ApplyMatrix when mask 0x02 of
  * fCA is set), and func_8002C8CC when f03 != 2 and mask 0x02 of f00 is set. */
 void Stg_actor_variant_step_alt(u8 *h) {
@@ -1703,7 +1722,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
         func_8001A050(0x15A, &rec->pos);
     }
     if (rec->f09 != 5 && rec->f09 != 6 && rec->f09 != 7) {
-        func_8010F890(rec);
+        Stg_actor_ground_follow_b(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && *(s8 *)(p64 + 2) /* PS1-layout: the byte at +0x66 */ == 0) {
@@ -2217,7 +2236,8 @@ void Stg_actor_update_fade_alt(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114EA8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010E98C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_c(StgRec *obj) {
     PS1_FN(StgFn, D_80114EA8[obj->state])(obj);
 }
 

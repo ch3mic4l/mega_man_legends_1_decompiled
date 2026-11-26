@@ -182,7 +182,7 @@ void MainGate_cue_00_start_intro_actors(StgRec *scene) {
             Stg_sequence_pair_select_first(0xD);
         }
         if (scene->f10 >= 0x78) {
-            func_8001EAE8(D_80130520);
+            Scene_spawn_record(D_80130520);
             scene->f06 = 0;
             func_8001F158();
         }
@@ -209,7 +209,7 @@ void MainGate_cue_03_spawn_actor_and_fade(StgRec *scene) {
         ((PL_WORK *)D_800B51B0)->f00 &= mask;
         linked_flags = PS1_P(u8, scene->f24);
         *linked_flags &= mask;
-        func_8001EAE8(D_80130534);
+        Scene_spawn_record(D_80130534);
         D_800BBB38 = 3;
         MainGate_set_stage17_entry_request(0xD);
     }
@@ -226,7 +226,7 @@ void MainGate_cue_04_spawn_fade_actors(StgRec *scene) {
         *PS1_P(u8, scene->f28) &= 0xFD;
         entry_index = 2;
         do {
-            func_8001EAE8(D_80130520 + (entry_index * 0x14));
+            Scene_spawn_record(D_80130520 + (entry_index * 0x14));
             next_index = entry_index + 1;
             entry_index = next_index;
         } while (next_index < 0xB);
@@ -274,7 +274,7 @@ void MainGate_cue_06_spawn_actor_and_request_scene(StgRec *scene) {
             link_index++;
         } while (link_index < 0xB);
         D_800BBB38 = 0;
-        func_8001EAE8(D_801305FC);
+        Scene_spawn_record(D_801305FC);
         MainGate_set_stage17_entry_request(0xC);
     }
 }
@@ -409,10 +409,10 @@ void MainGate_cue_0D_select_timed_sequences(StgRec *rec) {
     }
 }
 
-/* Cue 0x0E of the MainGate cue table D_80131270: at age zero, spawns the record D_80130610 through func_8001EAE8. */
+/* Cue 0x0E of the MainGate cue table D_80131270: at age zero, spawns the record D_80130610 through Scene_spawn_record. */
 void MainGate_cue_0E_spawn_record(StgRec *rec) {
     if (rec->f10 == 0) {
-        func_8001EAE8(D_80130610);
+        Scene_spawn_record(D_80130610);
     }
 }
 
@@ -509,7 +509,7 @@ void MainGate_cue_12_clear_actor_flags_and_request_event(StgRec *rec) {
 void func_80106010(StgRec *unused) {}
 
 /* Releases linked records and initializes a replacement through
- * func_8001EAE8 at age zero. Moves its +0x48 word on later calls and advances
+ * Scene_spawn_record at age zero. Moves its +0x48 word on later calls and advances
  * CD requests by age and readiness; the owning event is unknown. */
 void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
     s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
@@ -532,7 +532,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
             *(u32 *)((u8 *)rec + 0x24 + 4 * i) = 0; /* PS1-layout */
             i++;
         } while (i < 13);
-        func_8001EAE8(D_80130624);
+        Scene_spawn_record(D_80130624);
         PS1_P(StgRec, rec->f24)->f09 = 2;
         *(u32 *)&PS1_P(StgRec, rec->f24)->f48 = 0x500; /* PS1-layout */
         D_800BBB00 = 3;
@@ -605,7 +605,7 @@ void MainGate_cue_15_reset_player_sequence(StgRec *scene) {
         Stg_sequence_pair_select_first(4);
         Stg_sequence_pair_select_second(4);
         pl->f448 = 0x87;
-        func_8001EAE8(D_80130638);
+        Scene_spawn_record(D_80130638);
         MainGate_set_stage17_entry_request(0xF);
         break;
     case 0x2D:
@@ -718,8 +718,8 @@ void MainGate_cue_1B_spawn_two_actors(StgRec *scene) {
         ((PL_WORK *)D_800B51B0)->f00 &= mask;
         linked_flags = PS1_P(u8, scene->f24);
         *linked_flags &= mask;
-        func_8001EAE8(&D_8013064C[0]);
-        func_8001EAE8(&D_8013064C[0x14]);
+        Scene_spawn_record(&D_8013064C[0]);
+        Scene_spawn_record(&D_8013064C[0x14]);
         MainGate_set_stage17_entry_request(0x10);
     }
 }
@@ -1245,7 +1245,7 @@ void Stg_actor_setup(StgRec *rec) {
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1a D_801315CC[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
- * effect (func_80031618, kind 5, at pos), calls func_80031824 and func_80047228 (with +0x32E) and plays sound 0xA1 (the death
+ * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
  * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
 void Stg_actor_mode_update(StgRec *rec) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -1307,7 +1307,7 @@ void Stg_actor_mode_update(StgRec *rec) {
                 PS1_P(StgFx, group->f40)->f38 = rec->pos;
             }
             func_80031824((u8 *)rec);
-            func_80047228(rec, (u8 *)&rec->f180[0], group->f06);
+            Stage_pickup_drop_row(rec, (u8 *)&rec->f180[0], group->f06);
             func_8001A050(0xA1, (StgPos *)&rec->f180[0]);
         }
     }

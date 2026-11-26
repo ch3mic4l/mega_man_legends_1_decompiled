@@ -29,8 +29,8 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(ObjHdr *arg0);
-void func_80101D04(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
+void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -124,7 +124,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
 extern u32 D_8011B028[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011B028 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80102FD8(ObjHdr *hdr) {
+void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011B028[obj->f09])(obj);
 }

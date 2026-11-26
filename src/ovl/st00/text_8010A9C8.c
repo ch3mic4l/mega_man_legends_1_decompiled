@@ -28,7 +28,7 @@
 #include "stage_id.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -186,7 +186,7 @@ void Chase_init(u8 *, u8, u32);
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void func_80047228(void *, void *, s32);
+void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
@@ -355,7 +355,7 @@ void Stg_actor4e0_step(StgRec *obj) {
                 fx->f38 = obj->pos;
             }
             Pool_defer_class40_free((u8 *)obj);
-            func_80047228(obj, &obj->pos, obj->f0D);
+            Stage_pickup_drop_row(obj, &obj->pos, obj->f0D);
             func_8001A050(0xA1, &obj->pos);
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             goto done;
@@ -1080,7 +1080,7 @@ PS1_LAYOUT(StgSub4E0, 0x0C);
 
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
- * is released and drops a pickup row (Pool_defer_class40_free, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * is released and drops a pickup row (Pool_defer_class40_free, Stage_pickup_drop_row); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st13. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1133,7 +1133,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                                 fx->f38 = rec->pos;
                             }
                             Pool_defer_class40_free((u8 *)rec);
-                            func_80047228(rec, &rec->pos, rec->f0D);
+                            Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
                             func_8001A050(0xA1, &rec->pos);
                         }
                         break;
@@ -1379,7 +1379,8 @@ void func_8010CDA0(StgRec *rec) {
 extern u32 D_8011C440[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C440 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010CDA8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_8011C440[obj->state])(obj);
 }
 
@@ -1449,7 +1450,8 @@ void St00_start_anim_17_and_set_f108_f114(StgRec *);
 void St00_step_pose_linked_actor_transition(StgRec *);
 
 /* State 0 calls St00_start_anim_17_and_set_f108_f114(rec), any other state St00_step_pose_linked_actor_transition(rec). */
-void func_8010CFF8(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
         St00_start_anim_17_and_set_f108_f114(rec);
     } else {
@@ -1497,7 +1499,8 @@ void func_8010D184(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C47C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D18C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, D_8011C47C[obj->state])(obj);
 }
 
@@ -1521,7 +1524,8 @@ void func_8010D254(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C48C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D25C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_c(StgRec *obj) {
     PS1_FN(StgFn, D_8011C48C[obj->state])(obj);
 }
 
@@ -1565,7 +1569,8 @@ void func_8010D3A4(StgRec *rec) {
 extern u32 D_8011C498[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C498 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D3AC(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_d(StgRec *obj) {
     PS1_FN(StgFn, D_8011C498[obj->state])(obj);
 }
 
@@ -1607,7 +1612,8 @@ void func_8010D4F4(StgRec *rec) {
 extern u32 D_8011C4A8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C4A8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D4FC(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_e(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4A8[obj->state])(obj);
 }
 
@@ -1680,7 +1686,8 @@ void func_8010D760(StgRec *rec) {
 extern u32 D_8011C4C4[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C4C4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010D768(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_f(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4C4[obj->state])(obj);
 }
 
@@ -1882,7 +1889,8 @@ void func_8010DE60(StgRec *unused) {}
 
 extern u32 D_8011C6F4[];
 /* Object step: runs the state handler D_8011C6F4[state] on obj. */
-void func_8010DE68(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_g(StgRec *obj) {
     PS1_FN(StgFn, D_8011C6F4[obj->state])(obj);
 }
 
@@ -1990,7 +1998,8 @@ void St00_round_pos_from_fix_c(StgRec *rec) {
 
 extern u32 D_8011C70C[];
 /* Object step: runs the state handler D_8011C70C[state] on obj. */
-void func_8010E20C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_h(StgRec *obj) {
     PS1_FN(StgFn, D_8011C70C[obj->state])(obj);
 }
 
@@ -2066,15 +2075,15 @@ void St00_step_fixed_position_animation_1B(StgRec *actor) {
 
 extern u32 D_8011C72C[];
 void Actor_pose_build_yaw(u8 *);
-void func_80033A28(u8 *);
-/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise func_80033A28 and
+void Actor_anim_unpack_pose(u8 *);
+/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise Actor_anim_unpack_pose and
  * Actor_pose_build_yaw; then func_8002C8CC (0x32, 0x2AB). */
 void St00_step_tinted_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C72C[obj->f09])(obj);
     if (obj->f0C == 0) {
         func_80032488(obj);
     } else {
-        func_80033A28((u8 *)obj);
+        Actor_anim_unpack_pose((u8 *)obj);
         Actor_pose_build_yaw((u8 *)obj);
     }
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
@@ -2277,7 +2286,8 @@ void St00_step_actor_move_with_pose_sound(StgRec *actor) {
 
 extern u32 D_8011C7C4[];
 /* Object step: runs the state handler D_8011C7C4[state] on obj. */
-void func_8010EBA8(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_i(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7C4[obj->state])(obj);
 }
 
@@ -2366,7 +2376,8 @@ void St00_step_move_forward_17(StgRec *obj) {
 
 extern u32 D_8011C7E4[];
 /* Object step: runs the state handler D_8011C7E4[state] on obj. */
-void func_8010EEA4(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_j(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7E4[obj->state])(obj);
 }
 
@@ -2391,7 +2402,8 @@ void func_8010EF74(StgRec *unused) {}
 
 extern u32 D_8011C7F0[];
 /* Object step: runs the state handler D_8011C7F0[state] on obj. */
-void func_8010EF7C(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state_k(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
 }
 
@@ -2406,7 +2418,7 @@ void Stg_start_animation_13(StgRec *rec) {
 
 extern u32 D_8011C7FC[];
 /* Object step (f08 != 0): runs the handler D_8011C7FC[f09] on obj, then func_80030150, func_8002C8CC (0x190, 0x200) and
- * func_80032488. Called by func_8010F074. */
+ * func_80032488. Called by Stg_init_or_step_object_c. */
 void St00_step_fixed_pose_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7FC[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
@@ -2416,9 +2428,9 @@ void St00_step_fixed_pose_scene_actor_mode(StgRec *obj) {
 
 void St00_step_fixed_pose_scene_actor_mode(StgRec *obj);
 void St00_init_fixed_pose_scene_actor(StgRec *obj);
-/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* The same function as st00's Stg_init_or_step_object (identical asm: tools/families.py). */
 /* Dispatches this object's record to St00_init_fixed_pose_scene_actor or St00_step_fixed_pose_scene_actor_mode using f08. */
-void func_8010F074(ObjHdr *h) {
+void Stg_init_or_step_object_c(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_step_fixed_pose_scene_actor_mode((StgRec *)h);
         return;
@@ -2486,7 +2498,7 @@ void Stg_start_animation_0_b(StgRec *rec) {
 
 extern u32 D_8011C80C[];
 /* Object step (f08 != 0): runs func_80030150 on obj, then the handler D_8011C80C[f09], then func_8002C8CC (0x190, 0x200).
- * Called by func_8010F314. */
+ * Called by Stg_init_or_step_object_d. */
 void St00_step_object_with_shadow(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     PS1_FN(StgFn, D_8011C80C[obj->f09])(obj);
@@ -2495,9 +2507,9 @@ void St00_step_object_with_shadow(StgRec *obj) {
 
 void St00_step_object_with_shadow(StgRec *obj);
 void St00_init_actor_slot_flags(StgRec *obj);
-/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* The same function as st00's Stg_init_or_step_object (identical asm: tools/families.py). */
 /* Dispatches this object's record to St00_init_actor_slot_flags or St00_step_object_with_shadow using f08. */
-void func_8010F314(ObjHdr *h) {
+void Stg_init_or_step_object_d(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_step_object_with_shadow((StgRec *)h);
         return;

@@ -57,7 +57,7 @@ void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
-void func_80100BD4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void func_80100E60(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
@@ -146,7 +146,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_80104C00(s32 arg0);
 extern u8 D_801143A8[];
 extern u32 D_8011465C[];
 void func_80104D48(ObjHdr *arg0);
@@ -1190,8 +1189,8 @@ void Stg_turning_actor_recoil(StgRec *obj) {
 }
 
 void Stage_pickup_drop_first(void *rec, void *pos);
-void func_80052528(s32 arg0);
-/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), Stage_pickup_drop_first(obj, &f180). Then, whether or not fx was null, func_80052528(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
+void Contact_clear_carry_links(s32 arg0);
+/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), Stage_pickup_drop_first(obj, &f180). Then, whether or not fx was null, Contact_clear_carry_links(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
 void Stg_launch_from_second_point(StgRec *obj) {
     StgFx *fx;
 
@@ -1203,7 +1202,7 @@ void Stg_launch_from_second_point(StgRec *obj) {
         fx->f38 = *(StgPos *)&obj->f180[1]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)obj, &obj->f180);
     }
-    func_80052528(PS1_A(obj));
+    Contact_clear_carry_links(PS1_A(obj));
     obj->f00 = 1;
     obj->f02 = 0;
     obj->f03 = 1;

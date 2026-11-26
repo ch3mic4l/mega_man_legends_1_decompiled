@@ -30,7 +30,7 @@
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 
@@ -577,7 +577,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011AF4C);
     for (i = 0; i < 0x10; i++) {
-        r = (StgRec *)func_8001EAE8((u8 *)&D_8011AE0C[i * 5]);
+        r = (StgRec *)Scene_spawn_record((u8 *)&D_8011AE0C[i * 5]);
         if (i != 0) {
             func_8002F9C4((u8 *)r, &D_8011B377[i]);
             r->f40 = 0x808080;

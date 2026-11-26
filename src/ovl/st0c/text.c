@@ -24,13 +24,14 @@
 extern u32 D_8010BE80[];
 
 /* Calls the handler D_8010BE80[f04] (the byte at +4) with the record. */
-void func_8010012C(StgRec *rec) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
     PS1_FN(StgFn, D_8010BE80[rec->f04])(rec);
 }
 
 void func_8001F158(void);
 void func_8001E6C0(s32, s32, s32);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
 extern u8 D_800A395C;
@@ -71,7 +72,7 @@ extern StgSpawnInit D_8010BEDC[4];
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
  * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
  * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
- * func_80031418, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
+ * Pool_take_class20_actor, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
  * D_80098A58 is clear (case 4 also needs mask 0xFF clear, else f05 = 0 and f04 += 1); case 7 waits
  * for the player's pos.z < 0x1C20, case 10 counts f06 down, case 11 clears f00. */
 /* Spawn the sub-gate scene actors and advance their dialogue.
@@ -110,7 +111,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             lead_actor->f20 = (u32)(s32)lead_actor->pos.y << 16;
             lead_actor->f24 = (u32)(s32)lead_actor->pos.z << 16;
             do {
-                spawned_actor = (StgRec *)func_80031418();
+                spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor != 0) {
                     spawned_actor->f00 = D_8010BEDC[spawn_index].f00;
                     spawned_actor->f02 = D_8010BEDC[spawn_index].f02;
@@ -135,7 +136,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             } while (spawn_index >= 0);
             spawn_index = 3;
             do {
-                spawned_actor = (StgRec *)func_80031418();
+                spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor != 0) {
                     spawned_actor->f00 = D_8010BE8C[spawn_index].f00;
                     spawned_actor->f02 = D_8010BE8C[spawn_index].f02;
@@ -439,14 +440,14 @@ void Stg_area_handler_run(void) {
 }
 
 /* Area 0 handler of the South Cardon area table D_8010C798 (D_8010C848[0]): on its first step (f04 = 0) spawns record
- * D_8010CB70 (func_8001EAE8) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
+ * D_8010CB70 (Scene_spawn_record) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
  * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     s16 point[3];
     u8 *spawned;
 
     if (area->f04 == 0) {
-        spawned = func_8001EAE8(D_8010CB70);
+        spawned = Scene_spawn_record(D_8010CB70);
         spawned[6] &= 0xDF; /* PS1-layout */
         point[0] = 0xB00;
         point[1] = 0;
@@ -800,7 +801,7 @@ extern u8 D_8010CE4C[];
 
 /* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = D_8010CD3C at Lake Jyun (stage 0xB), else D_8010CC3C; the cue script D_8010CE4C goes
- * into fA4 (run by the step handler each frame); func_8001EAE8 on the ten 0x14-byte spawn records at D_8010CC00; then
+ * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_8010CC00; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0b (family 907). */
 void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     PL_WORK *pl;
@@ -818,7 +819,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     i = 0;
     p = D_8010CC00;
     do {
-        func_8001EAE8(p);
+        Scene_spawn_record(p);
         i += 1;
         p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);
@@ -830,20 +831,20 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
 
 /* When f08 != 0xFF: calls the code address in the word at +4 of the record whose address is in
  * fA4, with the record. */
-void func_80101968(StgHdlRec *rec) {
+void Stg_run_row_handler(StgHdlRec *rec) {
     if (rec->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
     }
 }
 
-/* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
+/* The step handler of the stage-start scene (the same function as st0b Stg_stage_start_step; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls Sound_request_mix_fade (0x10) and Sound_key_off_voices_15_to_23 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for Cd_is_reading and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs Stg_stage_start_setup_cue_script on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
- * done, then calls Fade_start_task (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), Stg_cue_player_run on the player, copies the player's saved
+ * done, then calls Fade_start_task (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (Stg_run_row_handler), Stg_cue_player_run on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_step_scene_script and Scene_step_script_record and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
-void func_801019A8(StgHdlRec *hdl) {
+void Stg_stage_start_step(StgHdlRec *hdl) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
     switch (((StgRec *)hdl)->f04) {
     case 0:
@@ -881,11 +882,11 @@ void func_801019A8(StgHdlRec *hdl) {
         }
         /* fallthrough */
     case 5:
-        func_80101968(hdl);
+        Stg_run_row_handler(hdl);
         Stg_cue_player_run((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
-            /* the upper halves of the player's 16.16 savedFix words (the st0b copy func_80118D40's form) */
+            /* the upper halves of the player's 16.16 savedFix words (the st0b copy Stg_stage_start_step's form) */
             D_800C3560 = ((PL_WORK *)D_800B51B0)->savedFix.x >> 16;
             D_800C3562 = ((PL_WORK *)D_800B51B0)->savedFix.y >> 16;
             D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
@@ -1225,10 +1226,10 @@ void Stg_hopper_hop_back(StgRec *obj) {
  * group at 0x348: state 4 spawns four effects (kind 3) at the vectors of obj->f180 that the row D_8010CEA4[f0B] names, one row each time the counter sub->f4 reaches
  * D_8010CEA0[f0B] (while fewer than 3 hits are counted in sub->f34), and advances f0B modulo 4 and the counter modulo 0x40; when bit 0x20000000 of the group's word at 0x14 is set it
  * instead turns toward the bearing func_80031F84 gives and falls into state 0 (animation 4, launch velocity (0x100, -0x300), sound 0xA2); states 1 and 2 move the record
- * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, func_80047228
+ * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, Stage_pickup_drop_row
  * from the second landing on), sets the small hop velocity (0x60, -0x200) and goes to the next state; state 3 waits for the byte fA4 to clear, then sets animation 5. Every call sets
  * the colour word f15E = 0x190C. */
-void func_80102568(StgRec *obj) {
+void Stg_hopper_bounce_drop(StgRec *obj) {
     StgSubHit *sub = (StgSubHit *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 i;
     s32 hit;
@@ -1266,8 +1267,9 @@ void func_80102568(StgRec *obj) {
         } else {
             obj->f56 = r;
         }
-        /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; D16 deferred (m7-d16sweep5fix r1): case 0 rewrites f0B before any read or call, so no fixture can tell the pair macro from a state-only store */
+        /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size): the
+         * named pair macro (class A1, user 2026-11-08); case 0 below stores f0B again before any read or call. */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* fall through */
     case 0:
         obj->fAC = 4;
@@ -1300,7 +1302,7 @@ void func_80102568(StgRec *obj) {
                     if (sub->flags & 0x80) {
                         if (sub->f34 < 3) {
                             sub->f34++;
-                            func_80047228((u8 *)obj, &obj->pos, 1);
+                            Stage_pickup_drop_row((u8 *)obj, &obj->pos, 1);
                         }
                     }
                     sub->flags |= 0x80;

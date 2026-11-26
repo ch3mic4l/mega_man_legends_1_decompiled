@@ -120,7 +120,7 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
 }
 
 void Actor_pose_build_yaw(u8 *);
-s32 func_80110A54(StgRec *);
+s32 St06_actor_append_near_object_a(StgRec *);
 extern u32 D_80125204[];
 
 /* Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C; f15E = 0x4210,
@@ -128,7 +128,7 @@ extern u32 D_80125204[];
  * Actor_anim_select_no_yaw_pose(record, fAC, 0) if fAC differs from fAD, else func_80032538(record); unless f08 == 4 it moves f38 and f3A of
  * the group at +0x328 (+/- the signed byte at +0x365 * 0x28 when mask 0x100 of the group's f04 is set, else both by f44 / 2, mask
  * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then Actor_pose_build_yaw(record). Otherwise func_800322A8(record, fAC, fA4).
- * When mask 8 of the group's f04 is set calls func_80110A54(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
+ * When mask 8 of the group's f04 is set calls St06_actor_append_near_object_a(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
 void St06_step_timed_motion_actor(ObjHdr *h) {
     StgGrp328 *grp;
     u8 anim; /* matching: narrow local; s32/u32 changes 2 lines (fAD != anim compares the byte as the original does) */
@@ -165,7 +165,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
         func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, ((StgRec *)h)->fA4);
     }
     if ((grp->f04 & 8) != 0) {
-        func_80110A54((StgRec *)h);
+        St06_actor_append_near_object_a((StgRec *)h);
     }
     func_8002CA10(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);
 }
@@ -222,14 +222,14 @@ void St06_init_timed_motion_actor(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125218[f09] (f09 at +0x09); when mask 1 of f32C is
+/* When mask 2 of f32C is set calls St06_apply_hit_damage_step_2(); calls the handler D_80125218[f09] (f09 at +0x09); when mask 1 of f32C is
  * set calls Stg_select_actor_mode(record), clears the halfword over state and f0B and clears mask 1 of f32C; then
  * func_80051B68(record, 1, 0, 0x01000008) and f340 = 0. */
 void St06_step_actor_modes_with_f32C_requests(StgRec *r) {
     u32 flags;
 
     if ((r->f32C & 2) != 0) {
-        func_80110AF0(r);
+        St06_apply_hit_damage_step_2(r);
     }
     PS1_FN(StgFn, D_80125218[r->f09])(r);
     if ((r->f32C & 1) != 0) {
@@ -243,10 +243,10 @@ void St06_step_actor_modes_with_f32C_requests(StgRec *r) {
 }
 
 void Stage_pickup_drop_first(void *, void *);
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 
 /* Switch on the state byte (+0x0A). 0: f330 = 0xF, fAC = 0xB when f09 is non-zero, next state. 1: decrements f330; every
- * fourth value calls Stg_fx_spawn_kind5_at_point(&f180[f330 >> 2]); at 0: func_80052528(record), Stage_pickup_drop_first(record, &f180), ORs 1 into
+ * fourth value calls Stg_fx_spawn_kind5_at_point(&f180[f330 >> 2]); at 0: Contact_clear_carry_links(record), Stage_pickup_drop_first(record, &f180), ORs 1 into
  * f0C and goes to the next state. */
 void St06_step_timed_actor_pickup_drop(StgRec *r) {
     s32 st = r->state; /* signed: slti, not sltiu, in the original */
@@ -270,7 +270,7 @@ void St06_step_timed_actor_pickup_drop(StgRec *r) {
         Stg_fx_spawn_kind5_at_point((StgPos *)&r->f180[r->f330 >> 2]);
     }
     if (r->f330 == 0) {
-        func_80052528(PS1_A(r));
+        Contact_clear_carry_links(PS1_A(r));
         Stage_pickup_drop_first(r, &r->f180);
         r->f0C |= 1;
         r->state++;
@@ -336,10 +336,10 @@ void St06_step_timed_actor_motion(StgRec *actor) {
     motion->f0A = motion->f0A + 1;
 }
 
-/* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
+/* When mask 2 of f32C is set calls St06_apply_hit_damage_step_2(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
 void St06_run_follow_fall_land_state(StgRec *r) {
     if (r->f32C & 2) {
-        func_80110AF0(r);
+        St06_apply_hit_damage_step_2(r);
     }
     PS1_FN(StgFn, D_80125234[r->f09])(r);
     r->f340 = 0;

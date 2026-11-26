@@ -24,7 +24,7 @@ extern u16 Game_stage;
 
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_pose_build_yxz(u8 *);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -1512,7 +1512,6 @@ void Stg_near_mode6_behind_wait(StgRec *r) {
     }
 }
 
-s32 func_8010373C(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When fA7 < 0 (signed byte): fAC = func_8010373C(f02), then fAC = sub.f2 (overwriting it); sets
@@ -1835,66 +1834,84 @@ extern u32 D_80098844; /* the stored address of a table (a scalar: a store throu
 extern u8 D_801179CC[];
 
 typedef struct {
-    u8 pad0[0x20];
+    StgPos saved;
+    u8 pad08[0x18];
     StgEnt8 e[3];
-} StgSubTab; /* PS1-layout: the sub-record at 0x2C8 as 8-byte entries from +0x20 */
+    u8 chase[0x10];
+    u8 pad48[0x1C];
+    u16 f64, f66;
+    s16 f68, f6A;
+    u16 f6C, f6E, f70, f72;
+    u8 pad74[8];
+    u16 f7C;
+    u8 pad7E[3];
+    u8 f81, f82, f83, f84, f85;
+    u8 pad86[2];
+} St19PartWork;
+PS1_LAYOUT(St19PartWork, 0x88);
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    St19PartWork part;
+} St19PartRec;
+PS1_LAYOUT(St19PartRec, 0x350);
+STATIC_ASSERT(STG_OFF(St19PartRec, part.e) == 0x2E8, part_entries);
+STATIC_ASSERT(STG_OFF(St19PartRec, part.f84) == 0x34C, part_byte34c);
 
-/* The init state of an st19 stage record (rec): sets flag bits 0x42, runs func_8002F9C4, sets the colour words at +0x158/+0x15C, clears the words at
- * +0x64, +0x70 and +0x74 and the sub-record bytes and halfwords around +0x2C8/+0x330/+0x34B, runs Chase_init on +0x300, stores the address
- * D_801179CC at +0x78, takes the bytes +0xA / +0xC of the descriptor that D_80098844 -> +0x104 points at (into +0x73 and, shifted up by 4, into
- * +0x32C and +0x32E), fills the halfword at +6 of the first five eight-byte entries from +0x180 with 0x4210 and the words at +0x20 of the three entries
- * of the sub-record at +0x2C8 with 0, and starts animation 0 (func_800322A8). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the st19 sub-record at +0x2C8 is a raw (u8 *) view held across func_800322A8 (D7; it needs a typed st19 sub-record first) and
- * sub.f4's high byte is cleared through a narrow cast; the cast word stores are the pair macros (m7-matchsweep2). */
-void St19_init_part_record(u8 *obj) {
-    StgRec *rec = (StgRec *)obj;
-    u8 i; /* unsigned byte counter (D9): the asm zero-extends it (`andi v0,a0,0xFF` for the entry offset and before `sltiu v0,v0,5`); an int counter drops the andi and is 36 B short (352 vs 388 B, 24 differing lines) */
-    u8 *sub;
+/* Initializes the part record dispatched by D_801179D8[0]: clears its state,
+ * initializes chase work and animation 0, and prepares five model points and
+ * three contact entries. Descriptor bytes from D_80098844 set its flags and
+ * dimensions; D_801179CC supplies its model data. Returns no value. */
+void St19_init_part_record(u8 *record_bytes) {
+    StgRec *record = (StgRec *)record_bytes;
+    u8 entry; /* unsigned byte counter (D9): the asm zero-extends it (`andi v0,a0,0xFF` for the entry offset and before `sltiu v0,v0,5`); an int counter drops the andi and is 36 B short (352 vs 388 B, 24 differing lines) */
+    St19PartWork *part;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
-    rec->f00 |= 0x42;
-    func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    Chase_init((u8 *)rec + 0x300, 0, -0x60); /* PS1-layout */
-    rec->f330 = 0;
-    rec->f332 = 0;
-    rec->f78 = PS1_A(D_801179CC);
-    *((u8 *)rec + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
-    sub = (u8 *)rec + 0x2C8; /* PS1-layout: st19's sub-record */
-    rec->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
-    rec->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
-    rec->sub.cnt = 0;
-    *(u8 *)&rec->sub.f4 = 0; /* PS1-layout: the high byte of the halfword */
-    STG_SET_HALF_PAIR(rec->f2C8.pos.x, rec->f2C8.pos.y, 0, 0);
-    STG_SET_HALF_PAIR(rec->f2C8.pos.z, rec->f2C8.pos.w, 0, 0);
-    rec->f08 = 1;
-    rec->f15E = 0;
-    for (i = 0; i < 5; i++) {
-        rec->f180[i].pad = 0x4210;
+    record->f54 = 0;
+    record->f58 = 0;
+    record->f00 |= 0x42;
+    func_8002F9C4((u8 *)record, NULL);
+    record->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0);
+    STG_SET_HALF_PAIR(record->f64, record->f66, 0, 0);
+    STG_SET_BYTE_QUAD(record->f70, record->f71, record->f72, record->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(record->f74, record->f75, record->f76, record->f77, 0, 0, 0, 0);
+    Chase_init(((St19PartRec *)record)->part.chase, 0, -0x60);
+    record->f330 = 0;
+    record->f332 = 0;
+    record->f78 = PS1_A(D_801179CC);
+    record->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
+    part = &((St19PartRec *)record)->part; /* PS1-layout: st19's part-record */
+    record->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
+    record->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
+    ((St19PartRec *)record)->part.f83 = 0;
+    ((St19PartRec *)record)->part.f84 = 0; /* Byte +0x34C, separate from +0x34D. */
+    STG_SET_HALF_PAIR(record->f2C8.pos.x, record->f2C8.pos.y, 0, 0);
+    STG_SET_HALF_PAIR(record->f2C8.pos.z, record->f2C8.pos.w, 0, 0);
+    record->f08 = 1;
+    record->f15E = 0;
+    for (entry = 0; entry < 5; entry++) {
+        record->f180[entry].pad = 0x4210;
     }
-    rec->fAC = 0;
-    func_800322A8((u8 *)rec, 0, 0);
-    *(u16 *)(sub + 0x6C) = 0x960; /* PS1-layout */
-    *(u16 *)(sub + 0x7C) = 0xB4; /* PS1-layout */
-    sub[0x81] = 0; /* PS1-layout */
-    sub[0x82] = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x6E) = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x70) = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x72) = 0; /* PS1-layout */
-    sub[0x85] = 0; /* PS1-layout */
-    for (i = 0; i < 3; i++) {
-        ((StgSubTab *)sub)->e[i].f0 = 0;
+    record->fAC = 0;
+    func_800322A8((u8 *)record, 0, 0);
+    part->f6C = 0x960; /* PS1-layout */
+    part->f7C = 0xB4; /* PS1-layout */
+    part->f81 = 0; /* PS1-layout */
+    part->f82 = 0; /* PS1-layout */
+    part->f6E = 0; /* PS1-layout */
+    part->f70 = 0; /* PS1-layout */
+    part->f72 = 0; /* PS1-layout */
+    part->f85 = 0; /* PS1-layout */
+    for (entry = 0; entry < 3; entry++) {
+        part->e[entry].f0 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_init_part_record);
-#endif
+
 
 s32 func_8003648C(void *, u8 *);
 void St19_step_part_damage(StgRec *rec);
@@ -2575,7 +2592,7 @@ extern u32 D_80117AB4[];
 /* Slot 1 of the class table D_801161D4. Runs the phase handler D_80117AB4[f09], then saves the pose:
  * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
  * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
- * (func_80032488), else func_80033A28 and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
+ * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
 void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80117AB4[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
@@ -2587,7 +2604,7 @@ void Stg_actor_phase_update(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0D == 0) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
-        func_80033A28((u8 *)(StgRec *)h);
+        Actor_anim_unpack_pose((u8 *)(StgRec *)h);
         Actor_pose_build_yaw((u8 *)(StgRec *)h);
     }
 }
@@ -2697,7 +2714,7 @@ void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
 }
 
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u8 D_80117ACC[];
 
@@ -2705,13 +2722,59 @@ extern u8 D_80117ACC[];
  * f64, f70, f74 and f78 (= D_80117ACC), calls Chase_init(rec + 0x334, 0, -0x60), copies bytes
  * 0xA, 8 (<< 6, to f6E, fB0 and fB2) and 0xB (<< 4, to f354.z and f354.w) of the descriptor
  * D_80098844[f02], sets f08 = 1, f09 = 0, f15E = 0, pad = 0x4210 in f180[0..7], fAC = fAD = 3,
- * calls Actor_anim_select_no_yaw_pose and Actor_pose_build_yaw, fills a record from func_80031418() when non-NULL
+ * calls Actor_anim_select_no_yaw_pose and Actor_pose_build_yaw, fills a record from Pool_take_class20_actor() when non-NULL
  * (position from f180[0], f56 copied, f0C of this record = its f01, read even when NULL), sets the
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
-#ifdef NON_MATCHING
+/* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
+ * pool. Its init and update (St19_init_eight_point_actor and St19_update_eight_point_actor) use this work
+ * area at +0x2E8. D_80117B48 dispatches the two firing steps. */
+typedef struct {
+    u32 state_words[3];
+    VECTOR motion;
+    StgPos pos;
+    SVECTOR bounds;
+    struct { s32 f0; s32 f4; } grp[4];
+    u8 chase[0x10];
+    u8 f5C[0xC];
+    s16 muzzle_angles[2];
+    u16 f6C[2];
+    s16 shot_counts[2];
+    u16 f74;
+    u8 f76[5];
+    u8 flags;
+    s8 fire_delay;
+    u8 fire_step;
+    s8 side;
+    u8 f7F;
+    u8 direction;
+    u8 direction_timer;
+    u8 direction_mode;
+} St19MuzzleWork;
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    u8 reserved2C8[0x20];
+    St19MuzzleWork muzzle;
+} St19MuzzleRec;
+
+PS1_LAYOUT(St19MuzzleWork, 0x84);
+PS1_LAYOUT(St19MuzzleRec, 0x36C);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle) == 0x2E8, st19_muzzle_work_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.muzzle_angles) == 0x350, st19_muzzle_angles_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.shot_counts) == 0x358, st19_muzzle_counts_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_delay) == 0x364, st19_muzzle_delay_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_step) == 0x365, st19_muzzle_step_off);
+STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.side) == 0x366, st19_muzzle_side_off);
+
+/* FAKEMATCH(volatile, edited body): volatile halfword stores preserve the two zero writes before the later 0xF0/0x68 writes (allowed volatile class). Removing them misses 2/1 lines. The assembly-derived fixture is retained. */
 void St19_init_eight_point_actor(u8 *h) {
     StgRec *r = (StgRec *)h;
-    u8 *sub;
+    St19MuzzleWork *sub;
     StgRec *child;
     s8 i; /* narrow loop index: the asm re-extends it (sll/sra 24) each pass (needed for the match) */
     s32 m; /* the value all three halfword stores take: reading f6E back for the later ones changes the code (needed for the match) */
@@ -2723,14 +2786,14 @@ void St19_init_eight_point_actor(u8 *h) {
     r->f158 = 0x02000200;
     /* Matching forms: the +0x15C and +0x64 words stay combined stores (named halfword stores change five listing lines and the size). */
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* PS1-layout: a word over f64 and f66 */
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0); /* PS1-layout */
     r->f78 = PS1_A(D_80117ACC);
-    Chase_init((u8 *)r + 0x334, 0, -0x60); /* PS1-layout */
-    sub = (u8 *)r + 0x2E8; /* PS1-layout: st19's sub-record */
+    Chase_init(((St19MuzzleRec *)r)->muzzle.chase, 0, -0x60); /* PS1-layout */
+    sub = &((St19MuzzleRec *)r)->muzzle; /* PS1-layout: st19's sub-record */
     /* r->f02 read again for each descriptor byte, not kept: cached in a local, 29 differing lines (684 -> 672 B) */
-    *((u8 *)r + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA]; /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
+    r->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA]; /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
     m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] << 6; /* PS1-layout: descriptor byte 8 */
     r->f6E = m;
     r->fB0 = m;
@@ -2739,18 +2802,18 @@ void St19_init_eight_point_actor(u8 *h) {
     r->f354.w = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] << 4; /* PS1-layout */
     r->f08 = 1;
     r->f09 = 0;
-    r->f15E = 0; /* Matching form: the colour is cleared again here although the word store above set it to 0x200 (deleting this store changes two lines and the size). */
+    r->f15E = 0; /* Matching form: the colour is cleared again here after the combined store above (deleting this store changes two lines and the size). */
     i = 0;
     do {
         r->f180[i].pad = 0x4210;
         i += 1;
     } while (i < 8);
-    sub[0x7B] = sub[0x7B] | 4; /* PS1-layout */
+    sub->flags = sub->flags | 4; /* PS1-layout */
     r->fAC = 3;
     r->fAD = 3;
     Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
     Actor_pose_build_yaw((u8 *)r);
-    child = (StgRec *)func_80031418();
+    child = (StgRec *)Pool_take_class20_actor();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x40;
@@ -2772,32 +2835,30 @@ void St19_init_eight_point_actor(u8 *h) {
     /* the asm reads f01 unchecked: a NULL child gives PS1 RAM byte 1 (PS1_LOW_IF_NULL) */
     r->f0C = PS1_LOW_IF_NULL(StgRec, child)->f01;
     r->f78 = PS1_A(D_80117ACC);
-    sub[0x7C] = 0x14; /* PS1-layout */
-    sub[0x80] = 0xC; /* PS1-layout */
-    sub[0x81] = 8; /* PS1-layout */
-    *(u16 *)(sub + 0x6C) = 0; /* PS1-layout; stored twice, as in the original: the store between keeps cc1 from dropping the first (kept for the match) */
-    *(u16 *)(sub + 0x68) = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x6C) = 0xF0; /* PS1-layout */
-    *(u16 *)(sub + 0x6A) = 0; /* PS1-layout */
-    sub[0x7E] = 0; /* PS1-layout */
-    sub[0x82] = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x6E) = 0; /* PS1-layout */
-    sub[0x7F] = 0; /* PS1-layout */
-    *(u32 *)(sub + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)(sub + 0x34) = 0; /* PS1-layout */
-    *(u32 *)(sub + 0x3C) = 0; /* PS1-layout */
-    sub[0x7D] = 0; /* PS1-layout */
-    *(u32 *)(sub + 0x44) = 0; /* PS1-layout */
-    *(u32 *)(sub + 0x8) = 0; /* PS1-layout */
-    *(u32 *)(sub + 0x0) = 0;
-    *(u32 *)(sub + 0x4) = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x74) = 0; /* PS1-layout */
-    *(u16 *)(sub + 0x6E) = 0x68; /* PS1-layout */
+    sub->fire_delay = 0x14; /* PS1-layout */
+    sub->direction = 0xC; /* PS1-layout */
+    sub->direction_timer = 8; /* PS1-layout */
+    *(volatile u16 *)&sub->f6C[0] = 0; /* Preserve the first assembly store before its later overwrite. */
+    sub->muzzle_angles[0] = 0; /* PS1-layout */
+    sub->f6C[0] = 0xF0; /* PS1-layout */
+    sub->muzzle_angles[1] = 0; /* PS1-layout */
+    sub->side = 0; /* PS1-layout */
+    sub->direction_mode = 0; /* PS1-layout */
+    *(volatile u16 *)&sub->f6C[1] = 0; /* PS1-layout */
+    sub->f7F = 0; /* PS1-layout */
+    sub->grp[0].f0 = 0; /* PS1-layout */
+    sub->grp[1].f0 = 0; /* PS1-layout */
+    sub->grp[2].f0 = 0; /* PS1-layout */
+    sub->fire_step = 0; /* PS1-layout */
+    sub->grp[3].f0 = 0; /* PS1-layout */
+    sub->state_words[2] = 0; /* PS1-layout */
+    sub->state_words[0] = 0;
+    sub->state_words[1] = 0; /* PS1-layout */
+    sub->f74 = 0; /* PS1-layout */
+    sub->f6C[1] = 0x68; /* PS1-layout */
     Hud_row_take((u8 *)r, 0, 0, 0x60, 0x2C786060);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_init_eight_point_actor);
-#endif
+
 
 extern u8 D_800A395F;
 extern u32 D_80117B48[];
@@ -2968,52 +3029,6 @@ void St19_aim_muzzle_at_player(StgRec *r) {
 
 void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
-
-/* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
- * pool. Its init and update (St19_init_eight_point_actor and St19_update_eight_point_actor) use this work
- * area at +0x2E8. D_80117B48 dispatches the two firing steps. */
-typedef struct {
-    u32 state_words[3];
-    VECTOR motion;
-    StgPos pos;
-    SVECTOR bounds;
-    struct { s32 f0; s32 f4; } grp[4];
-    u8 chase[0x10];
-    u8 f5C[0xC];
-    s16 muzzle_angles[2];
-    u16 f6C[2];
-    s16 shot_counts[2];
-    u16 f74;
-    u8 f76[5];
-    u8 flags;
-    s8 fire_delay;
-    u8 fire_step;
-    s8 side;
-    u8 f7F;
-    u8 direction;
-    u8 direction_timer;
-    u8 direction_mode;
-} St19MuzzleWork;
-
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;
-    STG_REC_010
-    STG_REC_0C4_GENERIC
-    STG_REC_0CC
-    STG_REC_180_GENERIC
-    u8 reserved2C8[0x20];
-    St19MuzzleWork muzzle;
-} St19MuzzleRec;
-
-PS1_LAYOUT(St19MuzzleWork, 0x84);
-PS1_LAYOUT(St19MuzzleRec, 0x36C);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle) == 0x2E8, st19_muzzle_work_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.muzzle_angles) == 0x350, st19_muzzle_angles_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.shot_counts) == 0x358, st19_muzzle_counts_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_delay) == 0x364, st19_muzzle_delay_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_step) == 0x365, st19_muzzle_step_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.side) == 0x366, st19_muzzle_side_off);
 
 /* The muzzle piece uses the motion prefix in the allocator's 0x10C-byte slot. */
 typedef struct {
@@ -3712,7 +3727,7 @@ extern u32 D_80117BD4[];
 
 /* Slot 1 of the class table D_801161DC: Stg_actor_phase_update (above) with the phase table
  * D_80117BD4. Runs D_80117BD4[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
- * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else func_80033A28 and
+ * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw. */
 void Stg_actor_phase_update_b(ObjHdr *h) {
     PS1_FN(StgFn, D_80117BD4[((StgRec *)h)->f09])((StgRec *)h);
@@ -3725,7 +3740,7 @@ void Stg_actor_phase_update_b(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0D == 0) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
-        func_80033A28((u8 *)(StgRec *)h);
+        Actor_anim_unpack_pose((u8 *)(StgRec *)h);
         Actor_pose_build_yaw((u8 *)(StgRec *)h);
     }
 }
@@ -3818,7 +3833,7 @@ void func_801076E8(ObjHdr *h) {
     PS1_FN(StgFn, D_80117EBC[r->f08])(r);
 }
 
-void func_80107DD4(StgRec *);
+void St19_update_proximity_actor(StgRec *);
 extern u8 D_80117BF6[];
 extern u8 D_80117C94[];
 extern u8 D_80117EB0[];
@@ -3892,5 +3907,5 @@ void St19_init_proximity_actor(StgRec *rec) {
     rec->fAC = 0;
     rec->f08++;
     func_800322A8((u8 *)rec, 0, 0);
-    func_80107DD4(rec);
+    St19_update_proximity_actor(rec);
 }

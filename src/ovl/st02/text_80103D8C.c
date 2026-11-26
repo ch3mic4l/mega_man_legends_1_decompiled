@@ -32,7 +32,7 @@ extern u8 D_801068A8[];
 void Stg_install_kind_handlers(void);
 void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
-void func_80100204(void);
+void St02_set_scene_flag_600(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_start_transition(s32 arg0);
 extern u8 D_80106C28[];
@@ -117,7 +117,7 @@ void St02_scene_step_actor_spin(StgRec *arg0);
 void func_80102450(StgRec *);
 void St02_init_actor_half_turn_y(StgRec *arg0);
 void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
-void func_80102538(StgRec *arg0);
+void St02_scene_step_actor_pre_departure(StgRec *arg0);
 void Stg_scene_step_actor_departure(StgRec *arg0);
 void func_801026E0(StgRec *arg0);
 extern u32 D_801074F4[];
@@ -136,7 +136,7 @@ void St02_scene_wait_animation_frame_07(StgRec *arg0);
 void St02_scene_move_y_until_frame_11(StgRec *r);
 void func_80102F14(StgRec *arg0);
 extern u32 D_801076FC[];
-void func_80102F1C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *arg0);
 void Stg_start_animation_12(StgRec *arg0);
 void Stg_start_animation_13(StgRec *arg0);
 void Stg_start_animation_14(StgRec *arg0);
@@ -150,7 +150,7 @@ void St02_scene_wait_animation_frame_10(StgRec *arg0);
 void St02_scene_move_z_until_frame_18(StgRec *arg0);
 void func_80103274(StgRec *arg0);
 extern u32 D_80107710[];
-void func_8010327C(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *arg0);
 extern u32 D_80107720[];
 void Stg_actor_run_step_and_animate(StgRec *arg0);
 void Stg_step_sequence_triggers_ab(StgRec *a);
@@ -166,11 +166,11 @@ void St02_scene_start_animation_02_at_frame_00(StgRec *arg0);
 void St02_scene_start_animation_04_at_frame_22(StgRec *arg0);
 void func_80103988(StgRec *arg0);
 extern u32 D_80107994[];
-void func_80103990(StgRec *arg0);
+void Stg_dispatch_state_c(StgRec *arg0);
 void St02_scene_start_animation_03_at_frame_00(StgRec *arg0);
 void func_80103A74(StgRec *arg0);
 extern u32 D_801079A0[];
-void func_80103A7C(StgRec *arg0);
+void Stg_dispatch_state_d(StgRec *arg0);
 void Stg_start_animation_5(StgRec *arg0);
 void Stg_start_animation_6(StgRec *arg0);
 void Stg_start_animation_7_b(StgRec *arg0);
@@ -180,9 +180,9 @@ void St02_scene_wait_animation_frame_12(StgRec *arg0);
 void St02_scene_move_z_until_frame_17(StgRec *arg0);
 void func_80103C98(StgRec *arg0);
 extern u32 D_801079AC[];
-void func_80103CA0(StgRec *arg0);
+void Stg_dispatch_state_e(StgRec *arg0);
 extern u32 D_801079BC[];
-void func_80103CDC(StgRec *arg0);
+void St02_dispatch_animation_phase(StgRec *arg0);
 void func_80032488(void *rec);
 void Stg_step_sequence_triggers_cd(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
@@ -323,20 +323,20 @@ extern u32 D_80107AAC[];
 
 /* Dispatches the motion phase in f09 through D_80107AAC for St02_scene_update_actor_c.
  * The table owner is not identified, so the function keeps its address name. */
-void func_801040D8(StgRec *obj) {
+void Stg_dispatch_flight_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80107AAC[obj->f09])(obj);
 }
 
 void St02_init_flight_motion_object(StgRec *arg0);
 /* The flight-motion object's update (called by St02_step_flight_motion_object_subtype_0): the first frame (f08 0)
- * runs the init St02_init_flight_motion_object, later frames the f09 phase through func_801040D8. Same family as
+ * runs the init St02_init_flight_motion_object, later frames the f09 phase through Stg_dispatch_flight_motion_phase. Same family as
  * St02_scene_update_actor_a and _b. */
 void St02_scene_update_actor_c(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         St02_init_flight_motion_object((StgRec *)h);
         return;
     }
-    func_801040D8((StgRec *)h);
+    Stg_dispatch_flight_motion_phase((StgRec *)h);
 }
 
 void St02_scene_update_actor_c(ObjHdr *h);
@@ -688,8 +688,9 @@ extern u8 D_80107AC4[];
 extern u8 D_80107AC5[];
 
 /* Follows the parent with a yaw-rotated offset, advances the four-frame texture and
- * emits a detached child every fourth call. Proposed name: Stg_fx_trail_step (copies outside pool). */
-void func_80104AB8(StgFx *fx) {
+ * emits a detached child every fourth call: the emitter's per-frame step after StgFx_init_particle_emitter.
+ * Family 532: the same code in st00 and st16. */
+void StgFx_step_particle_emitter(StgFx *fx) {
     s32 yaw_mtx[8];
     SVECTOR local_offset;
     SVECTOR world_offset;
@@ -753,14 +754,14 @@ void func_80104AB8(StgFx *fx) {
 }
 
 /* A kind-6 effect handler. For the trail source (f0D == 0): on its first frame StgFx_init_particle_emitter, then always
- * its step func_80104AB8. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * its step StgFx_step_particle_emitter. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
  * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
 void StgFx_particle_source_or_radial_child_update(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
             StgFx_init_particle_emitter((StgFx *)rec);
         }
-        func_80104AB8((StgFx *)rec);
+        StgFx_step_particle_emitter((StgFx *)rec);
         return;
     }
     StgFx_child_step_radial(rec);
@@ -991,8 +992,8 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 }
 
 /* Allocates a kind-6 source with parent address, local offset and subtype; returns NULL
- * when full. Proposed name: Stg_fx6_spawn (copies and caller outside pool). */
-StgFx *func_801052F4(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
+ * when full. Family 140: StgFx_spawn_attached in st00, st02 and st16. */
+StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1130,8 +1131,8 @@ void Stg_burst_step(StgFx *fx) {
 extern u32 Stg_fx7_handlers[];
 
 /* Dispatches kind-7 effects through Stg_fx7_handlers by subtype f3.
- * Proposed name: Stg_dispatch_subtype; generic dispatcher copies lie outside the pool. */
-void func_801056E8(ObjHdr *h) {
+ * Stg_dispatch_subtype: the complete 36-copy family was named by m7-stgapply77. */
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, Stg_fx7_handlers[fx->f3])(fx);
 }

@@ -36,7 +36,7 @@ extern s32 D_800989FC;
 extern s32 D_80114EE8;
 extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
-void func_801004E4(void);
+void St0a_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
@@ -61,7 +61,7 @@ void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
 extern u8 D_80114EE0[];
 void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
 extern u32 D_80114F50[];
-void func_80100824(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
@@ -106,7 +106,7 @@ void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
-void func_80101178(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
@@ -117,7 +117,7 @@ void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void Pool_defer_classE0_free(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
@@ -2190,7 +2190,6 @@ void Stg_near_mode6_behind_wait(StgRec *r) {
     }
 }
 
-s32 func_801072E0(s32);
 
 /* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
  * When fA7 < 0: fAC = func_801072E0(f02), then fAC = sub.f2 (overwriting it), sub.flags |= 2 and

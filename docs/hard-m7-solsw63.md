@@ -144,7 +144,7 @@ No family was promoted or ported. All copies outside the pool were untouched.
 | 280 | st06:func_8010DD70, st06:func_8010E234 | st06:func_8010C0F4, st06:func_80112F34 |
 | 268 | st0e:func_8010645C | st09:func_801161E0, st13:func_80103C20 |
 | 220 | st0e:Stg_start_hit_knockback | st09:Stg_start_hit_knockback, st13:func_80103B44 |
-| 168 | st0e:func_80106898 | st09:func_8011661C, st13:func_8010405C |
+| 168 | st0e:Stg_leaper_turn_back_step | st09:Stg_leaper_turn_back_step, st13:Stg_leaper_turn_back_step |
 | 660 | st0d:func_8010B6E8 | st0b:func_80115BCC |
 | 620 | st0d:Stg_draw_slot_pair_spiral | st0b:func_80115780 |
 | 316 | st1a:func_80116874 | st13:func_80100CA0 |

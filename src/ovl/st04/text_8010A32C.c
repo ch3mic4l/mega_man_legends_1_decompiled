@@ -33,7 +33,7 @@ extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-void func_8010044C(void);
+void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
@@ -109,7 +109,7 @@ void St04_spawn_area_list_39(StgRec *arg0);
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *h);
 s32 Stg_flag_1FF_set(StgRec *h);
 extern u32 D_8010AFC0[];
-void func_80101B44(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8010AFBC;
@@ -198,7 +198,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_80104A24(s32 arg0);
 extern u8 D_8010C6C0[];
 extern u32 D_8010C974[];
 void func_80104B6C(ObjHdr *h);
@@ -243,13 +242,13 @@ void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80111D14[];
 void func_80109FA0(ObjHdr *arg0);
-void func_80109FDC(StgRec *arg0);
+void Stg_set_mode_1(StgRec *arg0);
 extern u8 D_800987B5;
 extern u8 D_80111CE0[];
 void St04_read_request_selection(StgRec *arg0);
 extern u32 D_80111D20[];
 void func_8010A248(ObjHdr *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 void St04_spawn_scene_child_actor(StgRec *arg0);
 s32 St04_actor_in_scene_bounds(StgRec *arg0);
@@ -262,7 +261,7 @@ void func_80042314(u8 *);
  * kind 3, sets the player's f448 timer, requests the messages 0xD2 and 0xD3 of slot 0, and at the end restores
  * the player (func_80042314) and flags it (f00 bit 1) once the stage is idle (func_8003A13C); every step
  * advances f09 when done. */
-void func_8010A32C(StgRec *obj) {
+void St04_step_held_player_messages_D2_D3(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {
