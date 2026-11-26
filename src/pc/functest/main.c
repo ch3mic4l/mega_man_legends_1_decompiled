@@ -1,3 +1,4 @@
+void functest_st09_Stg_child_actor_step(void);
 void functest_support_state_menus(void);
 void functest_st05_St05_step_message_0B_camera(void);
 void functest_st05_Stg_talk_npc_wait_select_b(void);
@@ -87,6 +88,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st09_Stg_child_actor_step", functest_st09_Stg_child_actor_step},
+
     {"support_Support_main_menu_step", functest_support_state_menus},
     {"st05_St05_step_message_0B_camera", functest_st05_St05_step_message_0B_camera},
     {"st05_Stg_talk_npc_wait_select_b", functest_st05_Stg_talk_npc_wait_select_b},

@@ -1640,12 +1640,12 @@ void Stg_child_actor_step(StgRec *obj) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&((StgMove *)obj)->pos; /* PS1-layout: the 8 bytes at 0xAC */
         obj->fB2 = obj->f0D;
         D_8011E988[0].x = ((StgMove *)obj)->rot.z;
-        D_8011E98A[0] = ((StgMove *)obj)->rot.x;
-        D_8011E98C[0] = ((StgMove *)obj)->rot.y;
+        PS1_RAM_REF(s16, D_8011E98A[0]) = ((StgMove *)obj)->rot.x;
+        PS1_RAM_REF(s16, D_8011E98C[0]) = ((StgMove *)obj)->rot.y;
         RotMatrix((SVECTOR *)D_8011E988, (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout: the matrix, translation included, from 0x8C */);
         D_8011E990[0].x = 0x200;
-        D_8011E994 = 0x200;
-        D_8011E998 = 0x200;
+        PS1_RAM_REF(s32, D_8011E994) = 0x200;
+        PS1_RAM_REF(s32, D_8011E998) = 0x200;
         ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)D_8011E990); /* PS1-layout */
     }
     if (tail->f00 & 0x40) {
@@ -1715,12 +1715,12 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         rec->state = 1;
         D_8011E9A0 = pl->pos;
         mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
-        D_8011E9A8 = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
+        D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
         rot = pl->rot.y;
         rec->f54 = 0;
         rec->f58 = 0xC00;
-        D_800B5206[0] = Bearing_between_svec(plpos, (SVECTOR *)mypos);
+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
         if (rec->f0E & 0x40) {
             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
         } else {

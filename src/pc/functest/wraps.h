@@ -904,6 +904,7 @@ extern FtEntryBox *ft_hook_st00_entry_box;
 /* st00 child-step same-overlay callee; NULL delegates to production. */
 typedef s32 FtChildHit(StgRec *);
 extern FtChildHit *ft_hook_st00_Stg_child_take_hit;
+extern FtChildHit *ft_hook_st09_Stg_child_take_hit;
 
 #endif
 

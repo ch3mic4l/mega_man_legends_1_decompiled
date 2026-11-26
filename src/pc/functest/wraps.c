@@ -3182,3 +3182,9 @@ s32 support__Support_develop_items(void) {
     return ft_gen_hook ? (s32)ft_gen_hook(FTG_SUP_DEVELOP, 0, 0, 0) : __real_support__Support_develop_items();
 }
 FTG_V(FTG_SUP_SAVE, Stage_idx_save_choices, (void), (), 0, 0, 0)
+
+FtChildHit *ft_hook_st09_Stg_child_take_hit;
+s32 __real_st09__Stg_child_take_hit(StgRec *);
+s32 st09__Stg_child_take_hit(StgRec *p) {
+    return ft_hook_st09_Stg_child_take_hit ? ft_hook_st09_Stg_child_take_hit(p) : __real_st09__Stg_child_take_hit(p);
+}
