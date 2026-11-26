@@ -12188,3 +12188,11 @@ m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f
 - `st0e func_8010B9D0` -> `Stg_scene_flag_wait_and_shrink`.
 - `st13 func_80107640` -> `Stg_scene_flag_wait_and_shrink`.
 - `st14 func_80103B10` -> `Stg_scene_flag_wait_and_shrink`.
+
+## m7-stgunblock9 r1 family 532
+
+StgFx_step_particle_emitter from m7-solsw90 r1, superseding m7-solsw88 r1 Stg_fx_trail_step: 532 B: parent f28 yaw rotates the local offset; RotMatrixY and ApplyMatrixSV place the emitter. The f0E counter calls func_80031618 and rand twice every fourth tick, initializes a detached radial child, and resets even on allocation failure. The source-or-child dispatch calls StgFx_init_particle_emitter then this step for f0D zero; StgFx_child_step_radial handles the children. The emitter name states the allocation behaviour rather than assuming a trail identity. Full ELF extents were masked against all 10,017 function symbols above 16 B, including main; exactly these three copies. No body form or member token changed.
+
+- `st00 func_80117D80` -> `StgFx_step_particle_emitter`.
+- `st02 func_80104AB8` -> `StgFx_step_particle_emitter`.
+- `st16 func_801024B8` -> `StgFx_step_particle_emitter`.

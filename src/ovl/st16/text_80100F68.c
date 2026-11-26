@@ -826,7 +826,7 @@ void StgFx_init_particle_emitter(StgFx *fx) {
 extern u8 D_80103C70[];
 extern u8 D_80103C71[];
 
-void func_801024B8(StgFx *);
+void StgFx_step_particle_emitter(StgFx *);
 
 /* Reads the record at f28 (src). Rotates the vector held in the halfwords at +0x2C/+0x2E/+0x30
  * about Y by src f56 (RotMatrixY, ApplyMatrixSV) and stores src f1C, f20, f24 (each >> 16) plus
@@ -839,7 +839,7 @@ void func_801024B8(StgFx *);
  * afterwards either way. */
 /* The emitter's per-frame step after StgFx_init_particle_emitter: follows the rotated parent offset, advances the
  * sprite cycle and spawns a radial particle every four ticks. Family 532: the same code in st00 and st02. */
-void func_801024B8(StgFx *self) {
+void StgFx_step_particle_emitter(StgFx *self) {
     s32 mtx[8];
     SVECTOR in;
     SVECTOR out;
@@ -902,14 +902,14 @@ void func_801024B8(StgFx *self) {
     }
 }
 /* An effect handler. For the source record (f0D == 0): on its first frame StgFx_init_particle_emitter, then always its
- * orbiting step func_801024B8. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
+ * orbiting step StgFx_step_particle_emitter. For a detached child (f0D != 0): StgFx_child_step_radial. Family 257 with
  * StgFx_sprite_pair_source_or_fading_child_update: the same body in st00, st02 and st16 (identical asm). */
 void StgFx_particle_source_or_radial_child_update(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
             StgFx_init_particle_emitter((StgFx *)r);
         }
-        func_801024B8((StgFx *)r);
+        StgFx_step_particle_emitter((StgFx *)r);
         return;
     }
     StgFx_child_step_radial(r);
