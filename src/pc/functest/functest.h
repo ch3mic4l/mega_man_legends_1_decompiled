@@ -1208,7 +1208,7 @@ void functest_st00_func_80117D80(void);
 void functest_st00_St00_spawn_emitter_piece_fx(void);
 void functest_st08_Stg_walker_appear_at_player(void);
 void functest_st05_St05_hold_player_when_free(void);
-void functest_st05_func_8011A194(void);
+void functest_st05_St05_phase_wander_then_rise_and_spawn(void);
 void functest_st05_func_80119188(void);
 void functest_st05_St05_swap_route_descriptors(void);
 void functest_st05_St05_tick_timer_and_test_walk_bounds(void);

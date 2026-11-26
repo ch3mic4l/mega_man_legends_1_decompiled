@@ -620,7 +620,7 @@ void Stage_pickup_drop_first(void *rec, void *pos);
  * Stage_pickup_drop_first at count 4, the effect 0xA1 (a kind-5 record 0x42 at a random point near the position) every fourth count, and moves on after count 9. State 5 sets flag
  * bit 0. Below state 4 an effect record (kind 1, 0xB) is spawned at the position each frame. */
 #define SW ((StgRec *)rec)
-void func_8011A194(u8 *rec, u16 *s) {
+void St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s) {
     s32 off[4];
     s16 pos[4];
     StgFx *fx;
