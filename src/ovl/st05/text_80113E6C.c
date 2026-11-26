@@ -74,7 +74,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -211,7 +211,7 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
-void func_801068A4(StgRec *arg0);
+void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -393,7 +393,7 @@ PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
@@ -599,7 +599,10 @@ void St05_step_companion_handoff(StgRec *actor) {
 }
 
 /* State 0: state = 1, fAC = 0, f44 = 0, f30C = 0x3C, f310 = 0, f308 &= 0xFEFF, then state 1: the halfword at +0x30C counts down and below 0 sets mask 0x01 of f308. */
-void func_8011466C(StgRec *obj) {
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_paired_actor_wait_60_frames(StgRec *obj) {
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 5 differing lines, size 128 -> 120 B. */
     s16 countdown;
     StgTabRec *sub;
@@ -623,6 +626,9 @@ void func_8011466C(StgRec *obj) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_paired_actor_wait_60_frames);
+#endif
 
 extern u32 D_80131424[];
 
@@ -817,7 +823,10 @@ void St05_step_chase_timed_wait(StgRec *obj) {
 
 /* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when D_8013179C[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0) and return (one step per call, not a loop);
  * otherwise state = 2, fAC = 6, f44 = 0, sub f04 = 0xA and falls into state 2. 2: sub f04 counts down, below 0 sets mask 0x01 of f308. */
-void func_80114B8C(StgRec *obj) {
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_actor_brake_forward(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 276 -> 264 B. */
     s16 next_speed;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 13 differing lines, size 276 -> 272 B. */
@@ -859,9 +868,15 @@ void func_80114B8C(StgRec *obj) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_actor_brake_forward);
+#endif
 
-/* As func_80114B8C but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
-void func_80114CA0(StgRec *obj) {
+/* As St05_step_actor_brake_forward but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_actor_brake_reverse(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 280 -> 268 B. */
     s16 next_speed;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 13 differing lines, size 280 -> 276 B. */
@@ -903,6 +918,9 @@ void func_80114CA0(StgRec *obj) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_actor_brake_reverse);
+#endif
 
 extern u32 D_80131790[];
 extern u16 D_801317A4[];

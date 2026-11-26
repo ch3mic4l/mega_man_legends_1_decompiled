@@ -226,3 +226,4 @@ St04_dispatch_scene_mark_walker = 0x80104B6C; // type:func
 St04_dispatch_watcher = 0x80105474; // type:func
 St04_dispatch_held_player_message_music = 0x80109FA0; // type:func
 St04_dispatch_child_scene_messages = 0x8010A248; // type:func
+St04_step_player_message_scene = 0x80101C1C; // type:func

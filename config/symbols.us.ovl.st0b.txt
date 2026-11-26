@@ -388,6 +388,7 @@ Stg_slot_emitter_spiral_step = 0x80115570; // type:func
 Stg_dispatch_turn_z_offset_xplus_phase = 0x8011847C; // type:func
 Stg_dispatch_turn_z_offset_xminus_phase = 0x8011853C; // type:func
 Stg_turn_z_variant_update = 0x801185D4; // type:func
+St0b_init_actor_chase_group = 0x8010B6D8; // type:func
 St0b_defer_record_3C0_free_CC38 = 0x8010CC38; // type:func
 St0b_defer_record_3C0_free_CEA0 = 0x8010CEA0; // type:func
 St0b_defer_record_3C0_free_E34C = 0x8010E34C; // type:func

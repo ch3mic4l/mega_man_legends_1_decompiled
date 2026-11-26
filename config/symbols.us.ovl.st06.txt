@@ -569,3 +569,6 @@ St06_dispatch_texture_u_scroll = 0x8011AD50; // type:func
 St06_dispatch_raid_progress_cues = 0x8011AFD0; // type:func
 St06_dispatch_slot0_follower = 0x8011F2B0; // type:func
 St06_dispatch_child_scale_matrix = 0x801208B0; // type:func
+St06_spawn_actor_pair_from_sources = 0x801010E4; // type:func
+St06_spawn_actor_from_source = 0x801011D8; // type:func
+St06_apply_hit_damage_mode_3 = 0x80111DF0; // type:func

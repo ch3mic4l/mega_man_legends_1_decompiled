@@ -353,7 +353,10 @@ s32 St06_actor_append_near_object_b(StgRec *r) {
 /* Returns 1. hit = f340, dmg = hit & 0xFFFFFF; fB2 = f6E. When dmg is non-zero and hit has mask 0x18000000: f15E = 0x7FFF,
  * f6E -= dmg, func_8001A050(0xA0, &pos). When f6E is 0 or below: in f32C clears mask 2 and ORs 4, f09 = 3, state and f0B = 0,
  * ORs 4 into f0C. */
-s32 func_80111DF0(StgRec *r) {
+/* FUNCTIONAL: D7: +0x328 group pointer taken before calls; inherited formlint findings.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+s32 St06_apply_hit_damage_mode_3(StgRec *r) {
     s32 hit;
     s32 dmg;
     StgGrp328 *grp;
@@ -375,6 +378,9 @@ s32 func_80111DF0(StgRec *r) {
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", St06_apply_hit_damage_mode_3);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125368 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80111EA8(ObjHdr *hdr) {

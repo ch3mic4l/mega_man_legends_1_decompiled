@@ -19,7 +19,7 @@ Current held figures give differing lines, score, and built/expected bytes. Prev
 | --- | ---: | --- |
 | `main:func_800175FC` | 24 | Restores live `$sp` from `0x80098B44` and returns using the restored stack. Placement cannot express the stack register write in C. The native hook leaves the host stack alone. [solsw96](hard-m7-solsw96.md) |
 | `main:func_80017668` | 24 | Restores live `$sp` from `0x80098B68`, with no copy back. Its native hook leaves the host stack alone. [mainbig4](hard-m7-mainbig4.md) |
-| `st03:func_8010D3E4` | 28 | Held 1 / 100 / 32/28. The sole extra word is its own return delay-slot `nop`. The original consumes the word at the next symbol `0x8010D400`. A separate source cut still emits the delay slot. [matchsweep5](hard-m7-matchsweep5.md) |
+| `st03:St03_step_idle` | 28 | Held 1 / 100 / 32/28. The sole extra word is its own return delay-slot `nop`. The original consumes the word at the next symbol `0x8010D400`. A separate source cut still emits the delay slot. [matchsweep5](hard-m7-matchsweep5.md) |
 | `main:func_800175D8` | 32 | Saves live `$sp` at `0x80098B44` and installs the scratchpad stack before returning. The native hook leaves the host stack alone. [solsw96](hard-m7-solsw96.md) |
 | `st14:func_8010D9F8` | 56 | The first word is the Z store in the preceding path's delay slot. The tail uses the preceding body's saved registers and pops its frame. Sixteen stale spark-ring calls target the tail, so the existing native stop must remain. [retry16b](hard-m7-retry16b.md) |
 | `st13:func_8010D9F8` | 60 | Entry is the delay slot of a call in `func_8010D928` and the tail restores that body's frame. Sixteen stale spark-ring calls reach this address. The existing native stop stays. [retry16b](hard-m7-retry16b.md) |
