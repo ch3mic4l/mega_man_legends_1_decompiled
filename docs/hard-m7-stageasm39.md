@@ -94,7 +94,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st19 func_8010A924` | 172 | 688 / 668 | st0a; st0b; st17 |
 | `st19 func_8010ABC0` | 175 | 712 / 764 | st0a; st0b; st17 |
 | `st19 func_8010B64C` | 44 | 436 / 424 | st03; st05; st08; st0c; st12; st1b |
-| `st19 func_80113930` | 1 | 180 / 180 | explicit skip |
+| `st19 St19_step_actor_clip_01_slide_z` | 1 | 180 / 180 | explicit skip |
 
 ## Equivalence evidence
 

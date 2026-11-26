@@ -503,7 +503,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["Stg_clear_entry_word", "Stg_step_optional_act
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
                         ("st19", ["func_801139E4", "Stg_route_point_event", "Stg_route_actor_hit_on_contact", "Stg_select_halfword_script_pair", "Stg_select_script_pair", "Stg_script_pair_advance_player", "St19_load_stage_request", "Stg_step_model_row_halfword_script_pair_rows_10_12", "Stg_step_model_row_halfword_script_pair_2A_40",
-                                    "Stg_near_actor_step", "func_80107DD4", "Stg_start_first_script_cursor", "Stg_start_second_script_cursor", "St19_dispatch_group_09_phase", "Stg_step_model_row_script_pair_rows_10_12", "Stg_start_first_script_cursor_b", "Stg_start_second_script_cursor_b", "St19_dispatch_group_0B_phase", "Stg_step_model_row_script_pair_2A_40",
+                                    "Stg_near_actor_step", "St19_update_proximity_actor", "Stg_start_first_script_cursor", "Stg_start_second_script_cursor", "St19_dispatch_group_09_phase", "Stg_step_model_row_script_pair_rows_10_12", "Stg_start_first_script_cursor_b", "Stg_start_second_script_cursor_b", "St19_dispatch_group_0B_phase", "Stg_step_model_row_script_pair_2A_40",
                                   "func_8010373C", "Stg_near_walk_anim", "Stg_near_move_speed"]),
                         # st1a_Stg_intro_effect_step.c: intro bursts; st1a_Stg_homing_trail_step.c: homing tail;
                         # st1a_Stg_actor_chaser_frame_update.c: actor steps; st1a_actor_init.c and st1a_St1a_init_actor_owner_states.c: entry;
@@ -511,7 +511,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["Stg_clear_entry_word", "Stg_step_optional_act
                         # st1a_MainGate_step_camera_entry.c: camera; st1a_Stg_cutscene_player_track_step.c: track;
                         # st1a_Stg_init_scaled_motion.c and st1a_Stg_step_scaled_motion.c: scaled motion.
                         ("st1a", ["Stg_interactive_object_available", "Stg_actor_hop_wall_stop", "Stg_actor_airborne_move", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "Stg_turn_offset_by_heading", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "Stg_take_hit_knock_back", "Stg_actor_queue_hit_test", "Stg_actor_chaser_check_wall_and_ground", "Stg_hoverer_chase_step_zero", "St1a_init_record_eighth_scale", "MainGate_step_kind_13_scene_indexed_mode", "St1a_start_script_track_0_b", "St1a_start_script_track_1_b", "MainGate_set_matrix_from_velocity", "MainGate_spawn_arena_effect", "MainGate_draw_red_fan", "MainGate_set_stage1A_entry_request_at", "Stg_sequence_pair_select_second_9714", "Stg_sequence_pair_select_first_9714", "Stg_sequence_pair_step_player_b", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "MainGate_set_stage17_entry_request", "MainGate_queue_scaled_motion_near_object", "MainGate_queue_homing_trail_near_object", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_enemy_hit_step", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "Stg_actor_queue_near_record",
-                                    "func_80119114",
+                                    "St1a_step_model_row_script_pair_rows_0D_0F",
                                     "Stg_start_first_script_cursor_c",
                                     "Stg_start_second_script_cursor_c",
                                     "Stg_start_first_script_cursor_d",
@@ -584,7 +584,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["Stg_clear_entry_word", "Stg_step_optional_act
                         ("st04", ["St04_step_scene_mark_walker",
                                   "Stg_watcher_frame_update",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_80104A24"]),
-                        ("st0a", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "func_801004E4", "Stg_turning_actor_check_attack", "St0a_servbot_run",
+                        ("st0a", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "St0a_setup_area_locks", "Stg_turning_actor_check_attack", "St0a_servbot_run",
                                   "St0a_reset_timer_from_table", "St0a_init_scripted_actor_timer_rows",
                                   "Stg_near_actor_step",
                                   "Stg_actor_shadow_step"]),

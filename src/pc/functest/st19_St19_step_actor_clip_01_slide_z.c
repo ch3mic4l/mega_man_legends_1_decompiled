@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records. Model: st19/text_80112D00/func_80113930.s.
+/* DATA-OK: synthetic records. Model: st19/text_80112D00/St19_step_actor_clip_01_slide_z.s.
  * State zero/nonzero, signed-byte zero/nonzero (including byte increment
  * wrap), halfword subtraction wrap, ordered calls and full guarded image. */
 #include "functest.h"
@@ -7,7 +7,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st19__func_80113930(StgRec *);
+void st19__St19_step_actor_clip_01_slide_z(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x620u
 static u8 expected[SIZE];
@@ -24,7 +24,7 @@ static void substep(void *a,void *b,s32 mode) {
     FT_CHECK(calls++==1 && a==ps1ram+BASE+16 && b==ps1ram+BASE+16+0x4E0 && mode==0x1F);
     observe();
 }
-void functest_st19_func_80113930(void) {
+void functest_st19_St19_step_actor_clip_01_slide_z(void) {
     static const u8 states[]={0,1,0x80,0xFF}, bytes[]={0,1,0x7F,0x80,0xFE,0xFF};
     static const s16 zs[]={-32768,-1,0,7,8,32767};
     u8 saved[SIZE],initial[SIZE]; unsigned s,e,z,i;
@@ -35,7 +35,7 @@ void functest_st19_func_80113930(void) {
         expected[16+0xA]=states[s]; expected[16+0xE]=bytes[e]; half(0x18,zs[z]);
         memcpy(initial,expected,SIZE);memcpy(ps1ram+BASE,initial,SIZE);calls=0;
         if(states[s]==0){half(0x14,0x3C);half(0x16,0);half(0x18,0x96);half(0x56,0);}
-        st19__func_80113930((StgRec *)(ps1ram+BASE+16));
+        st19__St19_step_actor_clip_01_slide_z((StgRec *)(ps1ram+BASE+16));
         FT_CHECK(calls==(states[s]==0?2u:0u));
         if(states[s]==0){expected[16+0xD]=0;expected[16+0xE]=++next;expected[16+0xA]=1;final_z=0x96;}
         if(next!=0)half(0x18,final_z-8);

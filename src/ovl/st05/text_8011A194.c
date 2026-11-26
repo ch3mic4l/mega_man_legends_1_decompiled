@@ -589,7 +589,6 @@ void Stg_spawn_effect_pair_below(StgRec *, u16 *);
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-void func_80119718(u8 *rec, u16 *s);
 extern s16 D_8013192C[36];
 /* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
@@ -620,7 +619,7 @@ void Stage_pickup_drop_first(void *rec, void *pos);
  * Stage_pickup_drop_first at count 4, the effect 0xA1 (a kind-5 record 0x42 at a random point near the position) every fourth count, and moves on after count 9. State 5 sets flag
  * bit 0. Below state 4 an effect record (kind 1, 0xB) is spawned at the position each frame. */
 #define SW ((StgRec *)rec)
-void func_8011A194(u8 *rec, u16 *s) {
+void St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s) {
     s32 off[4];
     s16 pos[4];
     StgFx *fx;

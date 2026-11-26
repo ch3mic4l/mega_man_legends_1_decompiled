@@ -117,7 +117,7 @@ void St02_scene_step_actor_spin(StgRec *arg0);
 void func_80102450(StgRec *);
 void St02_init_actor_half_turn_y(StgRec *arg0);
 void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
-void func_80102538(StgRec *arg0);
+void St02_scene_step_actor_pre_departure(StgRec *arg0);
 void Stg_scene_step_actor_departure(StgRec *arg0);
 void func_801026E0(StgRec *arg0);
 extern u32 D_801074F4[];

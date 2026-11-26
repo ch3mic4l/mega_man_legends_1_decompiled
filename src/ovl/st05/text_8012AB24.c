@@ -580,7 +580,6 @@ void Stg_spawn_effect_pair_below(StgRec *, u16 *);
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-void func_80119718(u8 *rec, u16 *s);
 extern s16 D_8013192C[36];
 /* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
@@ -1063,13 +1062,11 @@ void St05_init_turned_model_object(StgRec *obj) {
 
 s32 Map_ground_height(s16 *p);
 
-/* Fall step of the same object (sub-state 1 of func_8012B078's mode table): rebuilds the matrix at +0x18 as the identity each frame; f09 0 starts the fall (fall speed
- * word f4C = 0x400000 = 64.0, fixed-point height f48 = the position's y), then every frame lowers the height by the speed, slows the speed by 4.0 (it falls, then rises),
- * puts the integer height into the position and, while it is still above the ground (Map_ground_height's height at the position minus 0x14), tumbles the matrix by
- * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
- * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
- * views over the halfword pairs are PS1 layout. */
-void func_8012B15C(StgRec *obj) {
+/* D_801378A0[1] tosses and tumbles the object: it rises, then falls
+ * (negative Y is up). On reaching the queried floor minus 0x14, it lands,
+ * flattens the matrix and advances the mode; func_8012B44C scales it.
+ * Fixed-point height/speed words span f48/f4A and f4C/f4E (PS1-layout). */
+void St05_step_object_toss_tumble_and_land(StgRec *obj) {
     MATRIX *m;
     /* NEEDED (formlint): local `ground`: s16 -> s32: 19 differing lines, size 316 -> 304 B. */
     s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
@@ -1088,7 +1085,7 @@ void func_8012B15C(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
     switch (obj->f09) {
     case 0:
-        STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0x40); /* the fixed-point fall speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
+        STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0x40); /* the fixed-point toss speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
         *(s32 *)((u8 *)obj + 0x48) = (u32)(s32)obj->f38.y << 0x10; /* PS1-layout */
         obj->f09++;
         /* fallthrough */

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, call arguments and addresses read by hand from the C and the asm. */
-/* Focused test of case 11 of `func_80100594(obj)` of the st04 overlay (src/ovl/st04/text.c, MATCHING; the C symbol of the PC build is st04__func_80100594): the
+/* Focused test of case 11 of `St04_spawn_area_list_by_flags_z_trigger(obj)` of the st04 overlay (src/ovl/st04/text.c, MATCHING; the C symbol of the PC build is st04__St04_spawn_area_list_by_flags_z_trigger): the
  * step whose PL_WORK f0C..f0F word clear goes through STG_SET_BYTE_QUAD (m7-stgapply10fix r1, devicelint D16; review m7-stgapply10fix r1 P2). With obj f04 = 11:
  *   - func_80042238(Player_work) != 0: the player's kind (+0x08) = 3, f09 (+0x09) = 0, f448 (+0x448) = 0x30, the four bytes +0x0C..+0x0F = 0;
  *     func_8001DA8C(0x60F when obj f05 == 0, else 0x610); obj f04 = 0xC;
@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st04__func_80100594(StgRec *obj);
+void st04__St04_spawn_area_list_by_flags_z_trigger(StgRec *obj);
 
 #define REC 0x001F0000u
 #define O_PLAYER 0x000B51B0u /* D_800B51B0, Player_work */
@@ -125,7 +125,7 @@ static void call_fn(void) {
     got.n = 0;
     unexpected = 0;
     ft_gen_hook = gen;
-    st04__func_80100594((StgRec *)(ps1ram + REC));
+    st04__St04_spawn_area_list_by_flags_z_trigger((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
 }
 
@@ -138,11 +138,11 @@ static int run_case(const char *what, unsigned fails[NCTL + 1]) {
     expect(exp_ram, &want, 0);
     call_fn();
     if (unexpected != 0) {
-        fprintf(stderr, "st04 func_80100594(%s): %u calls to a callee the test does not script\n", what, unexpected);
+        fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger(%s): %u calls to a callee the test does not script\n", what, unexpected);
         ok = 0;
     }
     if (!same_log(&want, &got)) {
-        fprintf(stderr, "st04 func_80100594(%s): call log differs: expected %u calls, got %u\n", what, want.n, got.n);
+        fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger(%s): call log differs: expected %u calls, got %u\n", what, want.n, got.n);
         ok = 0;
     }
     if (memcmp(exp_ram, ps1ram, PS1_RAM_SIZE) != 0) {
@@ -150,7 +150,7 @@ static int run_case(const char *what, unsigned fails[NCTL + 1]) {
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (exp_ram[k] != ps1ram[k]) {
-                fprintf(stderr, "st04 func_80100594(%s): first difference at %X: got %02X, expected %02X\n", what, k, ps1ram[k], exp_ram[k]);
+                fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger(%s): first difference at %X: got %02X, expected %02X\n", what, k, ps1ram[k], exp_ram[k]);
                 break;
             }
         ok = 0;
@@ -158,19 +158,19 @@ static int run_case(const char *what, unsigned fails[NCTL + 1]) {
     /* by hand, through the PS1 word layout: the cleared word +0x0C..+0x0F (f0C, f0D, f0E, f0F in that order) and its two neighbours */
     if ((s32)r_42238 != 0) {
         if (ps1ram[O_PLAYER + 0x0C] != 0 || ps1ram[O_PLAYER + 0x0D] != 0 || ps1ram[O_PLAYER + 0x0E] != 0 || ps1ram[O_PLAYER + 0x0F] != 0) {
-            fprintf(stderr, "st04 func_80100594(%s): f0C..f0F not cleared\n", what);
+            fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger(%s): f0C..f0F not cleared\n", what);
             ok = 0;
         }
         if (ps1ram[REC + 4] != 0xC) {
-            fprintf(stderr, "st04 func_80100594(%s): f04 not advanced to 0xC\n", what);
+            fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger(%s): f04 not advanced to 0xC\n", what);
             ok = 0;
         }
     } else if (memcmp(ps1ram + O_PLAYER, pat_ram + O_PLAYER, PL_SIZE) != 0 || ps1ram[REC + 4] != 11) {
-        fprintf(stderr, "st04 func_80100594(%s): the record changed without the step\n", what);
+        fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger(%s): the record changed without the step\n", what);
         ok = 0;
     }
     if (ps1ram[O_PLAYER + 0x0B] != pat_ram[O_PLAYER + 0x0B] || ps1ram[O_PLAYER + 0x10] != pat_ram[O_PLAYER + 0x10]) {
-        fprintf(stderr, "st04 func_80100594(%s): a neighbour of f0C..f0F changed\n", what);
+        fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger(%s): a neighbour of f0C..f0F changed\n", what);
         ok = 0;
     }
     for (ctl = 1; ctl <= NCTL; ctl++) {
@@ -185,7 +185,7 @@ static int run_case(const char *what, unsigned fails[NCTL + 1]) {
     return ok;
 }
 
-void functest_st04_func_80100594(void) {
+void functest_st04_St04_spawn_area_list_by_flags_z_trigger(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, ctl, nstep = 0, nskip = 0, fails[NCTL + 1] = {0};
     unsigned nf05[2] = {0, 0};
@@ -231,13 +231,13 @@ void functest_st04_func_80100594(void) {
         snprintf(what, sizeof what, "case %u", i);
         FT_CHECK(run_case(what, fails));
     }
-    fprintf(stderr, "st04 func_80100594: %u step cases (f05 zero %u, nonzero %u), %u gated-off cases\n", nstep, nf05[0], nf05[1], nskip);
+    fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger: %u step cases (f05 zero %u, nonzero %u), %u gated-off cases\n", nstep, nf05[0], nf05[1], nskip);
     FT_CHECK(nstep > NCASE / 2 && nskip > NCASE / 8 && nf05[0] > NCASE / 8 && nf05[1] > NCASE / 8);
     for (ctl = 1; ctl <= NCTL; ctl++) {
         unsigned need = ctl == CTL_UNGATED ? nskip : nstep;
 
         if (fails[ctl] < need)
-            fprintf(stderr, "st04 func_80100594: wrong control %u passed on %u of %u cases\n", ctl, need - fails[ctl], need);
+            fprintf(stderr, "st04 St04_spawn_area_list_by_flags_z_trigger: wrong control %u passed on %u of %u cases\n", ctl, need - fails[ctl], need);
         FT_CHECK(fails[ctl] >= need);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

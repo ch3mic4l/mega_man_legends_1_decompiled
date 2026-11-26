@@ -1919,7 +1919,7 @@ FTG_D(FTG_ST1A_6C10, st1a__Stg_actor_chaser_check_wall_and_ground, (StgRec * a),
 FTG_D(FTG_ST0A_4154, st0a__St0a_servbot_run, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_FA0C, st0a__St0a_reset_timer_from_table, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__St0a_init_scripted_actor_timer_rows, (void *a, void *b), (a, b), a, b, 0)
-FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
+FTG_D(FTG_ST0A_04E4, st0a__St0a_setup_area_locks, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_020C, st07__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST0D_0358, st0d__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0, 0)
 FTG_D(FTG_ST0F_0210, st0f__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0, 0)
@@ -2531,10 +2531,10 @@ _Static_assert(FT_SAME_TYPE(st0b__St0b_set_actor_or_parts_tint, St0b_set_actor_o
 FTG_D(FTG_ST0B_48FC, st0b__Stg_update_multi_part_actor, (StgRec * a), (a), a, 0, 0)
 void Stg_update_multi_part_actor(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__Stg_update_multi_part_actor, Stg_update_multi_part_actor), "st0b component step double type");
-/* st19's func_80107DD4 (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
-FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
-void func_80107DD4(StgRec *);
-_Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
+/* st19's St19_update_proximity_actor (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST19_7DD4, st19__St19_update_proximity_actor, (StgRec * a), (a), a, 0, 0)
+void St19_update_proximity_actor(StgRec *);
+_Static_assert(FT_SAME_TYPE(st19__St19_update_proximity_actor, St19_update_proximity_actor), "st19 step double type");
 /* st19's callees of St19_step_group_09_actor_cues and St19_step_group_0B_actor_cues (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_4668, st19__Stg_start_first_script_cursor, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_4690, st19__Stg_start_second_script_cursor, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
@@ -2809,8 +2809,8 @@ FTG_D(FTG_ST17_74B8, st17__St17_group_06_step_text_cursors, (void *a, void *b), 
 
 int ft_solsw109_wrap;
 
-void __real_st1a__func_80119114(StgRec *a, void *b);
-void st1a__func_80119114(StgRec *a, void *b) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST1A_9114, FTG_ARG(a), FTG_ARG(b), FTG_ARG(0)); else __real_st1a__func_80119114(a, b); }
+void __real_st1a__St1a_step_model_row_script_pair_rows_0D_0F(StgRec *a, void *b);
+void st1a__St1a_step_model_row_script_pair_rows_0D_0F(StgRec *a, void *b) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST1A_9114, FTG_ARG(a), FTG_ARG(b), FTG_ARG(0)); else __real_st1a__St1a_step_model_row_script_pair_rows_0D_0F(a, b); }
 
 void __real_shl_0a__Shl_spawn_shell_burst(StgRec *a);
 void shl_0a__Shl_spawn_shell_burst(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_BURST, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__Shl_spawn_shell_burst(a); }

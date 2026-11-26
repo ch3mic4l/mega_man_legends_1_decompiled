@@ -3003,7 +3003,7 @@ PS1_LAYOUT(StgTextCur2, 0x14);
 /* Advances two string cursors (strings at +4 and +8). For each it reads the byte after the
  * current index and, unless that is 0x7E, sets the index to 0 if the byte is 0x7F, else to index
  * + 1. It stores the byte at the index as cur and, when cur (as s8) differs from prev, calls
- * func_8002D320(obj f88, 0x50004 or 0x70006, func_8002D404(cur, 0x3E, 0x3A, 4)). It then stores
+ * func_8002D320(actor f88, 0x50004 or 0x70006, func_8002D404(cur, 0x3E, 0x3A, 4)). It then stores
  * prev = cur. */
 void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
     StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;
