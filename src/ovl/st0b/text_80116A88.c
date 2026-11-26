@@ -1344,9 +1344,10 @@ void Stg_turn_z_offset_return_xminus_down(StgRec *rec) {
 
 extern u32 D_8011C40C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C40C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8011847C(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C40C[obj->f09])(obj);
+/* Dispatch the turn z path through D_8011C40C.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void Stg_dispatch_turn_z_path(StgRec *actor) {
+    PS1_FN(StgFn, D_8011C40C[actor->f09])(actor);
 }
 
 /* Empty handler; its arguments are unused and it makes no calls.
@@ -1382,9 +1383,10 @@ void Stg_turn_z_offset_return_xplus_up(StgRec *rec) {
 
 extern u32 D_8011C41C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C41C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8011853C(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C41C[obj->f09])(obj);
+/* Dispatch the turn z path through D_8011C41C.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void Stg_dispatch_turn_z_path_b(StgRec *actor) {
+    PS1_FN(StgFn, D_8011C41C[actor->f09])(actor);
 }
 
 /* Empty handler; its arguments are unused and it makes no calls.

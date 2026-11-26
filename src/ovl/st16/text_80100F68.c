@@ -165,11 +165,11 @@ void Stg_step_animation_1(StgRec *rec) {
 extern u32 D_80103BAC[];
 
 /* Calls the function at D_80103BAC[f09] with rec. */
-/* Proposed Stg_dispatch_vertex_A_phase: calls the handler at the record f09 index of the local phase
- * table. Other overlay copies defer the family rename.
- */
-void func_80101264(StgRec *r) {
-    PS1_FN(StgFn, D_80103BAC[r->f09])(r);
+
+/* Dispatch the vertex A phase through D_80103BAC.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void Stg_dispatch_vertex_A_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_80103BAC[actor->f09])(actor);
 }
 extern u8 D_800C4C52;
 
@@ -201,7 +201,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
         func_801014CC(header, (StgInitB *)cursor, 0);
         ((StgRec *)header)->f08++;
     }
-    func_80101264((StgRec *)header);
+    Stg_dispatch_vertex_A_phase((StgRec *)header);
     if (D_800C4C50 == 1) {
         if (D_800C4C51 != 0) {
             if (D_800C4C51 == D_800C4C50) {
@@ -529,11 +529,11 @@ void func_80101CE0(void) {}
 extern u32 D_80103C5C[];
 
 /* Calls the function at D_80103C5C[f09] with rec. */
-/* Proposed Stg_dispatch_vertex_B_phase: calls the handler at the record f09 index of the local phase
- * table. Other overlay copies defer the family rename.
- */
-void func_80101CE8(StgRec *r) {
-    PS1_FN(StgFn, D_80103C5C[r->f09])(r);
+
+/* Dispatch the vertex B phase through D_80103C5C.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void Stg_dispatch_vertex_B_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_80103C5C[actor->f09])(actor);
 }
 
 void func_80101F34(void *arg0, StgInitA *arg1, s32 arg2);
@@ -566,7 +566,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         func_80101F5C(actor, (StgInitB *)cursor, 0);
         actor->f08 = actor->f08 + 1;
     }
-    func_80101CE8(actor);
+    Stg_dispatch_vertex_B_phase(actor);
     if (D_800C4C50 == 1) {
         switch (D_800C4C51) { /* a switch, not an if chain: its case 1 compares with the register that held D_800C4C50 (== 1 here) */
         case 0:

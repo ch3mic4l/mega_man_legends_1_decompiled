@@ -6393,9 +6393,10 @@ void St05_step_slot_actor_tumble(StgRec *rec) {
 
 extern u32 D_801322A0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801322A0 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80125354(StgRec *obj) {
-    PS1_FN(StgFn, D_801322A0[obj->f09])(obj);
+/* Dispatch the slot actor launch phase through D_801322A0.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St05_dispatch_slot_actor_launch_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_801322A0[actor->f09])(actor);
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

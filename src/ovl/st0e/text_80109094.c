@@ -920,7 +920,7 @@ void func_8010AC74(StgFx *hdr) {
 
 /* Init: matrix at +0x18 with diagonal 0x1000 and the rest of f1C..f34 cleared, halfwords at +0x30, +0x32, +0x34 =
  * 0, f00 |= 6, RotMatrixYXZ(SVECTOR +0x30, MATRIX +0x18), func_8002F9C4(rec, rec + 3), f08 = 1, f09 = 0, f40 =
- * 0x2C808080, then func_8010AD48(rec). */
+ * 0x2C808080, then Stg_dispatch_burst_object_phase(rec). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     *(u32 *)(b + 0x18) = 0x1000; /* PS1-layout: record +0x18: a word inside pos */
@@ -940,12 +940,13 @@ void Stg_burst_object_init(StgRec *r) {
     r->f08 = 1;
     r->f09 = 0;
     r->f40 = 0x2C808080;
-    func_8010AD48(r);
+    Stg_dispatch_burst_object_phase(r);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110654 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010AD48(StgRec *obj) {
-    PS1_FN(StgFn, D_80110654[obj->f09])(obj);
+/* Dispatch the burst object phase through D_80110654.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void Stg_dispatch_burst_object_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_80110654[actor->f09])(actor);
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -2723,7 +2724,7 @@ void func_8010E7BC(ObjHdr *hdr) {
 
 /* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by func_8010E7BC): when D_800C1B62[0] is not 3 or all six zone
  * bits of D_800C1C84 are set (0x3F), goes to mode 2 (nothing left to prompt); otherwise mode 1 (St0e_select_prompt_zone through
- * func_8010E844) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
+ * St0e_dispatch_zone_dialogue_phase) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
 void St0e_init_prompt_zone_trigger(StgRec *rec) {
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         rec->f08 = 2;
@@ -2735,9 +2736,10 @@ void St0e_init_prompt_zone_trigger(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* Calls D_80110C6C[f09](rec) as a StgFn. */
-void func_8010E844(StgRec *rec) {
-    PS1_FN(StgFn, D_80110C6C[rec->f09])(rec);
+/* Dispatch the zone dialogue phase through D_80110C6C.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St0e_dispatch_zone_dialogue_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_80110C6C[actor->f09])(actor);
 }
 
 /* func_800319F4(rec). */

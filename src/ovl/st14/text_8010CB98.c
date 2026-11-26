@@ -63,7 +63,7 @@ void func_801023C4(StgRec *arg0);
 extern u32 D_80115524[];
 void func_80102DB4(StgFx *arg0);
 extern u32 D_80115530[];
-void func_80102E88(StgRec *arg0);
+void Stg_dispatch_burst_object_phase(StgRec *arg0);
 void func_80102EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
@@ -3334,9 +3334,10 @@ void St14_init_zone_mask_from_flags(StgRec *r) {
 
 extern u32 D_80116200[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80116200 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80112D70(StgRec *obj) {
-    PS1_FN(StgFn, D_80116200[obj->f09])(obj);
+/* Dispatch the cell message phase through D_80116200.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St14_dispatch_cell_message_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_80116200[actor->f09])(actor);
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

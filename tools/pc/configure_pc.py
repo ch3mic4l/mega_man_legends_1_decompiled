@@ -481,8 +481,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st15", ["St15_set_stage15_entry_request", "func_80100200"]),
                         # st16_Stg_init_flight_model_A.c: the tail callees of the 116 B pair; st16_Stg_step_vertex_A_actor.c, st16_Stg_step_vertex_B_actor.c: the
                         # phase dispatchers and script callees of the two vertex steppers.
-                        ("st16", ["Stg_select_flight_model_A_clip", "Stg_select_flight_model_B_clip", "func_80101264", "func_801014A4", "func_801014CC",
-                                  "Stg_step_model_row_script_pair_33_37_a", "func_80101CE8", "func_80101F34", "func_80101F5C", "func_80101F84",
+                        ("st16", ["Stg_select_flight_model_A_clip", "Stg_select_flight_model_B_clip", "Stg_dispatch_vertex_A_phase", "func_801014A4", "func_801014CC",
+                                  "Stg_step_model_row_script_pair_33_37_a", "Stg_dispatch_vertex_B_phase", "func_80101F34", "func_80101F5C", "func_80101F84",
                                   "func_80101FAC", "Stg_step_model_row_script_pair_33_37_b", "func_80100270"]),
                         # Ending_init_entry_mode_actor's next-step callee (C, same overlay)
                         ("st1e", ["Ending_refresh_model_and_step_actor"]),
@@ -503,7 +503,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
                         ("st19", ["func_801139E4", "Stg_route_point_event", "Stg_route_actor_hit_on_contact", "Stg_select_halfword_script_pair", "Stg_select_script_pair", "Stg_script_pair_advance_player", "St19_load_stage_request", "func_80113A2C", "Stg_step_model_row_halfword_script_pair_2A_40",
-                                    "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "Stg_step_model_row_script_pair_rows_10_12", "func_80116060", "func_80116038", "func_80115888", "Stg_step_model_row_script_pair_2A_40",
+                                    "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "St19_dispatch_group_09_clip_phase", "Stg_step_model_row_script_pair_rows_10_12", "func_80116060", "func_80116038", "St19_dispatch_group_0B_clip_phase", "Stg_step_model_row_script_pair_2A_40",
                                   "func_8010373C", "Stg_near_walk_anim", "Stg_near_move_speed"]),
                         # st1a_Stg_intro_effect_step.c: intro bursts; st1a_Stg_homing_trail_step.c: homing tail;
                         # st1a_Stg_actor_chaser_frame_update.c: actor steps; st1a_actor_init.c and st1a_St1a_init_actor_owner_states.c: entry;

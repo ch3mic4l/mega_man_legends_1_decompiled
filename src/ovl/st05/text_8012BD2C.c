@@ -663,7 +663,7 @@ void St05_build_scaled_rotation_matrix(u8 *arg0, s16 arg1);
 void St05_init_actor_at_floor(StgRec *arg0);
 void St05_step_slot_actor_tumble(StgRec *arg0);
 extern u32 D_801322A0[];
-void func_80125354(StgRec *arg0);
+void St05_dispatch_slot_actor_launch_phase(StgRec *arg0);
 void func_80125390(StgRec *arg0);
 extern u32 D_801322A8[];
 void func_801253B0(StgRec *arg0);

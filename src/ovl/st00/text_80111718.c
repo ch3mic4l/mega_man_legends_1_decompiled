@@ -1299,9 +1299,10 @@ void St00_place_at_actor_point(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", St00_place_at_actor_point);
 #endif
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113010(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA10[obj->f09])(obj);
+/* Dispatch the attachment phase through D_8011CA10.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St00_dispatch_attachment_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_8011CA10[actor->f09])(actor);
 }
 
 /* Empty body. */
@@ -1342,9 +1343,10 @@ void St00_step_object_vertical_jitter(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA28 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113130(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA28[obj->f09])(obj);
+/* Dispatch the vertical jitter phase through D_8011CA28.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St00_dispatch_vertical_jitter_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_8011CA28[actor->f09])(actor);
 }
 
 /* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0. */
@@ -1486,9 +1488,10 @@ void func_801134A8(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA48[obj->state])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA58 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801134E4(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA58[obj->f09])(obj);
+/* Dispatch the scene height phase through D_8011CA58.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St00_dispatch_scene_height_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_8011CA58[actor->f09])(actor);
 }
 
 /* Empty body. */
@@ -1516,9 +1519,10 @@ void func_80113564(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA68[obj->state])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA70 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801135A0(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA70[obj->f09])(obj);
+/* Dispatch the z motion phase through D_8011CA70.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St00_dispatch_z_motion_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_8011CA70[actor->f09])(actor);
 }
 
 /* Empty body. */
@@ -1587,9 +1591,10 @@ void func_8011372C(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA78[obj->state])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CA8C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113768(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CA8C[obj->f09])(obj);
+/* Dispatch the fall and land phase through D_8011CA8C.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St00_dispatch_fall_and_land_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_8011CA8C[actor->f09])(actor);
 }
 
 /* When f0C != 0: the words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f40 = 0x808080, f0C = 0, f00 |= 6. */
@@ -1693,9 +1698,10 @@ void func_80113B78(StgRec *obj) {
     PS1_FN(StgFn, D_8011CAA0[obj->state])(obj);
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011CAB8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113BB4(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CAB8[obj->f09])(obj);
+/* Dispatch the texture motion phase through D_8011CAB8.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St00_dispatch_texture_motion_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_8011CAB8[actor->f09])(actor);
 }
 
 /* A state of the same family: puts the record at the position of another scene object. Copies f38.x, f38.y and f38.z

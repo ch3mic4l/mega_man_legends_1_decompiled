@@ -182,7 +182,7 @@ void func_80103C98(StgRec *arg0);
 extern u32 D_801079AC[];
 void func_80103CA0(StgRec *arg0);
 extern u32 D_801079BC[];
-void func_80103CDC(StgRec *arg0);
+void St02_dispatch_animation_phase(StgRec *arg0);
 void func_80032488(void *rec);
 void Stg_step_sequence_triggers_cd(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
@@ -321,22 +321,22 @@ void Stg_step_flight_motion_sequence_3(StgRec *rec) {
 
 extern u32 D_80107AAC[];
 
-/* Dispatches the motion phase in f09 through D_80107AAC for St02_scene_update_actor_c.
- * The table owner is not identified, so the function keeps its address name. */
-void func_801040D8(StgRec *obj) {
-    PS1_FN(StgFn, D_80107AAC[obj->f09])(obj);
+/* Dispatch the flight motion phase through D_80107AAC.
+ * The actor phase byte selects the local handler; pass the same actor through. */
+void St02_dispatch_flight_motion_phase(StgRec *actor) {
+    PS1_FN(StgFn, D_80107AAC[actor->f09])(actor);
 }
 
 void St02_init_flight_motion_object(StgRec *arg0);
 /* The flight-motion object's update (called by St02_step_flight_motion_object_subtype_0): the first frame (f08 0)
- * runs the init St02_init_flight_motion_object, later frames the f09 phase through func_801040D8. Same family as
+ * runs the init St02_init_flight_motion_object, later frames the f09 phase through St02_dispatch_flight_motion_phase. Same family as
  * St02_scene_update_actor_a and _b. */
 void St02_scene_update_actor_c(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         St02_init_flight_motion_object((StgRec *)h);
         return;
     }
-    func_801040D8((StgRec *)h);
+    St02_dispatch_flight_motion_phase((StgRec *)h);
 }
 
 void St02_scene_update_actor_c(ObjHdr *h);

@@ -11877,3 +11877,5 @@ The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The 
 ## m7-stgfam5plus1 r1
 
 Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
+
+Applied 26 remaining copies of the 60 B f09 dispatcher family (m7-stgfam5plus1 r1); preserved already named copies. The old unnamed-table objection is resolved by the now named table entries. Table-specific names describe attachment, motion, dialogue, animation and clip phases; st16 retains the m7-solsw90 r1 vertex proposals. Names, comments and parameter identifiers only; member tokens and body forms preserved.
