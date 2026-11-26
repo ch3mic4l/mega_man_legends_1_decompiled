@@ -523,13 +523,13 @@ static void row_at(Lit *l, const char *name, u32 rec, u32 height, s8 c, u8 t, u8
     st(l, 0x58, 2, 0, 1);
     st(l, 0x14, 2, x, 1);
     st(l, 0x16, 2, y, 1);
-    st(l, 0x1C, 4, (u32)((s32)(s16)x << 16), 1);
+    st(l, 0x1C, 4, ((u32)x << 16), 1);
     st(l, 0xAD, 1, 0xFF, 1);
     st(l, 0x64, 4, 0, 1);
     st(l, 0xAC, 1, 0, 1);
     st(l, 0x18, 2, z, 1);
-    st(l, 0x20, 4, (u32)((s32)(s16)y << 16), 1);
-    st(l, 0x24, 4, (u32)((s32)(s16)z << 16), 1);
+    st(l, 0x20, 4, ((u32)y << 16), 1);
+    st(l, 0x24, 4, ((u32)z << 16), 1);
     st(l, 0x78, 4, (PS1_KSEG0_BASE | 0x131920U), 1);
     st(l, 0x08, 1, 1, 1);
     st(l, 0x09, 1, 0, 1);

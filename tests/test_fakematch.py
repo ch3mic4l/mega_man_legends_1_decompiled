@@ -1365,7 +1365,7 @@ TWIN_DECL = "void func_80042314(void *rec);\n"
 def _twins(tmp_path):
     """st02 and st05 each with a FAKEMATCH func_80101420 (the same address in two overlays), promoted in one commit."""
     files = {f"src/ovl/{o}/text.c": TWIN_DECL + WRAP.format(body=TWIN, name="func_80101420") for o in ("st02", "st05")}
-    _scoped_repo(tmp_path, files, ["st02_St02_activate_flight_scene_links", "st05_func_80101420", "st05_Title_finish_player_handoff"])
+    _scoped_repo(tmp_path, files, ["st02_func_80101420", "st05_func_80101420", "st05_Title_finish_player_handoff"])
     _write(tmp_path, {p: TWIN_DECL + MARK + TWIN for p in files})
     _commit(tmp_path, "[stage] promote")
 
@@ -1503,7 +1503,7 @@ def test_scoped_st05_replay_rests_on_declaration_scoping(tmp_path, monkeypatch):
             ("func_80101420", "Title_finish_player_handoff"))
     assert fakematch.sym_renames(*args) == {"func_80101420": "Title_finish_player_handoff"}
     fakematch.symbol_addresses.cache_clear()
-    monkeypatch.setattr(fakematch, "scope_of", lambda p: None)      # declaration scoping off: st02's St02_activate_flight_scene_links counts
+    monkeypatch.setattr(fakematch, "scope_of", lambda p: None)      # declaration scoping off: st02's func_80101420 counts
     assert fakematch.sym_renames(*args) == {}
     fakematch.symbol_addresses.cache_clear()
 
@@ -1726,7 +1726,7 @@ PRODUCT_DECL = "extern s32 D_80042314;\n"
 
 def test_global_in_a_parenthesised_product_renamed_and_back_keeps_its_findings(tmp_path):
     files = {f"src/ovl/{o}/text.c": PRODUCT_DECL + WRAP.format(body=PRODUCT, name="func_80101420") for o in ("st02", "st05")}
-    _scoped_repo(tmp_path, files, ["st02_St02_activate_flight_scene_links", "st05_func_80101420"])
+    _scoped_repo(tmp_path, files, ["st02_func_80101420", "st05_func_80101420"])
     _write(tmp_path, {p: PRODUCT_DECL + MARK + PRODUCT for p in files})
     _commit(tmp_path, "[stage] promote")
     shas = []
