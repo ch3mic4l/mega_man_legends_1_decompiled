@@ -99,7 +99,7 @@ extern u32 D_8011E0D8[];
 void func_8010DED8(StgRec *arg0);
 void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
-void Stg_dispatch_zero_or_other_state(StgRec *arg0);
+void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
@@ -720,12 +720,11 @@ void Stg_leaper_tilt_forward(StgRec *arg0);
 void Stg_leaper_walk_step(StgRec *arg0);
 
 /* Calls Stg_leaper_tilt_forward when state is 0, Stg_leaper_walk_step otherwise. */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
-    if (rec->state == 0) {
-        Stg_leaper_tilt_forward(rec);
+void func_80116374(StgRec *r) {
+    if (r->state == 0) {
+        Stg_leaper_tilt_forward(r);
     } else {
-        Stg_leaper_walk_step(rec);
+        Stg_leaper_walk_step(r);
     }
 }
 
@@ -880,12 +879,11 @@ void Stg_leaper_turn_to_player(StgRec *arg0);
 void Stg_leaper_approach_step(StgRec *arg0);
 
 /* Calls Stg_leaper_turn_to_player when state is 0, Stg_leaper_approach_step otherwise. */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
-    if (rec->state == 0) {
-        Stg_leaper_turn_to_player(rec);
+void func_8011674C(StgRec *r) {
+    if (r->state == 0) {
+        Stg_leaper_turn_to_player(r);
     } else {
-        Stg_leaper_approach_step(rec);
+        Stg_leaper_approach_step(r);
     }
 }
 
@@ -944,12 +942,11 @@ void Stg_leaper_leap_air(StgRec *arg0);
 void Stg_leaper_leap_rebound_fall(StgRec *arg0);
 
 /* Calls Stg_leaper_leap_air when state is 0, Stg_leaper_leap_rebound_fall otherwise. */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state_d(StgRec *rec) {
-    if (rec->state == 0) {
-        Stg_leaper_leap_air(rec);
+void func_80116928(StgRec *r) {
+    if (r->state == 0) {
+        Stg_leaper_leap_air(r);
     } else {
-        Stg_leaper_leap_rebound_fall(rec);
+        Stg_leaper_leap_rebound_fall(r);
     }
 }
 

@@ -96,7 +96,7 @@ extern u32 D_8011E0D8[];
 void func_8010DED8(StgRec *arg0);
 void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
-void Stg_dispatch_zero_or_other_state(StgRec *arg0);
+void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);

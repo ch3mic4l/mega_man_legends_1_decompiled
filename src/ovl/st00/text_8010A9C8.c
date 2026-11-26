@@ -1449,8 +1449,7 @@ void St00_start_anim_17_and_set_f108_f114(StgRec *);
 void St00_step_pose_linked_actor_transition(StgRec *);
 
 /* State 0 calls St00_start_anim_17_and_set_f108_f114(rec), any other state St00_step_pose_linked_actor_transition(rec). */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state(StgRec *rec) {
+void func_8010CFF8(StgRec *rec) {
     if (rec->state == 0) {
         St00_start_anim_17_and_set_f108_f114(rec);
     } else {

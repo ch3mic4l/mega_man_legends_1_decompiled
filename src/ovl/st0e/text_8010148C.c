@@ -2708,8 +2708,7 @@ void Stg_leaper_queue_hit_test(StgRec *rec) {
 }
 
 /* State 0: Stg_leaper_tilt_forward(rec); otherwise Stg_leaper_walk_step(rec). */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state(StgRec *rec) {
+void func_801065F0(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_tilt_forward(rec);
     } else {
@@ -2858,8 +2857,7 @@ void Stg_leaper_wait_step(StgRec *rec) {
 }
 
 /* State 0: Stg_leaper_turn_to_player(rec); otherwise Stg_leaper_approach_step(rec). */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
+void func_801069C8(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_turn_to_player(rec);
     } else {
@@ -2919,8 +2917,7 @@ block_10:
 }
 
 /* State 0: Stg_leaper_leap_air(rec); otherwise Stg_leaper_leap_rebound_fall(rec). */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
+void func_80106BA4(StgRec *rec) {
     if (rec->state == 0) {
         Stg_leaper_leap_air(rec);
     } else {

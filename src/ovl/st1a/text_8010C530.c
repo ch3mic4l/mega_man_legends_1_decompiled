@@ -1121,8 +1121,7 @@ void Stg_actor_back_off_facing_player(StgRec *rec) {
 }
 
 /* Calls func_8010E470(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state(StgRec *obj) {
+void func_8010E430(StgRec *obj) {
     if (obj->state == 0) {
         func_8010E470(obj);
     } else {

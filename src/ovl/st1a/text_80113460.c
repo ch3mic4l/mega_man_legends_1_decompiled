@@ -1890,8 +1890,7 @@ void Stg_actor_chaser_check_wall_and_ground(StgRec *rec) {
 }
 
 /* Calls Stg_actor_idle_until_hit when state == 0, else Stg_actor_anim_then_return_to_chase. */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state_b(StgRec *record) {
+void func_80116D08(StgRec *record) {
     if (record->state == 0) {
         Stg_actor_idle_until_hit(record);
     } else {
@@ -1932,8 +1931,7 @@ void Stg_actor_anim_then_return_to_chase(StgRec *record) {
 }
 
 /* Calls Stg_actor_chase_lead_in when state == 0, else Stg_actor_chase_player. */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state_c(StgRec *record) {
+void func_80116E10(StgRec *record) {
     if (record->state == 0) {
         Stg_actor_chase_lead_in(record);
     } else {
@@ -2132,8 +2130,7 @@ void Stg_actor_anim_then_return_to_chase_b(StgRec *record) {
 }
 
 /* Calls Stg_actor_charge_until_anim_end when state == 0, else Stg_actor_turn_until_anim_end. */
-/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
-void Stg_dispatch_zero_or_other_state_d(StgRec *record) {
+void func_801173F0(StgRec *record) {
     if (record->state == 0) {
         Stg_actor_charge_until_anim_end(record);
     } else {

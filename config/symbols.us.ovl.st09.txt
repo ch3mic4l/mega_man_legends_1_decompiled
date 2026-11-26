@@ -295,7 +295,3 @@ Stg_spawn_queue_run_slot = 0x80100D14; // type:func
 Stg_actor_start_turn_around = 0x8010E3FC; // type:func
 St09_step_actor_sink_below_ground = 0x80105D40; // type:func
 St09_step_actor_rise_and_face_player = 0x80105F58; // type:func
-Stg_dispatch_zero_or_other_state = 0x8010E208; // type:func
-Stg_dispatch_zero_or_other_state_b = 0x80116374; // type:func
-Stg_dispatch_zero_or_other_state_c = 0x8011674C; // type:func
-Stg_dispatch_zero_or_other_state_d = 0x80116928; // type:func
