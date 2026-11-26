@@ -23,6 +23,7 @@ void st00__func_801161D4(StgRec *);
 #define SOUND 1001
 #define FLAG 1002
 #define EFFECT 1003
+#define LOW_24_BITS ((1u << 24) - 1u)
 static unsigned want[16], seen, count;
 static u8 pos[8];
 static unsigned key, flag_answer, selected_call;
@@ -67,8 +68,8 @@ void functest_st00_func_801161D4(void) {
         put16(cell+8,7);put16(cell+12,(u16)-9);put16(cell+14,(u16)bearing);
         ((PL_WORK *)D_800B51B0)->f184=selected?PS1_A(r):0x12345678u;
         memcpy(expected,ps1ram,sizeof(expected));er=expected+REC;cell=expected+CELL+k*16;
-        count=seen=0;hit=w&0xFFFFFFu;
-        if(hit)put32(er+0x40,0xFFFFFF);
+        count=seen=0;hit=w&LOW_24_BITS;
+        if(hit)put32(er+0x40,LOW_24_BITS);
         else { er[9]--;if(!er[9]) { want[count++]=FTG_RAND;er[9]=18;put32(er+0x40,0xFFC080);want[count++]=SOUND+0x11C;}else put32(er+0x40,0x808080); }
         /* Player selection resides in the same PS1 RAM image. */
         sel=(unsigned)((u8 *)&((PL_WORK *)D_800B51B0)->f184-ps1ram);
