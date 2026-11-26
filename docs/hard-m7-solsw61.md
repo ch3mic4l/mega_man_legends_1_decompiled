@@ -126,7 +126,7 @@ All members below outside the pool remained untouched; no exact family was repor
 | 472 | st03 Stg_intro_step; st1b Stg_intro_step | st08 func_80108D18; st10 Stg_intro_step; st12 func_80105DA0; st13 func_80110E1C |
 | 220 | st09 Stg_start_hit_knockback | st0e Stg_start_hit_knockback; st13 func_80103B44 |
 | 268 | st09 func_801161E0 | st0e func_8010645C; st13 func_80103C20 |
-| 168 | st09 func_8011661C | st0e func_80106898; st13 func_8010405C |
+| 168 | st09 Stg_leaper_turn_back_step | st0e Stg_leaper_turn_back_step; st13 Stg_leaper_turn_back_step |
 
 No new ruling question is required: no unapproved form is retained as MATCHING.
 Conversion trials ended at 01:42 PST, before the 03:35 cutoff; remaining forms are exhausted or excluded

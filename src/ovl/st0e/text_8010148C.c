@@ -2805,9 +2805,9 @@ void Stg_leaper_leap_start(StgRec *rec) {
 }
 
 /* When the heading f56 has reached the target f0A of the sub-record at +0xCC (record +0xD6), calls Stg_leaper_pick_action; otherwise steps a nonzero
- * f54 by 0x20 (up from 0x800, down below it) and f56 by 0x40 toward the target, both masked 0xFFF. Family F537: st09 func_8011661C,
- * st0e func_80106898, st13 func_8010405C. */
-void func_80106898(StgRec *actor) {
+ * f54 by 0x20 (up from 0x800, down below it) and f56 by 0x40 toward the target, both masked 0xFFF. Family F537: st09 Stg_leaper_turn_back_step,
+ * st0e Stg_leaper_turn_back_step, st13 Stg_leaper_turn_back_step. */
+void Stg_leaper_turn_back_step(StgRec *actor) {
     StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,a0,0xCC in the
                                                        * first branch's delay slot) and reads the target f0A (record +0xD6) through it (lh v0,0xA(a1)), with no call between */
     s16 turn;

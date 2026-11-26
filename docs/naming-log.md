@@ -12033,3 +12033,11 @@ m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f
 - `st0e func_8010B9D0` -> `Stg_scene_flag_wait_and_shrink`.
 - `st13 func_80107640` -> `Stg_scene_flag_wait_and_shrink`.
 - `st14 func_80103B10` -> `Stg_scene_flag_wait_and_shrink`.
+
+## m7-stgunblock8 r1 family 168
+
+m7-stgpair7 r1: Three 168 B copies step the leaper turn-back behaviour. Historical assembly-name references in the unrelated single-copy St00_dispatch_state D5 frame comment are preserved; they are not C identifier consumers. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 3 copies. Existing body forms, comments and member tokens retained.
+
+- `st09 func_8011661C` -> `Stg_leaper_turn_back_step`.
+- `st0e func_80106898` -> `Stg_leaper_turn_back_step`.
+- `st13 func_8010405C` -> `Stg_leaper_turn_back_step`.

@@ -341,3 +341,4 @@ Stg_dispatch_state_b = 0x8010E048; // type:func
 Stg_walker_enter_step = 0x80110FF4; // type:func
 Stg_set_mode_1 = 0x8011499C; // type:func
 Stg_scene_flag_wait_and_shrink = 0x80107640; // type:func
+Stg_leaper_turn_back_step = 0x8010405C; // type:func
