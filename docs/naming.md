@@ -9561,6 +9561,10 @@ A family with no proposal row (the brief's new-family pool: `tools/families.py -
 | `st17:func_80101D04` | `Stg_set_f89_low6` | func | behaviour: Stores the low six bits of value in f89. Per-copy source comment identifies its own tables/callees; suffixes follow address order within the overlay. |
 | `st09, st0e:Stg_spawn_pass` | `Stg_spawn_pass` (retained) | func | m7-ovlpromo5 r1 naming pass: current stage/entry tile-window spawner, two class-0x2F objects per matching row; readable shared-form locals, short behaviour comment. Globals and member names retained. |
 
+### m7-stgapply77 r1: final row-handler copy
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
 | `st0c 0x80101968` | `Stg_run_row_handler` (was `func_80101968`) | func | m7-stgapply77 r1 applies m7-maincopy1 r1's suffix plan and m7-maincopy3 r1 proposal after the historical claims cleared: unless byte +0x08 is 0xFF, call word 1 of the handler row at +0xA4. Earlier st0c deferrals above are historical. |
 
 ### m7-stgapply77 r1: subtype dispatch family
