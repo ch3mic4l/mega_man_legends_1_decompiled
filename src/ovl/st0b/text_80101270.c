@@ -1593,11 +1593,11 @@ extern u32 D_8011A938[];
  * Then, only when the byte D_800C4C4F is 0, calls Stg_step_model_row_halfword_script_pair_2A_40_b with the record and the address at
  * +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for a conditional tail call (refused 2026-10-26, reaffirmed by R2). */
-void func_80103D5C(ObjHdr *h) {
+void St0b_step_mode_and_payload(ObjHdr *h) {
     u8 *sub;
 
     /* device: early address held across calls (D7), refused */
-    sub = (u8 *)(StgRec *)h + 0x4E0;
+    sub = (u8 *)(StgRec *)h + 0x4E0; /* PS1-layout: payload starts at +0x4E0. */
     PS1_FN(StgFn, D_8011A938[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);

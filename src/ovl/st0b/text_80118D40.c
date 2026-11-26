@@ -156,7 +156,7 @@ void func_80103BC8(void *arg0, StgTabRec *arg1, s32 arg2);
 void Stg_step_model_row_halfword_script_pair_2A_40_b(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
-void func_80103D5C(ObjHdr *h);
+void St0b_step_mode_and_payload(ObjHdr *h);
 void St0b_step_animation_1_script_cues(StgRec *arg0);
 void St0b_step_animation_2_script_rows_3_2(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);

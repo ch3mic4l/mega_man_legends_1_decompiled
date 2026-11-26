@@ -389,3 +389,4 @@ Stg_dispatch_turn_z_offset_xplus_phase = 0x8011847C; // type:func
 Stg_dispatch_turn_z_offset_xminus_phase = 0x8011853C; // type:func
 Stg_turn_z_variant_update = 0x801185D4; // type:func
 St0b_init_actor_chase_group = 0x8010B6D8; // type:func
+St0b_step_mode_and_payload = 0x80103D5C; // type:func

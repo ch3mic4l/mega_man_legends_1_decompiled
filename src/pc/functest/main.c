@@ -831,7 +831,7 @@ static const struct {
     {"st0b_St0b_variant_script_actor_update", functest_st0b_St0b_variant_script_actor_update},
     {"st0b_St0b_script_actor_A570_update", functest_st0b_St0b_script_actor_A570_update},
     {"st0b_St0b_lake_cued_actor_update", functest_st0b_St0b_lake_cued_actor_update},
-    {"st0b_func_80103D5C", functest_st0b_func_80103D5C},
+    {"st0b_St0b_step_mode_and_payload", functest_st0b_St0b_step_mode_and_payload},
     {"st0b_St0b_start_animation_0_script_row_0", functest_st0b_St0b_start_animation_0_script_row_0},
 
     {"st09_Stg_start_hit_knockback", functest_st09_Stg_start_hit_knockback},
