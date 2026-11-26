@@ -10,7 +10,7 @@
 #include <string.h>
 void st13__Stg_obj_init_child(u8 *);
 void st14__Stg_obj_init_child(u8 *);
-extern s8 Game_stage[];
+extern u8 Game_stage[];
 #define PAR 0x150010u
 #define CHI 0x151010u
 #define PW 0x90u
@@ -59,7 +59,7 @@ static long long generic(int kind,long long a,long long b,long long unused) {
     if(kind==FTG_F9C4) {
         check_event(kind); FT_CHECK(a==(long long)(uintptr_t)(ps1ram+PAR));
         FT_CHECK(b==(long long)(uintptr_t)(ps1ram+PAR+snap_arg[e]));
-        Game_stage[0]=(s8)changed_stage;
+        Game_stage[0]=changed_stage;
         { u32 value=0xDEADBEEF; memcpy(ps1ram+PAR+0x2C,&value,4); }
     } else {
         FT_CHECK(kind==(variant==2?FTG_ST14_3B10:FTG_ST13_7640));
@@ -71,7 +71,7 @@ static u8 *allocate(void) { check_event(-1); return allocated?ps1ram+CHI:NULL; }
 static void run(unsigned overlay) {
     static const u8 stages[]={STAGE_CARDON_RUINS,0x14,0xFF};
     u8 saved_parent[PW],saved_child[CW],initial_parent[PW],initial_child[CW],want[PW];
-    s8 saved_stage=Game_stage[0];
+    u8 saved_stage=Game_stage[0];
     FtGenHook *saved_generic=ft_gen_hook,*saved_solsw=ft_hook_solsw105;
     FtAlloc *saved_alloc=ft_hook_Pool_take_classE0_object;
     unsigned s,t,k,i,seed,kills=0;
@@ -83,7 +83,7 @@ static void run(unsigned overlay) {
         memcpy(parent,initial_parent,PW); memcpy(child,initial_child,CW);
         stage=stages[s]; changed_stage=stages[t]; allocated=k; expected_cursor=0; variant=0; model();
         memcpy(want,parent,PW); cursor=0; variant=overlay==14?2:0;
-        memcpy(ps1ram+PAR-16,initial_parent,PW); memcpy(ps1ram+CHI-16,initial_child,CW); Game_stage[0]=(s8)stages[s];
+        memcpy(ps1ram+PAR-16,initial_parent,PW); memcpy(ps1ram+CHI-16,initial_child,CW); Game_stage[0]=stages[s];
         if(overlay==13) st13__Stg_obj_init_child(ps1ram+PAR); else st14__Stg_obj_init_child(ps1ram+PAR);
         FT_CHECK(cursor==3); FT_CHECK(memcmp(ps1ram+PAR-16,parent,PW)==0); FT_CHECK(memcmp(ps1ram+CHI-16,child,CW)==0);
         FT_CHECK((u8)Game_stage[0]==stage);

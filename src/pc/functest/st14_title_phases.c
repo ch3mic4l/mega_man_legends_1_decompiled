@@ -44,20 +44,21 @@ static long long hook(int kind,long long a,long long b,long long c) {
     return 0;
 }
 static void model(unsigned phase,unsigned flaw) {
-    u8 *r=image+16; /* PS1-layout: synthetic record bytes +3, +A, +56, +10B, +117, +143, +147, +14B, +14F. */
-    if(r[0xA]==0) {
-        if(phase==5) { u16 v=r[3]?0x400:0x100; memcpy(r+0x56,&v,2); }
+    u8 *r=image+16;
+    /* PS1-layout: r byte offsets 0x3, 0xA, 0x56, 0x10B, 0x117, 0x143, 0x147, 0x14B, 0x14F throughout this assembly model. */
+    if(r[0xA]==0) { /* PS1-layout */
+        if(phase==5) { u16 v=r[3]?0x400:0x100; memcpy(r+0x56,&v,2); } /* PS1-layout */
         event(FTG_22A8,phase==5?0x14:0xE + (int)phase);
-        if(phase==3) { r[0x10B]=r[0x117]=255; r[0x143]=r[0x147]=0; }
-        if(phase==5) { r[0x117]=r[0x10B]=0; r[0x14B]=r[0x147]=r[0x143]=r[0x14F]=255; }
+        if(phase==3) { r[0x10B]=r[0x117]=255; r[0x143]=r[0x147]=0; } /* PS1-layout */
+        if(phase==5) { r[0x117]=r[0x10B]=0; r[0x14B]=r[0x147]=r[0x143]=r[0x14F]=255; } /* PS1-layout */
         if(phase>=4) event(FTG_ST14_E594,(phase==4?5:8)+(int)flaw);
-        r[0xA]++;
+        r[0xA]++; /* PS1-layout */
     }
     if(phase==2 && scene==0x4B) event(FTG_ST14_E594,1+(int)flaw);
     if(phase==3) {
         if(scene==0xBF) event(FTG_ST14_E594,2+(int)flaw);
         if(scene==0xC9) event(FTG_ST14_E594,3+(int)flaw);
-        if(scene==0xCD) { event(FTG_ST14_E594,4+(int)flaw); r[0x14B]=r[0x14F]=0; }
+        if(scene==0xCD) { event(FTG_ST14_E594,4+(int)flaw); r[0x14B]=r[0x14F]=0; } /* PS1-layout */
     }
     if(phase==5) {
         if(scene==0xA0||scene==0x1E) event(FTG_ST14_E594,6+(int)flaw);
