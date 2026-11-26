@@ -2081,8 +2081,8 @@ void Stg_obj_squash_init(StgRec *rec) {
 /* If Sce_flag_test(0x7B1) is set and the word at +0x44 equals Map_cell_tile of the player's pos:
  * f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
 #ifdef NON_MATCHING
-void func_80108840(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
+void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st0e:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -2093,7 +2093,7 @@ void func_80108840(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108840);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_door_open_on_flag_7B1_at_tile);
 #endif
 
 /* Sets the matrix at +0x18 to the diagonal 0x1000, then its first halfword to f0B << 8 and

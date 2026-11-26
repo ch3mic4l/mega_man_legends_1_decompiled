@@ -228,3 +228,4 @@ Stg_dispatch_subtype_b = 0x8010BC64; // type:func
 Stg_dispatch_held_burst_phase = 0x8010AD48; // type:func
 St0e_dispatch_zone_prompt_phase = 0x8010E844; // type:func
 Stg_actor_reaction_run = 0x80104BDC; // type:func
+Stg_door_open_on_flag_7B1_at_tile = 0x8010D118; // type:func

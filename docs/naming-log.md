@@ -12256,3 +12256,12 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st13:func_8010EDF4` -> `Stg_actor_reaction_run`: m7-stgname11 r1, state 3 of the actor reaction; inherited FUNCTIONAL body retained; identifier-only rename and complete consumers.
 - `st14:func_8010B4F8` -> `Stg_actor_reaction_run`: m7-stgname11 r1, state 3 of the actor reaction; inherited FUNCTIONAL body retained; identifier-only rename and complete consumers.
 - `st1d:func_8010AB28` -> `Stg_actor_reaction_run`: m7-stgname11 r1, state 3 of the actor reaction; inherited FUNCTIONAL body retained; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: 198
+
+- `st09:func_80119390` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st09:func_80119D6C` -> `Stg_door_open_on_flag_7B1_at_tile_b`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st0e:func_8010D118` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st13:func_80108840` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st14:func_80104808` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
+- `st1a:func_80125B50` -> `Stg_door_open_on_flag_7B1_at_tile`: m7-stgname14 r1, flag 0x7B1 and player tile gate; body retained; identifier-only rename and complete consumers.
