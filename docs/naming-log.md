@@ -12541,3 +12541,7 @@ The first final PC check found the st1a shared-header declaration still at func_
 
 - Corrected st05 0x801183FC from `St05_step_paprika_voice_cue` to `St05_step_paprika_text_cue`: the counter reaches 8, then `func_80053A08(0, 4)` requests stage text entry 4 in slot 0. The callee forwards to `func_8005382C` with `STAGE_MSG_DATA`; neither body establishes a voice request. Updated the definition, INCLUDE_ASM fallback, four declarations, symbol, naming row and comment with tools/rename.py. FUNCTIONAL tier and executable statements retained verbatim.
 - P3: lane1 m7-stgsingle32 claimed six already-released swfix functions after m7-stgsingle31; the orchestrator directed lane1 to leave those addresses. This round changes only the Paprika cue identifier/comment.
+
+### m7-stgsingle34 r1: st0f entry transition
+
+`st0f:func_80100E3C` -> `Stg_step_city_hall_entry_transition` (280 B), the m7-stgsingle4 r1 proposal. The state byte, count gate, two spawn lists and flag 0x1FF cover entry transitions; the older m7-stgsingle3 return-only name is superseded. Identifier-only; existing comment and locals retained.
