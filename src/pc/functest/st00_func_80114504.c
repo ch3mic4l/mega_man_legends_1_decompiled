@@ -22,7 +22,10 @@ extern u32 D_8011CC9C[], D_8011CB24[];
 #define REC 0x140010u
 #define ROW 0x142010u
 #define WIN (sizeof(StgRec)+32)
-#define RAM 0x200000u
+#define RAM PS1_RAM_SIZE
+#define ENTRY_H0 (PS1_KSEG0_BASE + 0x12000u)
+#define ENTRY_H1 (PS1_KSEG0_BASE + 0x12004u)
+#define ENTRY_H2 (PS1_KSEG0_BASE + 0x12008u)
 static unsigned bad, checks, seen, expected_calls, change_next;
 static u8 expected[WIN], rows[80];
 #define C(e) do { checks++; if (!(e)) { if (bad++ < 8) fprintf(stderr,"entry-list:%d: %s\n",__LINE__,#e); } } while (0)
@@ -40,17 +43,17 @@ static void cb(unsigned kind,StgRec *r,u8 *p) {
 static void h0(StgRec *r,u8 *p) { cb(0,r,p); }
 static void h1(StgRec *r,u8 *p) { cb(1,r,p); }
 static void h2(StgRec *r,u8 *p) { cb(2,r,p); }
-static const Ps1FnEntry entries[]={{0x80012000,(void(*)(void))h0},{0x80012004,(void(*)(void))h1},{0x80012008,(void(*)(void))h2}};
+static const Ps1FnEntry entries[]={{ENTRY_H0,(void(*)(void))h0},{ENTRY_H1,(void(*)(void))h1},{ENTRY_H2,(void(*)(void))h2}};
 static const char *const names[]={"entry_h0","entry_h1","entry_h2"};
 static const Ps1FnTable table={entries,names,3,NULL,0};
 static int body(void) {
     u8 *entry=malloc(RAM), *want=malloc(RAM); unsigned v,n,k,slot;
     if(!entry||!want) return 2;
     memcpy(entry,ps1ram,RAM); pc_r4_install(&table);
-    D_8011CB24[0]=0x80012000;D_8011CB24[1]=0x80012004;D_8011CB24[2]=0x80012008;
+    D_8011CB24[0]=ENTRY_H0;D_8011CB24[1]=ENTRY_H1;D_8011CB24[2]=ENTRY_H2;
     for(k=0;k<WIN;k++) expected[k]=(u8)(k*37+19);
     memset(rows,0xA5,sizeof(rows)); rows[0]=255; memcpy(ps1ram+ROW,rows,sizeof(rows));
-    D_800C1B61[0]=0;D_8011CC9C[0]=0x80000000u+ROW;
+    D_800C1B61[0]=0;D_8011CC9C[0]=PS1_KSEG0_BASE+ROW;
     expected_calls=seen=change_next=0;
     for(v=0;v<65536;v++) {
         D_800B51C4[0]=(s16)v;D_800B51C8[0]=(s16)(v^0x9234);
@@ -60,7 +63,7 @@ static int body(void) {
         C(memcmp(ps1ram+REC-16,expected,WIN)==0); C(seen==0);
     }
     for(slot=0;slot<3;slot++) for(n=1;n<=4;n++) {
-        D_800C1B61[0]=(s8)slot;D_8011CC9C[slot]=0x80000000u+ROW;
+        D_800C1B61[0]=(s8)slot;D_8011CC9C[slot]=PS1_KSEG0_BASE+ROW;
         memset(rows,0xA5,sizeof(rows)); for(k=0;k<n;k++) rows[k*16]=(u8)(k%3);rows[n*16]=255;
         memcpy(ps1ram+ROW,rows,sizeof(rows)); expected_calls=n;seen=0;change_next=n==2;
         memcpy(ps1ram+REC-16,expected,WIN);
