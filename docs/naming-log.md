@@ -12035,3 +12035,15 @@ fix, not counted as a new demotion in this range.
 - 252 B family: st05 `801143D8` / `801144D4` become `Stg_step_paired_actor_state_a` / `_b` by address order (504 linked bytes). Both bodies and the `D_801313F8` dispatcher were read; hit handlers differ at the same call position, while collision, state reset and timer operations agree. Existing comments and readable locals retained.
 
 - 92 B st08 family: `80106714` / `8010C37C` become `Stg_run_scene_object_until_phase_B_a` / `_b` (184 linked bytes). Both bodies and f08 dispatch tables read; their release helpers differ by pool at the same call position. Existing behaviour comments and locals retained.
+
+## m7-stgsingle28 r1
+
+The initial two-function st1a naming commit cb61e98893 was reverted after lane3 advanced and branchclash found a conflict in `src/pc/functest/wraps.c` (lane3 1e73fb208b). The 80119114 rename stays deferred; the independent 80111C40 helper can be reapplied only after that revert.
+
+Applied the m7-stgsingle26 r1 proposal `st17:func_80114DD0` -> `St17_select_entry_variant_and_dispatch` (244 B). The first call waits for the scene gate, maps entry values 1/2/3 to variant 0/1/2, then dispatches through `D_8011C630`; the existing comment and parameter remain readable. Baseline form/extent/device checks are clean.
+
+Applied the m7-solsw90 r1 generic pool-allocation proposal `st18:func_80101D94` -> `Stg_spawn_type_0B` (80 B), including the main caller/declaration and PC hook/address comments. The slot type is explicit; no story meaning is inferred. C body forms are unchanged.
+
+Reapplied only `st1a:func_80111C40` -> `St1a_step_model_row_script_pair_rows_04_06` (m7-stgprop1 r1, 328 B). This helper has no PC wrapper dependency; its declaration, caller and scoped symbol follow the name, with readable cursor locals and unchanged C forms. `80119114` remains a proposal because lane3 conflicts in wraps.c.
+
+Census at merged BASE 18627b4c03: 32 single-copy default names, 8,452 B (24 MATCHING, 5 FUNCTIONAL, 3 FAKEMATCH), from whole-game full-extent masked hashes. Retained 3 MATCHING renames / 652 B: st17 244 B, st18 80 B, st1a 328 B. Deferred 29 / 7,800 B: 5 conflicting proposals, 14 unresolved faulted proposals, 4 inherited lint, 2 inherited history faults, 3 without an honest standalone name, 1 lane3 branch conflict. Census and dispositions accompany the m7-stgsingle28 r1 report. Released this task's claim; historical rows remain untouched except the explicitly requested devsweep7 P3 wording correction.

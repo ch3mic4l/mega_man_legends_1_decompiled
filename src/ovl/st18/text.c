@@ -1115,6 +1115,7 @@ PS1_LAYOUT(StgStepRec, 0x20);
  * address of the Stage_node_pair_read buffer built from the record's key, to func_8002DE04.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
+#ifdef NON_MATCHING
 void func_80101CE8(ObjHdr *h) {
     StgStepRec *rec = (StgStepRec *)h;
     s32 words[4];
@@ -1132,6 +1133,9 @@ void func_80101CE8(ObjHdr *h) {
     Stage_node_pair_read(words, rec->key, 0, 5);
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
+#endif
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
@@ -1139,13 +1143,11 @@ s32 func_8003AC24(s32 arg0);
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 pad3[0x9]; s8 f0C; s8 f0D; u8 pad0E[0xE]; s32 f1C; } StgPoolSlotB; /* PS1-layout, partial: the pool slot's first 0x20 bytes */
 PS1_LAYOUT(StgPoolSlotB, 0x20);
 
-/* Calls Pool_take_classC0_object; when it returns a slot, sets kind = 1, f2 = 0xB, f0D = 0, f0C = 0 and f1C
- * = func_8003AC24(0xC0000). */
-/* Proposed Stg_spawn_type_0B: allocates a 0x24-byte pool slot of type 0x0B and initializes its key
- * through func_8003AC24(0xC0000). Retained for main func_8006888C and shared include/memmap.h /
- * pc_hooks.h.
+/* Take a small-pool slot and initialize it as type 0x0B, kind 1.
+ * Clear both byte fields and obtain its key with func_8003AC24(0xC0000).
+ * Main's takeoff pool-slot handler also calls this allocator.
  */
-void func_80101D94(void) {
+void Stg_spawn_type_0B(void) {
     StgPoolSlotB *slot;
 
     slot = (StgPoolSlotB *)Pool_take_classC0_object();

@@ -56,3 +56,4 @@ Stg_step_slot6_vertex_scripts = 0x801013D4; // type:func
 Stg_init_and_run_object_b = 0x80101988; // type:func
 Stg_init_and_run_object_c = 0x80101BC4; // type:func
 Stg_clear_entry_word = 0x801001D8; // type:func
+Stg_spawn_type_0B = 0x80101D94; // type:func

@@ -845,7 +845,7 @@ void Stg_gunner_run(ObjHdr *arg0);
 void func_8011057C(u8 *arg0);
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
-void func_80111C40(StgRec *, u8 *);
+void St1a_step_model_row_script_pair_rows_04_06(StgRec *, u8 *);
 void St1a_start_script_track_0_a(StgRec *arg0, s32 arg1);
 void St1a_start_script_track_1_a(StgRec *arg0, s32 arg1);
 void MainGate_step_actor_script_pair(void *, void *);

@@ -48,7 +48,7 @@ int pc_hook_support_frame(void);
  * halfwords); the result is the host pointer of the object (0 when the pool is full), which the caller stores with PS1_A. */
 void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
 
-/* func_80101D94 of the stage-18 overlay, called from main's Scene_make_takeoff_pool_slot (src/main/game_envelope.c): the overlay is loaded whenever that record's state word is 0xA. The PC build reaches it by address (PS1_FN). */
+/* Stg_spawn_type_0B of the stage-18 overlay, called from main's Scene_make_takeoff_pool_slot (src/main/game_envelope.c): the overlay is loaded whenever that record's state word is 0xA. The PC build reaches it by address (PS1_FN). */
 void pc_hook_st18_pool_slot_make(void);
 
 /* The collision test queue (func_80051B68, src/ovl/st03/text_80111524.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit
