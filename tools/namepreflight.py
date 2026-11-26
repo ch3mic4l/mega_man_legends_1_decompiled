@@ -99,7 +99,8 @@ functest fixtures that name the function included), from its task's own range (i
 [L1] a whole-word old name still at the tip in `include/ src/ tools/ config/ tests/` (docs never read), per file with its
 lines, attributed to the renamed unit (a unit that still owns the name, such as st06's own `func_80122C34`, is not a
 leftover; a shared-file line naming no unit while another unit owns the name is an ambiguous note); [L2] an overlay's
-objcopy-prefixed `unit__OLD` left anywhere there; and the claim rows of the tasks the range's own commits wrote: [D1] two
+unit-prefixed old name left anywhere there: the objcopy `unit__OLD`, the functest registry/fixture `unit_OLD` (the row
+`{"st05_OLD", functest_st05_OLD}`, m7-retrotool6fix) or a fixture file `src/pc/functest/unit_OLD.c`; and the claim rows of the tasks the range's own commits wrote: [D1] two
 open rows of one task and attempt, [D2] a row still open after a row of its task was closed in the range or after a
 commit whose subject releases it. With `--report`, [W1] (a warning, never in the exit status) a check line `- LINT: <pass>`
 with no retained output (no existing output path on the line, no `.team/<task>-<lint>*` with `--task`).
@@ -2210,8 +2211,11 @@ def unit_word(unit):
 
 def leftover_names(repo, tip, entries, cache):
     """Items 1 + 2: every whole-word old name of the manifest left at TIP in `include/ src/ tools/ config/ tests/` (docs are
-    never read: claims and naming logs keep history), and every objcopy-prefixed overlay spelling `unit__OLD` (the PC
-    overlay prefix, also inside `__real_unit__OLD`). Returns ([(tag, message)], [note]). One `git grep` for all names.
+    never read: claims and naming logs keep history), and every unit-prefixed overlay spelling (L2): the objcopy prefix
+    `unit__OLD` (also inside `__real_unit__OLD`) and the functest registry/fixture form `unit_OLD` (the registry row
+    `{"st05_OLD", functest_st05_OLD}`, its `functest.h` declaration, a `Ps1FnEntry` or symbol-name string), plus a fixture
+    file still named `src/pc/functest/unit_OLD.c` (m7-retrotool6fix r1, review P2). A longer identifier (`unit_OLD_x`)
+    is no hit. Returns ([(tag, message)], [note]). One `git grep` for all names.
 
     A hit belongs to rename E (unit U) when its file is U's (owner_unit), or another unit's that does not own the name
     itself, or a shared file while no other unit owns it. A unit V owns OLD when its symbols file at TIP still names OLD or
@@ -2228,7 +2232,7 @@ def leftover_names(repo, tip, entries, cache):
         pats += ["-e", o]
     out = git(repo, "grep", "-n", "-F", *pats, tip, "--", *LEFTOVER_PATHS, check=False)
     whole = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(map(re.escape, sorted(olds, key=len, reverse=True))) + r")(?![A-Za-z0-9_])")
-    pref = re.compile(r"(?<![A-Za-z0-9])(" + UNIT_TOKEN + r")__(" +
+    pref = re.compile(r"(?<![A-Za-z0-9])(" + UNIT_TOKEN + r")(__?)(" +
                       "|".join(map(re.escape, sorted(olds, key=len, reverse=True))) + r")(?![A-Za-z0-9_])")
     hits = []  # (path, line no, text)
     for line in out.splitlines():
@@ -2250,12 +2254,13 @@ def leftover_names(repo, tip, entries, cache):
             owners_c[key] = got
         return owners_c[key]
 
-    found, notes, groups = {}, [], {}
+    found, notes, groups, forms = {}, [], {}, {}
     for path, n, text in hits:
         for m in pref.finditer(text):
-            for e in olds[m.group(2)]:
+            for e in olds[m.group(3)]:
                 if e["unit"] == m.group(1):
                     found.setdefault(("L2", id(e), path), (e, []))[1].append(n)
+                    forms.setdefault(("L2", id(e), path), set()).add(m.group(2))
         for old in dict.fromkeys(whole.findall(text)):
             groups.setdefault((path, old), []).append((n, text))
     any_unit = re.compile(rf"(?<![A-Za-z0-9])({UNIT_TOKEN})(?![0-9a-f])")
@@ -2292,11 +2297,23 @@ def leftover_names(repo, tip, entries, cache):
                              f"{', '.join(sorted(own_v))} also own(s), and the line names no unit ({u} {e['addr']} -> "
                              f"`{e['new']}`): not counted")
     findings = []
-    for (tag, _i, path), (e, lines) in found.items():
+    for key, (e, lines) in found.items():
+        tag, _i, path = key
         ln = ",".join(str(x) for x in sorted(set(lines)))
-        what = (f"old name `{e['old']}` left" if tag == "L1" else
-                f"prefixed overlay name `{e['unit']}__{e['old']}` (the PC objcopy prefix) left")
+        if tag == "L1":
+            what = f"old name `{e['old']}` left"
+        else:
+            what = " and ".join(
+                [f"prefixed overlay name `{e['unit']}__{e['old']}` (the PC objcopy prefix)"] * ("__" in forms[key]) +
+                [f"functest registry/fixture name `{e['unit']}_{e['old']}`"] * ("_" in forms[key])) + " left"
         findings.append((tag, f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: {what} at `{path}:{ln}`"))
+    # a fixture file still under its old name (`src/pc/functest/st05_OLD.c`): git grep reads contents, not paths
+    fixtures = set(git(repo, "ls-tree", "-r", "--name-only", tip, "--", "src/pc/functest/", check=False).split())
+    for e in entries:
+        f = f"src/pc/functest/{e['unit']}_{e['old']}.c"
+        if e["unit"] not in ("main", "logo") and f in fixtures:
+            findings.append(("L2", f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: functest fixture file `{f}` "
+                                   f"left under the old name"))
     return findings, notes
 
 
@@ -2674,7 +2691,7 @@ def run_manifest(a, base, tip, own, r):
     # m7-retrotool6 items 1-3: leftover old names (prefixed overlay spellings too) and the range's claim rows
     lf, lnotes = leftover_names(a.repo, tip, entries, cache)
     print(f"\n## Leftover old names ({len(entries)} rename(s); whole words in {' '.join(LEFTOVER_PATHS)} at the tip, "
-          f"and `unit__OLD`)\n")
+          f"`unit__OLD`, `unit_OLD` and `src/pc/functest/unit_OLD.c`)\n")
     for n in lnotes:
         print(n)
     for tag, msg in lf:

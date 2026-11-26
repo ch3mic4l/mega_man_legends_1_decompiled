@@ -872,9 +872,10 @@ def test_l1_prototype_assert_configure_and_yaml_leftovers_name_file_and_line(tmp
     assert code == 0 and out.strip().splitlines()[-1].endswith("OK (4 acknowledged)"), out
 
 
-def overlay_setup(tmp_path, base_files, tip_edits):
+def overlay_setup(tmp_path, base_files, tip_edits, extra_claim="", moves=()):
     """st05 renames func_80122C34 -> St05_defer_free; st06 keeps its own func_80122C34 (overlays reuse addresses). BASE_FILES
-    (path, text) are written at BASE; TIP_EDITS {path: text} are the rename commit's files."""
+    (path, text) are written at BASE; TIP_EDITS {path: text} are the rename commit's files; MOVES (old, new) are `git mv`ed
+    in it; EXTRA_CLAIM is appended to the own claim's scope."""
     repo = tmp_path / "r"
     repo.mkdir()
     git(repo, "init", "-q", "-b", "master")
@@ -891,7 +892,9 @@ def overlay_setup(tmp_path, base_files, tip_edits):
     git(repo, "checkout", "-q", "-b", "swfix")
     own_claim(repo, "m7-mine r1: `src/ovl/st05/text.c`, `src/ovl/st06/text.c`, `config/symbols.us.ovl.st05.txt`, "
                     "`config/symbols.us.ovl.st06.txt`, `include/ovl/st05obj.h`, `src/pc/functest/wraps.c`, "
-                    "`src/pc/functest/st05_defer.c`")
+                    "`src/pc/functest/st05_defer.c`" + extra_claim)
+    for old, new in moves:
+        git(repo, "mv", old, new)
     sym = repo / "config/symbols.us.ovl.st05.txt"
     sym.write_text(sym.read_text() + "St05_defer_free = 0x80122C34; // type:func\n")
     p = repo / "src/ovl/st05/text.c"
@@ -970,6 +973,50 @@ def test_l2_prefixed_fixture_caller_renamed_passes(tmp_path, monkeypatch, capsys
     repo, base = overlay_setup(tmp_path, [(FX, fx)], {FX: fx.replace("st05__func_80122C34(", "st05__St05_defer_free(")})
     code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
     assert "[L2]" not in out and code == 0, out
+
+
+# m7-retrotool6fix r1 (review P2): the functest registry/fixture spelling `st05_OLD` (single underscore)
+REG = "src/pc/functest/main.c"
+REG_HDR = "src/pc/functest/functest.h"
+FXOLD = "src/pc/functest/st05_func_80122C34.c"
+FXNEW = "src/pc/functest/st05_St05_defer_free.c"
+REG_TEXT = ('static const FunctestEntry tests[] = {\n    {"st06_func_80122C34", functest_st06_func_80122C34},\n'
+            '    {"st05_func_80122C34", functest_st05_func_80122C34},\n};\n')
+HDR_TEXT = "void functest_st06_func_80122C34(void);\nvoid functest_st05_func_80122C34(void);\n"
+FX_TEXT = ('static const Ps1FnEntry e[] = {{0x80122C34, (void (*)(void))st05__func_80122C34}};\n'
+           'void functest_st05_func_80122C34(void) {\n    ft_name("st05_func_80122C34");\n'
+           '    st05_func_80122C34_x();\n}\n')
+REG_CLAIM = f", `{REG}`, `{REG_HDR}`, `{FXOLD}`, `{FXNEW}`"
+
+
+def test_l2_stale_overlay_registry_row_declaration_and_fixture_file(tmp_path, monkeypatch, capsys):
+    """Failing control (m7-retrotool6 r1 review P2; BASE tool returned no L1/L2): the rename leaves the registry row
+    `{"st05_func_80122C34", functest_st05_func_80122C34}`, its `functest.h` declaration, the fixture's own definition,
+    name string and `Ps1FnEntry` symbol, and the fixture file name itself. Each file is one L2 naming the single-
+    underscore form (the fixture also the objcopy form); st06's rows and the longer `st05_func_80122C34_x` are no hit."""
+    files = [(REG, REG_TEXT), (REG_HDR, HDR_TEXT), (FXOLD, FX_TEXT)]
+    repo, base = overlay_setup(tmp_path, files, {}, extra_claim=REG_CLAIM)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [L2]")]
+    form = "functest registry/fixture name `st05_func_80122C34`"
+    assert any(f"`{REG}:3`" in l and form in l for l in got), out
+    assert any(f"`{REG_HDR}:2`" in l and form in l for l in got), out
+    assert any(f"`{FXOLD}:1,2,3`" in l and form in l and "`st05__func_80122C34`" in l for l in got), out
+    assert any(f"fixture file `{FXOLD}` left under the old name" in l for l in got), out
+    assert len(got) == 4 and "st06" not in "".join(got) and "[L1]" not in out and code == 1, out
+
+
+def test_l2_overlay_registry_row_declaration_and_fixture_renamed_pass(tmp_path, monkeypatch, capsys):
+    """Passing control: the registry row, the declaration and the fixture (content and file name) carry
+    `st05_St05_defer_free`; st06's own rows stay; the longer `st05_func_80122C34_x` is still no hit."""
+    files = [(REG, REG_TEXT), (REG_HDR, HDR_TEXT), (FXOLD, FX_TEXT)]
+    new = lambda t: t.replace("st05_func_80122C34", "st05_St05_defer_free").replace(
+        "st05__func_80122C34", "st05__St05_defer_free").replace("st05_St05_defer_free_x", "st05_func_80122C34_x")
+    tip = {REG: new(REG_TEXT), REG_HDR: new(HDR_TEXT), FXNEW: new(FX_TEXT)}
+    repo, base = overlay_setup(tmp_path, files, tip, extra_claim=REG_CLAIM, moves=[(FXOLD, FXNEW)])
+    assert "st05_func_80122C34_x" in (repo / FXNEW).read_text() and "st06_func_80122C34" in (repo / REG).read_text()
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "[L2]" not in out and "[L1]" not in out and code == 0, out
 
 
 def claims_add(repo, *rows, msg="[docs] claims"):
