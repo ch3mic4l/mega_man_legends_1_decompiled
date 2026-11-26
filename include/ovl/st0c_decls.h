@@ -380,7 +380,7 @@ void func_8010B54C(StgRec *arg0);
 void Stg_turn_z_offset_return_xminus_down(StgRec *arg0);
 void func_8010B580(StgRec *arg0);
 void func_8010B5BC(StgRec *arg0);
-void func_8010B5C4(StgRec *r);
+void Stg_turn_z_offset_slide_xminus_down(StgRec *r);
 void func_8010B608(StgRec *arg0);
 void Stg_turn_z_offset_return_xplus_up(StgRec *arg0);
 void func_8010B640(StgRec *arg0);

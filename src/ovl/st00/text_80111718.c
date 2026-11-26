@@ -3762,7 +3762,8 @@ void func_80117D80(StgFx *);
 /* Effect step: rotates the offset held at +0x2C..+0x30 about Y by the parent's yaw (f28 -> f56)
  * and sets the position to the parent's plus that offset. Advances the animation (f34, f26 ->
  * f22/f23 from the table); every 4th call spawns a child effect (func_80031618) that takes
- * over this one's offset state. */
+ * over this one's offset state. The emitter's per-frame step after StgFx_init_particle_emitter.
+ * Family 532: the same code in st02 and st16. */
 void func_80117D80(StgFx *fx) {
     s32 yaw_mtx[8];
     SVECTOR in;

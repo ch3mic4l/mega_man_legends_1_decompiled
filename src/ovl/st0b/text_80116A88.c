@@ -120,7 +120,7 @@ void func_80102234(StgRec *arg0);
 void Stg_scene_run_until_fade_done(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
-void func_80102DD8(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 D_8011A420[];
 void St0b_variant_script_actor_update(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
@@ -133,7 +133,7 @@ void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
 void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_80103410(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *, void *);
 extern u32 D_8011A570[];
 void St0b_script_actor_A570_update(ObjHdr *h);
 void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
@@ -1353,17 +1353,19 @@ void func_8011847C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_801184B8(StgRec *unused) {}
 
-/* f38.x -= 2 and f38.y += 1; when f38.y is then 0x64, f09++. */
-void func_801184C0(StgRec *r) {
-    u16 new_x;
-    s16 new_y;
+/* f09 phase 1 of the turn object's variant 1 (D_8011C41C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
+ * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
+ * to the empty hold phase 2. Stg_turn_z_offset_return_xplus_up (phase 3) slides it back. */
+void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
+    /* the asm's widths (formlint NEEDED): new_y as s32 is 6 differing lines, size 68 -> 56 B; new_x as u32 or s32
+     * 10 differing lines */
+    u16 new_x = r->f38.x - 2;
+    s16 new_y = r->f38.y + 1;
 
-    new_x = (u16) (r->f38.x - 2);
-    new_y = (s16) (r->f38.y + 1);
     r->f38.y = new_y;
-    r->f38.x = (s16) new_x;
+    r->f38.x = new_x;
     if (new_y == 0x64) {
-        r->f09 = (u8) (r->f09 + 1);
+        r->f09++;
     }
 }
 

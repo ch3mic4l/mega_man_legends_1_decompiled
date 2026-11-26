@@ -1876,7 +1876,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_init);
 extern u32 D_8011E0B4[];
 void Stg_take_hit_stun_threshold(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
-void func_8010DAFC(StgRec *r);
+void Stg_actor_queue_near_record(StgRec *r);
 
 /* Mode slot 1 of the actor (st09 D_8011E09C; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
  * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
@@ -1902,7 +1902,7 @@ void Stg_actor_update(StgRec *obj) {
             func_80032488(obj);
         }
         Stg_ground_check_flags(obj);
-        func_8010DAFC(obj);
+        Stg_actor_queue_near_record(obj);
         if (obj->f00 & 2) {
             func_8002C8CC((u8 *)obj, 0x78, 0x200, 0);
         }
@@ -2012,12 +2012,15 @@ void Stg_actor_hit_hop_start(void *arg) {
     Stg_actor_airborne_move(rec);
 }
 
-/* The word at f368 = 0; the position at +0x360 = pos; f362 -= 0x50; func_800341BC (+0x360, 0x50, 0, 0x8000, f01, +0x368, the word at f378 | 0x04080000, 0x800000, 0). */
-void func_8010DAFC(StgRec *r) {
-    STG_SET_HALF_PAIR(r->f368, r->f36A, 0, 0);
-    *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
-    r->f362 = r->f362 - 0x50;
-    func_800341BC((u8 *)r + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout */, *(u32 *)&r->f378 | 0x04080000, 0x800000, 0);
+/* Queues the actor in the near-object table, once a frame from Stg_actor_update when f08 != 2: clears the word
+ * at +0x368, copies pos to the StgPos at +0x360 and raises its y by 0x50 (negative Y is up), then appends it with
+ * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000, 0), which writes
+ * nothing when the table already holds 64 entries. The same function as the st14 and st1a copies (identical asm). */
+void Stg_actor_queue_near_record(StgRec *actor) {
+    STG_SET_HALF_BYTE_BYTE(actor->f368, actor->f36A, actor->f36B, 0, 0, 0); /* the word at +0x368: f368, f36A and f36B */
+    *(StgPos *)((u8 *)actor + 0x360) /* PS1-layout */ = ((StgMove *)actor)->pos;
+    actor->f362 = actor->f362 - 0x50;
+    func_800341BC((u8 *)actor + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, actor->f01, (u8 *)actor + 0x368 /* PS1-layout */, *(u32 *)&actor->f378 | 0x04080000, 0x800000, 0);
 }
 
 /* Ground check: builds a flag word at +0x35C (bit 0 when func_8004B414 returns a bit in 0xF00). If f74 is 0, compares the

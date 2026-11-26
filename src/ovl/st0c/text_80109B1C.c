@@ -884,17 +884,19 @@ void func_8010B580(StgRec *obj) {
 /* Empty handler; the argument is unused. */
 void func_8010B5BC(StgRec *rec) {}
 
-/* f38.x -= 2 and f38.y += 1; when f38.y is then 0x64, f09++. */
-void func_8010B5C4(StgRec *r) {
-    u16 nx;
-    s16 ny;
+/* f09 phase 1 of the turn object's variant 1 (D_8010D82C[1]), the mirror of Stg_turn_z_offset_slide_xplus_up: each
+ * tick slides the offset f38 left and down (x -= 2, y += 1; negative Y is up); when y reaches 100 f09++ moves on
+ * to the empty hold phase 2. Stg_turn_z_offset_return_xplus_up (phase 3) slides it back. */
+void Stg_turn_z_offset_slide_xminus_down(StgRec *r) {
+    /* the asm's widths (formlint NEEDED): ny as s32 is 6 differing lines, size 68 -> 56 B; nx as u32 or s32
+     * 10 differing lines */
+    u16 nx = r->f38.x - 2;
+    s16 ny = r->f38.y + 1;
 
-    nx = (u16) (r->f38.x - 2);
-    ny = (s16) (r->f38.y + 1);
     r->f38.y = ny;
-    r->f38.x = (s16) nx;
+    r->f38.x = nx;
     if (ny == 0x64) {
-        r->f09 = (u8) (r->f09 + 1);
+        r->f09++;
     }
 }
 

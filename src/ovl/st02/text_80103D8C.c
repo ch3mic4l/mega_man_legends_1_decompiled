@@ -688,7 +688,8 @@ extern u8 D_80107AC4[];
 extern u8 D_80107AC5[];
 
 /* Follows the parent with a yaw-rotated offset, advances the four-frame texture and
- * emits a detached child every fourth call. Proposed name: Stg_fx_trail_step (copies outside pool). */
+ * emits a detached child every fourth call: the emitter's per-frame step after StgFx_init_particle_emitter.
+ * Family 532: the same code in st00 and st16. */
 void func_80104AB8(StgFx *fx) {
     s32 yaw_mtx[8];
     SVECTOR local_offset;

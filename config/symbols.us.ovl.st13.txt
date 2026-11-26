@@ -328,3 +328,5 @@ Stg_actor_start_spark_attack = 0x80101C4C; // type:func
 Stg_actor_return_to_chase = 0x80101BD8; // type:func
 Stg_actor_spark_attack_backstep = 0x80101704; // type:func
 Stg_spark_emitter_init = 0x80101D78; // type:func
+Stg_actor_get_up_turn_then_chase = 0x80101ADC; // type:func
+Stg_player_contact_tip_over = 0x801070D8; // type:func
