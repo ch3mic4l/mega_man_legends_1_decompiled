@@ -3127,20 +3127,20 @@ void Stg_jump_toward_player_step(StgRec *rec) {
     SVECTOR *plpos;
     StgFx *mypos;
     u16 rot;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     s32 t;
 
     switch (rec->state) {
     case 0:
         rec->state = 1;
         D_801224C4 = pl->pos;
-        D_801224CC = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
+        D_801224CC = *PS1_P(StgPos32, PS1_A(D_800B51CC)); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
         mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: the position */
         rot = pl->rot.y;
         rec->f54 = 0;
         rec->f58 = 0xC00;
-        D_800B5206[0] = Bearing_between_svec(plpos, (SVECTOR *)mypos);
+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
         if (rec->f0E & 0x40) {
             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
         } else {
