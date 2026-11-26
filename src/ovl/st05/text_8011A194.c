@@ -6330,6 +6330,9 @@ void St05_init_actor_at_floor(StgRec *rec) {
  * and return. Otherwise, if the word fBC has the mask 0x22000000, it plays sound 0x168 at the player's position, sets the entry's byte +0xD
  * to 0x1E, f09 to 0 and adds 1 to f08; else it registers the record with func_800341BC (position y lowered by 0x32, 0x32, 0, 0x8000, f01,
  * the word +0xBC, 0x08800000, 0, 0x80) and clears the word fBC. */
+/* FUNCTIONAL: Formlint: inherited cached field and timer width forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void func_80124F9C(StgRec *obj) {
     StgPos effect_pos;
     u8 *ent;
@@ -6368,6 +6371,9 @@ void func_80124F9C(StgRec *obj) {
     func_800341BC((u8 *)&effect_pos, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */, 0x08800000, 0, 0x80);
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124F9C);
+#endif
 
 /* Mode 0 of D_801322A0 (before St05_step_slot_actor_tumble): launches the actor: 0x600 against the player's heading (sine and cosine negated) and
  * upwards (f46 = -0x640; negative Y is up), twice as far horizontally in the cases below.
