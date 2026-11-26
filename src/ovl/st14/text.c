@@ -352,7 +352,7 @@ void func_80042314(u8 *);
 extern u8 D_800A395C;
 
 /* When D_80098A72[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
-void func_80100A54(StgRec *rec) {
+void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
     s32 step;
 
     if (D_80098A72[0] == 0) {
