@@ -631,7 +631,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["Stg_clear_entry_word", "Stg_step_optional_act
                         ("st1c", ["Stg_near_actor_step"]),
                         # st05 func_80119188's test (src/pc/functest/st05_func_80119188.c): its five same-file helpers (ft_hook_st05_phase_obj in wraps.c);
                         # St05_is_outside_walk_bounds, the same-file callee of St05_tick_timer_and_test_walk_bounds, for that function's test (st05_St05_tick_timer_and_test_walk_bounds.c)
-                        ("st05", ["St05_apply_hit_damage", "St05_tick_timer_and_test_walk_bounds", "func_80119718", "St05_turn_tilt_or_sway", "St05_ease_height_to_selected_level", "St05_is_outside_walk_bounds"])]
+                        ("st05", ["St05_apply_hit_damage", "St05_tick_timer_and_test_walk_bounds", "St05_step_turn_angle_ramp", "St05_turn_tilt_or_sway", "St05_ease_height_to_selected_level", "St05_is_outside_walk_bounds"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",
