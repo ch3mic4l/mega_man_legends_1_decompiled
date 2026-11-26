@@ -3476,6 +3476,8 @@ void St0e_init_hurtable_marker_object(StgRec *object) {
  * the matrix) the turn goes on (+0x4C grows by 5), anything else restarts the motion (+0x4C = 5, both angles and the sub-state cleared). The handler of the state, D_801104E0[state], then runs; the rest builds the object's matrix (angles at
  * +0x54, unit scale at +0x8C), copies the position to +0xAC and, while the marker block at +0xCC has its flag byte (+0x2F) set, draws the pair of 0x78-wide
  * markers at the object's position, 0x78 and 0x168 above it. The kind of object is unknown. */
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited field reread finding; no verified plain-C repair. Original C retained verbatim. */
+#ifdef NON_MATCHING
 void func_80107DE0(StgRec *obj) {
     u8 *marker = (u8 *)obj + 0xCC; /* PS1-layout: the marker block (position halfwords, +0x28 and +0x2E counters, +0x2F flag) */
     u32 hit = obj->fD4;
@@ -3543,6 +3545,9 @@ void func_80107DE0(StgRec *obj) {
     }
     *(s32 *)(marker + 8) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107DE0);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80108084(StgRec *rec) {
