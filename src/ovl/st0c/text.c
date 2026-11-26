@@ -1229,7 +1229,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
  * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, Stage_pickup_drop_row
  * from the second landing on), sets the small hop velocity (0x60, -0x200) and goes to the next state; state 3 waits for the byte fA4 to clear, then sets animation 5. Every call sets
  * the colour word f15E = 0x190C. */
-void func_80102568(StgRec *obj) {
+void Stg_hopper_bounce_drop(StgRec *obj) {
     StgSubHit *sub = (StgSubHit *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 i;
     s32 hit;
