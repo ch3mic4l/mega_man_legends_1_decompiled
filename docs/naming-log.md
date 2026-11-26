@@ -12096,7 +12096,7 @@ no longer say proposed, and the final st0c row-handler naming row has a header.
 | 67 | Skipped whole family (inherited finding): fresh formlint measurement of FAKEMATCH caller st13 Stg_near_mode2_pick still gives mandatory PLAIN MATCHES for sel u8 -> s32 (and an optional cast removal). Identifier-only FAKEMATCH edits cannot apply that body change; no D5/D7 caller repair is involved. |
 | 96 | Already complete on BASE: all ten copies have lane6's m7-stgfam5plus1 names (Stg_step_timed_tracks, St15_step_vertex_scripts_0F_12/10_13, and Stg_step_slot5/6_vertex_scripts, with existing suffixes). Not counted as new work. |
 | 3 | Skipped whole family for live mml-m7-stgsingle29-r1: its swfix claim names reached caller st05 8012B15C, whose comment names dispatcher 8012B078. A complete rename would edit that live function. The inherited D5 in St05_init_turned_model_object is confirmed; no caller demotion or partial family rename is made across live ownership. |
-| 258 / 252 | Walker family remains assigned to lane6 mml-m7-stgfam5plus2-r1, regardless of its current parked state. |
+| 258 / 252 | Walker family: excluded by this brief (lane6 m7-stgfam5plus2 r1, done; walker family named there). |
 | 1 | Left unchanged as instructed: empty hooks have no honest common role. |
 | 2 | Left unchanged as instructed: wrappers with unrelated callees have no honest common role. |
 | 200 / 14 / 13 / 8 | Already applied completely by m7-stgapply77; no repeat renames. |
