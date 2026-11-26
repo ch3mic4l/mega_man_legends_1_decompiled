@@ -3650,7 +3650,7 @@ advance:
 /* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_8011FD90(StgRec *obj, void *sub_record) {
+void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
     u8 *ex = (u8 *)sub_record;
     u32 t;
 
@@ -3684,7 +3684,7 @@ void func_8011FD90(StgRec *obj, void *sub_record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FD90);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_actor_move_with_sparkles);
 #endif
 
 /* A handler of the table D_80131B9C. When f09 is 0 it adds 0x200 to f56, calls St05_init_halfword_table_pair(sub, 6), starts the animation
