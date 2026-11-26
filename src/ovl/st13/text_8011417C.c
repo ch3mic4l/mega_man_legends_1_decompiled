@@ -290,13 +290,13 @@ void Stg_tile_script_event_run(StgRec *rec) {
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_80118AE8[];
 extern u8 D_801189E8[][8];
 
 /* One tick of a tile script (byte pairs at D_80118A98[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_801189E8
- * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). Mode 1 of D_80118AA8; also steps 1 and 4 of Stg_tile_script_event_run. */
+ * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80118AA8; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -328,7 +328,7 @@ void Stg_tile_script_step(StgRec *rec) {
         uvs[5] = D_801189E8[(s8)entry[1]][5];
         uvs[6] = D_801189E8[(s8)entry[1]][6];
         uvs[7] = D_801189E8[(s8)entry[1]][7];
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
+        Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
 
@@ -442,7 +442,7 @@ extern u8 D_80118C2C[];
 
 /* Mode 1 of the five-tile animation (f08 table D_80118C34): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
- * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). */
+ * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). */
 void Stg_five_tile_anim_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -468,7 +468,7 @@ void Stg_five_tile_anim_step(StgRec *rec) {
             uvs[2] = D_80118C10[strip][1] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
             uvs[4] = D_80118C10[strip][2] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
             uvs[6] = D_80118C10[strip][3] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_80118C24[strip], (s32 *)uvs);
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_80118C24[strip], (s32 *)uvs);
         }
         strip_count++;
     } while (strip_count < 5);
@@ -497,7 +497,7 @@ void Stg_life_refill_wait_flag(StgRec *rec) {
 }
 
 void Player_change_life(s32 arg0, s32 arg1);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
@@ -525,7 +525,7 @@ void Stg_life_refill_run(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
             func_8005382C(0, D_8008CE04, -1);
-            func_8001A008(0x13F, 0, 0);
+            Sound_queue_command(0x13F, 0, 0);
             rec->f09++;
         }
         break;
@@ -638,7 +638,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
     s16 player_z;
 
     if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
-        func_8001A008(0x32, 0, 0);
+        Sound_queue_command(0x32, 0, 0);
         func_8001DA8C(0x64BU);
         Hud_life_gauge_blink_hold();
         player->kind = 3;
@@ -720,7 +720,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
 /* Waits for D_80098788 to clear, plays sound 0x31 and advances the boss sequence. */
 void St13_cue_boss_completion_sound(StgRec *controller) {
     if (D_80098788 == 0) {
-        func_8001A008(0x31, 0, 0);
+        Sound_queue_command(0x31, 0, 0);
         controller->f09++;
     }
 }

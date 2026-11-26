@@ -798,7 +798,7 @@ void St17_step_orbit_actor(StgRec *actor) {
 }
 void St17_cursor_effect_start(StgRec *);
 
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 
 /* Outside state 3, applies the first nonzero low-24-bit hit from the eight
  * near-object entries to the actor's life, plays hit sound 0xA0 and sets
@@ -823,7 +823,7 @@ void St17_apply_first_hit(StgRec *actor) {
         return;
     found:
         actor->f6E -= hit;
-        func_8001A008(0xA0, 0, 0);
+        Sound_queue_command(0xA0, 0, 0);
         actor->f15E = 0x7FFF;
         if (actor->f6E <= 0) {
             St17_cursor_effect_start(actor);
@@ -884,7 +884,7 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
             cursor->f06 = (u16) cursor->f06 + 1;
         }
         St17_spawn_orbit_homing_shot(actor);
-        func_8001A008(0x1A3, 0, 0);
+        Sound_queue_command(0x1A3, 0, 0);
     } else {
         cursor->f04 = cursor->f04 - 1;
     }
@@ -1009,7 +1009,7 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
     }
     if (c->f02 == 0) {
         obj->fAC = 0;
-        func_8001A008(0x1A4, 0, 0);
+        Sound_queue_command(0x1A4, 0, 0);
         c->f02 = 0x58;
         c->f04 = 0;
         obj->state = obj->state + 1;
@@ -1152,7 +1152,7 @@ void St17_start_orbit_descent_on_cue(StgRec *actor) {
         actor->f46 = 0x900;
         actor->f48 = 0;
         ((St17CursorRec *)actor)->cursor.f02 = 0x20;
-        func_8001A008(0x1A7, 0, 0);
+        Sound_queue_command(0x1A7, 0, 0);
         actor->state += 1;
     }
 }
@@ -1189,7 +1189,7 @@ void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
         actor->f44 = 0x500;
         actor->f46 = 0x180;
         cursor->f02 = 0x40;
-        func_8001A008(0x1A8, 0, 0);
+        Sound_queue_command(0x1A8, 0, 0);
         actor->state += 1;
         return;
     }
@@ -1299,7 +1299,7 @@ void St17_begin_orbit_opposite_path(StgRec *actor) {
     cursor->home.y = cursor->f0A - 0x800;
     cursor->home.z = (u32) (rcos((s32) cursor->angle) * 7) >> 3;
     actor->fAC = 5;
-    func_8001A008(0x1A6, 0, 0);
+    Sound_queue_command(0x1A6, 0, 0);
     actor->f46 = -0x600;
     actor->f44 = 0;
     actor->f48 = 0;
@@ -1421,7 +1421,7 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
             }
             St17_spawn_kind_01_spread_record(actor, 0, spread);
             St17_spawn_kind_01_spread_record(actor, 1, spread);
-            func_8001A008(0x1A5, 0, 0);
+            Sound_queue_command(0x1A5, 0, 0);
             return;
         }
         ((StgCursor *)((u8 *)actor + 0x4E0))->f04 = timer - 1; /* PS1-layout */
@@ -1483,7 +1483,7 @@ void St17_step_point_5_spawn_pair(StgRec *actor) {
         St17_spawn_at_actor_point_5(actor, cursor->f06);
         St17_spawn_at_actor_point_5(actor, cursor->f06 + 4);
         cursor->f06 = (cursor->f06 + 1) & 3;
-        func_8001A008(0x1A9, 0, 0);
+        Sound_queue_command(0x1A9, 0, 0);
         return;
     }
     cursor->f04 -= 1;

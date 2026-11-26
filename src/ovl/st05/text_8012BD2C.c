@@ -185,7 +185,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -557,7 +557,7 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void func_80119718(u8 *, u16 *);
+void St05_step_turn_angle_ramp(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
@@ -825,9 +825,8 @@ void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void St05_dispatch_tossed_interaction_object(ObjHdr *arg0);
 void St05_wait_object_interaction_target(StgRec *arg0);
-void func_8012B44C(StgRec *arg0);
+void St05_scale_model_matrix_0x200(StgRec *arg0);
 void St05_set_trial_player_start_pose(StgRec *arg0);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void St05_end_message_step(StgRec *arg0);
 void Sound_request_mix_fade(u8);
 void St05_free_pool_kinds_0E_18_19_21(void);

@@ -8,15 +8,15 @@
  *   - 1: Cd_is_busy() nonzero: leave. Else Cd_enqueue_7_file(0x16); the text 0x5C (player byte +0x170 nonzero) or 0x5D in slot 0 (func_8005382C(0, 0x801F2000, n)); the word D_80098A58 (read AFTER
  *     that call) with bit 26 clear: text 0x2F in slot 1, Screen_fx_start(0, 0x2001C) only when the player byte +0x172 (read after) is 0, (1, 0x20009), (2, 0x20017), (3, 0x20008), Start_load_bar_targets(state, 0);
  *     then in every case Start_buster_bars_blend(state, 1) and byte +1 (read AFTER it) + 1.
- *   - 2: the word D_80098A58 (read at the sub-step's entry): bit 30 clear: Start_choice_cycle(state). Set: its low byte picks: 0: func_8001A008(0x82, 1, 0), byte +1 + 1; 1: the player's signed byte +0x172
+ *   - 2: the word D_80098A58 (read at the sub-step's entry): bit 30 clear: Start_choice_cycle(state). Set: its low byte picks: 0: Sound_queue_command(0x82, 1, 0), byte +1 + 1; 1: the player's signed byte +0x172
  *     is 0: text 0x61; else the signed byte +0x44E at most 0: text 0x60; else the byte +0x44F zero: Moji_set_call_index(slot + 0x80) (the sum, not narrowed), text 0x5E, byte +0x44F = 1 and byte +0x170 =
- *     byte +0x172 (read again, after the calls); else text 0x5F, +0x44F = 0, +0x170 = 0; then byte +1 + 3; 2: func_8001A008(0x83, 1, 0), Moji_work_stop_all(), Screen_fx_stop(-1), Cd_enqueue_6(0x16), byte
+ *     byte +0x172 (read again, after the calls); else text 0x5F, +0x44F = 0, +0x170 = 0; then byte +1 + 3; 2: Sound_queue_command(0x83, 1, 0), Moji_work_stop_all(), Screen_fx_stop(-1), Cd_enqueue_6(0x16), byte
  *     +1 + 4; any other low byte: nothing. In every case then Start_buster_bars_blend(state, 1).
  *   - 3: D_80098B2D (a byte) is stored in byte +4 and +5, and +5 is stored again as the value + 1 when it is not 0; with byte +4 below 0xD Sce_flag_test(byte +5 + 0x4C0) is asked, nonzero: the effect
  *     Screen_fx_start(1, (byte +4 (read after the call) + 9) | 0x20000), then when the signed player byte +0x172 equals byte +5 Screen_fx_start(0, 0x2001C) else Screen_fx_stop(0), then Start_load_bar_targets(state,
  *     byte +5); zero (or +4 at least 0xD): byte +5 = 0, Screen_fx_start(1, 0x20016), Screen_fx_stop(0), Start_load_bar_targets(state, -1). Then D_80098B30 (read after) bit 18: Start_buster_bars_begin_blend(state). Then D_80098A58
- *     (read after) bit 30: byte +4 equal to 0xD: func_8001A008(0x82, 1, 0), byte +1 + 2; else Sce_flag_test(byte +5 + 0x4C0): nonzero: func_8001A008(0x82, 1, 0), the text 0xE4 + byte +4 (read after the
- *     call) in slot 0, byte +1 + 1; zero: func_8001A008(0x83, 1, 0). Bit 30 clear: pad (read at entry) & 0x1008: func_8001A008(0x83, 1, 0), byte +1 + 2; else Start_choice_cycle(state). Then
+ *     (read after) bit 30: byte +4 equal to 0xD: Sound_queue_command(0x82, 1, 0), byte +1 + 2; else Sce_flag_test(byte +5 + 0x4C0): nonzero: Sound_queue_command(0x82, 1, 0), the text 0xE4 + byte +4 (read after the
+ *     call) in slot 0, byte +1 + 1; zero: Sound_queue_command(0x83, 1, 0). Bit 30 clear: pad (read at entry) & 0x1008: Sound_queue_command(0x83, 1, 0), byte +1 + 2; else Start_choice_cycle(state). Then
  *     Start_buster_bars_blend(state, 1).
  *   - 4: D_80098A58 bit 27 clear: byte +1 = 3, byte +2 = 0. 5: the same with byte +1 = 1. Then Start_buster_bars_blend(state, 1).
  *   - 6: Cd_is_busy() zero: the word at the state = 0.
@@ -33,7 +33,7 @@
  *     Start_bar_draw / Start_buster_bar_draw / Start_weapon_charge_draw draw;
  *   - Start_choice_cycle (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
  *   - Start_load_bar_targets (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
- *   - Screen_fx_stop, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, func_8001A008, Sce_flag_test, func_8005382C, Moji_work_stop_all, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
+ *   - Screen_fx_stop, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, Sound_queue_command, Sce_flag_test, func_8005382C, Moji_work_stop_all, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
  *     the message windows: state this caller never writes. Moji_set_call_index: its argument only (it stores the byte Moji_call_index).
  * So the windows are the record through +0x37 (every byte the three asm routines and Start_buster_bars_begin_blend touch), the player bytes +0x170 .. +0x172 and +0x44E, +0x44F (the ones the caller reads and writes),
  * the flag words D_80098A58 / D_80098B30 / D_80098B2D and the pad; and every call also sweeps all other RAM and the scratchpad against the entry image (out_find: a byte outside the windows that
@@ -903,7 +903,7 @@ static void transient_controls(void) {
         {"Start_load_bar_targets, the player table byte it reads (slot 0: Player_work + 0x4F4)", {BASE, STEP(3), .b2d = 0, .q = {1, 0}}, FTG_61840, 0x000B51B0u + 0x4F4u, BAD_OUT},
         {"func_8005382C, a byte outside the windows", {BASE, STEP(1)}, FTG_5382C, 0x00120000u, BAD_OUT},
         {"Screen_fx_start, a byte outside the windows", {BASE, STEP(1)}, FTG_SCRFX, 0x00130001u, BAD_OUT},
-        {"func_8001A008, a byte outside the windows", {BASE, STEP(2), .flags = F30}, FTG_A008, 0x00140002u, BAD_OUT},
+        {"Sound_queue_command, a byte outside the windows", {BASE, STEP(2), .flags = F30}, FTG_A008, 0x00140002u, BAD_OUT},
     };
     unsigned i;
 

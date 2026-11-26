@@ -29,7 +29,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st00 func_80114170` | 9 | 9 | FUNCTIONAL unchanged | 512 / 512 | Foreign family: st09; Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_801164A8` | 0 | 0 | FUNCTIONAL unchanged | 432 / 432 | Recorded exclusion: unused frame local (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_8011917C` | 79 | 79 | FUNCTIONAL unchanged | 544 / 540 | Eligible; earlier attempts must be read before a new probe |
-| `st00 func_80119580` | 6 | 6 | FUNCTIONAL unchanged | 460 / 460 | Recorded exclusion: frame local and signed palette shifts (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st00 Stg_anim_palette16_step` | 6 | 6 | FUNCTIONAL unchanged | 460 / 460 | Recorded exclusion: frame local and signed palette shifts (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80103438` | 47 | 47 | FUNCTIONAL unchanged | 708 / 728 | Eligible; Nested wait gate stays 47; player byte stores/state-machine registers differ |
 | `st06 func_80104344` | 13 | 13 | FUNCTIONAL unchanged | 176 / 176 | Recorded exclusion: recorded store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80105234` | 14 | 14 | FUNCTIONAL unchanged | 180 / 180 | Recorded exclusion: recorded store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |

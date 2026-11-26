@@ -60,7 +60,7 @@ s32 Island_map_step(void) {
         Island_map_marker_draw();
         Island_map_draw();
         if (pad & 0x1009) {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
             return 1;
         }
         if (((pad & 0x4828) == 0) != ((pad & 0x480) == 0)) {
@@ -76,7 +76,7 @@ s32 Island_map_step(void) {
                     map->cursor = 0;
                 }
             }
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             map->step++;
         }
         break;

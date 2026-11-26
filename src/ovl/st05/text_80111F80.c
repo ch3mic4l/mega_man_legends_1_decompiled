@@ -188,7 +188,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -850,7 +850,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
  * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;
  * state 4 counts the halfword +4 down and, below 0, clears the byte +0xAC and the bits 1 and 4 of the byte +0xE and sets the sub-record's flags bit 0. */
-void func_80113100(StgRec *obj) {
+void Stg_step_aimed_signal(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
 

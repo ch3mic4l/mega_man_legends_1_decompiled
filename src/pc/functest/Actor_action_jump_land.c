@@ -5,7 +5,7 @@
  * the byte against 8; the halfword +0x11C is loaded into a saved register at entry and kept; `E068` is Actor_stick_step, `41DDC` Actor_anim_request, `423A0`/`423C8` the two flag helpers):
  *
  *   - phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 when bit 0 of +0x16B is set else -0x1C0, then +0x48 = 0 when (the halfword at +0x148 + 8 * the signed byte +0x112)
- *     AND the mask is zero; 423C8 (+0x175 |= 1), 41DDC(0x14, 0, 1), E068(the signed byte +0x112), the sound request 0x92 (func_8001A008);
+ *     AND the mask is zero; 423C8 (+0x175 |= 1), 41DDC(0x14, 0, 1), E068(the signed byte +0x112), the sound request 0x92 (Sound_queue_command);
  *   - phases 1 and 2: E068, then with (+0x138 AND the mask) nonzero +0x46 += 0x30 (the halfword stored) and, when that is not negative as a halfword, 41DDC(0x15, 0, 1) and the phase (loaded
  *     after the call: E068 may have set it) + 3; with it zero the phase + 1;
  *   - phase 3: E068, then h = the signed +0x46: when -h < 0x241 (the slti) 41DDC(0x15, 0, 1), +0x46 = 0, the phase (loaded after the call) + 2; else +0x46 = h + 0x240;
@@ -48,7 +48,7 @@
 void Actor_action_jump_land(u8 *rec);
 void Actor_stick_step(u8 *rec, s16 idx);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table */
 
@@ -214,7 +214,7 @@ static void model(u8 *r, Stat *st) {
         Actor_action_set_flag0(r);
         Actor_anim_request(r, 0x14, 0, 1);
         Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
-        func_8001A008(0x92, 0, 0);
+        Sound_queue_command(0x92, 0, 0);
         return;
     case 1:
     case 2:
@@ -359,7 +359,7 @@ typedef struct {
 
 /* One observed call of a helper, as the asm makes it (hand-derived: the callee, its arguments and the record window at the call's entry = the entry image plus the stores `pre` that precede
  * the call, in the asm's order). The record callees (423A0, 423C8, 41DDC, E068) get the record pointer first, then `arg[0..]` = animation, phase, force (41DDC) or the stick index (E068);
- * func_8001A008 gets `arg[0..2]` = sound id and its two words. `qfin`: the sound queue is the row's final one (a sound request by an earlier call was made); `fin`: the whole window is the row's
+ * Sound_queue_command gets `arg[0..2]` = sound id and its two words. `qfin`: the sound queue is the row's final one (a sound request by an earlier call was made); `fin`: the whole window is the row's
  * final one (nothing in the window changes after this call). The GTE registers at the entry are the row's final ones after Actor_stick_step ran (its own matrix work), else the entry's. */
 typedef struct {
     u8 fn;
@@ -940,7 +940,7 @@ static void fill_sine(void) {
     }
 }
 
-/* ---- the observed calls of the helpers (wraps.c, ft_obs_pre / ft_obs_post): Actor_action_flags_reset, Actor_action_set_flag0, Actor_anim_request, Actor_stick_step and func_8001A008 ----
+/* ---- the observed calls of the helpers (wraps.c, ft_obs_pre / ft_obs_post): Actor_action_flags_reset, Actor_action_set_flag0, Actor_anim_request, Actor_stick_step and Sound_queue_command ----
  * Each call of one of the five, from the model and from the C, is recorded at its entry: the callee, the arguments it was given (a record pointer as the host pointer), the record window
  * (EVWIN bytes), the whole sound queue area and its write pointer, the scratchpad, the GTE registers, and whether every other RAM byte still equals the run's entry image: with the first
  * three of those a helper's whole input is in the record (the bytes it reads are all in the window; Actor_stick_step also reads the sine table and writes the GTE and the scratchpad, which
@@ -1098,12 +1098,12 @@ static void obs_post(int fn) {
 }
 
 static const char *evname(int fn) {
-    static const char *const n[FTO_N] = {"?", "Actor_action_flags_reset", "Actor_action_set_flag0", "Actor_anim_request", "Actor_stick_step", "func_8001A008"};
+    static const char *const n[FTO_N] = {"?", "Actor_action_flags_reset", "Actor_action_set_flag0", "Actor_anim_request", "Actor_stick_step", "Sound_queue_command"};
 
     return fn > 0 && fn < FTO_N ? n[fn] : "?";
 }
 
-/* the sound queue's write pointer as func_8001A008 follows it: 4-byte aligned, the sentinel or a slot of the queue, and then the 0xC bytes it stores (and the pointer word) inside the queue area */
+/* the sound queue's write pointer as Sound_queue_command follows it: 4-byte aligned, the sentinel or a slot of the queue, and then the 0xC bytes it stores (and the pointer word) inside the queue area */
 static int q_ok(u32 p) {
     u32 o;
 

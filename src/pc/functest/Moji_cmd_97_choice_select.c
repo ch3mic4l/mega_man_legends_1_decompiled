@@ -9,7 +9,7 @@
  *   - every call: flags := (flags | 0x10000000) & ~0x400000; D_80098A58 |= 0x40000; cnt > 0 (signed): cnt - 1 stored, shade (+0x78) := 0x80, return 0;
  *   - flags & 0x4000 with cursor (signed) != count (signed) - 1 and no triangle bit 0x1000 of +0xBA: shade := 0x80, return 0;
  *   - no cross bit 0x4000: triangle with flags & 0x8000 chooses, else the start bit 8 chooses with the state byte D_800C1B10 (signed) = 4, else shade := 0x80, return 0;
- *     a choice: sound 0x83 and cursor := count - 1 when (triangle and flags & 0x8000) or (start and state 4), else sound 0x82 (the sound call is func_8001A008, production C:
+ *     a choice: sound 0x83 and cursor := count - 1 when (triangle and flags & 0x8000) or (start and state 4), else sound 0x82 (the sound call is Sound_queue_command, production C:
  *     it writes the 0x14-byte record at the write end D_80098938 unless that is D_800BE6D8; modelled here from its source, which `make check` proves identical to its asm);
  *   - D_80098A58 &= ~0xFF; script byte [0] = 0xEA with the cursor (signed) not 0 and not 5: cursors 1..4 call Buster_sort_parts_by_stat1 / Buster_sort_parts_by_stat2 / Buster_sort_parts_by_stat3 /
  *     Buster_sort_parts_by_stat4 (asm: stubs; C now, replaced by stand-ins in the child), any other cursor calls nothing; either way shade := 0x80, return 0;

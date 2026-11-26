@@ -73,13 +73,13 @@ extern u8 D_80101FCC[], D_80102044[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
-void func_80022FD4(u32 *tab);
+void Backdrop_load_layers(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st18's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
- * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
+ * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
  * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
@@ -88,7 +88,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     u32 *extra;
 
-    func_80022FD4(PS1_P(u32, D_80101F18[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, D_80101F18[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -1103,7 +1103,7 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_800319F4(u8 *arg0);
 extern s32 D_801027F4[][2];
 
@@ -1112,7 +1112,7 @@ PS1_LAYOUT(StgStepRec, 0x20);
 
 /* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
  * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
- * address of the Stage_node_pair_read buffer built from the record's key, to func_8002DE04.
+ * address of the Stage_node_pair_read buffer built from the record's key, to Table_set_row8.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
 #ifdef NON_MATCHING
@@ -1131,7 +1131,7 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
         }
     }
     Stage_node_pair_read(words, rec->key, 0, 5);
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", St18_play_four_frame_uv_anim_once);

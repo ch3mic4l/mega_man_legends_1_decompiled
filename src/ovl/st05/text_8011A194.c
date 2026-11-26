@@ -190,7 +190,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(u16, s32, s32);
+void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -564,7 +564,7 @@ typedef struct {
     u32 f20;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
-void func_80119718(u8 *, u16 *);
+void St05_step_turn_angle_ramp(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
 /* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
@@ -1339,14 +1339,14 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_dash_to_poin
 /* Empty stage handler; returns without reading or changing state. */
 void func_8011B8F0(StgRec *obj) {}
 
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 
 /* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with a step counter at +4, a start position at +0xB8, a target at +0xC0 and a mode byte at +0xE8). The first call of a
  * state (f0B == 0) sets the animation fAC to 0x10, 0x11 (with sound 0xC9 at the position) or 0x12 for state 0, 1 or 2. Later calls move on from state 0 and 1 when fA7 is -1 (state 0 also sets
  * f74 to 1, f46 to -0x700 or -0xE00 by the mode byte and clears the counter); in state 3 they set the flag 1 of f440. While the signed byte f74 is nonzero, f46 grows by 0x80 and
  * func_8002FEA4(rec, 0, f46, 0) moves the record; pos.x, pos.z and the heading f56 are blended from the start to the target by counter / n (n is 0x1C, or 0x38 when the mode byte is not 0,
  * the heading corrected by 0x1000 across the wrap) and the counter runs up. At pos.y >= 0 the record lands on the target position and heading, the target is copied to the start,
- * state becomes 3, f44/f46/f48/f74 are cleared, fAC is 0x13, sound 0xCA plays and St05_spawn_kind3_fx_at_four_points and func_800398F8(0x1E, 0x400, 0x2800, &pos) are called. Last the fixed words f1C/f20/f24 are
+ * state becomes 3, f44/f46/f48/f74 are cleared, fAC is 0x13, sound 0xCA plays and St05_spawn_kind3_fx_at_four_points and Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, &pos) are called. Last the fixed words f1C/f20/f24 are
  * taken from the position. */
 /* Prepare the jump, blend the actor's position and heading toward the target and apply gravity.
  * On landing, snap to the target, stop motion and play the sound and impact effects. */
@@ -1433,7 +1433,7 @@ void Stg_step_targeted_jump(StgRec *actor) {
             actor->fAC = 0x13;
             func_8001A050(0xCA, &actor->pos);
             St05_spawn_kind3_fx_at_four_points(actor);
-            func_800398F8(0x1E, 0x400, 0x2800, (s16 *)&actor->pos);
+            Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, (s16 *)&actor->pos);
         }
         /* matching form: y (0x20) is stored before z (0x24) */
         actor->f1C = (u32)(s32)actor->pos.x << 0x10;
@@ -3638,7 +3638,7 @@ advance:
         func_80032488(actor);
     }
     if (actor->fA6 != 0) {
-        func_8001A008(0x111, 0, 0);
+        Sound_queue_command(0x111, 0, 0);
     }
     func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
 }
@@ -4802,7 +4802,7 @@ void Stg_throwable_break(StgRec *obj) {
     s32 y;
     s32 z;
     StgFx *fx;
-    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_aimed_signal, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     x = *(u16 *)((u8 *)obj + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
@@ -4936,7 +4936,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * Slot 4 of the throwable's handler row D_80132170: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_aimed_signal, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     rec->f88 = 0x3D48000E;
@@ -5241,7 +5241,7 @@ done:
     dy = rec->pos.y - player->pos.y;
     dz = rec->pos.z - player->pos.z;
     if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
-        func_8001A008(5, 0, 0);
+        Sound_queue_command(5, 0, 0);
         rec->f09 = 4;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }
@@ -8381,7 +8381,7 @@ extern u8 D_801376B4[];
 /* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
 void Stg_award_a_init(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_aimed_signal, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -8484,9 +8484,9 @@ void Stg_award_a_wait(StgRec *obj) {
 
 /* Switch on the state byte. 0: when func_80042238(player) is not 0, sets the player's kind to 3, f09 to 0, f448 to 0x30 and its word at +0xC to 0, and advances.
  * 1: if Stg_award_a_ready(rec) returns a nonzero low byte, acts on the signed f0D: 0 calls func_80063BC8(&f38, 2, 0, f0E); 1 does nothing; any other value with the mask
- * 0x80 calls func_8005C150(0, 1, n * 10 / 10, 0) with n = ((f0D & 0x7F) << 8) | f0E and sets scene flag f0C + 0x400; otherwise, when f0E (signed) is not -1, calls
- * func_8005C150(0, 0, f0E, 0) and sets the same flag, and when it is -1 calls func_8005C150(0, 2, 0, 0). A zero return from Stg_award_a_ready also calls
- * func_8005C150(0, 2, 0, 0). Then advances. 2: once the mask 0x08000000 of D_80098A58 is clear, calls func_80042314(player), clears its f184, sets the mask 2 in its
+ * 0x80 calls Moji_start_row_message(0, 1, n * 10 / 10, 0) with n = ((f0D & 0x7F) << 8) | f0E and sets scene flag f0C + 0x400; otherwise, when f0E (signed) is not -1, calls
+ * Moji_start_row_message(0, 0, f0E, 0) and sets the same flag, and when it is -1 calls Moji_start_row_message(0, 2, 0, 0). A zero return from Stg_award_a_ready also calls
+ * Moji_start_row_message(0, 2, 0, 0). Then advances. 2: once the mask 0x08000000 of D_80098A58 is clear, calls func_80042314(player), clears its f184, sets the mask 2 in its
  * f00, and sets f09 and the state to 0. */
 void Stg_award_a_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8517,18 +8517,18 @@ void Stg_award_a_give(StgRec *obj) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
-                    func_8005C150(0, 1, scaled / 10, 0);
+                    Moji_start_row_message(0, 1, scaled / 10, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 48 differing lines, size 480 -> 460 B. */
                 } else if ((s8)obj->f0E != -1) {
-                    func_8005C150(0, 0, obj->f0E, 0);
+                    Moji_start_row_message(0, 0, obj->f0E, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 } else {
-                    func_8005C150(0, 2, 0, 0);
+                    Moji_start_row_message(0, 2, 0, 0);
                 }
             }
         } else {
-            func_8005C150(0, 2, 0, 0);
+            Moji_start_row_message(0, 2, 0, 0);
         }
         obj->state = obj->state + 1;
         break;
@@ -8802,7 +8802,7 @@ extern u8 D_801376E0[];
 void Stg_award_b_init(StgRec *obj) {
     s32 scene_flag;
     u8 *r = (u8 *)obj;
-    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_aimed_signal, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: keeps the original's 0x28-byte frame */
 
     obj->f00 |= 6;
@@ -8839,7 +8839,7 @@ void Stg_award_b_wait(StgRec *obj) {
 
 s32 Stg_award_b_ready(StgRec *arg0);
 
-/* Same steps as Stg_award_a_give, driven by f09 instead of the state byte and with Stg_award_b_ready as the check; the func_8005C150 calls take 1 as their first
+/* Same steps as Stg_award_a_give, driven by f09 instead of the state byte and with Stg_award_b_ready as the check; the Moji_start_row_message calls take 1 as their first
  * argument, and the last step sets f08 to 1 and f09 to 0 once the mask 0x08000000 of D_80098A58 is clear (after func_80042314(player), the player's f184 cleared and
  * the mask 2 set in its f00). */
 void Stg_award_b_give(StgRec *obj) {
@@ -8871,18 +8871,18 @@ void Stg_award_b_give(StgRec *obj) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
-                    func_8005C150(1, 1, scaled / 10, 0);
+                    Moji_start_row_message(1, 1, scaled / 10, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 51 differing lines, size 492 -> 472 B. */
                 } else if ((s8)obj->f0E != -1) {
-                    func_8005C150(1, 0, obj->f0E, 0);
+                    Moji_start_row_message(1, 0, obj->f0E, 0);
                     func_8001DA8C((s8)obj->f0C + 0x400);
                 } else {
-                    func_8005C150(1, 2, 0, 0);
+                    Moji_start_row_message(1, 2, 0, 0);
                 }
             }
         } else {
-            func_8005C150(1, 2, 0, 0);
+            Moji_start_row_message(1, 2, 0, 0);
         }
         obj->f09 = obj->f09 + 1;
         break;

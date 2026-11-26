@@ -1373,7 +1373,7 @@ void Stg_step_husband_scene_approach(StgRec *r) {
         }
         if (mask & 0x1000) {
             if (r->f46 != 0x180) {
-                func_8001A008(0x117, 0, 0);
+                Sound_queue_command(0x117, 0, 0);
             }
             r->f46 = 0x180;
         }
@@ -1400,7 +1400,7 @@ void Stg_step_husband_scene_approach(StgRec *r) {
         break;
     }
     if (r->fA6 == 1) {
-        func_8001A008(0x116, 0, 0);
+        Sound_queue_command(0x116, 0, 0);
     }
 }
 

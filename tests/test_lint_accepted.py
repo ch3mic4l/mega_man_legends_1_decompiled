@@ -282,8 +282,13 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 23
-    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_chase_player_timed"] * 3
+    assert len(entries) == 24
+    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
+    palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
+    assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
+    assert palette["body_sha256"] == lint_accepted.body_sha256((ROOT / palette["file"]).read_text(), palette["function"])
+    assert palette["review"] == "/home/chris/MML1/.team/m7-stgsingle34fix-r1-review.md"
+    assert "Frame R1" in palette["ruling"] and "Stg_sprite_fx_fade_shrink" in palette["ruling"]
     reverts = {"func_8010E94C": "4cfb0e79ac", "func_8010F4A0": "e4b8f58934", "func_8010EB74": "6f07728cb5"}
     hist = [e for e in entries if e["tool"] == "fakematch" and e["function"] in reverts]
     assert sorted(e["function"] for e in hist) == sorted(list(reverts) * 2) and len({e["id"] for e in hist}) == 6

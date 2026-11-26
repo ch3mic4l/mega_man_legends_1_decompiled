@@ -157,7 +157,7 @@ extern s32 D_8011A904[];
 void Stg_step_model_row_halfword_script_pair_2A_40_b(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
-void func_80103D5C(ObjHdr *h);
+void St0b_step_mode_and_payload(ObjHdr *h);
 void St0b_step_animation_1_script_cues(StgRec *arg0);
 void St0b_step_animation_2_script_rows_3_2(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -4185,7 +4185,7 @@ extern StgAimSrc D_8011BB48[];
 extern u16 D_8011BB50;
 extern u8 D_8011BBB8[];
 s32 Math_horizontal_distance(s16 *, s16 *);
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
 /* State 1 of the aim object (table D_8011BBA0; state 0 Stg_aim_state_start): follows its path table and carries the player.
@@ -4272,7 +4272,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *state_data) {
         hitA = hitB;
     }
     if (hitA != 0 && *(u16 *)D_800C1C84 == 0) { /* PS1-layout: low halfword */
-        func_800398F8(0x1E, 0x400, 0x2800, &rec->pos.x);
+        Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, &rec->pos.x);
         D_800C1B6C -= hitA;
         if (D_800C1B6C < 0) {
             D_800C1B6C = 0;
@@ -6457,9 +6457,9 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
                 rec->f03 = 2;
                 D_800C1B6C = D_800C1B6E;
             }
-            func_8001A008(0x10, 0, 0);
+            Sound_queue_command(0x10, 0, 0);
         }
-        func_8001A008(0x100, 0, 0);
+        Sound_queue_command(0x100, 0, 0);
         Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
         St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {

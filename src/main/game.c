@@ -871,7 +871,7 @@ void Cd_yield_until_idle(s32 arg0);
 void Music_request_area_sequence(void);
 void Player_clear_request(void);
 void Title_copy_image_blocks(void);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Pool_flush_pending_frees(void);
 
 typedef void TaskFn(u8 *r);
@@ -900,7 +900,7 @@ void Title_run_task(void) {
     Title_copy_image_blocks();
     for (;;) {
         if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
-            func_8001A008(0x82, 1, 0);
+            Sound_queue_command(0x82, 1, 0);
             if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
                 task->b.sub = 1;
             } else {
@@ -1095,7 +1095,7 @@ void Title_menu_step(u8 *obj) {
         Title_draw_backdrop();
         Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         if ((D_800C0C2A[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
             obj[0xC]--; /* PS1-layout */
             return;
         }
@@ -1104,13 +1104,13 @@ void Title_menu_step(u8 *obj) {
             s32 cur = (s8)obj[0xC]; /* PS1-layout */
 
             if (GW_U16(0x18) != 0 ? cur < 3 : cur < 2) {
-                func_8001A008(0x81, 1, 0);
+                Sound_queue_command(0x81, 1, 0);
                 obj[0xC]++; /* PS1-layout */
                 return;
             }
         }
         if ((D_800C0C2A[0] & 0x80) && (s8)obj[0xC] == 3) { /* PS1-layout */
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
             GW_U8(0x5B)--;
             /* the byte read back signed: without the (s8) cast, 29 differing lines, size 1028 -> 1024 B (formlint) */
             opt = (s8)GW_U8(0x5B);
@@ -1119,7 +1119,7 @@ void Title_menu_step(u8 *obj) {
             }
         }
         if ((D_800C0C2A[0] & 0x20) && (s8)obj[0xC] == 3) { /* PS1-layout */
-            func_8001A008(0x81, 1, 0);
+            Sound_queue_command(0x81, 1, 0);
             GW_U8(0x5B)++;
             if ((s8)GW_U8(0x5B) >= 3) {
                 if (GW_U16(0x1A) != 0) {
@@ -1134,19 +1134,19 @@ void Title_menu_step(u8 *obj) {
             case 0:
                 obj[1] += 2; /* PS1-layout */
                 Fade_start_task(0x16);
-                func_8001A008(0xA6, 0, 0);
+                Sound_queue_command(0xA6, 0, 0);
                 break;
             case 1:
                 obj[0] = 5; /* PS1-layout */
                 obj[1] = 0; /* PS1-layout */
                 Fade_start_task(9);
-                func_8001A008(0xA7, 0, 0);
+                Sound_queue_command(0xA7, 0, 0);
                 break;
             case 2:
                 obj[0] = 6; /* PS1-layout */
                 obj[1] = 0; /* PS1-layout */
                 Fade_start_task(9);
-                func_8001A008(0xA8, 0, 0);
+                Sound_queue_command(0xA8, 0, 0);
                 break;
             case 3:
                 GW_U8(0x5B)++;
@@ -1159,11 +1159,11 @@ void Title_menu_step(u8 *obj) {
                         sound = 0x81;
                     }
                 }
-                func_8001A008(sound, 1, 0);
+                Sound_queue_command(sound, 1, 0);
                 break;
             }
         } else if (D_800C0C2A[0] & 0x1000) {
-            func_8001A008(0x83, 1, 0);
+            Sound_queue_command(0x83, 1, 0);
             *(u16 *)(obj + 0xE) = 1; /* PS1-layout */
             obj[0] = 2; /* PS1-layout */
             obj[1] = 1; /* PS1-layout */
@@ -1260,7 +1260,7 @@ void Title_message_step(u8 *task) {
     case 2:
         if ((D_80098A58[0] & 0x40000000) || (D_800C0C2A[0] & 8)) {
             if (D_800C0C2A[0] & 8) {
-                func_8001A008(0x83, 1, 0);
+                Sound_queue_command(0x83, 1, 0);
             }
             Fade_start_task(9);
             task[0] = 4; /* PS1-layout */

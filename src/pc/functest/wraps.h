@@ -52,7 +52,7 @@ typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
 /* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of St05_apply_chapter_lock_rows (recording doubles; the hooks are NULL outside that test) */
 typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
-typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
+typedef void FtStore54(u32 *tab);                /* Backdrop_load_layers */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
 typedef s32 FtSwap(s32 slot, s32 key);           /* Stage_idx_swap_node */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
@@ -70,7 +70,7 @@ extern FtFlagQuery *ft_hook_Sce_flag_test;
 /* SUPPORT weapon-list setup: NULL outside its requesting fixture. */
 typedef void FtSupportLookup(void *rec, void *key);
 extern FtSupportLookup *ft_hook_Table_lookup_entry_support;
-extern FtStore54 *ft_hook_func_80022FD4;
+extern FtStore54 *ft_hook_Backdrop_load_layers;
 extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_Stage_idx_swap_node;
 extern FtSpawn *ft_hook_func_8002EA50;
@@ -88,7 +88,7 @@ typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, t
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
 extern FtPosMove *ft_hook_Position_add_rotated_offset;
-/* func_800176DC (include/actorhelpers.h), the 32-byte block copy, as st00 func_80119580's test records it (st00_func_80119580.c): a NULL hook calls the production function */
+/* func_800176DC (include/actorhelpers.h), the 32-byte block copy, as st00 Stg_anim_palette16_step's test records it (st00_Stg_anim_palette16_step.c): a NULL hook calls the production function */
 typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_func_800176DC;
 extern FtProbeRec *ft_hook_func_8004B414;
@@ -206,7 +206,7 @@ enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
 extern FtGenHook *ft_hook_st13_hit;
 enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
 enum { FTG_ST08_BCBC = 5001, FTG_ST08_BD3C, FTG_ST08_31418 };
-extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
+extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, Camera_set_shake_from_distance, rcos and rsin */
 enum { FTG_ST1A_4B20 = 25232 };
 enum { FTG_ST1A_4B48 = 25272 };
 enum { FTG_ST1A_57D8 = 28488 };
@@ -586,8 +586,8 @@ extern FtObjCall *ft_hook_st05_8011CF8C;
 typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
 extern FtPlProbe *ft_hook_Actor_probe_target_direction;
 
-/* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
-void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+/* Sound_queue_command's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
+void __real_Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 
 /* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, Position_add_rotated_offset) is not reached. */
@@ -658,7 +658,7 @@ extern FtApplyRot *ft_hook_Math_rotate_point_about_pivot;
  * callee runs unchanged). `ft_obs_pre(fn, a)` runs before the call with the arguments in `a` (a pointer as the host pointer cast to long long, a value sign-extended or zero-extended per its
  * declared type; the observer may change them: the call is made with what it leaves) and `ft_obs_post(fn)` after the production function returned. Four of the callees live in the translation
  * unit of their caller (FUNCTEST_DOUBLES: the functest-only copy of game_8003BE40.c is compiled without inlining, its symbols weakened, the production bodies kept as `__real_<name>`) and
- * wraps.c defines the strong symbols; func_8001A008 is reached by `--wrap`. A call made inside another observed call (Actor_stick_step's own fall) is observed too, the test tells the depth. */
+ * wraps.c defines the strong symbols; Sound_queue_command is reached by `--wrap`. A call made inside another observed call (Actor_stick_step's own fall) is observed too, the test tells the depth. */
 enum { FTO_423A0 = 1, FTO_423C8, FTO_41DDC, FTO_E068, FTO_A008, FTO_42044, FTO_N };
 typedef void FtObsPre(int fn, long long a[4]);
 typedef void FtObsPost(int fn);

@@ -105,7 +105,7 @@ void functest_Load_screen_quads_init(void);
 void functest_Map_clip_box(void);
 void functest_Camera_yaw_limit(void);
 void functest_Game_format_play_time(void);
-void functest_func_80022FD4(void);
+void functest_Backdrop_load_layers(void);
 void functest_Actor_texture_apply_uv_offset(void);
 void functest_Actor_texture_select_cells(void);
 void functest_Fade_draw_overlay(void);
@@ -219,6 +219,7 @@ void functest_Weapon_dispatch_attack_request(void);
 void functest_Actor_try_weapon_request(void);
 void functest_Map_part_collide(void);
 void functest_func_800341BC(void);
+void functest_Camera_set_shake_from_distance(void);
 void functest_Nearobj_append_pair(void);
 void functest_func_800318D8(void);
 void functest_Pool_defer_child_effect_free(void);
@@ -798,7 +799,9 @@ void functest_st0b_St0b_script_actor_A570_update(void);
 
 void functest_st0b_St0b_lake_cued_actor_update(void);
 
-void functest_st0b_func_80103D5C(void);
+void functest_st0b_St0b_step_mode_and_payload(void);
+void functest_st00_Stg_anim_palette16_step(void);
+void functest_st00_func_80114504(void);
 
 
 void functest_st0b_St0b_start_animation_0_script_row_0(void);
@@ -1292,3 +1295,10 @@ void functest_st00_Stg_step_breakable_ruin_hit(void);
 void functest_st05_St05_defer_record_10C_free_2C34(void);
 
 void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);
+void functest_st0e_Stg_obj_init_child(void);
+
+void functest_st04_St04_step_anim_chain_10_11_17(void);
+void functest_st17_St17_step_part_spiral(void);
+void functest_st02_St02_step_flight_reset_and_effect_ramp(void);
+void functest_st04_St04_step_quarter_turn_hit_check(void);
+void functest_st0e_Stg_init_flagged_model_effect(void);

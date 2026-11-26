@@ -2098,7 +2098,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_door_open_on_flag_
 
 /* Sets the matrix at +0x18 to the diagonal 0x1000, then its first halfword to f0B << 8 and
  * RotMatrixY(f0C << 10) on it; decrements f0B. When f0B reaches 0: f08++, clears mask 0x02 of f00,
- * func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and stores the word at +0x30 into the .node of
+ * Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2), and stores the word at +0x30 into the .node of
  * STAGE_IDX record [word at +0x44]. */
 void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -2115,7 +2115,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
     if (door->f0B == 0) {
         door->f08 += 1;
         door->f00 &= 0xFD;
-        func_8001A008(0x185, 0, 0);
+        Sound_queue_command(0x185, 0, 0);
         Sce_flag_clear(0x7B2);
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
@@ -2170,14 +2170,14 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
     }
 }
 
-/* Decrements f0B; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), Sce_flag_clear(0x7B2). In
+/* Decrements f0B; when it reaches 0: f08++, Sound_queue_command(0x186, 0, 0), Sce_flag_clear(0x7B2). In
  * every case it then rebuilds the matrix at +0x18 (diagonal 0x1000, first halfword (0x10 - f0B) <<
  * 8, RotMatrixY(f0C << 0xA)). */
 void Stg_obj_regrow_x(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     if (rec->f0B == 0) {
         rec->f08++;
-        func_8001A008(0x186, 0, 0);
+        Sound_queue_command(0x186, 0, 0);
         Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
@@ -3864,23 +3864,23 @@ void Stg_interactive_object_state(StgRec *obj) {
                 s32 amount = ((kind & 0x7F) << 8) | obj->f0E;
 
                 amount = amount * 10;
-                func_8005C150(2, 1, amount / 10, 0);
+                Moji_start_row_message(2, 1, amount / 10, 0);
                 func_8001DA8C(obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
-                func_8005C150(2, 2, 0, 0);
+                Moji_start_row_message(2, 2, 0, 0);
             } else {
                 s32 flagIdx = obj->f0C;
 
                 if (flagIdx == 0x40 || flagIdx == 0x42) {
                     func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, obj->f0E, 0);
+                    Moji_start_row_message(2, 0, obj->f0E, 0);
                 }
                 func_8001DA8C(obj->f0C + 0x400);
                 player->f448 = 0x35;
             }
         } else {
-            func_8005C150(2, 2, 0, 0);
+            Moji_start_row_message(2, 2, 0, 0);
         }
         obj->f08 = obj->f08 + 1;
         break;

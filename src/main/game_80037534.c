@@ -172,7 +172,7 @@ void Stage_idx_clear_hp(u16 rec) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d = 0;
 }
 
-/* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
+/* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; Camera_set_shake_from_distance is told the point, 0x1E, 0x3E8 and
  * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
  * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
  * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. Stage_idx_break_record calls it with bits 0 or 4 and 4.
@@ -204,7 +204,7 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     pos.x += shift.x;
     pos.y += (s16)shift.y >> 1;
     pos.z += shift.z;
-    func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
+    Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
     step_a = 0x1000 >> PS1_SHIFT_COUNT(bits1 - 1);
     count1 = 1 << PS1_SHIFT_COUNT(bits1 - 1);
     step_b = 0x1000 >> PS1_SHIFT_COUNT(bits2 - 1);
@@ -1130,18 +1130,20 @@ void Camera_set_shake_offset(s32 power) {
 }
 
 /* For positive power and a point within far, set the vertical shake offset
- * from the distance to the camera eye at scratchpad +0x28. The below-near
- * branch writes a stack slot and leaves the measured distance in the
- * quotient. The division traps if near equals far. */
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
-    VECTOR d;
+ * from the distance to the camera eye at scratchpad +0x28. The asm stores each
+ * difference to the stack and squares the register copy (dx, dy, dz). The
+ * below-near branch writes a stack slot and leaves the measured distance in
+ * the quotient. The division traps if near equals far. */
+void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos) {
+    VECTOR d; /* dead stores, as in the original: the asm writes the three differences (and N below near) to sp+0x10..0x18 and never reads them */
     u32 dist;
+    s32 dx, dy, dz;
 
     if (power > 0) {
-        d.vx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) - pos[0];
-        d.vy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) - pos[1];
-        d.vz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) - pos[2];
-        dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+        d.vx = dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) - pos[0];
+        d.vy = dy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) - pos[1];
+        d.vz = dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) - pos[2];
+        dist = SquareRoot0(dx * dx + dy * dy + dz * dz);
         if (dist <= far) {
             if (dist < near) {
                 d.vz = near;
