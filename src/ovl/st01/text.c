@@ -177,12 +177,12 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
 }
 
 /* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
- * controller's callback field cb, then calls func_8001EAE8 with D_80100F1C. */
+ * controller's callback field cb, then calls Scene_spawn_record with D_80100F1C. */
 void St01_start_scene_script(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
     c->cb = PS1_A(D_80100F7C);
-    func_8001EAE8((u8 *)D_80100F1C);
+    Scene_spawn_record((u8 *)D_80100F1C);
 }
 
 /* Call the callback record's per-frame code (entry 1) unless the controller's f08 says there is none. */

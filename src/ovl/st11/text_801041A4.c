@@ -1152,8 +1152,8 @@ void Stg_turning_actor_recoil(StgRec *obj) {
 }
 
 void Stage_pickup_drop_first(void *, void *);
-void func_80052528(s32 arg0);
-/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1]; Stage_pickup_drop_first(obj, &f180). Then func_80052528(obj); f00 = 1; f02 = 0; f03 = 1; f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz shifted left 16; func_8002FEA4(obj, -0x300, -0x400, 0). */
+void Contact_clear_carry_links(s32 arg0);
+/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1]; Stage_pickup_drop_first(obj, &f180). Then Contact_clear_carry_links(obj); f00 = 1; f02 = 0; f03 = 1; f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz shifted left 16; func_8002FEA4(obj, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *obj) {
     StgFx *fx;
 
@@ -1165,7 +1165,7 @@ void Stg_launch_from_second_point(StgRec *obj) {
         fx->f38 = *(StgPos *)&obj->f180[1]; /* PS1-layout */
         Stage_pickup_drop_first(obj, &obj->f180);
     }
-    func_80052528(PS1_A(obj));
+    Contact_clear_carry_links(PS1_A(obj));
     obj->f00 = 1;
     obj->f02 = 0;
     obj->f03 = 1;
@@ -1916,7 +1916,7 @@ extern u8 D_8010A484[];
  * f03 is set, otherwise by D_800B56B8 (0: rand() & 3 less 2, 1: rand() & 7 less 4, else rand() & 0xF less 8, each doubled). RotMatrixYXZ and
  * ScaleMatrix(0x1000) build the matrix at +0x8C, and ApplyMatrix turns (0, 0, -0x1000) into f44/f46/f48 (times 15 / 2, or times 25 / 4 when bit 6
  * is set or D_800B56B7 < 3). When bit 6 is set, f1C/f20/f24 also advance by those words times 0x1C0. The position words >> 16 go to pos, fAC..fB0;
- * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from func_80037634, adds 1 to f08, calls Stg_shot_fx_spawn,
+ * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from Weapon_get_slot_range, adds 1 to f08, calls Stg_shot_fx_spawn,
  * Stg_near_obj_register, and plays sound 0x120 at the position. */
 void Stg_shot_init(StgRec *rec) {
     SVECTOR rot;
@@ -2002,7 +2002,7 @@ void Stg_shot_init(StgRec *rec) {
     rec->f02 = 0x82;
     func_8002F9C4((u8 *)rec, 0);
     rec->f02 = 0x2E;
-    rec->f0B = func_80037634((u8 *)D_800B51B0, 2);
+    rec->f0B = Weapon_get_slot_range((u8 *)D_800B51B0, 2);
     rec->f08 += 1;
     Stg_shot_fx_spawn(rec, 0);
     Stg_near_obj_register(rec);

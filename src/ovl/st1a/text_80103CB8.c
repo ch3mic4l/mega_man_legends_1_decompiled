@@ -205,7 +205,7 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
 
     if (scene->f10 == 0) {
         MainGate_set_stage1A_entry_request_at(2, 0, 0, 0, 0U);
-        func_8001EAE8(D_8012FF78);
+        Scene_spawn_record(D_8012FF78);
         return;
     }
     if (scene->f10 < 0x40) {
@@ -256,7 +256,7 @@ void MainGate_title_cue_05_start_actor_motion(StgRec *scene) {
     if (scene->f10 == 0) {
         MainGate_set_stage1A_entry_request_at(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        func_8001EAE8(D_8012FF8C);
+        Scene_spawn_record(D_8012FF8C);
         actor->pos.y = -0x64;
         actor->pos.x = 0;
         actor->pos.z = -0xC8;
@@ -395,7 +395,7 @@ void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
     case 0:
         Pool_defer_classE0_free(PS1_P(u8, scene->f28));
         func_80031824(PS1_P(u8, scene->f24));
-        func_8001EAE8(D_8012FFA0);
+        Scene_spawn_record(D_8012FFA0);
         scene->f06 = scene->f06 + 1;
         return;
     case 1:
@@ -526,7 +526,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         D_800BC7F0 = PS1_A(D_8012FFB4);
         controller->cb = PS1_A(D_80130000);
         controller->f0C = 0;
-        func_8001EAE8(D_8012FF64);
+        Scene_spawn_record(D_8012FF64);
         controller->sub++;
         break;
     case 1:

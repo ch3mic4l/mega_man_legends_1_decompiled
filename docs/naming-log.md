@@ -12180,3 +12180,67 @@ The remaining unnamed pool was exhausted by application or explicit deferral (re
 ## m7-stgunblock8 r1 final declaration closure
 
 Final PC compilation exposed stale prototypes left behind by the rename tool. Completed the st06 and st0c declaration identifiers in checked per-family commits. The st0e declaration completion conflicted with farmhits, so the complete 628 B rename was checked-reverted while all verbatim FUNCTIONAL demotions remained. The final report records the st1a completion result and every deferred row. Corrected an overbroad attribution sentence on the already named five-copy 2A_40 script family: that family belongs to m7-stgapply37, not this task.
+
+## m7-mainname34 r1
+Main naming pass under ruling 23 (live claims only), BASE `53d1f45b70` (the Step 0 master merge). As in m7-mainname33 r1, each
+candidate was probed in a scratch worktree first (the rename as a temporary commit, `tools/branchclash.py` with only the conflict
+blocks the rename adds counted, a function-level section check of its game-C hunks against the live rows, devicelint, extentlint,
+xdeclcheck); formlint, tablecheck and fakematch (`--range`, on the stacked probe tip against BASE: the same 41 standing findings,
+none in this range) were run before the commits landed here.
+Live at the start (`servbot ls --all --json`): running lane3 m7-stgunblock7, lane1 m7-stgapply76, lane6 m7-stgfam5plus1, swfix
+m7-stgsingle28; in review swfix m7-devsweep7 and m7-uptown1; queued decomp m7-gatefix143fix. devsweep7's work (st10-st1e device
+demotions) is not in master yet, so its function rows were treated as live.
+- Applied:
+  - `func_80052528` -> `Contact_clear_carry_links` (`game_800485E4.c`; the m7-mainname25 r1 proposal). Its only blocker was
+    extentlint check 10 on st0e's ruled `void func_801021D4();` (user 2026-11-01). The orchestrator ruled (2026-11-25 20:40) that
+    the lint must honour the ruling: checks 1 and 10 now pass exactly that path, function and declaration line
+    (`RULED_EMPTY_PAREN` in `tools/extentlint.py`, its own `[tools]` commit with tests). The historical docs it rewrote keep the
+    old name (`docs/hard.md`, `docs/hard-m7-swfix18.md`, the `docs/pc-functests.md` log, the `docs/pc-playthrough*.md` logs).
+  - `func_80037634` -> `Weapon_get_slot_range` (`game_80037534.c`; the m7-mainname32 r1 proposal): halfword 2 of the slot's weapon
+    row, the row chosen by player byte +0x4F6. Its D5 blocker (shl_03 `Shl03_update_shot`) is gone at BASE (m7-devsweep6 demoted it).
+    The remaining extentlint hit, the untagged `rec[0xB]` frame-count byte on the renamed call line in `Projectile_step_homing`
+    (`game_800426F8.c`), got a `/* PS1-layout */` tag in the rename commit (a comment).
+  - `func_80033A28` -> `Actor_anim_unpack_pose` (`actor_anim.c`; the m7-mainname1 r1 proposal, superseding the 0x80033A28 "kept"
+    row, whose concern (an untyped argument) the m7-mainname1 r1 behaviour row answers from its callers): copies the selected packed
+    frame to the scratchpad and decodes its 25 vectors for `Actor_joint_pose_build`. The D5 in `func_80032538` no longer fires at
+    BASE. Two repairs first, each its own commit: st19 `text_801141F4.c` declared it twice (the second is dropped), and its functest
+    got `/* PS1-layout */` comments on its byte views (the rename moves the file, so every line counts as new).
+  - `func_8001EAE8` -> `Scene_spawn_record` (`game_8001DDE4.c`; the m7-mainname4 r1 proposal): spawns an actor from a spawn
+    record's slot, kind and class bytes and, for classes 0x20/0x40/0x60/0xE0, fills its bytes +3/+4 and word +0xC; returns the actor
+    or zero. Blockers cleared in their own commits first: devicelint D5 in two overlay callers whose frame-slot siblings are in other
+    files, demoted to FUNCTIONAL under the orchestrator's 2026-11-25 20:40 ruling (C kept under `NON_MATCHING`, byte-identical at
+    BASE): st00 `St00_setup_ruin_exit_scene` (0x9C bytes) and st02 `Stg_scene_init_script` (0x154 bytes); and the doubled
+    declarations (st05 `text.c` and st0d `text.c` three each, st19 `text_801106C4.c`, `text_80112D00.c`, `text_801141F4.c` two each).
+- Second master merge `056de72521` (master had since merged swfix's st1d work, which had made the pool allocators' st1d
+  `text_80105FB0.c` call lines conflict). Live at that point: running lane1 m7-stgapply77, lane6 m7-stgfam5plus2; swfix
+  m7-devsweep7fix parked (so devsweep7's rows stay live); lane3 m7-stgunblock7 in review; queued swfix m7-stgsingle29 (its brief
+  names only `func_8003D6DC`, left alone) and decomp m7-gatefix143fix.
+  - `func_80031418` -> `Pool_take_class20_actor` (`pool_alloc.c`; the m7-mainname2 r1 proposal): takes the first free 0x3C0-byte
+    class 0x20 slot of the 16 and clears its header. After the merge its only blockers were a doubled declaration in st05
+    `text_801060D4.c` and the functest's untagged slot-record runs, each repaired in its own commit first.
+- Demotions (orchestrator 2026-11-25 20:40, item 2): 2 functions, 0x9C + 0x154 = 496 bytes back to FUNCTIONAL (st00
+  `St00_setup_ruin_exit_scene` 7da02f118c, st02 `Stg_scene_init_script` fdc07db32a), each C body unchanged under `NON_MATCHING`.
+- Still proposals, each with the blocker its last probe found (`Pool_release_small_effect`, `Pool_take_small_effect`,
+  `Pool_record_of_id`, `Bearing_step_yaw`, `Camera_init_scene_motion` and `Sce_flag_set` were probed after the second merge
+  `056de72521`, the rest at BASE):
+  - `Pool_release_small_effect` (`func_80031988`): devicelint D5 in st0b `St0b_age_phased_sprite_fx` (a demotion would clear it),
+    a doubled declaration in main `game_80043F34.c`, and extentlint's signed shifts in st00 `func_80117094` (`t << 7`,
+    `(u16)e->f24 << 8`), whose fix changes a game-C body that has no functest yet: three repairs plus a new st00 functest.
+  - `Pool_take_small_effect` (`func_80031618`): live claims on two callers, lane1 m7-stgapply77 (st0c `func_80102568`) and swfix
+    m7-devsweep7 (st10 `Stg_hopper_bounce_drop`); also st00 `func_80117094`'s shifts and a doubled declaration in st02
+    `text_80103D8C.c`.
+  - `Pool_record_of_id` (`func_80036294`): one D7 in st0d `func_8010B08C`, which lane3's running m7-stgunblock8 claims.
+  - `Pool_take_class60_actor` (`func_80031518`): D5 in st1a `Stg_boss_step_release_linked_object` (swfix m7-devsweep7fix, parked)
+    and st1a `func_80122A24`, a doubled declaration in st00 `text_80111718.c`, and its functest's untagged views.
+  - `Bearing_in_opposed_windows_vec`: st13 `Stg_actor_variant_step` (swfix m7-devsweep7, live).
+  - `Bearing_step_yaw` (`func_80031BEC`): 10 device findings (D7 in st03, st05, st09, st0e, st0f, st13, st1d; D5 in st03 twice).
+  - `Scene_advance_script_record` (`func_8001F158`): 3 D5 in st03, a triple declaration in st05 `text_801060D4.c`, 4 empty-paren
+    declarations in st08, and live st06/st0b callers.
+  - `Pool_class_of_id` (`func_8002FE74`): D5 in main `Contact_move_target` (a main caller; the ruling covers overlay callers)
+    and 3 untagged views.
+  - `Pool_defer_classC0_free` (`func_800319F4`): D5 in st18 `func_80101CE8` (m7-devsweep7) and a doubled declaration in main
+    `game_8002D004.c`.
+  - `Actor_end_check` (`func_80042238`), `Actor_work_clear` (`func_80042314`), `Camera_init_scene_motion` (`func_8001E6C0`),
+    `Sce_flag_set` (`func_8001DA8C`): D16 cast-wide stores in st04 `func_80101C1C` and st10 `func_80100C10` (and st00
+    `func_801161D4`, st0e `func_8010BFB4` for `Sce_flag_set`), which a demotion ruling for D5/D7 does not cover; st10
+    `func_80100C10` is also m7-devsweep7's. `Nearobj_append_single` stays held by its D16 class B site.

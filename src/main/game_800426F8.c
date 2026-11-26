@@ -670,7 +670,7 @@ void Projectile_step_homing(u8 *rec) {
     }
     *(StgPos32 *)(rec + 0x34) = *(StgPos32 *)(rec + 0x1C);
     *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
-    if (rec[0xB]++ < func_80037634(D_800B51B0, 1)) {
+    if (rec[0xB]++ < Weapon_get_slot_range(D_800B51B0, 1)) { /* PS1-layout: byte 0x0B, the shot's frame count */
         if (rec[3] >= 0x80) {
             if ((*(s32 *)(rec + 0xBC) | *(s32 *)(rec + 0xC0)) != 0) {
                 d.vx = *(s16 *)(rec + 0xBC) - *(s16 *)(rec + 0x14);

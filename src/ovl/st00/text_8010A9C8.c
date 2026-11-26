@@ -2075,15 +2075,15 @@ void St00_step_fixed_position_animation_1B(StgRec *actor) {
 
 extern u32 D_8011C72C[];
 void Actor_pose_build_yaw(u8 *);
-void func_80033A28(u8 *);
-/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise func_80033A28 and
+void Actor_anim_unpack_pose(u8 *);
+/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise Actor_anim_unpack_pose and
  * Actor_pose_build_yaw; then func_8002C8CC (0x32, 0x2AB). */
 void St00_step_tinted_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C72C[obj->f09])(obj);
     if (obj->f0C == 0) {
         func_80032488(obj);
     } else {
-        func_80033A28((u8 *)obj);
+        Actor_anim_unpack_pose((u8 *)obj);
         Actor_pose_build_yaw((u8 *)obj);
     }
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);

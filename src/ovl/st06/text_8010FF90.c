@@ -538,7 +538,7 @@ void Stage_pickup_drop_first(void *, void *);
 void Stg_fx_spawn_kind5_at_point_b(StgPos *);
 
 /* Switch on f09. 0: f330 = 3, Stg_fx_spawn_kind5_at_point_b(&f180[0]), next f09. 1: f330 -= 1, Stg_fx_spawn_kind5_at_point_b on f180[3 - f330] and on f180[6 - f330]; at
- * f330 == 0 next f09. 2: when func_80031418() returns a record d: f00 = 1, f02 = 0, f03 = 1, f04 = 1, f08..f0F = 0, pos = f180[0] with
+ * f330 == 0 next f09. 2: when Pool_take_class20_actor() returns a record d: f00 = 1, f02 = 0, f03 = 1, f04 = 1, f08..f0F = 0, pos = f180[0] with
  * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; regardless of the result: Stage_pickup_drop_first(record, f180[0] with y - 0x80) and ORs 1
  * into f0C. */
 void St06_step_actor_effect_burst(StgRec *r) {
@@ -562,7 +562,7 @@ void St06_step_actor_effect_burst(StgRec *r) {
         }
         return;
     case 2:
-        d = (StgRec *)func_80031418();
+        d = (StgRec *)Pool_take_class20_actor();
         if (d != NULL) {
             d->f00 = 1;
             d->f02 = 0;

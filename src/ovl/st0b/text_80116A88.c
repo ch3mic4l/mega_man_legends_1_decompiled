@@ -36,7 +36,7 @@ void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80119D28[];
 extern u8 D_801190DC[];
 extern u8 D_801191A8[];
@@ -1061,7 +1061,7 @@ done:
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_lake_trigger_row_reached);
 #endif
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 extern u8 D_8011C314[];
 extern u8 D_8011C315[]; /* the original addresses each byte of the 4-byte rows as its own symbol (a lui each); one base would share the address */
 extern u8 D_8011C316[];
@@ -1076,7 +1076,7 @@ PS1_LAYOUT(StgSpawnEnt, 8);
 extern StgSpawnEnt D_8011C334[];
 extern u32 D_8012036C[];
 
-/* Takes a record from func_80031418(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of spawn_entry, fix = pos << 16 per axis,
+/* Takes a record from Pool_take_class20_actor(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of spawn_entry, fix = pos << 16 per axis,
  * rot.x = rot.z = 0. When kind is 0x2C: D_8012036C[index] = the record's address, byte 2 = 0x2C, byte 4 = 0, byte 3 = D_8011C334[index].f0, bytes 0xC to 0xF = its f4 to f7.
  * Otherwise: D_801203D4[index] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = D_8011C314, D_8011C315 and D_8011C316 at index index * 4.
  * The word at 0x308 = owner's address. */
@@ -1084,7 +1084,7 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
     u8 *rec;
     StgSpawnEnt *e;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     if (rec != NULL) {
         rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4, 0xC.. and the word at 0x308 */
         /* PS1-layout: spawn_entry is an 8-byte table entry, the halfwords at +0, +2, +4 and +6 go to pos.x, pos.y, pos.z and rot.y */
@@ -1669,7 +1669,7 @@ extern u8 D_80120324[];
 extern u8 D_801200D8[10 * 0x14];
 /* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = D_80120214 at Lake Jyun (stage 0xB), else D_80120114; the cue script D_80120324 goes
- * into fA4 (run by the step handler each frame); func_8001EAE8 on the ten 0x14-byte spawn records at D_801200D8; then
+ * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_801200D8; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0c (family 907). */
 void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     PL_WORK *pl;
@@ -1687,7 +1687,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     i = 0;
     p = D_801200D8;
     do {
-        func_8001EAE8(p);
+        Scene_spawn_record(p);
         i += 1;
         p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);

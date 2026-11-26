@@ -138,16 +138,16 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
 }
 
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 
-/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80033A28(rec) and
+/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always Actor_anim_unpack_pose(rec) and
  * Actor_pose_build_yaw(rec). */
 void St16_start_animation_1_then_unpack_pose(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
-    func_80033A28((u8 *)r);
+    Actor_anim_unpack_pose((u8 *)r);
     Actor_pose_build_yaw((u8 *)r);
 }
 
@@ -517,7 +517,7 @@ void Stg_step_flight_variant_animation(StgRec *actor) {
             func_80032488(actor);
             return;
         }
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
     }
 }
