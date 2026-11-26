@@ -939,3 +939,5 @@ extern FtStgDistance *ft_hook_Stg_distance_3s16;
 extern FtNone *ft_hook_st08_entry_tail;
 
 extern FtNone *ft_hook_st19_entry_tail;
+
+extern FtNone *ft_hook_st1b_entry_tail;

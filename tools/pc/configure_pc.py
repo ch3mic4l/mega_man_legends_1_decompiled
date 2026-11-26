@@ -498,7 +498,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["Stg_clear_entry_word", "Stg_step_optional_act
                         ("st12", ["Stg_route_point_event", "Stg_route_actor_hit_on_contact",
                                   "Stg_near_actor_step"]),
                         # st03_Stg_near_mode2_pick.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
-                        ("st1b", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80104DAC", "Stg_route_point_event", "Stg_route_actor_hit_on_contact",
+                        ("st1b", ["Stg_entry_finish_tracking_and_flags", "Stg_near_move_speed", "Stg_near_walk_anim", "func_80104DAC", "Stg_route_point_event", "Stg_route_actor_hit_on_contact",
                                   "Flutter_begin_target_actor_talk", "Stg_near_actor_step"]),
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.

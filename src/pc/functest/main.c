@@ -1,3 +1,4 @@
+void functest_st1b_Stg_entry_setup(void);
 void functest_st19_Stg_entry_setup(void);
 void functest_st08_Stg_entry_setup(void);
 void functest_st17_Stg_sequence_pair_step_player(void);
@@ -112,6 +113,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st1b_Stg_entry_setup", functest_st1b_Stg_entry_setup},
+
     {"st19_Stg_entry_setup", functest_st19_Stg_entry_setup},
 
     {"st08_Stg_entry_setup", functest_st08_Stg_entry_setup},

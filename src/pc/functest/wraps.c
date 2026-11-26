@@ -3208,3 +3208,10 @@ void st19__Stg_entry_finish_tracking_and_flags(void) {
     if(ft_hook_st19_entry_tail)ft_hook_st19_entry_tail();
     else __real_st19__Stg_entry_finish_tracking_and_flags();
 }
+
+FtNone *ft_hook_st1b_entry_tail;
+void __real_st1b__Stg_entry_finish_tracking_and_flags(void);
+void st1b__Stg_entry_finish_tracking_and_flags(void) {
+    if(ft_hook_st1b_entry_tail)ft_hook_st1b_entry_tail();
+    else __real_st1b__Stg_entry_finish_tracking_and_flags();
+}
