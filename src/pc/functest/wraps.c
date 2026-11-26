@@ -2584,8 +2584,8 @@ void __real_st09__Stg_take_hit_stun_threshold(StgRec *a);
 void st09__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_D838, FTG_ARG(a), 0, 0); else __real_st09__Stg_take_hit_stun_threshold(a); }
 void __real_st09__Stg_ground_check_flags(StgRec *a);
 void st09__Stg_ground_check_flags(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DB84, FTG_ARG(a), 0, 0); else __real_st09__Stg_ground_check_flags(a); }
-void __real_st09__func_8010DAFC(StgRec *a);
-void st09__func_8010DAFC(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DAFC, FTG_ARG(a), 0, 0); else __real_st09__func_8010DAFC(a); }
+void __real_st09__Stg_actor_queue_near_record(StgRec *a);
+void st09__Stg_actor_queue_near_record(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DAFC, FTG_ARG(a), 0, 0); else __real_st09__Stg_actor_queue_near_record(a); }
 
 int ft_st09_e94c_wrap;
 s32 __real_func_800302E4(u8 *a, u8 *b);
@@ -2618,8 +2618,8 @@ void st14__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_hook_st14_B840) ft_ho
 void __real_st14__Stg_ground_check_flags(StgRec *a);
 void st14__Stg_ground_check_flags(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BCD8, FTG_ARG(a), 0, 0); else __real_st14__Stg_ground_check_flags(a); }
 
-void __real_st14__func_8010BC50(StgRec *a);
-void st14__func_8010BC50(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BC50, FTG_ARG(a), 0, 0); else __real_st14__func_8010BC50(a); }
+void __real_st14__Stg_actor_queue_near_record(StgRec *a);
+void st14__Stg_actor_queue_near_record(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BC50, FTG_ARG(a), 0, 0); else __real_st14__Stg_actor_queue_near_record(a); }
 
 FTG_DR(FTG_ST1D_3ACC, st1d__Stg_interactive_object_available, (StgRec *a), (a), a, 0, 0)
 
@@ -2764,8 +2764,8 @@ void st1a__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_st1a_motion_wrap && f
 void __real_st1a__Stg_ground_check_flags(StgRec *a);
 void st1a__Stg_ground_check_flags(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DDAC, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__Stg_ground_check_flags(a); }
 
-void __real_st1a__func_8010DD24(StgRec *a);
-void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
+void __real_st1a__Stg_actor_queue_near_record(StgRec *a);
+void st1a__Stg_actor_queue_near_record(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__Stg_actor_queue_near_record(a); }
 
 FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (void *a, StgTabRec *b, s32 c), (a, b, c), a, b, c)
 

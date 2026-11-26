@@ -1,8 +1,9 @@
-/* DATA-OK: synthetic records, expected calls derived from the asm. m7-stgunblock6 r1: the three copies st09
- * func_8010DAFC, st14 func_8010BC50, st1a func_8010DD24 (136 B each, MATCHING, the same asm), tested for the st14
- * devicelint D16 repair (the 4-byte store `*(u32 *)&r->f368 = 0` through a cast over the 2-byte f368 replaced by
- * STG_SET_HALF_PAIR(r->f368, r->f36A, 0, 0), the other copies' form). The asm of each, with the record's asm
- * offsets (PS1-layout):
+/* DATA-OK: synthetic records, expected calls derived from the asm. m7-stgunblock6 r1: the three copies of
+ * Stg_actor_queue_near_record (were st09 func_8010DAFC, st14 func_8010BC50, st1a func_8010DD24; 136 B each,
+ * MATCHING, the same asm), tested for the repair of the word store at +0x368: st14's devicelint D16 cast-wide store
+ * `*(u32 *)&r->f368 = 0` and the st09 / st1a STG_SET_HALF_PAIR(r->f368, r->f36A, 0, 0), which on PC left byte
+ * 0x36B unwritten (f36A is a u8), all three now STG_SET_HALF_BYTE_BYTE(f368, f36A, f36B, 0, 0, 0). The asm of each,
+ * with the record's asm offsets (PS1-layout):
  *   sw zero, 0x368(a0); lwl/lwr 0x14..0x1B -> swl/swr 0x360..0x367 (the 8 B position copied); lhu 0x362; -0x50;
  *   sh 0x362; then jal func_800341BC(a0 + 0x360, 0x50, 0, 0x8000, lbu 0x01, a0 + 0x368, lw 0x378 | 0x04080000,
  *   0x800000, 0) (the last five on the stack), its return value unused.
@@ -15,12 +16,12 @@
 #include <stdint.h>
 #include <string.h>
 
-void st09__func_8010DAFC(StgRec *rec);
-void st14__func_8010BC50(StgRec *rec);
-void st1a__func_8010DD24(StgRec *rec);
-_Static_assert(FT_SAME_TYPE(st09__func_8010DAFC, StgFn), "stage handler signature");
-_Static_assert(FT_SAME_TYPE(st14__func_8010BC50, StgFn), "stage handler signature");
-_Static_assert(FT_SAME_TYPE(st1a__func_8010DD24, StgFn), "stage handler signature");
+void st09__Stg_actor_queue_near_record(StgRec *rec);
+void st14__Stg_actor_queue_near_record(StgRec *rec);
+void st1a__Stg_actor_queue_near_record(StgRec *rec);
+_Static_assert(FT_SAME_TYPE(st09__Stg_actor_queue_near_record, StgFn), "stage handler signature");
+_Static_assert(FT_SAME_TYPE(st14__Stg_actor_queue_near_record, StgFn), "stage handler signature");
+_Static_assert(FT_SAME_TYPE(st1a__Stg_actor_queue_near_record, StgFn), "stage handler signature");
 
 #define T_REC 0x150000u
 #define T_WIN 0x400u
@@ -42,11 +43,11 @@ static s32 record_call(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s
     return 0x5A5A; /* unused by the callers */
 }
 
-void functest_st14_func_8010BC50(void) {
+void functest_st14_Stg_actor_queue_near_record(void) {
     static const u8 f01s[] = {0x00, 0x01, 0x7F, 0x80, 0xFF};
     static const u16 ys[] = {0x0000, 0x004F, 0x0050, 0x0051, 0x7FFF, 0x8000, 0xFFB0, 0xFFFF};
     static const u32 w378s[] = {0x00000000u, 0x04080000u, 0xFFFFFFFFu, 0x12345678u, 0x80000001u};
-    static StgFn *const fns[] = {st09__func_8010DAFC, st14__func_8010BC50, st1a__func_8010DD24};
+    static StgFn *const fns[] = {st09__Stg_actor_queue_near_record, st14__Stg_actor_queue_near_record, st1a__Stg_actor_queue_near_record};
     u8 saved[T_WIN], expected[T_WIN];
     u8 *record = ps1ram + T_REC;
     unsigned f, a, b, c, i, cases = 0;

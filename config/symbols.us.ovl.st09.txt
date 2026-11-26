@@ -295,3 +295,4 @@ Stg_actor_hit_hop_start = 0x8010DA68; // type:func
 Stg_actor_airborne_move = 0x8010E360; // type:func
 St09_step_actor_sink_below_ground = 0x80105D40; // type:func
 St09_step_actor_rise_and_face_player = 0x80105F58; // type:func
+Stg_actor_queue_near_record = 0x8010DAFC; // type:func

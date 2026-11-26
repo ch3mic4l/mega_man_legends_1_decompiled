@@ -592,3 +592,4 @@ Stg_gunner_run = 0x8010FFD8; // type:func
 Stg_actor_hit_hop_start = 0x8010DC90; // type:func
 Stg_actor_airborne_move = 0x8010E588; // type:func
 Stg_actor_get_up_turn_then_chase = 0x801176B0; // type:func
+Stg_actor_queue_near_record = 0x8010DD24; // type:func

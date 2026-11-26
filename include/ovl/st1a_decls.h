@@ -823,7 +823,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
 void Stg_actor_run(ObjHdr *arg0);
 void Stg_take_hit_stun_threshold(StgRec *);
 void Stg_actor_hit_hop_start(void *);
-void func_8010DD24(StgRec *);
+void Stg_actor_queue_near_record(StgRec *);
 void Stg_ground_check_flags(StgRec *);
 void func_8010E100(StgRec *arg0);
 void func_8010E430(StgRec *arg0);
