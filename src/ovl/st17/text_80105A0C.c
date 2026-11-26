@@ -293,7 +293,7 @@ void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
 /* As St17_step_kind_1_effect_rows but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls func_80106120(rec,
  * i, j) for j in 0..n-1; adds 1 to that byte if it is below 0x40; after the loop adds 1 to the
  * halfword at rec + 0x12. */
-void func_80106058(StgRec *unused_0, s32 *sub_words) {
+void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
     s32 i;
     s32 j;
