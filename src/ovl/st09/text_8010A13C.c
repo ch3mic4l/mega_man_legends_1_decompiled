@@ -1753,6 +1753,7 @@ void Stg_actor_reaction_run_start(u8 *h) {
 }
 
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_8010D3A4(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -1771,6 +1772,9 @@ void func_8010D3A4(u8 *hdr) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D3A4);
+#endif
 
 /* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
 void Stg_actor_reaction_turn_back(u8 *h) {

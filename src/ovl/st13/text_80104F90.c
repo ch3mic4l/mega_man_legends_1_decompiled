@@ -5531,6 +5531,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
 /* Chooses the return yaw and starts a turn animation when contact flags
  * or f80 meet the turn condition. Otherwise continues forward movement. */
+#ifdef NON_MATCHING
 void func_8010EDF4(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
@@ -5548,6 +5549,9 @@ void func_8010EDF4(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EDF4);
+#endif
 
 /* When (s16) f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1,
  * mask 0x01 cleared in fCA, func_800322A8(r, 1, 0); otherwise f56 -= 0x80 when f380 < f56, else +=
