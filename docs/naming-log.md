@@ -12106,3 +12106,14 @@ No claim row was needed or added because no rename was eligible; historical
 claims are unchanged. No game-C body repair, demotion, registry/configuration
 change, fixture or accepted-finding re-key was made. Final range gates and the
 mandatory own final-tip sanitizer farm run are recorded in the task report.
+
+## m7-stgsingle30 r1
+
+Applied the st01 248-byte FUNCTIONAL title-strip proposal as
+`St01_draw_title_strip`: the overlay prefix refines `Stg_title_draw_strip`
+from bdb599358c2. Body, comments, and tier unchanged; all callers and the
+assembly alternative use the new identifier.
+
+The initial four st06 renames (89cbf41ffb) were reverted by 76f8a15566:
+branchclash found a game-source conflict in st06/text.c with decomp. The
+spawn-pair and single-spawn helpers stay proposals under the section skip rule.

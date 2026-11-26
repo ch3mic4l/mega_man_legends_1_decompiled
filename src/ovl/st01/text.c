@@ -60,7 +60,7 @@ void func_800319F4(u8 *);
 
 void St01_start_scene_script(TitleCtl *);
 void Stg_run_row_handler(TitleCtl *);
-void func_80100A70(StgRec *, s32, s32, u32);
+void St01_draw_title_strip(StgRec *, s32, s32, u32);
 
 /* Stores the addresses of D_80100C88, D_80100CC8, D_80100CCC, D_80100CD0, D_80100CD4 and D_80100D58, in that order, into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 void Stg_install_kind_handlers(void) {
@@ -333,7 +333,7 @@ void Stg_title_picture_init(StgRec *picture) {
 }
 
 /* Draw the strips of the title picture: 16 rows of a grey ramp up, 144 rows of a flat grey, 16 rows of the ramp down, each
- * a one-line quad through func_80100A70 at depth pos.w + row; every third frame pos.w moves one down, and at 0x400
+ * a one-line quad through St01_draw_title_strip at depth pos.w + row; every third frame pos.w moves one down, and at 0x400
  * func_800319F4 ends the object. */
 void Stg_title_picture_scroll(StgRec *picture) {
     s32 row;
@@ -341,14 +341,14 @@ void Stg_title_picture_scroll(StgRec *picture) {
     s32 first_depth = picture->pos.w;
     for (row = 0; row < 0x10; row++) {
         grey = (u32)row << 3;
-        func_80100A70(picture, 0x20 + row, first_depth + row, 0x02000000 | (grey << 16) | (grey << 8) | grey);
+        St01_draw_title_strip(picture, 0x20 + row, first_depth + row, 0x02000000 | (grey << 16) | (grey << 8) | grey);
     }
     for (row = 0; row < 0x90; row++) {
-        func_80100A70(picture, 0x30 + row, first_depth + 0x10 + row, 0x02808080);
+        St01_draw_title_strip(picture, 0x30 + row, first_depth + 0x10 + row, 0x02808080);
     }
     for (row = 0; row < 0x10; row++) {
         grey = (u32)(0x10 - row) << 3;
-        func_80100A70(picture, 0xC0 + row, first_depth + 0xA0 + row, 0x02000000 | (grey << 16) | (grey << 8) | grey);
+        St01_draw_title_strip(picture, 0xC0 + row, first_depth + 0xA0 + row, 0x02000000 | (grey << 16) | (grey << 8) | grey);
     }
     picture->f0B++;
     if (picture->f0B >= 3) {
@@ -369,7 +369,7 @@ void Stg_title_picture_scroll(StgRec *picture) {
 /* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
  * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
-void func_80100A70(StgRec *obj, s32 row, s32 depth, u32 color) {
+void St01_draw_title_strip(StgRec *obj, s32 row, s32 depth, u32 color) {
     u32 *prim_ptr;
     u32 *cur_db;
     POLY_FT4 *p;
@@ -401,5 +401,5 @@ void func_80100A70(StgRec *obj, s32 row, s32 depth, u32 color) {
     addPrim(&db->ot, p);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100A70);
+INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", St01_draw_title_strip);
 #endif
