@@ -12011,3 +12011,10 @@ Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant
 
 - `st0b func_801185D4` -> `Stg_turn_z_variant_update`.
 - `st0c func_8010B6D8` -> `Stg_turn_z_variant_update`.
+
+## m7-stgunblock8 r1 family 156
+
+m7-stgapply19 / m7-stgapply47: Both 156 B copies append the descriptor-selected near-object record at +0x338 and return 1. The former caller blocker func_80110BA4 is FUNCTIONAL at BASE, so no body repair is required. Full ELF masked-extent guard includes every function above 16 B in every overlay and main; exactly 2 copies. Existing body forms, comments and member tokens retained.
+
+- `st06 func_80110A54` -> `St06_actor_append_near_object_a`.
+- `st06 func_80111D54` -> `St06_actor_append_near_object_b`.
