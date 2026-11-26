@@ -915,17 +915,17 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 
 /* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
  * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
-#define CAMW4(o) (*(s32 *)((u8 *)&D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
-#define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
+#define CAMW4(o) (*(s32 *)((u8 *)&PS1_RAM_REF(CameraWork, D_800A3958) + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
+#define CAMB4(o) (*((u8 *)&PS1_RAM_REF(CameraWork, D_800A3958) + (o))) /* PS1-layout: a byte of the camera block */
 /* Follow behind the player while the scene camera is held. Blend between two
  * distances on a pad press, then aim with the current shake offset. */
 void Camera_step_behind_player(void) {
-    u8 *camera = (u8 *)&D_800A3958; /* PS1-layout */
+    u8 *camera = (u8 *)&PS1_RAM_REF(CameraWork, D_800A3958); /* PS1-layout */
 
-    D_800A39A0[0] = D_800B51C4[0];
-    D_800A39A4[0] = D_800B51C6[0] - 0xD2;
-    D_800A39A8[0] = D_800B51C8[0];
-    D_800A3968[0] = D_800B5206[0] + 0x800;
+    PS1_RAM_REF(s32, D_800A39A0[0]) = D_800B51C4[0];
+    PS1_RAM_REF(s32, D_800A39A4[0]) = D_800B51C6[0] - 0xD2;
+    PS1_RAM_REF(s32, D_800A39A8[0]) = D_800B51C8[0];
+    PS1_RAM_REF(s32, D_800A3968[0]) = D_800B5206[0] + 0x800;
     if (Camera_distance_blend_active != 0) {
         s32 remaining = --Camera_distance_blend_frames;
         if (remaining == 0) {
@@ -950,7 +950,7 @@ void Camera_step_behind_player(void) {
         }
     }
     *(s32 *)(camera + 0x4C) -= camera[7]; /* PS1-layout: subtract shake from the aim height */
-    D_800A3960[0] = 1;
+    PS1_RAM_REF(u8, D_800A3960[0]) = 1;
     Camera_build_orbit_matrix((s32 *)(camera + 0x48) /* PS1-layout: target */,
                   *(s32 *)(camera + 0xC) /* PS1-layout: distance */,
                   *(s32 *)(camera + 0x10) /* PS1-layout: heading */,
