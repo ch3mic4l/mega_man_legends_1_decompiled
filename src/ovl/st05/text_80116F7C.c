@@ -1591,7 +1591,7 @@ void St05_init_kind0_stage_object(u8 *rec, u8 *sub) {
     sub_work->f06 = 0;
     sub_work->f08 = 0;
     sub_work->f0C = -1;
-    descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[0xA]; /* the asm loads the type record'sub_work byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
+    descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[0xA]; /* the asm loads the type record's byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
     sub_work->f20 = 0;
     sub_work->f24 = 0;
     sub_work->f18 = 0;
