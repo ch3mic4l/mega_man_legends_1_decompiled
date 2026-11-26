@@ -158,7 +158,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b) {
     return ft_hook_Bearing_between_svec != NULL ? ft_hook_Bearing_between_svec(a, b) : __real_Bearing_between_svec(a, b);
 }
 
-/* Bearing_between_vec is in the same unit (FUNCTEST_DOUBLES): the same arrangement for func_80031DCC's test */
+/* Bearing_between_vec is in the same unit (FUNCTEST_DOUBLES): the same arrangement for Bearing_in_opposed_windows_vec's test */
 FtBearingW *ft_hook_Bearing_between_vec;
 s32 __real_Bearing_between_vec(VECTOR *a, VECTOR *b);
 
@@ -1931,7 +1931,7 @@ FTG_D(FTG_ST17_0704, st17__func_80100704, (void), (), 0, 0, 0)
 FTG_D(FTG_ST18_01D8, st18__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1D_0460, st1d__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1E_028C, st1e__Stg_clear_entry_word, (void), (), 0, 0, 0)
-/* st07_Stg_init_animated_actor.c (with Stg_step_actor_animation for func_80102C18), st07_St07_init_scheduled_actor_alt.c (covers both scheduled-actor initializers): the tail handlers of the st07 init steps */
+/* st07_Stg_init_animated_actor.c (with Stg_step_actor_animation for Stg_init_animated_actor_b), st07_St07_init_scheduled_actor_alt.c (covers both scheduled-actor initializers): the tail handlers of the st07 init steps */
 FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_3080, st07__Stg_step_actor_animation_b, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_2CCC, st07__Stg_step_actor_animation, (StgRec * a), (a), a, 0, 0)
@@ -2082,13 +2082,13 @@ u32 *__wrap_Effect_take_sprite_primitive(void) {
 FTG_D(FTG_ST1A_2000, st1a__MainGate_queue_scaled_motion_near_object, (StgRec *a), (a), a,0,0)
 /* m7-ovlbig2: exact-type doubles for the +308 actor dispatcher. */
 /* Cone probe for the st19 body-part test. */
-FtCone *ft_hook_func_80031DCC;
-s32 __real_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f);
-s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
-    if (ft_hook_func_80031DCC) return ft_hook_func_80031DCC(a,b,c,d,e,f);
-    return __real_func_80031DCC(a,b,c,d,e,f);
+FtCone *ft_hook_Bearing_in_opposed_windows_vec;
+s32 __real_Bearing_in_opposed_windows_vec(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f);
+s32 __wrap_Bearing_in_opposed_windows_vec(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
+    if (ft_hook_Bearing_in_opposed_windows_vec) return ft_hook_Bearing_in_opposed_windows_vec(a,b,c,d,e,f);
+    return __real_Bearing_in_opposed_windows_vec(a,b,c,d,e,f);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone double type");
+_Static_assert(FT_SAME_TYPE(__wrap_Bearing_in_opposed_windows_vec, Bearing_in_opposed_windows_vec), "cone double type");
 FTG_DR(FTG_ST05_6254, st05__St05_paired_actor_take_hit, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6528, st05__St05_swap_route_descriptors, (StgRec *a), (a), a, 0, 0)
 
@@ -2189,7 +2189,7 @@ void st11__Stg_turning_actor_check_attack(StgRec *r) {
     if (ft_hook_stage34_step) ft_hook_stage34_step(r);
     else __real_st11__Stg_turning_actor_check_attack(r);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Bearing_in_opposed_windows_vec, Bearing_in_opposed_windows_vec), "cone wrapper signature");
 
 /* Cross-object pose call; the hook is set only by st06_Stg_step_saved_path_return. */
 FtPoseAngles *ft_hook_Actor_pose_build_yxz;
@@ -2599,7 +2599,7 @@ FTG_D(FTG_ST14_91D8, st14__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST1D_8808, st1d__Stg_actor_variant_step, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST14_3B10, st14__func_80103B10, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_3B10, st14__Stg_scene_flag_wait_and_shrink, (u8 *a), (a), a, 0, 0)
 
 FtAlloc *ft_hook_Pool_take_classE0_object;
 u8 *__real_Pool_take_classE0_object(void);
@@ -2657,8 +2657,8 @@ s32 __real_st13__Stg_near_walk_anim(u8 a);
 s32 st13__Stg_near_walk_anim(u8 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7EC, FTG_ARG(a), 0, 0) : __real_st13__Stg_near_walk_anim(a); }
 void __real_st13__Stg_actor_variant_step(StgRec *a);
 void st13__Stg_actor_variant_step(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_CAD4, FTG_ARG(a), 0, 0); else __real_st13__Stg_actor_variant_step(a); }
-void __real_st13__func_80107640(u8 *a);
-void st13__func_80107640(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__func_80107640(a); }
+void __real_st13__Stg_scene_flag_wait_and_shrink(u8 *a);
+void st13__Stg_scene_flag_wait_and_shrink(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__Stg_scene_flag_wait_and_shrink(a); }
 void __real_Model_draw_jointed_st17(u8 *a);
 void Model_draw_jointed_st17(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_JOINTED17, FTG_ARG(a), 0, 0); else __real_Model_draw_jointed_st17(a); }
 
@@ -2729,8 +2729,8 @@ void st0e__Stg_actor_variant_step(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_h
 void __real_st0e__func_80101090(s32 a, StgTabRec *b, s32 c);
 void st0e__func_80101090(s32 a, StgTabRec *b, s32 c) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_1090, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); else __real_st0e__func_80101090(a, b, c); }
 
-void __real_st0e__func_8010B9D0(StgRec *a);
-void st0e__func_8010B9D0(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_B9D0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__func_8010B9D0(a); }
+void __real_st0e__Stg_scene_flag_wait_and_shrink(StgRec *a);
+void st0e__Stg_scene_flag_wait_and_shrink(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_B9D0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__Stg_scene_flag_wait_and_shrink(a); }
 
 int ft_stage_sixmode_wrap;
 

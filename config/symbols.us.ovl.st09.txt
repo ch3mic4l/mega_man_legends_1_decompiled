@@ -306,3 +306,5 @@ Stg_dispatch_f04 = 0x8010074C; // type:func
 St09_step_chase_player_hop_at_drop = 0x80106904; // type:func
 Stg_actor_ground_follow = 0x8010D4FC; // type:func
 Stg_leaper_turn_back_step = 0x8011661C; // type:func
+Stg_actor_hit_hop_launch = 0x8010E248; // type:func
+Stg_ground_obj_mode1_watch = 0x8010E94C; // type:func

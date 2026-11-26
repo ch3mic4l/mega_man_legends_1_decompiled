@@ -543,13 +543,13 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
 }
 
 /* D_801084F8 = 0; func_8002D320(f88, 0x10000F, func_8002D404(byte at D_801084F4, 0x33, 0x37, 5)). */
-void St15_apply_vertex_pair_0F_10(StgRec *rec) {
+void Stg_restart_track_0F_10(StgRec *rec) {
     D_801084F8 = 0;
     func_8002D320(rec->f88, 0x10000f, func_8002D404(*PS1_P(u8, D_801084F4), 0x33, 0x37, 5));
 }
 
 /* D_80108500 = 0; func_8002D320(f88, 0x120011, func_8002D404(byte at D_801084FC, 0x33, 0x37, 5)). */
-void St15_apply_vertex_pair_11_12(StgRec *rec) {
+void Stg_restart_track_11_12(StgRec *rec) {
     D_80108500 = 0;
     func_8002D320(rec->f88, 0x120011, func_8002D404(*PS1_P(u8, D_801084FC), 0x33, 0x37, 5));
 }
@@ -569,7 +569,7 @@ void St15_step_vertex_scripts_0F_12(StgRec *record) {
             u32 *cursor_address = &D_801084F4; /* read-modify-write through the global's address, as the original does (plain `D_801084F4 += ...` is cached) */
 
             *cursor_address += duration * 4;
-            St15_apply_vertex_pair_0F_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_0F_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_801084F8; /* through the counter's address, as the original */
 
@@ -577,7 +577,7 @@ void St15_step_vertex_scripts_0F_12(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_801084F4)[1]) { /* PS1-layout: duration halfword */
                 D_801084F4 += 4;
-                St15_apply_vertex_pair_0F_10(record);
+                Stg_restart_track_0F_10(record);
             }
         }
     }
@@ -587,7 +587,7 @@ void St15_step_vertex_scripts_0F_12(StgRec *record) {
             u32 *cursor_address = &D_801084FC; /* read-modify-write through the global's address, as the original does (plain `D_801084FC += ...` is cached) */
 
             *cursor_address += duration * 4;
-            St15_apply_vertex_pair_11_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_11_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108500; /* through the counter's address, as the original */
 
@@ -595,7 +595,7 @@ void St15_step_vertex_scripts_0F_12(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_801084FC)[1]) { /* PS1-layout: duration halfword */
                 D_801084FC += 4;
-                St15_apply_vertex_pair_11_12(record);
+                Stg_restart_track_11_12(record);
             }
         }
     }
@@ -627,13 +627,13 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
     entry = PS1_P(SceneEnt, St15_vertex_schedule_0F_10);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
         D_801084F4 = D_80102BFC[entry->script_index];
-        St15_apply_vertex_pair_0F_10(rec);
+        Stg_restart_track_0F_10(rec);
         St15_vertex_schedule_0F_10 += 6;
     }
     entry = PS1_P(SceneEnt, St15_vertex_schedule_11_12);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_801084FC = D_80102C20[entry->script_index];
-        St15_apply_vertex_pair_11_12(rec);
+        Stg_restart_track_11_12(rec);
         St15_vertex_schedule_11_12 += 6;
     }
     St15_step_vertex_scripts_0F_12(rec);
@@ -707,7 +707,7 @@ void Stg_init_and_run_object(ObjHdr *header) {
 extern s16 D_80108510;
 extern u32 D_8010850C;
 /* D_80108510 = 0; func_8002D320(f88, 0x110010, func_8002D404(byte at D_8010850C, 0x2A, 0x40, 6)). */
-void St15_apply_vertex_pair_10_11(StgRec *rec) {
+void Stg_restart_track_10_11(StgRec *rec) {
     D_80108510 = 0;
     func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010850C), 0x2A, 0x40, 6));
 }
@@ -715,7 +715,7 @@ void St15_apply_vertex_pair_10_11(StgRec *rec) {
 extern s16 D_80108518;
 extern u32 D_80108514;
 /* D_80108518 = 0; func_8002D320(f88, 0x130012, func_8002D404(byte at D_80108514, 0x2A, 0x40, 6)). */
-void St15_apply_vertex_pair_12_13(StgRec *rec) {
+void Stg_restart_track_12_13(StgRec *rec) {
     D_80108518 = 0;
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
 }
@@ -735,7 +735,7 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
             u32 *cursor_address = &D_8010850C; /* read-modify-write through the global's address, as the original does (plain `D_8010850C += ...` is cached) */
 
             *cursor_address += duration * 4;
-            St15_apply_vertex_pair_10_11(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_10_11(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108510; /* through the counter's address, as the original */
 
@@ -743,7 +743,7 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_8010850C)[1]) { /* PS1-layout: duration halfword */
                 D_8010850C += 4;
-                St15_apply_vertex_pair_10_11(record);
+                Stg_restart_track_10_11(record);
             }
         }
     }
@@ -753,7 +753,7 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
             u32 *cursor_address = &D_80108514; /* read-modify-write through the global's address, as the original does (plain `D_80108514 += ...` is cached) */
 
             *cursor_address += duration * 4;
-            St15_apply_vertex_pair_12_13(record); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_restart_track_12_13(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *counter = &D_80108518; /* through the counter's address, as the original */
 
@@ -761,7 +761,7 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
             *counter = count;
             if (count == PS1_P_LOW(s16, D_80108514)[1]) { /* PS1-layout: duration halfword */
                 D_80108514 += 4;
-                St15_apply_vertex_pair_12_13(record);
+                Stg_restart_track_12_13(record);
             }
         }
     }
@@ -771,7 +771,7 @@ extern u32 St15_vertex_schedule_10_11, St15_vertex_schedule_12_13;
 extern u32 D_80102DD0[];
 void St15_step_vertex_scripts_10_13(StgRec *arg0);
 
-/* The same two schedules as St15_trigger_vertex_scripts_0F_12 with the other pair of handlers (St15_apply_vertex_pair_10_11, St15_apply_vertex_pair_12_13) and their one table, D_80102DD0. */
+/* The same two schedules as St15_trigger_vertex_scripts_0F_12 with the other pair of handlers (Stg_restart_track_10_11, Stg_restart_track_12_13) and their one table, D_80102DD0. */
 void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
@@ -780,13 +780,13 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
     entry = PS1_P(SceneEnt, St15_vertex_schedule_10_11);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == D_800C4C64)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
         D_8010850C = D_80102DD0[entry->script_index];
-        St15_apply_vertex_pair_10_11(rec);
+        Stg_restart_track_10_11(rec);
         St15_vertex_schedule_10_11 += 6;
     }
     entry = PS1_P(SceneEnt, St15_vertex_schedule_12_13);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_80108514 = D_80102DD0[entry->script_index];
-        St15_apply_vertex_pair_12_13(rec);
+        Stg_restart_track_12_13(rec);
         St15_vertex_schedule_12_13 += 6;
     }
     St15_step_vertex_scripts_10_13(rec);

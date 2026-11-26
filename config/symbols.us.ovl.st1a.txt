@@ -631,3 +631,5 @@ Stg_dispatch_subtype_f = 0x80127AA8; // type:func
 Stg_dispatch_subtype_g = 0x8012897C; // type:func
 Stg_dispatch_subtype_h = 0x801293A4; // type:func
 Stg_dispatch_subtype_i = 0x8012B920; // type:func
+Stg_actor_hit_hop_launch = 0x8010E470; // type:func
+Stg_ground_obj_mode1_watch = 0x8010EB74; // type:func

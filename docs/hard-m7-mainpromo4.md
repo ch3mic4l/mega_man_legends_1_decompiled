@@ -1,6 +1,6 @@
 # m7-mainpromo4 r1: main FUNCTIONAL -> MATCHING / FAKEMATCH promotions, 11-60 lines (lane4)
 
-BASE `4f47fb6514` (Step 0 master merge). Census: `make expected`, then `.venv/bin/python tools/functriage.py --only <136 main FUNCTIONAL rows> --measure --inplace -j 8` at BASE: 54 main FUNCTIONAL rows of 11-60 in-place lines, plus `Map_walk_models_mode23` (416 B, 22 nonmatching lines, `error (build failed)` in place; already in `docs/hard-m7-promo4.md`) and `func_8002C8CC` (324 B, 61 nonmatching lines, `error (build failed)` in place; reverted in `m7-mainpromo3fix2 r1`).
+BASE `4f47fb6514` (Step 0 master merge). Census: `make expected`, then `.venv/bin/python tools/functriage.py --only <136 main FUNCTIONAL rows> --measure --inplace -j 8` at BASE: 53 main FUNCTIONAL rows of 11-60 in-place lines, plus `Map_walk_models_mode23` (416 B, 22 nonmatching lines, `error (build failed)` in place; already in `docs/hard-m7-promo4.md`) — 54 rows total — and `func_8002C8CC` (324 B, 61 nonmatching lines, `error (build failed)` in place; reverted in `m7-mainpromo3fix2 r1`).
 
 Branch-change test across `decomp`, `lane3`, `lane6`, `swfix`:
 - `decomp` (`m7-mainname33 r1`, running): `src/main/game_8003545C.c`, `src/main/game_80043F34.c`, `src/main/game_80064060.c`.
@@ -19,7 +19,7 @@ Pool after excluding `branch-changed` (1 of `m7-mainpromo3`'s 6 rows: `Actor_aim
 | main `Nearobj_collide_pairs` (416 B) | kept FUNCTIONAL (triage) | 50 in place / 51 nonmatching (score 2,893) | Unchanged at BASE: PC build passes a 3rd `keep[4]` argument to `Nearobj_pair_collide(&i, &j, keep)` for its uninitialized stack slots `+8..+0xE`. Cannot leave `#ifdef NON_MATCHING` while `Nearobj_pair_collide` keeps that 3-argument PC contract (`VERSION_PC` is forbidden in `src/main/`). |
 | main `Actor_pools_update_distances` (552 B) | kept FUNCTIONAL (triage) | 58 in place / 58 nonmatching | Unchanged at BASE: `D_800B51B0` is `extern u8[]` in `include/plwork.h`; even with diagnostic `extern PL_WORK[]` and `s32 pad[2]`, `m7-mainpromo3` measured 20 lines (score 585), and 37 lines (score 1,515) with `plwork.h` unchanged. |
 
-## Excluded (49 rows in 11-60 in-place lines + `Map_walk_models_mode23`)
+## Excluded (48 rows: 47 in 11-60 in-place lines + `Map_walk_models_mode23`)
 
 - **`branch-changed` (`lane6`, `m7-devsweep6 r1`, 33 rows):**
   - From `m7-mainpromo3`'s 6 rows (1): `Actor_aim_turn_step` (192 B, 27, `game_8003BE40.c`).

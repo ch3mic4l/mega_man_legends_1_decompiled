@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010E248` of the st09 overlay (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__func_8010E248). The asm (func_8010E248.s of the matching
+/* Equivalence test of `Stg_actor_hit_hop_launch` of the st1a overlay (src/ovl/st1a/text_8010C530.c, FAKEMATCH(reload-block); the same asm as st09 Stg_actor_hit_hop_launch, src/pc/functest/st09_Stg_actor_hit_hop_launch.c; the C symbol of the PC build is st1a__Stg_actor_hit_hop_launch). The asm (Stg_actor_hit_hop_launch.s of the matching
  * build's split, 128 bytes), in order, s0 = the record:
  *   - Stg_actor_hop_wall_stop(rec); v0 = lb 0x74(s0); if v0 != 0 skip to the last call;
  *   - halfword 0x44 = 0x40; halfword 0x46 = (lbu 9(s0) == 6) ? -0xE0 : -0xA0; halfword 0x4E = 0x20; byte 0xA = lbu 0xA(s0) + 1;
@@ -25,9 +25,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__func_8010E248(StgRec *arg0);
-void st09__Stg_actor_hop_wall_stop(StgRec *arg0);
-void st09__Stg_actor_airborne_move(StgRec *arg0);
+void st1a__Stg_actor_hit_hop_launch(StgRec *arg0);
+void st1a__Stg_actor_hop_wall_stop(StgRec *arg0);
+void st1a__Stg_actor_airborne_move(StgRec *arg0);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x200u
@@ -72,9 +72,9 @@ static void log_call(Log *l, const u8 *ram, int kind, u32 off) {
 static long long gen(int kind, long long a, long long b, long long c) {
     (void)b;
     (void)c;
-    if (kind == FTG_ST09_E33C)
+    if (kind == FTG_ST1A_E564)
         log_call(&clog, ps1ram, 1, hoff((const void *)(intptr_t)a));
-    else if (kind == FTG_ST09_E360)
+    else if (kind == FTG_ST1A_E588)
         log_call(&clog, ps1ram, 2, hoff((const void *)(intptr_t)a));
     return 0;
 }
@@ -137,23 +137,23 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
 
     clog.n = 0;
     ft_gen_hook = gen;
-    st09__func_8010E248((StgRec *)(ps1ram + REC));
+    st1a__Stg_actor_hit_hop_launch((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st09 func_8010E248 (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
+        fprintf(stderr, "st1a Stg_actor_hit_hop_launch (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st09 func_8010E248 (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st1a Stg_actor_hit_hop_launch (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st09 func_8010E248 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st1a Stg_actor_hit_hop_launch (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -167,7 +167,7 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
         if (rd16(r + 0x44) != (go ? 0x40u : rd16(o + 0x44)) || rd16(r + 0x46) != want46 || rd16(r + 0x4E) != (go ? 0x20u : rd16(o + 0x4E)) || r[0xA] != (u8)(o[0xA] + (go ? 1 : 0)) || clog.n != 2 || /* PS1-layout */
             clog.c[0].kind != 1 || clog.c[1].kind != 2 || clog.c[0].off != REC || clog.c[1].off != REC || memcmp(clog.c[0].rec, o, SZ_R) != 0) {
             /* PS1-layout: the record offset +0x46 of the next statement */
-            fprintf(stderr, "st09 func_8010E248 (%s, seed %u): by construction: a field is wrong (+0x46 %04X want %04X, state %02X)\n", what, seed, rd16(r + 0x46), want46, r[0xA]); /* PS1-layout */
+            fprintf(stderr, "st1a Stg_actor_hit_hop_launch (%s, seed %u): by construction: a field is wrong (+0x46 %04X want %04X, state %02X)\n", what, seed, rd16(r + 0x46), want46, r[0xA]); /* PS1-layout */
             ok = 0;
         }
     }
@@ -185,7 +185,7 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
     return ok;
 }
 
-void functest_st09_func_8010E248(void) {
+void functest_st1a_Stg_actor_hit_hop_launch(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -203,11 +203,11 @@ void functest_st09_func_8010E248(void) {
         unsigned st = (i % 7u == 0) ? 0xFFu : (i * 29u) & 0xFFu;
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, 0x2000u + i * 7u, f74, f09, st, seen));
+        FT_CHECK(run_case(name, 0x2400u + i * 7u, f74, f09, st, seen));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st09 func_8010E248: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1a Stg_actor_hit_hop_launch: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

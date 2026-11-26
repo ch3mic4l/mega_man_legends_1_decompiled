@@ -248,7 +248,7 @@ void Stg_kind_actor_release(StgRec *rec);
  * the group's +0x4 = 0xC and +0x8 = 0 and clears the block at +0x36C (Chase_reset). Phase 1 counts +0x4 down: from 3 up the record is moved (func_8002FEA4 -0x50) and takes its height
  * from func_80048E6C (a height more than 0x20 from +0x2E restores the motion block from its second copy); below 0 it goes on to phase 2 with +0xAC = 0xC + the low bit of the
  * group's +0x2, +0x4 = 6 and group flag 0x20. Phase 2 counts +0x4 down; below 0 it goes to phase 3 (+0xAC += 2), takes +0x4 = 8 + the low 3 bits of the group's +0x2 and +0x6 = the
- * number of rounds: 1 + the low 2 bits when func_80031DCC finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
+ * number of rounds: 1 + the low 2 bits when Bearing_in_opposed_windows_vec finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
  * Phase 3 counts +0x4 down: below 0 it counts +0x6 down, and below 0 it goes to phase 4 (+0xAC += 2, +0x4 = 0xD), else toggles bit 0 of +0xAC and reloads +0x4 with 7 + the low 3 bits;
  * while +0x4 stays non-negative group flag 0x10 clears +0x6. Phase 4 moves the record as phase 1 does (func_8002FEA4 0x33) and sets group flag 1 when +0x4 counted down goes negative. */
 void Stg_kind_actor_back_off_advance(StgRec *rec) {
@@ -298,7 +298,7 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
             rec->state = 3;
             rec->fAC += 2;
             s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 8; /* PS1-layout: the halfword over f2 and cnt */
-            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
                 s->f6 = (*(u16 *)((u8 *)s + 2) & 3) + 1; /* PS1-layout */
             } else {
                 s->f6 = (*(u16 *)((u8 *)s + 2) & 7) + 3; /* PS1-layout */
@@ -623,10 +623,10 @@ const SVECTOR D_801000CC = {0, 0, 0, 0};
 
 void Stg_step_bobbing_object(StgRec *rec);
 void Stg_init_bobbing_object(StgRec *rec);
-/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* The same function as st00's Stg_init_or_step_object (identical asm: tools/families.py). */
 /* Calls Stg_init_bobbing_object on entry and Stg_step_bobbing_object on subsequent
  * updates, using f08 to select the call. */
-void func_8010602C(ObjHdr *h) {
+void Stg_init_or_step_object_b(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         Stg_step_bobbing_object((StgRec *)h);
         return;
@@ -641,7 +641,7 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
-/* First frame of a bobbing object (state 0 of func_8010602C): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
+/* First frame of a bobbing object (state 0 of Stg_init_or_step_object_b): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
  * f44, yaw, f1D8 and the rest height f1DA), sets the scale to 0x200 and the colour to 0x4210, arms the wave at 0x1E0 (StgWave:
  * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; Stg_step_bobbing_object then bobs it. */
 void Stg_init_bobbing_object(StgRec *rec) {

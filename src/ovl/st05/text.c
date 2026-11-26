@@ -1949,7 +1949,7 @@ void func_8001F158(void);
 void Player_clear_request(void);
 void Sound_key_off_voices_15_to_23(void);
 /* Runs the object calls that were queued: D_8012F454 is a bit mask (bit 31 is slot 0) of slots of the record table D_80138038 whose object has a pending call. For each set bit the object's kind
- * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
+ * (Pool_class_of_id of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
  * record, and the bit is cleared. The loop ends when the mask is empty. */
 void Stg_run_queued_obj_handlers(void);
 void Stg_scene_slot_start(s32, s32);
@@ -3263,7 +3263,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
 }
 
 /* Runs while D_8012F454 has bits set. For each set mask (0x80000000 >> slot) it takes the object D_80138038[slot] and kind =
-   func_8002FE74(obj f01). Kind 0x20: obj f08 = 2, then calls the function found as table(scratchpad +0x58)[f02][f04](obj).
+   Pool_class_of_id(obj f01). Kind 0x20: obj f08 = 2, then calls the function found as table(scratchpad +0x58)[f02][f04](obj).
    Kind 0x60: obj f08 = 2, then calls table(scratchpad +0x60)[f02](obj). The mask is cleared afterwards, whatever the kind. */
 void Stg_run_queued_obj_handlers(void) {
     s32 slot;
@@ -3273,7 +3273,7 @@ void Stg_run_queued_obj_handlers(void) {
     for (slot = 0; D_8012F454 != 0; slot++) {
         if (D_8012F454 & ((1u << 31) >> slot)) {
             obj = PS1_P(StgRec, D_80138038[slot]);
-            kind = func_8002FE74(obj->f01);
+            kind = Pool_class_of_id(obj->f01);
             switch (kind) {
             case 0x20: {
                 obj->f08 = 2;
@@ -3300,7 +3300,7 @@ void Stg_run_queued_obj_slot_a(s8 slot) {
 
     if (D_8012F454 & ((1u << 31) >> slot)) {
         obj = PS1_P(StgRec, D_80138038[slot]);
-        kind = func_8002FE74(obj->f01);
+        kind = Pool_class_of_id(obj->f01);
         switch (kind) {
         case 0x20: {
             obj->f08 = 2;
@@ -3325,7 +3325,7 @@ void Stg_run_queued_obj_slot_b(s8 slot) {
 
     if (D_8012F454 & ((1u << 31) >> slot)) {
         obj = PS1_P(StgRec, D_80138038[slot]);
-        kind = func_8002FE74(obj->f01);
+        kind = Pool_class_of_id(obj->f01);
         switch (kind) {
         case 0x20: {
             obj->f08 = 2;

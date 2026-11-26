@@ -40,7 +40,7 @@ Five of the sites above went to the ruled macros once their claims were no longe
 done, no queued or running task's row names the files): st02 `text_80103D8C.c` `func_80104AB8`, 3 E (`STG_SET_HALF_PAIR_WORD`
 over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and st06 `text_80117290.c` `func_80119514` and
 `func_801196E8`, 2 C-wide (`STG_SET_BYTE_QUAD` over `f08`/`f09`/`state`/`f0B`). `make check` byte-identical; new functests
-`st02_func_80104AB8` (the same 133-instruction asm as st00 `func_80117D80`, whose test it mirrors) and `st06_func_80119514`
+`st02_StgFx_step_particle_emitter` (the same 133-instruction asm as st00 `func_80117D80`, whose test it mirrors) and `st06_func_80119514`
 (both functions); a hand mutant storing only part of the field failed at each of the five sites. `devicelint --classify
 --summary`: 44 sites to 39 (24 functions, 18 files). Left: st06's two computed words at +0xC (C-wide-computed over four fields,
 no allowed form) and st00 `text_801010C4.c`'s three A1 sites, which lane6's m7-stgapply37 r1 brief takes (its item 1, the

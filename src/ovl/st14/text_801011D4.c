@@ -140,7 +140,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             ObjHdr *object;
 
-                            switch (func_8002FE74(code[0])) {
+                            switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_80116254, code[0]) != 0) {
@@ -195,7 +195,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     u32 cur, prev;
 
-                    switch (func_8002FE74(code[0])) {
+                    switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
                         prev = D_80116254;
@@ -1065,8 +1065,8 @@ void func_8010D9F8(s32, s32, s32, void *);
 void Contact_clear_carry_links(s32 arg0);
 /* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
  * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
- * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st13 func_80106A9C. */
-void func_80102F6C(StgRec *rec) {
+ * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st13 St13_call_stale_tail_at_square_offsets. */
+void St14_call_stale_tail_at_square_offsets(StgRec *rec) {
     StgPos p;
 
     if (rec->f0D != 0) {
@@ -1205,7 +1205,7 @@ void Stg_player_contact_state_run(StgFx *hdr) {
 
 s32 func_800302E4(u8 *, u8 *);
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
- * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
+ * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with Stage_idx_swap_node(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
@@ -1217,7 +1217,7 @@ void Stg_player_contact(StgRec *obj) {
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
-        if (func_80031DCC((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
+        if (Bearing_in_opposed_windows_vec((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
             obj->f09 = 1;
             if (obj->f0C == 0) {
                 fx_offset[0] = -0x900;
@@ -1408,7 +1408,7 @@ void Stg_switch_gate_frame_update(StgFx *h) {
     ScaleMatrix(m, &scale);
 }
 
-void func_80103B10(u8 *h);
+void Stg_scene_flag_wait_and_shrink(u8 *h);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
@@ -1460,7 +1460,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
         }
         STG_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
     }
-    func_80103B10((u8 *)obj);
+    Stg_scene_flag_wait_and_shrink((u8 *)obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
@@ -1471,7 +1471,7 @@ void Moji_work_stop_all(void);
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
 #ifdef NON_MATCHING
-void func_80103B10(u8 *rec_raw) {
+void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
     StgRec *rec = (StgRec *)rec_raw; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
@@ -1538,7 +1538,7 @@ void func_80103B10(u8 *rec_raw) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103B10);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_scene_flag_wait_and_shrink);
 #endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.

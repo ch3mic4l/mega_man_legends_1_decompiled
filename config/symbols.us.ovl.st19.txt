@@ -380,3 +380,4 @@ Stg_dispatch_subtype_b = 0x8010FAC4; // type:func
 St19_dispatch_group_09_phase = 0x801141B8; // type:func
 St19_dispatch_actor_clip_phase = 0x80114BA0; // type:func
 St19_dispatch_group_0B_phase = 0x80115888; // type:func
+St19_step_group_0A_actor = 0x80114BDC; // type:func
