@@ -69,6 +69,7 @@ static u32 asm_model(u8 *lo, u8 *hi, u32 in_use_reload) {
             u32 v = get32(lo, INUSE_OFF - AREA_LO); /* loaded again */
 
             v |= (1u << 31) >> a1;
+            /* PS1-layout: the slot record's words +0x10, +0x78, +4, +0xC, +8, +0x74, halfword +2 and byte +6 */
             put32(s, 0x10, 0);
             put32(s, 0x78, 0);
             put32(lo, INUSE_OFF - AREA_LO, v);
@@ -116,6 +117,7 @@ static void run_case(u32 in_use, u32 tag) {
         u8 *s = want_hi + (POOL_OFF + 0x3C0u * (u32)want_slot - AREA_HI);
 
         put32(want_lo, INUSE_OFF - AREA_LO, in_use | ((1u << 31) >> want_slot));
+        /* PS1-layout: the slot record's words +0x10, +0x78, +4, +0xC, +8, +0x74, halfword +2 and byte +6 */
         memset(s + 0x10, 0, 4);
         memset(s + 0x78, 0, 4);
         memset(s + 2, 0, 2);
