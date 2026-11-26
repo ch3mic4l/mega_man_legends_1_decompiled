@@ -561,7 +561,7 @@ for the current release criteria.
    *m7-pcplay14 progress:* the end condition. The uptown attack's controller is st05 `Stg_step_uptown_attack` (area 1's handler of
    `D_80130930`; its state at +4 of the record at 0x800989F8): state 0 starts scene 0xE and spawns, state 1 waits for flag
    0x611, state 2 for 0x620 (then sets 0x621 and starts scene 6), state 4 for 0x660 (then sets 0x59, the attack done, and starts
-   scene 7). From the attack card it sat in state 1 from pass 8734 on (gdb). 0x611's only writer is `func_80123094`, mode 4 of
+   scene 7). From the attack card it sat in state 1 from pass 8734 on (gdb). 0x611's only writer is `Stg_floater_collect` (was `func_80123094`), mode 4 of
    the kind-13 actor of the pool `D_8009CF88` (table `D_8012DB2C[13]` = `func_801228EC`, modes `D_80132190`) that robot 2's
    set-up makes (`Stg_init_actor_companion`, `D_80138094`): the robots carry it, and when robot 1 goes down (27501) it hops to
    (-465, -221, 4096), lands at 27582 and bobs there (mode 0, `func_80122C54`), whose touch test (|dy| < 0x80 and dx*dx + dz*dz
@@ -896,7 +896,7 @@ none of the eleven is set: byte 0x70 = 0xF8, 0x71 = 0xBC, 0xA5 = 0x20, 0xC0..0xC
 | 0x609 | st05 `func_80104250` text.c:2330 (step 6: mask 0x08000000 clear); `func_801044F4` :2416 | 8279 | same |
 | 0x38E | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
 | 0x605, 0x610 | st05 `func_80116380` text_80113E6C.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
-| 0x611 | st05 `func_80123094` text_8011A194.c:5304 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
+| 0x611 | st05 `Stg_floater_collect` (was `func_80123094`) text_8011A194.c:5312 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
 | 0x52D | st05 `Stg_step_attack_item_scene` text.c:1933 (state 3, after `func_80042314(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
 | 0x386 | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
 

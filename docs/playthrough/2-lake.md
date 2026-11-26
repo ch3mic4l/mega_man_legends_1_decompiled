@@ -76,7 +76,7 @@ identifies the scene gate without proving natural Cardon completion or Class A a
 0x1b clear selects the first waves, 0x1b set/0x1c clear selects the transition, and both set select
 the later encounter. Thus boarding after repair without 0x1b/0x1c is the first fight. The PC wave
 route sets 0x1b at pass 25859 and starts scene 0x21 at 25860; neither 0x1d nor the later completion
-0x1f was earned. `st0b/text_80118D40.c:func_80118D40`'s stage handler targets stage 20 / entry 0,
+0x1f was earned. `st0b/text_80118D40.c:Stg_stage_start_step`'s stage handler targets stage 20 / entry 0,
 (256,-1,-29440), yaw 0 after the boat finish. Corridor probes from that later spawn died or stalled;
 no corridor traversal is registered as a milestone.
 

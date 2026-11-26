@@ -63,7 +63,7 @@ void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
 extern u32 D_801198A0[];
-void func_80100808(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
@@ -100,7 +100,7 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 D_80119D08[];
-void func_80101234(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void St0b_cue_set_actor_mode_2(StgHdlRec *h);
 void St0b_step_cue_set_child_mode_2(StgHdlRec *h);
 void St0b_cue_set_actor_mode_3(StgHdlRec *h);
@@ -119,11 +119,11 @@ void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h);
 extern u8 D_80119D3C[];
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
-void func_80102234(StgRec *arg0);
+void Stg_dispatch_f04_c(StgRec *arg0);
 void Stg_scene_run_until_fade_done(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
-void func_80102DD8(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 D_8011A420[];
 void St0b_variant_script_actor_update(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
@@ -136,7 +136,7 @@ void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
 void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_80103410(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *, void *);
 extern u32 D_8011A570[];
 void St0b_script_actor_A570_update(ObjHdr *h);
 void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
@@ -268,7 +268,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80109B68(s32 arg0);
 extern u8 D_8011B0F4[];
-void func_80109FA0(StgRec89 *arg0, s32 arg1);
+void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
@@ -5700,19 +5700,21 @@ void Stg_effect_init_lifetime(u8 *h) {
     ((StgRec *)h)->f08++;
 }
 
-/* Halfword +0x1C += halfword +0x28; halfword +0x2A += halfword +0x2E; halfword +0x1E += the new
- * +0x2A; halfword +0x20 += halfword +0x2C. Then f08++ when the signed +0x2A is >= 0. */
-void func_80114F54(u8 *b) {
+/* State 1 of the effect record's state table D_8011BE20, after Stg_effect_init_lifetime: moves the effect by its
+ * velocity each tick (x +0x1C += +0x28; the vertical velocity +0x2A += the acceleration +0x2E, then y +0x1E += it;
+ * z +0x20 += +0x2C, all halfwords). Once the vertical velocity is no longer negative (it has stopped rising,
+ * negative Y is up) f08++ moves on to the fade step. */
+void Stg_effect_rise_to_apex(u8 *b) {
     /* PS1-layout: b is the record, viewed as its mover block with offsets from 0x1C */
-    u16 vel_y;
+    u32 vel_y;
 
-    *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28));
-    vel_y = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E)); /* PS1-layout */
+    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28); /* PS1-layout */
+    vel_y = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E); /* PS1-layout */
     *(u16 *)(b + 0x2A) = vel_y; /* PS1-layout */
-    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + vel_y); /* PS1-layout */
-    *(u16 *)(b + 0x20) = (u16)(*(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C));
+    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + vel_y; /* PS1-layout */
+    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C); /* PS1-layout */
     if ((s16)*(u16 *)(b + 0x2A) >= 0) {
-        b[0x8] = (u8)(b[0x8] + 1);
+        b[0x8] = b[0x8] + 1; /* PS1-layout */
     }
 }
 

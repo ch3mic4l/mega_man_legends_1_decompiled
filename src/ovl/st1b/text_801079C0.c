@@ -230,7 +230,8 @@ void Stg_intro_step(StgRec *rec) {
 
 
 /* f08 = 1, f09 = 0. */
-void func_80107FA4(StgRec *obj) {
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
 }
@@ -741,7 +742,8 @@ void func_80109028(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010E910 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80109048(StgRec *obj) {
+/* Calls this record's state-indexed table entry with the record. */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, D_8010E910[obj->state])(obj);
 }
 

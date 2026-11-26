@@ -139,7 +139,7 @@ extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
 void func_80102944(void);
 extern u32 D_8012EF08[];
-void func_80102A6C(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
 void func_801037CC(u8 *);
@@ -5308,12 +5308,14 @@ void Stg_floater_hop_to_floor(StgRec *obj) {
     }
 }
 
-/* In state 0 only, calls func_800318D8 on the record, plays func_8001DA8C(0x611) and adds 1 to the state. */
-void func_80123094(StgRec *obj) {
+/* f09 mode 4 of the floater's mode table D_80132190, which Stg_floater_rise_and_bob selects when the player touches
+ * it: in state 0 only, returns its own pool slot (func_800318D8), sets scene flag 0x611 (func_8001DA8C) and does
+ * state++; after that it does nothing. */
+void Stg_floater_collect(StgRec *obj) {
     if (obj->state == 0) {
         func_800318D8((u8 *)obj);
         func_8001DA8C(0x611U);
-        obj->state = (u8) (obj->state + 1);
+        obj->state++;
     }
 }
 

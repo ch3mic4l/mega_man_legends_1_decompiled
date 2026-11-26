@@ -181,7 +181,7 @@ typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 
-extern FtGenHook *ft_hook_st0c_camera; /* st0c_func_801019A8.c: st0c func_80101968 and Stg_cue_player_run; forwards when NULL */
+extern FtGenHook *ft_hook_st0c_camera; /* st0c_Stg_stage_start_step.c: st0c func_80101968 and Stg_cue_player_run; forwards when NULL */
 extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_St1a_bob_one_cycle_then_set_flag_58 opts into the shared tone double */
@@ -536,7 +536,7 @@ enum {
     FTG_ST05_NEAR_STEP,
     FTG_ST0A_NEAR_STEP,
     FTG_ST0C_NEAR_STEP,
-    /* st0c_func_801019A8.c: the two st0c callees of the case-5 camera copy (ft_hook_st0c_camera) */
+    /* st0c_Stg_stage_start_step.c: the two st0c callees of the case-5 camera copy (ft_hook_st0c_camera) */
     FTG_ST0C_1968, FTG_ST0C_14BC,
 
     /* st06_St06_init_offset_waypoint_actor.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
