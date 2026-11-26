@@ -260,8 +260,8 @@ typedef s32 BlockFn(ChannelBlock *);
  * Dispatches on the mode byte at +8 and passes the whole block to
  * the selected open, select or close handler. */
 void Debug_menu_step(void) {
-    Debug_menu_pad_edges[0] = D_800C0C2A[0];
-    Debug_menu_pad_held[0] = D_800C0C26[0];
+    PS1_RAM_REF(u16, Debug_menu_pad_edges[0]) = D_800C0C2A[0];
+    PS1_RAM_REF(u16, Debug_menu_pad_held[0]) = D_800C0C26[0];
     PS1_FN(BlockFn, D_8008DBD4[Debug_menu_phase[0]])((ChannelBlock *)Debug_menu_work);
 }
 
