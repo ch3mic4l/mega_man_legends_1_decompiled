@@ -12155,3 +12155,7 @@ spawn-pair and single-spawn helpers stay proposals under the section skip rule.
 - m7-stgsingle30: st05 80113100 -> `St05_step_aimed_signal_handshake` (source: behaviour; complete identifier rename, tier retained).
 
 - m7-stgsingle30: st02 80101420 -> `St02_activate_flight_scene_links` (source: behaviour; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st00 80112AC0 -> `St00_scaling_object_step_toward_10_percent` (source: behaviour; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st00 80112AF4 -> `St00_scaling_object_step_toward_100_percent` (source: behaviour; complete identifier rename, tier retained).

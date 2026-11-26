@@ -1084,7 +1084,7 @@ void St00_scaling_object_take_queued_substate(StgRec *obj) {
 }
 
 /* Entry 1 of D_8011C94C: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
-void func_80112AC0(StgRec *obj) {
+void St00_scaling_object_step_toward_10_percent(StgRec *obj) {
     if (obj->f0D != 10) {
         obj->f0D -= 1;
     } else {
@@ -1094,7 +1094,7 @@ void func_80112AC0(StgRec *obj) {
 }
 
 /* Entry 2 of D_8011C94C: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
-void func_80112AF4(StgRec *obj) {
+void St00_scaling_object_step_toward_100_percent(StgRec *obj) {
     if (obj->f0D == 100) {
         obj->f09 = 0;
         obj->f0C = 0;
