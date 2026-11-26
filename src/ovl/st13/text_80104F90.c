@@ -1368,7 +1368,7 @@ void Stg_switch_gate_frame_update(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-void func_80107640(u8 *);
+void Stg_scene_flag_wait_and_shrink(u8 *);
 
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
@@ -1426,7 +1426,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
         }
         PS1_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
     }
-    func_80107640((u8 *)obj);
+    Stg_scene_flag_wait_and_shrink((u8 *)obj);
 }
 
 
@@ -1439,7 +1439,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
 /* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
-void func_80107640(u8 *header) {
+void Stg_scene_flag_wait_and_shrink(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
