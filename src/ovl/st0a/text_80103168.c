@@ -719,14 +719,14 @@ void St0a_servbot_obj_call(ObjHdr *header) {
 }
 
 void Chase_init(u8 *, u8, u32);
-u8 *func_80036294(s32 id);
+u8 *Pool_record_of_id(s32 id);
 void func_800322A8(u8 *, s32, s32);
 void St0a_servbot_run(u8 *);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115988[];
 
 /* The area at 0x35C of this object's record as St0a_servbot_init fills it (PS1-layout: the bytes of StgRec's f35C..f362, f364, f366 and f368/f36A):
- * a position copied whole, two halfwords and the address of a record found by func_80036294. */
+ * a position copied whole, two halfwords and the address of a record found by Pool_record_of_id. */
 typedef struct {
     StgPos pos;     /* 0x00 (StgRec 0x35C) */
     s16 f8;         /* 0x08 (StgRec f364) */
@@ -736,7 +736,7 @@ typedef struct {
 PS1_LAYOUT(St0aTail35C, 0x10);
 
 /* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, Chase_init on
- * +0x34C, pos copied to +0x35C, the record func_80036294(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = D_80115988,
+ * +0x34C, pos copied to +0x35C, the record Pool_record_of_id(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = D_80115988,
  * mode 1 with f09 = 2, the work fields cleared; then animation 0 and St0a_servbot_run. */
 void St0a_servbot_init(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
@@ -761,7 +761,7 @@ void St0a_servbot_init(u8 *hdr) {
     Chase_init((u8 *)&rec->sub.f4, 0, -0x60U);
     tail->pos = rec->pos;
     STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
-    tail->link = PS1_A(func_80036294(rec->f0C));
+    tail->link = PS1_A(Pool_record_of_id(rec->f0C));
     entry28 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x28]; /* PS1-layout */
     rec->f78 = PS1_A(D_80115988);
     rec->f08 = 1;

@@ -67,9 +67,9 @@ void functest_st14_Stg_fx_sparks_update(void) {
                 q[3]=13+(draws++ &31); q[4]=7; w16(q+6,200+(draws++ &63));
             }
         }
-        rng=10; trig=0; ft_hook_func_80036294=lookup; ft_gen_hook=gen; ft_hook_debris=trigonometry;
+        rng=10; trig=0; ft_hook_Pool_record_of_id=lookup; ft_gen_hook=gen; ft_hook_debris=trigonometry;
         functions[member](r);
-        ft_hook_func_80036294=NULL; ft_gen_hook=NULL; ft_hook_debris=NULL;
+        ft_hook_Pool_record_of_id=NULL; ft_gen_hook=NULL; ft_hook_debris=NULL;
         FT_CHECK(rng==draws && trig==n*8 && r32(ps1ram+COUNT)==n);
         FT_CHECK(memcmp(e,expected,32)==0 && r32(g_scratch+0x70)==(PS1_KSEG0_BASE + PACKET)+n*32);
         for(i=0;i<n;i++) {

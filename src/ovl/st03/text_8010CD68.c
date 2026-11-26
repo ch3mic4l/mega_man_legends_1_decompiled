@@ -479,7 +479,7 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
 #endif
 
 /* A two-state approach handler (the same turn as St03_step_fast_walk_to_near_object):
- * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
+ * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (Pool_record_of_id) to +0x354 and turn
  * +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C is the asm from 0x8010D404 on, in order (tools/diff.py --nonmatching: 22 differing lines, 168 B against 192 B). The original keeps the address of the record's
@@ -503,7 +503,7 @@ void Stg_face_near_obj_step(StgRec *rec) {
     default:
         return;
     }
-    target = (StgRec *)func_80036294(rec->f0C);
+    target = (StgRec *)Pool_record_of_id(rec->f0C);
     rec->f354 = target->pos;
     turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
     rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
@@ -571,7 +571,7 @@ void St03_step_fast_walk_to_near_object(StgRec *rec) {
         rec->fAC = 1;
         rec->f44 = 0x30;
         rec->f64 = 0x20;
-        target = (StgRec *)func_80036294(rec->f0C);
+        target = (StgRec *)Pool_record_of_id(rec->f0C);
         rec->f354 = target->pos;
     }
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;

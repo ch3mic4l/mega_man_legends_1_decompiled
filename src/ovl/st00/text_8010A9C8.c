@@ -2970,10 +2970,10 @@ void Chase_reset(u8 *block);
 extern u8 D_8011C880[];
 void Stg_child_actor_step(StgRec *obj);
 /* The same function as st09's Stg_child_actor_init (identical asm: tools/families.py). */
-/* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
+/* Initializes the actor record and stores in fF0 the record Pool_record_of_id returns for f0C.
  * Sets the starting state, scale and colour and calls Stg_child_actor_step. */
 void Stg_child_actor_init(StgRec *rec) {
-    rec->fF0 = PS1_A(func_80036294(rec->f0C));
+    rec->fF0 = PS1_A(Pool_record_of_id(rec->f0C));
     if (!(rec->f0E & 1)) {
         rec->f00 |= 2;
     }

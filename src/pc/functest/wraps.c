@@ -2059,14 +2059,14 @@ FTG_D(FTG_ST1A_3A4C, st1a__Stg_sequence_pair_step_player_b, (void), (), 0,0,0)
 
 /* SDK matrix input/output and the stage anchor lookup are independent boundaries. */
 FtApplySV *ft_hook_ApplyMatrixSV;
-FtObjectLookup *ft_hook_func_80036294;
+FtObjectLookup *ft_hook_Pool_record_of_id;
 SVECTOR *__real_ApplyMatrixSV(MATRIX *, SVECTOR *, SVECTOR *);
-u8 *__real_func_80036294(s32);
+u8 *__real_Pool_record_of_id(s32);
 SVECTOR *__wrap_ApplyMatrixSV(MATRIX *m, SVECTOR *in, SVECTOR *out) {
     return ft_hook_ApplyMatrixSV ? ft_hook_ApplyMatrixSV(m,in,out) : __real_ApplyMatrixSV(m,in,out);
 }
-u8 *__wrap_func_80036294(s32 id) {
-    return ft_hook_func_80036294 ? ft_hook_func_80036294(id) : __real_func_80036294(id);
+u8 *__wrap_Pool_record_of_id(s32 id) {
+    return ft_hook_Pool_record_of_id ? ft_hook_Pool_record_of_id(id) : __real_Pool_record_of_id(id);
 }
 
 /* Track/view calls inside the st1a cutscene and the radial packet allocator. */

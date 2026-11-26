@@ -1534,7 +1534,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
 }
 
 /* The pool class of an object id (a record's byte +1): id & 0x10 below 0x20, else id & 0xE0 with 0xA0
- * folded into 0x80. func_80036294 switches on exactly these classes (0, 0x10, 0x20, 0x40, 0x60, 0x80,
+ * folded into 0x80. Pool_record_of_id switches on exactly these classes (0, 0x10, 0x20, 0x40, 0x60, 0x80,
  * 0xC0, 0xE0) to pick the pool and its stride; the contact, shadow and stage callers test them too. */
 s32 Pool_class_of_id(u32 id) {
     s32 pool_class;

@@ -423,7 +423,7 @@ FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       "Effect_take_sprite_primitive",
                       # st1a_Stg_place_owner_orbit_sprite.c: anchor lookup; ApplyMatrixSV's hook has no user since
                       # st1a Stg_object_matrix_step matched (kept as a pass-through).
-                      "ApplyMatrixSV", "func_80036294",
+                      "ApplyMatrixSV", "Pool_record_of_id",
                       # Contact_test_object.c: hit and rotation; st05_Stg_hit_spin_step.c: rotation (RotMatrix).
                       "Math_rotate_point_about_pivot", "RotMatrixYXZ", "RotMatrix",
                       # st1a_Stg_homing_trail_step.c: hit and normalization, with production fallback when unset.

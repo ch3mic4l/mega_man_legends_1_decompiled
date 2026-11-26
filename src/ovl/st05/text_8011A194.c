@@ -6302,7 +6302,7 @@ void St05_init_actor_at_floor(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Uses the entry func_80036294(f0E). While f03 is below 4 (unsigned): fB4 is 0x404040 when the entry's byte +0xC is below f0F (both
+/* Uses the entry Pool_record_of_id(f0E). While f03 is below 4 (unsigned): fB4 is 0x404040 when the entry's byte +0xC is below f0F (both
  * signed), 0x808080 when it is above, and a grey that varies with the halfword at scratchpad offset 2 when equal; then func_80051B68(rec, 1, -1, 0)
  * and return. Otherwise, if the word fBC has the mask 0x22000000, it plays sound 0x168 at the player's position, sets the entry's byte +0xD
  * to 0x1E, f09 to 0 and adds 1 to f08; else it registers the record with func_800341BC (position y lowered by 0x32, 0x32, 0, 0x8000, f01,
@@ -6315,7 +6315,7 @@ void func_80124F9C(StgRec *obj) {
     u8 c; /* narrow local: the brightness byte, masked to 0xFF as the asm does (andi 0xFF) */
 
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    ent = func_80036294((s8)obj->f0E);
+    ent = Pool_record_of_id((s8)obj->f0E);
     if (obj->f03 < 4U) {
         u32 level = obj->f0F;
 

@@ -1,16 +1,16 @@
-/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from func_80036294. */
+/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from Pool_record_of_id. */
 /* Equivalence test of the FUNCTIONAL `Stg_face_near_obj_step` of the st03 overlay (src/ovl/st03/text_8010CD68.c; the C symbol of the PC build is st03__Stg_face_near_obj_step; m7-card-t9zz). It is entry 2 of the
  * state-handler table D_80117110 (the table holds 0x8010D404, the word after the `nop` that starts the asm: tools/pc/closure.py, R4_ENTRY_ALIASES) and is also called by Stg_roamer_frame when the
  * stage is 5. The asm from 0x8010D404 (Stg_face_near_obj_step.s of the matching build's split), with R the record in a0:
  *   - s0 = R, s1 = R + 0x348; v0 = lbu R+0x0A [the state byte]: 0 goes to the start block, 1 straight to the common block, anything else (also 0x80..0xFF) returns with nothing read or written;
  *   - the start block: the byte +0x0A = state + 1 (= 1), the byte +0xAC = 0, the halfword +0x64 = 0x20; then the common block;
- *   - the common block: o = func_80036294(lb R+0x0C) (the object a near-object id names: the id's class picks the pool, its low bits the slot); the 8 bytes at o+0x14 are copied (lwl/lwr, then
+ *   - the common block: o = Pool_record_of_id(lb R+0x0C) (the object a near-object id names: the id's class picks the pool, its low bits the slot); the 8 bytes at o+0x14 are copied (lwl/lwr, then
  *     swl/swr) to R+0x354 (= s1+0xC); r = func_80031BEC(R+0x14, R+0x354, lh R+0x56, lh R+0x64) (the copy is made BEFORE the call, the halfwords are read before it); then the halfword +0x56 =
  *     (lhu R+0x56 [read AFTER the call] + r) & 0xFFF.
  * Nothing else is read or written: no global, no scratchpad.
  *
  * Fixtures: a 0x400-byte record at O_REC (and at O_REC + 4: both word-aligned) full of sentinel bytes, the 2 MiB image and the scratchpad filled with a pattern, the position bytes of every pool
- * object the cases name written with values of their own. func_80036294 and Pool_class_of_id are the real ones (the object address of each id is a literal table written by hand from the pools'
+ * object the cases name written with values of their own. Pool_record_of_id and Pool_class_of_id are the real ones (the object address of each id is a literal table written by hand from the pools'
  * bases and strides, not computed by the code under test); func_80031BEC is a recording double (wraps.h: the arguments as ps1ram offsets, the 8 bytes each vector argument points at, read at the
  * call), whose result comes from the case and which, when the case asks, overwrites the halfword +0x56 during the call (a read of +0x56 moved in front of the call shows). The expectation is
  * built by hand from the list above (`expect()`), and the whole 2 MiB and the scratchpad are compared. Cases: every id of `objs` (18 ids across all eight pools, slot 0, the last slots, the ids
@@ -44,7 +44,7 @@ static u8 keep_ram[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE];
 static u8 want_ram[PS1_RAM_SIZE];
 
-/* the near-object ids and the physical offsets of their objects, by hand: pool base + slot * record size (func_80036294's C and asm: class 0x00 D_800B51B0 stride 0x5F4 slots id&0xF; 0x10
+/* the near-object ids and the physical offsets of their objects, by hand: pool base + slot * record size (Pool_record_of_id's C and asm: class 0x00 D_800B51B0 stride 0x5F4 slots id&0xF; 0x10
  * D_800BFB20 0x10C &0xF; 0x20 D_8009F108 0x3C0 &0x1F; 0x40 D_800C3580 0x5A4 &0x1F; 0x60 D_8009CF88 0x10C &0x1F; 0x80 (and 0xA0) D_800A3B40 0x48 &0x3F; 0xC0 D_800A2D08 0x24 &0x1F; 0xE0 D_800BF118 0x50
  * &0x1F; the class of an id below 0x20 is id & 0x10, else id & 0xE0 with 0xA0 read as 0x80) */
 typedef struct {

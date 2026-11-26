@@ -3551,12 +3551,12 @@ s32 Stg_award_b_ready(StgRec *rec) {
 extern u32 D_801124C0[];
 extern s8 Game_stage[];
 
-/* t = func_80036294(f0C). Calls D_801124C0[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and t's f0C
+/* t = Pool_record_of_id(f0C). Calls D_801124C0[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and t's f0C
  * == 0. */
 void Stg_slot_emitter_run_variant(ObjHdr *h) {
     u8 *other;
 
-    other = func_80036294(((StgRec *)h)->f0C);
+    other = Pool_record_of_id(((StgRec *)h)->f0C);
     if ((Game_stage[0] != STAGE_BOAT_SHOP) || (((StgRec *)other)->f0C != 0)) {
         PS1_FN(StgFn, D_801124C0[((StgRec *)h)->f03])((StgRec *)h);
     }
@@ -3601,7 +3601,7 @@ void Stg_draw_slot_pair_spiral(void *, s32, s8);
 extern s32 D_801124A8[];
 extern s32 D_801124B8[];
 
-/* obj = func_80036294(f0C). When f0D == 0 and mask 0x01 of the byte at obj is clear, or f0D ==
+/* obj = Pool_record_of_id(f0C). When f0D == 0 and mask 0x01 of the byte at obj is clear, or f0D ==
  * 1 and the halfword at obj + 0x44 is 0: f08++ and return. Otherwise f0F++ while (s8)f0F <
  * 0x40; the halfwords at +0x1C, +0x1E, +0x20 take obj's position (+0x14, +0x16, +0x18), then
  * +0x1C and +0x20 are offset by rsin / rcos((obj's halfword at +0x56 + 0x800) & 0xFFF) *
@@ -3619,7 +3619,7 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
     StgPair *ent;
     StgPair *tab;
 
-    obj = func_80036294(rec->f0C);
+    obj = Pool_record_of_id(rec->f0C);
     tab = (StgPair *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries */
     if (rec->f0D == 0) {
         if (!(obj[0] & 1)) { /* PS1-layout */
@@ -3738,7 +3738,7 @@ typedef struct {
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
-/* State 1 of the slot emitter (D_801124D8[1]), the st0b copy's code: owner = func_80036294(f0C); when
+/* State 1 of the slot emitter (D_801124D8[1]), the st0b copy's code: owner = Pool_record_of_id(f0C); when
  * mask 0x01 of the owner's first byte is clear (owner gone), f08++ and return.
  * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take the owner's pos.x,
  * pos.y, pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x1F4 >> 12 and +0x1E
@@ -3753,7 +3753,7 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
-    owner = (StgMove *)func_80036294(rec->f0C);
+    owner = (StgMove *)Pool_record_of_id(rec->f0C);
     if (!(*(u8 *)owner & 1)) {
         rec->f08++;
         return;
@@ -3845,7 +3845,7 @@ void func_8010B97C(StgRec *obj) {
 }
 
 void Stg_draw_slot_single(StgRec *, s32, s8);
-/* t = func_80036294(f0C). When the halfword at t + 0x44 is 0, f08++ and return. Otherwise
+/* t = Pool_record_of_id(f0C). When the halfword at t + 0x44 is 0, f08++ and return. Otherwise
  * f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take t's pos.x, pos.y,
  * pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x140 >> 12 and +0x1E loses
  * 0x10. For each of four 2-byte entries at +0x28, when mask 0x01 of its flags is set it calls
@@ -3859,7 +3859,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
-    t = (StgMove *)func_80036294(rec->f0C);
+    t = (StgMove *)Pool_record_of_id(rec->f0C);
     if (*(s16 *)((u8 *)t + 0x44) == 0) { /* PS1-layout */
         rec->f08++;
         return;

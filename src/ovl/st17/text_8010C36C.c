@@ -3911,7 +3911,7 @@ void St17_init_type_1A_screen_flash(StgRec *rec)
     fx->f22 = D_8011C270[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = D_8011C271[fx->f0F * 2];
     fx->f24 = 0x30;
-    parent = (St17FlashParentPose *)func_80036294((s8)fx->f0C);
+    parent = (St17FlashParentPose *)Pool_record_of_id((s8)fx->f0C);
     joint_mtx = parent->joint_mtx[(s8)fx->f0D];
     offset.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
     offset.vy = 0;
@@ -4031,7 +4031,7 @@ PS1_LAYOUT(Stg113C84Slot, 2);
 /* Decrements f0D; only when it reaches 0: sets f08 = 2 and ORs kind with 2. When D_800C4C50 is not
  * 7 it takes ang = ((rand() & 0xF) + 0x10) << 6, h = ((rand() & 7) + 0xD) << 7, dy = rsin(h) * 0x4B
  * >> 8, a radius of rcos(h) * 0x4B >> 8 and f24 = 0x32; otherwise ang = (rand() & 0x1F) << 6, h =
- * ((rand() & 7) + 0xC) << 7, scale 0x19 with >> 6 and f24 = 0x64. Then with t = func_80036294(f0C):
+ * ((rand() & 7) + 0xC) << 7, scale 0x19 with >> 6 and f24 = 0x64. Then with t = Pool_record_of_id(f0C):
  * f1C = t.pos.x + (rcos(ang) * radius >> 0xC), f20 = t.pos.z + (rsin(ang) * radius >> 0xC), f1E =
  * t.pos.y + dy; fills the 12 two-byte entries at +0x28 with (rand() & 0x1F, (rand() & 7) + 0xC);
  * then, when f0B has the mask 0x01, calls func_8001A008(0xA4, 0, 0) if rand() & 1 is nonzero, else
@@ -4070,7 +4070,7 @@ void St17_activate_delayed_random_effect(StgRec *rec) {
             h = (u32)(rcos(h) * 0x19) >> 6;
             fx->f24 = 0x64;
         }
-        t = (StgMove *)func_80036294(*(s8 *)&fx->f0C);
+        t = (StgMove *)Pool_record_of_id(*(s8 *)&fx->f0C);
         fx->f1C = *(u16 *)&t->pos.x + (rcos(ang) * (s16)h >> 0xC);
         fx->f20 = *(u16 *)&t->pos.z + (rsin(ang) * (s16)h >> 0xC);
         fx->f1E = *(u16 *)&t->pos.y + dy;

@@ -20,7 +20,7 @@ void st0b__Stg_init_lake_multipart_actor(StgRec *);
 #define LINK 0x1B0800u           /* the record Pool_take_class20_actor hands back */
 #define TAB 0x1C1000u            /* D_8009884C's table of descriptor addresses */
 #define DESC 0x1C2000u           /* 256 16-byte descriptors */
-#define FOUND 0x1D0000u          /* func_80036294's results */
+#define FOUND 0x1D0000u          /* Pool_record_of_id's results */
 #define KLOOK 2001
 #define KLINK 2002
 #define KPOOL 2100
@@ -145,9 +145,9 @@ void functest_st0b_Stg_init_lake_multipart_actor(void) {
         ram = expected; which = 0; nlog = 0; model(0); want = nlog;
         memcpy(ps1ram, initial, PS1_RAM_SIZE); memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE); memset(scratch_expected, 0x6B, PS1_SCRATCH_SIZE);
         ram = ps1ram; which = 1; nlog = 0;
-        ft_gen_hook = hook; ft_hook_st08_hit = link_hook; ft_hook_func_80036294 = lookup; ft_hook_pool = pool;
+        ft_gen_hook = hook; ft_hook_st08_hit = link_hook; ft_hook_Pool_record_of_id = lookup; ft_hook_pool = pool;
         st0b__Stg_init_lake_multipart_actor((StgRec *)(ps1ram + ACT));
-        ft_gen_hook = NULL; ft_hook_st08_hit = NULL; ft_hook_func_80036294 = NULL; ft_hook_pool = NULL;
+        ft_gen_hook = NULL; ft_hook_st08_hit = NULL; ft_hook_Pool_record_of_id = NULL; ft_hook_pool = NULL;
         FT_CHECK(nlog == want); FT_CHECK(memcmp(logs[0], logs[1], sizeof logs[0]) == 0);
         k = 0; while (k < PS1_RAM_SIZE && expected[k] == ps1ram[k]) k++;
         if (k != PS1_RAM_SIZE) printf("  case %u: first difference at ram 0x%X: got %02X, want %02X\n", i, k, ps1ram[k], expected[k]);

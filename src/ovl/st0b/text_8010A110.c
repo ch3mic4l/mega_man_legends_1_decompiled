@@ -5890,10 +5890,10 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
 
 extern u32 D_8011BE48[];
 
-/* Looks up func_80036294(f0C). Calls D_8011BE48[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and the
+/* Looks up Pool_record_of_id(f0C). Calls D_8011BE48[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and the
  * signed byte at +0xC of that record is 0. */
 void Stg_slot_emitter_run_variant(ObjHdr *h) {
-    u8 *near = func_80036294(((StgRec *)h)->f0C);
+    u8 *near = Pool_record_of_id(((StgRec *)h)->f0C);
 
     if (Game_stage[0] != STAGE_BOAT_SHOP || *(s8 *)(near + 0xC) /* PS1-layout */ != 0) {
         PS1_FN(StgFn, D_8011BE48[((StgRec *)h)->f03])((StgRec *)h);
@@ -5938,7 +5938,7 @@ typedef struct {
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
 
-/* Looks up t = func_80036294(f0C). By f0D: 0 with mask 0x01 of the first byte of t clear, or 1
+/* Looks up t = Pool_record_of_id(f0C). By f0D: 0 with mask 0x01 of the first byte of t clear, or 1
  * with the halfword at t+0x44 equal to 0, gives f08++ and return. Otherwise f0F (signed) += 1
  * while < 0x40; copies the x/y/z halfwords of t's pos to +0x1C/+0x1E/+0x20, then x += (rsin(a) *
  * k) >> 12, z += (rcos(a) * k) >> 12 with a = (rot.y + 0x800) & 0xFFF and k = D_8011BE30[f0D],
@@ -5954,7 +5954,7 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
     s8 f0F; /* NEEDED: s8; as s32, 23 differing lines, 496 -> 492 B. */
     s32 d;
 
-    t = (StgMove *)func_80036294(rec->f0C);
+    t = (StgMove *)Pool_record_of_id(rec->f0C);
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout */
     d = rec->f0D;
     /* The step-and-return is written in both arms (the original tests once after the two reads; only this form matches). */
@@ -6061,7 +6061,7 @@ void func_801159EC(StgRec *obj) {
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
 
 /* State 1 of the slot emitter (D_8011BE60[1]): the spread form of the spiral step. Looks up the
- * owner = func_80036294(f0C); with mask 0x01 of its first byte clear (owner gone): f08++ and return.
+ * owner = Pool_record_of_id(f0C); with mask 0x01 of its first byte clear (owner gone): f08++ and return.
  * Otherwise f0F (signed) += 1 while < 0x40; copies the x/y/z halfwords of the owner's pos to
  * +0x1C/+0x1E/+0x20, then x += (rsin(a) * 0x1F4) >> 12, z += (rcos(a) * 0x1F4) >> 12 with a =
  * rot.y & 0xFFF, and y -= 0x60. For six byte-pair slots from +0x28: a slot with mask 0x01 of its
@@ -6075,7 +6075,7 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
-    owner = (StgMove *)func_80036294(rec->f0C);
+    owner = (StgMove *)Pool_record_of_id(rec->f0C);
     if (!(*(u8 *)owner & 1)) {
         rec->f08++;
         return;
@@ -6168,7 +6168,7 @@ void func_80115E60(StgRec *obj) {
 
 void Stg_draw_slot_single(StgRec *, s32, s8);
 
-/* Looks up t = func_80036294(f0C); with the halfword at t+0x44 equal to 0: f08++ and return.
+/* Looks up t = Pool_record_of_id(f0C); with the halfword at t+0x44 equal to 0: f08++ and return.
  * Otherwise f0F (signed) += 1 while < 0x40; copies the x/y/z halfwords of t's pos to
  * +0x1C/+0x1E/+0x20, then x += (rsin(a) * 0x140) >> 12, z += (rcos(a) * 0x140) >> 12 with a =
  * rot.y & 0xFFF, and y -= 0x10. For four byte-pair slots from +0x28: a slot with mask 0x01 of
@@ -6182,7 +6182,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
-    t = (StgMove *)func_80036294(rec->f0C);
+    t = (StgMove *)Pool_record_of_id(rec->f0C);
     if (*(s16 *)((u8 *)t + 0x44) == 0) { /* PS1-layout */
         rec->f08++;
         return;

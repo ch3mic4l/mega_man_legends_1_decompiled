@@ -263,7 +263,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         rec->f44 = 0x3C;
         rec->f64 = 0x20;
         rec->state = rec->state + 1;
-        target_actor = func_80036294(rec->f0C);
+        target_actor = Pool_record_of_id(rec->f0C);
         *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
         /* fallthrough */
     case 1:
@@ -279,7 +279,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         break;
     case 2:
         rec->state = rec->state + 1;
-        target_actor = func_80036294(rec->f0D);
+        target_actor = Pool_record_of_id(rec->f0D);
         *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
         /* fallthrough */
     case 3:
