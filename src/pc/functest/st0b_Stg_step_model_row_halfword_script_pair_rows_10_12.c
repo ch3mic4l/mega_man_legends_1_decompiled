@@ -44,8 +44,8 @@ static long long hp_hook(int kind, long long a, long long b, long long c, long l
     e->kind = kind; e->a = a; e->b = b; e->c = c; e->d = d;
     memcpy(e->blk, blk, sizeof e->blk);
     if (kind == FTA_D404) return (long long)(s32)((u32)a * 0x10001u + hp_case);
-    wr16(blk + 0x00 /* PS1-layout */, (u16)(rd16(blk + 0x00) + 0x1234));
-    wr16(blk + 0x06 /* PS1-layout */, (u16)(rd16(blk + 0x06) + 0x4321));
+    wr16(blk + 0x00 /* PS1-layout */, (u16)(rd16(blk + 0x00 /* PS1-layout */) + 0x1234));
+    wr16(blk + 0x06 /* PS1-layout */, (u16)(rd16(blk + 0x06 /* PS1-layout */) + 0x4321));
     return 0;
 }
 
