@@ -1108,9 +1108,10 @@ void Stg_intro_step(StgRec *rec) {
 }
 
 /* Sets f08 = 1 and f09 = 0. */
-void func_80108EF0(StgRec *r) {
-    r->f08 = 1;
-    r->f09 = 0;
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *rec) {
+    rec->f08 = 1;
+    rec->f09 = 0;
 }
 
 /* Steps actor movement and decay while checking the steering subrecord and target distance.

@@ -158,7 +158,7 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80108C48(StgRec *arg0);
-void func_8010924C(StgRec *arg0);
+void Stg_walker_enter_step(StgRec *arg0);
 extern u32 D_8011489C[];
 void func_80109A6C(ObjHdr *arg0);
 void func_8010A2C8(StgRec *arg0);

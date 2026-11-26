@@ -264,7 +264,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void func_801088EC(StgRec *arg0);
-void func_80108EF0(StgRec *arg0);
+void Stg_walker_enter_step(StgRec *arg0);
 extern u32 D_80113FC4[];
 void func_80109710(ObjHdr *arg0);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);

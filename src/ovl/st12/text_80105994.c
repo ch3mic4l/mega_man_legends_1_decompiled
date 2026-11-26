@@ -368,7 +368,8 @@ void Stg_intro_step(StgRec *rec) {
 }
 
 /* Sets f08 to 1 and f09 to 0. */
-void func_80105F78(StgRec *obj) {
+/* Selects walker step mode: f08 = 1 and f09 = 0. */
+void Stg_walker_enter_step(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
 }

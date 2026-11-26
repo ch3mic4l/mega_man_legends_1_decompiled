@@ -212,7 +212,7 @@ void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
-void func_80110FF4(StgRec *arg0);
+void Stg_walker_enter_step(StgRec *arg0);
 void func_80111E70(StgRec *arg0);
 extern u8 D_80118D42;
 extern u8 D_80118D40;

@@ -140,7 +140,7 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80105974(StgRec *arg0);
-void func_80105F78(StgRec *arg0);
+void Stg_walker_enter_step(StgRec *arg0);
 extern u32 D_801093F4[];
 void func_80106798(ObjHdr *arg0);
 void func_80106BFC(StgRec *arg0);

@@ -260,7 +260,7 @@ void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
 void func_8010EC34(StgRec *rec);
-void func_8010F238(StgRec *rec);
+void Stg_walker_enter_step(StgRec *rec);
 void Stg_particle_start(StgRec *rec);
 void func_8010FB18(StgRec *rec);
 extern u32 D_801171D8[];
