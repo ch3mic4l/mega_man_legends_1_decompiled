@@ -103,7 +103,7 @@ extern s32 Support_menu_choice_states[];
 /* Screen handler 1: the car menu (text entry 1). Its choice picks the next handler and step from Support_menu_choice_states
  * (Roll's talk, Data's talk, Leave); scene flag 0x24 jumps to handler 5 and is cleared. Ends with the draw. */
 void Support_main_menu_step(void) {
-    u8 *step = &Support_step;
+    u8 *step = &PS1_RAM_REF(u8, Support_step);
 
     if (*step == 0) {
         if (Sce_flag_test(0x24) != 0) {
@@ -338,7 +338,7 @@ PS1_LAYOUT(Support_quad, 0x10);
  * MATCHING (m7-swfix15): in steps 0 and 9 the step byte is counted up last with a post-increment (step 0 also writes the three copies before the D_801DC24C store, as
  * Support_roll_change_weapon does); step 7 and the default count the byte up through a pointer to it (the target builds its address in a register there). */
 void Support_roll_talk_step(void) {
-    switch (Support_step) {
+    switch (PS1_RAM_REF(u8, Support_step)) {
     case 0:
         Support_move_copy();
         D_801DC25C = 0x100;
@@ -351,16 +351,16 @@ void Support_roll_talk_step(void) {
         D_801DC264 = D_801DC22C;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
-        Support_step++;
+        PS1_RAM_REF(u8, Support_step)++;
         break;
     case 2:
         func_8005382C(0, SUPPORT_TEXT, 5);
         Support_model_b_anim_request = 8;
-        Support_step += 1;
+        PS1_RAM_REF(u8, Support_step) += 1;
         break;
     case 3:
         if (D_80098A58 >= 0) {
-            Support_step = D_80098A58 + 4;
+            PS1_RAM_REF(u8, Support_step) = D_80098A58 + 4;
         }
         break;
     case 4:
@@ -374,7 +374,7 @@ void Support_roll_talk_step(void) {
         break;
     case 7:
         if (Game_stage == STAGE_AREA(STAGE_CLOZER_RUINS, 11)) {
-            u8 *step = &Support_step;
+            u8 *step = &PS1_RAM_REF(u8, Support_step);
             *step += 2;
         } else {
             Support_roll_car_menu();
@@ -382,7 +382,7 @@ void Support_roll_talk_step(void) {
         break;
     default:
         {
-            u8 *step = &Support_step;
+            u8 *step = &PS1_RAM_REF(u8, Support_step);
             *step += 1;
         }
         break;
@@ -398,13 +398,13 @@ void Support_roll_talk_step(void) {
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
-        Support_step++;
+        PS1_RAM_REF(u8, Support_step)++;
         break;
     case 1:
     case 10:
         D_801DC212[0] -= 1;
         if (D_801DC212[0] == 0) {
-            Support_step += 1;
+            PS1_RAM_REF(u8, Support_step) += 1;
         }
         Support_interpolate_view();
         break;
@@ -466,7 +466,7 @@ extern u8 Support_sub_step_2; /* the second sub-step byte of the Roll menu's cho
  * Roll's talk (the text at SUPPORT_TEXT, entry 10, in message slot 0) and sets the halfword Support_model_b_anim_request to 8, then counts up; sub-step 1 waits until the text state D_80098A58 is not negative (the text is over)
  * and counts up; sub-step 2 counts up; sub-step 3 puts the word 0x203 into the state block's first word (index 2, step 3: back to Roll's menu). */
 void Support_roll_menu_talk(void) {
-    u8 *sub_step = &Support_sub_step;
+    u8 *sub_step = &PS1_RAM_REF(u8, Support_sub_step);
     u8 current = *sub_step; /* u8 on purpose: u32 or s32 here differ by 10-16 lines (196 -> 176 / 192 B, formlint) */
 
     switch (current) {
@@ -492,16 +492,16 @@ void Support_roll_menu_talk(void) {
  * negative (the menu's result 0, 1 or 2) and takes 2 + it as the next sub-step: 2 runs Support_roll_change_weapon ("Change Weapon"), 3 runs Support_roll_enhance_weapon ("Enhance Weapon"), 4 puts the word 0x203 into the state block's
  * first word (back to Roll's menu: "Never Mind"). No arguments, no result. Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_roll_weapons_menu(void) {
-    switch (Support_sub_step) {
+    switch (PS1_RAM_REF(u8, Support_sub_step)) {
     case 0:
         func_8005382C(0, SUPPORT_TEXT, 0xF);
         func_8005382C(1, SUPPORT_TEXT, 0x10);
         Support_model_b_anim_request = 8;
-        Support_sub_step += 1;
+        PS1_RAM_REF(u8, Support_sub_step) += 1;
         break;
     case 1:
         if (D_80098A58 >= 0) {
-            Support_sub_step = D_80098A58 + 2;
+            PS1_RAM_REF(u8, Support_sub_step) = D_80098A58 + 2;
         }
         break;
     case 2:
@@ -534,7 +534,7 @@ extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC28
 void Support_roll_change_weapon(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
 
-    switch (Support_sub_step_2) {
+    switch (PS1_RAM_REF(u8, Support_sub_step_2)) {
     case 0:
         Support_move_copy();
         D_801DC25C = 0xE0;
@@ -547,12 +547,12 @@ void Support_roll_change_weapon(void) {
         D_801DC264 = D_801DC22C;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
-        Support_sub_step_2++;
+        PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 1:
         D_801DC212[0] -= 1;
         if (D_801DC212[0] == 0) {
-            Support_sub_step_2 += 1;
+            PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
         cmd_b->f56 += 0x24;
@@ -571,7 +571,7 @@ void Support_roll_change_weapon(void) {
         D_801DC290 = 0;
         Support_build_weapon_list();
         D_801DC212[0] = 0x10;
-        Support_sub_step_2 += 1;
+        PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         break;
     case 3:
         {
@@ -581,7 +581,7 @@ void Support_roll_change_weapon(void) {
         D_801DC278 += 0x100;
         D_801DC26C += 0xD;
         if (D_801DC26C >= 0) {
-            Support_sub_step_2 += 1;
+            PS1_RAM_REF(u8, Support_sub_step_2) += 1;
             func_8005382C(0, SUPPORT_TEXT, 0x64);
             Support_model_b_anim_request = 8;
             Support_list_answer = 0;
@@ -596,10 +596,10 @@ void Support_roll_change_weapon(void) {
                 Support_roll_change_weapon_cursor();
                 break;
             case 1:
-                Support_sub_step_2 = 6;
+                PS1_RAM_REF(u8, Support_sub_step_2) = 6;
                 break;
             case 2:
-                Support_sub_step_2 = 7;
+                PS1_RAM_REF(u8, Support_sub_step_2) = 7;
                 break;
             }
         }
@@ -612,7 +612,7 @@ void Support_roll_change_weapon(void) {
         }
         /* fall through */
     case 5: {
-        u8 *step = &Support_sub_step_2;
+        u8 *step = &PS1_RAM_REF(u8, Support_sub_step_2);
         *step += 1;
     } break;
     case 7:
@@ -627,12 +627,12 @@ void Support_roll_change_weapon(void) {
         D_801DC264 = D_801DC22C;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
-        Support_sub_step_2++;
+        PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 8:
         D_801DC212[0] -= 1;
         if (D_801DC212[0] == 0) {
-            Support_sub_step_2 += 1;
+            PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
         cmd_b->f56 -= 0x24;
@@ -1548,7 +1548,7 @@ extern s16 D_801DC2A4;
 void Support_roll_enhance_weapon(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
 
-    switch (Support_sub_step_2) {
+    switch (PS1_RAM_REF(u8, Support_sub_step_2)) {
     case 0:
         Support_move_copy();
         D_801DC25C = 0xE0;
@@ -1561,12 +1561,12 @@ void Support_roll_enhance_weapon(void) {
         D_801DC264 = D_801DC22C;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
-        Support_sub_step_2++;
+        PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 1:
         D_801DC212[0] -= 1;
         if (D_801DC212[0] == 0) {
-            Support_sub_step_2 += 1;
+            PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
         cmd_b->f56 += 0x24;
@@ -1585,7 +1585,7 @@ void Support_roll_enhance_weapon(void) {
         D_801DC290 = 0;
         Support_build_weapon_list();
         D_801DC212[0] = 0x10;
-        Support_sub_step_2 += 1;
+        PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         break;
     case 3:
         {
@@ -1595,7 +1595,7 @@ void Support_roll_enhance_weapon(void) {
         D_801DC278 += 0x100;
         D_801DC26C += 0xD;
         if (D_801DC26C >= 0) {
-            Support_sub_step_2 += 1;
+            PS1_RAM_REF(u8, Support_sub_step_2) += 1;
             Moji_set_text_param(Support_menu_selection);
             func_8005382C(0, SUPPORT_TEXT, 0x83);
             func_8005382C(1, SUPPORT_TEXT, 0x82);
@@ -1615,13 +1615,13 @@ void Support_roll_enhance_weapon(void) {
             break;
         case 1:
             func_8005382C(1, SUPPORT_TEXT, 0x84);
-            Support_sub_step_2 = 5;
+            PS1_RAM_REF(u8, Support_sub_step_2) = 5;
             *sel = 0;
             D_801DC29E = 0;
             D_801DC2A4 = 1;
             break;
         case 2:
-            Support_sub_step_2 = 0xA;
+            PS1_RAM_REF(u8, Support_sub_step_2) = 0xA;
             *sel = 0;
             break;
         }
@@ -1636,7 +1636,7 @@ void Support_roll_enhance_weapon(void) {
             break;
         case 1:
             Support_list_answer = 0;
-            Support_sub_step_2 = 6;
+            PS1_RAM_REF(u8, Support_sub_step_2) = 6;
             func_80053AA4(1);
             break;
         case 2:
@@ -1645,11 +1645,11 @@ void Support_roll_enhance_weapon(void) {
             func_8005382C(1, SUPPORT_TEXT, 0x82);
             Support_model_b_anim_request = 8;
             Support_list_answer = 0;
-            Support_sub_step_2 = 4;
+            PS1_RAM_REF(u8, Support_sub_step_2) = 4;
             break;
         case 3:
             Support_list_answer = 0;
-            Support_sub_step_2 = 7;
+            PS1_RAM_REF(u8, Support_sub_step_2) = 7;
             func_80053AA4(1);
             break;
         }
@@ -1660,7 +1660,7 @@ void Support_roll_enhance_weapon(void) {
             break;
         }
         if ((D_80098A58 & 0xFF) == 0) {
-            Support_sub_step_2 = 8;
+            PS1_RAM_REF(u8, Support_sub_step_2) = 8;
             break;
         }
         goto start_text;
@@ -1671,7 +1671,7 @@ void Support_roll_enhance_weapon(void) {
         Player_refill_selected_weapon();
         func_8005382C(0, SUPPORT_TEXT, 0x87);
         func_8001A008(0x89, 0, 0);
-        Support_sub_step_2 += 1;
+        PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         break;
     case 6:
     case 9:
@@ -1681,7 +1681,7 @@ void Support_roll_enhance_weapon(void) {
         }
     start_text:
         func_8005382C(1, SUPPORT_TEXT, 0x84);
-        Support_sub_step_2 = 5;
+        PS1_RAM_REF(u8, Support_sub_step_2) = 5;
         D_801DC2A4 = 1;
         break;
     case 10:
@@ -1697,12 +1697,12 @@ void Support_roll_enhance_weapon(void) {
         D_801DC264 = D_801DC22C;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
-        Support_sub_step_2++;
+        PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 11:
         D_801DC212[0] -= 1;
         if (D_801DC212[0] == 0) {
-            Support_sub_step_2 += 1;
+            PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         Support_interpolate_view();
         cmd_b->f56 -= 0x24;
@@ -1724,7 +1724,7 @@ void Support_weapon_list_frame_2(void) {
  * the next sub-step (2: "OK", which runs Support_roll_item_ok every frame; 3: "Never Mind", the word 0x203 goes into the state block's first word, back to Roll's menu). No arguments, no result.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_roll_item_menu(void) {
-    u8 *sub_step = &Support_sub_step;
+    u8 *sub_step = &PS1_RAM_REF(u8, Support_sub_step);
 
     switch (*sub_step) {
     case 0:
@@ -1756,26 +1756,26 @@ s32 Support_develop_items(void);
  * answer in D_801DC2AA picks text entry 0x15 or 0x17), then write the word 0x203 into the state block (back to Roll's menu).
  * What Fade_start_task does is not read. No arguments, no result. Name: behaviour (the menu's "OK" choice). */
 void Support_roll_item_ok(void) {
-    switch (Support_sub_step_2) {
+    switch (PS1_RAM_REF(u8, Support_sub_step_2)) {
     case 0:
         Fade_start_task(9);
         goto next;
     case 1:
         if (D_80098A72 == 0) {
-            D_801DC2A9 = 0x3C;
+            PS1_RAM_REF(s8, D_801DC2A9) = 0x3C;
             Support_state_block[3] += 1;
         }
         break;
     case 2:
         Support_state_block[0xA1] -= 1;
         if ((s8) Support_state_block[0xA1] == 0) {
-            Support_sub_step_2 += 1;
+            PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         }
         break;
     case 3:
         D_801DC2AA = Support_develop_items();
         Fade_start_task(1);
-        Support_sub_step_2 += 1;
+        PS1_RAM_REF(u8, Support_sub_step_2) += 1;
         break;
     case 4:
         if (D_80098A72 == 0) {
@@ -1860,7 +1860,7 @@ void Stage_idx_save_choices(void);
  * (back to Roll's menu). The stage numbers are read from the code, not seen on screen (the PC run stops at Moji_cmd_C9_call_by_answer after the destination list is built). No arguments, no result.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_roll_car_menu(void) {
-    u8 *sub_step = &Support_sub_step;
+    u8 *sub_step = &PS1_RAM_REF(u8, Support_sub_step);
 
     switch (*sub_step) {
     case 0:
@@ -1977,7 +1977,7 @@ extern s16 D_801EE018;
  * into the state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw). No arguments, no result.
  * MATCHING (m7-swfix15): steps 0 and 9 count the step byte up last with a post-increment, as Support_roll_talk_step does (step 2's pointer to the step byte was already in the C). */
 void Support_data_talk_step(void) {
-    switch (Support_step) {
+    switch (PS1_RAM_REF(u8, Support_step)) {
     case 0:
         Support_move_copy();
         D_801DC250 = -0x96;
@@ -1990,12 +1990,12 @@ void Support_data_talk_step(void) {
         D_801DC248 = D_801DC22C;
         D_801DC24C = D_801EE014;
         D_801DC254 = D_801EE018;
-        Support_step++;
+        PS1_RAM_REF(u8, Support_step)++;
         break;
     case 2:
         func_8005382C(0, SUPPORT_TEXT, 0x8F);
         {
-            u8 *step = &Support_step;
+            u8 *step = &PS1_RAM_REF(u8, Support_step);
             *step += 1;
         }
         break;
@@ -2003,13 +2003,13 @@ void Support_data_talk_step(void) {
         if (D_80098A58 >= 0) {
             switch (D_80098A58 & 0xFF) {
             case 1:
-                Support_step = 4;
+                PS1_RAM_REF(u8, Support_step) = 4;
                 break;
             case 3:
-                Support_step = 9;
+                PS1_RAM_REF(u8, Support_step) = 9;
                 break;
             default:
-                Support_step = 2;
+                PS1_RAM_REF(u8, Support_step) = 2;
                 break;
             }
         }
@@ -2029,13 +2029,13 @@ void Support_data_talk_step(void) {
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
-        Support_step++;
+        PS1_RAM_REF(u8, Support_step)++;
         break;
     case 1:
     case 10:
         D_801DC212[0] -= 1;
         if (D_801DC212[0] == 0) {
-            Support_step += 1;
+            PS1_RAM_REF(u8, Support_step) += 1;
         }
         Support_interpolate_view();
         break;
