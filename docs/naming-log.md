@@ -11877,5 +11877,3 @@ The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The 
 ## m7-stgfam5plus1 r1
 
 Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
-
-Completed the remaining st0c member of the 64 B row-handler family as `Stg_run_row_handler` (80101968), following m7-maincopy1 r1 and the retained maincopy3/promo2/promo3 proposals. All other 29 copies were already named. Updated the actual scene caller, header, synthetic wrapper, fixture, PC configuration and symbol consumers; readable record local, existing behaviour comment retained. Historical claim rows remain unchanged.
