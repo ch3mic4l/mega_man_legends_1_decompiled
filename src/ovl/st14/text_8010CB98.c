@@ -59,12 +59,12 @@ extern u32 D_801154E0[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80115500[];
 void func_80101EF0(StgFx *arg0);
-void func_801023C4(StgRec *arg0);
+void St14_defer_classE0_free_23C4(StgRec *arg0);
 extern u32 D_80115524[];
 void func_80102DB4(StgFx *arg0);
 extern u32 D_80115530[];
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
-void func_80102EC4(StgRec *arg0);
+void St14_defer_classE0_free_2EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
@@ -72,7 +72,7 @@ void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
 void Stg_player_contact_release(StgFx *h);
 void func_80103604(StgFx *arg0);
-void func_801037E8(u8 *arg0);
+void St14_defer_classE0_free_37E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
 void Stg_obj_child_release(u8 *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
@@ -81,13 +81,13 @@ void func_80104EDC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80115A58[];
 void func_801053B4(ObjHdr *arg0);
-void func_8010583C(StgRec *arg0);
+void St14_defer_record_48_free_583C(StgRec *arg0);
 extern u32 D_80115A74[];
 void func_8010585C(ObjHdr *arg0);
-void func_80105D08(StgRec *arg0);
-void func_80106418(u8 *arg0);
-void func_80108B04(StgRec *arg0);
-void func_80109AEC(u8 *arg0);
+void St14_defer_record_48_free_5D08(StgRec *arg0);
+void St14_defer_record_3C0_free_6418(u8 *arg0);
+void St14_defer_record_3C0_free_8B04(StgRec *arg0);
+void St14_defer_record_3C0_free_9AEC(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
@@ -1472,7 +1472,7 @@ void St14_boss_update_contact_flags(StgRec *rec) {
 }
 
 /* Calls St14_boss_enter_state_1(rec). */
-void func_8010F0F0(StgRec *rec) {
+void St14_boss_enter_state_1_F0F0(StgRec *rec) {
     St14_boss_enter_state_1(rec);
 }
 
@@ -2819,7 +2819,7 @@ void Stg_hoverer_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80111AE0(StgRec *rec) {
+void St14_defer_record_10C_free_1AE0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3366,7 +3366,7 @@ void St14_dispatch_lake_message_phase(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80112DAC(StgRec *rec) {
+void St14_defer_record_24_free_2DAC(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }
 

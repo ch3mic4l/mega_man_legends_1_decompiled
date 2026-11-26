@@ -12396,3 +12396,17 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st0b:func_8010F1B4` -> `St0b_spawn_kind5_effect_at_pos_F1B4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st0b:func_8010F1D4` -> `St0b_spawn_kind5_effect_at_pos_F1D4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st0b:func_80116A68` -> `St0b_defer_record_24_free_6A68`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: st14
+
+- `st14:func_801023C4` -> `St14_defer_classE0_free_23C4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80102EC4` -> `St14_defer_classE0_free_2EC4`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_801037E8` -> `St14_defer_classE0_free_37E8`: sole direct callee `Pool_defer_classE0_free` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_8010583C` -> `St14_defer_record_48_free_583C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80105D08` -> `St14_defer_record_48_free_5D08`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80106418` -> `St14_defer_record_3C0_free_6418`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80108B04` -> `St14_defer_record_3C0_free_8B04`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80109AEC` -> `St14_defer_record_3C0_free_9AEC`: sole direct callee `func_80031824` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_80111AE0` -> `St14_defer_record_10C_free_1AE0`: sole direct callee `func_800318D8` establishes the pool release; identifier-only rename and complete consumers.
+- `st14:func_8010F0F0` -> `St14_boss_enter_state_1_F0F0`: New individual name, sole direct callee `St14_boss_enter_state_1`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+- `st14:func_80112DAC` -> `St14_defer_record_24_free_2DAC`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
