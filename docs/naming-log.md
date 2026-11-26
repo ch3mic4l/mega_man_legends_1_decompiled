@@ -12841,3 +12841,33 @@ The first final PC check found the st1a shared-header declaration still at func_
 
 - Corrected st05 0x801183FC from `St05_step_paprika_voice_cue` to `St05_step_paprika_text_cue`: the counter reaches 8, then `func_80053A08(0, 4)` requests stage text entry 4 in slot 0. The callee forwards to `func_8005382C` with `STAGE_MSG_DATA`; neither body establishes a voice request. Updated the definition, INCLUDE_ASM fallback, four declarations, symbol, naming row and comment with tools/rename.py. FUNCTIONAL tier and executable statements retained verbatim.
 - P3: lane1 m7-stgsingle32 claimed six already-released swfix functions after m7-stgsingle31; the orchestrator directed lane1 to leave those addresses. This round changes only the Paprika cue identifier/comment.
+## m7-stgsingle32 r1
+
+Live claims rechecked under ruling 23. Each retained rename preserves the body forms and PS1 bytes.
+
+- `st06:func_801010E4` -> `St06_spawn_actor_pair_from_sources`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st06:func_801011D8` -> `St06_spawn_actor_from_source`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_801068A4` -> `St05_init_scene_cue_script`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st04:func_80101C1C` -> `St04_step_player_message_scene`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st03:func_8010D3E4` -> `St03_step_idle`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st00:func_801161D4` -> `Stg_step_breakable_ruin_hit`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011A9EC` -> `St05_step_attack_actor_shadow`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011E490` -> `Stg_step_downtown_spark_trail`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80100E08` -> `Title_step_glyph_cues`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011E334` -> `St05_step_kind9_animation_rows`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011FD90` -> `St05_step_actor_move_with_sparkles`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80114CA0` -> `St05_step_actor_brake_reverse`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80114B8C` -> `St05_step_actor_brake_forward`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_80110550` -> `St05_step_scene_actor_vertical_coast`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st06:func_80111DF0` -> `St06_apply_hit_damage_mode_3`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st05:func_8011466C` -> `St05_step_paired_actor_wait_60_frames`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st0f:func_80103C28` -> `St0f_init_turn_sequence_actor`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st0f:func_80103E08` -> `Stg_select_city_hall_turn_dialogue`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st0b:func_8010B6D8` -> `St0b_init_actor_chase_group`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_801019DC` -> `St05_init_title_scene_script`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_8012B44C` -> `St05_scale_model_matrix_0x200`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80112AC0` -> `St00_scaling_object_step_toward_10_percent`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80112AF4` -> `St00_scaling_object_step_toward_100_percent`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st02:func_80105724` -> `Stg_fx7_spawn`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st05:func_80124F9C` -> `St05_step_slot_brightness_or_volume`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.
+- `st00:func_80115DF4` -> `St00_step_shrink_y_scale_to_zero`: applied from the reviewed proposal or trial (its pass and behavior/source citation retained in Names); definition, declarations and callers checked.

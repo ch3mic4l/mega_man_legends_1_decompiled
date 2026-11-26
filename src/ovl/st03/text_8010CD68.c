@@ -471,16 +471,16 @@ void St03_defer_record_3C0_free_D3C4(StgRec *rec) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C compiles to the asm's seven instructions (`lbu`, `nop`, `bnez` with `addiu v0,v0,1` in its delay slot, the two `sb`, `jr`) plus the `nop` of the `jr` delay
  * slot, which the original shares with Stg_face_near_obj_step: the asm's first word (D400) is that `nop`, so the original function is 28 bytes and the next symbol starts on the delay
- * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_func_8010D3E4.c.
+ * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_St03_step_idle.c.
  * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
-void func_8010D3E4(StgRec *rec) {
+void St03_step_idle(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->fAC = 0;
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", St03_step_idle);
 #endif
 
 /* A two-state approach handler (the same turn as St03_step_fast_walk_to_near_object):
@@ -489,8 +489,8 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C is the asm from 0x8010D404 on, in order (tools/diff.py --nonmatching: 22 differing lines, 168 B against 192 B). The original keeps the address of the record's
  * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
- * delay slot of func_8010D3E4's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
- * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, func_8010D3E4). Equivalence: src/pc/functest/st03_Stg_face_near_obj_step.c. */
+ * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
+ * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, St03_step_idle). Equivalence: src/pc/functest/st03_Stg_face_near_obj_step.c. */
 void Stg_face_near_obj_step(StgRec *rec) {
     StgRec *target; /* the near-object rec->f0C names */
     s32 turn;

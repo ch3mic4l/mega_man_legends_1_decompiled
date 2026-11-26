@@ -1084,7 +1084,7 @@ void St00_scaling_object_take_queued_substate(StgRec *obj) {
 }
 
 /* Entry 1 of D_8011C94C: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
-void func_80112AC0(StgRec *obj) {
+void St00_scaling_object_step_toward_10_percent(StgRec *obj) {
     if (obj->f0D != 10) {
         obj->f0D -= 1;
     } else {
@@ -1094,7 +1094,7 @@ void func_80112AC0(StgRec *obj) {
 }
 
 /* Entry 2 of D_8011C94C: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
-void func_80112AF4(StgRec *obj) {
+void St00_scaling_object_step_toward_100_percent(StgRec *obj) {
     if (obj->f0D == 100) {
         obj->f09 = 0;
         obj->f0C = 0;
@@ -2774,13 +2774,13 @@ void St00_wait_player_near_set_flag_607(StgRec *rec) {
 
 /* The state after St00_wait_player_near_set_flag_607 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
-void func_80115DF4(StgRec *obj) {
+void St00_step_shrink_y_scale_to_zero(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
     }
     /* f0B is read again, not cached: a local gives 8 differing lines (64 -> 52 B) */
-    *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
+    *(s16 *)&obj->f20 = (u32)obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
@@ -2923,8 +2923,8 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
  * is byte-identical but refused for this array. Original matching extent: 724 B.
- * Assembly-derived fixture: st00_func_801161D4; the device C is preserved. */
-void func_801161D4(StgRec *obj) {
+ * Assembly-derived fixture: st00_Stg_step_breakable_ruin_hit; the device C is preserved. */
+void Stg_step_breakable_ruin_hit(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Eight pos;
     u32 hit;
@@ -2980,10 +2980,10 @@ void func_801161D4(StgRec *obj) {
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_step_breakable_ruin_hit);
 #endif
 
-/* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
+/* The tipping-over state of a breakable stage object (the state after Stg_step_breakable_ruin_hit's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects

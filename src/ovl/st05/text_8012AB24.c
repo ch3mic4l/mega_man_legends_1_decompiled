@@ -75,7 +75,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -212,7 +212,7 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
-void func_801068A4(StgRec *arg0);
+void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -394,7 +394,7 @@ PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
@@ -409,14 +409,14 @@ void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
-void func_8011466C(StgRec *arg0);
+void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
 extern u32 D_80131424[];
 void St05_set_state_and_dispatch_f03(StgRec *arg0);
 extern u32 D_80131430[];
 void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
-void func_80114B8C(StgRec *arg0);
-void func_80114CA0(StgRec *arg0);
+void St05_step_actor_brake_forward(StgRec *arg0);
+void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
@@ -1033,9 +1033,12 @@ extern u32 D_801378B0[];
  * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
  * and scaled by 0x200 on each axis (func_8012B44C), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */
+/* FUNCTIONAL: D5: frame-slot sibling citation names no sibling in this file.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void St05_init_turned_model_object(StgRec *obj) {
     MATRIX *m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113100, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
 
     obj->f00 |= 6;
@@ -1059,6 +1062,9 @@ void St05_init_turned_model_object(StgRec *obj) {
     obj->state = 0;
     obj->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", St05_init_turned_model_object);
+#endif
 
 s32 Map_ground_height(s16 *p);
 

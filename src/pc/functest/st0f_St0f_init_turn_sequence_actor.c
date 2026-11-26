@@ -5,7 +5,7 @@
 #include "ftcov.h"
 #include "ovl/stgrec.h"
 #include "memmap.h"
-void __real_st0f__func_80103C28(StgRec *);
+void __real_st0f__St0f_init_turn_sequence_actor(StgRec *);
 #define REC 0x140010u
 #define START (REC - 16u)
 #define WIN 0x400u
@@ -39,7 +39,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     step++;
     return kind == FTG_8E6C ? height : 0;
 }
-void functest_st0f_func_80103C28(void) {
+void functest_st0f_St0f_init_turn_sequence_actor(void) {
     static const u32 heights[] = {0, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, 0xFFFF8001};
     u8 saved[WIN];
     FtGenHook *saved_hook = ft_gen_hook;
@@ -50,7 +50,7 @@ void functest_st0f_func_80103C28(void) {
         memcpy(ps1ram + START, expected, WIN);
         put16(0x64, 0x80); put16(0x54, 0); put16(0x58, 0); put16(0x348, ftc_get16(expected, 16 + 0x56));
         expected[16] |= 2; step = 0;
-        __real_st0f__func_80103C28((StgRec *)(ps1ram + REC));
+        __real_st0f__St0f_init_turn_sequence_actor((StgRec *)(ps1ram + REC));
         FT_CHECK(step == 3);
         FT_CHECK(memcmp(expected, ps1ram + START, WIN) == 0);
     }

@@ -94,7 +94,6 @@ void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
 
 /* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
-/* Proposed: Stg_set_entry_scene_flag. */
 void St02_set_scene_flag_600(void) {
     u8 *entry_flag;
 
