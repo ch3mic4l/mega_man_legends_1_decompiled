@@ -305,3 +305,4 @@ Stg_walker_enter_step = 0x8010F238; // type:func
 Stg_set_mode_1 = 0x801140F8; // type:func
 Stg_walker_pick_turn_rate = 0x8010F6B8; // type:func
 Stg_dispatch_subtype = 0x80110BEC; // type:func
+St03_init_forest_dialog_lead = 0x8010D020; // type:func

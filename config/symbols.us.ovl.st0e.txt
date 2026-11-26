@@ -229,3 +229,4 @@ Stg_title_controller_phase_4_start_row_5 = 0x80100EE8; // type:func
 Stg_dispatch_subtype_b = 0x8010BC64; // type:func
 Stg_dispatch_held_burst_phase = 0x8010AD48; // type:func
 St0e_dispatch_zone_prompt_phase = 0x8010E844; // type:func
+Stg_step_cardon_hit_reaction_and_markers = 0x80107DE0; // type:func
