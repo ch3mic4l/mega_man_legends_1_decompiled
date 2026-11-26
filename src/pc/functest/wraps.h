@@ -935,3 +935,5 @@ extern FtCamLook *ft_hook_Camera_aim_scene_at_point;
 /* Nullable same-overlay distance hook; NULL delegates to production. */
 typedef u32 FtStgDistance(StgPos *, StgPos *);
 extern FtStgDistance *ft_hook_Stg_distance_3s16;
+
+extern FtNone *ft_hook_st08_entry_tail;

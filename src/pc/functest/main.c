@@ -1,3 +1,4 @@
+void functest_st08_Stg_entry_setup(void);
 void functest_st17_Stg_sequence_pair_step_player(void);
 void functest_st19_Stg_script_cursors_advance(void);
 void functest_st06_Stg_talk_npc_wait_select(void);
@@ -110,6 +111,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st08_Stg_entry_setup", functest_st08_Stg_entry_setup},
+
     {"st17_Stg_sequence_pair_step_player", functest_st17_Stg_sequence_pair_step_player},
     {"st19_Stg_script_cursors_advance", functest_st19_Stg_script_cursors_advance},
 

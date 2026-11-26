@@ -99,7 +99,7 @@ void Stg_entry_setup(void) {
     switch (entry) {
     case 0:
         func_8001DA8C(0x31B);
-        D_800B55FE[0] = 0;
+        PS1_RAM_REF(s8, D_800B55FE[0]) = 0;
         if (D_800C1B62[0] >= 5) {
             Stage_idx_swap_node(Map_cell_tile(D_80112974), 0x93300);
         }
@@ -107,7 +107,7 @@ void Stg_entry_setup(void) {
     case 4:
         D_800B5321[0] = 1;
         D_800B5320[0] = 0;
-        D_800B55FE[0] = -1;
+        PS1_RAM_REF(s8, D_800B55FE[0]) = -1;
         break;
     default:
         pl->f44E = 0;

@@ -3194,3 +3194,10 @@ u32 __real_st05__Stg_distance_3s16(StgPos *, StgPos *);
 u32 st05__Stg_distance_3s16(StgPos *a, StgPos *b) {
     return ft_hook_Stg_distance_3s16 ? ft_hook_Stg_distance_3s16(a, b) : __real_st05__Stg_distance_3s16(a, b);
 }
+
+FtNone *ft_hook_st08_entry_tail;
+void __real_st08__St08_setup_area_locks(void);
+void st08__St08_setup_area_locks(void) {
+    if(ft_hook_st08_entry_tail)ft_hook_st08_entry_tail();
+    else __real_st08__St08_setup_area_locks();
+}
