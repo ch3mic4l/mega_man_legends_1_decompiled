@@ -876,17 +876,17 @@ PS1_LAYOUT(StgImgList, 0x10);
 extern StgImgList D_8011CE88[4];
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
- * Table_copy_row8 / func_8002DE04, compensating when the phase wraps. */
+ * Table_copy_row8 / Table_set_row8, compensating when the phase wraps. */
 #ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
     union {
-        s32 w[2]; /* func_8002DE04 reads it as words */
+        s32 w[2]; /* Table_set_row8 reads it as words */
         u8 b[8];
     } ent;
     s32 wrapped = 0;
@@ -928,7 +928,7 @@ void St00_palette_anim_step(StgRec *rec) {
                 ent.b[4] -= 0x40;
                 ent.b[6] -= 0x40;
             }
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)list[2]), i, ent.w);
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)list[2]), i, ent.w);
         }
     }
 }

@@ -1103,7 +1103,7 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_800319F4(u8 *arg0);
 extern s32 D_801027F4[][2];
 
@@ -1112,7 +1112,7 @@ PS1_LAYOUT(StgStepRec, 0x20);
 
 /* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
  * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
- * address of the Stage_node_pair_read buffer built from the record's key, to func_8002DE04.
+ * address of the Stage_node_pair_read buffer built from the record's key, to Table_set_row8.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
 #ifdef NON_MATCHING
@@ -1131,7 +1131,7 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
         }
     }
     Stage_node_pair_read(words, rec->key, 0, 5);
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", St18_play_four_frame_uv_anim_once);

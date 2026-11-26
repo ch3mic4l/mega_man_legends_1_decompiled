@@ -1797,10 +1797,10 @@ void St06_init_texture_u_scroll(StgRec *rec) {
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Adds 1 to D_8012BB18. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
- * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (func_8002DE04).
+ * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (Table_set_row8).
  * Then the same for 4 entries of Stage_node_pair_read(words, f1C, 1, 2), subtracting when the first pass did. */
 void St06_step_texture_u_scroll(StgRec *rec) {
     u8 bytes[8];
@@ -1825,7 +1825,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
             bytes[4]++;
             bytes[6]++;
         }
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
+        Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
     }
     Stage_node_pair_read(words, rec->f1C, 1, 2);
     for (i = 0; i < 4; i++) {
@@ -1841,7 +1841,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
             bytes[4]++;
             bytes[6]++;
         }
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
+        Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
     }
 }
 

@@ -1026,7 +1026,7 @@ extern u8 D_8011846A[];
 extern u8 D_8011846B[];
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Per-frame step of the five animated tiles of this object (the twin of Stg_tile_anim_step): each slot counts its ticks down and, at zero, takes the
    next (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame (frame * 0x30 added to the base corners). */
@@ -1053,7 +1053,7 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
             buf[2] = D_80118469[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
             buf[4] = D_8011846A[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
             buf[6] = D_8011846B[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
 }
@@ -1147,7 +1147,7 @@ void Stg_tile_anim_step(StgRec *r) {
             buf[3] = D_80118501[i * 4] + row;
             buf[5] = D_80118502[i * 4] + row;
             buf[7] = D_80118503[i * 4] + row;
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
 }
