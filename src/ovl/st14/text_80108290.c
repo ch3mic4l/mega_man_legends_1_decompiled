@@ -2348,7 +2348,8 @@ void func_8010C39C(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 
 /* Calls func_8010C39C(rec) when state == 0, else Stg_actor_hit_hop_land(rec). */
-void func_8010C35C(StgRec *rec) {
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     if (rec->state == 0) {
         func_8010C39C(rec);
     } else {

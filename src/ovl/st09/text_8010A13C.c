@@ -2261,11 +2261,12 @@ void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *arg0);
 
 /* state == 0: func_8010E248; otherwise Stg_actor_hit_hop_land. */
-void func_8010E208(StgRec *r) {
-    if (r->state == 0) {
-        func_8010E248(r);
+/* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
+void Stg_dispatch_zero_or_other_state(StgRec *rec) {
+    if (rec->state == 0) {
+        func_8010E248(rec);
     } else {
-        Stg_actor_hit_hop_land(r);
+        Stg_actor_hit_hop_land(rec);
     }
 }
 
