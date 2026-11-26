@@ -810,3 +810,283 @@ def test_harden1_item2_base_finding_and_unmeasured_tip_exits_3_even_with_b1_ack(
     code, out = manifest(repo, base, "--formlint", "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
     assert any("ACKNOWLEDGED" in l and "[B1]" in l for l in out.splitlines()), out
     assert "[B2]" not in out and code == 0, out
+
+
+# --- m7-retrotool6 (retro 2026-11-26 #2): leftover old names, prefixed fixture callers, claim rows, unmeasured lints ------
+
+def section(out, title):
+    """The lines of one `## TITLE...` section of the manifest output."""
+    lines, on = [], False
+    for l in out.splitlines():
+        if l.startswith("## "):
+            on = l.startswith(f"## {title}")
+            continue
+        if on:
+            lines.append(l)
+    return [l for l in lines if l.strip() and not l.startswith("namepreflight:")]
+
+
+def leftover_setup(tmp_path, extra=()):
+    """The main rename func_80031734 -> Pool_take_object with EXTRA files (path, text) written at BASE: each keeps the old
+    name unless the rename's own commit also rewrites it."""
+    repo, base = make_repo(tmp_path)
+    for path, text in extra:
+        write(repo, path, text)
+    base = commit(repo, "extra files")
+    own_claim(repo, ALL_FILES)
+    return repo, base
+
+
+def test_l1_a_complete_main_rename_has_no_leftover(tmp_path, monkeypatch, capsys):
+    """Item 1 passing control: every old spelling renamed; docs are history and are never read; a longer identifier
+    (`functest_func_80031734`, `func_80031734_tail`) is no whole word."""
+    repo, base = leftover_setup(tmp_path, [("docs/naming-log.md", "renamed func_80031734\n"),
+                                           ("tests/test_x.py", "X = 'functest_func_80031734 func_80031734_tail'\n")])
+    rename(repo)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert section(out, "Leftover old names") == ["- none"], out
+    assert "[L1]" not in out and code == 0, out
+
+
+def test_l1_prototype_assert_configure_and_yaml_leftovers_name_file_and_line(tmp_path, monkeypatch, capsys):
+    """Item 1 failing control (the m7-stgfam5plus5 r1 review shape): a prototype in a header, an `FT_SAME_TYPE` assert in
+    wraps.c, a `tools/pc/configure_pc.py` list and a `config/*.yaml` key keep the old name: one L1 per file, with its
+    lines; exit 1. An ack per finding disposes of it."""
+    extra = [("include/game.h", "void Boot_start(void);\nvoid func_80031734(void);\n"),
+             ("src/pc/functest/wraps.c", "_Static_assert(FT_SAME_TYPE(func_80031734, VoidFn), \"func_80031734\");\n"),
+             ("tools/pc/configure_pc.py", "SKIP = [\n    'func_80031734',\n]\n"),
+             ("config/pc_native_data.yaml", "func_80031734: {kind: fn}\n")]
+    repo, base = leftover_setup(tmp_path, extra)
+    rename(repo)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [L1]")]
+    for path, ln in (("include/game.h", "2"), ("src/pc/functest/wraps.c", "1"), ("tools/pc/configure_pc.py", "2"),
+                     ("config/pc_native_data.yaml", "1")):
+        assert any(f"`{path}:{ln}`" in l and "func_80031734 -> Pool_take_object" in l for l in got), (path, out)
+    assert len(got) == 4 and code == 1, out
+    report = tmp_path / "report.md"
+    report.write_text("".join(f"- namepreflight ack [L1] `{p}:{n}`: kept on purpose for this test\n" for p, n in
+                              (("include/game.h", 2), ("src/pc/functest/wraps.c", 1), ("tools/pc/configure_pc.py", 2),
+                               ("config/pc_native_data.yaml", 1))))
+    code, out = manifest(repo, base, "--report", str(report), monkeypatch=monkeypatch, capsys=capsys)
+    assert code == 0 and out.strip().splitlines()[-1].endswith("OK (4 acknowledged)"), out
+
+
+def overlay_setup(tmp_path, base_files, tip_edits):
+    """st05 renames func_80122C34 -> St05_defer_free; st06 keeps its own func_80122C34 (overlays reuse addresses). BASE_FILES
+    (path, text) are written at BASE; TIP_EDITS {path: text} are the rename commit's files."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    write(repo, "config/symbols.us.ovl.st05.txt", "St05_init = 0x80110000; // type:func\n")
+    write(repo, "config/symbols.us.ovl.st06.txt", "St06_init = 0x80110000; // type:func\n")
+    write(repo, "src/ovl/st05/text.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 1;\n}\n")
+    write(repo, "src/ovl/st06/text.c", "void func_80122C34(StgRec *obj) {\n    obj->x = 2;\n}\n")
+    for path, text in base_files:
+        write(repo, path, text)
+    claims(repo)
+    base = commit(repo, "base")
+    git(repo, "checkout", "-q", "-b", "swfix")
+    own_claim(repo, "m7-mine r1: `src/ovl/st05/text.c`, `src/ovl/st06/text.c`, `config/symbols.us.ovl.st05.txt`, "
+                    "`config/symbols.us.ovl.st06.txt`, `include/ovl/st05obj.h`, `src/pc/functest/wraps.c`, "
+                    "`src/pc/functest/st05_defer.c`")
+    sym = repo / "config/symbols.us.ovl.st05.txt"
+    sym.write_text(sym.read_text() + "St05_defer_free = 0x80122C34; // type:func\n")
+    p = repo / "src/ovl/st05/text.c"
+    p.write_text(p.read_text().replace("func_80122C34", "St05_defer_free"))
+    for path, text in tip_edits.items():
+        write(repo, path, text)
+    commit(repo, "[sym] st05 rename")
+    return repo, base
+
+
+ST05_H = "void func_80112264(StgRec *obj);\nvoid func_80122C34(StgRec *obj);\n"
+ST06_H = "void func_80122C34(StgRec *obj);\n"
+WRAPS = ('_Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/st05obj.h, as defined)");\n'
+         "/* func_80122C34 */\n")
+
+
+def test_l1_overlay_leftovers_are_attributed_by_unit(tmp_path, monkeypatch, capsys):
+    """Item 1 failing control (st05): the old prototype in `include/ovl/st05obj.h` and the wraps.c assert whose line names
+    st05 are L1; st06's own `func_80122C34` (its source and `include/ovl/st06_decls.h`) is not; a shared line naming no
+    unit is an ambiguous note, not counted."""
+    files = [("include/ovl/st05obj.h", ST05_H), ("include/ovl/st06_decls.h", ST06_H), ("src/pc/functest/wraps.c", WRAPS)]
+    repo, base = overlay_setup(tmp_path, files, {})
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [L1]")]
+    assert any("`include/ovl/st05obj.h:2`" in l and "st05 80122C34 func_80122C34 -> St05_defer_free" in l for l in got), out
+    assert any("`src/pc/functest/wraps.c:1`" in l for l in got), out
+    assert len(got) == 2 and "st06" not in "".join(got), out
+    assert any(l.startswith("- ambiguous: `src/pc/functest/wraps.c:2`") and "st06 also own" in l
+               for l in out.splitlines()), out
+    assert code == 1, out
+
+
+def test_l1_overlay_complete_rename_passes(tmp_path, monkeypatch, capsys):
+    """Item 1 passing control (st05): the header and the assert renamed with the definition; st06's copies stay."""
+    files = [("include/ovl/st05obj.h", ST05_H), ("include/ovl/st06_decls.h", ST06_H), ("src/pc/functest/wraps.c", WRAPS)]
+    tip = {"include/ovl/st05obj.h": ST05_H.replace("func_80122C34", "St05_defer_free"),
+           "src/pc/functest/wraps.c": WRAPS.replace("func_80122C34", "St05_defer_free")}
+    repo, base = overlay_setup(tmp_path, files, tip)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "[L1]" not in out and "ambiguous" not in out and code == 0, out
+
+
+def test_l1_an_overlay_name_no_other_unit_owns_counts_in_a_shared_file(tmp_path, monkeypatch, capsys):
+    """Item 1: once st06 renamed its copy too (no other unit owns the old name), a shared-file line naming no unit counts."""
+    files = [("src/pc/functest/wraps.c", "/* func_80122C34 */\n")]
+    repo, base = overlay_setup(tmp_path, files, {})
+    p = repo / "src/ovl/st06/text.c"
+    p.write_text(p.read_text().replace("func_80122C34", "St06_defer_free"))
+    s = repo / "config/symbols.us.ovl.st06.txt"
+    s.write_text(s.read_text() + "St06_defer_free = 0x80122C34; // type:func\n")
+    commit(repo, "[sym] st06 rename")
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [L1]") and "`src/pc/functest/wraps.c:1`" in l]
+    assert len(got) == 2 and code == 1, out  # one per rename (st05 and st06), both left in the shared comment
+
+
+FX = "src/pc/functest/st05_defer.c"
+
+
+def test_l2_prefixed_overlay_fixture_caller_left_under_the_old_name(tmp_path, monkeypatch, capsys):
+    """Item 2 failing control (retrotool3 r1 review #1 shape): a fixture calling `st05__func_80122C34` (the PC objcopy
+    prefix; no unprefixed mention, so item 1 cannot see it), also as `__real_st05__func_80122C34`, is L2; st06's prefixed
+    name is not st05's."""
+    fx = ("void functest_defer(void) {\n    st05__func_80122C34(0);\n    st06__func_80122C34(0);\n}\n"
+          "void __real_st05__func_80122C34(void *);\n")
+    repo, base = overlay_setup(tmp_path, [(FX, fx)], {})
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [L2]")]
+    assert len(got) == 1 and f"`{FX}:2,5`" in got[0] and "`st05__func_80122C34`" in got[0], out
+    assert "[L1]" not in out and code == 1, out
+
+
+def test_l2_prefixed_fixture_caller_renamed_passes(tmp_path, monkeypatch, capsys):
+    """Item 2 passing control: the fixture calls `st05__St05_defer_free`; a longer `st05__func_80122C34_x` is no hit."""
+    fx = "void functest_defer(void) {\n    st05__func_80122C34(0);\n    st05__func_80122C34_x(0);\n}\n"
+    repo, base = overlay_setup(tmp_path, [(FX, fx)], {FX: fx.replace("st05__func_80122C34(", "st05__St05_defer_free(")})
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "[L2]" not in out and code == 0, out
+
+
+def claims_add(repo, *rows, msg="[docs] claims"):
+    text = (repo / "docs/claims.md").read_text()
+    (repo / "docs/claims.md").write_text(text + "".join(f"| swfix | {s} | {st} |\n" for s, st in rows))
+    return commit(repo, msg)
+
+
+def claims_set(repo, old, new, msg):
+    p = repo / "docs/claims.md"
+    assert p.read_text().count(old) == 1
+    p.write_text(p.read_text().replace(old, new))
+    return commit(repo, msg)
+
+
+def test_d1_two_open_rows_of_one_task(tmp_path, monkeypatch, capsys):
+    """Item 3 failing control (m7-lane4harden1 r1 review #1 shape): the claim commit adds two open rows of m7-mine r1."""
+    repo, base = make_repo(tmp_path)
+    claims_add(repo, (ALL_FILES, "in progress (swfix)"), ("m7-mine r1: `tests/x.py`", "in progress (swfix)"))
+    rename(repo)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [D1]")]
+    assert len(got) == 1 and "m7-mine r1: 2 open rows" in got[0] and "docs/claims.md:5, docs/claims.md:6" in got[0], out
+    assert code == 1, out
+
+
+def test_d1_one_row_and_old_duplicates_pass(tmp_path, monkeypatch, capsys):
+    """Item 3 passing control: one open row of this task; another task's two old open rows at BASE are history (no own
+    commit wrote them), not judged."""
+    repo, base = make_repo(tmp_path, rows=[("swfix", "m7-old r1: a", "in progress (swfix)"),
+                                           ("swfix", "m7-old r1: b", "in progress (swfix)")])
+    claims_add(repo, (ALL_FILES, "in progress (swfix)"))
+    rename(repo)
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    assert "[D1]" not in out and "[D2]" not in out and code == 0, out
+    assert section(out, "Claim rows") == ["- one open row per task, none open after its release"], out
+
+
+def test_d2_second_row_left_open_after_the_release(tmp_path, monkeypatch, capsys):
+    """Item 3 failing control: two rows, the last commit releases only the second; the first is D2 (and no longer D1)."""
+    repo, base = make_repo(tmp_path)
+    claims_add(repo, (ALL_FILES, "in progress (swfix)"), ("m7-mine r1: `tests/x.py`", "in progress (swfix, x)"))
+    rename(repo)
+    rel = claims_set(repo, "in progress (swfix, x)", "released (m7-mine r1 done)", "[docs] Release the m7-mine r1 claim")
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [D2]")]
+    assert len(got) == 1 and "docs/claims.md:5 (in progress (swfix))" in got[0], out
+    assert f"docs/claims.md:6 closed in {rel[:10]}" in got[0] and "[D1]" not in out and code == 1, out
+
+
+def test_d2_release_commit_that_left_the_row_open(tmp_path, monkeypatch, capsys):
+    """Item 3 failing control: a `Release the m7-mine r1 claim` commit that did not close the one row is D2."""
+    repo, base = make_repo(tmp_path)
+    claims_add(repo, (ALL_FILES, "in progress (swfix)"))
+    rename(repo)
+    write(repo, "README", "done\n")
+    rel = commit(repo, "[docs] Release the m7-mine r1 claim")
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [D2]")]
+    assert len(got) == 1 and f"release commit {rel[:10]}" in got[0] and code == 1, out
+
+
+def test_d2_the_one_row_released_passes(tmp_path, monkeypatch, capsys):
+    """Item 3 passing control: the one row, released in the last commit."""
+    repo, base = make_repo(tmp_path)
+    claims_add(repo, (ALL_FILES, "in progress (swfix)"))
+    rename(repo)
+    claims_set(repo, "in progress (swfix)", "released (m7-mine r1 done)", "[docs] Release the m7-mine r1 claim")
+    code, out = manifest(repo, base, "--task", "mml-m7-mine-r1", monkeypatch=monkeypatch, capsys=capsys)
+    assert "[D1]" not in out and "[D2]" not in out and code == 0, out
+
+
+def test_w1_canonical_lint_line_without_retained_output_is_a_warning(tmp_path, monkeypatch, capsys):
+    """Item 4 failing control: `- formlint: 0 findings` with no output on the line and no `.team/<task>-formlint*` file is
+    a W1 warning; the exit status stays the findings' (0 here)."""
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    team = tmp_path / "tree" / ".team"
+    team.mkdir(parents=True)
+    report = team / "m7-mine-r1-report.md"
+    report.write_text("## Checks\n- formlint: 0 findings\n- devicelint: clean (range)\n")
+    code, out = manifest(repo, base, "--report", str(report), "--task", "mml-m7-mine-r1", monkeypatch=monkeypatch,
+                         capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: warning [W1]")]
+    assert len(got) == 2 and "report.md:2" in got[0] and "cites formlint as passing" in got[0], out
+    assert code == 0 and out.strip().splitlines()[-1].endswith("; 2 warning(s) (W1 unmeasured lint line)"), out
+
+
+def test_w1_retained_output_named_or_found_and_prose_pass(tmp_path, monkeypatch, capsys):
+    """Item 4 passing control: a line naming an existing output file, a lint retained as `.team/<task>-<lint>.txt`
+    (checksummary's name), a failing result and prose are no warning."""
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    team = tmp_path / "tree" / ".team"
+    team.mkdir(parents=True)
+    (team / "lint-out.txt").write_text("formlint: 0 findings\n")
+    (team / "m7-mine-r1-devicelint.txt").write_text("devicelint: 0 findings\n")
+    report = team / "m7-mine-r1-report.md"
+    report.write_text("## Checks\n- formlint: 0 findings (output `.team/lint-out.txt`)\n- devicelint: 0 findings\n"
+                      "- extentlint: 2 findings\n- formlint was clean at BASE, as the m7-x report said.\n")
+    code, out = manifest(repo, base, "--report", str(report), "--task", "mml-m7-mine-r1", monkeypatch=monkeypatch,
+                         capsys=capsys)
+    assert "[W1]" not in out and code == 0 and "warning(s)" not in out, out
+
+
+def test_l1_another_overlays_file_and_test_data_placed_in_another_unit_are_not_counted(tmp_path, monkeypatch, capsys):
+    """Item 1 passing control (the m7-stgfam5plus5 r1 demo's false hits): st00's file that only declares its own
+    `func_80122C34` (no definition there: overlays never name each other's functions) is not st05's leftover, and a test
+    file whose lines place the name in st08 only (synthetic data) is an `attributed` note; a test line naming st05 counts."""
+    files = [("src/ovl/st00/text.c", "void func_80122C34(u8 *arg0);\n"),
+             ("tests/test_y.py", 'T = {"src/ovl/st08/text.c": "func_80122C34();"}\nC = "func_80122C34();"\n'),
+             ("tests/test_z.py", 'T = {"src/ovl/st05/text.c": "func_80122C34();"}\n')]
+    repo, base = overlay_setup(tmp_path, files, {})
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
+    got = [l for l in out.splitlines() if l.startswith("namepreflight: [L1]")]
+    assert len(got) == 1 and "`tests/test_z.py:1`" in got[0], out
+    assert any(l.startswith("- attributed: `tests/test_y.py:2`") and "places in st08 only" in l for l in out.splitlines()), out
+    assert "src/ovl/st00/text.c" not in out.split("## Leftover old names")[1] and code == 1, out

@@ -95,8 +95,16 @@ in its cell and as the verdict, never yes, cannot be acknowledged, and the run e
 lane's row on a manifest file judged, on the callers of every rename in that file together (FUNCTIONAL bodies and the PC
 functest fixtures that name the function included), from its task's own range (its report's review range, else its tip from its Step 0 merge; `--task-range ID=A..B` replays;
 `--competing ID` judges a task whose row names no path, such as "their callers' identifiers"):
-[C1] a LIVE row whose range changes a manifest caller. `- namepreflight ack [TAG] `subject`: why` lines in `--report`
-dispose of one finding each. Tests: tests/test_namepreflight_manifest.py; full text in docs/commands.md.
+[C1] a LIVE row whose range changes a manifest caller. Then (m7-retrotool6, retro 2026-11-26 #2) leftover old names:
+[L1] a whole-word old name still at the tip in `include/ src/ tools/ config/ tests/` (docs never read), per file with its
+lines, attributed to the renamed unit (a unit that still owns the name, such as st06's own `func_80122C34`, is not a
+leftover; a shared-file line naming no unit while another unit owns the name is an ambiguous note); [L2] an overlay's
+objcopy-prefixed `unit__OLD` left anywhere there; and the claim rows of the tasks the range's own commits wrote: [D1] two
+open rows of one task and attempt, [D2] a row still open after a row of its task was closed in the range or after a
+commit whose subject releases it. With `--report`, [W1] (a warning, never in the exit status) a check line `- LINT: <pass>`
+with no retained output (no existing output path on the line, no `.team/<task>-<lint>*` with `--task`).
+`- namepreflight ack [TAG] `subject`: why` lines in `--report` dispose of one finding each. Tests:
+tests/test_namepreflight_manifest.py; full text in docs/commands.md.
 
 Output: a Markdown table to paste into a naming report (file | rename | claim row | lane/task | disposition), then the
 inherited and skipped lists. Last line `namepreflight: OK ...` (exit 0) or `namepreflight: UNRELEASED ...` (exit 1);
@@ -1421,7 +1429,9 @@ MANIFEST_TAGS = {
     "T1": "edit before claim", "T2": "claim lapsed before a later edit", "T3": "renamed path not claimed",
     "T4": "address missing from a section-level claim", "B1": "BASE lint finding (ineligible)",
     "B2": "a lint did not measure at BASE or tip (eligibility UNRESOLVED, exit 3)",
-    "C1": "competing live claim whose own range changes a caller"}
+    "C1": "competing live claim whose own range changes a caller",
+    "L1": "old name left at the tip (m7-retrotool6)", "L2": "prefixed overlay old name left in a fixture (m7-retrotool6)",
+    "D1": "two open claim rows of one task (m7-retrotool6)", "D2": "claim row open after its release (m7-retrotool6)"}
 
 
 def name_word(name):
@@ -2174,6 +2184,201 @@ def changed_functions(repo, b, t, path, cache):
     return out
 
 
+# --- m7-retrotool6 (retro 2026-11-26 #2): leftover old names, duplicate claim rows, unmeasured lint lines -------------------
+
+LEFTOVER_PATHS = ("include/", "src/", "tools/", "config/", "tests/")
+UNIT_TOKEN = r"(?:st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)"
+
+
+def owner_unit(path):
+    """The unit a path belongs to (`src/ovl/st05/...`, `src/main/...`, `include/ovl/st05obj.h`, a unit's symbols file, a
+    `src/pc/functest/st05_*` fixture), else None: a shared file (common headers, the functest registry, tools, tests)."""
+    m = SYMFILE_UNIT.match(path)
+    if m:
+        return m.group(1)
+    u = path_unit(path)
+    if u and u != "pc":
+        return u
+    m = re.match(rf"^include/ovl/({UNIT_TOKEN})(?![0-9a-f])", path) or \
+        re.match(rf"^src/pc/functest/({UNIT_TOKEN})_", path)
+    return m.group(1) if m else None
+
+
+def unit_word(unit):
+    return re.compile(rf"(?<![A-Za-z0-9]){re.escape(unit)}(?![0-9a-f])")
+
+
+def leftover_names(repo, tip, entries, cache):
+    """Items 1 + 2: every whole-word old name of the manifest left at TIP in `include/ src/ tools/ config/ tests/` (docs are
+    never read: claims and naming logs keep history), and every objcopy-prefixed overlay spelling `unit__OLD` (the PC
+    overlay prefix, also inside `__real_unit__OLD`). Returns ([(tag, message)], [note]). One `git grep` for all names.
+
+    A hit belongs to rename E (unit U) when its file is U's (owner_unit), or another unit's that does not own the name
+    itself, or a shared file while no other unit owns it. A unit V owns OLD when its symbols file at TIP still names OLD or
+    its directory defines it: overlays reuse addresses and family names, so st06's own `func_80122C34` is no st05 leftover.
+    A shared-file hit of a name another unit owns counts when its line names U (`st05`, as in `include/ovl/st05obj.h`),
+    is skipped when it names an owner, and is otherwise listed as a note (ambiguous), never counted."""
+    olds = {}
+    for e in entries:
+        olds.setdefault(e["old"], []).append(e)
+    if not olds:
+        return [], []
+    pats = []
+    for o in sorted(olds):
+        pats += ["-e", o]
+    out = git(repo, "grep", "-n", "-F", *pats, tip, "--", *LEFTOVER_PATHS, check=False)
+    whole = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(map(re.escape, sorted(olds, key=len, reverse=True))) + r")(?![A-Za-z0-9_])")
+    pref = re.compile(r"(?<![A-Za-z0-9])(" + UNIT_TOKEN + r")__(" +
+                      "|".join(map(re.escape, sorted(olds, key=len, reverse=True))) + r")(?![A-Za-z0-9_])")
+    hits = []  # (path, line no, text)
+    for line in out.splitlines():
+        parts = line.split(":", 3)
+        if len(parts) == 4 and parts[2].isdigit():
+            hits.append((parts[1], int(parts[2]), parts[3]))
+    owners_c = {}
+
+    def owners(old, unit):
+        key = (old, unit)
+        if key not in owners_c:
+            cand = {owner_unit(p) for p, _n, t in hits if whole.search(t) and old in whole.findall(t)} - {None, unit}
+            got = set()
+            for v in sorted(cand):
+                sf = f"config/symbols.us.{'' if v in ('main', 'logo') else 'ovl.'}{v}.txt"
+                named = any(n == old for n, _r in symfile_names(repo, tip, sf, cache).values())
+                if named or definition_file(repo, tip, v, old, cache):
+                    got.add(v)
+            owners_c[key] = got
+        return owners_c[key]
+
+    found, notes, groups = {}, [], {}
+    for path, n, text in hits:
+        for m in pref.finditer(text):
+            for e in olds[m.group(2)]:
+                if e["unit"] == m.group(1):
+                    found.setdefault(("L2", id(e), path), (e, []))[1].append(n)
+        for old in dict.fromkeys(whole.findall(text)):
+            groups.setdefault((path, old), []).append((n, text))
+    any_unit = re.compile(rf"(?<![A-Za-z0-9])({UNIT_TOKEN})(?![0-9a-f])")
+    for (path, old), lines in groups.items():
+        for e in olds[old]:
+            u, pu, own_v = e["unit"], owner_unit(path), owners(old, e["unit"])
+            ovl = u not in ("main", "logo")
+            def hit(ns, e=e, path=path):
+                if ns:
+                    found.setdefault(("L1", id(e), path), (e, []))[1].extend(ns)
+            if pu == u:
+                hit([n for n, _t in lines])
+                continue
+            if pu is not None:
+                # another unit's own file: an overlay never names another overlay's (or main's code an overlay's)
+                # function, so the name is that unit's own; main's and logo's names are called from every unit
+                if not ovl and pu not in own_v:
+                    hit([n for n, _t in lines])
+                continue
+            named = {n: set(any_unit.findall(t)) for n, t in lines} if ovl else {n: set() for n, _t in lines}
+            mine = [n for n, us in named.items() if u in us]
+            others = sorted({v for us in named.values() for v in us} - {u})
+            hit(mine)
+            rest = [n for n, us in named.items() if not us]
+            if ovl and others and not mine:
+                # a shared file whose lines place the name only in other units (test data such as
+                # `"src/ovl/st05/text.c": ... func_80105D08`): its unplaced lines are theirs too
+                notes.append(f"- attributed: `{path}:{','.join(map(str, rest)) or '-'}` name `{old}`, which the file "
+                             f"places in {', '.join(others)} only (not {u}): not counted for {u} {e['addr']} -> `{e['new']}`")
+            elif not own_v:
+                hit(rest)
+            elif rest:
+                notes.append(f"- ambiguous: `{path}:{','.join(map(str, rest))}` name `{old}`, which "
+                             f"{', '.join(sorted(own_v))} also own(s), and the line names no unit ({u} {e['addr']} -> "
+                             f"`{e['new']}`): not counted")
+    findings = []
+    for (tag, _i, path), (e, lines) in found.items():
+        ln = ",".join(str(x) for x in sorted(set(lines)))
+        what = (f"old name `{e['old']}` left" if tag == "L1" else
+                f"prefixed overlay name `{e['unit']}__{e['old']}` (the PC objcopy prefix) left")
+        findings.append((tag, f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: {what} at `{path}:{ln}`"))
+    return findings, notes
+
+
+def claim_key(scope):
+    bare, att = bare_task(scope)
+    return (bare, att or 1) if bare else None
+
+
+def claim_row_checks(repo, base, tip, commits, current=None):
+    """Item 3: the claim rows of every task whose row an own commit added or changed (or `--task`'s): two open rows of one
+    task (and attempt) at TIP are D1; a row still open at TIP while a row of the same task was closed by an own commit, or
+    after an own commit whose subject releases the task (`Release ... m7-NAME`), is D2. Rows no own commit touched are
+    history and are never judged (the table keeps old duplicates)."""
+    rows = claim_rows(git(repo, "show", f"{tip}:{CLAIMS}", check=False))
+    added = {}  # raw line -> own commit that wrote it (the last one)
+    releases = {}  # task key -> own commit whose subject releases it
+    for c in commits:
+        for line in git(repo, "diff", "-U0", f"{c}^", c, "--", CLAIMS).splitlines():
+            if line.startswith("+") and not line.startswith("+++"):
+                added[line[1:]] = c
+        subj = git(repo, "log", "-1", "--format=%s", c).strip()
+        if re.search(r"(?i)\breleas", subj):
+            for m in TASK.finditer(subj):
+                k = claim_key(m.group(0))
+                if k:
+                    releases[k] = c
+    keys = {claim_key(scope) for _n, _l, scope, _s, raw in rows if raw in added} - {None}
+    if current:
+        keys.add((bare_id(current), int(re.search(r"-r(\d+)$", current).group(1)) if re.search(r"-r(\d+)$", current) else 1))
+    findings = []
+    for k in sorted(keys):
+        mine = [(n, state, raw) for n, _l, scope, state, raw in rows if claim_key(scope) == k]
+        opened = [x for x in mine if not is_closed(x[1])]
+        closed_here = [x for x in mine if is_closed(x[1]) and x[2] in added]
+        name = f"m7-{k[0]} r{k[1]}"
+        if len(opened) > 1:
+            findings.append(("D1", f"{name}: {len(opened)} open rows of one task at the tip ("
+                                   + ", ".join(f"{CLAIMS}:{n}" for n, _s, _r in opened) + "): one row per task"))
+        if opened and (closed_here or k in releases):
+            rel = (f"{CLAIMS}:{closed_here[0][0]} closed in {added[closed_here[0][2]][:10]}" if closed_here else
+                   f"release commit {releases[k][:10]}")
+            findings.append(("D2", f"{name}: " + ", ".join(f"{CLAIMS}:{n} ({cell(s, 40)})" for n, s, _r in opened)
+                                   + f" still open after its release ({rel})"))
+    return findings
+
+
+LINTS = ("formlint", "devicelint", "extentlint", "claimslint", "fakematch", "xdeclcheck", "tablecheck")
+LINT_LINE = re.compile(r"^\s*[-*]\s+`?(" + "|".join(LINTS) + r")\b[^:\n`]{0,40}`?[^:\n]{0,40}:\s*(.+)$")
+PASS_WORD = re.compile(r"(?i)(?:\b0 (?:new )?finding|\bno (?:new )?finding|\bclean\b|\bOK\b|\bPASS(?:ED|ES)?\b|\bgreen\b)")
+FAIL_WORD = re.compile(r"(?i)\b(?:[1-9]\d* (?:new )?finding|fail|error|MISSING|not run|unresolved)")
+OUTPUT_PATH = re.compile(r"(?<![\w./-])((?:[\w.~-]+/)*[\w.-]+\.(?:txt|log|out))\b")
+
+
+def unmeasured_lint_lines(report, task, repo):
+    """Item 4 (warning W1, never counted in the exit status): a report check line in the canonical form (a bullet, a lint's
+    name, a colon, a pass word: `- formlint: 0 findings`) with no retained output: no `.txt`/`.log`/`.out` path on the line
+    that exists (next to the report's tree, the repo or as given) and, with `--task`, no `.team/<task>-<lint>*` file
+    (`tools/checksummary.py run` names them so). Prose (`formlint was clean at BASE`) is not read: only the check-line
+    form can be told apart reliably. reportlint is left out: its own line is written before its run (lane rules)."""
+    tdir = os.path.dirname(os.path.abspath(report))
+    tree = os.path.dirname(tdir)
+    stem = re.sub(r"^mml-", "", task) if task else None
+    warns = []
+    with open(report, encoding="utf-8", errors="replace") as fh:
+        lines = fh.read().splitlines()
+    for i, line in enumerate(lines, 1):
+        m = LINT_LINE.match(line)
+        if not m or not PASS_WORD.search(m.group(2)) or FAIL_WORD.search(m.group(2)):
+            continue
+        lint = m.group(1)
+        named = [p for p in OUTPUT_PATH.findall(line)
+                 if any(os.path.isfile(os.path.join(d, os.path.expanduser(p))) for d in (tree, os.path.abspath(repo), tdir, "/"))]
+        if named:
+            continue
+        if stem and os.path.isdir(tdir) and any(f.startswith(f"{stem}-{lint}") and f.endswith((".txt", ".log", ".out"))
+                                                for f in os.listdir(tdir)):
+            continue
+        warns.append(("W1", f"{report}:{i}: `{cell(line.strip(), 90)}` cites {lint} as passing with no retained output "
+                            f"(no existing output path on the line{', no ' + tdir + '/' + stem + '-' + lint + '*' if stem else ''})"))
+    return warns
+
+
 def run_manifest(a, base, tip, own, r):
     import lint_accepted
     commits = own_commits(a.repo, base, tip)
@@ -2466,6 +2671,25 @@ def run_manifest(a, base, tip, own, r):
     if not crow and not seen:
         print("| - | no other lane's row covers a manifest file | - | - | - | - | - |")
 
+    # m7-retrotool6 items 1-3: leftover old names (prefixed overlay spellings too) and the range's claim rows
+    lf, lnotes = leftover_names(a.repo, tip, entries, cache)
+    print(f"\n## Leftover old names ({len(entries)} rename(s); whole words in {' '.join(LEFTOVER_PATHS)} at the tip, "
+          f"and `unit__OLD`)\n")
+    for n in lnotes:
+        print(n)
+    for tag, msg in lf:
+        print(f"- [{tag}] {msg}")
+    if not lf and not lnotes:
+        print("- none")
+    cr = claim_row_checks(a.repo, base, tip, commits, a.task)
+    print("\n## Claim rows (the tasks whose rows the range's own commits wrote)\n")
+    for tag, msg in cr:
+        print(f"- [{tag}] {msg}")
+    if not cr:
+        print("- one open row per task, none open after its release")
+    findings += lf + cr
+    warns = unmeasured_lint_lines(a.report, a.task, a.repo) if a.report else []
+
     # acknowledgements: `- namepreflight ack [TAG] `subject`: why` lines in the report (one finding each)
     acks, bad_acks = [], []
     if a.report:
@@ -2495,17 +2719,20 @@ def run_manifest(a, base, tip, own, r):
             bad_acks.append(f"{a.report}:{x[0]}: ack [{x[1]}] `{x[2]}` matches no finding")
     for b in bad_acks:
         print(f"namepreflight: {b}")
+    for tag, msg in warns:  # m7-retrotool6 item 4: advisory, never in the exit status
+        print(f"namepreflight: warning [{tag}] {msg}")
+    wtail = f"; {len(warns)} warning(s) (W1 unmeasured lint line)" if warns else ""
     counts = ", ".join(f"{t} {sum(1 for x, _ in open_f if x == t)}" for t in MANIFEST_TAGS if any(x == t for x, _ in open_f))
     tail = (f"namepreflight: manifest {len(entries)} rename(s), {len(edits)} file(s) timed, {len(funcs)} function(s) at BASE, "
             f"{crow} competing row(s) judged: ")
     if unresolved_n:  # m7-retrotool3 item 4: exit 3, never 0 or 1, while a requested lint did not measure
         print(tail + f"UNRESOLVED {unresolved_n} function(s) (a lint did not measure), {len(open_f)} finding(s) not "
-                     f"acknowledged ({counts or 'none'}), {len(bad_acks)} ack problem(s) (advisory)")
+                     f"acknowledged ({counts or 'none'}), {len(bad_acks)} ack problem(s) (advisory){wtail}")
         return 3
     if open_f or bad_acks:
-        print(tail + f"{len(open_f)} finding(s) not acknowledged ({counts or 'none'}), {len(bad_acks)} ack problem(s) (advisory)")
+        print(tail + f"{len(open_f)} finding(s) not acknowledged ({counts or 'none'}), {len(bad_acks)} ack problem(s) (advisory){wtail}")
         return 1
-    print(tail + f"OK ({len(findings)} acknowledged)")
+    print(tail + f"OK ({len(findings)} acknowledged){wtail}")
     return 0
 
 
