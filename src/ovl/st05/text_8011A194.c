@@ -7714,6 +7714,9 @@ void St05_init_scaled_model_on_signal(StgRec *obj) {
 /* Switch on f09. 0: while f0E (signed) is not 0 counts it down and takes 0x40 off D_80137FB0, then sets f09 to 1. 1: when f0F is not 0 sets f09 to 2, f0E to 8 and
  * f0F to 0. 2: while f0E is not 0 counts it down and adds 0x80 to D_80137FB0, then adds 1 to f08. After the switch it rebuilds the matrix at +0x18 as identity,
  * turns it about X by (s16)D_80137FB0 (RotMatrixX) and scales it by the vector at D_80137FA0. */
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void func_80127AD0(StgRec *obj) {
     MATRIX *matrix;
     /* NEEDED (formlint): local `first_countdown`: s8 -> s32: 17 differing lines, size 344 -> 340 B. */
@@ -7765,6 +7768,9 @@ void func_80127AD0(StgRec *obj) {
     RotMatrixX((s32)(s16)D_80137FB0, matrix);
     ScaleMatrix(matrix, (VECTOR *)D_80137FA0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127AD0);
+#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80127C28(StgRec *rec) {
