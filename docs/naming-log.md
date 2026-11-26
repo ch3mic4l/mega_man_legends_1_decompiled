@@ -12127,3 +12127,7 @@ spawn-pair and single-spawn helpers stay proposals under the section skip rule.
 - m7-stgsingle30: st05 801075B4 -> `St05_spawn_actor_list_0F_08CC_0` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).
 
 - m7-stgsingle30: st05 801076E8 -> `St05_spawn_actor_list_11_08E0_0` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 8010781C -> `St05_spawn_actor_list_13_08F4_0` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 80107054 -> `St05_spawn_area_list_08_once` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).

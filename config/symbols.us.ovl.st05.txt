@@ -591,3 +591,5 @@ St05_init_variant_actor = 0x8010C1F4; // type:func
 St05_draw_title_loader_background_tile = 0x80102944; // type:func
 St05_spawn_actor_list_0F_08CC_0 = 0x801075B4; // type:func
 St05_spawn_actor_list_11_08E0_0 = 0x801076E8; // type:func
+St05_spawn_actor_list_13_08F4_0 = 0x8010781C; // type:func
+St05_spawn_area_list_08_once = 0x80107054; // type:func
