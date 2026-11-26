@@ -8,7 +8,10 @@
  * t is the negated offset or x, 0x96 - y, z exactly; (2) for both player slots and edge / random inputs, against the same library
  * calls on the asm's arguments: the nine m entries and three t words, the returned pointer, and the bytes around `out` untouched.
  * The real libgte reads the quarter-wave table D_80092348, which is zero in the test's RAM: the test writes the formula
- * 4096 * sin(2 pi i / 4096) there and restores it. A copy of 16 bytes, a lost 0x800, a lost negation, a +0x96 or the wrong slot stride each fail. */
+ * 4096 * sin(2 pi i / 4096) there and restores it. A copy of 16 bytes, a lost 0x800, a lost negation, a +0x96 or the wrong slot stride each fail.
+ * Isolation: the body saves the ten input halfwords (five per slot) it overwrites and puts them back with the table; the registered
+ * test seeds distinct values into them and the table first, runs the body, and checks that all of ps1ram and the table are exactly
+ * as seeded (and that the body did change the inputs, so the check is not vacuous), then restores the entry state. */
 #include "functest.h"
 #include "common.h"
 #include "psyq/libgte.h"
@@ -29,6 +32,19 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's 
 static void put_h(u32 off, s32 v) {
     s16 h = (s16)v;
     memcpy(ps1ram + off, &h, 2);
+}
+
+/* the five input halfwords of a slot, in set_slot's order */
+static const u32 input_off[5] = {YAW_A_OFF, YAW_B_OFF, POS_OFF, POS_OFF + 2, POS_OFF + 4};
+
+static void copy_inputs(u8 dst[2][5][2], int to_ram) {
+    int slot, f;
+    for (slot = 0; slot < 2; slot++)
+        for (f = 0; f < 5; f++) {
+            u8 *ram = ps1ram + input_off[f] + (u32)slot * STRIDE;
+            if (to_ram) memcpy(ram, dst[slot][f], 2);
+            else memcpy(dst[slot][f], ram, 2);
+        }
 }
 
 static void set_slot(s32 slot, s32 yaw_a, s32 yaw_b, s32 x, s32 y, s32 z) {
@@ -90,14 +106,18 @@ static u32 rng(void) {
     return rng_state;
 }
 
-void functest_Player_build_view_matrix(void) {
+static int body_changed_inputs; /* the body's inputs differed from their saved values just before it restored them */
+
+static void body(void) {
     static const s32 edge[] = {0, 1, -1, 0x7FF, 0x800, 0x801, 0xFFF, 0x1000, 0x7FFF, -0x8000, 0x1234, -0x1235};
     static s16 old_table[1025];
+    static u8 old_inputs[2][5][2], last_inputs[2][5][2];
     MATRIX got, want;
     unsigned i, j, k, cases = 0;
     s32 slot;
 
     memcpy(old_table, D_80092348, sizeof(old_table));
+    copy_inputs(old_inputs, 0);
     for (i = 0; i < 1025; i++)
         D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
 
@@ -137,5 +157,42 @@ void functest_Player_build_view_matrix(void) {
         }
     }
     FT_CHECK(cases == 2 * 12 * 12 * 4);
+    copy_inputs(last_inputs, 0);
+    body_changed_inputs = memcmp(last_inputs, old_inputs, sizeof(old_inputs)) != 0;
+    copy_inputs(old_inputs, 1);
     memcpy(D_80092348, old_table, sizeof(old_table));
+}
+
+void functest_Player_build_view_matrix(void) {
+    static u8 entry_inputs[2][5][2], seeded_inputs[2][5][2], before[PS1_RAM_SIZE];
+    static s16 entry_table[1025], seeded_table[1025];
+    int slot, f;
+    unsigned i;
+
+    /* keep the entry state, then seed distinct values: 0x5A00 + 16 * slot + field in the inputs, i ^ 0x2A5 in the table */
+    copy_inputs(entry_inputs, 0);
+    memcpy(entry_table, D_80092348, sizeof(entry_table));
+    for (slot = 0; slot < 2; slot++)
+        for (f = 0; f < 5; f++) put_h(input_off[f] + (u32)slot * STRIDE, 0x5A00 + 16 * slot + f);
+    for (i = 0; i < 1025; i++) D_80092348[i] = (s16)(i ^ 0x2A5);
+    copy_inputs(seeded_inputs, 0);
+    memcpy(seeded_table, D_80092348, sizeof(seeded_table));
+    memcpy(before, ps1ram, PS1_RAM_SIZE);
+
+    body_changed_inputs = 0;
+    body();
+
+    /* the acceptance check: the body did overwrite the inputs, and every seeded byte, all of ps1ram and the table, is back exactly */
+    FT_CHECK(body_changed_inputs);
+    FT_CHECK(memcmp(ps1ram, before, PS1_RAM_SIZE) == 0);
+    {
+        static u8 now_inputs[2][5][2];
+        copy_inputs(now_inputs, 0);
+        FT_CHECK(memcmp(now_inputs, seeded_inputs, sizeof(now_inputs)) == 0);
+    }
+    FT_CHECK(memcmp(D_80092348, seeded_table, sizeof(seeded_table)) == 0);
+
+    /* then the entry state, as the runner left it */
+    copy_inputs(entry_inputs, 1);
+    memcpy(D_80092348, entry_table, sizeof(entry_table));
 }
