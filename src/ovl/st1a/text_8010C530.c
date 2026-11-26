@@ -1382,7 +1382,7 @@ s32 func_800302E4(u8 *, u8 *);
  * Stg_enemy_hit_step for its one read (the flags test); sub is a real member's own type, set at its declaration. */
 
 #ifdef NON_MATCHING
-void Stg_ground_obj_mode1_watch(StgRec *rec) {
+void func_8010EB74(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
@@ -1414,7 +1414,7 @@ void Stg_ground_obj_mode1_watch(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_ground_obj_mode1_watch);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010EB74);
 #endif
 
 /* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when

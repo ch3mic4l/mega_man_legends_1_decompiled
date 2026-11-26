@@ -822,7 +822,7 @@ void functest_st09_Stg_enemy_hit_step(void);
 
 void functest_st09_Stg_actor_update(void);
 void functest_st09_Stg_two_child_actor_update(void);
-void functest_st09_Stg_ground_obj_mode1_watch(void);
+void functest_st09_func_8010E94C(void);
 
 
 void functest_st05_Stg_hopper_chase_player(void);
@@ -876,7 +876,7 @@ void functest_st19_St19_early_script_actor_frame_update(void);
 void functest_st19_St19_group_actor_frame_update(void);
 void functest_st19_St19_init_eight_point_actor(void);
 void functest_Camera_aim_at_target(void);
-void functest_st13_Stg_ground_obj_mode1_watch(void);
+void functest_st13_func_8010F4A0(void);
 void functest_st13_Stg_near_mode2_pick(void);
 void functest_st13_Stg_enemy_hit_step(void);
 void functest_st13_Stg_actor_variant_init(void);
@@ -917,7 +917,7 @@ void functest_st0e_Stg_title_controller_init(void);
 
 
 
-void functest_st1a_Stg_ground_obj_mode1_watch(void);
+void functest_st1a_func_8010EB74(void);
 void functest_st1a_Stg_enemy_hit_step(void);
 
 void functest_st1a_Stg_actor_update(void);
