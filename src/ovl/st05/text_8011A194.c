@@ -7717,7 +7717,7 @@ void St05_init_scaled_model_on_signal(StgRec *obj) {
 /* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
 #ifdef NON_MATCHING
-void func_80127AD0(StgRec *obj) {
+void St05_step_timed_x_tilt(StgRec *obj) {
     MATRIX *matrix;
     /* NEEDED (formlint): local `first_countdown`: s8 -> s32: 17 differing lines, size 344 -> 340 B. */
     s8 first_countdown;
@@ -7769,7 +7769,7 @@ void func_80127AD0(StgRec *obj) {
     ScaleMatrix(matrix, (VECTOR *)D_80137FA0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127AD0);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_timed_x_tilt);
 #endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

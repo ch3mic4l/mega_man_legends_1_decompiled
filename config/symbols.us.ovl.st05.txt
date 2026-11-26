@@ -602,3 +602,4 @@ St05_step_attack_actor_shadow = 0x8011A9EC; // type:func
 Stg_step_downtown_spark_trail = 0x8011E490; // type:func
 Title_step_glyph_cues = 0x80100E08; // type:func
 St05_step_kind9_animation_rows = 0x8011E334; // type:func
+St05_step_timed_x_tilt = 0x80127AD0; // type:func
