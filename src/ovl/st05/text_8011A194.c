@@ -2718,6 +2718,9 @@ extern s32 D_80131AC0;
  * 0xA with D_80131AC0, the others to the next row with its own animation); row 15 also sets the word +0x524 to 1. Rows 12, 14
  * and 16 only move to the next row; row 17 and others do nothing. When the count is not reached, a row whose animation is not
  * -1 gets func_80032488(rec), else the animation fAC is started again with fA4 (func_800322A8). */
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void func_8011E334(StgRec *obj) {
     u8 e = obj->f0E++;
     /* NEEDED (formlint): local `d`: s8 -> s32: 36 differing lines, size 348 -> 344 B. */
@@ -2762,6 +2765,9 @@ void func_8011E334(StgRec *obj) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, obj->fA4);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011E334);
+#endif
 
 /* A five-state effect step: state f0D 0 starts the animation and spawns one spark (kind 1, id 0x83, near the position), 1..3 count f0F frames (0x3C, 0x3C, 0x78), turn the
  * heading by -0x10 in states 2 and 3, move by 0x166 and spawn a spark each frame, then advance f0D. The spark block is written in each arm: cc1 merges the tails again. */
