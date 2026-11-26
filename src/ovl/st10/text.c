@@ -350,6 +350,7 @@ extern u8 D_8011014C[];
  * (rand() & 0x1F) + 0x10, f06 = 1. Cases 1 and 2 also, when (s32) D_80098A58 >= 0: D_800A395C =
  * 1, f00 = 0, func_80042314(player). Then while f06 != 0 and the first byte of the table at
  * +0xA4 is not 0xFF, calls the handler at +4 of that table with the record. */
+#ifdef NON_MATCHING
 void func_80100C10(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -407,6 +408,9 @@ void func_80100C10(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100C10);
+#endif
 
 /* Calls Camera_step_scene_script() and Scene_step_script_record(). */
 void Stg_step_camera_and_scene_scripts(StgHdlRec *obj) {
