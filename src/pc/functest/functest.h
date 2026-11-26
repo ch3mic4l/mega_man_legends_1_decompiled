@@ -1278,4 +1278,4 @@ void functest_st05_Stg_floater_collect(void);
 void functest_st0b_Stg_turn_z_offset_slide_xminus_down(void);
 void functest_st0e_Stg_player_contact_tip_over(void);
 void functest_st14_Stg_actor_queue_near_record(void);
-void functest_st0e_func_8010DE44(void);
+void functest_st0e_Stg_fx_sparks_init(void);

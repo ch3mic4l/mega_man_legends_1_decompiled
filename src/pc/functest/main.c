@@ -1244,7 +1244,7 @@ static const struct {
     {"st0b_Stg_turn_z_offset_slide_xminus_down", functest_st0b_Stg_turn_z_offset_slide_xminus_down},
     {"st0e_Stg_player_contact_tip_over", functest_st0e_Stg_player_contact_tip_over},
     {"st14_Stg_actor_queue_near_record", functest_st14_Stg_actor_queue_near_record},
-    {"st0e_func_8010DE44", functest_st0e_func_8010DE44},
+    {"st0e_Stg_fx_sparks_init", functest_st0e_Stg_fx_sparks_init},
 };
 
 int main(int argc, char **argv) {

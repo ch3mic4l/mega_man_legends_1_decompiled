@@ -1,8 +1,8 @@
 /* DATA-OK: synthetic records and table rows, expected writes derived from the asm. m7-stgunblock6 r1: the three
- * copies st0e func_8010DE44, st14 func_80105898, st1a func_80128E1C (272 B each, MATCHING, the same asm), tested
- * for the st0e / st14 devicelint D7 repair (the entry pointer formed by hand from the index and the base, a do-while
- * on an s32 counter masked to a byte, replaced by st1a's form: a u8 counter and `ents[i]`). The asm of each, with
- * the record's asm offsets (PS1-layout):
+ * copies of Stg_fx_sparks_init (were st0e func_8010DE44, st14 func_80105898, st1a func_80128E1C; 272 B each,
+ * MATCHING, the same asm), tested for the st0e / st14 devicelint D7 repair (the entry pointer formed by hand from
+ * the index and the base, a do-while on an s32 counter masked to a byte, replaced by st1a's form: a u8 counter and
+ * `ents[i]`). The asm of each, with the record's asm offsets (PS1-layout):
  *   sb 1 -> +0x08; sb 0 -> +0x09, +0x0A, +0x0B, +0x0D, +0x0E, +0x0F; then for i = 0..3 (a counter narrowed by
  *   `andi 0xFF`), entry e = record + 0x28 + i * 8: five rand() calls r0..r4 in order, e[0] = r0 & 0x1F,
  *   e[1] = r1 & 0xF, e[2] = (r2 & 0x3F) + 1, e[3] = row.byte0 + (r3 & 0x1F), e[4] = (u8)row.half2,
@@ -16,12 +16,12 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0e__func_8010DE44(StgRec *rec);
-void st14__func_80105898(StgRec *rec);
-void st1a__func_80128E1C(StgRec *rec);
-_Static_assert(FT_SAME_TYPE(st0e__func_8010DE44, StgFn), "stage handler signature");
-_Static_assert(FT_SAME_TYPE(st14__func_80105898, StgFn), "stage handler signature");
-_Static_assert(FT_SAME_TYPE(st1a__func_80128E1C, StgFn), "stage handler signature");
+void st0e__Stg_fx_sparks_init(StgRec *rec);
+void st14__Stg_fx_sparks_init(StgRec *rec);
+void st1a__Stg_fx_sparks_init(StgRec *rec);
+_Static_assert(FT_SAME_TYPE(st0e__Stg_fx_sparks_init, StgFn), "stage handler signature");
+_Static_assert(FT_SAME_TYPE(st14__Stg_fx_sparks_init, StgFn), "stage handler signature");
+_Static_assert(FT_SAME_TYPE(st1a__Stg_fx_sparks_init, StgFn), "stage handler signature");
 /* the tables as raw bytes (two 8-byte rows each, the only rows before the next symbol) */
 extern u8 D_80110C00[], D_80115A64[], D_80138D08[], D_80138D0A[], D_80138D0C[];
 
@@ -47,11 +47,11 @@ static void put_row(int f, unsigned row, u32 byte0, u32 half2, u32 half4) {
     if (f == 2) { D_80138D08[row * 8] = (u8)byte0; w16(D_80138D0A + row * 8, half2); w16(D_80138D0C + row * 8, half4); }
 }
 
-void functest_st0e_func_8010DE44(void) {
+void functest_st0e_Stg_fx_sparks_init(void) {
     static const u32 byte0s[] = {0x00, 0x24, 0xE0, 0xFF};
     static const u32 half2s[] = {0x0000, 0x000A, 0x01FF, 0xFFFF};
     static const u32 half4s[] = {0x0000, 0x0040, 0x7FC0, 0xFFE0};
-    static StgFn *const fns[] = {st0e__func_8010DE44, st14__func_80105898, st1a__func_80128E1C};
+    static StgFn *const fns[] = {st0e__Stg_fx_sparks_init, st14__Stg_fx_sparks_init, st1a__Stg_fx_sparks_init};
     u8 saved[T_WIN], expected[T_WIN], tab_save[3][5][16];
     u8 *record = ps1ram + T_REC;
     unsigned f, row, v, k, i, cases = 0;

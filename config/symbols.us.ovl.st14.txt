@@ -262,3 +262,4 @@ Stg_actor_hit_hop_start = 0x8010BBBC; // type:func
 Stg_actor_airborne_move = 0x8010C4B4; // type:func
 Stg_player_contact_tip_over = 0x801035A8; // type:func
 Stg_actor_queue_near_record = 0x8010BC50; // type:func
+Stg_fx_sparks_init = 0x80105898; // type:func

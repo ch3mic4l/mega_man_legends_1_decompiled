@@ -1003,7 +1003,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 void func_8012897C(ObjHdr *arg0);
 void func_801289B8(StgFx *arg0);
 void func_80128DE0(ObjHdr *arg0);
-void func_80128E1C(StgRec *arg0);
+void Stg_fx_sparks_init(StgRec *arg0);
 void func_8012928C(StgRec *arg0);
 void func_801293A4(ObjHdr *arg0);
 void func_801293E0(StgFx *arg0);

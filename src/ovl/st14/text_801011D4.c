@@ -2462,26 +2462,29 @@ typedef struct {
 } Stg5898Ent;
 PS1_LAYOUT(Stg5898Ent, 8);
 
-/* Init: f08 = 1; f09, state, f0B, f0D, f0E, f0F = 0. Fills four 8-byte entries at +0x28 with rand(): f0 = rand() & 0x1F, f1 = rand() & 0xF, f2 = (rand() & 0x3F) + 1, f3 = D_80115A64[f03].val + (rand() & 0x1F), f4 = D_80115A64[f03].h2, f6 = D_80115A64[f03].h4 + (rand() & 0x3F). */
-void func_80105898(StgRec *rec) {
+/* Slot 0 of the spark effect's state table (D_80115A74[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
+ * f0B and f0D..f0F, then seeds the four 8-byte sparks at +0x28 from rand(): byte 0 0..0x1F, byte 1 0..0xF, byte 2
+ * (the lifetime) 1..0x40, byte 3 the f03 row's byte + 0..0x1F, byte 4 the row's halfword 2 (its low byte), halfword 6
+ * the row's halfword 4 + 0..0x3F; the rows: D_80115A64. The same function as the st0e and st1a copies (identical asm). */
+void Stg_fx_sparks_init(StgRec *fx) {
     u8 i; /* asm: `andi s0,s2,0xff` narrows the counter (s2) that an addiu steps; the loop test is `andi` + `sltiu 4` */
-    Stg5898Ent *ents;
+    Stg5898Ent *sparks;
 
-    ents = (Stg5898Ent *)((u8 *)rec + 0x28); /* PS1-layout */
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
-    rec->f0D = 0;
-    rec->f0E = 0;
-    rec->f0F = 0;
+    sparks = (Stg5898Ent *)((u8 *)fx + 0x28); /* PS1-layout */
+    fx->f08 = 1;
+    fx->f09 = 0;
+    fx->state = 0;
+    fx->f0B = 0;
+    fx->f0D = 0;
+    fx->f0E = 0;
+    fx->f0F = 0;
     for (i = 0; i < 4; i++) {
-        ents[i].f0 = rand() & 0x1F;
-        ents[i].f1 = rand() & 0xF;
-        ents[i].f2 = (rand() & 0x3F) + 1;
-        ents[i].f3 = D_80115A64[rec->f03].val + (rand() & 0x1F);
-        ents[i].f4 = D_80115A64[rec->f03].h2;
-        ents[i].f6 = D_80115A64[rec->f03].h4 + (rand() & 0x3F);
+        sparks[i].f0 = rand() & 0x1F;
+        sparks[i].f1 = rand() & 0xF;
+        sparks[i].f2 = (rand() & 0x3F) + 1;
+        sparks[i].f3 = D_80115A64[fx->f03].val + (rand() & 0x1F);
+        sparks[i].f4 = D_80115A64[fx->f03].h2;
+        sparks[i].f6 = D_80115A64[fx->f03].h4 + (rand() & 0x3F);
     }
 }
 
