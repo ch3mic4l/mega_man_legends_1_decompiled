@@ -12570,3 +12570,7 @@ Named every member of the six-copy, 64-B st00 init-or-step family found by the f
 - `st06:func_801155C8` -> `St06_step_actor_animation_55C8`: New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c; identifier-only rename and complete consumers.
 - `st06:func_8011BEC8` -> `St06_spawn_kind5_effect_at_pos_BEC8`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st06:func_8011BEE8` -> `St06_spawn_kind5_effect_at_pos_BEE8`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
+
+## m7-stgfam5plus5 r1: more-st0e
+
+- `st0e:func_8010E880` -> `St0e_defer_record_24_free_E880`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.

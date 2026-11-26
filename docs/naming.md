@@ -10081,3 +10081,9 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | `st06 0x801155C8` | `St06_step_actor_animation_55C8` (was `func_801155C8`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_80032488`; no constant arguments. Verified behaviour in src/main/actor_anim.c. |
 | `st06 0x8011BEC8` | `St06_spawn_kind5_effect_at_pos_BEC8` (was `func_8011BEC8`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
 | `st06 0x8011BEE8` | `St06_spawn_kind5_effect_at_pos_BEE8` (was `func_8011BEE8`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+
+## m7-stgfam5plus5 r1: st0e individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x8010E880` | `St0e_defer_record_24_free_E880` (was `func_8010E880`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c. |

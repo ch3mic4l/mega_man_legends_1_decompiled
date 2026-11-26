@@ -2753,7 +2753,7 @@ void St0e_dispatch_zone_prompt_phase(StgRec *rec) {
 }
 
 /* func_800319F4(rec). */
-void func_8010E880(StgRec *h) {
+void St0e_defer_record_24_free_E880(StgRec *h) {
     u8 *p = (u8 *)h;
     func_800319F4(p);
 }
