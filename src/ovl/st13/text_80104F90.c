@@ -1444,12 +1444,13 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_obj_init_child);
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified. */
+/* FAKEMATCH(D7): the f2C address survives several calls; outside the one-call R2 exception (2026-11-11). */
 void Stg_scene_flag_wait_and_shrink(u8 *header) {
     StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
     u32 scene_flag;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 *timer = &rec->f2C; /* FAKEMATCH(D7): addiu s4,s0,0x2C precedes func_800341BC and later calls; outside the one-call R2 exception (2026-11-15 scope ruling). */
+    u32 *timer = &rec->f2C; /* addiu s4,s0,0x2C precedes func_800341BC and later calls. */
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
