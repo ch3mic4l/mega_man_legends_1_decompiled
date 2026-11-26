@@ -995,8 +995,8 @@ void Stg_anim_update_b(StgAnim *a) {
  * Original C retained; PS1 uses the original assembly (m7-stgsingle34 r1). */
 #ifdef NON_MATCHING
 void Stg_anim_palette16_step(StgAnim *anim) {
-    /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling Stg_sprite_fx_fade_shrink (11-07 rule): its original frame is also 0x20,
-     * ra at 0x18, and nothing reads, writes or takes the address of sp+0x10..0x17. */
+    /* Original unused frame words retained in FUNCTIONAL C. The former same-file
+     * sibling proof was invalid and is not relied on. */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];
     s32 i;
