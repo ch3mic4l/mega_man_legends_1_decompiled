@@ -1174,7 +1174,7 @@ static const struct {
     {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
     {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},
     {"st0a_St0a_step_scene_place_player_cd_0A", functest_st0a_St0a_step_scene_place_player_cd_0A},
-    {"st0a_func_801011B4", functest_st0a_func_801011B4},
+    {"st0a_St0a_step_scene_place_player_cd_09", functest_st0a_St0a_step_scene_place_player_cd_09},
     {"st0b_Stg_stage_start_setup_cue_script", functest_st0b_Stg_stage_start_setup_cue_script},
     {"st0b_Stg_turn_z_step", functest_st0b_Stg_turn_z_step},
     {"st14_func_8010E594", functest_st14_func_8010E594},

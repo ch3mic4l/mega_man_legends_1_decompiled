@@ -278,3 +278,4 @@ Stg_set_f89_low6 = 0x80108624; // type:func
 St0a_setup_area_locks = 0x801004E4; // type:func
 Stg_dispatch_subtype = 0x8011422C; // type:func
 St0a_step_scene_place_player_cd_0A = 0x80100860; // type:func
+St0a_step_scene_place_player_cd_09 = 0x801011B4; // type:func
