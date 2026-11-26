@@ -1570,7 +1570,7 @@ void func_801050E8(StgRec *obj, u16 *unused_group) {
     func_80031824((u8 *)obj);
 }
 
-/* State-0 init, run by the object-loop handler func_801052F8 while f08 is 0: f00 |= 2, the model set-up
+/* State-0 init, run by the object-loop handler Stg_init_and_run_object while f08 is 0: f00 |= 2, the model set-up
  * func_8002F9C4(rec, 0), scale 0x200 and colour 0x4210, animation 0 (func_800322A8), then f08++. Same family as
  * Flutter_init_actor_model_anim_0_b (text_801054DC.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
 void Flutter_init_actor_model_anim_0_a(StgRec *obj) {
@@ -1635,11 +1635,11 @@ void Stg_actor_run_step_and_animate_a(StgRec *obj) {
 }
 
 /* An object-loop handler (D_8010C608[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801052F8(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Flutter_init_actor_model_anim_0_a((StgRec *)h);
+void Stg_init_and_run_object(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Flutter_init_actor_model_anim_0_a((StgRec *)header);
     }
-    Stg_actor_run_step_and_animate_a((StgRec *)h);
+    Stg_actor_run_step_and_animate_a((StgRec *)header);
 }
 
 /* Copies pos, fix and rot of the motion block to pos2, fix2 and rot2 and calls

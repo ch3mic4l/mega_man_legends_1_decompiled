@@ -643,7 +643,7 @@ extern u8 D_80102C54[], D_80102C8C[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour to 0x4210 (the
  * StgScale halfwords at +0x158), points the stage's two schedule cursors (St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12) at their first entries and
- * advances f08. Called once (f08 == 0) by the object-loop handler func_801011B8; the st18/st1e copies share the body. */
+ * advances f08. Called once (f08 == 0) by the object-loop handler Stg_init_and_run_object; the st18/st1e copies share the body. */
 void Stg_init_vertex_schedules(StgRec *rec) {
     StgScale *scale;
 
@@ -696,11 +696,11 @@ void Stg_step_scheduled_animation(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80102604[9][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801011B8(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Stg_init_vertex_schedules((StgRec *)h);
+void Stg_init_and_run_object(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Stg_init_vertex_schedules((StgRec *)header);
     }
-    Stg_step_scheduled_animation((StgRec *)h);
+    Stg_step_scheduled_animation((StgRec *)header);
 }
 
 extern s16 D_80108510;
@@ -929,16 +929,16 @@ void Stg_step_scheduled_animation_b(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80102604[11][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010198C(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        St15_init_object_vertex_schedules_10_13((StgRec *)h);
+void Stg_init_and_run_object_b(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        St15_init_object_vertex_schedules_10_13((StgRec *)header);
     }
-    Stg_step_scheduled_animation_b((StgRec *)h);
+    Stg_step_scheduled_animation_b((StgRec *)header);
 }
 
-/* State-0 init, run by the object-loop handler func_80101B20 (D_80102480[0]) while f08 is 0: the model
+/* State-0 init, run by the object-loop handler Stg_init_and_run_object_c (D_80102480[0]) while f08 is 0: the model
  * set-up func_8002F9C4(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, f08++.
- * St15_init_actor_model_b is the same code for func_80101DB4. */
+ * St15_init_actor_model_b is the same code for Stg_init_and_run_object_d. */
 void St15_init_actor_model_a(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
@@ -975,11 +975,11 @@ void Stg_actor_run_step_and_animate_a(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80102480[0][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101B20(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        St15_init_actor_model_a((StgRec *)h);
+void Stg_init_and_run_object_c(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        St15_init_actor_model_a((StgRec *)header);
     }
-    Stg_actor_run_step_and_animate_a((StgRec *)h);
+    Stg_actor_run_step_and_animate_a((StgRec *)header);
 }
 
 /* func_8002FEA4(rec, 0x100, 0, 0). */
@@ -1008,7 +1008,7 @@ void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
     func_80032488(header);
 }
 
-/* State-0 init, run by the object-loop handler func_80101DB4 (D_80102480[95]) while f08 is 0: the same
+/* State-0 init, run by the object-loop handler Stg_init_and_run_object_d (D_80102480[95]) while f08 is 0: the same
  * code as St15_init_actor_model_a (model set-up, scale 0x200, colour 0x4210, f08++). */
 void St15_init_actor_model_b(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
@@ -1050,11 +1050,11 @@ void Stg_actor_run_step_and_animate_b(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80102480[95][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101DB4(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        St15_init_actor_model_b((StgRec *)h);
+void Stg_init_and_run_object_d(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        St15_init_actor_model_b((StgRec *)header);
     }
-    Stg_actor_run_step_and_animate_b((StgRec *)h);
+    Stg_actor_run_step_and_animate_b((StgRec *)header);
 }
 
 /* Initializes the spinning actor's model, clip, scale and six grey pads. Clears the yaw accumulator used by the per-frame step. */

@@ -774,11 +774,11 @@ void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80101E1C[5][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801012D8(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Stg_init_vertex_schedule_and_brightness((StgRec *)h);
+void Stg_init_and_run_object(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Stg_init_vertex_schedule_and_brightness((StgRec *)header);
     }
-    Stg_step_slot5_actor_and_brightness((StgRec *)h);
+    Stg_step_slot5_actor_and_brightness((StgRec *)header);
 }
 
 /* Clears D_801078D0, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
@@ -889,7 +889,7 @@ extern u8 D_80102688[], D_801026DC[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Stg_vertex6_schedule_10 / _12)
- * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler func_80101988; the st15/st18/st1e copies share the body. */
+ * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler Stg_init_and_run_object_b; the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules(StgRec *rec) {
     StgScale *scale;
 
@@ -993,11 +993,11 @@ void Stg_step_scheduled_animation(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80101E1C[6][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101988(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Stg_init_vertex_schedules((StgRec *)h);
+void Stg_init_and_run_object_b(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Stg_init_vertex_schedules((StgRec *)header);
     }
-    Stg_step_scheduled_animation((StgRec *)h);
+    Stg_step_scheduled_animation((StgRec *)header);
 }
 
 /* Calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word over f15C and f15E = 0x42100200
@@ -1066,11 +1066,11 @@ void St18_step_phase_and_transform(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80101DF0[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101BC4(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        St18_init_object_and_set_y_neg_190((StgRec *)h);
+void Stg_init_and_run_object_c(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        St18_init_object_and_set_y_neg_190((StgRec *)header);
     }
-    St18_step_phase_and_transform((StgRec *)h);
+    St18_step_phase_and_transform((StgRec *)header);
 }
 
 /* When f08 is 0, sets mask 0x04 in f00, calls func_8002F9C4(obj, NULL), clears the halfword at

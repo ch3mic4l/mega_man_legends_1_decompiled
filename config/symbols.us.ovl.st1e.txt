@@ -94,3 +94,4 @@ Stg_start_animation_2 = 0x80101D90; // type:func
 Stg_trigger_slot5_vertex_scripts = 0x80102134; // type:func
 Stg_trigger_slot6_vertex_scripts = 0x80102940; // type:func
 Stg_actor_run_step_and_animate = 0x80101C0C; // type:func
+Stg_init_and_run_object = 0x80101C74; // type:func

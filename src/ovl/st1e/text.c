@@ -1119,11 +1119,11 @@ void Stg_actor_run_step_and_animate(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80103DC8[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101C74(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        Ending_init_forward_actor((StgRec *)h);
+void Stg_init_and_run_object(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        Ending_init_forward_actor((StgRec *)header);
     }
-    Stg_actor_run_step_and_animate((StgRec *)h);
+    Stg_actor_run_step_and_animate((StgRec *)header);
 }
 
 void Ending_refresh_model_and_step_actor(StgRec *arg0);
