@@ -19,7 +19,7 @@
 #define IDX 0x15C000u
 static u8 saved[PS1_RAM_SIZE], want[PS1_RAM_SIZE], snap[5][PS1_RAM_SIZE];
 static unsigned calls, kind, restored, tile, node, hed;
-void st0e__func_8010BFB4(StgRec *);
+void st0e__Stg_init_flagged_model_effect(StgRec *);
 static void word(u8 *p,u32 v){memcpy(p,&v,4);}
 static void half(u8 *p,u16 v){memcpy(p,&v,2);}
 static void check(unsigned n){FT_CHECK(memcmp(ps1ram,snap[n],PS1_RAM_SIZE)==0);}
@@ -32,7 +32,7 @@ static long long gen(int k,long long a,long long b,long long c){
 static s32 flag(u32 n){FT_CHECK(n==0x62D&&calls++==1);check(1);return restored;}
 static s32 cell(s16 *p){FT_CHECK((u8 *)p==ps1ram+R+0x38&&calls++==(kind==3?3:2));check(3);return tile;}
 static s32 lookup(s32 k){FT_CHECK(k==0x12345678&&calls++==(kind==3?4:3));check(4);return hed;}
-void functest_st0e_func_8010BFB4(void){
+void functest_st0e_Stg_init_flagged_model_effect(void){
     FtGenHook *oldgen=ft_gen_hook;FtFlagQuery *oldflag=ft_hook_Sce_flag_test;
     FtCell *oldcell=ft_hook_Map_cell_tile;FtLookup *oldlookup=ft_hook_func_8003AC24;
     unsigned f,k,i,j;
@@ -57,7 +57,7 @@ void functest_st0e_func_8010BFB4(void){
         want[R+0xA]=(u8)((kind-1)*16);memcpy(snap[3],want,sizeof(want));
         word(want+R+0x44,tile);word(want+R+0xC,node);memcpy(snap[4],want,sizeof(want));
         word(want+R+0x2C,hed);want[R+8]=1;want[R+9]=want[R+0xB]=0;
-        calls=0;st0e__func_8010BFB4((StgRec *)(ps1ram+R));
+        calls=0;st0e__Stg_init_flagged_model_effect((StgRec *)(ps1ram+R));
         FT_CHECK(calls==(kind==3?5:4));FT_CHECK(memcmp(ps1ram,want,sizeof(want))==0);
     }
     ft_gen_hook=oldgen;ft_hook_Sce_flag_test=oldflag;ft_hook_Map_cell_tile=oldcell;ft_hook_func_8003AC24=oldlookup;

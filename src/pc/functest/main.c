@@ -422,7 +422,7 @@ static const struct {
     {"st17_St17_step_part_spiral", functest_st17_St17_step_part_spiral},
     {"st02_St02_step_flight_reset_and_effect_ramp", functest_st02_St02_step_flight_reset_and_effect_ramp},
     {"st04_St04_step_quarter_turn_hit_check", functest_st04_St04_step_quarter_turn_hit_check},
-    {"st0e_func_8010BFB4", functest_st0e_func_8010BFB4},
+    {"st0e_Stg_init_flagged_model_effect", functest_st0e_Stg_init_flagged_model_effect},
     {"st17_func_80105CF8", functest_st17_func_80105CF8},
     {"st17_St17_step_actor_script_pair", functest_st17_St17_step_actor_script_pair},
     {"st00_Stg_timed_turn_to_player", functest_st00_Stg_timed_turn_to_player},
