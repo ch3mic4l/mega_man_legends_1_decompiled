@@ -383,3 +383,4 @@ Stg_stage_start_step = 0x80118D40; // type:func
 Stg_step_model_row_halfword_script_pair_rows_10_12 = 0x80102DD8; // type:func
 Stg_step_model_row_halfword_script_pair_rows_10_12_b = 0x80103410; // type:func
 St0b_step_timed_player_chase = 0x80105790; // type:func
+St0b_step_lake_actor_pair_spawn = 0x8010C264; // type:func
