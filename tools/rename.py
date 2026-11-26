@@ -335,7 +335,7 @@ class FileMentions:
 
 
 def qualified_re(uid, name):
-    """`name` after a unit id: `st05:func_X`, `st05__func_X`, `st05_func_X`, `st05 func_X`, `st05's func_X`; group 1 is the prefix."""
+    """`name` after a unit id: `st05:func_X`, `st05/text:func_X`, `st05__func_X`, `st05_func_X`, `st05 func_X`, `st05's func_X`; group 1 is the prefix."""
     return re.compile(r"(?<![A-Za-z0-9])(" + re.escape(uid) + r"(?:/[A-Za-z0-9_]+:|'s |[:_ ]{1,2}))" + re.escape(name) + r"(?![A-Za-z0-9])")
 
 
