@@ -2048,10 +2048,10 @@ void Stg_state_dispatch_frame_update(ObjHdr *h) {
 
 s32 Stg_talk_npc_wait_select(StgRec *);
 void St0f_init_turn_sequence_actor(StgRec *);
-s32 func_80103E08(void);
+s32 Stg_select_city_hall_turn_dialogue(void);
 
 /* Switch on f09. 0: St0f_init_turn_sequence_actor(rec), then f09++. 1: f09++ once Stg_talk_npc_wait_select(rec) is non-zero. 2: f56 is stepped by func_80031BEC(&pos, &player pos,
- * f56, f64); when that step is 0 and func_8003A13C() returns 0, calls func_80063BC8(&pos, 3, 0, func_80103E08()) and func_800322A8(rec, 8, 0),
+ * f56, f64); when that step is 0 and func_8003A13C() returns 0, calls func_80063BC8(&pos, 3, 0, Stg_select_city_hall_turn_dialogue()) and func_800322A8(rec, 8, 0),
  * sets state = 0 and f09++. 3: once D_800987B0[0] is 0, calls Camera_move_end_scene_restore and f09++. 4: f56 is stepped by func_80031D5C(sub flags,
  * f56, f64); when that step is 0 and func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and sets f09 = 1.
  * Every call ends with func_80051B68(rec, 1, -1, 0). */
@@ -2082,7 +2082,7 @@ void Stg_step_player_turn_sequence(StgRec *rec) {
         rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         if ((u32)turn << 16 == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, func_80103E08());
+                func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, Stg_select_city_hall_turn_dialogue());
                 func_800322A8((u8 *)rec, 8, 0);
                 rec->state = 0;
                 rec->f09++;
@@ -2174,7 +2174,7 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
 
 /* Returns 10 when Sce_flag_test(0x211) is set; else 8 when 0x545 is set; else 7 (also calling
  * func_8001DA8C(0x20A)) when 0x209 is set; else 5. */
-s32 func_80103E08(void) {
+s32 Stg_select_city_hall_turn_dialogue(void) {
     s32 ret;
 
     if (Sce_flag_test(0x211U) != 0) {
