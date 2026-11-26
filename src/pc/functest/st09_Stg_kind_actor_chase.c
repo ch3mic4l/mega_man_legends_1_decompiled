@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the state/f0B halfword clears (STG_SET_BYTE_PAIR) of three st09
  * kind-actor steps in text_801059D4.c, each on the path that clears and returns:
- * - St09_step_chase_player_hop_at_drop, state 1: Hud_life_gauge_blink_once; f56 += func_80031BEC(&pos, &player pos, f56, 0x20) (mod 0x1000);
+ * - func_80106904, state 1: Hud_life_gauge_blink_once; f56 += func_80031BEC(&pos, &player pos, f56, 0x20) (mod 0x1000);
  *   func_8002FEA4(rec, 0x80, 0, 0); mask = func_8004B414(rec); pos.y = func_80048E6C(rec), the word +0x20 = pos.y << 16;
  *   the halfword +0x38C = 0; when pos.y - pos2.y >= 0x21: f09 = 6, state = f0B = 0, pos = pos2, fix = fix2, return.
  * - Stg_kind_actor_wander, state 1: sub f6--, at < 0 f6 = 0x19 and f44 = 0x30; f56 += f66; func_8002FEA4(rec, f44, 0, 0);
@@ -26,7 +26,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st09__St09_step_chase_player_hop_at_drop(StgRec *);
+void st09__func_80106904(StgRec *);
 void st09__Stg_kind_actor_wander(StgRec *);
 void st09__Stg_kind_actor_chase(StgRec *);
 extern u8 Hud_life_gauge_blink[];
@@ -111,7 +111,7 @@ static void k_check_clear(const u8 *before, unsigned *ctl) {
 
 static const s32 k_ds[] = {-0x41, -0x21, -0x20, 0, 0x20, 0x21, 0x22, 0x100, 0x7FFF};
 
-void functest_st09_St09_step_chase_player_hop_at_drop(void) {
+void functest_st09_func_80106904(void) {
     KSave sv;
     u8 before[sizeof(StgRec)];
     unsigned seed, a, h, ctl = 0, kept = 0;
@@ -133,7 +133,7 @@ void functest_st09_St09_step_chase_player_hop_at_drop(void) {
         k_set16(m, 0x38C, 0); /* PS1-layout: the tail halfword f44 at +0x38C */
         Hud_life_gauge_blink[0] = 0x5A;
         k_nseq = 0;
-        st09__St09_step_chase_player_hop_at_drop(r);
+        st09__func_80106904(r);
         FT_CHECK(Hud_life_gauge_blink[0] == 1);
         FT_CHECK(k_nseq == 4 && memcmp(k_seq, want_seq, sizeof want_seq) == 0);
         if (m->pos.y - ((StgMove *)m)->pos2.y >= 0x21) {

@@ -1216,7 +1216,7 @@ void functest_st05_St05_step_halfword_table_pair(void);
 void functest_st05_St05_step_scene_actor_timed_tables(void);
 void functest_st05_St05_step_scene_actor_turn_after_animation(void);
 void functest_st05_St05_step_timed_cue_animation(void);
-void functest_st09_St09_step_chase_player_hop_at_drop(void);
+void functest_st09_func_80106904(void);
 void functest_st09_Stg_kind_actor_wander(void);
 void functest_st09_Stg_kind_actor_chase(void);
 void functest_st0a_func_80100860(void);

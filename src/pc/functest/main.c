@@ -1167,7 +1167,7 @@ static const struct {
     {"st05_St05_step_scene_actor_timed_tables", functest_st05_St05_step_scene_actor_timed_tables},
     {"st05_St05_step_scene_actor_turn_after_animation", functest_st05_St05_step_scene_actor_turn_after_animation},
     {"st05_St05_step_timed_cue_animation", functest_st05_St05_step_timed_cue_animation},
-    {"st09_St09_step_chase_player_hop_at_drop", functest_st09_St09_step_chase_player_hop_at_drop},
+    {"st09_func_80106904", functest_st09_func_80106904},
     {"st09_Stg_kind_actor_wander", functest_st09_Stg_kind_actor_wander},
     {"st09_Stg_kind_actor_chase", functest_st09_Stg_kind_actor_chase},
     {"st0a_func_80100860", functest_st0a_func_80100860},
