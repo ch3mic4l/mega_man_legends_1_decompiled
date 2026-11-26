@@ -2538,7 +2538,7 @@ s32 Stg_enemy_hit_step(StgRec *);
  * fA7 is negative, sets fAC = 0 and advances f08. */
 
 #ifdef NON_MATCHING
-void func_8010E94C(StgRec *rec) {
+void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after the calls; the asm forms this address before func_800302E4 (addiu s1, s0, 0x348) */
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
     s32 next;
@@ -2572,7 +2572,7 @@ set_state:
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E94C);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_ground_obj_mode1_watch);
 #endif
 
 extern u32 D_8011E110[];
