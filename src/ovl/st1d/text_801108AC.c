@@ -657,7 +657,8 @@ void func_80111D4C(StgRec *rec) {
 }
 
 /* Sets f08 = 1. */
-void func_80111D6C(StgRec *rec) {
+/* Sets the mode byte f08 to 1. */
+void Stg_set_mode_1(StgRec *rec) {
     rec->f08 = 1;
 }
 

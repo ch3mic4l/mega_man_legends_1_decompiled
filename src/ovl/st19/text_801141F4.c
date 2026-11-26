@@ -220,7 +220,7 @@ void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
-void func_80108038(StgRec *arg0);
+void Stg_set_mode_1(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
 void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);

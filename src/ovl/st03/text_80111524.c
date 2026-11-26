@@ -1674,7 +1674,8 @@ void func_801140BC(ObjHdr *hdr) {
 }
 
 /* f08 = 1. */
-void func_801140F8(StgRec *rec) {
+/* Sets the mode byte f08 to 1. */
+void Stg_set_mode_1(StgRec *rec) {
     rec->f08 = 1;
 }
 

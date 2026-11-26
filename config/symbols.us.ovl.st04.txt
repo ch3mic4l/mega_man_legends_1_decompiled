@@ -213,3 +213,4 @@ Stg_watch_turn_to_home_facing = 0x801057B4; // type:func
 Stg_waypoint_actor_init = 0x80107DB0; // type:func
 Stg_route_phase_pause = 0x80107F80; // type:func
 Stg_dispatch_f04 = 0x80101B44; // type:func
+Stg_set_mode_1 = 0x80109FDC; // type:func

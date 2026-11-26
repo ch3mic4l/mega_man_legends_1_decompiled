@@ -243,7 +243,7 @@ void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80111D14[];
 void func_80109FA0(ObjHdr *arg0);
-void func_80109FDC(StgRec *arg0);
+void Stg_set_mode_1(StgRec *arg0);
 extern u8 D_800987B5;
 extern u8 D_80111CE0[];
 void St04_read_request_selection(StgRec *arg0);
