@@ -166,7 +166,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_80117718[];
-void func_80104104(u8 *arg0);
+void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
@@ -195,7 +195,7 @@ void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
-void func_80105E10(u8 *arg0);
+void St19_defer_record_3C0_free_5E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
@@ -230,8 +230,8 @@ void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
-void func_80109834(StgRec *arg0);
-void func_80109854(StgRec *arg0);
+void St19_spawn_kind5_effect_at_pos_9834(StgRec *arg0);
+void St19_spawn_kind5_effect_at_pos_9854(StgRec *arg0);
 extern u8 D_80117F17[];
 extern u8 D_80117F19[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
@@ -240,11 +240,11 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
-void func_8010A0BC(ObjHdr *arg0);
+void St19_dispatch_homing_orb(ObjHdr *arg0);
 extern u32 D_80118164[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
-void func_8010B320(u8 *arg0);
-void func_8010C248(StgRec *arg0);
+void St19_defer_record_10C_free_B320(u8 *arg0);
+void St19_defer_record_10C_free_C248(StgRec *arg0);
 extern u32 D_8011822C[];
 void func_8010C268(ObjHdr *arg0);
 void func_8010C880(StgRec *arg0);
@@ -267,7 +267,7 @@ void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 void Stg_particle_start(StgRec *arg0);
-void func_8010E798(StgRec *arg0);
+void St19_defer_record_48_free_E798(StgRec *arg0);
 extern u32 D_801182EC[];
 void func_8010E7B8(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
@@ -276,12 +276,12 @@ extern u32 D_80118300[];
 void StgFx_dispatch_source_or_child(ObjHdr *h);
 extern s32 D_80118308[];
 void Stg_colour_pulse_step(StgRec *arg0);
-void func_8010ED08(StgRec *h);
+void St19_defer_record_48_free_ED08(StgRec *h);
 extern u32 D_80118328[];
 extern u32 D_80118338[];
 void Stg_puff_fx_step(ObjHdr *h);
 extern u32 D_80118348[];
-void func_8010F5EC(ObjHdr *arg0);
+void St19_dispatch_sprite_fx(ObjHdr *arg0);
 /* Two three-byte rows of the table at D_80100420 / D_80100424 (PS1-layout), copied to the stack with a gap of five bytes between them. */
 typedef struct { s8 a, b, c; } StgTri;
 PS1_LAYOUT(StgTri, 3);
@@ -463,7 +463,7 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
 extern u32 D_80118488[];
 
 /* Calls the function that D_80118488 holds at index f08, with the record. */
-void func_8010FB00(StgFx *h) {
+void St19_dispatch_timed_sparks(StgFx *h) {
     PS1_FN(StgFn, D_80118488[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
@@ -591,7 +591,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", St19_sparks_step_draw)
 extern u32 D_80118494[];
 
 /* Calls the function that D_80118494 holds at index f08, with the record. */
-void func_8010FE88(StgFx *h) {
+void St19_dispatch_scene_key_model(StgFx *h) {
     PS1_FN(StgFn, D_80118494[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
@@ -718,7 +718,7 @@ void St19_emit_kind_03_particles(StgRec *emitter) {
 }
 
 /* Calls func_80031988(record). */
-void func_80110200(StgRec *h) {
+void St19_defer_record_48_free_0200(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80031988(p);
 }
@@ -751,7 +751,7 @@ void St19_step_kind_03_particle_motion_and_fade(StgRec *header) {
 }
 
 /* Calls func_80031988(record). */
-void func_80110380(StgRec *h) {
+void St19_defer_record_48_free_0380(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80031988(p);
 }

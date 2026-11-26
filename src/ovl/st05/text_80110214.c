@@ -74,7 +74,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -211,7 +211,7 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
-void func_801068A4(StgRec *arg0);
+void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -269,12 +269,12 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(ObjHdr *arg0);
+void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
-void func_8010BE44(StgRec *arg0);
+void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
@@ -283,7 +283,7 @@ extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
-void func_8010C644(StgRec *h);
+void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -370,14 +370,14 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
-void func_8010FE10(ObjHdr *arg0);
+void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
-void func_801100BC(StgRec *arg0);
+void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
@@ -516,7 +516,10 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Then func_80032488 (always). */
-void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 vertical_speed;
     u16 counter;
 
@@ -539,6 +542,9 @@ void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
     }
     func_80032488(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", St05_step_scene_actor_vertical_coast);
+#endif
 
 
 /* Raise the scene actor counter toward 0x600 and increase its step every fourth tick.
@@ -726,7 +732,7 @@ void func_80110A00(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80110B78(StgRec *rec) {
+void St05_defer_class40_free_0B78(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 

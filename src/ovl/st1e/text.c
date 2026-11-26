@@ -1190,7 +1190,7 @@ void Ending_refresh_model_and_step_actor(StgRec *actor) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80101EA4(StgRec *rec) {
+void St1e_defer_record_3C0_free_1EA4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1319,7 +1319,7 @@ extern u8 D_80104CFC[], D_80104D8C[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_801098F8 / D_801098FC)
- * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler func_80102708; the st15/st18/st1e copies share the body. */
+ * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler St1e_step_vertex_schedule_actor; the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules_a(StgRec *rec) {
     StgScale *scale;
 
@@ -1483,7 +1483,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* When f08 is 0, runs Stg_init_vertex_schedules_a. Regardless, then calls Stg_step_scheduled_animation and func_8002C8CC(rec,
  * 0x32, 0x2AB, 0). */
-void func_80102708(ObjHdr *h) {
+void St1e_step_vertex_schedule_actor(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Stg_init_vertex_schedules_a((StgRec *)h);
     }

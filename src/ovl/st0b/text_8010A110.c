@@ -25,10 +25,10 @@ void Stg_particle_emitter_step(StgRec *arg0);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_801033C8(void *, StgTabRec *, s32);
-void func_80102D90(void *, StgTabRec *, s32);
-void func_80103BC8(void *, StgTabRec *, s32);
-void func_80104404(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
+void Stg_init_script_pair_cursor_d(void *, StgTabRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -121,7 +121,7 @@ void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
 void Stg_dispatch_f04_c(StgRec *arg0);
 void Stg_scene_run_until_fade_done(StgRec *h);
-void func_801026E4(StgHdlRec *arg0);
+void St0b_advance_scene_script_record_26E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
 void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 D_8011A420[];
@@ -135,7 +135,6 @@ extern u8 D_800C4C51;
 void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
-void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
 void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *, void *);
 extern u32 D_8011A570[];
 void St0b_script_actor_A570_update(ObjHdr *h);
@@ -145,7 +144,6 @@ void func_80103238(StgRec *arg0);
 void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
-void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 D_8011A75C[];
 void St0b_lake_cued_actor_update(ObjHdr *h);
@@ -156,7 +154,6 @@ void Stg_step_lake_actor_timed_cues(StgRec *arg0);
 void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
-void func_80103BC8(void *arg0, StgTabRec *arg1, s32 arg2);
 void Stg_step_model_row_halfword_script_pair_2A_40_b(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
@@ -174,11 +171,10 @@ void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void St0b_start_animation_0_script_row_0(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
-void func_80104404(void *arg0, StgTabRec *arg1, s32 arg2);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St0b_spawn_burst_at_sub_point(StgRec *arg0);
 void St0b_on_part_4_destroyed(StgRec *arg0);
-void func_801070B0(void *arg0);
+void St0b_free_multi_part_actor_and_child_70B0(void *arg0);
 void St0b_init_actor_anim_0_mode_1(StgRec *arg0, s32 *arg1);
 void St0b_step_drift_x_and_up(StgRec *arg0, s32 *arg1);
 void func_80107298(StgRec *arg0, s32 *arg1);
@@ -938,9 +934,9 @@ extern u32 D_80098844;
 
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
  * sub-record at h+0x3C (Chase_init), writes constants to f158, +0x15C and +0x64, calls St0b_set_actor_or_parts_tint with 0x4210, clears f78, f44, f09,
- * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
-/* Address name retained: group initializer; owning actor identity unproven. */
-void func_8010B6D8(StgRec *rec, s32 *group_words) {
+ * the state and f0B, increases pos.y by 0x100 (down) (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
+/* Group initializer; owning actor identity remains unproven. */
+void St0b_init_actor_chase_group(StgRec *rec, s32 *group_words) {
     u8 *group = (u8 *)group_words;
     s32 kind_x4;
 
@@ -1038,7 +1034,7 @@ typedef struct {
 PS1_LAYOUT(StgDash, 0x24);
 
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher St0b_step_lake_actor_dispatch passes it), a halfword of flag bits at +0x14 (the record's f31C). */
-/* Mode 1 of the lake actor (D_8011B404[1], after the set-up func_8010B6D8; St0b_step_lake_actor_dispatch runs it), a state machine on f09 (1 to 4): `obj` is the record, `grp` its
+/* Mode 1 of the lake actor (D_8011B404[1], after the set-up St0b_init_actor_chase_group; St0b_step_lake_actor_dispatch runs it), a state machine on f09 (1 to 4): `obj` is the record, `grp` its
  * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
  *   0x02: Stg_step_lake_actor_dash (when 0x40 is also set) and St0b_apply_hit_damage_and_flash (which reads a damage word at +0x34 of the record it gets) run first;
  *   fAC (animation number): 0 goes to 1 on 0x04 when f03 == 1 and to 2 on 0x800; 1 goes back to 0 when fA7 is -1 and to 2 on 0x800;
@@ -1695,7 +1691,7 @@ void Stg_step_lake_actor_rise_fade(StgRec *rec, s32 *rise) {
 }
 
 /* Calls func_80031824(rec); the second argument is unused. */
-void func_8010CC38(StgRec *h, s32 *unused) {
+void St0b_defer_record_3C0_free_CC38(StgRec *h, s32 *unused) {
     u8 *record_bytes = (u8 *)h;
     func_80031824(record_bytes);
 }
@@ -1703,7 +1699,7 @@ void func_8010CC38(StgRec *h, s32 *unused) {
 extern u32 D_8011B42C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011B42C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010CC58(ObjHdr *hdr) {
+void St0b_dispatch_lake_multipart_companion(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B42C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -1781,7 +1777,7 @@ void St0b_step_lake_multipart_companion(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010CEA0(StgRec *rec) {
+void St0b_defer_record_3C0_free_CEA0(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -2443,7 +2439,7 @@ void Stg_step_lake_actor_descent_burst(StgRec *rec, u8 *state_data) {
 }
 
 /* Calls func_80031824(rec); unused is unused. */
-void func_8010E34C(StgRec *rec, s32 *unused) {
+void St0b_defer_record_3C0_free_E34C(StgRec *rec, s32 *unused) {
     func_80031824((u8 *)rec);
 }
 
@@ -2797,12 +2793,12 @@ void Stg_homing_shot_delayed_sound_142(StgRec *rec) {
 }
 
 /* Calls Stg_fx_spawn_kind5_at_pos(rec). */
-void func_8010F1B4(StgRec *rec) {
+void St0b_spawn_kind5_effect_at_pos_F1B4(StgRec *rec) {
     Stg_fx_spawn_kind5_at_pos(rec);
 }
 
 /* Calls Stg_fx_spawn_kind5_at_pos(rec). */
-void func_8010F1D4(StgRec *rec) {
+void St0b_spawn_kind5_effect_at_pos_F1D4(StgRec *rec) {
     Stg_fx_spawn_kind5_at_pos(rec);
 }
 
@@ -3082,7 +3078,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *effect) {
 extern u32 D_8011B658[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011B658 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010FA3C(ObjHdr *hdr) {
+void St0b_dispatch_homing_orb(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B658[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -3884,7 +3880,7 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
 extern u32 D_8011B76C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011B76C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801116E0(ObjHdr *hdr) {
+void St0b_dispatch_slot0_follower(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B76C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -4765,7 +4761,7 @@ void Stg_particle_start(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801134D0(StgRec *rec) {
+void St0b_defer_record_48_free_34D0(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -4952,7 +4948,7 @@ void Stg_colour_pulse_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80113A40(StgRec *rec) {
+void St0b_defer_record_48_free_3A40(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -5221,7 +5217,7 @@ void Stg_puff_particle_burst(StgRec *rec) {
 extern u32 D_8011BCBC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BCBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80114324(ObjHdr *hdr) {
+void St0b_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011BCBC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -5236,7 +5232,7 @@ typedef struct {
 } StgTri;
 
 /* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
- * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher func_80114324 uses on the following frames (D_8011BCBC). Variant
+ * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher St0b_dispatch_sprite_fx uses on the following frames (D_8011BCBC). Variant
  * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
  * What the effect is is not known.
  * Slot 0 of the sprite effect's state table (by f08) D_8011BCBC. */
@@ -5405,7 +5401,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 extern u32 D_8011BD50[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BD50 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801147FC(ObjHdr *hdr) {
+void St0b_dispatch_matrix_effect(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011BD50[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -5523,7 +5519,7 @@ void St0b_step_fading_matrix_effect(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80114B24(StgRec *rec) {
+void St0b_defer_record_48_free_4B24(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -5660,12 +5656,12 @@ void St0b_step_grey_fade_out_effect(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80114E3C(StgRec *rec) {
+void St0b_defer_record_48_free_4E3C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
 extern u32 D_8011BE20[];
-typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byte pointer (func_80115048 is shared with other files of the overlay) */
+typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byte pointer (St0b_defer_record_48_free_5048 is shared with other files of the overlay) */
 
 /* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from Effect_take_sprite_primitive and fills it with the record's
  * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24), copied in the
@@ -5747,7 +5743,7 @@ void Stg_effect_fade_step(u8 *fx) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80115048(u8 *rec) {
+void St0b_defer_record_48_free_5048(u8 *rec) {
     func_80031988(rec);
 }
 
@@ -5903,7 +5899,7 @@ void Stg_slot_emitter_run_variant(ObjHdr *h) {
 extern u32 D_8011BE54[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BE54 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801154F4(StgRec *obj) {
+void St0b_dispatch_spiral_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE54[obj->f08])(obj);
 }
 
@@ -5997,7 +5993,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_slot_emitter_spira
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80115760(StgRec *rec) {
+void St0b_defer_record_48_free_5760(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -6054,7 +6050,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_draw_slot_pair_spi
 extern u32 D_8011BE60[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BE60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801159EC(StgRec *obj) {
+void St0b_dispatch_spread_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE60[obj->f08])(obj);
 }
 
@@ -6162,7 +6158,7 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
 extern u32 D_8011BE6C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BE6C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80115E60(StgRec *obj) {
+void St0b_dispatch_single_emitter(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE6C[obj->f08])(obj);
 }
 
@@ -6253,7 +6249,7 @@ void Stg_draw_slot_single(StgRec *rec, s32 angle, s8 dist) {
 extern u32 D_8011BE94[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011BE94 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80116134(ObjHdr *hdr) {
+void St0b_dispatch_phased_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011BE94[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -6422,7 +6418,7 @@ s32 Stg_anim_advance(StgAnim *a) {
 extern u32 D_8011C16C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C16C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801166EC(ObjHdr *hdr) {
+void St0b_dispatch_lake_boat_encounter(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C16C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -6524,6 +6520,6 @@ void Stg_lake_step_run(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80116A68(StgRec *rec) {
+void St0b_defer_record_24_free_6A68(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

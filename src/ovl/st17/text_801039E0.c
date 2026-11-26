@@ -16,7 +16,7 @@ extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
-void func_8010534C(StgRec *);
+void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
@@ -1074,14 +1074,14 @@ void Stg_particle_start(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010532C(StgRec *rec) {
+void St17_defer_record_48_free_532C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
 extern u32 D_8011B0AC[];
 
 /* Calls the handler D_8011B0AC[f08] with obj. */
-void func_8010534C(StgRec *obj) {
+void St17_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, D_8011B0AC[obj->f08])(obj);
 }
 
@@ -1090,7 +1090,7 @@ void func_8010534C(StgRec *obj) {
  * halfword +0x1C + (rand() & 0xF), halfword +0x1E copied from obj, halfword +0x20 = obj's
  * halfword +0x20 + (rand() & 0xF), word +0x14 = a constant, p[0x22] = (rand() & 3) * 0x20 + 0x20,
  * p[0x23] = 0, halfword +0x24 = (s8)f0E, p[0xF] = f0F, word +0x28 = f28, word +0x2C = the address
- * of obj. It then calls func_8010534C(p) as many times as the halfword at obj + 0x26 says (signed
+ * of obj. It then calls St17_dispatch_particle(p) as many times as the halfword at obj + 0x26 says (signed
  * compare), zeroes that halfword and sets f0B = rand() & 3. */
 void Stg_particle_emitter_step(StgRec *obj) {
     u8 *p;
@@ -1123,7 +1123,7 @@ void Stg_particle_emitter_step(StgRec *obj) {
             *(u32 *)(p + 0x2C) = PS1_A(obj); /* PS1-layout: fields of the enclosing record */
             /* PS1-layout: views of the enclosing records at 0x26 */
             for (i = 0; i < *(u16 *)((u8 *)obj + 0x26); i++) {
-                func_8010534C((StgRec *)p);
+                St17_dispatch_particle((StgRec *)p);
             }
             *(u16 *)((u8 *)obj + 0x26) = 0; /* PS1-layout: fields of the enclosing record */
             obj->f0B = rand() & 3;
@@ -1134,7 +1134,7 @@ void Stg_particle_emitter_step(StgRec *obj) {
 /* An object-loop handler (D_8011AAD8[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
-        func_8010534C((StgRec *)h);
+        St17_dispatch_particle((StgRec *)h);
         return;
     }
     if (((StgRec *)h)->f08 != 2) {

@@ -14,7 +14,7 @@
 #include "plwork.h"
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8010FB38(StgRec *);
+void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Camera_step_scene_script(void);
@@ -194,11 +194,11 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
 extern u8 D_80116DAC[];
 extern u32 D_80117060[];
-void func_8010A594(ObjHdr *h);
+void St03_dispatch_forest_script_actor(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
-void func_8010A8D4(StgRec *rec);
+void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
@@ -217,7 +217,7 @@ void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 D_801170B8[];
-void func_8010B930(ObjHdr *h);
+void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -229,21 +229,23 @@ void Stg_set_slot01_flags(u8 *rec, u8 on);
 extern u32 D_801170CC[];
 void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];
-void func_8010C66C(ObjHdr *h);
+void St03_dispatch_slow_walk_actor(ObjHdr *h);
 extern u32 D_801170EC[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
-void func_8010C934(StgRec *rec);
+void St03_defer_record_3C0_free_C934(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8001F158(void);
-void func_8010D020(StgRec *rec);
+void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
 extern u8 D_800C4C51;
 
 /* Start the forest exchange with lines 0xB1 and 0xB2, then
  * wait for the shared dialogue steps before replying. Turn and
  * walk out before releasing the actor. */
+/* FUNCTIONAL (m7-stgsingle31 r1): D5 frame pad cites only an other-file sibling, not the required same-file frame. Original C retained verbatim. */
+#ifdef NON_MATCHING
 void Stg_step_forest_dialog_lead(u8 *rec) {
     /* unused frame slot shared with the sibling functions Stg_step_forest_dialog_partner (text_8010B444.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
@@ -251,7 +253,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
 
     switch (((StgRec *)rec)->f08) {
     case 0:
-        func_8010D020((StgRec *)rec);
+        St03_init_forest_dialog_lead((StgRec *)rec);
         func_800322A8(rec, 1, 0);
         ((StgRec *)rec)->f09 = 0;
         ((StgRec *)rec)->state = 0x46;
@@ -336,6 +338,9 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
     }
     func_80051B68(rec, 1, -1, 0U);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", Stg_step_forest_dialog_lead);
+#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -343,7 +348,7 @@ s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x40, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_8010D020(StgRec *rec) {
+void St03_init_forest_dialog_lead(StgRec *rec) {
     s32 new_y;
 
     rec->f64 = 0x40;
@@ -376,7 +381,7 @@ void St03_play_lead_walk_sound(StgRec *rec) {
 extern u32 D_80117104[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117104 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010D0F4(ObjHdr *hdr) {
+void St03_dispatch_fast_walk_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117104[obj->f08])(obj);
 }
@@ -458,7 +463,7 @@ void St03_fast_walk_actor_frame_update(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010D3C4(StgRec *rec) {
+void St03_defer_record_3C0_free_D3C4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -466,16 +471,16 @@ void func_8010D3C4(StgRec *rec) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C compiles to the asm's seven instructions (`lbu`, `nop`, `bnez` with `addiu v0,v0,1` in its delay slot, the two `sb`, `jr`) plus the `nop` of the `jr` delay
  * slot, which the original shares with Stg_face_near_obj_step: the asm's first word (D400) is that `nop`, so the original function is 28 bytes and the next symbol starts on the delay
- * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_func_8010D3E4.c.
+ * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_St03_step_idle.c.
  * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
-void func_8010D3E4(StgRec *rec) {
+void St03_step_idle(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->fAC = 0;
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", St03_step_idle);
 #endif
 
 /* A two-state approach handler (the same turn as St03_step_fast_walk_to_near_object):
@@ -484,8 +489,8 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C is the asm from 0x8010D404 on, in order (tools/diff.py --nonmatching: 22 differing lines, 168 B against 192 B). The original keeps the address of the record's
  * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
- * delay slot of func_8010D3E4's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
- * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, func_8010D3E4). Equivalence: src/pc/functest/st03_Stg_face_near_obj_step.c. */
+ * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
+ * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, St03_step_idle). Equivalence: src/pc/functest/st03_Stg_face_near_obj_step.c. */
 void Stg_face_near_obj_step(StgRec *rec) {
     StgRec *target; /* the near-object rec->f0C names */
     s32 turn;
@@ -666,7 +671,7 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
 extern u32 D_80117140[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117140 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010D968(ObjHdr *hdr) {
+void St03_dispatch_fixed_point_walk_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117140[obj->f08])(obj);
 }
@@ -747,7 +752,7 @@ void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010DC34(StgRec *rec) {
+void St03_defer_record_3C0_free_DC34(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

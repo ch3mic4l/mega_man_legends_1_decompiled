@@ -97,7 +97,7 @@ start). `not reached` = still queued or running in the sweep when this was writt
 | main:func_80050C2C | 2256 B | - | - | not reached (#1 pending, #2 pending) |
 | main:func_800175FC | 24 B | - | - | not reached (#1 pending, #2 pending) |
 | main:func_80017668 | 24 B | - | - | not reached (#1 pending, #2 pending) |
-| st03:func_8010D3E4 | 28 B | - | - | not reached (#1 pending, #2 pending) |
+| st03:St03_step_idle | 28 B | - | - | not reached (#1 pending, #2 pending) |
 | main:func_800175D8 | 32 B | - | - | not reached (#1 pending, #2 pending) |
 | st14:func_8010D9F8 | 56 B | - | - | not reached (#1 pending, #2 pending) |
 | st13:func_8010D9F8 | 60 B | - | - | not reached (#1 pending, #2 pending) |

@@ -47,10 +47,10 @@ s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
-void func_80103A48(u8 *arg0);
+void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
-void func_80105D20(StgRec *arg0);
+void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
@@ -63,11 +63,11 @@ extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
-void func_80108098(StgRec *h);
+void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
-void func_80108C70(u8 *arg0);
+void St09_defer_record_3C0_free_8C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
@@ -77,8 +77,8 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
-void func_8010A9B0(u8 *arg0);
-void func_8010B998(u8 *arg0);
+void St09_defer_record_3C0_free_A9B0(u8 *arg0);
+void St09_defer_record_3C0_free_B998(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
@@ -99,7 +99,7 @@ void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
-void func_8010E460(StgRec *arg0);
+void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
 void Stg_ground_obj_mode2_run(StgRec *arg0);
@@ -121,11 +121,11 @@ void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
-void func_80113A00(ObjHdr *h);
+void St09_dispatch_enemy_shot(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void Stg_child_actor_run(ObjHdr *h);
-void func_801149F0(StgRec *h);
+void St09_defer_record_10C_free_49F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 extern u32 D_8011E304[];
 void St09_step_mode_handler(ObjHdr *h);
@@ -134,9 +134,9 @@ extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_801
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
 void St09_update_pacing_object(StgRec *arg0);
-void func_80115BD0(StgRec *h);
+void St09_defer_record_10C_free_5BD0(StgRec *h);
 extern u32 D_8011E314[];
-void func_80115D78(ObjHdr *h);
+void St09_dispatch_leaper(ObjHdr *h);
 void Stg_leaper_frame_update(StgRec *);
 extern u16 D_8011E388[];
 void Stg_leaper_pick_action(StgRec *arg0);
@@ -149,9 +149,9 @@ void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
-void func_80116BB8(StgRec *arg0);
+void St09_defer_record_10C_free_6BB8(StgRec *arg0);
 extern u32 D_8011E398[];
-void func_80116BD8(ObjHdr *arg0);
+void St09_dispatch_sprite_fx(ObjHdr *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
@@ -393,7 +393,7 @@ void func_80117204(StgRec *r) {}
 extern u32 D_8011E3BC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E3BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011720C(ObjHdr *hdr) {
+void St09_dispatch_three_tile_trigger_offsets(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E3BC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -466,7 +466,7 @@ void St09_step_three_tile_offsets(StgRec *rec) {
 extern u32 D_8011E41C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E41C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80117488(ObjHdr *hdr) {
+void St09_dispatch_vram_strip_scroll(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E41C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -538,6 +538,6 @@ void Stg_vram_strip_scroll(StgRec *rec) {
 extern u32 D_8011E424[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E424 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80117878(ObjHdr *hdr) {
+void St09_dispatch_watch(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E424[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }

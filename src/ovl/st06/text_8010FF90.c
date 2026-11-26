@@ -504,7 +504,7 @@ void St06_init_scene_path_actor(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 
-/* Mode 1 of the scene path actor (D_8012524C[1], after St06_init_scene_path_actor). When mask 2 of f32C is set calls func_80111DF0(record);
+/* Mode 1 of the scene path actor (D_8012524C[1], after St06_init_scene_path_actor). When mask 2 of f32C is set calls St06_apply_hit_damage_mode_3(record);
  * calls the handler D_8012525C[f09] (slot 2 Stg_path_mover_step). Unless mask 0x200 of f32C
  * is set or f09 is 3: calls St06_step_actor_height_toward_player(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
  * St06_step_actor_height_in_band(record). When mask 1 of f04 of the group at +0x328 is set: St06_select_mode_from_event_flags(record), f0B = 0, clears that mask.
@@ -515,7 +515,7 @@ void St06_step_scene_path_actor(StgRec *r) {
 
     grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (r->f32C & 2) {
-        func_80111DF0(r);
+        St06_apply_hit_damage_mode_3(r);
     }
     PS1_FN(StgFn, D_8012525C[r->f09])(r); /* formlint: reread `r->f09` x2 cached in a new local of the field's own type would give 21 differing lines */
     flags = r->f32C;

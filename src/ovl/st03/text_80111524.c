@@ -21,7 +21,7 @@
 #include "stage_id.h"
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8010FB38(StgRec *);
+void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Camera_step_scene_script(void);
@@ -201,11 +201,11 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
 extern u8 D_80116DAC[];
 extern u32 D_80117060[];
-void func_8010A594(ObjHdr *h);
+void St03_dispatch_forest_script_actor(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
-void func_8010A8D4(StgRec *rec);
+void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
@@ -224,7 +224,7 @@ void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 D_801170B8[];
-void func_8010B930(ObjHdr *h);
+void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -236,43 +236,42 @@ void Stg_set_slot01_flags(u8 *rec, u8 on);
 extern u32 D_801170CC[];
 void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];
-void func_8010C66C(ObjHdr *h);
+void St03_dispatch_slow_walk_actor(ObjHdr *h);
 extern u32 D_801170EC[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
-void func_8010C934(StgRec *rec);
+void St03_defer_record_3C0_free_C934(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
-void func_8010D020(StgRec *rec);
+void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
 extern u32 D_80117104[];
-void func_8010D0F4(ObjHdr *h);
-void func_8010D3C4(StgRec *rec);
+void St03_dispatch_fast_walk_actor(ObjHdr *h);
+void St03_defer_record_3C0_free_D3C4(StgRec *rec);
 extern u32 D_80117140[];
-void func_8010D968(ObjHdr *h);
+void St03_dispatch_fixed_point_walk_actor(ObjHdr *h);
 extern u32 D_8011714C[];
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
-void func_8010DC34(StgRec *rec);
+void St03_defer_record_3C0_free_DC34(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec);
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
-void func_8010EC34(StgRec *rec);
+void St03_defer_record_3C0_free_EC34(StgRec *rec);
 void Stg_walker_enter_step(StgRec *rec);
 void Stg_particle_start(StgRec *rec);
-void func_8010FB18(StgRec *rec);
+void St03_defer_record_48_free_FB18(StgRec *rec);
 extern u32 D_801171D8[];
-void func_8010FB38(StgRec *obj);
 void Stg_particle_emitter_run(ObjHdr *h);
-void func_80110128(StgRec *rec);
+void St03_defer_record_10C_free_0128(StgRec *rec);
 void func_8011027C(StgRec *arg0);
 extern u32 D_80117260[];
 void Stg_run_route_phase(StgRec *rec);
-void func_80110768(StgRec *arg0);
+void St03_defer_record_10C_free_0768(StgRec *arg0);
 extern u32 D_8011734C[];
 void Stg_dispatch_subtype(ObjHdr *h);
-void func_80111050(u8 *rec);
+void St03_defer_record_10C_free_1050(u8 *rec);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 extern u8 D_80117380[];
@@ -648,7 +647,7 @@ void Stg_facing_actor_select_request(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80111F78(StgRec *rec) {
+void St03_defer_record_10C_free_1F78(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -659,7 +658,7 @@ extern u32 D_80117414[];
 
 /* The eighth-scale actor's per-frame class handler (entry 21 of D_801144E8; the twin of St03_forest_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes
  * at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword into +0xBE, runs the mode D_80117414[f08] (0 St03_eighth_scale_actor_init_then_step,
- * then func_80112190, func_80112220), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with mask 0x01 of
+ * then func_80112190, St03_defer_record_10C_free_2220), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with mask 0x01 of
  * f00 set, queues a collision test of kind 1 against the object with the offset index -1 (func_80051B68; the PC build gives it the value 0, PC_HOOK(hit_queue)). */
 void St03_eighth_scale_actor_run(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
@@ -737,7 +736,7 @@ void Stg_floater_mode_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80112220(StgRec *rec) {
+void St03_defer_record_10C_free_2220(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -995,7 +994,7 @@ void Stg_hoverer_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80112AF8(StgRec *rec) {
+void St03_defer_record_10C_free_2AF8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -1582,7 +1581,7 @@ ret_test:
 extern u32 D_8011CA5C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113D7C(ObjHdr *hdr) {
+void St03_dispatch_five_tile_animation(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011CA5C[obj->f08])(obj);
 }
@@ -1667,7 +1666,7 @@ void Stg_five_tile_anim_step(StgRec *rec) {
 extern u32 D_8011CA64[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA64 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801140BC(ObjHdr *hdr) {
+void St03_dispatch_life_refill(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011CA64[obj->f08])(obj);
 }

@@ -147,7 +147,7 @@ void Stg_update_flyer(u8 *record) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80117784(u8 *rec) {
+void St06_defer_class40_free_7784(u8 *rec) {
     Pool_defer_class40_free(rec);
 }
 
@@ -809,7 +809,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801258DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80118CE4(ObjHdr *hdr) {
+void St06_dispatch_model_byte_cycle(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801258DC[obj->f08])(obj);
 }
@@ -863,7 +863,7 @@ void St06_step_model_byte_cycle(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80118E90(StgRec *rec) {
+void St06_defer_classE0_free_8E90(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -1041,7 +1041,7 @@ void func_801194C8(StgRec *r) {}
 void func_801194D0(StgRec *r) {}
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125914 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801194D8(ObjHdr *hdr) {
+void St06_dispatch_city_hall_linked_slots(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80125914[obj->f08])(obj);
 }
@@ -1777,7 +1777,7 @@ void Stg_route_member_check_stop(StgRec *r) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80125A6C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011AD50(ObjHdr *hdr) {
+void St06_dispatch_texture_u_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80125A6C[obj->f08])(obj);
 }
@@ -1846,7 +1846,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
 }
 
 /* Calls D_80125A74[f08](r): f08 selects the handler. */
-void func_8011AFD0(ObjHdr *h) {
+void St06_dispatch_raid_progress_cues(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
     PS1_FN(StgFn, D_80125A74[stg->f08])(stg);
 }
@@ -2213,13 +2213,13 @@ void Stg_homing_shot_delayed_sound_142(StgRec *r) {
     }
 }
 
-/* Stg_fx_spawn_kind5_at_pos(r). Same body as func_8011BEE8. */
-void func_8011BEC8(StgRec *r) {
+/* Stg_fx_spawn_kind5_at_pos(r). Same body as St06_spawn_kind5_effect_at_pos_BEE8. */
+void St06_spawn_kind5_effect_at_pos_BEC8(StgRec *r) {
     Stg_fx_spawn_kind5_at_pos(r);
 }
 
-/* Stg_fx_spawn_kind5_at_pos(r). Same body as func_8011BEC8. */
-void func_8011BEE8(StgRec *r) {
+/* Stg_fx_spawn_kind5_at_pos(r). Same body as St06_spawn_kind5_effect_at_pos_BEC8. */
+void St06_spawn_kind5_effect_at_pos_BEE8(StgRec *r) {
     Stg_fx_spawn_kind5_at_pos(r);
 }
 
@@ -2400,7 +2400,7 @@ void Stg_track_actor_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8011C5B8(StgRec *rec) {
+void St06_defer_record_10C_free_C5B8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3299,7 +3299,7 @@ void Stg_run_route_phase(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8011E2D8(StgRec *rec) {
+void St06_defer_record_10C_free_E2D8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3729,7 +3729,7 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012B82C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011F2B0(ObjHdr *hdr) {
+void St06_dispatch_slot0_follower(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8012B82C[obj->f08])(obj);
 }
@@ -3918,7 +3918,7 @@ void Stg_route_actor_step(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8011F968(StgRec *rec) {
+void St06_defer_record_10C_free_F968(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 

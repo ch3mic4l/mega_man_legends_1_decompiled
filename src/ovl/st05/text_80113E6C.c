@@ -74,7 +74,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -211,7 +211,7 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
-void func_801068A4(StgRec *arg0);
+void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -269,12 +269,12 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(ObjHdr *arg0);
+void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
-void func_8010BE44(StgRec *arg0);
+void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
@@ -283,7 +283,7 @@ extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
-void func_8010C644(StgRec *h);
+void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -370,14 +370,14 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
-void func_8010FE10(ObjHdr *arg0);
+void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
-void func_801100BC(StgRec *arg0);
+void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
@@ -393,10 +393,10 @@ PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
-void func_80110B78(StgRec *arg0);
+void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
@@ -599,7 +599,10 @@ void St05_step_companion_handoff(StgRec *actor) {
 }
 
 /* State 0: state = 1, fAC = 0, f44 = 0, f30C = 0x3C, f310 = 0, f308 &= 0xFEFF, then state 1: the halfword at +0x30C counts down and below 0 sets mask 0x01 of f308. */
-void func_8011466C(StgRec *obj) {
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_paired_actor_wait_60_frames(StgRec *obj) {
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 5 differing lines, size 128 -> 120 B. */
     s16 countdown;
     StgTabRec *sub;
@@ -623,6 +626,9 @@ void func_8011466C(StgRec *obj) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_paired_actor_wait_60_frames);
+#endif
 
 extern u32 D_80131424[];
 
@@ -817,7 +823,10 @@ void St05_step_chase_timed_wait(StgRec *obj) {
 
 /* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when D_8013179C[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0) and return (one step per call, not a loop);
  * otherwise state = 2, fAC = 6, f44 = 0, sub f04 = 0xA and falls into state 2. 2: sub f04 counts down, below 0 sets mask 0x01 of f308. */
-void func_80114B8C(StgRec *obj) {
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_actor_brake_forward(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 276 -> 264 B. */
     s16 next_speed;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 13 differing lines, size 276 -> 272 B. */
@@ -859,9 +868,15 @@ void func_80114B8C(StgRec *obj) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_actor_brake_forward);
+#endif
 
-/* As func_80114B8C but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
-void func_80114CA0(StgRec *obj) {
+/* As St05_step_actor_brake_forward but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
+/* FUNCTIONAL: Formlint: inherited matching plain forms remain unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St05_step_actor_brake_reverse(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 280 -> 268 B. */
     s16 next_speed;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 13 differing lines, size 280 -> 276 B. */
@@ -903,6 +918,9 @@ void func_80114CA0(StgRec *obj) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_step_actor_brake_reverse);
+#endif
 
 extern u32 D_80131790[];
 extern u16 D_801317A4[];
@@ -1807,7 +1825,7 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
 extern u32 D_801317FC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801317FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801169F0(ObjHdr *hdr) {
+void St05_dispatch_support_choice_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801317FC[obj->f08])(obj);
 }
@@ -1915,7 +1933,7 @@ void St05_update_support_choice_actor(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80116CD0(StgRec *rec) {
+void St05_defer_record_3C0_free_6CD0(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

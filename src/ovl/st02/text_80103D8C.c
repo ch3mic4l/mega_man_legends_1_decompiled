@@ -17,7 +17,7 @@ void func_80105250(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80104264(StgRec *);
+void St02_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *emitter);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -127,7 +127,7 @@ void St02_scene_step_actor_bob(StgRec *arg0);
 extern u32 D_80107504[];
 void St02_scene_step_actor_by_mode_and_pose(StgRec *arg0);
 void St02_scene_reload_entry_on_key_change(StgRec *arg0);
-void func_80102970(StgRec *h);
+void St02_defer_record_3C0_free_2970(StgRec *h);
 extern u32 D_80107520[];
 void Stg_animated_actor_frame_update(ObjHdr *h);
 void St02_scene_start_animation_10_clear_count(StgRec *arg0);
@@ -376,14 +376,14 @@ void Stg_particle_start(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80104244(StgRec *rec) {
+void St02_defer_record_48_free_4244(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
 extern u32 D_80107AB8[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107AB8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104264(StgRec *obj) {
+void St02_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, D_80107AB8[obj->f08])(obj);
 }
 
@@ -417,7 +417,7 @@ void Stg_particle_emitter_step(StgRec *emitter) {
             *(u32 *)(child + 0x28) = emitter->f28; /* PS1-layout: effect record field */
             *(u32 *)(child + 0x2C) = PS1_A(emitter); /* PS1-layout: effect record field */
             for (step = 0; step < *(u16 *)((u8 *)emitter + 0x26); step++) { /* PS1-layout: effect record field */
-                func_80104264((StgRec *)child);
+                St02_dispatch_particle((StgRec *)child);
             }
             *(u16 *)((u8 *)emitter + 0x26) = 0; /* PS1-layout: effect record field */
             emitter->f0B = rand() & 3;
@@ -429,7 +429,7 @@ void Stg_particle_emitter_step(StgRec *emitter) {
  * or releases a state-2 emitter through func_80031988. The visible effect identity is unknown. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
-        func_80104264((StgRec *)h);
+        St02_dispatch_particle((StgRec *)h);
         return;
     }
     if (((StgRec *)h)->f08 != 2) {

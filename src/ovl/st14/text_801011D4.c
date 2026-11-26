@@ -55,7 +55,7 @@ void Stg_dispatch_f04_b(StgRec *arg0);
 void func_801010A0(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 D_80115414[];
-void func_80101198(ObjHdr *arg0);
+void St14_dispatch_watch(ObjHdr *arg0);
 extern u32 D_80115420[];
 extern u8 D_80116260[];
 extern u8 D_80116261;
@@ -410,7 +410,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
 extern u32 D_801154B0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801154B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80101C28(ObjHdr *hdr) {
+void St14_dispatch_spinning_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801154B0[obj->f08])(obj);
 }
@@ -516,7 +516,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 extern u32 D_80115500[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115500 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80101EF0(StgFx *hdr) {
+void St14_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115500[obj->f08])(obj);
 }
@@ -694,7 +694,7 @@ void Stg_entry_object_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801023C4(StgRec *rec) {
+void St14_defer_classE0_free_23C4(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -1001,7 +1001,7 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
 extern u32 D_80115524[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115524 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102DB4(StgFx *hdr) {
+void St14_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115524[obj->f08])(obj);
 }
@@ -1041,7 +1041,7 @@ void Stg_dispatch_held_burst_phase(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80102EC4(StgRec *rec) {
+void St14_defer_classE0_free_2EC4(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -1137,7 +1137,7 @@ void St14_call_stale_tail_at_square_offsets(StgRec *rec) {
 extern u32 D_80115524[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115524 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801032A4(StgFx *hdr) {
+void St14_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115524[obj->f08])(obj);
 }
@@ -1328,7 +1328,7 @@ void Stg_hit_switch_step(u8 *obj) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801037E8(u8 *rec) {
+void St14_defer_classE0_free_37E8(u8 *rec) {
     Pool_defer_classE0_free(rec);
 }
 
@@ -1930,8 +1930,8 @@ void Stg_obj_squash_init(StgRec *rec) {
 
 /* If Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile of the player position (PL_WORK pos): f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
 #ifdef NON_MATCHING
-void func_80104808(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
+void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st0e:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -1942,7 +1942,7 @@ void func_80104808(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104808);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_door_open_on_flag_7B1_at_tile);
 #endif
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
@@ -2119,7 +2119,7 @@ void Stg_spawn_pass(void) {
 extern u32 D_801159E0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801159E0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104EDC(ObjHdr *hdr) {
+void St14_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801159E0[obj->f08])(obj);
 }
@@ -2302,7 +2302,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 extern u32 D_80115A58[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115A58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801053B4(ObjHdr *hdr) {
+void St14_dispatch_growing_fading_effect(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115A58[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -2427,14 +2427,14 @@ void St14_step_growing_fading_effect(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010583C(StgRec *rec) {
+void St14_defer_record_48_free_583C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
 extern u32 D_80115A74[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80115A74 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010585C(ObjHdr *hdr) {
+void St14_dispatch_sparks(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115A74[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
@@ -2502,7 +2502,7 @@ void Stg_fx_sparks_update(StgRec *effect) {
             s32 radial, height, brightness;
             SVECTOR p0, p1;
             /* The asm leaves sp+0x28..0x37 unused, covered by same-file
-             * func_80104808 (11-07 rule); 8 bytes of locals give the 0x60 frame. */
+             * Stg_door_open_on_flag_7B1_at_tile (11-07 rule); 8 bytes of locals give the 0x60 frame. */
             s32 unused[2];
             radial = (rsin(angle) * ents[i].f6) >> 12;
             height = (rcos(angle) * ents[i].f6) >> 12;
@@ -2543,7 +2543,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_sparks_update);
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80105D08(StgRec *rec) {
+void St14_defer_record_48_free_5D08(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -2750,7 +2750,7 @@ void Stg_actor_mode_update(u8 *h) {
 }
 
 /* Calls func_80031824(rec). */
-void func_80106418(u8 *record_bytes) {
+void St14_defer_record_3C0_free_6418(u8 *record_bytes) {
     func_80031824(record_bytes);
 }
 

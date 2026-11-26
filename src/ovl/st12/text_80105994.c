@@ -44,7 +44,7 @@ void func_80100878(StgHdlRec *arg0);
 void func_80100A74(StgHdlRec *arg0);
 void func_80100A7C(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
-void func_80101298(u8 *arg0);
+void St12_defer_record_48_free_1298(u8 *arg0);
 extern u32 D_80108B68[];
 void func_801012B8(ObjHdr *arg0);
 void func_801018D0(StgRec *arg0);
@@ -140,7 +140,7 @@ void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-void func_80105974(StgRec *arg0);
+void St12_defer_record_3C0_free_5974(StgRec *arg0);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
@@ -781,7 +781,7 @@ void Stg_route_actor_step(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80106BFC(StgRec *rec) {
+void St12_defer_record_10C_free_6BFC(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 

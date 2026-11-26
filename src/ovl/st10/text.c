@@ -2614,7 +2614,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 extern u32 D_8011465C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011465C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104D48(ObjHdr *hdr) {
+void St10_dispatch_watcher(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011465C[obj->f08])(obj);
 }
@@ -2707,7 +2707,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80105068(StgRec *rec) {
+void St10_defer_record_3C0_free_5068(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

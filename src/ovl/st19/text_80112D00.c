@@ -168,7 +168,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_80117718[];
-void func_80104104(u8 *arg0);
+void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
@@ -197,7 +197,7 @@ void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
-void func_80105E10(u8 *arg0);
+void St19_defer_record_3C0_free_5E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
@@ -232,8 +232,8 @@ void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
 void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
-void func_80109834(StgRec *arg0);
-void func_80109854(StgRec *arg0);
+void St19_spawn_kind5_effect_at_pos_9834(StgRec *arg0);
+void St19_spawn_kind5_effect_at_pos_9854(StgRec *arg0);
 extern u8 D_80117F17[];
 extern u8 D_80117F19[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
@@ -242,11 +242,11 @@ void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
-void func_8010A0BC(ObjHdr *arg0);
+void St19_dispatch_homing_orb(ObjHdr *arg0);
 extern u32 D_80118164[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
-void func_8010B320(u8 *arg0);
-void func_8010C248(StgRec *arg0);
+void St19_defer_record_10C_free_B320(u8 *arg0);
+void St19_defer_record_10C_free_C248(StgRec *arg0);
 extern u32 D_8011822C[];
 void func_8010C268(ObjHdr *arg0);
 void func_8010C880(StgRec *arg0);
@@ -269,7 +269,7 @@ void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 void Stg_particle_start(StgRec *arg0);
-void func_8010E798(StgRec *arg0);
+void St19_defer_record_48_free_E798(StgRec *arg0);
 extern u32 D_801182EC[];
 void func_8010E7B8(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
@@ -278,21 +278,21 @@ extern u32 D_80118300[];
 void StgFx_dispatch_source_or_child(ObjHdr *h);
 extern s32 D_80118308[];
 void Stg_colour_pulse_step(StgRec *arg0);
-void func_8010ED08(StgRec *h);
+void St19_defer_record_48_free_ED08(StgRec *h);
 extern u32 D_80118328[];
 extern u32 D_80118338[];
 void Stg_puff_fx_step(ObjHdr *h);
 extern u32 D_80118348[];
-void func_8010F5EC(ObjHdr *arg0);
+void St19_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80118480[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_80118488[];
-void func_8010FB00(StgFx *arg0);
+void St19_dispatch_timed_sparks(StgFx *arg0);
 extern u8 D_8011835C[];
 void St19_sparks_wait_scene_byte(StgRec *arg0);
 extern u32 D_80118494[];
-void func_8010FE88(StgFx *arg0);
+void St19_dispatch_scene_key_model(StgFx *arg0);
 extern u16 D_80118370[];
 void St19_table_model_wait_scene_key_then_step_2(StgRec *arg0);
 extern u8 D_80118371[];
@@ -300,8 +300,8 @@ void St19_table_model_release_at_scene_key(StgRec *arg0);
 extern u32 D_801184A0[];
 extern u32 D_801184A8[];
 void St19_step_kind_03_emitter_or_particle(ObjHdr *h);
-void func_80110200(StgRec *h);
-void func_80110380(StgRec *h);
+void St19_defer_record_48_free_0200(StgRec *h);
+void St19_defer_record_48_free_0380(StgRec *h);
 extern u32 D_80118510[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
@@ -549,10 +549,10 @@ void St19_early_script_actor_frame_update(ObjHdr *h) {
 
 void func_8002F9C4(u8 *a, u8 *b);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_801139E4(void *, St19Rec14 *, s32);
+void Stg_init_script_pair_cursor(void *, St19Rec14 *, s32);
 
-/* If state == 0: f54, f56, f58 = 0; f158 = 0x02000200; the word at +0x15C = 0x42100200; f00 |= 2; func_8002F9C4(rec, &f03); func_800322A8(rec, 2, 0); func_801139E4(rec, f4E0, 0); f0D = 0; f0E++, f09++, state++. */
-/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once to func_801139E4 after func_8002F9C4 and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
+/* If state == 0: f54, f56, f58 = 0; f158 = 0x02000200; the word at +0x15C = 0x42100200; f00 |= 2; func_8002F9C4(rec, &f03); func_800322A8(rec, 2, 0); Stg_init_script_pair_cursor(rec, f4E0, 0); f0D = 0; f0E++, f09++, state++. */
+/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once to Stg_init_script_pair_cursor after func_8002F9C4 and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
 void St19_init_early_script_actor(StgRec *r) {
     u8 *sub = r->f4E0;
 
@@ -565,7 +565,7 @@ void St19_init_early_script_actor(StgRec *r) {
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, &r->f03);
         func_800322A8((u8 *)r, 2, 0);
-        func_801139E4((u8 *)r, (St19Rec14 *)sub, 0);
+        Stg_init_script_pair_cursor((u8 *)r, (St19Rec14 *)sub, 0);
         r->f0D = 0;
         r->f0E++;
         r->f09++;
@@ -575,7 +575,7 @@ void St19_init_early_script_actor(StgRec *r) {
 
 extern s32 D_800C4C58;
 
-/* Switch on D_800C4C58. 0x5A: func_801139E4(rec, rec + 0x4E0, 1), f0E = 0. 0x9B: func_800322A8(rec, 3, 0). Then if f0E != 0: the halfword at +0x18 -= 3. */
+/* Switch on D_800C4C58. 0x5A: Stg_init_script_pair_cursor(rec, rec + 0x4E0, 1), f0E = 0. 0x9B: func_800322A8(rec, 3, 0). Then if f0E != 0: the halfword at +0x18 -= 3. */
 void St19_step_actor_negative_z_until_script_1_cue(StgRec *h) {
     u8 *p = (u8 *)h;
     u8 *buf;
@@ -583,7 +583,7 @@ void St19_step_actor_negative_z_until_script_1_cue(StgRec *h) {
     buf = p + 0x4E0;
     switch (D_800C4C58) {
     case 0x5A:
-        func_801139E4(p, (St19Rec14 *)buf, 1);
+        Stg_init_script_pair_cursor(p, (St19Rec14 *)buf, 1);
         *(s8 *)(p + 0x0E) = 0;
         break;
     case 0x9B:
@@ -595,7 +595,7 @@ void St19_step_actor_negative_z_until_script_1_cue(StgRec *h) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 4, 0); func_801139E4(rec, rec + 0x4E0, 4); f108 = 0x13; pos.x = -100; the halfword at +0x18 = 100; f56 = 0x400; f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8); if it == 0x16: func_801139E4(rec, rec + 0x4E0, 7). */
+/* If state == 0: func_800322A8(rec, 4, 0); Stg_init_script_pair_cursor(rec, rec + 0x4E0, 4); f108 = 0x13; pos.x = -100; the halfword at +0x18 = 100; f56 = 0x400; f0D = 0; state++. Then if D_800C4C58 == 0xA: Stg_init_script_pair_cursor(rec, rec + 0x4E0, 8); if it == 0x16: Stg_init_script_pair_cursor(rec, rec + 0x4E0, 7). */
 /* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
 void St19_step_actor_clip_04_script_cues(StgRec *r) {
     s32 *mode;
@@ -603,7 +603,7 @@ void St19_step_actor_clip_04_script_cues(StgRec *r) {
 
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
-        func_801139E4(r, (St19Rec14 *)s1, 4);
+        Stg_init_script_pair_cursor(r, (St19Rec14 *)s1, 4);
         r->f108 = 0x13;
         r->pos.x = -100;
         *(s16 *)((u8 *)r + 0x18) = 100; /* PS1-layout */
@@ -613,14 +613,14 @@ void St19_step_actor_clip_04_script_cues(StgRec *r) {
     }
     mode = &D_800C4C58;
     if (*mode == 0xA) {
-        func_801139E4(r, (St19Rec14 *)s1, 8);
+        Stg_init_script_pair_cursor(r, (St19Rec14 *)s1, 8);
     }
     if (*mode == 0x16) {
-        func_801139E4(r, (St19Rec14 *)s1, 7);
+        Stg_init_script_pair_cursor(r, (St19Rec14 *)s1, 7);
     }
 }
 
-/* If state == 0: func_800322A8(rec, 5, 0); f108 = 4; func_801139E4(rec, rec + 0x4E0, 7); f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8). */
+/* If state == 0: func_800322A8(rec, 5, 0); f108 = 4; Stg_init_script_pair_cursor(rec, rec + 0x4E0, 7); f0D = 0; state++. Then if D_800C4C58 == 0xA: Stg_init_script_pair_cursor(rec, rec + 0x4E0, 8). */
 void St19_step_actor_clip_05_script_cues(StgRec *rec) {
     St19Rec14 *sub;
 
@@ -628,17 +628,17 @@ void St19_step_actor_clip_05_script_cues(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 5, 0);
         rec->f108 = 4;
-        func_801139E4(rec, sub, 7);
+        Stg_init_script_pair_cursor(rec, sub, 7);
         rec->f0D = 0;
         rec->state = rec->state + 1;
     }
     if (D_800C4C58 == 0xA) {
-        func_801139E4(rec, sub, 8);
+        Stg_init_script_pair_cursor(rec, sub, 8);
     }
 }
 
 
-/* Switch on D_800C4C58, then func_801139E4(rec, rec + 0x4E0, v) with v = 0xB for 0x28 and 5, 0xC for 0x14, 0xD for 0x5A, 0xE for 0x69. Other values do nothing. */
+/* Switch on D_800C4C58, then Stg_init_script_pair_cursor(rec, rec + 0x4E0, v) with v = 0xB for 0x28 and 5, 0xC for 0x14, 0xD for 0x5A, 0xE for 0x69. Other values do nothing. */
 void St19_select_actor_script_by_stage_id(StgRec *r) {
     s32 sel;
     u8 *sub = (u8 *)r + 0x4E0; /* PS1-layout */
@@ -660,10 +660,10 @@ void St19_select_actor_script_by_stage_id(StgRec *r) {
     default:
         return;
     }
-    func_801139E4(r, (St19Rec14 *)sub, sel);
+    Stg_init_script_pair_cursor(r, (St19Rec14 *)sub, sel);
 }
 
-/* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
+/* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls Stg_init_script_pair_cursor
  * (argument 0xF) on the block at +0x4E0. */
 /* FAKEMATCH(D7, edited body): the existing f4E0 view is formed at entry and used once after the optional animation call (ruling 2026-11-02; R2 2026-11-11 requires a real typed member). */
 void St19_step_actor_clip_06_script_cues(StgRec *actor) {
@@ -675,21 +675,21 @@ void St19_step_actor_clip_06_script_cues(StgRec *actor) {
         actor->state++;
     }
     if (D_800C4C58 == 0xA || D_800C4C58 == 0x1E) {
-        func_801139E4(actor, sub, 0xF);
+        Stg_init_script_pair_cursor(actor, sub, 0xF);
     }
 }
 
-/* When D_800C4C58 is 1, 0x1E, 0x32 or 0x50: calls func_801139E4(record, record + 0x4E0, 0x11). */
+/* When D_800C4C58 is 1, 0x1E, 0x32 or 0x50: calls Stg_init_script_pair_cursor(record, record + 0x4E0, 0x11). */
 void St19_step_actor_script_11_cues(StgRec *r) {
     u8 *sub = r->f4E0;
     s32 stage = D_800C4C58;
 
     if (stage == 0x1E || (stage < 0x1F ? stage == 1 : (stage == 0x32 || stage == 0x50))) {
-        func_801139E4((u8 *)r, (St19Rec14 *)sub, 0x11);
+        Stg_init_script_pair_cursor((u8 *)r, (St19Rec14 *)sub, 0x11);
     }
 }
 
-/* If state == 0: func_800322A8(rec, 7, 0); func_801139E4(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then func_801139E4(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C. */
+/* If state == 0: func_800322A8(rec, 7, 0); Stg_init_script_pair_cursor(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then Stg_init_script_pair_cursor(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C. */
 /* FUNCTIONAL (retained device: D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
 #ifdef NON_MATCHING
 void St19_step_actor_clip_07_script_cues(StgRec *r) {
@@ -700,16 +700,16 @@ void St19_step_actor_clip_07_script_cues(StgRec *r) {
     sub = (u8 *)r + 0x4E0; /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 7, 0);
-        func_801139E4(r, (St19Rec14 *)sub, 0x12);
+        Stg_init_script_pair_cursor(r, (St19Rec14 *)sub, 0x12);
         r->f0D = 0;
         r->state = (u8) (r->state + 1);
     }
     pv = &D_800C4C58;
     if (*pv == 5) {
-        func_801139E4(r, (St19Rec14 *)sub, 0x13);
+        Stg_init_script_pair_cursor(r, (St19Rec14 *)sub, 0x13);
     }
     if (*pv == 0x3C) {
-        func_801139E4(r, (St19Rec14 *)sub, 0x12);
+        Stg_init_script_pair_cursor(r, (St19Rec14 *)sub, 0x12);
     }
 }
 #else
@@ -724,20 +724,20 @@ void St19_step_actor_clip_08_script_cues(StgRec *actor) {
     cursor = (St19Rec14 *)actor->f4E0;
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 8, 0);
-        func_801139E4(actor, cursor, 0x14);
+        Stg_init_script_pair_cursor(actor, cursor, 0x14);
         actor->f0D = 0;
         actor->state++;
     }
     switch (D_800C4C58) {
     case 0x1E:
-        func_801139E4(actor, cursor, 0x15);
+        Stg_init_script_pair_cursor(actor, cursor, 0x15);
         break;
     case 0x87:
-        func_801139E4(actor, cursor, 0x16);
+        Stg_init_script_pair_cursor(actor, cursor, 0x16);
         break;
     case 0x8C:
     case 0x96:
-        func_801139E4(actor, cursor, 0x17);
+        Stg_init_script_pair_cursor(actor, cursor, 0x17);
         break;
     }
 }
@@ -758,7 +758,7 @@ void St19_step_actor_clip_09_script_cues(StgRec *actor) {
 
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 9, 0);
-        func_801139E4(actor, cursor, 0x18);
+        Stg_init_script_pair_cursor(actor, cursor, 0x18);
         actor->pos.z = 0x64;
         actor->f0D = 0;
         actor->state++;
@@ -766,13 +766,13 @@ void St19_step_actor_clip_09_script_cues(StgRec *actor) {
     switch (D_800C4C58) {
     case 0x69:
     case 0xA:
-        func_801139E4(actor, cursor, 0x19);
+        Stg_init_script_pair_cursor(actor, cursor, 0x19);
         break;
     case 0x50:
-        func_801139E4(actor, cursor, 0x1A);
+        Stg_init_script_pair_cursor(actor, cursor, 0x1A);
         break;
     case 0xAA:
-        func_801139E4(actor, cursor, 0x18);
+        Stg_init_script_pair_cursor(actor, cursor, 0x18);
         break;
     }
 }
@@ -785,10 +785,10 @@ void St19_step_actor_clip_0A_script_cues(StgRec *actor) {
     switch (D_800C4C58) {
     case 0xA:
         func_800322A8((u8 *)actor, 0xA, 0);
-        func_801139E4((u8 *)actor, cursor, 0x19);
+        Stg_init_script_pair_cursor((u8 *)actor, cursor, 0x19);
         break;
     case 0x69:
-        func_801139E4((u8 *)actor, cursor, 0x18);
+        Stg_init_script_pair_cursor((u8 *)actor, cursor, 0x18);
         break;
     }
 }
@@ -803,22 +803,22 @@ void St19_select_late_actor_script_cues(StgRec *actor) {
     case 0x9B:
         func_800322A8((u8 *)actor, 0xB, 0);
         actor->f114 = 0x14;
-        func_801139E4(actor, cursor, 0x1B);
+        Stg_init_script_pair_cursor(actor, cursor, 0x1B);
         actor->f0D = 0;
         break;
     case 0xAA:
-        func_801139E4(actor, cursor, 0x1C);
+        Stg_init_script_pair_cursor(actor, cursor, 0x1C);
         break;
     case 0xC8:
-        func_801139E4(actor, cursor, 0x1D);
+        Stg_init_script_pair_cursor(actor, cursor, 0x1D);
         break;
     }
 }
 
-/* First call (state 0): sets pos to (0x3C, 0, 0x96) and f56 to 0, calls func_800322A8(rec, 1, 0), sets f114 to 7, calls func_801139E4
+/* First call (state 0): sets pos to (0x3C, 0, 0x96) and f56 to 0, calls func_800322A8(rec, 1, 0), sets f114 to 7, calls Stg_init_script_pair_cursor
  * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
  * pos.z. */
-/* FUNCTIONAL (retained device: D7): the raw +0x4E0 address is formed at the top and passed once to func_801139E4 after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
+/* FUNCTIONAL (retained device: D7): the raw +0x4E0 address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
 #ifdef NON_MATCHING
 void St19_step_actor_clip_01_slide_z(StgRec *rec) {
     u8 *sub_rec;
@@ -831,7 +831,7 @@ void St19_step_actor_clip_01_slide_z(StgRec *rec) {
         rec->f56 = 0;
         func_800322A8((u8 *)rec, 1, 0);
         rec->f114 = 7;
-        func_801139E4(rec, (St19Rec14 *)sub_rec, 0x1F);
+        Stg_init_script_pair_cursor(rec, (St19Rec14 *)sub_rec, 0x1F);
         rec->f0D = 0;
         /* NEEDED: rec->f0E cached in a local of its own type (for this store and the test below): 17 differing lines, 180 -> 176 B (formlint) */
         rec->f0E = rec->f0E + 1;
@@ -849,7 +849,7 @@ extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
 
 /* Init of the record sub: f04, f00, f0A, f06 = 0; f08, f02 = -1; f0C = D_80119AE0[idx]; f10 = D_80119B60[idx]. */
-void func_801139E4(void *owner, St19Rec14 *sub, s32 idx) {
+void Stg_init_script_pair_cursor(void *owner, St19Rec14 *sub, s32 idx) {
     sub->f04 = 0;
     sub->f00 = 0;
     sub->f0A = 0;

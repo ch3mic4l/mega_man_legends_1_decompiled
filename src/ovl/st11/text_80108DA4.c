@@ -42,7 +42,7 @@ void St11_spawn_list_9B94_once(StgRec *arg0);
 void St11_spawn_list_9B9C_once(StgRec *arg0);
 void St11_spawn_list_9BA4_once(StgRec *arg0);
 void St11_spawn_list_9BAC_once(StgRec *arg0);
-void func_80100A50(u8 *arg0);
+void St11_defer_record_3C0_free_0A50(u8 *arg0);
 extern u32 D_8010A1BC[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -132,14 +132,14 @@ void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_8010A3FC[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80105214(StgRec *arg0);
-void func_801067A0(u8 *arg0);
+void St11_defer_record_3C0_free_5214(StgRec *arg0);
+void St11_defer_record_3C0_free_67A0(u8 *arg0);
 extern u32 D_8010A478[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8010E138[];
-void func_80107EBC(ObjHdr *arg0);
+void St11_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8010E14C[];
 void func_80108394(ObjHdr *arg0);
@@ -255,7 +255,7 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
 extern u32 D_8010E26C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010E26C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109050(ObjHdr *hdr) {
+void St11_dispatch_vram_strip_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E26C[obj->f08])(obj);
 }

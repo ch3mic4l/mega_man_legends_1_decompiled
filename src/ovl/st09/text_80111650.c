@@ -46,10 +46,10 @@ s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
-void func_80103A48(u8 *arg0);
+void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
-void func_80105D20(StgRec *arg0);
+void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
@@ -62,11 +62,11 @@ extern u32 D_8011DF18[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
-void func_80108098(StgRec *h);
+void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
-void func_80108C70(u8 *arg0);
+void St09_defer_record_3C0_free_8C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
@@ -76,8 +76,8 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
-void func_8010A9B0(u8 *arg0);
-void func_8010B998(u8 *arg0);
+void St09_defer_record_3C0_free_A9B0(u8 *arg0);
+void St09_defer_record_3C0_free_B998(u8 *arg0);
 void Stg_actor_patrol_wait_timer(StgRec *arg0);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
@@ -98,7 +98,7 @@ void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
-void func_8010E460(StgRec *arg0);
+void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
 void Stg_ground_obj_mode2_run(StgRec *arg0);
@@ -1262,7 +1262,7 @@ void Stg_fill_position_effect_19(StgRec *r, StgFx *fx) {
 extern u32 D_8011E2BC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011E2BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113A00(ObjHdr *hdr) {
+void St09_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011E2BC[obj->f08])(obj);
 }
@@ -1668,7 +1668,7 @@ void Stg_child_actor_step(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801149F0(StgRec *rec) {
+void St09_defer_record_10C_free_49F0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 

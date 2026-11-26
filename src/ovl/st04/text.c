@@ -954,7 +954,10 @@ void func_80042314(u8 *);
  * and 2, when (s32)D_80098A58 >= 0: sets D_800A395C = 1, f00 = 0 and calls func_80042314(pl). After the switch,
  * when f06 != 0, calls the handler address stored at +4 of the entry at fA4, unless that entry's first byte is
  * 0xFF. */
-void func_80101C1C(StgRec *rec) {
+/* FUNCTIONAL: D16 cast-wide stores at +0x0C; naming must not retain the refused device as MATCHING.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
+void St04_step_player_message_scene(StgRec *rec) {
     u8 *entry;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* kept in a register for the three calls; the address written out each time reloads it (a0 = lui/addiu) */
 
@@ -1014,6 +1017,9 @@ void func_80101C1C(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", St04_step_player_message_scene);
+#endif
 
 /* Calls Camera_step_scene_script(), then Scene_step_script_record(). */
 void Stg_step_camera_and_scene_scripts(void) {
@@ -2558,7 +2564,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 extern u32 D_8010C974[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010C974 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104B6C(ObjHdr *hdr) {
+void St04_dispatch_scene_mark_walker(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010C974[obj->f08])(obj);
 }
@@ -2656,7 +2662,7 @@ void St04_step_scene_mark_walker(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80104E08(StgRec *rec) {
+void St04_defer_record_3C0_free_4E08(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -2873,7 +2879,7 @@ s32 St04_select_talk_message(void) {
 extern u32 D_8010C9AC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010C9AC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80105474(ObjHdr *hdr) {
+void St04_dispatch_watcher(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010C9AC[obj->f08])(obj);
 }
@@ -2971,7 +2977,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80105794(StgRec *rec) {
+void St04_defer_record_3C0_free_5794(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

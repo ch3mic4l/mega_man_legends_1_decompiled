@@ -88,7 +88,7 @@ void func_80118518(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80116B7C(StgRec *);
+void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -191,7 +191,7 @@ s32 Stg_turn_pick_weighted(StgRec *);
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
 void Stg_actor_mode_update(StgRec *rec);
-void func_80102864(StgRec *h);
+void St00_defer_record_3C0_free_2864(StgRec *h);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
@@ -258,14 +258,14 @@ extern u8 D_8011C014[];
 void St00_matrix_actor_setup(StgRec *rec);
 extern u32 D_8011C00C[];
 void St00_step_actor_contact_dispatch(StgRec *rec);
-void func_801066B8(StgRec *rec);
+void St00_defer_record_3C0_free_66B8(StgRec *rec);
 void St00_matrix_actor_wait_until_near(StgRec *rec);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
  * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void St00_matrix_actor_dash_and_stretch(StgRec *rec);
-void func_80107384(u8 *record_bytes);
-void func_8010ACE8(StgRec *rec);
+void St00_defer_record_3C0_free_7384(u8 *record_bytes);
+void St00_defer_class40_free_ACE8(StgRec *rec);
 void Stg_start_sequence_a(StgRec *rec, s32 table_index);
 void Stg_start_sequence_b(StgRec *rec, s32 table_index);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
@@ -373,9 +373,9 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
-void func_80110834(StgRec *rec);
+void St00_defer_record_10C_free_0834(StgRec *rec);
 extern u32 D_8011C88C[];
-void func_801116DC(ObjHdr *hdr);
+void St00_dispatch_watch(ObjHdr *hdr);
 extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
 extern u8 D_801224EC[], D_801224ED[];
 void Stg_watch_update(StgRec *);
@@ -1084,7 +1084,7 @@ void St00_scaling_object_take_queued_substate(StgRec *obj) {
 }
 
 /* Entry 1 of D_8011C94C: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
-void func_80112AC0(StgRec *obj) {
+void St00_scaling_object_step_toward_10_percent(StgRec *obj) {
     if (obj->f0D != 10) {
         obj->f0D -= 1;
     } else {
@@ -1094,7 +1094,7 @@ void func_80112AC0(StgRec *obj) {
 }
 
 /* Entry 2 of D_8011C94C: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
-void func_80112AF4(StgRec *obj) {
+void St00_scaling_object_step_toward_100_percent(StgRec *obj) {
     if (obj->f0D == 100) {
         obj->f09 = 0;
         obj->f0C = 0;
@@ -1825,7 +1825,7 @@ void Stg_dispatch_subtype(StgRec *rec) {
 extern u32 D_8011CAE4[];
 
 /* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
- * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is func_80114148) and then clears
+ * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is St00_defer_classE0_free_4148) and then clears
  * the hit word +0x30, so each frame's damage starts from nothing. */
 void Stg_shootable_object_update(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -1899,7 +1899,7 @@ void Stg_shootable_object_frame_update(StgRec *obj) {
 }
 
 /* Row 2 of D_8011CAE4: calls Pool_defer_classE0_free on the record (the call the dying state also makes at its end). */
-void func_80114148(StgRec *obj) {
+void St00_defer_classE0_free_4148(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
@@ -2072,7 +2072,7 @@ void func_80114504(StgRec *rec) {
 }
 
 /* Calls Pool_defer_classE0_free(h). */
-void func_801145D4(StgRec *h) {
+void St00_defer_classE0_free_45D4(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     Pool_defer_classE0_free(record_bytes);
 }
@@ -2774,13 +2774,13 @@ void St00_wait_player_near_set_flag_607(StgRec *rec) {
 
 /* The state after St00_wait_player_near_set_flag_607 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
-void func_80115DF4(StgRec *obj) {
+void St00_step_shrink_y_scale_to_zero(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
     }
     /* f0B is read again, not cached: a local gives 8 differing lines (64 -> 52 B) */
-    *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
+    *(s16 *)&obj->f20 = (u32)obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
@@ -2796,7 +2796,7 @@ void func_80115E48(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80115E50(StgRec *rec) {
+void St00_defer_classE0_free_5E50(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -2923,8 +2923,8 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: D16 class B, cast halfword store into Eight.b. The pair macro
  * is byte-identical but refused for this array. Original matching extent: 724 B.
- * Assembly-derived fixture: st00_func_801161D4; the device C is preserved. */
-void func_801161D4(StgRec *obj) {
+ * Assembly-derived fixture: st00_Stg_step_breakable_ruin_hit; the device C is preserved. */
+void Stg_step_breakable_ruin_hit(StgRec *obj) {
     /* PS1-layout: the word at +0x30 of the record */
     Eight pos;
     u32 hit;
@@ -2980,10 +2980,10 @@ void func_801161D4(StgRec *obj) {
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_step_breakable_ruin_hit);
 #endif
 
-/* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
+/* The tipping-over state of a breakable stage object (the state after Stg_step_breakable_ruin_hit's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
@@ -3186,7 +3186,7 @@ void Stg_advance_record_state_c(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80116A7C(StgRec *rec) {
+void St00_defer_classE0_free_6A7C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -3217,14 +3217,14 @@ void Stg_particle_start(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80116B5C(StgRec *rec) {
+void St00_defer_record_48_free_6B5C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
 extern u32 D_8011CD54[];
 
 /* State dispatcher of a stage object: calls the handler D_8011CD54[f08] with the object. */
-void func_80116B7C(StgRec *obj) {
+void St00_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, D_8011CD54[obj->f08])(obj);
 }
 
@@ -3260,7 +3260,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
             *(u32 *)(p + 0x28) = rec->f28; /* PS1-layout */
             *(u32 *)(p + 0x2C) = PS1_A(rec); /* PS1-layout */
             for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
-                func_80116B7C((StgRec *)p);
+                St00_dispatch_particle((StgRec *)p);
             }
             *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
             rec->f0B = rand() & 3;
@@ -3271,7 +3271,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 /* An object-loop handler (D_8011A604[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
-        func_80116B7C((StgRec *)h);
+        St00_dispatch_particle((StgRec *)h);
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
@@ -3325,7 +3325,7 @@ void StgFx_dispatch_source_or_child_a(ObjHdr *h) {
 /* Every fourth call (f0B counts them) spawns a kind-3 effect at the object's position (f1C/f1E/f20) spread by a random offset
  * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. MATCHING (m7-swfix16; was FUNCTIONAL): each axis adds
  * the random term with its offset (`+= rand() % 20 - 10`), so the position is read after the call and the offset taken off it, as the
- * original does, and f0E is tested as a signed byte (as func_80117094 does). Measured in place with tools/diff.py St00_emit_jittered_fx_every_fourth_call: the
+ * original does, and f0E is tested as a signed byte (as St00_emit_fx_every_eighth_call_then_free does). Measured in place with tools/diff.py St00_emit_jittered_fx_every_fourth_call: the
  * FUNCTIONAL form (`fx->f1C = fx->f1C - 10 + rand() % 20`, f0E unsigned), 35 differing lines, 444 vs 448 B; `+=` on the first axis
  * only, 23 lines, 444 B; `+=` on all three with f0E unsigned, 1 line. */
 void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
@@ -3361,37 +3361,37 @@ void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
 
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
-void func_80117094(StgFx *a) {
-    StgFx *e;
-    s32 t;
-    if ((a->f0B & 7) == 0) {
-        e = (StgFx *)func_80031618();
-        e->kind = 3;
-        e->f2 = 2;
-        e->f3 = 1;
-        e->f0C = 2;
-        e->f0D = 1;
-        e->f0E = a->f0E;
-        e->f1C = a->f1C;
-        e->f20 = a->f20;
-        e->f1E = a->f1E;
-        if ((s8)e->f0E == 7) { /* codegen: e->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
-            e->f14 = 0x3C880006;
+void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
+    StgFx *fx;
+    s32 table_step;
+    if ((emitter->f0B & 7) == 0) {
+        fx = (StgFx *)func_80031618();
+        fx->kind = 3;
+        fx->f2 = 2;
+        fx->f3 = 1;
+        fx->f0C = 2;
+        fx->f0D = 1;
+        fx->f0E = emitter->f0E;
+        fx->f1C = emitter->f1C;
+        fx->f20 = emitter->f20;
+        fx->f1E = emitter->f1E;
+        if ((s8)fx->f0E == 7) { /* codegen: fx->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
+            fx->f14 = 0x3C880006;
         } else {
-            e->f14 = 0x3C880026;
+            fx->f14 = 0x3C880026;
         }
-        t = D_8011CD74[(s8)e->f0E];
-        e->f22 = 0x80;
-        e->f24 = 1;
-        e->f0B = 0x20;
-        e->f28 = 0x100;
-        e->f23 = 0;
-        e->f18 = ((u32)t << 7) | 0x2E000000;
-        e->f2C = (u32)(u16)e->f24 << 8;
+        table_step = D_8011CD74[(s8)fx->f0E];
+        fx->f22 = 0x80;
+        fx->f24 = 1;
+        fx->f0B = 0x20;
+        fx->f28 = 0x100;
+        fx->f23 = 0;
+        fx->f18 = ((u32)table_step << 7) | 0x2E000000;
+        fx->f2C = (u32)(u16)fx->f24 << 8;
     }
-    a->f0B++;
-    if (a->f0B > 0x10) {
-        func_80031988((u8 *)a);
+    emitter->f0B++;
+    if (emitter->f0B > 0x10) {
+        func_80031988((u8 *)emitter);
     }
 }
 
@@ -3430,7 +3430,7 @@ void St00_step_pulse_effect_piece(StgFx *effect) {
 }
 
 /* Calls func_80031988 with the record. */
-void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
+void St00_defer_record_48_free_72DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
     func_80031988((u8 *)a);
 }
 
@@ -3503,7 +3503,7 @@ void Stg_step_jittered_sprite(StgFx *sprite) {
 }
 
 /* Calls func_80031988(h). */
-void func_80117538(StgFx *h) {
+void St00_defer_record_48_free_7538(StgFx *h) {
     u8 *record_bytes = (u8 *)h;
     func_80031988(record_bytes);
 }
@@ -3555,7 +3555,7 @@ void St00_step_effect_motion_rows(StgFx *a) {
 }
 
 /* Calls func_80031988(h). */
-void func_80117720(StgFx *h) {
+void St00_defer_record_48_free_7720(StgFx *h) {
     u8 *record_bytes = (u8 *)h;
     func_80031988(record_bytes);
 }
@@ -3686,7 +3686,7 @@ void Stg_colour_pulse_step(u8 *record_bytes) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80117B68(u8 *rec) {
+void St00_defer_record_48_free_7B68(u8 *rec) {
     func_80031988(rec);
 }
 
@@ -4255,7 +4255,7 @@ void St00_step_piece_emitter_or_piece(ObjHdr *h) {
 
 extern u32 D_8011CE60[];
 /* Object step (D_8011A604 entry, ObjCall): runs the handler D_8011CE60[f08] on the slot viewed as a StgRec. */
-void func_80118AE0(ObjHdr *h) {
+void St00_dispatch_sprite_fx(ObjHdr *h) {
     PS1_FN(StgFn, D_8011CE60[((StgRec *)h)->f08])((StgRec *)h);
 }
 

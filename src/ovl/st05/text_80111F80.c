@@ -79,7 +79,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -216,7 +216,7 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
-void func_801068A4(StgRec *arg0);
+void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -274,12 +274,12 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(ObjHdr *arg0);
+void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
-void func_8010BE44(StgRec *arg0);
+void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
@@ -288,7 +288,7 @@ extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
-void func_8010C644(StgRec *h);
+void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -375,14 +375,14 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
-void func_8010FE10(ObjHdr *arg0);
+void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
-void func_801100BC(StgRec *arg0);
+void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
@@ -398,10 +398,10 @@ PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
-void func_80110B78(StgRec *arg0);
+void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
@@ -501,13 +501,13 @@ void St05_free_actor_and_companion(StgRec *obj) {
 }
 
 /* Calls St05_turn_to_point_ahead_of_linked_object(rec). */
-void func_80112264(StgRec *obj) {
+void St05_turn_to_point_ahead_of_linked_object_2264(StgRec *obj) {
     St05_turn_to_point_ahead_of_linked_object(obj);
 }
 
 extern s16 D_80137F30[4];
 extern s32 D_80137F38[4];
-/* The work of sub-state 0 of D_80131398 (func_80112264 calls it): the approach of the stage object to the object linked at +0x35C, by its own state +0xA. State 0
+/* The work of sub-state 0 of D_80131398 (St05_turn_to_point_ahead_of_linked_object_2264 calls it): the approach of the stage object to the object linked at +0x35C, by its own state +0xA. State 0
  * (first frame): state 1, animation 0, the halfword +0x330 cleared and the countdown at sub-record +4 set to 0x20; the target's 16-bit position (+0x14) and its fixed-point words (+0x1C..+0x28)
  * go to the scratch globals D_80137F30 / D_80137F38, Position_add_rotated_offset moves that position by 0x100 along the target's heading +0x56, and the turn rate +0x66 is the heading to the target
  * (func_80031BEC from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns

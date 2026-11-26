@@ -152,12 +152,12 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
 }
 
 /* Calls Camera_step_scene_script(); h is unused. */
-void func_80102878(StgHdlRec *h) {
+void St06_step_scene_camera_script_2878(StgHdlRec *h) {
     Camera_step_scene_script();
 }
 
 /* Calls Camera_step_scene_script(); h is unused. */
-void func_80102898(StgHdlRec *h) {
+void St06_step_scene_camera_script_2898(StgHdlRec *h) {
     Camera_step_scene_script();
 }
 

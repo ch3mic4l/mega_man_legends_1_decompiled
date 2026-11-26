@@ -205,7 +205,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8010C6C0[];
 extern u32 D_8010C974[];
-void func_80104B6C(ObjHdr *h);
+void St04_dispatch_scene_mark_walker(ObjHdr *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
@@ -213,10 +213,10 @@ void func_80032538(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8010C980[];
 void St04_step_scene_mark_walker(StgRec *arg0);
-void func_80104E08(StgRec *arg0);
+void St04_defer_record_3C0_free_4E08(StgRec *arg0);
 extern u32 D_8010C9AC[];
-void func_80105474(ObjHdr *h);
-void func_80105794(StgRec *arg0);
+void St04_dispatch_watcher(ObjHdr *h);
+void St04_defer_record_3C0_free_5794(StgRec *arg0);
 void St04_init_north_gate_camera_actor(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_8001DE84(void);
@@ -622,7 +622,7 @@ void St04_step_actor_action_dispatch_reset(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80106BCC(StgRec *rec) {
+void St04_defer_record_3C0_free_6BCC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1286,7 +1286,7 @@ void Stg_run_route_phase(StgRec *obj) {
 }
 
 /* Calls func_800318D8(rec). */
-void func_80107F60(StgRec *obj) {
+void St04_defer_record_10C_free_7F60(StgRec *obj) {
     func_800318D8((u8 *)obj);
 }
 

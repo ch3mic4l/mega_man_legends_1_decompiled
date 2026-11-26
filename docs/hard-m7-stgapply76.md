@@ -36,7 +36,7 @@ Family 130's st19 func_80113548 FAKEMATCH body has a byte-identical removal of
 the `(u8)` cast in its state increment. Both bodies must remain identifier-only
 in this task, so these inherited findings keep the all-copy names proposed.
 
-The separate st14 func_8010E594 experiment uses the existing StgTabRec type
+The separate st14 Stg_init_script_pair_cursor experiment uses the existing StgTabRec type
 (six halfwords and two words; size 0x14), yielding zero linked differing lines.
 It was not applied because family 130 still cannot pass the FAKEMATCH caller
 gate. No production repair or mutant result is claimed for that experiment.

@@ -341,7 +341,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
 }
 
 /* Calls func_80031824(rec). */
-void func_80101D00(StgRec *rec) {
+void St0e_defer_record_3C0_free_1D00(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1850,7 +1850,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 /* When fC4 has any of mask 0xF00 or f80, compared unsigned, is above 0x200000: f380 = (f56 + 0x800) & 0xFFF; fAC = 0xE when f380 is below f56, else 0xD; func_800322A8(rec, fAC, 0); state = 4; the s16 at 0x380 = (f56 + 0x800) & 0xFFF again.
  * Otherwise func_8002FEA4(rec, f44, 0, 0). */
 #ifdef NON_MATCHING
-void func_80104BDC(StgRec *rec) {
+void Stg_actor_reaction_run(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
@@ -1868,7 +1868,7 @@ void func_80104BDC(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104BDC);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", Stg_actor_reaction_run);
 #endif
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at 0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8(rec, 1, 0).
@@ -2368,7 +2368,7 @@ void Stg_floater_mode_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80105B40(StgRec *rec) {
+void St0e_defer_record_10C_free_5B40(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -2525,7 +2525,7 @@ void Stg_floater_collect(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801103FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80105FF4(ObjHdr *hdr) {
+void St0e_dispatch_leaper(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801103FC[obj->f08])(obj);
 }
@@ -3017,7 +3017,7 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80106E34(StgRec *rec) {
+void St0e_defer_record_10C_free_6E34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3240,7 +3240,7 @@ void Stg_hoverer_step(StgRec *rec, s32 unused) {
 }
 
 /* func_800318D8(rec). */
-void func_8010764C(StgRec *rec, s32 unused) {
+void St0e_defer_record_10C_free_764C(StgRec *rec, s32 unused) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3389,7 +3389,7 @@ void Stg_draw_cardon_stacked_billboards(StgRec *rec) {
 }
 
 /* func_80031824(record_bytes). */
-void func_80107B94(StgRec *h) {
+void St0e_defer_record_3C0_free_7B94(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     func_80031824(record_bytes);
 }
@@ -3398,7 +3398,7 @@ extern u32 D_801104B0[];
 
 /* An outer handler of the object table D_8010F624 (entry 0x1C; the sibling of St0e_step_object_save_prev_state, entry 0x1B), per frame: saves the position
  * (8 bytes, unaligned) and the four words +0x1C..+0x28 of the last frame (one StgQuad) to +0x2C..+0x40 (PS1-layout: the second copy of the motion block),
- * runs the kind handler D_801104B0[f03] (kind 3 func_80107C58, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
+ * runs the kind handler D_801104B0[f03] (kind 3 St0e_dispatch_cardon_hit_reaction_markers, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
  * clears the hit word +0xD4. The plain form matches. */
 void St0e_step_object_kind_save_prev_pos(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -3419,11 +3419,11 @@ void func_80107C48(StgRec *unused) {}
 void func_80107C50(StgRec *unused) {}
 
 /* Runs the state handler of a stage record: calls the function that the table D_801104D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80107C58(StgRec *obj) {
+void St0e_dispatch_cardon_hit_reaction_markers(StgRec *obj) {
     PS1_FN(StgFn, D_801104D4[obj->f08])(obj);
 }
 
-/* The init (D_801104D4[0], state 0) of the hurtable object that func_80107DE0 steps (state 1): saves its position to +0xAC,
+/* The init (D_801104D4[0], state 0) of the hurtable object that Stg_step_cardon_hit_reaction_and_markers steps (state 1): saves its position to +0xAC,
  * clears its angles, speeds and +0x64/+0x70 words, registers it (func_8002F9C4), builds a unit-scale matrix at +0x8C, sets
  * light 0x808080, state 1 and hit points 1, enables the marker block at +0xCC and calls Stage_idx_swap_node(tile, 0x31802) or
  * (tile, 0x31702) on one of two fixed points' tiles, picked by the heading +0x56. What the object is in the game is not known. */
@@ -3476,7 +3476,9 @@ void St0e_init_hurtable_marker_object(StgRec *object) {
  * the matrix) the turn goes on (+0x4C grows by 5), anything else restarts the motion (+0x4C = 5, both angles and the sub-state cleared). The handler of the state, D_801104E0[state], then runs; the rest builds the object's matrix (angles at
  * +0x54, unit scale at +0x8C), copies the position to +0xAC and, while the marker block at +0xCC has its flag byte (+0x2F) set, draws the pair of 0x78-wide
  * markers at the object's position, 0x78 and 0x168 above it. The kind of object is unknown. */
-void func_80107DE0(StgRec *obj) {
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited field reread finding; no verified plain-C repair. Original C retained verbatim. */
+#ifdef NON_MATCHING
+void Stg_step_cardon_hit_reaction_and_markers(StgRec *obj) {
     u8 *marker = (u8 *)obj + 0xCC; /* PS1-layout: the marker block (position halfwords, +0x28 and +0x2E counters, +0x2F flag) */
     u32 hit = obj->fD4;
     u32 damage;
@@ -3543,9 +3545,12 @@ void func_80107DE0(StgRec *obj) {
     }
     *(s32 *)(marker + 8) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", Stg_step_cardon_hit_reaction_and_markers);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80108084(StgRec *rec) {
+void St0e_defer_record_3C0_free_8084(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -3729,7 +3734,7 @@ void St0e_step_tilt_z_to_C00(StgRec *rec) {
 void func_80108574(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010857C(StgRec *rec) {
+void St0e_defer_classE0_free_857C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -3742,13 +3747,13 @@ void func_801085A4(StgRec *unused) {}
 /* Empty handler; the argument is unused. */
 void func_801085AC(StgRec *unused) {}
 
-/* func_80107C58(rec). */
-void func_801085B4(StgRec *rec) {
-    func_80107C58(rec);
+/* St0e_dispatch_cardon_hit_reaction_markers(rec). */
+void St0e_run_cardon_hit_reaction_markers(StgRec *rec) {
+    St0e_dispatch_cardon_hit_reaction_markers(rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110508 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801085D4(ObjHdr *hdr) {
+void St0e_dispatch_cardon_burst_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80110508[obj->f08])(obj);
 }
@@ -3914,7 +3919,7 @@ void Stg_spawn_cardon_scattered_bursts(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80108C94(StgRec *rec) {
+void St0e_defer_record_10C_free_8C94(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -4030,12 +4035,12 @@ void Stg_step_cardon_interaction_prompt(StgRec *rec) {
 }
 
 /* func_800318D8(rec). */
-void func_80109038(StgRec *rec) {
+void St0e_defer_record_10C_free_9038(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110538 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109058(ObjHdr *hdr) {
+void St0e_dispatch_watch(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80110538[obj->f08])(obj);
 }

@@ -47,7 +47,7 @@ void St11_spawn_list_9B94_once(StgRec *arg0);
 void St11_spawn_list_9B9C_once(StgRec *arg0);
 void St11_spawn_list_9BA4_once(StgRec *arg0);
 void St11_spawn_list_9BAC_once(StgRec *arg0);
-void func_80100A50(u8 *arg0);
+void St11_defer_record_3C0_free_0A50(u8 *arg0);
 extern u32 D_8010A1BC[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -771,7 +771,7 @@ void Stg_turning_actor_update(StgRec *hdr) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80105214(StgRec *rec) {
+void St11_defer_record_3C0_free_5214(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1296,7 +1296,7 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
 }
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
-typedef void StgByteFn(u8 *); /* the handlers of D_8010A444 take the record as a byte pointer (func_801067A0) */
+typedef void StgByteFn(u8 *); /* the handlers of D_8010A444 take the record as a byte pointer (St11_defer_record_3C0_free_67A0) */
 extern u32 D_8010A444[];
 
 /* pos2 = pos, fix2 = fix, rot2 = the halfword triple at 0x320; f15E = 0x4210; calls D_8010A444[f08](obj); Memory_copy_words(rec + 0x310, scratchpad + 0x120, 8); Actor_pose_build_yaw(obj). When f00 mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
@@ -1411,7 +1411,7 @@ void Stg_shooter_step(u8 *h) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801067A0(u8 *rec) {
+void St11_defer_record_3C0_free_67A0(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -2127,7 +2127,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 extern u32 D_8010E138[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8010E138 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80107EBC(ObjHdr *hdr) {
+void St11_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E138[obj->f08])(obj);
 }

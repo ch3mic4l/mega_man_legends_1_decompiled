@@ -78,7 +78,7 @@ void Stg_start_animation_2(StgRec *arg0);
 void Stg_start_animation_3(StgRec *arg0);
 void Ending_step_actor_z_rotation(StgRec *actor);
 extern u32 D_80104A38[];
-void func_80101EA4(StgRec *h);
+void St1e_defer_record_3C0_free_1EA4(StgRec *h);
 void Actor_pose_build_yxz(u8 *);
 extern u32 D_80104A4C[];
 void Ending_step_actor_pose(ObjHdr *h);
@@ -249,7 +249,7 @@ void Ending_queue_fixed_shadow(ObjHdr *hdr) {
 extern u32 D_801058DC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801058DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102F68(ObjHdr *hdr) {
+void St1e_dispatch_sprite_scroll(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801058DC[obj->f08])(obj);
 }

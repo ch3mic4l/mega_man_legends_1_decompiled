@@ -75,7 +75,7 @@ extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
 void func_8001E6C0(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
-void func_801019DC(StgRec *arg0);
+void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
@@ -212,7 +212,7 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
-void func_801068A4(StgRec *arg0);
+void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -270,12 +270,12 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(ObjHdr *arg0);
+void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
-void func_8010BE44(StgRec *arg0);
+void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
@@ -284,7 +284,7 @@ extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
-void func_8010C644(StgRec *h);
+void St05_defer_record_3C0_free_C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -371,14 +371,14 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8013106C[];
 extern u32 D_80131320[];
-void func_8010FE10(ObjHdr *arg0);
+void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
-void func_801100BC(StgRec *arg0);
+void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
@@ -394,10 +394,10 @@ PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
-void func_80110B78(StgRec *arg0);
+void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
@@ -409,14 +409,14 @@ void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
-void func_8011466C(StgRec *arg0);
+void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
 extern u32 D_80131424[];
 void St05_set_state_and_dispatch_f03(StgRec *arg0);
 extern u32 D_80131430[];
 void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
 extern u16 D_8013179C[];
-void func_80114B8C(StgRec *arg0);
-void func_80114CA0(StgRec *arg0);
+void St05_step_actor_brake_forward(StgRec *arg0);
+void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
@@ -424,10 +424,10 @@ void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
-void func_801169F0(ObjHdr *arg0);
+void St05_dispatch_support_choice_actor(ObjHdr *arg0);
 extern u32 D_80131808[];
 void St05_update_support_choice_actor(StgRec *arg0);
-void func_80116CD0(StgRec *arg0);
+void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 s32 Stg_talk_npc_wait_select_b(StgRec *);
@@ -576,7 +576,7 @@ s32 St05_select_talk_message(void) {
 extern u32 D_80131830[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80131830 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80117344(ObjHdr *hdr) {
+void St05_dispatch_offset_actor_b(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80131830[obj->f08])(obj);
 }
@@ -589,8 +589,8 @@ void St05_offset_actor_frame_update_b(StgRec *arg0);
  * Position_add_rotated_offset on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then St05_offset_actor_frame_update_b(rec). */
-/* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and func_801175C8; dispatcher
- * func_80117344): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
+/* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and St05_defer_record_3C0_free_75C8; dispatcher
+ * St05_dispatch_offset_actor_b): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
  * hands to Position_add_rotated_offset as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
     STG_REC_HEAD
@@ -671,7 +671,7 @@ void St05_offset_actor_frame_update_b(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801175C8(StgRec *rec) {
+void St05_defer_record_3C0_free_75C8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -789,9 +789,12 @@ extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f0
 
 /* Save the actor pose and run its mode callback. Queue a shadow
  * when enabled and submit a kind-3 contact check. */
+/* FUNCTIONAL: D5: frame-slot citation names only siblings outside this file.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void St05_step_downtown_contact_actor(ObjHdr *header) {
     StgRec *actor = (StgRec *)header; /* called through D_8012D988 as an ObjHdr handler */
-    /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions Title_step_glyph_cues, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs (0x20, not 0x18) */
 
     actor->f15E = 0x4210;
@@ -804,6 +807,9 @@ void St05_step_downtown_contact_actor(ObjHdr *header) {
     }
     func_80051B68((u8 *)header, 3, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_downtown_contact_actor);
+#endif
 
 extern u8 D_801318C0[12];
 extern u8 D_801318CC[];
@@ -1113,8 +1119,11 @@ track:
     }
 }
 
-/* f0F++; when (s8)f0F is 8: func_80053A08(0, 4), f0C, f0E and f0F = 0, f09++. */
-void func_801183FC(StgRec *obj) {
+/* Advances Paprika's delay counter; at 8, requests stage text entry 4 in slot 0,
+ * clears the phase counters and advances the actor state. */
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form findings in the word counter and narrow field cast; no focused repair fixture. Original C retained verbatim. */
+#ifdef NON_MATCHING
+void St05_step_paprika_text_cue(StgRec *obj) {
     u8 counter;
 
     counter = obj->f0F + 1;
@@ -1128,6 +1137,9 @@ void func_801183FC(StgRec *obj) {
         obj->f09 = (u8) (obj->f09 + 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_paprika_text_cue);
+#endif
 
 /* Runs Paprika's timed hop and landing, then steps through the follow-up animation cues. Advances
  * to the handler that signals event 0x641. */
@@ -1191,16 +1203,23 @@ void St05_step_paprika_hop(StgRec *obj) {
 }
 
 /* When mask 0x08000000 of D_80098A58 is clear: f09++ and func_8001DA8C(0x641). */
-void func_80118640(StgRec *obj) {
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form finding in the narrow field cast; no focused repair fixture. Original C retained verbatim. */
+#ifdef NON_MATCHING
+void St05_step_paprika_scene_flag(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         obj->f09 = (u8) (obj->f09 + 1);
         func_8001DA8C(0x641U);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_paprika_scene_flag);
+#endif
 
 /* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], D_800C4C49
  * = 0, D_800C4C48[0] = 0. */
-void func_80118684(StgRec *obj) {
+/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form finding in the stage-word cast; no focused repair fixture. Original C retained verbatim. */
+#ifdef NON_MATCHING
+void St05_finish_paprika_scene(StgRec *obj) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
         obj->f08 = 1;
@@ -1209,6 +1228,9 @@ void func_80118684(StgRec *obj) {
         D_800C4C48[0] = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_finish_paprika_scene);
+#endif
 
 void func_80032488(void *rec);
 extern u32 D_801318D8[];
@@ -1591,7 +1613,7 @@ void St05_init_kind0_stage_object(u8 *rec, u8 *sub) {
     sub_work->f06 = 0;
     sub_work->f08 = 0;
     sub_work->f0C = -1;
-    descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[0xA]; /* the asm loads the type record'sub_work byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
+    descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[0xA]; /* the asm loads the type record's byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
     sub_work->f20 = 0;
     sub_work->f24 = 0;
     sub_work->f18 = 0;

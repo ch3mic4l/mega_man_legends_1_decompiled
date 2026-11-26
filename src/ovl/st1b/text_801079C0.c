@@ -662,7 +662,7 @@ void Stg_step_scheduled_animation(StgRec *obj) {
 }
 
 /* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then Stg_step_scheduled_animation(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
-void func_80108D3C(ObjHdr *h) {
+void St1b_step_vertex_cue_actor(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_vertex_cues((StgRec *)h);
     }
@@ -739,7 +739,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80109028(StgRec *rec) {
+void St1b_defer_class40_free_9028(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 

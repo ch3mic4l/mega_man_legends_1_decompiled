@@ -61,7 +61,7 @@ void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
 extern u32 D_80117500[];
-void func_80100B70(ObjHdr *arg0);
+void St13_dispatch_actor_chaser(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
 void Stg_dispatch_zero_or_other_state(StgRec *arg0);
@@ -75,16 +75,16 @@ void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
 extern u32 D_80117534[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
-void func_80101D1C(StgRec *arg0);
+void St13_defer_class40_free_1D1C(StgRec *arg0);
 extern u32 D_80117540[];
-void func_80101D3C(ObjHdr *arg0);
+void St13_dispatch_spark_emitter(ObjHdr *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
-void func_80102E04(ObjHdr *arg0);
+void St13_dispatch_enemy_shot(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
-void func_801037B8(ObjHdr *arg0);
+void St13_dispatch_leaper(ObjHdr *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
 void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
@@ -94,16 +94,16 @@ void Stg_dispatch_zero_or_other_state_e(StgRec *arg0);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
 void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
-void func_801045F8(StgRec *arg0);
+void St13_defer_record_10C_free_45F8(StgRec *arg0);
 extern u32 D_80117630[];
-void func_80104618(ObjHdr *arg0);
+void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80117664[];
-void func_80104B2C(StgFx *arg0);
+void St13_dispatch_wandering_spark(StgFx *arg0);
 extern u32 D_80117670[];
-void func_80104F54(ObjHdr *arg0);
+void St13_dispatch_watch(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
 extern u32 D_8011767C[];
@@ -473,7 +473,7 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
 extern u32 D_80117740[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117740 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80105A20(StgFx *hdr) {
+void St13_dispatch_entry_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117740[obj->f08])(obj);
 }
@@ -647,7 +647,7 @@ void Stg_entry_object_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80105EF4(StgRec *rec) {
+void St13_defer_classE0_free_5EF4(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -961,7 +961,7 @@ void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
 extern u32 D_80117764[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117764 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801068E4(StgFx *hdr) {
+void St13_dispatch_burst_object(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117764[obj->f08])(obj);
 }
@@ -1002,7 +1002,7 @@ void Stg_dispatch_held_burst_phase(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801069F4(StgRec *rec) {
+void St13_defer_classE0_free_69F4(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -1101,7 +1101,7 @@ void St13_call_stale_tail_at_square_offsets(StgRec *rec) {
 extern u32 D_80117764[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117764 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80106DD4(StgFx *hdr) {
+void St13_dispatch_burst_object_b(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117764[obj->f08])(obj);
 }
@@ -1289,7 +1289,7 @@ void Stg_hit_switch_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80107318(StgRec *rec) {
+void St13_defer_classE0_free_7318(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -1687,7 +1687,7 @@ void St13_dispatch_player_area_trigger(StgRec *area) {
 extern u32 D_80117838[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117838 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80107DA0(ObjHdr *hdr) {
+void St13_dispatch_player_area_trigger_states(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117838[obj->f08])(obj);
 }
@@ -2081,8 +2081,8 @@ void Stg_obj_squash_init(StgRec *rec) {
 /* If Sce_flag_test(0x7B1) is set and the word at +0x44 equals Map_cell_tile of the player's pos:
  * f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
 #ifdef NON_MATCHING
-void func_80108840(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
+void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st0e:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -2093,7 +2093,7 @@ void func_80108840(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108840);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_door_open_on_flag_7B1_at_tile);
 #endif
 
 /* Sets the matrix at +0x18 to the diagonal 0x1000, then its first halfword to f0B << 8 and
@@ -4094,7 +4094,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
 }
 
 /* Calls func_80031824(r). */
-void func_8010C400(StgRec *rec) {
+void St13_defer_record_3C0_free_C400(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -5545,11 +5545,11 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
     *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
 }
 
-/* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+/* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py). */
 /* Chooses the return yaw and starts a turn animation when contact flags
  * or f80 meet the turn condition. Otherwise continues forward movement. */
 #ifdef NON_MATCHING
-void func_8010EDF4(StgRec *rec) {
+void Stg_actor_reaction_run(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
@@ -5567,7 +5567,7 @@ void func_8010EDF4(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EDF4);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_reaction_run);
 #endif
 
 /* When (s16) f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1,
@@ -6556,6 +6556,6 @@ void Stg_walker_init(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801109F0(StgRec *rec) {
+void St13_defer_record_3C0_free_09F0(StgRec *rec) {
     func_80031824((u8 *)rec);
 }

@@ -85,7 +85,7 @@ void func_80118518(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80116B7C(StgRec *);
+void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -240,9 +240,12 @@ void func_801010C4(TitleCtl *ctl) {
 /* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
  * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2
  * and state 0. */
+/* FUNCTIONAL: D5: frame-slot citation names no sibling in this file.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
-    /* unused frame slot shared with the sibling functions func_80112AC0, func_80112AF4, Stg_step_jittered_sprite (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     if (c->f10 == 0) {
@@ -274,6 +277,9 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->state = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", Title_step_cue_00_timed_actor_modes);
+#endif
 
 
 /* Title controller: at its counter 0 the record f28 gets mask 0x02 set in f00 and the object takes f09 = 3 and state 0; at 0x82 the records
@@ -1096,7 +1102,7 @@ void Stg_actor_mode_update(StgRec *rec) {
 }
 
 /* Calls func_80031824 with the record pointer. */
-void func_80102864(StgRec *h) {
+void St00_defer_record_3C0_free_2864(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80031824(p);
 }

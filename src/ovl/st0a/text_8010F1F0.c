@@ -172,7 +172,7 @@ extern u32 D_80115960[];
 void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
-void func_801043B8(u8 *arg0);
+void St0a_defer_record_3C0_free_43B8(u8 *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 extern u32 D_80115EF0[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -271,8 +271,8 @@ void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
 void Stg_spark_class_run(ObjHdr *arg0);
-void func_80109958(u8 *arg0);
-void func_8010AEE4(StgRec *);
+void St0a_defer_record_3C0_free_9958(u8 *arg0);
+void St0a_defer_record_3C0_free_AEE4(StgRec *);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
@@ -293,7 +293,7 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *arg0);
 u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-void func_8010F0D4(void *arg0);
+void St0a_release_woods_boss_F0D4(void *arg0);
 
 void St0a_reset_timer_from_table(StgRec *, StgTimerRec *, s32);
 void St0a_init_scripted_actor_timer_rows(StgRec *, StgTimerRec *);
@@ -831,7 +831,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *effect) {
 extern u32 D_80116410[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116410 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8011025C(ObjHdr *hdr) {
+void St0a_dispatch_homing_orb(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80116410[obj->f08])(obj);
 }
@@ -1865,7 +1865,7 @@ void Stg_fill_position_effect_19(StgRec *r, StgFx *effect) {
 extern u32 D_80116544[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116544 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801127C0(ObjHdr *hdr) {
+void St0a_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80116544[obj->f08])(obj);
 }
@@ -2379,7 +2379,7 @@ void Stg_particle_start(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80113A48(StgRec *rec) {
+void St0a_defer_record_48_free_3A48(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -2469,7 +2469,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 extern u32 D_80116580[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116580 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113D54(ObjHdr *hdr) {
+void St0a_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80116580[obj->f08])(obj);
 }

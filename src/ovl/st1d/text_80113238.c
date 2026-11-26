@@ -313,7 +313,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
 }
 
 /* Calls func_80031824(rec). */
-void func_80113AAC(StgRec *rec) {
+void St1d_defer_record_3C0_free_3AAC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

@@ -201,21 +201,21 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_8010C6C0[];
 extern u32 D_8010C974[];
-void func_80104B6C(ObjHdr *h);
+void St04_dispatch_scene_mark_walker(ObjHdr *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8010C980[];
 void St04_step_scene_mark_walker(StgRec *arg0);
-void func_80104E08(StgRec *arg0);
+void St04_defer_record_3C0_free_4E08(StgRec *arg0);
 extern u32 D_8010C9AC[];
-void func_80105474(ObjHdr *h);
-void func_80105794(StgRec *arg0);
+void St04_dispatch_watcher(ObjHdr *h);
+void St04_defer_record_3C0_free_5794(StgRec *arg0);
 extern u32 D_8010CA4C[];
 s32 St04_start_face_player_message_when_bound(StgRec *arg0);
 void St04_step_actor_action_dispatch_reset(StgRec *arg0);
-void func_80106BCC(StgRec *arg0);
+void St04_defer_record_3C0_free_6BCC(StgRec *arg0);
 void St04_step_countdown_flag(StgRec *arg0);
 void func_80106E84(StgRec *arg0);
 extern u32 D_8010CAAC[];
@@ -225,7 +225,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_8010CAB8[];
 void Stg_run_route_phase(StgRec *arg0);
-void func_80107F60(StgRec *arg0);
+void St04_defer_record_10C_free_7F60(StgRec *arg0);
 extern u32 D_8010CBB8[];
 void func_801089B8(ObjHdr *arg0);
 void func_80108FD0(StgRec *arg0);
@@ -622,7 +622,7 @@ s32 Stg_award_b_ready(StgRec *obj) {
 extern u32 D_80111D14[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80111D14 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80109FA0(ObjHdr *hdr) {
+void St04_dispatch_held_player_message_music(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80111D14[obj->f08])(obj);
 }

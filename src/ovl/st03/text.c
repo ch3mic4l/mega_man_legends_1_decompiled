@@ -23,7 +23,7 @@ u8 *Scene_spawn_record(u8 *arg0);
 
 s32 func_8003648C(void *, u8 *);
 
-void func_8010FB38(StgRec *);
+void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);

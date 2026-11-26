@@ -91,11 +91,11 @@ void Flutter_step_facing_dialogue(u8 *header) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80106A34(u8 *rec) {
+void St1b_defer_record_3C0_free_6A34(u8 *rec) {
     func_80031824(rec);
 }
 
-/* State-0 init, run by the object-loop handler func_80106DBC while f08 is 0: the same code as
+/* State-0 init, run by the object-loop handler St1b_step_animated_actor_model while f08 is 0: the same code as
  * Flutter_init_actor_model_a (f00 |= 2, model set-up, scale 0x200, colour 0x4210, f08++). */
 void Flutter_init_actor_model_b(StgRec *obj) {
     obj->f00 |= 2;
@@ -191,7 +191,7 @@ void Stg_actor_run_step_and_animate_c(StgRec *obj) {
 }
 
 /* If f08 == 0: Flutter_init_actor_model_b(rec). Then Stg_actor_run_step_and_animate_c(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
-void func_80106DBC(ObjHdr *h) {
+void St1b_step_animated_actor_model(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_model_b((StgRec *)h);
     }

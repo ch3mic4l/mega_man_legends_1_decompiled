@@ -153,18 +153,18 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_801143A8[];
 extern u32 D_8011465C[];
-void func_80104D48(ObjHdr *arg0);
-void func_80105068(StgRec *arg0);
+void St10_dispatch_watcher(ObjHdr *arg0);
+void St10_defer_record_3C0_free_5068(StgRec *arg0);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 extern u32 D_80114684[];
 void Stg_npc_rise_away_run(ObjHdr *arg0);
-void func_801065FC(u8 *arg0);
-void func_80107B88(u8 *arg0);
+void St10_defer_record_3C0_free_65FC(u8 *arg0);
+void St10_defer_record_3C0_free_7B88(u8 *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-void func_80108C48(StgRec *arg0);
+void St10_defer_record_3C0_free_8C48(StgRec *arg0);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
@@ -870,12 +870,12 @@ void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
 }
 
 /* Calls Stg_fx_spawn_kind5_at_pos(obj). */
-void func_8010A380(StgRec *obj) {
+void St10_spawn_kind5_effect_at_pos_A380(StgRec *obj) {
     Stg_fx_spawn_kind5_at_pos(obj);
 }
 
 /* Calls Stg_fx_spawn_kind5_at_pos(obj). */
-void func_8010A3A0(StgRec *obj) {
+void St10_spawn_kind5_effect_at_pos_A3A0(StgRec *obj) {
     Stg_fx_spawn_kind5_at_pos(obj);
 }
 

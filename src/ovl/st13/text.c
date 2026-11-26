@@ -373,7 +373,7 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
 extern u32 D_80117500[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117500 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80100B70(ObjHdr *hdr) {
+void St13_dispatch_actor_chaser(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117500[obj->f08])(obj);
 }
@@ -1017,14 +1017,14 @@ void Stg_actor_start_charge(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80101D1C(StgRec *rec) {
+void St13_defer_class40_free_1D1C(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
 extern u32 D_80117540[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117540 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80101D3C(ObjHdr *hdr) {
+void St13_dispatch_spark_emitter(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117540[obj->f08])(obj);
 }
@@ -1566,7 +1566,7 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx) {
 extern u32 D_80117590[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117590 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102E04(ObjHdr *hdr) {
+void St13_dispatch_enemy_shot(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117590[obj->f08])(obj);
 }
@@ -1857,7 +1857,7 @@ void Stg_enemy_shot_release(StgRec *rec) {
 extern u32 D_801175AC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801175AC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801037B8(ObjHdr *hdr) {
+void St13_dispatch_leaper(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801175AC[obj->f08])(obj);
 }
@@ -2381,14 +2381,14 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801045F8(StgRec *rec) {
+void St13_defer_record_10C_free_45F8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
 extern u32 D_80117630[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117630 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104618(ObjHdr *hdr) {
+void St13_dispatch_sprite_fx(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80117630[obj->f08])(obj);
 }
@@ -2586,7 +2586,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 extern u32 D_80117664[];
 
 /* Calls D_80117664[f08](h) through a PS1_FN(StgFn) table. */
-void func_80104B2C(StgFx *h) {
+void St13_dispatch_wandering_spark(StgFx *h) {
     PS1_FN(StgFn, D_80117664[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
@@ -2770,6 +2770,6 @@ void Stg_spark_release_from_emitter(StgRec *rec) {
 extern u32 D_80117670[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80117670 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80104F54(ObjHdr *hdr) {
+void St13_dispatch_watch(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80117670[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }

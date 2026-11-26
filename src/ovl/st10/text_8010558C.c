@@ -148,8 +148,8 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 D_801143A8[];
 extern u32 D_8011465C[];
-void func_80104D48(ObjHdr *arg0);
-void func_80105068(StgRec *arg0);
+void St10_dispatch_watcher(ObjHdr *arg0);
+void St10_defer_record_3C0_free_5068(StgRec *arg0);
 void Stg_talk_npc_setup(u8 *);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
@@ -568,7 +568,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
 }
 
-/* The handler type of D_801146CC: its one converted handler, func_80107B88, is defined on a bare u8 pointer. */
+/* The handler type of D_801146CC: its one converted handler, St10_defer_record_3C0_free_7B88, is defined on a bare u8 pointer. */
 typedef void StgBytesFn(u8 *);
 extern u32 D_801146A4[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2; f15E = 0x4210; calls D_801146A4[f08](obj); the word at 0x2F0 = 0. */
@@ -806,7 +806,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801065FC(u8 *rec) {
+void St10_defer_record_3C0_free_65FC(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -1449,7 +1449,7 @@ void Stg_shooter_step(u8 *h) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80107B88(u8 *rec) {
+void St10_defer_record_3C0_free_7B88(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -2008,6 +2008,6 @@ void Stg_walker_init(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80108C48(StgRec *rec) {
+void St10_defer_record_3C0_free_8C48(StgRec *rec) {
     func_80031824((u8 *)rec);
 }

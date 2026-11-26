@@ -14,7 +14,7 @@
 #include "plwork.h"
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void func_8010FB38(StgRec *);
+void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Camera_step_scene_script(void);
@@ -194,7 +194,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
 extern u8 D_80116DAC[];
 extern u32 D_80117060[];
-void func_8010A594(ObjHdr *h);
+void St03_dispatch_forest_script_actor(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8;
@@ -300,7 +300,7 @@ void St03_forest_script_actor_run(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010A8D4(StgRec *rec) {
+void St03_defer_record_3C0_free_A8D4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

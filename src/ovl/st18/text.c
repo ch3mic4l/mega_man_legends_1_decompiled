@@ -265,7 +265,7 @@ void St18_step_type_0E_frame_pairs(StgRec *h) {
 }
 
 /* Calls func_80031988 with the record. */
-void func_801005B0(StgRec *h) {
+void St18_defer_record_48_free_05B0(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80031988(p);
 }
@@ -309,7 +309,7 @@ void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
 }
 
 /* Calls func_80031988 with the record. */
-void func_801006A0(StgRec *h) {
+void St18_defer_record_48_free_06A0(StgRec *h) {
     u8 *p = (u8 *)h;
     func_80031988(p);
 }

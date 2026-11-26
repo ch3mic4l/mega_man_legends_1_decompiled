@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010D3E4` of the st03 overlay (src/ovl/st03/text_8010CD68.c; the C symbol of the PC build is st03__func_8010D3E4; m7-card-t9m).
- * The asm (func_8010D3E4.s of the matching build's split), step by step, with R the record in a0:
+/* Equivalence test of the FUNCTIONAL `St03_step_idle` of the st03 overlay (src/ovl/st03/text_8010CD68.c; the C symbol of the PC build is st03__St03_step_idle; m7-card-t9m).
+ * The asm (St03_step_idle.s of the matching build's split), step by step, with R the record in a0:
  *   - v0 = lbu R+0x0A [the state byte]; if v0 != 0 return (the `bnez` skips the two stores);
  *   - in the delay slot of that `bnez`, v0 = v0 + 1 (always executed, so on the taken path it is 1); then sb v0, R+0x0A (the byte becomes 1) and sb zero, R+0xAC.
  * Nothing else is read or written: no call, no global, no scratchpad. So: with the state byte 0 the byte becomes 1 and the byte at +0xAC becomes 0; with any other state byte the whole
@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st03__func_8010D3E4(StgRec *rec);
+void st03__St03_step_idle(StgRec *rec);
 
 #define O_REC 0x00124000u /* the record: the state byte at +0x0A, the byte at +0xAC */
 #define REC_LEN 0x100u
@@ -99,7 +99,7 @@ static int image_ok(void) {
 static void report(const char *what, u32 base, u8 state, u8 ac) {
     u32 k;
 
-    fprintf(stderr, "st03 func_8010D3E4(%s) base 0x%X state 0x%02X ac 0x%02X: image differs\n", what, (unsigned)base, state, ac);
+    fprintf(stderr, "st03 St03_step_idle(%s) base 0x%X state 0x%02X ac 0x%02X: image differs\n", what, (unsigned)base, state, ac);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         if (ps1ram[k] != want_ram[k]) {
             fprintf(stderr, "  ram byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)k, ps1ram[k], want_ram[k]);
@@ -117,7 +117,7 @@ static int run_case(const char *what, u32 base, u8 state, u8 ac, int stores, u8 
         want_ram[base + O_STATE] = new_state;
         want_ram[base + O_F_AC] = new_ac;
     }
-    st03__func_8010D3E4((StgRec *)(ps1ram + base));
+    st03__St03_step_idle((StgRec *)(ps1ram + base));
     ok = image_ok() && mst == stores && (!stores || (ms == new_state && mac == new_ac));
     if (!ok)
         report(what, base, state, ac);
@@ -146,11 +146,15 @@ static void flawed(int f, u8 state, u8 ac, u8 *os, u8 *oac, u8 *oab, u8 *oad, u8
     }
 }
 
-void functest_st03_func_8010D3E4(void) {
+void functest_st03_St03_step_idle(void) {
+    static u8 entry_ram[PS1_RAM_SIZE], entry_scr[PS1_SCRATCH_SIZE];
     static const u8 acs[3] = {0x00, 0x5C, 0xFF};
     static const u32 bases[2] = {O_REC, O_REC + 4u};
     u32 r, b, a, s, f;
     int detected[F_COUNT] = {0};
+
+    memcpy(entry_ram, ps1ram, sizeof entry_ram);
+    memcpy(entry_scr, g_scratch, sizeof entry_scr);
 
     for (r = 0; r < sizeof rows / sizeof rows[0]; r++)
         run_case(rows[r].name, O_REC, rows[r].state, rows[r].ac, rows[r].stores, rows[r].new_state, rows[r].new_ac);
@@ -192,7 +196,7 @@ void functest_st03_func_8010D3E4(void) {
             }
     for (f = 0; f < F_COUNT; f++) {
         if (!detected[f])
-            fprintf(stderr, "st03 func_8010D3E4: flawed model %u not told apart from the real one\n", (unsigned)f);
+            fprintf(stderr, "st03 St03_step_idle: flawed model %u not told apart from the real one\n", (unsigned)f);
         FT_CHECK(detected[f]);
     }
 
@@ -200,7 +204,7 @@ void functest_st03_func_8010D3E4(void) {
     setup(O_REC, 0, 0x5C);
     want_ram[O_REC + O_STATE] = 1;
     want_ram[O_REC + O_F_AC] = 0;
-    st03__func_8010D3E4((StgRec *)(ps1ram + O_REC));
+    st03__St03_step_idle((StgRec *)(ps1ram + O_REC));
     FT_CHECK(image_ok());
     ps1ram[O_REC + 0xAB] ^= 1;
     FT_CHECK(!image_ok());
@@ -218,6 +222,6 @@ void functest_st03_func_8010D3E4(void) {
     FT_CHECK(!image_ok());
     g_scratch[0x10] ^= 1;
     FT_CHECK(image_ok());
-    memset(ps1ram, 0, PS1_RAM_SIZE);
-    memset(g_scratch, 0, PS1_SCRATCH_SIZE);
+    memcpy(ps1ram, entry_ram, sizeof entry_ram);
+    memcpy(g_scratch, entry_scr, sizeof entry_scr);
 }

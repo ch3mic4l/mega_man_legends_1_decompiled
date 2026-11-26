@@ -1656,7 +1656,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80132AD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80116744(ObjHdr *hdr) {
+void St1a_dispatch_actor_chaser(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80132AD4[obj->f08])(obj);
 }
@@ -2315,7 +2315,7 @@ void Stg_actor_start_charge(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_801178F0(StgRec *rec) {
+void St1a_defer_class40_free_78F0(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 

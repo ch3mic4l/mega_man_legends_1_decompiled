@@ -25,7 +25,7 @@ extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
-void func_8010534C(StgRec *);
+void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
@@ -48,9 +48,8 @@ void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
 void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
-void func_8010532C(StgRec *arg0);
+void St17_defer_record_48_free_532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
-void func_8010534C(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
 void St17_effect_rows_run(ObjHdr *arg0);
@@ -79,7 +78,7 @@ void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011BA90[];
 void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BCD4[];
-void func_8010A4F4(ObjHdr *arg0);
+void St17_dispatch_group_orbit_actor(ObjHdr *arg0);
 extern u32 D_8011BD08[];
 void Stg_dispatch_state(StgRec *arg0);
 extern u32 D_8011BD1C[];
@@ -2304,12 +2303,12 @@ void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
 }
 
 /* Calls Stg_fx_spawn_kind5_at_pos on the record. */
-void func_801103F4(StgRec *obj) {
+void St17_spawn_kind5_effect_at_pos_03F4(StgRec *obj) {
     Stg_fx_spawn_kind5_at_pos(obj);
 }
 
 /* Calls Stg_fx_spawn_kind5_at_pos on the record. */
-void func_80110414(StgRec *obj) {
+void St17_spawn_kind5_effect_at_pos_0414(StgRec *obj) {
     Stg_fx_spawn_kind5_at_pos(obj);
 }
 
@@ -2586,7 +2585,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
 extern u32 D_8011C128[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C128 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80110C7C(ObjHdr *hdr) {
+void St17_dispatch_homing_orb(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C128[obj->f08])(obj);
 }
@@ -3859,7 +3858,7 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
 extern u32 D_8011C290[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C290 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113858(StgFx *hdr) {
+void St17_dispatch_screen_flash(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C290[obj->f08])(obj);
 }
@@ -3998,7 +3997,7 @@ void St17_screen_flash_countdown_free(StgRec *obj) {
 extern u32 D_8011C2B0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C2B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113BE0(StgFx *hdr) {
+void St17_dispatch_timed_sphere_effect(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C2B0[obj->f08])(obj);
 }
@@ -4588,7 +4587,7 @@ void Stg_texture_update(ObjHdr *h) {
 extern u32 D_8011C620[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011C620 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80114D94(ObjHdr *hdr) {
+void St17_dispatch_entry_variant(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C620[obj->f08])(obj);
 }
@@ -4680,7 +4679,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80115014(StgRec *rec) {
+void St17_defer_record_24_free_5014(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }
 

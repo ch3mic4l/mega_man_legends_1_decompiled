@@ -24,7 +24,7 @@ void StgFx_step_growing_fade(StgRec *);
 
 void StgFx_step_radial_fall(StgRec *);
 
-void func_80104264(StgRec *);
+void St02_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
@@ -94,7 +94,6 @@ void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
 
 /* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
-/* Proposed: Stg_set_entry_scene_flag. */
 void St02_set_scene_flag_600(void) {
     u8 *entry_flag;
 
@@ -1633,7 +1632,7 @@ void St02_scene_reload_entry_on_key_change(StgRec *rec) {
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed: Stg_release_scene_actor. */
-void func_80102970(StgRec *rec) {
+void St02_defer_record_3C0_free_2970(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

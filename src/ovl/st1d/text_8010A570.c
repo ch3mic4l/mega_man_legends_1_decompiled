@@ -218,7 +218,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
  * same value through the tail pointer at +0x348 (u38.h.f380) and returns. Otherwise calls
  * func_8002FEA4(rec, f44, 0, 0). */
 #ifdef NON_MATCHING
-void func_8010AB28(StgRec *rec) {
+void Stg_actor_reaction_run(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
@@ -236,7 +236,7 @@ void func_8010AB28(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AB28);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_actor_reaction_run);
 #endif
 
 /* When f56 equals f380, sets f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC
@@ -512,7 +512,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010B5B4(u8 *rec) {
+void St1d_defer_record_3C0_free_B5B4(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -821,7 +821,7 @@ void Stg_gunner_update(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010BE74(StgRec *rec) {
+void St1d_defer_record_3C0_free_BE74(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1428,7 +1428,7 @@ void Stg_object_with_children_step(u8 *rec_bytes) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010D084(u8 *rec) {
+void St1d_defer_record_3C0_free_D084(u8 *rec) {
     func_80031824(rec);
 }
 
@@ -1760,7 +1760,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010DD38(u8 *rec) {
+void St1d_defer_record_3C0_free_DD38(u8 *rec) {
     func_80031824(rec);
 }
 

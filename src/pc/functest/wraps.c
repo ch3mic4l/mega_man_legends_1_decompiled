@@ -644,9 +644,9 @@ _Static_assert(FT_SAME_TYPE(shl_06__Shl06_spawn_impact, __real_shl_06__Shl06_spa
 _Static_assert(FT_SAME_TYPE(shl_06__Shl06_register_collision, __real_shl_06__Shl06_register_collision), "flight near signature");
 
 /* st0f's scene phase: typed overlay doubles and main queries. */
-FTG_D(FTG_ST0F_3C28, st0f__func_80103C28, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST0F_3C28, st0f__St0f_init_turn_sequence_actor, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_ST0F_3CD8, st0f__Stg_talk_npc_wait_select, (StgRec *p), (p), p, 0, 0)
-FTG_DR(FTG_ST0F_3E08, st0f__func_80103E08, (void), (), 0, 0, 0)
+FTG_DR(FTG_ST0F_3E08, st0f__Stg_select_city_hall_turn_dialogue, (void), (), 0, 0, 0)
 FTG_R(FTG_TURN1D5C, func_80031D5C, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FtBusyQuery *ft_hook_func_8003A13C;
 u32 __real_func_8003A13C(void);
@@ -655,14 +655,14 @@ u32 __wrap_func_8003A13C(void) {
 }
 extern s32 func_80031D5C(s32, s32, s32);
 extern u32 func_8003A13C(void);
-extern void st0f__func_80103C28(StgRec *);
+extern void st0f__St0f_init_turn_sequence_actor(StgRec *);
 extern s32 st0f__Stg_talk_npc_wait_select(StgRec *);
-extern s32 st0f__func_80103E08(void);
+extern s32 st0f__Stg_select_city_hall_turn_dialogue(void);
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031D5C, func_80031D5C), "turn signature");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003A13C, func_8003A13C), "busy signature");
-_Static_assert(FT_SAME_TYPE(st0f__func_80103C28, __real_st0f__func_80103C28), "scene init signature");
+_Static_assert(FT_SAME_TYPE(st0f__St0f_init_turn_sequence_actor, __real_st0f__St0f_init_turn_sequence_actor), "scene init signature");
 _Static_assert(FT_SAME_TYPE(st0f__Stg_talk_npc_wait_select, __real_st0f__Stg_talk_npc_wait_select), "scene update signature");
-_Static_assert(FT_SAME_TYPE(st0f__func_80103E08, __real_st0f__func_80103E08), "scene query signature");
+_Static_assert(FT_SAME_TYPE(st0f__Stg_select_city_hall_turn_dialogue, __real_st0f__Stg_select_city_hall_turn_dialogue), "scene query signature");
 
 FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
 u16 __real_Stage_trigger_test(u8 *p);
@@ -1170,11 +1170,11 @@ void st0e__Stg_leaper_pick_action(StgRec *rec) {
     if (ft_hook_st0e_Stg_leaper_pick_action) ft_hook_st0e_Stg_leaper_pick_action(rec);
     else __real_st0e__Stg_leaper_pick_action(rec);
 }
-FtSt19SubStep *ft_hook_st19_func_801139E4;
-void __real_st19__func_801139E4(void *rec, St19Rec14 *sub, s32 mode);
-void st19__func_801139E4(void *rec, St19Rec14 *sub, s32 mode) {
-    if (ft_hook_st19_func_801139E4) ft_hook_st19_func_801139E4(rec, sub, mode);
-    else __real_st19__func_801139E4(rec, sub, mode);
+FtSt19SubStep *ft_hook_st19_Stg_init_script_pair_cursor;
+void __real_st19__Stg_init_script_pair_cursor(void *rec, St19Rec14 *sub, s32 mode);
+void st19__Stg_init_script_pair_cursor(void *rec, St19Rec14 *sub, s32 mode) {
+    if (ft_hook_st19_Stg_init_script_pair_cursor) ft_hook_st19_Stg_init_script_pair_cursor(rec, sub, mode);
+    else __real_st19__Stg_init_script_pair_cursor(rec, sub, mode);
 }
 void __real_st06__Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *sub);
 void st06__Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *sub) {
@@ -1740,7 +1740,7 @@ _Static_assert(FT_SAME_TYPE(Stg_roamer_frame, ObjCall), "Stg_roamer_frame (inclu
 _Static_assert(FT_SAME_TYPE(St05_step_paired_actor_frame, ObjCall), "St05_step_paired_actor_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
 _Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
 _Static_assert(FT_SAME_TYPE(Stg_eighth_scale_actor_frame_update, ObjCall), "Stg_eighth_scale_actor_frame_update (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
-_Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
+_Static_assert(FT_SAME_TYPE(St05_defer_record_10C_free_2C34, StgFn), "St05_defer_record_10C_free_2C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
 _Static_assert(FT_SAME_TYPE(st05__St05_update_mode_object, St05_update_mode_object), "st05__St05_update_mode_object (the FTG_D double) vs St05_update_mode_object");
 _Static_assert(FT_SAME_TYPE(__real_st05__St05_update_mode_object, St05_update_mode_object), "__real_st05__St05_update_mode_object vs St05_update_mode_object");
 _Static_assert(FT_SAME_TYPE(st05__St05_update_mode_object, StgFn), "st05__St05_update_mode_object vs the StgFn of the state tables");
@@ -2505,13 +2505,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_ratan2, ratan2), "ratan2 wrapper type");
 
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixX, RotMatrixX), "RotMatrixX wrapper type");
 
-FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_3BC8, st0b__Stg_init_script_pair_cursor_c, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_2D90, st0b__Stg_init_script_pair_cursor, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_4404, st0b__Stg_init_script_pair_cursor_d, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_33C8, st0b__Stg_init_script_pair_cursor_b, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST0B_2DD8, st0b__Stg_step_model_row_halfword_script_pair_rows_10_12, (void *a, void *b), (a,b), a,b,0)
 
@@ -2593,7 +2593,7 @@ s32 __wrap_func_800302E4(u8 *a, u8 *b) { if ((ft_st09_e94c_wrap || ft_st1a_damag
 s32 __real_st09__Stg_enemy_hit_step(StgRec *a);
 s32 st09__Stg_enemy_hit_step(StgRec *a) { return ft_st09_e94c_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST09_F8E8, FTG_ARG(a), 0, 0) : __real_st09__Stg_enemy_hit_step(a); }
 
-FTG_D(FTG_ST14_E594, st14__func_8010E594, (s32 a, StgRec *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST14_E594, st14__Stg_init_script_pair_cursor, (s32 a, StgRec *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST14_91D8, st14__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 
@@ -2726,8 +2726,8 @@ int ft_st0e_init_wrap;
 void __real_st0e__Stg_actor_variant_step(StgRec *a);
 void st0e__Stg_actor_variant_step(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_28BC, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__Stg_actor_variant_step(a); }
 
-void __real_st0e__func_80101090(s32 a, StgTabRec *b, s32 c);
-void st0e__func_80101090(s32 a, StgTabRec *b, s32 c) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_1090, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); else __real_st0e__func_80101090(a, b, c); }
+void __real_st0e__Stg_init_script_pair_cursor(s32 a, StgTabRec *b, s32 c);
+void st0e__Stg_init_script_pair_cursor(s32 a, StgTabRec *b, s32 c) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_1090, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); else __real_st0e__Stg_init_script_pair_cursor(a, b, c); }
 
 void __real_st0e__Stg_scene_flag_wait_and_shrink(StgRec *a);
 void st0e__Stg_scene_flag_wait_and_shrink(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_B9D0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__Stg_scene_flag_wait_and_shrink(a); }
@@ -2767,9 +2767,9 @@ void st1a__Stg_ground_check_flags(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen
 void __real_st1a__Stg_actor_queue_near_record(StgRec *a);
 void st1a__Stg_actor_queue_near_record(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__Stg_actor_queue_near_record(a); }
 
-FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (void *a, StgTabRec *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST06_6A8C, st06__Stg_init_script_pair_cursor, (void *a, StgTabRec *b, s32 c), (a, b, c), a, b, c)
 
-FTG_D(FTG_ST17_7AA4, st17__func_80107AA4, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST17_7AA4, st17__Stg_init_script_pair_cursor, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST17_919C, st17__Stg_start_first_script_cursor_e, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
 
