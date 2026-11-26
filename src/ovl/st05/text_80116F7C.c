@@ -1121,25 +1121,21 @@ track:
 
 /* Advances Paprika's delay counter; at 8, requests stage text entry 4 in slot 0,
  * clears the phase counters and advances the actor state. */
-/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form findings in the word counter and narrow field cast; no focused repair fixture. Original C retained verbatim. */
-#ifdef NON_MATCHING
 void St05_step_paprika_text_cue(StgRec *obj) {
-    u8 counter;
+    u32 counter;
 
+    /* The original sign-extends the incremented byte before comparing it. */
     counter = obj->f0F + 1;
     obj->f0F = counter;
-    /* NEEDED (formlint): cast `(s8)` removed (expression): 2 differing lines, size 100 -> 96 B. */
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 4 differing lines, size 100 -> 92 B. */
     if ((s8) counter == 8) {
         func_80053A08(0, 4);
         obj->f0C = 0;
         obj->f0E = 0;
         obj->f0F = 0U;
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_paprika_text_cue);
-#endif
 
 /* Runs Paprika's timed hop and landing, then steps through the follow-up animation cues. Advances
  * to the handler that signals event 0x641. */

@@ -9,7 +9,7 @@ The prior review P3 process item is addressed by the section-only branchclash ru
 | function | disposition | figure before -> after | note |
 |---|---|---|---|
 | st05:`St05_step_paprika_scene_flag` | MATCHING | linked MATCH -> linked MATCH | 68 B; redundant byte cast removed. Linked verdict `.team/m7-stgpromo3-r1-scene-linked.txt`; formlint 0 variants. Fixture: 12,291 checks at BASE and after repair; +2 mutant killed (4,096 failures), restored PASS. Exact 2 MiB RAM and hook restoration; no table reads or pointer retypes. |
-| st05:`St05_step_paprika_text_cue` | pending | MATCH -> pending | 100 B; BASE body `src/ovl/st05/text_80116F7C.c`; newest evidence `docs/hard-m7-stgpromo1.md:42`; devices none. |
+| st05:`St05_step_paprika_text_cue` | MATCHING | linked MATCH -> linked MATCH | 100 B; widened increment local; signed-byte comparison has measured NEEDED evidence. Linked `.team/m7-stgpromo3-r1-cue-linked.txt`; formlint plain forms clean. Assembly-derived fixture: 6,183 checks on original and repaired bodies; counter==9 mutant killed (48 failures); restored 6,183 PASS. Exact 2 MiB RAM and hook restoration, all 256 counter bytes and callback mutation covered. |
 | st05:`St05_finish_paprika_scene` | pending | MATCH -> pending | 120 B; BASE body `src/ovl/st05/text_80116F7C.c`; newest evidence `docs/hard-m7-stgpromo1.md:35`; devices none. |
 | st00:`St00_setup_ruin_exit_scene` | pending | MATCH -> pending | 156 B; BASE body `src/ovl/st00/text_801010C4.c`; newest evidence `docs/hard-m7-stgpromo1.md:27`; devices D5. |
 | st05:`St05_init_turned_model_object` | pending | MATCH -> pending | 168 B; BASE body `src/ovl/st05/text_8012AB24.c`; newest evidence `docs/hard-m7-stgpromo1.md:37`; devices D5. |

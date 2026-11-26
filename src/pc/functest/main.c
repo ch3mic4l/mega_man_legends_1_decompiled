@@ -1,4 +1,5 @@
 void functest_st05_St05_step_paprika_scene_flag(void);
+void functest_st05_St05_step_paprika_text_cue(void);
 void functest_st09_Stg_init_actor_with_children(void);
 void functest_st17_St17_group_0B_step_scene_scripts(void);
 void functest_st17_St17_group_0B_step_timed_text(void);
@@ -113,6 +114,7 @@ static const struct {
     {"st13_Stg_step_launched_object_blink_out", functest_st13_Stg_step_launched_object_blink_out},
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
     {"st05_St05_step_paprika_scene_flag", functest_st05_St05_step_paprika_scene_flag},
+    {"st05_St05_step_paprika_text_cue", functest_st05_St05_step_paprika_text_cue},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_Stg_route_group_unpack_slots", functest_st08_Stg_route_group_unpack_slots},
     {"st13_Stg_throwable_fly", functest_st13_Stg_throwable_fly},
