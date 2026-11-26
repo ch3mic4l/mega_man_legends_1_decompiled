@@ -3164,3 +3164,10 @@ s32 __real_st00__Stg_child_take_hit(StgRec *);
 s32 st00__Stg_child_take_hit(StgRec *p) {
     return ft_hook_st00_Stg_child_take_hit ? ft_hook_st00_Stg_child_take_hit(p) : __real_st00__Stg_child_take_hit(p);
 }
+
+/* Same-overlay box test; a NULL hook delegates to the real definition. */
+FtEntryBox *ft_hook_st00_entry_box;
+s32 __real_st00__St00_test_record_in_entry_box(StgRec *, u8 *);
+s32 st00__St00_test_record_in_entry_box(StgRec *p, u8 *e) {
+    return ft_hook_st00_entry_box ? ft_hook_st00_entry_box(p,e) : __real_st00__St00_test_record_in_entry_box(p,e);
+}

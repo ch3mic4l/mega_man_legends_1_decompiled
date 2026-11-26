@@ -2176,7 +2176,7 @@ extern s16 D_800B5206[];
  * player's facing. Releases the hold and sets flag 0x614 on close. */
 void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
@@ -2194,7 +2194,7 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001DA8C(0x614);
-                D_800B526D &= 0xBF;
+                PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
             }
@@ -2454,7 +2454,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
  * flag 0x61B. Releases the hold and sets 0x61C when the message closes. */
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
@@ -2472,7 +2472,7 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001DA8C(0x61C);
-                D_800B526D &= 0xBF;
+                PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
             }

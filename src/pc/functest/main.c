@@ -1,3 +1,5 @@
+void functest_st00_St00_step_scene_flag_614_prompt(void);
+void functest_st00_St00_step_scene_flag_61C_prompt(void);
 void functest_Moji_cmd_BD_apply_shop_price(void);
 void functest_Camera_step_behind_player(void);
 void functest_Sound_command_start_sep(void);
@@ -86,6 +88,8 @@ static const struct {
     {"Load_screen_expand_ring", functest_Load_screen_expand_ring},
     {"Load_screen_step_grey_overlay", functest_Load_screen_step_grey_overlay},
     {"func_800665FC", functest_func_800665FC},
+    {"st00_St00_step_scene_flag_614_prompt", functest_st00_St00_step_scene_flag_614_prompt},
+    {"st00_St00_step_scene_flag_61C_prompt", functest_st00_St00_step_scene_flag_61C_prompt},
     {"st00_Stg_child_actor_step", functest_st00_Stg_child_actor_step},
     {"st09_St09_update_pacing_object", functest_st09_St09_update_pacing_object},
     {"st17_St17_group_0B_step_scene_scripts", functest_st17_St17_group_0B_step_scene_scripts},
