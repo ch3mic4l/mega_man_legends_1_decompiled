@@ -1051,7 +1051,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
     }
 }
 
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 
 /* Runs the queued stage objects: each set bit of the queue mask (D_8010AFBC, bit 31 first) names a record in D_80111D98; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
 void Stg_run_queued_obj_handlers(void) {
@@ -1063,7 +1063,7 @@ void Stg_run_queued_obj_handlers(void) {
                 /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
                 u8 *p = PS1_P(u8, D_80111D98[i]);
 
-                switch (func_8002FE74(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
                 case 0x20:
                     p[8] = 2; /* PS1-layout */
                     PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
@@ -1084,7 +1084,7 @@ extern s32 D_8010AFBC;
 extern u32 D_80111D98[];
 
 /* When D_8010AFBC has the mask (0x80000000 >> (s8)slot) set: takes the record D_80111D98[(s8)slot] and calls
- * func_8002FE74 on its byte at +1; if the result is 0x20 or 0x60, sets the record's f08 to 2 and calls the handler
+ * Pool_class_of_id on its byte at +1; if the result is 0x20 or 0x60, sets the record's f08 to 2 and calls the handler
  * found through the scratchpad table at 0x58 indexed by f02 and then f04, passing the record. Then clears that
  * mask from D_8010AFBC. */
 void Stg_spawn_queue_run_slot(s8 slot) {
@@ -1094,7 +1094,7 @@ void Stg_spawn_queue_run_slot(s8 slot) {
     if (D_8010AFBC & ((1U << 31) >> (s8) slot)) {
         obj = PS1_P(StgRec, D_80111D98[(s8) slot]);
         /* PS1-layout: record views use the explicit byte offsets below. */
-        kind_flags = func_8002FE74(*(u8 *)((u8 *)obj + 1));
+        kind_flags = Pool_class_of_id(*(u8 *)((u8 *)obj + 1));
         if ((kind_flags == 0x20) || (kind_flags == 0x60)) {
             obj->f08 = 2;
             {

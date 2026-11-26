@@ -3,7 +3,7 @@
  * expectation comes from the original asm, read instruction by instruction (Contact_test_object.s of the matching build's split):
  *
  *   - fp = (s8)t[0x74] is kept for the end; Contact_read_part_positions(obj, object_pos, object_prev, arg) (the production C, run for real) sets the two vectors from the object record; Map_set_probe_vector (+0x78 word of the target, a vector address or 0) writes the three
- *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe Contact_probe_floor(t, o, object_pos, flag, flip) decides the branch;
+ *     scratchpad words 0x124..0x12C; the flip is (Pool_class_of_id(t[1]) == 0) << 15; the probe Contact_probe_floor(t, o, object_pos, flag, flip) decides the branch;
  *   - probe 0: nothing held (byte +0x76 zero) or held by another id (+0xC0 != obj2) returns 0; else the object's displacement (halfwords o+0x44/46/48, sign-extended) is turned by
  *     RotMatrixYXZ of the relative angles (flag 0: o+0x54.. minus t+0x54.., plus t+0x114.. for a class-zero target (t[1] == 0); flag 1: only for t[1] == 0, the angles t+0x114..) and
  *     Math_rotate_point_about_pivot (matrix, the displacement, a zero vector), added into t+0x44, t+0x48 and t+0x46 (less 0x200 when the mode byte +0x74 is 0), +0x76 and +0xC0 cleared, result 0x4000;
@@ -15,7 +15,7 @@
  *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
  *
  * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, Contact_carry_position, Contact_push_out, RotMatrixYXZ and
- * Math_rotate_point_about_pivot, the generic hook for func_80030150; test doubles of pc_functest only). Map_set_probe_vector and func_8002FE74 run for real: the first one's effect is read on the
+ * Math_rotate_point_about_pivot, the generic hook for func_80030150; test doubles of pc_functest only). Map_set_probe_vector and Pool_class_of_id run for real: the first one's effect is read on the
  * scratchpad (the doubles' snapshots see the words, so its position in the order is observed), the second is a pure function. A double logs one record at entry: its arguments (a
  * PS1 address as the word, a stack array as a role number: the array the first helper that defines it received, so a call with the wrong array shows), a snapshot of the target
  * record (0x200 bytes), the object record (0x80 bytes from +0x40... all 0x100), the scratchpad window 0xE0..0x140 and the arrays that are valid at that call; then applies the case's
@@ -483,7 +483,7 @@ static void uninstall(void) {
 }
 
 /* ---- the model: the asm in its order ---- */
-static u32 cls_of(u32 b) { /* func_8002FE74 */
+static u32 cls_of(u32 b) { /* Pool_class_of_id */
     if (b < 0x20) {
         return b & 0x10;
     }

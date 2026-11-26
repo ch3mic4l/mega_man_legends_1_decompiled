@@ -42,7 +42,7 @@ void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
 extern u32 D_8011DD64[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);

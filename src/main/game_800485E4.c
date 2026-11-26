@@ -423,7 +423,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
-    flip = (func_8002FE74(cls) == 0) << 15;
+    flip = (Pool_class_of_id(cls) == 0) << 15;
     do {
         prev = best;
         k = n;
@@ -618,7 +618,7 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
-    mask = ((func_8002FE74(cls) == 0) << 15) ^ 0x8000;
+    mask = ((Pool_class_of_id(cls) == 0) << 15) ^ 0x8000;
     if (k-- != 0) do {
         s16 *cp = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
         s32 tile = Map_tile_by_index(*cp);
@@ -697,7 +697,7 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 Map_wall_probe_actor(u8 *rec) {
     s32 heading_offset;
 
-    if (func_8002FE74(rec[1]) != 0) { /* PS1-layout: class byte at +1. */
+    if (Pool_class_of_id(rec[1]) != 0) { /* PS1-layout: class byte at +1. */
         heading_offset = 0;
     } else {
         heading_offset = *(s16 *)(rec + 0x116); /* PS1-layout: signed heading offset at +0x116. */
@@ -714,7 +714,7 @@ s32 Map_wall_probe_actor(u8 *rec) {
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
  * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts func_80048EA4's
- * test selects: a part is skipped when its flag halfword has a bit outside `flip ^ 0x8000`, flip being 0x8000 when func_8002FE74(cls) is 0); each
+ * test selects: a part is skipped when its flag halfword has a bit outside `flip ^ 0x8000`, flip being 0x8000 when Pool_class_of_id(cls) is 0); each
  * surviving part is cut by Map_part_slope_height and, when the probe point's height (0xC2) lies strictly between the part's heights, moves the result:
  * dir 0 raises it to the box's z1 and dir 1 to its x1 (when above it and the box starts before the point on the other axis), dir 2 lowers it to the
  * box's z0 and dir 3 to its x0. The part list is walked with a do-while: a count of 0 would not stop. Returns the result.
@@ -731,7 +731,7 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
-    flip = (func_8002FE74(cls) == 0) << 15;
+    flip = (Pool_class_of_id(cls) == 0) << 15;
     while (n-- != 0) {
         s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
         s32 tile = Map_tile_by_index(cell);
@@ -836,7 +836,7 @@ s32 Contact_probe_actor(u8 *rec) {
 /* The move probe, the sibling of Map_wall_probe and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
- * Else the cells Map_cells_around_point lists (mode 1; Map_set_probe_vector takes the vector `vec`, func_8002FE74 the class `cls`, whose flip is 0x8000 for class 0) are
+ * Else the cells Map_cells_around_point lists (mode 1; Map_set_probe_vector takes the vector `vec`, Pool_class_of_id the class `cls`, whose flip is 0x8000 for class 0) are
  * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
  * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
  * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in func_80048EA4: each box (x0 x1 z0 z1 added to the record's x and z, no
@@ -872,7 +872,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
     }
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 1);
     Map_set_probe_vector((Vec3i *)vec);
-    flip = (func_8002FE74(cls) == 0) << 15;
+    flip = (Pool_class_of_id(cls) == 0) << 15;
     while (n-- != 0) {
         s16 *cell = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
         s32 tile = Map_tile_by_index(*cell);
@@ -1467,7 +1467,7 @@ s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
 extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_80098AC0, declared where Contact_probe_floor uses it */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain Map_set_probe_vector, func_8002FE74, Map_collide_move, Map_part_collide and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain Map_set_probe_vector, Pool_class_of_id, Map_collide_move, Map_part_collide and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
 /* The position update of an actor record after its collision move: Map_collide_move moves the working position of the record's (x, y, z) at +0x14
  * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
  * gives the offsets Map_set_probe_vector puts in the scratchpad). A positive result r says which axes moved (0x300 x, 0xC00 z, 0x3000 y): each one
@@ -1486,7 +1486,7 @@ s32 func_8004B414(u8 *rec) {
     s32 r;
 
     Map_set_probe_vector(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
-    flag = (func_8002FE74(rec[1]) == 0) << 15;
+    flag = (Pool_class_of_id(rec[1]) == 0) << 15; /* PS1-layout */
     /* PS1-layout: the actor record's position +0x14, target +0x2C and mode byte +0x74 */
     r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
     if (r == 0) {
@@ -4151,7 +4151,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
     Contact_read_part_positions(PS1_A(object_rec), object_pos, object_prev, part_index);
     vec = *(u32 *)(target_rec + 0x78); /* PS1-layout */
     Map_set_probe_vector(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
-    flip = (func_8002FE74(target_rec[1]) == 0) << 15; /* PS1-layout */
+    flip = (Pool_class_of_id(target_rec[1]) == 0) << 15; /* PS1-layout */
     if (Contact_probe_floor(PS1_A(target_rec), PS1_A(object_rec), object_pos, flag, flip) == 0) {
         if (*(s8 *)(target_rec + 0x76) == 0 || obj2 != *(u32 *)(target_rec + 0xC0)) { /* PS1-layout */
             return 0;
@@ -4410,7 +4410,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     Contact_read_part_positions(object, object_pos, object_prev, part_index);
     result = 0;
     Map_set_probe_vector(PS1_P(Vec3i, *(u32 *)(target_rec + 0x78))); /* PS1-layout */
-    flip = (func_8002FE74(*(u8 *)(target_rec + 1)) == 0) << 0xF; /* PS1-layout */
+    flip = (Pool_class_of_id(*(u8 *)(target_rec + 1)) == 0) << 0xF; /* PS1-layout */
     if (Contact_probe_floor(target, object, object_pos, probe_mode, flip) != 0) {
         *(Words4 *)current_pos = *(Words4 *)(target_rec + 0x1C); /* PS1-layout */
         *(Words4 *)previous_pos = *(Words4 *)(target_rec + 0x34); /* PS1-layout */

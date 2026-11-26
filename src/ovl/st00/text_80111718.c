@@ -430,7 +430,7 @@ void Stg_watch_init(StgRec *obj) {
 extern u8 D_801224EC[], D_801224ED[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 void func_8001DA8C(u32);
 
 /* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_801224EC
@@ -461,7 +461,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             ObjHdr *object;
 
-                            switch (func_8002FE74(code[0])) {
+                            switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
@@ -516,7 +516,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     u32 cur, prev;
 
-                    switch (func_8002FE74(code[0])) {
+                    switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
                         prev = D_801224E0;

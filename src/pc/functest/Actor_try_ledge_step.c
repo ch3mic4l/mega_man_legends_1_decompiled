@@ -7,7 +7,7 @@
  *     func_80048E6C(R) (real: the ceiling over the record's point) - 0x30 - the halfword V+0xA below y: return 0;
  *   - dist = Map_wall_probe_actor(R) (real: the wall probe Map_wall_probe in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
  *     the halfword R+0x116 + 0x200) >> 10 (arithmetic; the asm uses R+0x116 whatever the actor's class: Map_wall_probe_actor leaves it out for the classes of
- *     func_8002FE74 other than 0, so the two can disagree), turn = dir & 3;
+ *     Pool_class_of_id other than 0, so the two can disagree), turn = dir & 3;
  *   - dir odd: dist -= the halfword S+0xC0; b1.z += V+4, b2.z += V+6, the step is (dist, 0); dir & 2: b1.x = b2.x = b2.x + 1 + (V+2 + dist), else b2.x - 1 + (V+0 + dist);
  *     dir even: dist -= the halfword S+0xC4; b1.x += V+0, b2.x += V+2, the step is (0, dist); dir & 2: b1.z = b2.z = b2.z + 1 + (V+6 + dist), else b2.z - 1 + (V+4 + dist)
  *     (all halfword sums wrap);
@@ -51,7 +51,7 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 Map_wall_probe_actor(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void Camera_replace_queued_command(s32 arg0);
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 s32 Map_clip_box(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);

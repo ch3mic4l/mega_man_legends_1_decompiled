@@ -10,7 +10,7 @@
  * Nothing else is read or written: no global, no scratchpad.
  *
  * Fixtures: a 0x400-byte record at O_REC (and at O_REC + 4: both word-aligned) full of sentinel bytes, the 2 MiB image and the scratchpad filled with a pattern, the position bytes of every pool
- * object the cases name written with values of their own. func_80036294 and func_8002FE74 are the real ones (the object address of each id is a literal table written by hand from the pools'
+ * object the cases name written with values of their own. func_80036294 and Pool_class_of_id are the real ones (the object address of each id is a literal table written by hand from the pools'
  * bases and strides, not computed by the code under test); func_80031BEC is a recording double (wraps.h: the arguments as ps1ram offsets, the 8 bytes each vector argument points at, read at the
  * call), whose result comes from the case and which, when the case asks, overwrites the halfword +0x56 during the call (a read of +0x56 moved in front of the call shows). The expectation is
  * built by hand from the list above (`expect()`), and the whole 2 MiB and the scratchpad are compared. Cases: every id of `objs` (18 ids across all eight pools, slot 0, the last slots, the ids

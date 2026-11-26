@@ -795,7 +795,7 @@ void Actor_reset_13_joint_scales(u8 *actor) {
 }
 
 /* Builds the pose of a jointed record from its root matrix m (Actor_pose_build_yaw turns the record by its yaw, Actor_pose_build_yxz by its three angles; st1d's
- * objects in text_8010A570.c pass a joint matrix of another record). The record's byte +1 picks, through func_8002FE74, where the joint matrices go
+ * objects in text_8010A570.c pass a joint matrix of another record). The record's byte +1 picks, through Pool_class_of_id, where the joint matrices go
  * (+0x240 for class 0x40, else +0x1E8, 0x20 bytes each); m is kept at +0x160 and joint 0's matrix is m times the rotation of the scratchpad vector
  * 0x128. The signed byte +0xF9 is the joint count; joint i's entry is the four bytes at +0xF8 + 4 * i (byte 1 the parent, -1 for none, which leaves
  * the joint untouched; byte 2 an index: 0 copies joint 0's matrix, else the matrix is the parent's times the rotation of the scratchpad vector 0x128 +
@@ -820,7 +820,7 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
     u8 *pos, *entry;
     s32 parent, vec_index;
 
-    joint = (MATRIX *)(rec + (func_8002FE74(rec[1]) == 0x40 ? 0x240 : 0x1E8));
+    joint = (MATRIX *)(rec + (Pool_class_of_id(rec[1]) == 0x40 ? 0x240 : 0x1E8)); /* PS1-layout */
     frame = MEMMAP_PTR(SCRATCHPAD(0x120));
     offset_table = *(u32 *)(rec + 0x9C); /* PS1-layout */
     *(MATRIX *)(rec + 0x160) = *m;
@@ -850,7 +850,7 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
     }
     if (rec[6] & 0x40) {
         /* PS1-layout: the scale halfwords +0x158..+0x15C times the lead byte triple (+0x388 or +0x540) */
-        scale_bytes = rec + (func_8002FE74(rec[1]) == 0x40 ? 0x540 : 0x388);
+        scale_bytes = rec + (Pool_class_of_id(rec[1]) == 0x40 ? 0x540 : 0x388);
         vec.vx = (s32)((u32)(*(s16 *)(rec + 0x158) * scale_bytes[0]) << SHIFT) >> 5;
         vec.vy = (s32)((u32)(*(s16 *)(rec + 0x15A) * scale_bytes[1]) << SHIFT) >> 5;
         vec.vz = (s32)((u32)(*(s16 *)(rec + 0x15C) * scale_bytes[2]) << SHIFT) >> 5;

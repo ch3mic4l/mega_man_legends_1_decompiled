@@ -111,7 +111,7 @@ s32 Stg_flag_1FF_set(StgRec *h);
 extern u32 D_8010AFC0[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8010AFBC;
 extern u32 D_80111D98[];
 extern u32 D_8010C73C[];

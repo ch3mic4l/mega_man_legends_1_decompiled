@@ -212,7 +212,7 @@ void St06_set_spawned_actors_state_2(void) {
 
 extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
 
-/* Runs slot `which` of this file's actors (state 2) if its bit is set in the mask D_801228A4 (bit 31 - slot): a class-0x20 actor (func_8002FE74 of its byte +1)
+/* Runs slot `which` of this file's actors (state 2) if its bit is set in the mask D_801228A4 (bit 31 - slot): a class-0x20 actor (Pool_class_of_id of its byte +1)
  * gets state 2 and its handler from main's table at scratchpad +0x58 (row byte +2, entry byte +4), a class-0x60 one state 2 and the handler at
  * scratchpad +0x60 (entry byte +2); then the slot's mask bit is cleared. */
 void Stg_run_queued_obj_slot(s8 which) {
@@ -223,7 +223,7 @@ void Stg_run_queued_obj_slot(s8 which) {
 
     if (D_801228A4 & ((1U << 31) >> which)) {
         rec = PS1_P(StgRec, D_8012BE88[which]);
-        cls = func_8002FE74(rec->f01);
+        cls = Pool_class_of_id(rec->f01);
         switch (cls) {
         case 0x20:
             /* read before the state store, as the original does, and again in case 0x60: one read before the switch, kept in the s32
