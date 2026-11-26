@@ -2168,8 +2168,8 @@ void Stg_leaper_leap_start(StgRec *rec) {
 
 /* Steps heading f56 toward the target at +0xD6 and eases angle f54 toward zero.
  * When heading already equals the target, calls Stg_leaper_pick_action before changing either angle.
- * The same function as st09 func_8011661C (identical asm, F537). */
-void func_8010405C(StgRec *r) {
+ * The same function as st09 Stg_leaper_turn_back_step (identical asm, F537). */
+void Stg_leaper_turn_back_step(StgRec *r) {
     StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the Stg_leaper_pick_action call, which returns) and reads f0A through it on the stepping path */
     s32 angle;
 
@@ -2579,7 +2579,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
 extern u32 D_80117660[];
 
 /* Calls D_80117660[f3](h) through a PS1_FN(StgFxFn) table. */
-void func_80104AF0(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80117660[((StgFx *)h)->f3])(((StgFx *)h));
 }
 

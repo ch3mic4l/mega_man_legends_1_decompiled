@@ -118,7 +118,7 @@ void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void Pool_defer_classE0_free(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
@@ -318,7 +318,7 @@ extern u32 D_80116580[];
 void func_80113D54(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80116594[];
-void func_8011422C(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void Sound_request_mix_fade(u8);
 void func_8001DA8C(u32 n);
 

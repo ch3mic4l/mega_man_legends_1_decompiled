@@ -258,7 +258,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Walks the StgSpawnEnt list whose address is at hdr+8 (hdr is the record's word at +0x18) until id == -1. For
- * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 func_80031418, 0x40 Pool_take_class40_actor,
+ * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 Pool_take_class20_actor, 0x40 Pool_take_class40_actor,
  * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
@@ -276,7 +276,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -448,7 +448,7 @@ void Stg_spin_object_release(StgRec *rec) {
 }
 
 /* Calls D_80110604[f3](fx) as a StgFxFn. */
-void func_80109D74(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80110604[fx->f3])(fx);
 }
@@ -920,7 +920,7 @@ void func_8010AC74(StgFx *hdr) {
 
 /* Init: matrix at +0x18 with diagonal 0x1000 and the rest of f1C..f34 cleared, halfwords at +0x30, +0x32, +0x34 =
  * 0, f00 |= 6, RotMatrixYXZ(SVECTOR +0x30, MATRIX +0x18), func_8002F9C4(rec, rec + 3), f08 = 1, f09 = 0, f40 =
- * 0x2C808080, then func_8010AD48(rec). */
+ * 0x2C808080, then Stg_dispatch_held_burst_phase(rec). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     *(u32 *)(b + 0x18) = 0x1000; /* PS1-layout: record +0x18: a word inside pos */
@@ -940,11 +940,11 @@ void Stg_burst_object_init(StgRec *r) {
     r->f08 = 1;
     r->f09 = 0;
     r->f40 = 0x2C808080;
-    func_8010AD48(r);
+    Stg_dispatch_held_burst_phase(r);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110654 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010AD48(StgRec *obj) {
+void Stg_dispatch_held_burst_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80110654[obj->f09])(obj);
 }
 
@@ -969,7 +969,7 @@ void Stg_burst_object_wait_hold(StgRec *rec) {
 }
 
 /* After the f0D delay, 16 radial bursts (Stg_fx_spawn_radial_burst) on a square around a point 0x301 above the
- * object, func_80052528, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. st13 func_80106A9C and st14
+ * object, Contact_clear_carry_links, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. st13 func_80106A9C and st14
  * func_80102F6C share the body but call an overlay-local stale tail (func_8010D9F8) in place of the burst. */
 void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     StgPos p;
@@ -1031,7 +1031,7 @@ void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     p.x += 0x3E;
     Stg_fx_spawn_radial_burst(0, 4, 1, &p);
 
-    func_80052528((s32)PS1_A(rec));
+    Contact_clear_carry_links((s32)PS1_A(rec));
     if (rec->f05 != 0) {
         func_8001DA8C(0x60CU);
     }
@@ -1306,6 +1306,7 @@ u8 *Model_table_entry(u32, u32);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
+#ifdef NON_MATCHING
 void Stg_obj_init_child(StgRec *obj) {
     u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
     StgRec *child;
@@ -1354,11 +1355,14 @@ void Stg_obj_init_child(StgRec *obj) {
     }
     func_8010B9D0(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
+#endif
 
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
-/* FAKEMATCH(D7, edited body): the &f2C member address is formed at entry and used after up to five calls (D7 R2 covers one call, 2026-11-11 11:25); the child word at 0x48 is StgChildLinkRec.child (form 2, 2026-11-18 19:45). */
+#ifdef NON_MATCHING
 void func_8010B9D0(StgRec *rec) {
     StgPos marker_pos;
     u32 scene_flag;
@@ -1424,6 +1428,9 @@ void func_8010B9D0(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B9D0);
+#endif
 
 /* State 2 of the child object's table (slot 0 Stg_obj_init_child): the release.
  * Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1432,7 +1439,7 @@ void Stg_obj_child_release(StgRec *rec) {
 }
 
 /* Calls D_801106A0[f3](fx) as a StgFxFn. */
-void func_8010BC64(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801106A0[fx->f3])(fx);
 }
@@ -1824,7 +1831,7 @@ call_last:
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st13 and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1855,7 +1862,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
             if (Sce_flag_test(0x60C) != 0) {
                 Sce_flag_clear(0x60C);
             }
-            obj = (StgRowObj *)func_80031418();
+            obj = (StgRowObj *)Pool_take_class20_actor();
             if (obj != NULL) {
                 obj->f00 = row->f00;
                 obj->f02 = row->f02;
@@ -1935,7 +1942,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_row_spawn_walk);
 #endif
 
 /* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
- * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from func_80031418 (the row's bytes,
+ * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from Pool_take_class20_actor (the row's bytes,
  * f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
  * position in f38). Other kinds and a NULL from the pool spawn nothing. `rec` is not read. */
 void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
@@ -1947,7 +1954,7 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     if (row->f00 != -1) {
         do {
             if (row->kind == 0x20) {
-                actor = (StgRec *)func_80031418();
+                actor = (StgRec *)Pool_take_class20_actor();
                 if (actor != NULL) {
                     actor->f00 = row->f00;
                     actor->f02 = row->f02;
@@ -2728,7 +2735,7 @@ void func_8010E7BC(ObjHdr *hdr) {
 
 /* Mode 0 of the Cardon prompt-zone trigger (D_80110C60, run by func_8010E7BC): when D_800C1B62[0] is not 3 or all six zone
  * bits of D_800C1C84 are set (0x3F), goes to mode 2 (nothing left to prompt); otherwise mode 1 (St0e_select_prompt_zone through
- * func_8010E844) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
+ * St0e_dispatch_zone_prompt_phase) with f09, state and f0B cleared. St0e_select_prompt_zone repeats the same test. */
 void St0e_init_prompt_zone_trigger(StgRec *rec) {
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         rec->f08 = 2;
@@ -2741,7 +2748,7 @@ void St0e_init_prompt_zone_trigger(StgRec *rec) {
 }
 
 /* Calls D_80110C6C[f09](rec) as a StgFn. */
-void func_8010E844(StgRec *rec) {
+void St0e_dispatch_zone_prompt_phase(StgRec *rec) {
     PS1_FN(StgFn, D_80110C6C[rec->f09])(rec);
 }
 

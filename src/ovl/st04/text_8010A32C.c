@@ -248,7 +248,7 @@ extern u8 D_80111CE0[];
 void St04_read_request_selection(StgRec *arg0);
 extern u32 D_80111D20[];
 void func_8010A248(ObjHdr *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 void St04_spawn_scene_child_actor(StgRec *arg0);
 s32 St04_actor_in_scene_bounds(StgRec *arg0);

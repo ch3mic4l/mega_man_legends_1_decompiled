@@ -116,7 +116,7 @@ Ruling examined: 11-01 typed array-walking cursor. About 1 active minute.
   extended view combining this region with the +0x100 bearing block is an unresolved layout question,
   not permission to promote it; that view was not repeated.
 - st09 func_801161E0: isolated MATCH, 268 B, but only the +0xEC flags field is reached through +0xCC.
-- st09 func_8011661C: isolated MATCH, 168 B, but two reads of +0xD6 count as one distinct field.
+- st09 Stg_leaper_turn_back_step: isolated MATCH, 168 B, but two reads of +0xD6 count as one distinct field.
   Prior: hard-m7-stagefam2, hard-m7-stagerule1, hard-m7-retry2a; prior solsw4/16/20.
 - st1d Stg_object_with_children_step: isolated 9 / 247, 260/268 B. The original has two write-only pointer spills at
   sp+0x10/+0x14, not merely a missing unused frame gap. No invented pointer array or union of sibling
@@ -168,7 +168,7 @@ These are all the pool's reported exact families; no main priority function has 
 | 268 | `st1d:func_8010E278` | `st09:func_8010BED8`, `st0e:func_80103710`, `st14:func_8010A02C`, `st1d:Stg_chase_player_timed_b` |
 | 268 | `st09:func_801161E0` | `st0e:func_8010645C`, `st13:func_80103C20` |
 | 220 | `st09:Stg_start_hit_knockback` | `st0e:Stg_start_hit_knockback`, `st13:func_80103B44` |
-| 168 | `st09:func_8011661C` | `st0e:func_80106898`, `st13:func_8010405C` |
+| 168 | `st09:Stg_leaper_turn_back_step` | `st0e:Stg_leaper_turn_back_step`, `st13:Stg_leaper_turn_back_step` |
 
 ## Disposition
 

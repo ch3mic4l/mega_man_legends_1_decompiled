@@ -32,7 +32,7 @@
 #include "stage_id.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -564,7 +564,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
 extern u8 D_801224EC[];
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
@@ -645,7 +645,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 
 /* Spawns the objects of the stage's list at the start of a stage: for each entry (up to the one whose first byte is -1) whose flag (+0x14) is clear and
- * whose class has a free record in its pool (func_80031418, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
+ * whose class has a free record in its pool (Pool_take_class20_actor, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
@@ -665,7 +665,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -1120,7 +1120,7 @@ void St00_scaling_object_step(StgRec *obj) {
 /* An object-loop handler (D_8011A6CC[3], slot 0x6C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80112B9C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80113EA4((StgRec *)h);
+        Stg_dispatch_subtype((StgRec *)h);
     } else {
         St00_init_object_unit_scale((StgRec *)h);
     }
@@ -1300,7 +1300,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", St00_place_at_actor_po
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113010(StgRec *obj) {
+void St00_dispatch_attachment_transform_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA10[obj->f09])(obj);
 }
 
@@ -1343,7 +1343,7 @@ void St00_step_object_vertical_jitter(StgRec *rec) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA28 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113130(StgRec *obj) {
+void St00_dispatch_vertical_jitter_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA28[obj->f09])(obj);
 }
 
@@ -1489,7 +1489,7 @@ void Stg_dispatch_state_m(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA58 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801134E4(StgRec *obj) {
+void St00_dispatch_matrix_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA58[obj->f09])(obj);
 }
 
@@ -1520,7 +1520,7 @@ void Stg_dispatch_state_n(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA70 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801135A0(StgRec *obj) {
+void St00_dispatch_z_motion_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA70[obj->f09])(obj);
 }
 
@@ -1592,7 +1592,7 @@ void Stg_dispatch_state_o(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA8C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113768(StgRec *obj) {
+void St00_dispatch_fall_land_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CA8C[obj->f09])(obj);
 }
 
@@ -1699,7 +1699,7 @@ void Stg_dispatch_state_p(StgRec *obj) {
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CAB8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80113BB4(StgRec *obj) {
+void St00_dispatch_texture_scroll_phase(StgRec *obj) {
     PS1_FN(StgFn, D_8011CAB8[obj->f09])(obj);
 }
 
@@ -1816,7 +1816,7 @@ void func_80113E9C(StgRec *rec) {
 }
 
 /* Runs the handler of a stage record: calls the function that the table D_8011CAC0 holds at the record's byte f03 (offset 0x03), with the record as its argument. */
-void func_80113EA4(StgRec *rec) {
+void Stg_dispatch_subtype(StgRec *rec) {
     PS1_FN(StgFn, D_8011CAC0[rec->f03])(rec);
 }
 
@@ -1905,10 +1905,10 @@ void func_80114148(StgRec *obj) {
 void func_80114168(StgRec *obj) {
 }
 
-void func_80052528(s32);
+void Contact_clear_carry_links(s32);
 extern VECTOR D_8011CB08[1];
 
-/* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls func_80052528 on
+/* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls Contact_clear_carry_links on
  * the record and spawns a kind-5 effect (0x80, 0x42) at the record's point lifted by 0x80; phase 1 counts +0xC down from 1 and, at 0, moves on with the colour
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls Pool_defer_classE0_free on the record
  * and Stage_pickup_drop_row on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
@@ -1925,7 +1925,7 @@ void Stg_shootable_object_die(StgRec *obj) {
         ((u8 *)obj)[0xC] = 1; /* PS1-layout */
         obj->f40 = 0x808080;
         PS1_AND_WORD_LO_U16(obj->f2C, 0xFFF7);
-        func_80052528(PS1_A(obj));
+        Contact_clear_carry_links(PS1_A(obj));
         e = (StgFx *)func_80031618();
         if (e != NULL) {
             e->kind = 5;

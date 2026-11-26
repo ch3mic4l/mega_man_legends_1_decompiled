@@ -19,7 +19,7 @@
 #include "stgreq_ids.h"
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -1684,7 +1684,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_ring_rows_emit_fad
 extern u32 D_80118164[];
 
 /* Calls the handler D_80118164[f3] with the record (f3 is the byte at +3 of the effect record). */
-void func_8010AEBC(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80118164[fx->f3])(fx);
 }

@@ -341,10 +341,10 @@ typedef struct {
 } DispEnt; /* 0x14-byte entry, byte 0 is the actor slot */
 PS1_LAYOUT(DispEnt, 0x14);
 extern DispEnt D_8011DD68[];
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern s32 D_8011DD60;
 
-/* Clears D_8011DD60; if mode is 0, for the one entry D_8011DD68[0]: calls func_8001EAE8 on it, sets D_8011EA60[slot] = D_800C4C6C[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in D_8011DD60. */
+/* Clears D_8011DD60; if mode is 0, for the one entry D_8011DD68[0]: calls Scene_spawn_record on it, sets D_8011EA60[slot] = D_800C4C6C[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in D_8011DD60. */
 void St09_load_entry_actor_slots(s8 mode) {
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 slot;
@@ -355,7 +355,7 @@ void St09_load_entry_actor_slots(s8 mode) {
         i = 0;
         do {
             slot = D_8011DD68[i].slot;
-            func_8001EAE8((u8 *)&D_8011DD68[i]);
+            Scene_spawn_record((u8 *)&D_8011DD68[i]);
             i++;
             addr = D_8011EA60[slot] = D_800C4C6C[slot];
             PS1_P(StgRec, addr)->f06 &= 0xDF;

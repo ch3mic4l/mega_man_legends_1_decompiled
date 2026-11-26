@@ -1000,7 +1000,7 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
 }
 
 /* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0);
- * Scene_start_script(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
+ * Scene_start_script(D_8010DD68, D_8010DB10); then Scene_spawn_record(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
 void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *table_entry;
     s32 entry_index;
@@ -1010,7 +1010,7 @@ void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     Scene_start_script(D_8010DD68, D_8010DB10);
     table_entry = D_8010DCF0;
     do {
-        func_8001EAE8(table_entry);
+        Scene_spawn_record(table_entry);
         entry_index += 1;
         table_entry += 0x14;
     } while (entry_index < 7);
@@ -1266,7 +1266,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     Scene_start_script(D_8010DF28, D_8010DDC8);
     table_entry = D_8010DEB0;
     do {
-        func_8001EAE8(table_entry);
+        Scene_spawn_record(table_entry);
         entry_index += 1;
         table_entry += 0x14;
     } while (entry_index < 6);

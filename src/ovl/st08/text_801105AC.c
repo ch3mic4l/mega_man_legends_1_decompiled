@@ -89,7 +89,7 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
@@ -277,7 +277,7 @@ void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void func_8010A8E8(StgRec *h, u32 arg1);
 void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
-void func_8010A910(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 extern u32 D_80114024[];
 void Stg_facing_actor_run(StgFx *arg0);
@@ -321,7 +321,7 @@ extern u8 D_80118588[];
 void Stg_route_group_check_stops(StgRec *arg0);
 void St08_init_static_model_once(StgFx *h);
 extern u32 D_80114224[];
-void func_80110084(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 void func_8001A008(u16, s32, s32);
 void Sound_request_mix_fade(u8);
 void St08_place_player_at_saved_pose_b(s32, s32, s32, s32);

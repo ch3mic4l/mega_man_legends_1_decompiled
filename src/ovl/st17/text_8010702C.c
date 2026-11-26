@@ -29,12 +29,12 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(ObjHdr *arg0);
+void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(ObjHdr *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
@@ -276,7 +276,7 @@ void St17_group_06_step_text_cursors(u8 *obj_bytes, StgTxtCur *cursor) {
     }
 }
 
-void func_80033A28(u8 *rec);
+void Actor_anim_unpack_pose(u8 *rec);
 void Actor_pose_build_yaw(u8 *rec);
 void St17_group_06_step_text_cursors(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
@@ -322,7 +322,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         break;
     case 1:
     case 4:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         break;
     }

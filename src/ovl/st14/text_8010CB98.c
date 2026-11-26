@@ -56,14 +56,14 @@ void func_80101198(ObjHdr *arg0);
 extern u32 D_801154B0[];
 void func_80101C28(ObjHdr *arg0);
 extern u32 D_801154E0[];
-void func_80101EB4(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_80115500[];
 void func_80101EF0(StgFx *arg0);
 void func_801023C4(StgRec *arg0);
 extern u32 D_80115524[];
 void func_80102DB4(StgFx *arg0);
 extern u32 D_80115530[];
-void func_80102E88(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void func_80102EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
@@ -1101,12 +1101,12 @@ void Stg_step_model_row_sequence_pair(void *obj, void *sel) {
 }
 
 void Actor_pose_build_yaw(u8 *);
-void func_80033A28(u8 *);
+void Actor_anim_unpack_pose(u8 *);
 extern u32 D_80115D9C[];
 
 /* The step entry of the actor table D_801144EC (its only slot). Runs the phase handler D_80115D9C[f09],
  * then saves pos, fix and rot into pos2, fix2 and rot2. When f0D == 0 it ticks the animation
- * (func_80032488), else func_80033A28 and Actor_pose_build_yaw. Same asm as st19 Stg_actor_phase_update
+ * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st19 Stg_actor_phase_update
  * and Stg_actor_phase_update_b (other phase tables). */
 void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80115D9C[((StgRec *)h)->f09])((StgRec *)h);
@@ -1116,7 +1116,7 @@ void Stg_actor_phase_update(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488(h);
     } else {
-        func_80033A28((u8 *)h);
+        Actor_anim_unpack_pose((u8 *)h);
         Actor_pose_build_yaw((u8 *)h);
     }
 }
@@ -3361,7 +3361,7 @@ void St14_init_zone_mask_from_flags(StgRec *r) {
 extern u32 D_80116200[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80116200 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80112D70(StgRec *obj) {
+void St14_dispatch_lake_message_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80116200[obj->f09])(obj);
 }
 

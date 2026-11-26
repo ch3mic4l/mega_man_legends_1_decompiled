@@ -41,12 +41,12 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(ObjHdr *arg0);
+void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(ObjHdr *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
@@ -3407,7 +3407,7 @@ PS1_LAYOUT(St17P16, 16);
  * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
- * func_80037634, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
+ * Weapon_get_slot_range, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
 void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -3492,7 +3492,7 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x82;
     func_8002F9C4((u8 *)r, NULL);
     r->f02 = 0x2E;
-    r->f0B = func_80037634(D_800B51B0, 2);
+    r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
@@ -3618,7 +3618,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 extern u32 D_8011C250[];
 
 /* Calls the handler D_8011C250[f3] with the record. */
-void func_80113088(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C250[fx->f3])(fx);
 }
@@ -3851,7 +3851,7 @@ void St17_emit_sparks_negative_z(StgFx *emitter) {
 extern u32 D_8011C288[];
 
 /* Calls the handler D_8011C288[f3] with the record. */
-void func_8011381C(ObjHdr *h) {
+void Stg_dispatch_subtype_b(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C288[fx->f3])(fx);
 }
@@ -4633,7 +4633,7 @@ void St17_select_entry_variant_and_dispatch(StgRec *obj) {
 extern u32 D_8011C63C[];
 
 /* Calls the handler D_8011C63C[f3] with the record. */
-void func_80114EC4(StgRec *h) {
+void Stg_dispatch_subtype_c(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C63C[fx->f3])(fx);
 }

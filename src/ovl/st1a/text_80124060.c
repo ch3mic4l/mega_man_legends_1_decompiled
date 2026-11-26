@@ -259,7 +259,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_watch_update);
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Spawns objects from the list the word at +0x18 points to (hdr = that address, entries from
  * hdr->list, until an entry with id == -1). For each entry with Sce_flag_test(flag) == 0, by cls:
- * 0x20 allocates with func_80031418, 0x40 with Pool_take_class40_actor, 0x60 with func_80031518, 0xE0 with
+ * 0x20 allocates with Pool_take_class20_actor, 0x40 with Pool_take_class40_actor, 0x60 with func_80031518, 0xE0 with
  * Pool_take_classE0_object; other classes are skipped. A non-NULL object is filled from the entry (which
  * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
  * D_8013975C. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
@@ -278,7 +278,7 @@ void Stg_watch_spawn_list(StgRec *record) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -393,7 +393,7 @@ void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_d
 }
 
 /* Calls D_8013323C[f3](fx, partner_data, sub_data). */
-void func_80124BA8(StgRec *h, void *partner_data, void *sub_data) {
+void Stg_dispatch_subtype(StgRec *h, void *partner_data, void *sub_data) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFnArgs, D_8013323C[fx->f3])(fx, partner_data, sub_data);
 }
@@ -1183,7 +1183,7 @@ void MainGate_init_kind_31_vertical_effect(StgRec *actor, void *unused_scene, vo
 }
 
 /* Calls D_801335C8[f3](fx, scene_data, sub_data). */
-void func_801262EC(StgRec *h, void *scene_data, void *sub_data) {
+void Stg_dispatch_subtype_b(StgRec *h, void *scene_data, void *sub_data) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFnArgs, D_801335C8[fx->f3])(fx, scene_data, sub_data);
 }
@@ -1214,7 +1214,7 @@ void MainGate_lower_kind_31_effect_on_cue_19(StgFx *effect, void *scene_data, vo
 /* Starts rising on cue 4, frame 0x55.
  * Stops after the vertical offset reaches 0x100. */
 void MainGate_raise_kind_31_effect_on_cue_04(StgFx *effect, void *scene_data, void *unused_data) { /* a StgFxFnArgs handler: the third argument is not used */
-    StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher func_801262EC passes on */
+    StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher Stg_dispatch_subtype_b passes on */
     s32 state = effect->f09;
 
     switch (state) {
@@ -1270,7 +1270,7 @@ void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
 }
 
 /* Calls D_801335DC[f3](fx). */
-void func_80126514(StgRec *h) {
+void Stg_dispatch_subtype_c(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335DC[fx->f3])(fx);
 }
@@ -1385,7 +1385,7 @@ void MainGate_init_kind_36_variants_6_7(StgFx *fx) {
 }
 
 /* Calls D_801335FC[f3](fx). */
-void func_801268D8(StgRec *h) {
+void Stg_dispatch_subtype_d(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335FC[fx->f3])(fx);
 }
@@ -1857,7 +1857,7 @@ void Stg_dispatch_and_queue_contact(ObjHdr *h) {
 }
 
 /* Calls D_80133678[f3](fx). */
-void func_80127814(StgRec *h) {
+void Stg_dispatch_subtype_e(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80133678[fx->f3])(fx);
 }
@@ -1946,7 +1946,7 @@ void MainGate_init_kind_37_variants_4_5(StgFx *effect) {
 }
 
 /* Calls D_80133690[f3](fx). */
-void func_80127AA8(StgRec *h) {
+void Stg_dispatch_subtype_f(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFn, D_80133690[fx->f3])(fx);
 }

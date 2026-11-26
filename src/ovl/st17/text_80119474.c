@@ -32,12 +32,12 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(ObjHdr *arg0);
+void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(ObjHdr *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
 void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
@@ -93,9 +93,9 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
 void func_80110C7C(ObjHdr *arg0);
 extern u32 D_8011C250[];
-void func_80113088(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 D_8011C288[];
-void func_8011381C(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_8011C290[];
 void func_80113858(StgFx *arg0);
 void St17_wait_for_screen_flash(StgRec *effect);
@@ -110,13 +110,13 @@ void func_80114D30(void);
 extern u32 D_8011C620[];
 void func_80114D94(ObjHdr *arg0);
 extern u32 D_8011C63C[];
-void func_80114EC4(StgRec *arg0);
+void Stg_dispatch_subtype_c(StgRec *arg0);
 void func_80115014(StgRec *arg0);
 extern u32 D_8011C648[];
-void func_80116930(ObjHdr *arg0);
+void Stg_dispatch_subtype_d(ObjHdr *arg0);
 extern u32 D_80121230[];
 void Stg_dispatch_f04(StgRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void St17_request_entry_2arg(s32 arg0, s32 arg1);
 extern u8 D_800BBA90;
 extern u8 D_80121278[];
@@ -217,7 +217,7 @@ extern u8 D_80122038[];
 void St17_step_timeline_06_spawn_wait(StgRec *obj) {
     switch (obj->f06) {
     case 0:
-        func_8001EAE8(D_80122038);
+        Scene_spawn_record(D_80122038);
         obj->f06++;
         break;
     case 1:
@@ -243,22 +243,22 @@ void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
     if (cue->f10 == 0) {
         actor_flags = PS1_P(u8, cue->f28);
         *actor_flags &= 0xFD;
-        func_8001EAE8(D_8012204C);
+        Scene_spawn_record(D_8012204C);
         St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 0);
     }
 }
 
-/* Timeline 06 (D_80122628) group 1, cue 2: at f10 == 0, spawns the record D_80122074 through func_8001EAE8. */
+/* Timeline 06 (D_80122628) group 1, cue 2: at f10 == 0, spawns the record D_80122074 through Scene_spawn_record. */
 void St17_cue_timeline_06_spawn_record_2074(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_8001EAE8(D_80122074);
+        Scene_spawn_record(D_80122074);
     }
 }
 
-/* Timeline 06 (D_80122628) group 1, cue 3: at f10 == 0, spawns the record D_80122060 through func_8001EAE8. */
+/* Timeline 06 (D_80122628) group 1, cue 3: at f10 == 0, spawns the record D_80122060 through Scene_spawn_record. */
 void St17_cue_timeline_06_spawn_record_2060(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_8001EAE8(D_80122060);
+        Scene_spawn_record(D_80122060);
     }
 }
 
@@ -485,7 +485,7 @@ void St17_step_tint_scene_cue_01(StgRec *controller) {
         linked_actor->f00 &= 0xFD;
         linked_actor = PS1_P(StgRec, controller->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
         linked_actor->f08 += 1;
-        func_8001EAE8(D_801226F0);
+        Scene_spawn_record(D_801226F0);
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
@@ -511,7 +511,7 @@ void St17_step_tint_scene_cue_02(StgRec *controller) {
     switch (controller->f10) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, controller->f28));
-        func_8001EAE8(D_80122704);
+        Scene_spawn_record(D_80122704);
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
@@ -536,7 +536,7 @@ void St17_step_tint_scene_cue_03(StgRec *controller) {
     switch (controller->f10) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, controller->f2C));
-        func_8001EAE8(D_80122718);
+        Scene_spawn_record(D_80122718);
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
@@ -588,8 +588,8 @@ void St17_step_scene_handoff_wait(StgRec *record) {
             record->state = record->state - 1;
             return;
         }
-        func_8001EAE8(D_80122740);
-        func_8001EAE8(D_80122740 + 0x14);
+        Scene_spawn_record(D_80122740);
+        Scene_spawn_record(D_80122740 + 0x14);
         Fade_start_task(7);
         record->f06 = 0;
         func_8001F158();
@@ -731,7 +731,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         D_800BC7F0 = PS1_A(D_80122768);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_801227C4); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
         STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
-        func_8001EAE8(D_801226DC);
+        Scene_spawn_record(D_801226DC);
         obj->f05 = obj->f05 + 1;
         break;
     case 1:

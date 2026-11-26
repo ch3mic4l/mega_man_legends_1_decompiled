@@ -138,16 +138,16 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
 }
 
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 
-/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80033A28(rec) and
+/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always Actor_anim_unpack_pose(rec) and
  * Actor_pose_build_yaw(rec). */
 void St16_start_animation_1_then_unpack_pose(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
-    func_80033A28((u8 *)r);
+    Actor_anim_unpack_pose((u8 *)r);
     Actor_pose_build_yaw((u8 *)r);
 }
 
@@ -164,11 +164,8 @@ void Stg_step_animation_1(StgRec *rec) {
 
 extern u32 D_80103BAC[];
 
-/* Calls the function at D_80103BAC[f09] with rec. */
-/* Proposed Stg_dispatch_vertex_A_phase: calls the handler at the record f09 index of the local phase
- * table. Other overlay copies defer the family rename.
- */
-void func_80101264(StgRec *r) {
+/* Calls the handler at the record f09 index of the local phase table D_80103BAC. */
+void Stg_dispatch_vertex_A_phase(StgRec *r) {
     PS1_FN(StgFn, D_80103BAC[r->f09])(r);
 }
 extern u8 D_800C4C52;
@@ -201,7 +198,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
         Stg_start_second_script_cursor(header, (StgInitB *)cursor, 0);
         ((StgRec *)header)->f08++;
     }
-    func_80101264((StgRec *)header);
+    Stg_dispatch_vertex_A_phase((StgRec *)header);
     if (D_800C4C50 == 1) {
         if (D_800C4C51 != 0) {
             if (D_800C4C51 == D_800C4C50) {
@@ -520,7 +517,7 @@ void Stg_step_flight_variant_animation(StgRec *actor) {
             func_80032488(actor);
             return;
         }
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
     }
 }
@@ -530,11 +527,8 @@ void func_80101CE0(void) {}
 
 extern u32 D_80103C5C[];
 
-/* Calls the function at D_80103C5C[f09] with rec. */
-/* Proposed Stg_dispatch_vertex_B_phase: calls the handler at the record f09 index of the local phase
- * table. Other overlay copies defer the family rename.
- */
-void func_80101CE8(StgRec *r) {
+/* Calls the handler at the record f09 index of the local phase table D_80103C5C. */
+void Stg_dispatch_vertex_B_phase(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }
 
@@ -568,7 +562,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
         actor->f08 = actor->f08 + 1;
     }
-    func_80101CE8(actor);
+    Stg_dispatch_vertex_B_phase(actor);
     if (D_800C4C50 == 1) {
         switch (D_800C4C51) { /* a switch, not an if chain: its case 1 compares with the register that held D_800C4C50 (== 1 here) */
         case 0:

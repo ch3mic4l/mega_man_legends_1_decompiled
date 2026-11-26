@@ -18,7 +18,7 @@
 #include "stgreq_ids.h"
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -244,7 +244,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
 void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
-void func_8010AEBC(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
 void func_8010C248(StgRec *arg0);
 extern u32 D_8011822C[];
@@ -286,7 +286,7 @@ extern u32 D_80118348[];
 void func_8010F5EC(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80118480[];
-void func_8010FAC4(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 D_80118488[];
 void func_8010FB00(StgFx *arg0);
 extern u8 D_8011835C[];
@@ -315,7 +315,7 @@ void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 extern s8 D_800B51B8;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
@@ -337,7 +337,6 @@ extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
 void func_80110AB8(StgHdlRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void Stg_script_pair_advance_player(u8 *);
@@ -357,7 +356,7 @@ void St19_spawn_kind_1F_pair(s32 mode);
 void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void St19_spawn_kind_41_actor(void);
 extern u32 D_8011F4A8[];
 extern u8 D_8011F4D6;
@@ -526,7 +525,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *arg0, void *arg1);
 
 /* Per-frame step of st19's early script actor (an outer ObjCall handler, `D_801161F0[12]`): runs its state handler
  * D_80119858[f09] (slot 0 St19_init_early_script_actor), then snapshots the position, fixed-point position and rotation that
- * handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
+ * handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_rows_10_12).
  * Same family as St19_group_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
@@ -542,7 +541,7 @@ void St19_early_script_actor_frame_update(ObjHdr *h) {
     if (obj->f0D == 0) {
         func_80032488((u8 *)obj);
     } else {
-        func_80033A28((u8 *)obj);
+        Actor_anim_unpack_pose((u8 *)obj);
         Actor_pose_build_yaw((u8 *)obj);
     }
     Stg_step_model_row_halfword_script_pair_rows_10_12(obj, blk);
@@ -897,7 +896,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *tab) {
 }
 
 /* Slot 0 of the step table D_80119D20. On its first call (state 0) turns the actor to yaw f56 = -0x600, starts clip 1
- * (func_800322A8(rec, 1, 0)) and advances state; every call then unpacks the pose (func_80033A28) and builds it
+ * (func_800322A8(rec, 1, 0)) and advances state; every call then unpacks the pose (Actor_anim_unpack_pose) and builds it
  * (Actor_pose_build_yaw). Copy: St19_turn_start_animation_1_then_unpack_pose_b (D_80119D50). */
 void St19_turn_start_animation_1_then_unpack_pose(StgRec *r) {
     if (r->state == 0) {
@@ -905,7 +904,7 @@ void St19_turn_start_animation_1_then_unpack_pose(StgRec *r) {
         func_800322A8((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
-    func_80033A28((u8 *)r);
+    Actor_anim_unpack_pose((u8 *)r);
     Actor_pose_build_yaw((u8 *)r);
 }
 
@@ -933,7 +932,7 @@ void St19_group_09_step_clip_02(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
@@ -1093,7 +1092,7 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
         actor->state = 3;
         break;
     case 2:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         Actor_pose_build_yaw((u8 *)actor);
         break;
     case 3:
@@ -1105,6 +1104,6 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
 extern u32 D_80119D20[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80119D20 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801141B8(StgRec *obj) {
+void St19_dispatch_group_09_phase(StgRec *obj) {
     PS1_FN(StgFn, D_80119D20[obj->f09])(obj);
 }

@@ -40,7 +40,7 @@ extern s16 Shl07_attraction_speeds[];
 s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
 
 /* Per frame: f0B++. owner = the PL_WORK func_80036294(f0C) returns; owner_pos = its pos; radius =
- * func_80037634(D_800B51B0, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
+ * Weapon_get_slot_range(D_800B51B0, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
  * D_800A3B40 (0x48 bytes apart); for an entry whose kind byte (read signed) is nonzero, f2 == 0x87
  * and f08 < 5, it skips the entry unless each axis of owner_pos - f38 lies in -radius..radius and the squared
  * distance is below radius * radius. For an entry that passes: dir = the normalised (owner_pos - f38)
@@ -72,7 +72,7 @@ void Shl07_attract_effects(StgRec *rec) {
     rec->f0B++;
     owner = (PL_WORK *)func_80036294(rec->f0C);
     owner_pos = owner->pos;
-    radius = func_80037634(D_800B51B0, 7);
+    radius = Weapon_get_slot_range(D_800B51B0, 7);
     speed = Shl07_attraction_speeds[D_800B56E0];
     for (i = 0; i < 0x40; i++) {
         effect = (StgFx *)(D_800A3B40 + i * 0x48); /* PS1-layout */

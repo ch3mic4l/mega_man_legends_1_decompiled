@@ -118,7 +118,7 @@ void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 void Pool_defer_classE0_free(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
@@ -487,6 +487,6 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
 extern u32 D_80116594[];
 
 /* Calls the handler D_80116594[f3] with the record. */
-void func_8011422C(ObjHdr *h) {
+void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80116594[((StgFx *)h)->f3])(((StgFx *)h));
 }

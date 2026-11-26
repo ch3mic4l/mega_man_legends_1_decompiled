@@ -178,7 +178,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u32 D_8009884C;
 
 /* Sets up a stage actor and its child: scale, state 1, the life (f6E, fB0, fB2) from byte 8 of its kind descriptor << 6 plus byte 8
- * of descriptor 0x48 of D_80098844 << 7, its St1dFx3E0 effect fields, a class-0x59 child (func_80031418) placed at its position
+ * of descriptor 0x48 of D_80098844 << 7, its St1dFx3E0 effect fields, a class-0x59 child (Pool_take_class20_actor) placed at its position
  * and turn, and a HUD row (Hud_row_take). */
 void St1d_init_actor_and_child(StgRec *actor) {
     s32 life;
@@ -217,7 +217,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
     actor->st1dFx.f42A = 0xA00;
     actor->st1dFx.f58 = 0;
     actor->f64 = 0;
-    child = (StgRec *)func_80031418();
+    child = (StgRec *)Pool_take_class20_actor();
     if (child != NULL) {
         actor->st1dFx.f59 = child->f01;
         child->f00 = 1;
@@ -964,7 +964,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
  * (stride 0x3C0) whose first byte is nonzero, c37 counts those with byte 2 == 0x37 and c3
  * those with byte 2 == 3. When c3 + c37 < cfg->f5C (cfg = block at +0x3E0): id = cfg->f5A
  * (func_80036294(id) is called, result unused, when id != 0xFF) and one record o =
- * func_80031418() is made (the spawn is skipped when it is NULL). Kind A (f02 = 0x37, f03 = 1,
+ * Pool_take_class20_actor() is made (the spawn is skipped when it is NULL). Kind A (f02 = 0x37, f03 = 1,
  * f0C = 0, y offset 0xC0) is used when c3 == c37 and cfg->f432 & 1 is set, or when c37 < c3;
  * kind B (f02 = 3, f03 = 0x41, f0C = 0x10, y offset 0x100) when c3 == c37 and that mask is
  * clear, or when c37 > c3. In both kinds f00 = 1, f04, f05, f0D, f0E, f0F = 0, f56 = (angle +
@@ -1023,7 +1023,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
             /* The four spawn arms are kept apart on purpose: a shared body (or a condition merging the equal-count and fewer-0x37 cases) compiles to a different layout. */
             if (type3_count == type37_count) {
                 if (path->f432 & 1) {
-                    spawned_actor = (StgRec *)func_80031418();
+                    spawned_actor = (StgRec *)Pool_take_class20_actor();
                     if (spawned_actor == 0) {
                         goto spawn_done;
                     }
@@ -1050,7 +1050,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                         spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
                     }
                 } else {
-                    spawned_actor = (StgRec *)func_80031418();
+                    spawned_actor = (StgRec *)Pool_take_class20_actor();
                     if (spawned_actor == 0) {
                         goto spawn_done;
                     }
@@ -1078,7 +1078,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     }
                 }
             } else if (type37_count < type3_count) {
-                spawned_actor = (StgRec *)func_80031418();
+                spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor == 0) {
                     goto spawn_done;
                 }
@@ -1105,7 +1105,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
                 }
             } else {
-                spawned_actor = (StgRec *)func_80031418();
+                spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor == 0) {
                     goto spawn_done;
                 }

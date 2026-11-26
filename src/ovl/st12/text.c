@@ -411,13 +411,13 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
 }
 
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u32 D_800BC7F0;
 extern u8 D_80108804[];
 extern u8 D_801088F4[];
 extern u8 D_80108AF0[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then func_8001EAE8 on each of the 12 entries of D_80108804 (stride 0x14). */
+/* func_8001E6C0(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then Scene_spawn_record on each of the 12 entries of D_80108804 (stride 0x14). */
 void St12_init_entry_scene_records(StgHdlRec *controller) {
     u8 *entry;
     s32 i;
@@ -428,7 +428,7 @@ void St12_init_entry_scene_records(StgHdlRec *controller) {
     D_800BC7F0 = PS1_A(D_801088F4);
     controller->fA4 = PS1_A(D_80108AF0);
     do {
-        func_8001EAE8(entry);
+        Scene_spawn_record(entry);
         i += 1;
         entry += 0x14;
     } while (i < 0xC);

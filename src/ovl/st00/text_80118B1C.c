@@ -27,7 +27,7 @@
 #include "stgreq_ids.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
-void func_80113EA4(StgRec *);
+void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
@@ -375,7 +375,7 @@ void func_801116DC(ObjHdr *hdr);
 void Stg_watch_init(StgRec *obj);
 void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *Pool_take_classE0_object(void);
 typedef struct {
@@ -446,7 +446,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 
 /* Spawns the objects of the stage's list at the start of a stage: for each entry (up to the one whose first byte is -1) whose flag (+0x14) is clear and
- * whose class has a free record in its pool (func_80031418, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
+ * whose class has a free record in its pool (Pool_take_class20_actor, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
@@ -475,13 +475,13 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (St00_set_matrix_at_slot0_actor_midpoint's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 void St00_place_at_actor_point(StgRec *rec);
-void func_80113010(StgRec *obj);
+void St00_dispatch_attachment_transform_phase(StgRec *obj);
 void func_8011304C(StgRec *rec);
 void St00_step_y_by_scratchpad_parity(StgRec *rec);
 void St00_init_jitter_base_from_y(StgRec *rec);
 void St00_step_sink_jitter_base(StgRec *rec);
 void St00_step_object_vertical_jitter(StgRec *rec);
-void func_80113130(StgRec *obj);
+void St00_dispatch_vertical_jitter_phase(StgRec *obj);
 void St00_reset_identity_matrix(StgRec *rec);
 void St00_init_identity_matrix_at_actor_height(StgRec *rec);
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
@@ -499,13 +499,13 @@ void St00_step_descend_to_y0_with_random_fx(StgRec *rec);
 void St00_step_y_shake_countdown_a(StgRec *rec);
 void func_801134A0(StgRec *rec);
 void Stg_dispatch_state_m(StgRec *obj);
-void func_801134E4(StgRec *obj);
+void St00_dispatch_matrix_motion_phase(StgRec *obj);
 void func_80113520(StgRec *rec);
 void St00_init_z_motion_word(StgRec *rec);
 void St00_step_decrease_z_motion_word(StgRec *rec);
 extern u32 D_8011CA68[];
 void Stg_dispatch_state_n(StgRec *obj);
-void func_801135A0(StgRec *obj);
+void St00_dispatch_z_motion_phase(StgRec *obj);
 void func_801135DC(StgRec *rec);
 void St00_init_fall_velocity(StgRec *rec);
 void St00_spawn_land_fx(StgRec *rec);
@@ -518,7 +518,7 @@ void St00_step_y_shake_countdown_b(StgRec *rec);
 void func_80113724(StgRec *rec);
 extern u32 D_8011CA78[];
 void Stg_dispatch_state_o(StgRec *obj);
-void func_80113768(StgRec *obj);
+void St00_dispatch_fall_land_phase(StgRec *obj);
 void St00_reset_display_matrix(StgRec *rec);
 void func_801137FC(StgRec *rec);
 void St00_step_reset_counters(StgRec *rec);
@@ -534,7 +534,7 @@ void St00_scroll_back_16_and_advance_b(StgRec *rec);
 void St00_step_move_z_two_frames(StgRec *rec);
 void func_80113B70(StgRec *rec);
 void Stg_dispatch_state_p(StgRec *obj);
-void func_80113BB4(StgRec *obj);
+void St00_dispatch_texture_scroll_phase(StgRec *obj);
 void St00_copy_f38_from_indexed_record(StgRec *rec);
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
