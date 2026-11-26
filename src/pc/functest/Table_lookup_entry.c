@@ -1,10 +1,10 @@
 /* Equivalence test of the FUNCTIONAL `Table_lookup_entry` (src/main/game_8002D004.c): the entry lookup of an actor record in a table. Title rung of
- * `build/pc/fncov/default.json`. Its callees func_8002FE74 (the class of a type byte) and Memory_copy_words (a word copy) are C and run for real. The
+ * `build/pc/fncov/default.json`. Its callees Pool_class_of_id (the class of a type byte) and Memory_copy_words (a word copy) are C and run for real. The
  * expectation comes from the original asm, read instruction by instruction (Table_lookup_entry.s of the matching build's split):
  *
  *   - the table's first word is the entry count, read as a signed word (blez: zero and negative counts search nothing); the entries are 16 bytes
  *     each right after it: class byte, byte 1, byte 2, a pad byte, then three words (p4, p8, pC);
- *   - the class of the record is func_8002FE74 of the record's byte 1 (below 32: the bit 0x10 alone; else the bits 0xE0, the value 0xA0
+ *   - the class of the record is Pool_class_of_id of the record's byte 1 (below 32: the bit 0x10 alone; else the bits 0xE0, the value 0xA0
  *     becoming 0x80); a class of 0x60 whose record byte 2 is 0x80 or more (unsigned, sltiu) becomes 0x10;
  *   - an entry matches when its class byte equals that class, its byte 1 equals the record's byte 2, and (a nonnull key) its byte 2 equals the
  *     byte the key points at; the first match in table order wins;
@@ -173,7 +173,7 @@ static int asm_model(Img *m, s32 n, int has_key, u8 keyval) {
     u32 a1;
 
     a0 = m->rec[1];
-    /* func_8002FE74's asm: an unsigned compare with 32 splits the types; below it only bit 4 is kept; from it the top three bits are kept, and the value 0xA0 becomes 0x80 */
+    /* Pool_class_of_id's asm: an unsigned compare with 32 splits the types; below it only bit 4 is kept; from it the top three bits are kept, and the value 0xA0 becomes 0x80 */
     if (a0 >= 32) {
         a0 &= 0xE0;
         if (a0 == 0xA0)

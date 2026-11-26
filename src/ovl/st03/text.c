@@ -1943,10 +1943,10 @@ void Stg_spawn_list_by_index(s32 entry_index) {
     }
 }
 
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 
 /* Runs the handlers of the objects queued in the bit set D_8011536C (bit 31 - n for the record D_8011CB30[n]) and clears each bit: the class of the record
- * (func_8002FE74 of the byte +1) 0x20 picks the handler from the scratchpad table at +0x58 by the bytes +2 and +4, 0x60 from the one at +0x60 by the byte +2;
+ * (Pool_class_of_id of the byte +1) 0x20 picks the handler from the scratchpad table at +0x58 by the bytes +2 and +4, 0x60 from the one at +0x60 by the byte +2;
  * either sets the byte +8 to 2 and calls the handler with the record. Any other class only clears the bit. */
 void Stg_run_queued_obj_handlers(void) {
     s32 i = 0;
@@ -1957,7 +1957,7 @@ void Stg_run_queued_obj_handlers(void) {
                 /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
                 u8 *p = PS1_P(u8, D_8011CB30[i]);
 
-                switch (func_8002FE74(p[1])) {
+                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
                 case 0x20:
                     p[8] = 2;
                     PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p);
@@ -1982,7 +1982,7 @@ void Stg_run_queued_obj_slot(s8 n) {
         u8 *p = PS1_P(u8, D_8011CB30[n]);
 
         /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-        switch (func_8002FE74(p[1])) {
+        switch (Pool_class_of_id(p[1])) {
         case 0x20:
             p[8] = 2; /* PS1-layout */
             PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */

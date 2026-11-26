@@ -1,4 +1,4 @@
-/* Both asm wrappers lbu record+1 then return func_8002FE74's v0 unchanged.
+/* Both asm wrappers lbu record+1 then return Pool_class_of_id's v0 unchanged.
  * Its independent class expectation uses intervals from the callee's asm.
  * Check all byte values, unaligned record starts, margins, and full-width returns. */
 #include "functest.h"

@@ -338,7 +338,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031D5C);
 
 /* Tests the bearing from the first VECTOR to the second against two angular windows, with the second centered half a turn back.
  * The unsigned differences wrap modulo 0x1000. Stage shot and contact tests call this helper. */
-s32 func_80031DCC(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
+s32 Bearing_in_opposed_windows_vec(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
     u32 bearing = Bearing_between_vec(from, to);
     u32 opposed_center = (u32)second_center - 0x800;
     u32 second_delta = ((u32)second_half_width + (bearing - opposed_center)) & 0xFFF;
@@ -368,7 +368,7 @@ s32 Bearing_in_windows_vec(VECTOR *from, s32 first_center, s32 first_half_width,
     return 0;
 }
 
-/* The SVECTOR form of func_80031DCC. The first window uses the supplied center, and the second center rotates back by half a turn.
+/* The SVECTOR form of Bearing_in_opposed_windows_vec. The first window uses the supplied center, and the second center rotates back by half a turn.
  * Each unsigned difference wraps modulo 0x1000. */
 s32 func_80031EF0(SVECTOR *from, s32 first_center, s32 first_half_width, SVECTOR *to, s32 second_center, s32 second_half_width) {
     u32 bearing = Bearing_between_svec(from, to);

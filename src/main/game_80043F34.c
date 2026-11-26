@@ -1216,13 +1216,13 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 #endif
 
-/* Returns the pool class of the actor record's id byte (+1): func_8002FE74's class (0 or 0x10 for an id below 0x20, else the top three bits,
+/* Returns the pool class of the actor record's id byte (+1): Pool_class_of_id's class (0 or 0x10 for an id below 0x20, else the top three bits,
  * 0xA0 folded into 0x80), the value func_80036294 switches on to find the record's pool. No caller found in the asm (main or overlays); the local keeps its
  * old name. */
 /* Equivalence test: src/pc/functest/Actor_get_id_class.c. */
 /* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
 s32 Actor_get_id_class(u8 *record) {
-    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: the class/id byte +1. */
+    s32 anim_class = Pool_class_of_id(record[1]); /* PS1-layout: the class/id byte +1. */
 
     if (anim_class >= 0) {
         return anim_class;
@@ -1235,7 +1235,7 @@ s32 Actor_get_id_class(u8 *record) {
 /* Equivalence test: src/pc/functest/Actor_get_id_class.c. */
 /* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
 s32 Actor_get_id_class_b(u8 *record) {
-    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: the class/id byte +1. */
+    s32 anim_class = Pool_class_of_id(record[1]); /* PS1-layout: the class/id byte +1. */
 
     if (anim_class >= 0) {
         return anim_class;
@@ -1761,7 +1761,7 @@ void Stage_pickup_drop_first(void *record, void *position) {
     u32 entry_offset;
     u32 rows_address;
 
-    switch ((u32)func_8002FE74(record_bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
+    switch ((u32)Pool_class_of_id(record_bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
     case 0x40:
         entry_offset = record_bytes[2] * 4; /* PS1-layout */
         table_address = D_8009884C[0];
@@ -1795,7 +1795,7 @@ void Stage_pickup_drop_row(void *record, void *position, s32 row_index) {
     u32 entry_offset;
     u32 rows_address;
 
-    switch ((u32)func_8002FE74(record_bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
+    switch ((u32)Pool_class_of_id(record_bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
     case 0x40:
         entry_offset = record_bytes[2] * 4; /* PS1-layout: the table holds 4-byte entries (the PS1 address of a list of rows) */
         address = D_8009884C[0];

@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. Synthetic scenes (random cell grids, cell records, box lists and parts the generator draws) and the arithmetic of the function's own asm; nothing is read from the disc. */
 /* Equivalence test of the FUNCTIONAL `func_80048EA4` (src/main/game_800485E4.c), the height probe. The expectation is an independent model written from the original asm
  * (func_80048EA4.s of the matching build's split), structured differently from the C: it walks the same scene with the same real callees (Map_cells_around_point the cell list,
- * Map_set_probe_vector, func_8002FE74, Map_tile_by_index, Map_cell_index, the box tests through D_8008AA24, Map_part_slope_height) and compares the result and the whole RAM + scratchpad image.
+ * Map_set_probe_vector, Pool_class_of_id, Map_tile_by_index, Map_cell_index, the box tests through D_8008AA24, Map_part_slope_height) and compares the result and the whole RAM + scratchpad image.
  * What the asm does, as the model has it: the 8 bytes at `pos` are loaded (both words) and stored to scratchpad 0xC0; the cells listed at 0x118 are visited from the last to the
  * first, and the walk repeats until a pass leaves `best` (start 0x7FFF) as it was. A negative tile of the point's own cell gives the height ~((tile & 0x1F00) >> 1) - s16[0x12E]; a
  * positive tile names a cell record (position, flags, chain) whose box list is the chain's word at +4 (flags & 0xFFF nonzero) or +8; a box whose first part's type is >= 0x100 is
  * skipped, the others go to the box test D_8008AA24[(type & 0xF0) >> 4] and, when accepted, their first `cnt` parts are walked: a part whose param has a bit in the mask
- * (func_8002FE74(arg3) == 0 ? 0 : 0x8000) is skipped, the others set box[4], box[5] to the record's height + y0, y1, call Map_part_slope_height, and lower `best` to box[4] under the test of
+ * (Pool_class_of_id(arg3) == 0 ? 0 : 0x8000) is skipped, the others set box[4], box[5] to the record's height + y0, y1, call Map_part_slope_height, and lower `best` to box[4] under the test of
  * the sign of arg2 (>= 0: against the floor min(s16[0xC2], best); < 0: against s16[0xC2]). The result is best + s16[0x12E].
  * Cases: the overlap pre-step (pos on the scratchpad at 0xBC..0xC0, grid width 0, the case the first review round found), two literal scenes with hand-derived results (a part rejected
  * in the first pass and taken in the second; both signs of arg2), and ~700 random scenes (several cells, boxes and parts; accepted, rejected and skipped boxes; masked parts; both
@@ -162,7 +162,7 @@ static s32 model(const u8 *argp, Vec3i *vec, s32 arg2, u32 arg3, Stat *st) {
     memcpy(g_scratch + 0xC4, &w4, 4);
     n = Map_cells_around_point((SVECTOR *)(g_scratch + 0xC0), 0);
     Map_set_probe_vector(vec);
-    mask = func_8002FE74(arg3) == 0 ? 0 : 0x8000;
+    mask = Pool_class_of_id(arg3) == 0 ? 0 : 0x8000;
     if (flaw == F_NOFLIP)
         mask = 0;
     if (flaw == F_MASKINV)

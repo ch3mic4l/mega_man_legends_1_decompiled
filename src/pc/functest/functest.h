@@ -1205,6 +1205,7 @@ void functest_st1d_Stg_gunner_fire_shot(void);
 void functest_Bearing_step_pitch(void);
 void functest_Player_build_view_matrix(void);
 void functest_d16grab_restore(void);
+void functest_st00_func_80117094(void);
 void functest_st00_StgFx_step_particle_emitter(void);
 void functest_st00_St00_spawn_emitter_piece_fx(void);
 void functest_st08_Stg_walker_appear_at_player(void);

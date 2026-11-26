@@ -272,13 +272,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_pools_update_distanc
 
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BFB20[];
 
-/* Resolve a near-object ID for the target search and stage handlers. func_8002FE74
+/* Resolve a near-object ID for the target search and stage handlers. Pool_class_of_id
  * chooses the pool, and the low bits choose a slot at that pool's record stride.
  * Return null when the ID has no recognized pool. */
 u8 *func_80036294(s32 object_id) {
     u8 id = object_id;
 
-    switch (func_8002FE74(id)) {
+    switch (Pool_class_of_id(id)) {
     case 0:
         return D_800B51B0 + (id & 0xF) * 0x5F4; /* PS1-layout: the linked player records use the PL_WORK stride. */
     case 0x10:
