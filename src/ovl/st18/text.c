@@ -453,7 +453,7 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
         Stg_vertex5_schedule_10 += 6;
     }
     e = PS1_P(u16, Stg_vertex5_schedule_12);
-    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) { /* PS1-layout: six-byte entries; scene halfword +8, word +0x1C. */
         D_801078BC = D_80102378[e[2]];
         Stg_apply_slot5_vertex_pair_12(rec);
         Stg_vertex5_schedule_12 += 6;
@@ -878,7 +878,7 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
         Stg_vertex6_schedule_10 += 6;
     }
     e = PS1_P(u16, Stg_vertex6_schedule_12);
-    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) { /* PS1-layout: six-byte entries; scene halfword +8, word +0x1C. */
         D_801078D4 = D_8010264C[e[2]];
         Stg_apply_slot6_vertex_pair_12(rec);
         Stg_vertex6_schedule_12 += 6;
