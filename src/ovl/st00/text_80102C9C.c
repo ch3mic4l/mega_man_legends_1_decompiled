@@ -998,11 +998,11 @@ void St00_set_paired_effect_timer(StgRec *rec) {
     rec->state++;
 }
 
-StgFx *func_801185BC(u32, s16, s16, s16, u8);
+StgFx *StgFx_spawn_attached(u32, s16, s16, s16, u8);
 extern u32 D_80122450;
 extern u32 D_80122454;
 
-/* Decrements the halfword at offset 0xC; when it reaches 0 it is set to 0x80, the results of func_801185BC(record, +-0x14A, 0xA, 0x244, 0)
+/* Decrements the halfword at offset 0xC; when it reaches 0 it is set to 0x80, the results of StgFx_spawn_attached(record, +-0x14A, 0xA, 0x244, 0)
  * are stored (as addresses) in D_80122450 and D_80122454, and state is incremented. Every call adds 0xFFFCF8B0 to f20. */
 void St00_step_rise_spawn_effect_pair_on_timer(StgRec *rec) {
     s32 t;
@@ -1011,8 +1011,8 @@ void St00_step_rise_spawn_effect_pair_on_timer(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, t);
     if ((s16)t == 0) {
         STG_SET_BYTE_PAIR(rec->f0C, rec->f0D, 0x80, 0);
-        D_80122450 = PS1_A(func_801185BC(PS1_A(rec), 0x14A, 0xA, 0x244, 0));
-        D_80122454 = PS1_A(func_801185BC(PS1_A(rec), -0x14A, 0xA, 0x244, 0));
+        D_80122450 = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 0));
+        D_80122454 = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 0));
         rec->state++;
     }
     rec->f20 += 0xFFFCF8B0;
@@ -1029,12 +1029,12 @@ void St00_step_paired_effect_cues(StgRec *rec) {
     if ((s16)remaining == 0x1C) {
         PS1_P(StgRec, D_80122450)->f08 = 2;
         PS1_P(StgRec, D_80122454)->f08 = 2;
-        D_80122450 = PS1_A(func_801185BC(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
-        D_80122454 = PS1_A(func_801185BC(PS1_A(rec), -0x14A, 0xA, 0x244, 1));
+        D_80122450 = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
+        D_80122454 = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 1));
     }
     if (*(s16 *)((u8 *)rec + 0xC) == 4) { /* PS1-layout */
-        func_801185BC(PS1_A(rec), 0x14A, 0xA, 0x208, 2);
-        func_801185BC(PS1_A(rec), -0x14A, 0xA, 0x208, 2);
+        StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x208, 2);
+        StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x208, 2);
     }
     if (*(s16 *)((u8 *)rec + 0xC) == 0) { /* PS1-layout */
         PS1_P(StgRec, D_80122450)->f08 = 2;

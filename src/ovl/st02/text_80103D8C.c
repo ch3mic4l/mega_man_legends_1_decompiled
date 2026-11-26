@@ -993,7 +993,7 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 
 /* Allocates a kind-6 source with parent address, local offset and subtype; returns NULL
  * when full. Proposed name: Stg_fx6_spawn (copies and caller outside pool). */
-StgFx *func_801052F4(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
+StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

@@ -3,7 +3,7 @@
  * 4, 5 and 6 the halfword over the byte pair f0C/f0D is decremented through STG_SET_BYTE_PAIR_HALF(f0C, f0D, STG_GET_BYTE_PAIR_HALF(f0C, f0D) - 1)
  * (the E class, the 11-10 computed-pair and read macros) and then tested as a signed halfword.
  * ASM, on the record r (r+N the byte offset N): states 3, 4, 5: lhu r+0xC, addiu -1, sh r+0xC; a non-zero result changes
- * nothing else (the test drives these paths only: the zero paths call the overlay's own func_80102CF4). State 6: the halfword
+ * nothing else (the test drives these paths only: the zero paths call the overlay's own StgFx_spawn_attached). State 6: the halfword
  * r+0x16 -= 2, r+0x14 += 0x18, r+0x58 -= 0x10, func_8002FEA4(r, 0x900, -0xFA, 0), then the same decrement; when it gives 0:
  * byte +8 of the two effects whose PS1 addresses are in D_8010E054 / D_8010E058 := 2, r+0x14/+0x16/+0x18 := -0x12AC, -0x76C,
  * 0x118, state (r+0xA) += 1.
@@ -56,7 +56,7 @@ void functest_st16_Stg_step_flight_actor_spawn_and_countdown(void) {
     for (a = 0; a < sizeof counts / sizeof counts[0]; a++) {
         u16 pre = counts[a], post = (u16)(pre - 1);
         if (states[s] != 6 && post == 0) {
-            continue; /* states 3-5 reach func_80102CF4 at 0: not driven here */
+            continue; /* states 3-5 reach StgFx_spawn_attached at 0: not driven here */
         }
         seed++;
         for (i = 0; i < CD_RWIN; i++) {

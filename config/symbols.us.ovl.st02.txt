@@ -178,3 +178,4 @@ Stg_dispatch_subtype = 0x801056E8; // type:func
 St02_dispatch_animation_phase = 0x80103CDC; // type:func
 Stg_dispatch_flight_motion_phase = 0x801040D8; // type:func
 StgFx_step_particle_emitter = 0x80104AB8; // type:func
+StgFx_spawn_attached = 0x801052F4; // type:func

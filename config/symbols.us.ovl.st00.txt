@@ -435,3 +435,4 @@ St00_dispatch_z_motion_phase = 0x801135A0; // type:func
 St00_dispatch_fall_land_phase = 0x80113768; // type:func
 St00_dispatch_texture_scroll_phase = 0x80113BB4; // type:func
 StgFx_step_particle_emitter = 0x80117D80; // type:func
+StgFx_spawn_attached = 0x801185BC; // type:func

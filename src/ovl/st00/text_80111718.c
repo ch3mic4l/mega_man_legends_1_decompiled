@@ -4063,10 +4063,10 @@ void Stg_fx6_dispatch(ObjHdr *h) {
     }
 }
 
-/* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
+/* The same function as st02's StgFx_spawn_attached (identical asm: tools/families.py). */
 /* Allocates a kind 1 effect and stores the supplied parent address,
  * local offset and subtype. Returns the effect pointer. */
-StgFx *func_801185BC(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
+StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
