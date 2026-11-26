@@ -1287,3 +1287,5 @@ void functest_st0e_Stg_fx_sparks_init(void);
 void functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12(void);
 
 void functest_st00_func_801161D4(void);
+
+void functest_st05_St05_defer_record_10C_free_2C34(void);

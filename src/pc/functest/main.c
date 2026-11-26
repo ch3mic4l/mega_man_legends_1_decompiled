@@ -96,6 +96,7 @@ static const struct {
     {"st1b_Flutter_init_actor_model_anim_0_a", functest_st1b_Flutter_init_actor_model_anim_0_a},
     {"st1b_Flutter_init_actor_model_a", functest_st1b_Flutter_init_actor_model_a},
 
+    {"st05_St05_defer_record_10C_free_2C34", functest_st05_St05_defer_record_10C_free_2C34},
     {"Debug_draw_text", functest_Debug_draw_text},
     {"Tile_draw_by_depth", functest_Tile_draw_by_depth},
     {"Stage_idx_break_cell_step", functest_Stage_idx_break_cell_step},
