@@ -1,4 +1,4 @@
-/* Equivalence test of `Support_roll_enhance_weapon` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is __real_support__Support_roll_enhance_weapon): the "Enhance Weapon" step of Roll's
+/* Equivalence test of `Support_roll_enhance_weapon` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_enhance_weapon): the "Enhance Weapon" step of Roll's
  * "Special Weapons" menu, a state machine on the byte S = Support_sub_step_2 (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_enhance_weapon.s of the matching build's
  * split, the jump table jtbl_801D8088 and the code after it):
  *
@@ -29,7 +29,6 @@
  * occupy; Support_menu_selection is 0..7 as the menu's answer, D_801DC29E -8..9, D_801DC2A0 a price). Model-only controls (a wrong bound, constant, width, sign, an early read, a missing or swapped call, a wrong
  * argument) are each rejected by the cases. Not covered: a row or column address outside the window (the C does the same arithmetic as the asm). */
 #include "functest.h"
-#include "fullmem.h"
 
 #include "common.h"
 #include "memmap.h"
@@ -42,11 +41,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-void __real_support__Support_roll_enhance_weapon(void);
-_Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_weapon, Support_roll_enhance_weapon), "the step: Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_weapon, Support_step_fn), "Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_weapon, Support_roll_enhance_weapon_cursor), "the callees are step functions too");
-_Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_weapon, Support_weapon_list_frame_2), "Support_weapon_list_frame_2: Support_step_fn");
+void support__Support_roll_enhance_weapon(void);
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_roll_enhance_weapon), "the step: Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_step_fn), "Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_roll_enhance_weapon_cursor), "the callees are step functions too");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_weapon_list_frame_2), "Support_weapon_list_frame_2: Support_step_fn");
 
 #define O_IDX 0x001DC208u  /* Support_state_block: the state block's first word */
 #define O_B 0x001DC20Bu    /* Support_sub_step_2: u8 */
@@ -632,7 +631,7 @@ static int run_case(const Case *c, int controls) {
 
     ngot = 0;
     ft_gen_hook = hook;
-    __real_support__Support_roll_enhance_weapon();
+    support__Support_roll_enhance_weapon();
     ft_gen_hook = NULL;
 
     bad = diff_win(ps1ram, shadow);
@@ -671,10 +670,7 @@ static void add(u16 step, u16 cnt, u16 h26c) {
 
 void functest_support_Support_roll_enhance_weapon(void) {
     unsigned i, s, k, w, bad = 0, per[14] = {0};
-    static FmImg saved, restored;
-
-    (void)fm_copy; (void)fm_pattern; (void)fm_cmp; (void)fm_far_controls;
-    fm_save(&saved);
+    static u8 keep[PS1_RAM_SIZE];
 
     /* every step byte with the counter and the scroll halfword rotating through their edge values */
     for (s = 0; s < 256; s++)
@@ -690,7 +686,7 @@ void functest_support_Support_roll_enhance_weapon(void) {
         add(8, 1, 0);
     FT_CHECK(ncase <= MAXCASE);
 
-
+    copy_win(keep, ps1ram);
     for (w = 1; w <= 50; w++) {
         unsigned rejected = 0;
 
@@ -713,7 +709,7 @@ void functest_support_Support_roll_enhance_weapon(void) {
     asm_model(shadow);
     ngot = 0;
     ft_gen_hook = hook;
-    __real_support__Support_roll_enhance_weapon();
+    support__Support_roll_enhance_weapon();
     ft_gen_hook = NULL;
     FT_CHECK(diff_win(ps1ram, shadow) == 0);
     ps1ram[0x1DC260] ^= 0x10;
@@ -732,9 +728,7 @@ void functest_support_Support_roll_enhance_weapon(void) {
     FT_CHECK(bad == 0);
     for (i = 0; i < 14; i++)
         FT_CHECK(per[i] >= 35);
-    fm_load(&saved);
-    fm_save(&restored);
-    FT_CHECK(fm_equal(&saved, &restored));
+    copy_win(ps1ram, keep);
     if (getenv("FT_COUNTS") != NULL)
         fprintf(stderr, "support Support_roll_enhance_weapon: %u cases\n", ncase);
 }

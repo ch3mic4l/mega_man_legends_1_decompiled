@@ -255,7 +255,6 @@ enum {
     FTG_5382C, FTG_SUP_8490, FTG_SUP_8B68, FTG_SUP_8DC0, FTG_SUP_8E84, FTG_SUP_B1E0, FTG_SUP_B5B8,
     /* support_Support_data_talk_step.c (the SUPPORT screen's "Talk to Data" step): the card-screen step, C in its own overlay (FTG_D) */
     FTG_SUP_BBE0,
-    FTG_SUP_CHANGE, FTG_SUP_ENHANCE, FTG_SUP_ITEM, FTG_SUP_DEVELOP, FTG_SUP_LEAVE, FTG_SUP_SAVE,
     /* support_Support_roll_change_weapon.c ("Change Weapon"): the weapon list's set-up and rest routines (asm, wrapped), its per-frame routine (C, FTG_D) and the CD query */
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
     /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper Support_weapon_list_frame_2 (C, FTG_D) and four main routines (wrapped) */

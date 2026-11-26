@@ -3171,14 +3171,3 @@ s32 __real_st00__St00_test_record_in_entry_box(StgRec *, u8 *);
 s32 st00__St00_test_record_in_entry_box(StgRec *p, u8 *e) {
     return ft_hook_st00_entry_box ? ft_hook_st00_entry_box(p,e) : __real_st00__St00_test_record_in_entry_box(p,e);
 }
-
-/* SUPPORT menu fixtures: inactive hooks forward to the real callees. */
-FTG_D(FTG_SUP_CHANGE, support__Support_roll_change_weapon, (void), (), 0, 0, 0)
-FTG_D(FTG_SUP_ENHANCE, support__Support_roll_enhance_weapon, (void), (), 0, 0, 0)
-FTG_D(FTG_SUP_ITEM, support__Support_roll_item_ok, (void), (), 0, 0, 0)
-FTG_D(FTG_SUP_LEAVE, support__Support_roll_car_leave, (void), (), 0, 0, 0)
-s32 __real_support__Support_develop_items(void);
-s32 support__Support_develop_items(void) {
-    return ft_gen_hook ? (s32)ft_gen_hook(FTG_SUP_DEVELOP, 0, 0, 0) : __real_support__Support_develop_items();
-}
-FTG_V(FTG_SUP_SAVE, Stage_idx_save_choices, (void), (), 0, 0, 0)

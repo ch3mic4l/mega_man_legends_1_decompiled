@@ -21,7 +21,6 @@
  * with a value of their own (random per case and call), so that an early read of it is seen. Synthetic data in `ps1ram` at the data symbols' offsets, every byte of the windows a sentinel from a seeded
  * generator. Model-only controls (a wrong bound or constant, a wrong width or sign, an early read, a wrong callee) are each rejected by the cases. */
 #include "functest.h"
-#include "fullmem.h"
 
 #include "common.h"
 #include "memmap.h"
@@ -439,10 +438,7 @@ static void add(u16 step, u16 cnt, u32 a58) {
 
 void functest_support_Support_data_talk_step(void) {
     unsigned i, s, w, bad = 0, per[13] = {0};
-    static FmImg saved, restored;
-
-    (void)fm_copy; (void)fm_pattern; (void)fm_cmp; (void)fm_far_controls;
-    fm_save(&saved);
+    static u8 keep[PS1_RAM_SIZE];
 
     /* every step byte with the counter and the text state rotating through their edge values */
     for (s = 0; s < 256; s++)
@@ -454,7 +450,7 @@ void functest_support_Support_data_talk_step(void) {
         add(3, 1, A58S[i]);
     FT_CHECK(ncase <= MAXCASE);
 
-
+    copy_win(keep, ps1ram);
     for (w = 1; w <= 26; w++) {
         unsigned rejected = 0;
 
@@ -492,9 +488,7 @@ void functest_support_Support_data_talk_step(void) {
     FT_CHECK(bad == 0);
     for (i = 0; i < 13; i++)
         FT_CHECK(per[i] >= 35);
-    fm_load(&saved);
-    fm_save(&restored);
-    FT_CHECK(fm_equal(&saved, &restored));
+    copy_win(ps1ram, keep);
     if (getenv("FT_COUNTS") != NULL)
         fprintf(stderr, "support Support_data_talk_step: %u cases\n", ncase);
 }
