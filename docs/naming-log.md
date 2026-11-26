@@ -12249,7 +12249,7 @@ demotions) is not in master yet, so its function rows were treated as live.
 Main naming pass under ruling 23 (live claims only), BASE `2f3a772a1d` (the Step 0 master merge), with a second master merge at
 `81dcb52fa3`. As in m7-mainname34 r1, each candidate was probed in a scratch worktree first (the rename as a temporary commit there,
 `tools/branchclash.py`, a function-level section check of its game-C hunks against the live rows, devicelint, extentlint, xdeclcheck);
-formlint and fakematch (`--range`; fakematch has the same 57 standing findings as BASE, none new) ran on this tree before each commit.
+formlint and fakematch (`--range`; fakematch has the same 41 standing findings as BASE, over the same 34 functions, none new) ran on this tree before each commit.
 Live during the run (`servbot ls --all --json`, refreshed before each edit): lane5 m7-stgsingle29 (released before the end),
 farmhits m7-stgsingle30 and m7-stgsingle32, swfix m7-stgsingle31, lane3 m7-stgunblock9 and m7-stgunblock10, lane6 m7-stgfam5plus5.
 - Applied:
