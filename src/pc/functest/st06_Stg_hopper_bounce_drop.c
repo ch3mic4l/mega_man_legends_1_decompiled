@@ -20,7 +20,7 @@ void st06__Stg_hopper_bounce_drop(StgRec *);
 extern u8 D_80124984[], D_80124988[];
 
 #define HD_REC 0x140000u
-#define HD_WIN 0x400u /* the rows j < 0x40 read up to +0x37E; the window covers the record and a margin */
+#define HD_WIN 0x400u /* the record (0x380) and a margin */
 #define HD_FX 0x150000u
 #define HD_FXSZ 0x40u
 #define HD_FXWIN (5 * HD_FXSZ)
@@ -86,7 +86,7 @@ void functest_st06_Stg_hopper_bounce_drop(void) {
         for (i = 0; i < HD_WIN; i++) rec[i] = (u8)(hd_next() | 1); /* every byte non-zero: a stray clear shows */
         for (i = 0; i < HD_FXWIN; i++) fx[i] = (u8)(hd_next() | 1);
         for (i = 0; i < 4; i++) t84[i] = (u8)hd_next();
-        for (i = 0; i < 16; i++) t88[i] = (u8)(hd_next() & 0x3F);
+        for (i = 0; i < 16; i++) t88[i] = (u8)(hd_next() % 11); /* rows of f180[11]: an index past it is UB in the C (pc-san) */
         rec[0xA] = 4; rec[0xB] = (u8)f0B; /* PS1-layout: state and f0B bytes */
         w35C = hd_next() & ~0x20000000u;
         memcpy(rec + 0x35C, &w35C, 4); /* PS1-layout: the word +0x35C, mask clear */
