@@ -1702,6 +1702,9 @@ extern s16 D_800B56AA[];
  * A limit of 0x7FFF or higher suppresses the display.
  * Build the frame and both digit runs at the scratchpad packet cursor.
  * Link the chain into the current display buffer and advance the cursor. */
+/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void Start_weapon_charge_draw(s32 slot_index) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
@@ -1731,6 +1734,9 @@ void Start_weapon_charge_draw(s32 slot_index) {
         *prim_slot = PS1_A(p);
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_weapon_charge_draw);
+#endif
 
 /* Appends narrow decimal digit sprites to the supplied packet cursor (the START screen pair Start_weapon_charge_draw calls it twice).
  * The low flag byte limits width; upper flags select zero handling.
