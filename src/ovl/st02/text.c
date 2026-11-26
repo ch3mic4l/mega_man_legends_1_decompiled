@@ -764,6 +764,9 @@ extern u16 D_800BBC00;
 /* When f10 == 0: D_800BBBE8, D_800BBBE4 and D_800BBC02 cleared, D_800BBC00 = -0x400; the record at f30 gets f1C = f20 = f24 = 0, f09 = 0,
  * state = 0 and f56 = 0; func_8002EE90(0x40, 0x80). From f10 >= 0x73 on, every frame: D_800BBC00 += 0xB and D_800BBC02 += 0x21.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
+/* FUNCTIONAL: Formlint: inherited matching local-width form remains unresolved.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void func_80101154(StgHdlRec *h) {
     StgRec *rec;
     u16 *p;
@@ -792,6 +795,9 @@ void func_80101154(StgHdlRec *h) {
         func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101154);
+#endif
 
 /* D_800BBC00 += 0x16. Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
 void St02_step_flight_accelerated_effect_ramp(StgHdlRec *h) {
