@@ -196,3 +196,4 @@ Stg_cue_player_clear_script_bytes = 0x8010148C; // type:func
 Stg_turn_z_offset_return_xplus_up = 0x8010B610; // type:func
 Stg_cue_player_walk_neg_z_30_ticks = 0x801013C0; // type:func
 Stg_cue_player_walk_pos_z = 0x8010143C; // type:func
+Stg_run_row_handler = 0x80101968; // type:func
