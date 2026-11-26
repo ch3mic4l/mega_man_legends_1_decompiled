@@ -1065,7 +1065,7 @@ void func_8010D9F8(s32, s32, s32, void *);
 void Contact_clear_carry_links(s32 arg0);
 /* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
  * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
- * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st13 func_80106A9C. */
+ * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st13 St13_call_stale_tail_at_square_offsets. */
 void func_80102F6C(StgRec *rec) {
     StgPos p;
 

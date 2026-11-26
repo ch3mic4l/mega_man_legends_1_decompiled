@@ -12305,3 +12305,9 @@ Stg_ground_obj_mode1_watch from m7-stgpair4fix r1. 232 B per copy, f08 table slo
 - `st09 func_8010E94C` -> `Stg_ground_obj_mode1_watch`.
 - `st13 func_8010F4A0` -> `Stg_ground_obj_mode1_watch`.
 - `st1a func_8010EB74` -> `Stg_ground_obj_mode1_watch`.
+
+## m7-stgunblock10 r1 824st13
+
+St13_call_stale_tail_at_square_offsets from m7-stgunblock10 r1 singleton exception. 824 B. After the initial countdown it calls the local stale instruction tail func_8010D9F8 at sixteen square offsets, clears carry links, optionally sets scene flag 0x60C, sets mode 2 and cues sound 0x114. The tail is a PC stop; no radial-burst identity is claimed. Full ELF symbol-extent masked guard includes main and all overlays: exactly three copies. Original body forms and member tokens retained; st0e radial-burst callee differs from the st13/st14 stale tails.
+
+- `st13 func_80106A9C` -> `St13_call_stale_tail_at_square_offsets`.
