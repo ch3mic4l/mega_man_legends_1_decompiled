@@ -221,7 +221,7 @@ void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
-void func_80107DD4(StgRec *actor);
+void St19_update_proximity_actor(StgRec *actor);
 s32 St19_pos_in_xz_box(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
 
@@ -263,7 +263,7 @@ static inline u32 Scr_next(StgScr348 *sc) {
  * 0x1AD and 0x1AE at the position (opcode 5), jumps by a signed byte (0x90) or through the table by rand() & 3 (0x91), sets or clears the
  * status word and flags mask 2 (0x92 to 0x94) or turns f56 by 0x800 (0x95). Opcode 3 skips 5 bytes and calls itself again when the player is
  * inside St19_pos_in_xz_box's 0x64 box of the record. The loop ends when the next byte has mask 0x40: the cursor steps over it, f08 goes up by 1
- * and func_80107DD4 is called. */
+ * and St19_update_proximity_actor is called. */
 /* Read actor script commands for movement, sound and control flow.
  * Advance to the timed handler when the cursor reaches the end-of-block flag. */
 void St19_read_actor_script_commands(StgRec *actor) {
@@ -384,13 +384,13 @@ void St19_read_actor_script_commands(StgRec *actor) {
         if (*operand & 0x40) {
             script->cur = PS1_A(operand + 1); /* PS1-layout: script byte stream */
             actor->f08++;
-            func_80107DD4(actor);
+            St19_update_proximity_actor(actor);
             return;
         }
     }
 }
 
-/* The tail group at +0x348 as func_80107DD4 sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
+/* The tail group at +0x348 as St19_update_proximity_actor sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
  * word at +0x34, the eight-byte vector copied from +0x180 at +0x38 and the word cleared at +0x40. */
 typedef struct {
     u8 pad0[0x14];
@@ -416,7 +416,7 @@ void Stg_select_proximity_actor_cues(StgRec *arg0);
 
 /* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
  * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
-void func_80107DD4(StgRec *actor) {
+void St19_update_proximity_actor(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
 
