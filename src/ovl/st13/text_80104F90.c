@@ -2071,6 +2071,7 @@ void Stg_obj_squash_init(StgRec *rec) {
 
 /* If Sce_flag_test(0x7B1) is set and the word at +0x44 equals Map_cell_tile of the player's pos:
  * f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
+#ifdef NON_MATCHING
 void func_80108840(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -2082,6 +2083,9 @@ void func_80108840(StgRec *rec) {
         func_8001A050(0x105, &rec->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108840);
+#endif
 
 /* Sets the matrix at +0x18 to the diagonal 0x1000, then its first halfword to f0B << 8 and
  * RotMatrixY(f0C << 10) on it; decrements f0B. When f0B reaches 0: f08++, clears mask 0x02 of f00,
