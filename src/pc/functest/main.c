@@ -1,3 +1,5 @@
+void functest_st17_Stg_sequence_pair_step_player(void);
+void functest_st19_Stg_script_cursors_advance(void);
 void functest_st06_Stg_talk_npc_wait_select(void);
 void functest_st06_Stg_talk_npc_wait_select_b(void);
 void functest_st06_St06_talk_npc_14_wait_select(void);
@@ -108,6 +110,9 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st17_Stg_sequence_pair_step_player", functest_st17_Stg_sequence_pair_step_player},
+    {"st19_Stg_script_cursors_advance", functest_st19_Stg_script_cursors_advance},
+
     {"st06_Stg_talk_npc_wait_select", functest_st06_Stg_talk_npc_wait_select},
     {"st06_Stg_talk_npc_wait_select_b", functest_st06_Stg_talk_npc_wait_select_b},
     {"st06_St06_talk_npc_14_wait_select", functest_st06_St06_talk_npc_14_wait_select},
