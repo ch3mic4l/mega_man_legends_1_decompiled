@@ -109,7 +109,7 @@ void St04_spawn_area_list_39(StgRec *arg0);
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *h);
 s32 Stg_flag_1FF_set(StgRec *h);
 extern u32 D_8010AFC0[];
-void func_80101B44(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8010AFBC;

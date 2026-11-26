@@ -260,3 +260,5 @@ Stg_actor_start_walk = 0x8010C524; // type:func
 Stg_actor_start_turn_around = 0x8010C550; // type:func
 Stg_actor_hit_hop_start = 0x8010BBBC; // type:func
 Stg_actor_airborne_move = 0x8010C4B4; // type:func
+Stg_dispatch_f04 = 0x80100748; // type:func
+Stg_dispatch_f04_b = 0x80100CC4; // type:func

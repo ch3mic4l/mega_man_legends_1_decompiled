@@ -62,7 +62,7 @@ void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
 extern u32 D_801198A0[];
-void func_80100808(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
@@ -98,7 +98,7 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 D_80119D08[];
-void func_80101234(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 extern u8 D_80119D14[];
 extern u32 D_800BC7F0;
 extern u8 D_80119DDC[];
@@ -694,7 +694,8 @@ void Stg_spawn_lake_scene_effects(StgRec *rec) {
 extern u32 D_8011A2E8[];
 
 /* Runs the handler of a stage record: calls the function that the table D_8011A2E8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80102234(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_c(StgRec *obj) {
     PS1_FN(StgFn, D_8011A2E8[obj->f04])(obj);
 }
 

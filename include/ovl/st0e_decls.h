@@ -216,7 +216,7 @@ void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_3(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_4(StgRec *arg0);
 void Stg_area_start_transition_0_on_flag_7B0_5(StgRec *arg0);
-void func_80100564(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec);
 void func_80100AB8(StgRec *rec);
 void Stg_cue_cardon_actor_phase_5(StgRec *arg0);

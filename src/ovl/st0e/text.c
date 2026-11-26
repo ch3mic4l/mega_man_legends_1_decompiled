@@ -161,7 +161,8 @@ void Stg_area_start_transition_0_on_flag_7B0_5(StgRec *rec) {
 }
 
 /* Calls D_8010FF44[f04](rec). */
-void func_80100564(StgRec *rec) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
     PS1_FN(StgFn, D_8010FF44[rec->f04])(rec);
 }
 

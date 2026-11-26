@@ -760,8 +760,9 @@ void func_80110380(StgRec *h) {
 extern u32 D_80118510[];
 
 /* Calls the function that D_80118510 holds at index f04, with the record. */
-void func_801103A0(StgRec *r) {
-    PS1_FN(StgFn, D_80118510[r->f04])(r);
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
+    PS1_FN(StgFn, D_80118510[rec->f04])(rec);
 }
 
 void Cd_enqueue_4_id(u32);

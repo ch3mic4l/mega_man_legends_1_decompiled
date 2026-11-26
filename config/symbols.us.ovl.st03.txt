@@ -298,3 +298,6 @@ Stg_cue_player_run_b = 0x80104EBC; // type:func
 Stg_step_camera_and_scene_scripts = 0x80103A88; // type:func
 Stg_waypoint_actor_init = 0x801105B8; // type:func
 Stg_route_phase_pause = 0x80110788; // type:func
+Stg_dispatch_f04 = 0x80101D18; // type:func
+Stg_dispatch_f04_b = 0x80104328; // type:func
+Stg_dispatch_f04_c = 0x8010489C; // type:func

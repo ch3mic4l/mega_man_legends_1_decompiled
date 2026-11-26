@@ -240,3 +240,4 @@ Stg_step_camera_and_scene_scripts = 0x80100E38; // type:func
 Stg_event_object_run = 0x8010C05C; // type:func
 Stg_puff_fx_step = 0x8010E264; // type:func
 Stg_watch_turn_to_home_facing = 0x80105088; // type:func
+Stg_dispatch_f04 = 0x80100BD4; // type:func
