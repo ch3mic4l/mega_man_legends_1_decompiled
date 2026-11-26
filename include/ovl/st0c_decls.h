@@ -387,7 +387,7 @@ void func_8010B640(StgRec *arg0);
 void func_8010B67C(void);
 void Stg_turn_z_step(StgRec *arg0);
 void Stg_turn_z_unless_mode_0(StgRec *r);
-void func_8010B6D8(ObjHdr *arg0);
+void Stg_turn_z_variant_update(ObjHdr *arg0);
 void Stg_run_state_clear_f48(ObjHdr *arg0);
 void Stg_hold_marker_wait_interact(StgRec *h);
 void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
