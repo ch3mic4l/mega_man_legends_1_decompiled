@@ -221,7 +221,7 @@ void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(2);
         area->f04 = 0xFF;
-        Stg_run_queued_obj_slot(Map_cell_tile_attr(&D_80122668) == 0x4B ? 3 : 2);
+        Stg_run_queued_obj_slot(Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122668)) == 0x4B ? 3 : 2);
     }
 }
 
@@ -283,12 +283,12 @@ void St06_spawn_area_list_03_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(3);
-        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122668)) == 0x4B) {
             Stg_run_queued_obj_slot(3);
         } else {
             Stg_run_queued_obj_slot(2);
         }
-        if (Map_cell_tile_attr(&D_80122678) != 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122678)) != 0x4B) {
             Stg_run_queued_obj_slot(5);
         }
         area->f04 = 0xFFU;
@@ -312,12 +312,12 @@ void St06_spawn_area_list_04_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(4);
-        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122668)) == 0x4B) {
             Stg_run_queued_obj_slot(5);
         } else {
             Stg_run_queued_obj_slot(1);
         }
-        if (Map_cell_tile_attr(&D_80122680) != 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122680)) != 0x4B) {
             Stg_run_queued_obj_slot(3);
         }
         area->f04 = 0xFFU;
@@ -332,12 +332,12 @@ void St06_spawn_area_list_05_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(5);
-        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122668)) == 0x4B) {
             Stg_run_queued_obj_slot(5);
         } else {
             Stg_run_queued_obj_slot(1);
         }
-        if (Map_cell_tile_attr(&D_80122680) != 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122680)) != 0x4B) {
             Stg_run_queued_obj_slot(3);
         }
         area->f04 = 0xFFU;
@@ -352,12 +352,12 @@ void St06_spawn_area_list_06_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(6);
-        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122668)) == 0x4B) {
             Stg_run_queued_obj_slot(5);
         } else {
             Stg_run_queued_obj_slot(1);
         }
-        if (Map_cell_tile_attr(&D_80122680) != 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122680)) != 0x4B) {
             Stg_run_queued_obj_slot(3);
         }
         area->f04 = 0xFFU;
@@ -372,12 +372,12 @@ void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
         St06_spawn_list_into_slots(7);
-        if (Map_cell_tile_attr(&D_80122668) == 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122668)) == 0x4B) {
             Stg_run_queued_obj_slot(5);
         } else {
             Stg_run_queued_obj_slot(1);
         }
-        if (Map_cell_tile_attr(&D_80122680) != 0x4B) {
+        if (Map_cell_tile_attr(&PS1_RAM_REF(s32, D_80122680)) != 0x4B) {
             Stg_run_queued_obj_slot(3);
         }
         area->f04 = 0xFFU;

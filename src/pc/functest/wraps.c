@@ -3222,3 +3222,20 @@ void Moji_format_clear_time(void) {
     if(ft_hook_Moji_format_clear_time) ft_hook_Moji_format_clear_time();
     else __real_Moji_format_clear_time();
 }
+
+/* Scoped pcbounds5 doubles do not intercept another fixture's generic hook. */
+FtGenHook *ft_hook_pcbounds5;
+void __real_st06__St06_spawn_list_into_slots(s32);
+void st06__St06_spawn_list_into_slots(s32 n) {
+    if (ft_hook_pcbounds5) ft_hook_pcbounds5(FTG_PCBOUNDS5_SPAWN,n,0,0);
+    else __real_st06__St06_spawn_list_into_slots(n);
+}
+void __real_st06__Stg_run_queued_obj_slot(s8);
+void st06__Stg_run_queued_obj_slot(s8 n) {
+    if (ft_hook_pcbounds5) ft_hook_pcbounds5(FTG_PCBOUNDS5_SLOT,n,0,0);
+    else __real_st06__Stg_run_queued_obj_slot(n);
+}
+s32 __real_Map_cell_tile_attr(s16 *);
+s32 __wrap_Map_cell_tile_attr(s16 *p) {
+    return ft_hook_pcbounds5 ? (s32)ft_hook_pcbounds5(FTG_PCBOUNDS5_MAP,FTG_ARG(p),0,0) : __real_Map_cell_tile_attr(p);
+}

@@ -1,3 +1,9 @@
+void functest_st06_St06_spawn_area_list_02_and_start_slot_actor(void);
+void functest_st06_St06_spawn_area_list_03_and_start_slot_actors(void);
+void functest_st06_St06_spawn_area_list_04_and_start_slot_actors(void);
+void functest_st06_St06_spawn_area_list_05_and_start_slot_actors(void);
+void functest_st06_St06_spawn_area_list_06_and_start_slot_actors(void);
+void functest_st06_St06_spawn_area_list_07_and_start_slot_actors(void);
 void functest_st02_Stg_glow_init(void);
 void functest_st05_St05_init_scaled_model_on_signal(void);
 void functest_Debug_menu_step(void);
@@ -161,6 +167,12 @@ static const struct {
 
     {"support_Support_roll_enhance_weapon_cursor", functest_support_Support_roll_enhance_weapon_cursor},
 
+    {"st06_St06_spawn_area_list_02_and_start_slot_actor", functest_st06_St06_spawn_area_list_02_and_start_slot_actor},
+    {"st06_St06_spawn_area_list_03_and_start_slot_actors", functest_st06_St06_spawn_area_list_03_and_start_slot_actors},
+    {"st06_St06_spawn_area_list_04_and_start_slot_actors", functest_st06_St06_spawn_area_list_04_and_start_slot_actors},
+    {"st06_St06_spawn_area_list_05_and_start_slot_actors", functest_st06_St06_spawn_area_list_05_and_start_slot_actors},
+    {"st06_St06_spawn_area_list_06_and_start_slot_actors", functest_st06_St06_spawn_area_list_06_and_start_slot_actors},
+    {"st06_St06_spawn_area_list_07_and_start_slot_actors", functest_st06_St06_spawn_area_list_07_and_start_slot_actors},
     {"st05_St05_step_paprika_player_spacing", functest_st05_St05_step_paprika_player_spacing},
 
     {"st0e_Stg_lift_carry_player", functest_st0e_Stg_lift_carry_player},
