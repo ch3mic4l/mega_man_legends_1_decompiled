@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records only. m7-d16sweep6 r1: st00 func_80118648, the drifting effect spawn.
+/* DATA-OK: synthetic records only. m7-d16sweep6 r1: st00 St00_spawn_emitter_piece_fx, the drifting effect spawn.
  * ASM: take a record from func_80031618; if one comes, store kind 1, +2 = 9, +3 = subtype, +0xC = 9, +0xD = 1,
  * +0xE = 0x1E, the word +0x14 = 0x3D48002E, +0x22 = ((rand() & 3) << 5) + 0x20, +0x23 = 0, the word +0x18 =
  * 0x2E202020, the halfword +0x24 = 6; add rand() & 3 to each of the caller's three halfwords position[0..2] (three
@@ -17,7 +17,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st00__func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype);
+void st00__St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype);
 
 #define S_FX 0x140200u
 #define S_WIN 0x50u
@@ -43,7 +43,7 @@ static long long s_pool(int kind, long long a, long long b, long long c) {
     return s_give ? (long long)(intptr_t)(ps1ram + S_FX) : 0;
 }
 
-void functest_st00_func_80118648(void) {
+void functest_st00_St00_spawn_emitter_piece_fx(void) {
     static const u32 words[] = {0, 1, 0xFFFF, 0x10000, 0x7FFF8000u, 1u << 31 /* the sign bit alone */, 0xFFFFFFFFu, 0x12345678, 0xABCD0001u};
     static const s16 halves[] = {0, 1, -1, 0x7FFF, -0x8000, 0x1234};
     static const s16 posv[] = {0, 3, -2, 0x7FFE, -0x8000, 0x7FFF};
@@ -92,7 +92,7 @@ void functest_st00_func_80118648(void) {
             wr32(want, 0x3C, words[a]);
         }
         s_alloc = s_rands = 0;
-        st00__func_80118648(pos, px, py, (s32)words[a], subs[d]);
+        st00__St00_spawn_emitter_piece_fx(pos, px, py, (s32)words[a], subs[d]);
         FT_CHECK(s_alloc == 1 && s_rands == (g ? 4u : 0u));
         FT_CHECK(memcmp(fx, want, S_WIN) == 0);
         FT_CHECK(memcmp(pos, want_pos, sizeof pos) == 0);
