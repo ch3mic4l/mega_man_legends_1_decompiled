@@ -158,7 +158,7 @@ void func_8010288C(u8 *, void *);
 extern u32 D_8010D440[];
 extern u8 D_800C4C48[];
 typedef void StgFnInit(StgRec *, s32, StgInitA *);
-void func_80102068(ObjHdr *h);
+void Stg_step_scene_model_scripts_and_animation(ObjHdr *h);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8010283C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);

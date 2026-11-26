@@ -927,7 +927,7 @@ void Stg_step_model_row_script_pair_2A_40_a(StgRec *, void *);
  * fAC, calls the state handler D_8011B844[f08] and Stg_step_model_row_script_pair_2A_40_a with the cursor at +0x4E0, then func_800322A8 (animation change, the
  * cursor's f02 as third argument) if fAC changed, else func_80032488. */
 /* FAKEMATCH(D7): the f4E0 cursor is held across the handler call and Stg_step_model_row_script_pair_2A_40_a, which take it as void * / another type, so the 2+ typed calls rule does not cover it (D7, refused 2026-11-02 / 11-08) */
-void func_80108A28(ObjHdr *h) {
+void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
     StgTabRec *cursor;

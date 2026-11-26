@@ -11873,3 +11873,7 @@ m7-mainpromo2, swfix m7-swpromo2; m7-ovlpromo2fix and m7-swpromo1 are done and m
 ## m7-ovlpromo5 r1
 
 The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
+
+## m7-stgunblock7 r1
+
+256 B family: renamed both copies to `Stg_step_scene_model_scripts_and_animation` (st0d 80102068, st17 80108A28), 512 linked bytes. Both copies already have explanatory comments and readable locals; their accepted D7 markers and body forms stay intact. Positional calls: f08 handler, overlay-specific model-row script step, animation change (`func_800322A8`) or advance (`func_80032488`). ELF extent guard: exactly two members.

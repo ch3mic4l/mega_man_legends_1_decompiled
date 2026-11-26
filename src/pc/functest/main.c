@@ -938,7 +938,7 @@ static const struct {
 
     {"st19_St19_init_group_actor_script_cursors", functest_st19_St19_init_group_actor_script_cursors},
     {"st12_Stg_leash_obj_init", functest_st12_Stg_leash_obj_init},
-    {"st17_func_80108A28", functest_st17_func_80108A28},
+    {"st17_Stg_step_scene_model_scripts_and_animation", functest_st17_Stg_step_scene_model_scripts_and_animation},
     {"st17_St17_group_09_step_timed_text", functest_st17_St17_group_09_step_timed_text},
     {"st17_St17_group_09_step_scene_scripts", functest_st17_St17_group_09_step_scene_scripts},
     {"st17_St17_group_06_step_clips_and_cued_scripts", functest_st17_St17_group_06_step_clips_and_cued_scripts},
@@ -995,7 +995,7 @@ static const struct {
     {"st13_Stg_actor_chaser_check_wall_and_ground", functest_st13_Stg_actor_chaser_check_wall_and_ground},
     {"st1a_Stg_actor_chaser_check_wall_and_ground", functest_st1a_Stg_actor_chaser_check_wall_and_ground},
     {"st0f_Stg_near_actor_init", functest_st0f_Stg_near_actor_init},
-    {"st0d_func_80102068", functest_st0d_func_80102068},
+    {"st0d_Stg_step_scene_model_scripts_and_animation", functest_st0d_Stg_step_scene_model_scripts_and_animation},
     {"st0d_St0d_run_scene_animation_actor", functest_st0d_St0d_run_scene_animation_actor},
     {"st0d_St0d_step_boat_shop_timed_actor", functest_st0d_St0d_step_boat_shop_timed_actor},
 
