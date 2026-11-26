@@ -1218,7 +1218,7 @@ void Stg_spawn_pass_class21(void) {
     s32 x, y, x0, y0, x1, y1, k, cnt, cell, off, nodekey;
 
     for (m = D_8011E55C; m->stage != 0xFF; m++) {
-        if (Game_stage == m->stage && D_800C1B61[0] == m->entry) {
+        if (Game_stage[0] == m->stage && D_800C1B61[0] == m->entry) {
             rows = m->rows;
             found = 1;
             break;
