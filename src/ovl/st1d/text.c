@@ -893,7 +893,7 @@ void Stg_path_step_by_angle(StgRec *record) {
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
 /* FUNCTIONAL (retained device: D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
 #ifdef NON_MATCHING
-void func_80101DFC(StgRec *rec) {
+void St1d_path_start_link_wait(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     StgRec *other;
 
@@ -919,7 +919,7 @@ void func_80101DFC(StgRec *rec) {
     ((u8 *)rec)[0xA] += 1; /* PS1-layout: byte view of f0A */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_path_start_link_wait);
 #endif
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
