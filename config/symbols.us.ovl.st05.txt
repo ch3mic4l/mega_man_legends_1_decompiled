@@ -601,4 +601,3 @@ St05_init_scene_cue_script = 0x801068A4; // type:func
 St05_step_attack_actor_shadow = 0x8011A9EC; // type:func
 Stg_step_downtown_spark_trail = 0x8011E490; // type:func
 Title_step_glyph_cues = 0x80100E08; // type:func
-St05_step_actor_walk_hold_turn = 0x80110A00; // type:func
