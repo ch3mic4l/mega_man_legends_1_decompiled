@@ -468,7 +468,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st00 0x80119580` | `Stg_anim_palette_fade` proposed | func | MATCHING; the function interpolates sixteen palette colours by elapsed animation ticks, or copies the previous palette once. Renaming is deferred because its declarations are in lane3/lane4-owned st00 files. Local names describe palette slot, colours, channels and timing. The shared palette globals retain their names; their broader ownership is not established. |
+| `st00 0x80119580` | `Stg_anim_palette_fade` superseded by `Stg_anim_palette16_step` (m7-stgsingle34 r1) | func | MATCHING; the function interpolates sixteen palette colours by elapsed animation ticks, or copies the previous palette once. Renaming is deferred because its declarations are in lane3/lane4-owned st00 files. Local names describe palette slot, colours, channels and timing. The shared palette globals retain their names; their broader ownership is not established. |
 
 ### m7-retry5a actor dialogue naming pass
 
@@ -12545,3 +12545,7 @@ The first final PC check found the st1a shared-header declaration still at func_
 ### m7-stgsingle34 r1: st0f entry transition
 
 `st0f:func_80100E3C` -> `Stg_step_city_hall_entry_transition` (280 B), the m7-stgsingle4 r1 proposal. The state byte, count gate, two spawn lists and flag 0x1FF cover entry transitions; the older m7-stgsingle3 return-only name is superseded. Identifier-only; existing comment and locals retained.
+
+### m7-stgsingle34 r1: palette16
+
+`st00:func_80119580` -> `Stg_anim_palette16_step` (460 B), m7-frc2 proposal (`docs/hard-m7-frc2.md`), supersedes m7-retry5a palette_fade: the unflagged path copies rather than fades. Original C demoted for D5: the cited sibling has no matching unused slot. No C body repair or promotion.

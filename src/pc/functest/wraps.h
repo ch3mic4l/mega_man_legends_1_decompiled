@@ -88,7 +88,7 @@ typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, t
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
 extern FtPosMove *ft_hook_Position_add_rotated_offset;
-/* func_800176DC (include/actorhelpers.h), the 32-byte block copy, as st00 func_80119580's test records it (st00_func_80119580.c): a NULL hook calls the production function */
+/* func_800176DC (include/actorhelpers.h), the 32-byte block copy, as st00 Stg_anim_palette16_step's test records it (palette-copy hook; no current dedicated fixture): a NULL hook calls the production function */
 typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_func_800176DC;
 extern FtProbeRec *ft_hook_func_8004B414;

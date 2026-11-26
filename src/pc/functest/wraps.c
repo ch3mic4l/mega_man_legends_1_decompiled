@@ -332,7 +332,7 @@ void __wrap_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 
     }
 }
 
-/* st00 func_80119580's image copy (st00_func_80119580.c): the hook records the call and may forward to __real_func_800176DC */
+/* st00 Stg_anim_palette16_step's image copy (palette-copy hook; no current dedicated fixture): the hook records the call and may forward to __real_func_800176DC */
 FtBlockCopy *ft_hook_func_800176DC;
 void __real_func_800176DC(void *src, void *dst, s32 blocks);
 void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {

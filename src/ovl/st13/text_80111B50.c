@@ -1430,7 +1430,7 @@ extern u16 D_80118930[];
 extern u16 D_80118934[];
 extern u16 D_80118932[];
 /* The palette step of the animation record (called by Stg_anim_update).
- * The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+ * The variable-count sibling of the 16-colour palette step, on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words).
  * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */

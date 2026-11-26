@@ -451,3 +451,4 @@ St00_scaling_object_step_toward_100_percent = 0x80112AF4; // type:func
 St00_step_shrink_y_scale_to_zero = 0x80115DF4; // type:func
 StgFx_step_particle_emitter = 0x80117D80; // type:func
 StgFx_spawn_attached = 0x801185BC; // type:func
+Stg_anim_palette16_step = 0x80119580; // type:func
