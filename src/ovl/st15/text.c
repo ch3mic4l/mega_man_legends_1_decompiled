@@ -121,7 +121,7 @@ void Stg_area_row_handler_run(void) {
 void Scene_start_transition(s32 arg0);
 
 /* If f04 == 0: Scene_start_transition(0x4A), f04++. */
-void func_80100264(StgRec *r) {
+void St15_start_scene_4A(StgRec *r) {
     if (r->f04 == 0) {
         Scene_start_transition(0x4A);
         r->f04 = r->f04 + 1;
