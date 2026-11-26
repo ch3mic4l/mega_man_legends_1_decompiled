@@ -853,7 +853,7 @@ void Stg_scene_enable_actor_with_fill(StgHdlRec *scene) {
 /* When f10 == 0: f00 |= 2 on the records at f24 and f28, bit 1 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
  * D_800BBC00 = -0x50, D_800BBC02 = 0; func_8002EE90(0x40, 0x80). Always D_8010A5E4 = 0. */
 /* The original comment's bit 1 is mask 0x02. */
-void func_80101420(StgHdlRec *scene) {
+void St02_activate_flight_scene_links(StgHdlRec *scene) {
     StgRec *linked_actor;
     u8 *link34_flags;
 

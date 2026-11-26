@@ -178,3 +178,4 @@ Stg_dispatch_subtype = 0x801056E8; // type:func
 St02_dispatch_animation_phase = 0x80103CDC; // type:func
 Stg_dispatch_flight_motion_phase = 0x801040D8; // type:func
 St02_set_scene_flag_600 = 0x80100204; // type:func
+St02_activate_flight_scene_links = 0x80101420; // type:func

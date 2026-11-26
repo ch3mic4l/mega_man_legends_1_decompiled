@@ -9656,3 +9656,4 @@ The m7-stgname3fix r1 family-8 deferral is resolved: all 26 remaining tables now
 | --- | --- | --- | --- |
 | `st05 0x80101420` | `St05_finish_title_player_handoff` | func | m7-stgsingle30 r1. Behaviour: title-to-player handoff state machine creates the player, waits for CD and scene gates, places the player and restores the camera; retains the ruled ps1-split macro and FAKEMATCH tier. |
 | `st05 0x80113100` | `St05_step_aimed_signal_handshake` | func | m7-stgsingle30 r1. Behaviour: substate 7 of D_80131398 aims at the selected object, sets and waits for bit 0x10 as a handshake, then counts down and signals completion. |
+| `st02 0x80101420` | `St02_activate_flight_scene_links` | func | m7-stgsingle30 r1. Behaviour: flight-scene handler when f10 is zero sets flag mask 2 on the three linked records, resets the second actor mode/state and resets two shared halfwords; always clears D_8010A5E4. |
