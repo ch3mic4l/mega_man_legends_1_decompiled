@@ -306,7 +306,7 @@ PS1_LAYOUT(StgSwingRec, 0x20);
  * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
 void func_80103E6C(StgRec *obj, s32 *sub_words) {
     StgSwingRec *st = (StgSwingRec *)sub_words;
-    s16 z;
+    s32 z;
 
     switch (obj->f0B) {
     case 0:
