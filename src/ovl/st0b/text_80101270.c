@@ -910,12 +910,12 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
 }
 
 void func_80032488(void *rec);
-void func_80102DD8(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 D_8011A420[];
 
 /* Per-frame update of the variant script actor (state table D_8011A420, entry 0 St0b_init_variant_script_actor); D_8011908C +0x20. */
 /* Calls the handler D_8011A420[f09] with the record, calls func_80032488 on it when f0D is 0, then
- * calls func_80102DD8 with the record and the address at +0x4E0. */
+ * calls Stg_step_model_row_halfword_script_pair_rows_10_12 with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_variant_script_actor_update(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
@@ -925,7 +925,7 @@ void St0b_variant_script_actor_update(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
-    func_80102DD8((StgRec *)h, p);
+    Stg_step_model_row_halfword_script_pair_rows_10_12((StgRec *)h, p);
 }
 
 /* Registers the actor and uses the scene variant to select its opening
@@ -1080,47 +1080,54 @@ s32 func_8002D404(u32, s32, s32, u32);
  * The current entry is then stored (f00 from the script at f0C indexed by f04, f06 from the script
  * at f10 indexed by f0A) and, when it differs from the previous value (f02, f08), calls
  * func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(entry, 0x33, 0x37, 5));
- * f02 and f08 are then updated. */
-void func_80102DD8(void *rec, void *blk) {
-    StgTabRec *t = (StgTabRec *)blk;
-    u16 val;
+ * f02 and f08 are then updated.
+ * Family 332, the first st0b copy (St0b_variant_script_actor_update's +0x4E0 block); _b and st19's copy are the same code. */
+void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *blk) {
+    StgTabRec *scripts = (StgTabRec *)blk;
+    u32 entry;
 
-    if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
-        if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
-            t->f04 = 0;
+    /* NEEDED (formlint plain variants): reread scripts->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
+    if (*(s16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2 + 2) == 0x7FFF) {
+            scripts->f04 = 0;
         } else {
-            t->f04 = t->f04 + 1;
+            scripts->f04 = scripts->f04 + 1;
         }
     }
-    val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
-    t->f00 = val;
-    if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
+    entry = *(u16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2);
+    scripts->f00 = entry;
+    if ((s16)entry != scripts->f02) {
+        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)entry, 0x33, 0x37, 5));
     }
-    t->f02 = (s16)t->f00;
+    scripts->f02 = scripts->f00;
 
-    if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
-        if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
-            t->f0A = 0;
+    /* NEEDED (formlint plain variants): reread scripts->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
+    if (*(s16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2 + 2) == 0x7FFF) {
+            scripts->f0A = 0;
         } else {
-            t->f0A = t->f0A + 1;
+            scripts->f0A = scripts->f0A + 1;
         }
     }
-    val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
-    t->f06 = val;
-    if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
+    entry = *(u16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2);
+    scripts->f06 = entry;
+    if ((s16)entry != scripts->f08) {
+        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)entry, 0x33, 0x37, 5));
     }
-    t->f08 = (s16)t->f06;
+    scripts->f08 = scripts->f06;
 }
 
 void func_80032488(void *rec);
-void func_80103410(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *arg0, void *arg1);
 extern u32 D_8011A570[];
 
 /* Per-frame update of the scripted actor of state table D_8011A570; D_8011908C +0x24. */
 /* Calls the handler D_8011A570[f09] with the record, calls func_80032488 on it when f0D is 0, then
- * calls func_80103410 with the record and the address at +0x4E0. */
+ * calls Stg_step_model_row_halfword_script_pair_rows_10_12_b with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_script_actor_A570_update(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
@@ -1130,7 +1137,7 @@ void St0b_script_actor_A570_update(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
-    func_80103410((StgRec *)h, p);
+    Stg_step_model_row_halfword_script_pair_rows_10_12_b((StgRec *)h, p);
 }
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
@@ -1280,38 +1287,45 @@ void func_801033C8(void *unused, StgTabRec *table_state, s32 index) {
  * The current entry is then stored (f00 from the script at f0C indexed by f04, f06 from the script
  * at f10 indexed by f0A) and, when it differs from the previous value (f02, f08), calls
  * func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(entry, 0x33, 0x37, 5));
- * f02 and f08 are then updated. */
-void func_80103410(void *rec, void *blk) {
-    StgTabRec *t = (StgTabRec *)blk;
-    u16 val;
+ * f02 and f08 are then updated.
+ * Family 332, st0b's second copy (_b by the suffix rule; St0b_script_actor_A570_update's block); the same code as the first. */
+void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *rec, void *blk) {
+    StgTabRec *scripts = (StgTabRec *)blk;
+    u32 entry;
 
-    if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
-        if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
-            t->f04 = 0;
+    /* NEEDED (formlint plain variants): reread scripts->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
+    if (*(s16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2 + 2) == 0x7FFF) {
+            scripts->f04 = 0;
         } else {
-            t->f04 = t->f04 + 1;
+            scripts->f04 = scripts->f04 + 1;
         }
     }
-    val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
-    t->f00 = val;
-    if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
+    entry = *(u16 *)(PS1_P(u8, (u32)scripts->f0C) + scripts->f04 * 2);
+    scripts->f00 = entry;
+    if ((s16)entry != scripts->f02) {
+        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)entry, 0x33, 0x37, 5));
     }
-    t->f02 = (s16)t->f00;
+    scripts->f02 = scripts->f00;
 
-    if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
-        if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
-            t->f0A = 0;
+    /* NEEDED (formlint plain variants): reread scripts->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
+    if (*(s16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2 + 2) == 0x7FFF) {
+            scripts->f0A = 0;
         } else {
-            t->f0A = t->f0A + 1;
+            scripts->f0A = scripts->f0A + 1;
         }
     }
-    val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
-    t->f06 = val;
-    if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
+    entry = *(u16 *)(PS1_P(u8, (u32)scripts->f10) + scripts->f0A * 2);
+    scripts->f06 = entry;
+    if ((s16)entry != scripts->f08) {
+        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)entry, 0x33, 0x37, 5));
     }
-    t->f08 = (s16)t->f06;
+    scripts->f08 = scripts->f06;
 }
 
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);

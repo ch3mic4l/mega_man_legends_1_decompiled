@@ -1945,7 +1945,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_init);
 
 extern u32 D_80115BEC[];
 void Stg_take_hit_stun_threshold(StgRec *r);
-void func_8010BC50(StgRec *r);
+void Stg_actor_queue_near_record(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
 
 /* Mode slot 1 of the actor (st14 D_80115BD4; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
@@ -1972,7 +1972,7 @@ void Stg_actor_update(StgRec *rec) {
             func_80032488(rec);
         }
         Stg_ground_check_flags(rec);
-        func_8010BC50(rec);
+        Stg_actor_queue_near_record(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x78, 0x200, 0);
         }
@@ -2085,14 +2085,15 @@ void Stg_actor_hit_hop_start(void *arg) {
 
 
 /* NEEDED: composing f378 and f37A from two halfword reads changes 8 linked lines (136 to 148 B). */
-/* The word at +0x368 = 0; the StgPos at +0x360 = pos; the halfword at +0x362 -= 0x50;
- * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000,
- * 0). */
-void func_8010BC50(StgRec *r) {
-    *(u32 *)&r->f368 = 0;
-    *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
-    r->f362 = r->f362 - 0x50;
-    func_800341BC((u8 *)r + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout */, *(u32 *)&r->f378 | 0x04080000, 0x800000, 0);
+/* Queues the actor in the near-object table, once a frame from Stg_actor_update when f08 != 2: clears the word
+ * at +0x368, copies pos to the StgPos at +0x360 and raises its y by 0x50 (negative Y is up), then appends it with
+ * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000, 0), which writes
+ * nothing when the table already holds 64 entries. The same function as the st09 and st1a copies (identical asm). */
+void Stg_actor_queue_near_record(StgRec *actor) {
+    STG_SET_HALF_BYTE_BYTE(actor->f368, actor->f36A, actor->f36B, 0, 0, 0); /* the word at +0x368: f368, f36A and f36B */
+    *(StgPos *)((u8 *)actor + 0x360) /* PS1-layout */ = ((StgMove *)actor)->pos;
+    actor->f362 = actor->f362 - 0x50;
+    func_800341BC((u8 *)actor + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, actor->f01, (u8 *)actor + 0x368 /* PS1-layout */, *(u32 *)&actor->f378 | 0x04080000, 0x800000, 0);
 }
 
 s32 func_8004B414(u8 *rec);

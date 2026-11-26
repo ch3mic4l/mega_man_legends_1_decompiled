@@ -1130,8 +1130,10 @@ void Stg_player_contact(StgRec *obj) {
     }
 }
 
-/* The halfword at f34 = (f34 - 0x50) & 0xFFF; when that value is below 0xC01: the halfword = 0xC00 and f09 = 2. */
-void func_8010B468(StgRec *rec) {
+/* f09 state 1 of the contact object's sub-state table (D_80110668[1]), after Stg_player_contact sets f09 = 1 on a hit:
+ * each tick turns the Z angle f34 (the SVECTOR at f30 that the frame update turns into its matrix) by -0x50, kept
+ * in 0..0xFFF; once it is 0xC00 or less (a quarter turn from 0) clamps it to 0xC00 and f09 = 2, the empty state. */
+void Stg_player_contact_tip_over(StgRec *rec) {
     s32 val;
 
     val = (*(u16 *)&rec->f34 - 0x50) & 0xFFF;
@@ -2319,19 +2321,21 @@ void Stg_effect_init_lifetime(StgRec *r) {
     r->f08++;
 }
 
-/* Halfword adds at record offsets: +0x1C += +0x28; +0x2A += +0x2E; +0x1E += the new +0x2A; +0x20 += +0x2C. When
- * (s16) the halfword at +0x2A is >= 0: f08++. */
-void func_8010D8E4(StgRec *r) {
+/* State 1 of the effect record's state table D_80110BF0 (the st0b copy's twin): moves the effect by its velocity
+ * each tick (x +0x1C += +0x28; the vertical velocity +0x2A += the acceleration +0x2E, then y +0x1E += it; z +0x20
+ * += +0x2C, all halfwords). Once the vertical velocity is no longer negative (it has stopped rising, negative Y is
+ * up) f08++ moves on to the fade step. */
+void Stg_effect_rise_to_apex(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
-    u16 sum_2a;
+    u32 sum_2a;
 
-    *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28)); /* PS1-layout: record +0x1C: the halfword at the start of f1C; record +0x28: the halfword at the start of f28 */
-    sum_2a = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E)); /* PS1-layout: record +0x2A: a halfword inside f28; record +0x2E: a halfword inside f2C */
+    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28); /* PS1-layout: record +0x1C: the halfword at the start of f1C; record +0x28: the halfword at the start of f28 */
+    sum_2a = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E); /* PS1-layout: record +0x2A: a halfword inside f28; record +0x2E: a halfword inside f2C */
     *(u16 *)(b + 0x2A) = sum_2a; /* PS1-layout: record +0x2A: a halfword inside f28 */
-    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + sum_2a); /* PS1-layout: record +0x1E: a halfword inside f1C */
-    *(u16 *)(b + 0x20) = (u16)(*(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C)); /* PS1-layout: record +0x20: the halfword at the start of f20; record +0x2C: the halfword at the start of f2C */
+    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + sum_2a; /* PS1-layout: record +0x1E: a halfword inside f1C */
+    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C); /* PS1-layout: record +0x20: the halfword at the start of f20; record +0x2C: the halfword at the start of f2C */
     if ((s16)*(u16 *)(b + 0x2A) >= 0) { /* PS1-layout: record +0x2A: a halfword inside f28 */
-        r->f08 = (u8)(r->f08 + 1);
+        r->f08 = r->f08 + 1;
     }
 }
 
@@ -2553,33 +2557,30 @@ typedef struct {
     s16 f6;
 } Stg5898Ent;
 PS1_LAYOUT(Stg5898Ent, 8);
-/* The same function as st14's func_80105898 (identical asm: tools/families.py). */
-void func_8010DE44(StgRec *rec) {
-    s32 i;
-    Stg5898Ent *e;
-    Stg5898Ent *ents;
-    s32 t;
+/* Slot 0 of the spark effect's state table (D_80110C10[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
+ * f0B and f0D..f0F, then seeds the four 8-byte sparks at +0x28 from rand(): byte 0 0..0x1F, byte 1 0..0xF, byte 2
+ * (the lifetime) 1..0x40, byte 3 the f03 row's byte + 0..0x1F, byte 4 the row's halfword 2 (its low byte), halfword 6
+ * the row's halfword 4 + 0..0x3F; the rows: D_80110C00. The same function as the st14 and st1a copies (identical asm). */
+void Stg_fx_sparks_init(StgRec *fx) {
+    u8 i; /* asm: `andi s0,s2,0xff` narrows the counter (s2) that an addiu steps; the loop test is `andi` + `sltiu 4` */
+    Stg5898Ent *sparks;
 
-    ents = (Stg5898Ent *)((u8 *)rec + 0x28) /* PS1-layout */;
-    i = 0;
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
-    rec->f0D = 0;
-    rec->f0E = 0;
-    rec->f0F = 0;
-    do {
-        t = rand();
-        e = PS1_P(Stg5898Ent, (i & 0xFF) * 8 + PS1_A(ents)); /* index first: the original adds the index to the base; the byte masks keep the index a byte (without them the address and the loop test differ) */
-        e->f0 = t & 0x1F;
-        e->f1 = rand() & 0xF;
-        e->f2 = (rand() & 0x3F) + 1;
-        e->f3 = D_80110C00[rec->f03].val + (rand() & 0x1F);
-        e->f4 = D_80110C00[rec->f03].h2;
-        i += 1;
-        e->f6 = D_80110C00[rec->f03].h4 + (rand() & 0x3F);
-    } while ((u32)(i & 0xFF) < 4U);
+    sparks = (Stg5898Ent *)((u8 *)fx + 0x28); /* PS1-layout */
+    fx->f08 = 1;
+    fx->f09 = 0;
+    fx->state = 0;
+    fx->f0B = 0;
+    fx->f0D = 0;
+    fx->f0E = 0;
+    fx->f0F = 0;
+    for (i = 0; i < 4; i++) {
+        sparks[i].f0 = rand() & 0x1F;
+        sparks[i].f1 = rand() & 0xF;
+        sparks[i].f2 = (rand() & 0x3F) + 1;
+        sparks[i].f3 = D_80110C00[fx->f03].val + (rand() & 0x1F);
+        sparks[i].f4 = D_80110C00[fx->f03].h2;
+        sparks[i].f6 = D_80110C00[fx->f03].h4 + (rand() & 0x3F);
+    }
 }
 
 void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);

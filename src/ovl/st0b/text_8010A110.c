@@ -123,7 +123,7 @@ void Stg_dispatch_f04_c(StgRec *arg0);
 void Stg_scene_run_until_fade_done(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
-void func_80102DD8(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 D_8011A420[];
 void St0b_variant_script_actor_update(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
@@ -136,7 +136,7 @@ void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
 void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_80103410(void *, void *);
+void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *, void *);
 extern u32 D_8011A570[];
 void St0b_script_actor_A570_update(ObjHdr *h);
 void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
@@ -5699,19 +5699,21 @@ void Stg_effect_init_lifetime(u8 *h) {
     ((StgRec *)h)->f08++;
 }
 
-/* Halfword +0x1C += halfword +0x28; halfword +0x2A += halfword +0x2E; halfword +0x1E += the new
- * +0x2A; halfword +0x20 += halfword +0x2C. Then f08++ when the signed +0x2A is >= 0. */
-void func_80114F54(u8 *b) {
+/* State 1 of the effect record's state table D_8011BE20, after Stg_effect_init_lifetime: moves the effect by its
+ * velocity each tick (x +0x1C += +0x28; the vertical velocity +0x2A += the acceleration +0x2E, then y +0x1E += it;
+ * z +0x20 += +0x2C, all halfwords). Once the vertical velocity is no longer negative (it has stopped rising,
+ * negative Y is up) f08++ moves on to the fade step. */
+void Stg_effect_rise_to_apex(u8 *b) {
     /* PS1-layout: b is the record, viewed as its mover block with offsets from 0x1C */
-    u16 vel_y;
+    u32 vel_y;
 
-    *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28));
-    vel_y = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E)); /* PS1-layout */
+    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28); /* PS1-layout */
+    vel_y = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E); /* PS1-layout */
     *(u16 *)(b + 0x2A) = vel_y; /* PS1-layout */
-    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + vel_y); /* PS1-layout */
-    *(u16 *)(b + 0x20) = (u16)(*(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C));
+    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + vel_y; /* PS1-layout */
+    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C); /* PS1-layout */
     if ((s16)*(u16 *)(b + 0x2A) >= 0) {
-        b[0x8] = (u8)(b[0x8] + 1);
+        b[0x8] = b[0x8] + 1; /* PS1-layout */
     }
 }
 

@@ -39,7 +39,7 @@ FtMoveProbe *ft_hook_func_80049C54;
 FtObjProbe *ft_hook_Actor_probe_player_direction;
 FtSteer *ft_hook_Math_steer_direction;
 FtHitFx *ft_hook_Player_start_hit_effect;
-FtFx47228 *ft_hook_func_80047228;
+FtFx47228 *ft_hook_Stage_pickup_drop_row;
 void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 void __real_Effect_scale_spray_init(u8 *rec);
 void Effect_scale_spray_init(u8 *rec) {
@@ -57,7 +57,7 @@ s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
-void __real_func_80047228(void *rec, void *pos, s32 arg);
+void __real_Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
 void __real_Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 void __real_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3);
@@ -166,11 +166,11 @@ s32 Bearing_between_vec(VECTOR *a, VECTOR *b) {
     return ft_hook_Bearing_between_vec != NULL ? ft_hook_Bearing_between_vec(a, b) : __real_Bearing_between_vec(a, b);
 }
 
-void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
-    if (ft_hook_func_80047228 != NULL) {
-        ft_hook_func_80047228(rec, pos, arg);
+void __wrap_Stage_pickup_drop_row(void *rec, void *pos, s32 arg) {
+    if (ft_hook_Stage_pickup_drop_row != NULL) {
+        ft_hook_Stage_pickup_drop_row(rec, pos, arg);
     } else {
-        __real_func_80047228(rec, pos, arg);
+        __real_Stage_pickup_drop_row(rec, pos, arg);
     }
 }
 
@@ -1284,8 +1284,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_probe_player_direction, Actor_probe_player_direction), "__real_Actor_probe_player_direction vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Actor_probe_player_direction, Actor_probe_player_direction), "__wrap_Actor_probe_player_direction vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80047228, func_80047228), "__real_func_80047228 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80047228, func_80047228), "__wrap_func_80047228 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Stage_pickup_drop_row, Stage_pickup_drop_row), "__real_Stage_pickup_drop_row vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Stage_pickup_drop_row, Stage_pickup_drop_row), "__wrap_Stage_pickup_drop_row vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Sce_flag_test, Sce_flag_test), "__real_Sce_flag_test vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Sce_flag_test, Sce_flag_test), "__wrap_Sce_flag_test vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80022FD4, func_80022FD4), "__real_func_80022FD4 vs its declaration");
@@ -2513,9 +2513,9 @@ FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, StgTabRec *b, s32 c), (a,b,c
 
 FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_2DD8, st0b__Stg_step_model_row_halfword_script_pair_rows_10_12, (void *a, void *b), (a,b), a,b,0)
 
-FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_3410, st0b__Stg_step_model_row_halfword_script_pair_rows_10_12_b, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_3C10, st0b__Stg_step_model_row_halfword_script_pair_2A_40_a, (void *a, void *b), (a,b), a,b,0)
 
@@ -2584,8 +2584,8 @@ void __real_st09__Stg_take_hit_stun_threshold(StgRec *a);
 void st09__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_D838, FTG_ARG(a), 0, 0); else __real_st09__Stg_take_hit_stun_threshold(a); }
 void __real_st09__Stg_ground_check_flags(StgRec *a);
 void st09__Stg_ground_check_flags(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DB84, FTG_ARG(a), 0, 0); else __real_st09__Stg_ground_check_flags(a); }
-void __real_st09__func_8010DAFC(StgRec *a);
-void st09__func_8010DAFC(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DAFC, FTG_ARG(a), 0, 0); else __real_st09__func_8010DAFC(a); }
+void __real_st09__Stg_actor_queue_near_record(StgRec *a);
+void st09__Stg_actor_queue_near_record(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DAFC, FTG_ARG(a), 0, 0); else __real_st09__Stg_actor_queue_near_record(a); }
 
 int ft_st09_e94c_wrap;
 s32 __real_func_800302E4(u8 *a, u8 *b);
@@ -2618,8 +2618,8 @@ void st14__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_hook_st14_B840) ft_ho
 void __real_st14__Stg_ground_check_flags(StgRec *a);
 void st14__Stg_ground_check_flags(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BCD8, FTG_ARG(a), 0, 0); else __real_st14__Stg_ground_check_flags(a); }
 
-void __real_st14__func_8010BC50(StgRec *a);
-void st14__func_8010BC50(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BC50, FTG_ARG(a), 0, 0); else __real_st14__func_8010BC50(a); }
+void __real_st14__Stg_actor_queue_near_record(StgRec *a);
+void st14__Stg_actor_queue_near_record(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BC50, FTG_ARG(a), 0, 0); else __real_st14__Stg_actor_queue_near_record(a); }
 
 FTG_DR(FTG_ST1D_3ACC, st1d__Stg_interactive_object_available, (StgRec *a), (a), a, 0, 0)
 
@@ -2634,8 +2634,8 @@ void __real_Game_advance_pending_chapter(void);
 void __wrap_Game_advance_pending_chapter(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_Game_advance_pending_chapter(); }
 
 FtGenHook *ft_hook_solsw105;
-void __real_st19__func_80113A2C(void *, void *);
-void st19__func_80113A2C(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_13A2C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80113A2C(a,b); }
+void __real_st19__Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
+void st19__Stg_step_model_row_halfword_script_pair_rows_10_12(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_13A2C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__Stg_step_model_row_halfword_script_pair_rows_10_12(a,b); }
 void __real_st19__Stg_step_model_row_halfword_script_pair_2A_40(void *a, void *b);
 void st19__Stg_step_model_row_halfword_script_pair_2A_40(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_15008, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__Stg_step_model_row_halfword_script_pair_2A_40(a,b); }
 s32 __real_SquareRoot0(s32 a);
@@ -2764,8 +2764,8 @@ void st1a__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_st1a_motion_wrap && f
 void __real_st1a__Stg_ground_check_flags(StgRec *a);
 void st1a__Stg_ground_check_flags(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DDAC, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__Stg_ground_check_flags(a); }
 
-void __real_st1a__func_8010DD24(StgRec *a);
-void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
+void __real_st1a__Stg_actor_queue_near_record(StgRec *a);
+void st1a__Stg_actor_queue_near_record(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__Stg_actor_queue_near_record(a); }
 
 FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (void *a, StgTabRec *b, s32 c), (a, b, c), a, b, c)
 
@@ -2988,7 +2988,7 @@ FtGenHook *ft_hook_solsw118;
 FTG_SOLSW118_D(FTG_ST04_4CB8, st04__St04_step_scene_mark_walker, StgRec)
 FTG_SOLSW118_D(FTG_ST04_55F0, st04__Stg_watcher_frame_update, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
-/* st0c_func_801019A8.c: the case-5 callees of st0c func_801019A8 (the fA4 table handler and the player step), scoped to their own hook */
+/* st0c_Stg_stage_start_step.c: the case-5 callees of st0c Stg_stage_start_step (the fA4 table handler and the player step), scoped to their own hook */
 FtGenHook *ft_hook_st0c_camera;
 void __real_st0c__func_80101968(StgHdlRec *);
 void st0c__func_80101968(StgHdlRec *a) {

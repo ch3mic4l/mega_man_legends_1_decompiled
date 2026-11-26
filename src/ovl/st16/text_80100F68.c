@@ -843,9 +843,8 @@ void func_801024B8(StgFx *);
  * 0x80, f23 0xA0, f18 0x2E202020, f28 = this record, +0x2C = rand() & 0xFFF, +0x2E = (rand() &
  * 0x1F) + 0x64, +0x30 = src f56, words +0x34/+0x38 = this record's +0x38/+0x3C); f0E = 0
  * afterwards either way. */
-/* Proposed StgFx_step_particle_emitter: follows the rotated parent offset, advances the sprite cycle
- * and spawns a radial particle every four ticks. Other overlay copies defer the family rename.
- */
+/* The emitter's per-frame step after StgFx_init_particle_emitter: follows the rotated parent offset, advances the
+ * sprite cycle and spawns a radial particle every four ticks. Family 532: the same code in st00 and st02. */
 void func_801024B8(StgFx *self) {
     s32 mtx[8];
     SVECTOR in;

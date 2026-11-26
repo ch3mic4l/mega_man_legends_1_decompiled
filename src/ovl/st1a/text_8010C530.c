@@ -753,7 +753,7 @@ void Stg_actor_update(StgRec *rec) {
             func_80032488(rec);
         }
         Stg_ground_check_flags(rec);
-        func_8010DD24(rec);
+        Stg_actor_queue_near_record(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x78, 0x200, 0);
         }
@@ -854,14 +854,15 @@ void Stg_actor_hit_hop_start(void *arg) {
     Stg_actor_airborne_move(rec);
 }
 
-/* Clears the word at +0x368, copies pos to +0x360 and lowers the halfword f362 by 0x50, then
- * calls func_800341BC(rec + 0x360, 0x50, 0, 0x8000, f01, rec + 0x368, the word at +0x378 |
- * 0x04080000, 0x800000, 0). */
-void func_8010DD24(StgRec *r) {
-    STG_SET_HALF_PAIR(r->f368, r->f36A, 0, 0);
-    *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
-    r->f362 = r->f362 - 0x50;
-    func_800341BC((u8 *)r + 0x360 /* PS1-layout: the address of record +0x360 passed to func_800341BC as a byte pointer */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout: the address of record +0x368 (f368) passed to func_800341BC as a byte pointer */, *(u32 *)((u8 *)r + 0x378) /* PS1-layout: a word over f378 and f37A */ | 0x04080000, 0x800000, 0);
+/* Queues the actor in the near-object table, once a frame from Stg_actor_update when f08 != 2: clears the word
+ * at +0x368, copies pos to the StgPos at +0x360 and raises its y by 0x50 (negative Y is up), then appends it with
+ * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000, 0), which writes
+ * nothing when the table already holds 64 entries. The same function as the st09 and st14 copies (identical asm). */
+void Stg_actor_queue_near_record(StgRec *actor) {
+    STG_SET_HALF_BYTE_BYTE(actor->f368, actor->f36A, actor->f36B, 0, 0, 0); /* the word at +0x368: f368, f36A and f36B */
+    *(StgPos *)((u8 *)actor + 0x360) /* PS1-layout */ = ((StgMove *)actor)->pos;
+    actor->f362 = actor->f362 - 0x50;
+    func_800341BC((u8 *)actor + 0x360 /* PS1-layout: the address of record +0x360 passed to func_800341BC as a byte pointer */, 0x50, 0, 0x8000, actor->f01, (u8 *)actor + 0x368 /* PS1-layout: the address of record +0x368 (f368) passed to func_800341BC as a byte pointer */, *(u32 *)((u8 *)actor + 0x378) /* PS1-layout: a word over f378 and f37A */ | 0x04080000, 0x800000, 0);
 }
 
 /* Ground check: builds a flag word at +0x35C (bit 0 when func_8004B414 returns a bit in 0xF00). If f74 is 0, compares the

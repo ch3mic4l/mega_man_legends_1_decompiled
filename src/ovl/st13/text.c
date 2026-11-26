@@ -919,7 +919,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* Sub-state 1 of the chaser's knocked-down phase (D_80117534[1]; 0 Stg_fall_arc_then_check_life, 2 func_80101ADC).
+/* Sub-state 1 of the chaser's knocked-down phase (D_80117534[1]; 0 Stg_fall_arc_then_check_life, 2 Stg_actor_get_up_turn_then_chase).
  * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
@@ -930,8 +930,10 @@ void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     func_80032488(rec);
 }
 
-/* When fA7 is nonzero: f56 -= 0x400, Stg_actor_return_to_chase(rec) and return. Otherwise func_80032488(rec). */
-void func_80101ADC(StgRec *rec) {
+/* Sub-state 2 of the chaser's knocked-down phase (D_80117534[2]), after Stg_actor_wait_anim_end_start_clip_0D: when the
+ * get-up clip ends (fA7 set) turns the heading f56 a quarter turn (-0x400) and goes back to the chase
+ * (Stg_actor_return_to_chase); until then it only ticks the animation (func_80032488). */
+void Stg_actor_get_up_turn_then_chase(StgRec *rec) {
     if (rec->fA7 != 0) {
         rec->f56 -= 0x400;
         Stg_actor_return_to_chase((u8 *) rec);
