@@ -75,7 +75,7 @@ extern u8 D_800C4C48[];
 
 /* Group 0xB mode 2 saves the transform and updates two byte-script cursors.
  * Scene phase and tick select scripts and clips before the animation update. */
-/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
+/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 St19_step_actor_clip_07_script_cues) */
 void St17_group_0B_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;

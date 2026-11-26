@@ -374,3 +374,4 @@ Stg_start_second_script_cursor = 0x80114690; // type:func
 Stg_start_second_script_cursor_b = 0x80116038; // type:func
 Stg_set_mode_1 = 0x80108038; // type:func
 St19_update_proximity_actor = 0x80107DD4; // type:func
+St19_step_actor_clip_07_script_cues = 0x80113548; // type:func
