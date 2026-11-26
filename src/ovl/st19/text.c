@@ -2772,9 +2772,7 @@ STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_delay) == 0x364, st19_muzzle_de
 STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_step) == 0x365, st19_muzzle_step_off);
 STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.side) == 0x366, st19_muzzle_side_off);
 
-/* FAKEMATCH(volatile, edited body): volatile halfword stores preserve the two
- * zero writes before the later 0xF0/0x68 writes (allowed volatile class).
- * Removing them misses 2/1 lines. The assembly-derived fixture is retained. */
+/* FAKEMATCH(volatile, edited body): volatile halfword stores preserve the two zero writes before the later 0xF0/0x68 writes (allowed volatile class). Removing them misses 2/1 lines. The assembly-derived fixture is retained. */
 void St19_init_eight_point_actor(u8 *h) {
     StgRec *r = (StgRec *)h;
     St19MuzzleWork *sub;
