@@ -206,3 +206,17 @@ whose state 0 selects `Stg_title_controller_init`. `Actor_step_pool_40` supplies
 The accesses use form 2. The init is FAKEMATCH(D7): its script address survives two calls for one
 use; forming it at its use gives 16 differing lines / 236 B against 252 B. The registered
 assembly-derived fixture remains.
+
+## st1d gunner initializer regions (m7-swpromo3fix r1)
+
+The local `StgGunnerRec` owns `StgTmr timer` at 0x1D8 and `StgGunner348 gunner` at
+0x348. The shared head/region macros preserve the remaining generic declarations.
+The gunner region has named 0x350/0x354 words, a 16-byte chase record (Chase_init
+writes offsets 6, 7 and 15), ground word at 0x3A8 and heading/countdown halfwords
+at 0x3AC/0x3AE; the record extent 0x3B8 also includes the byte written at 0x3B4.
+The class-0x20 dispatch selects `Stg_gunner_run` at kind 0x57 and then initializer
+slot 0 of `D_80114DC0`. Its 0x3C0-byte pool slot covers the declared record.
+The init uses form 2 and is FAKEMATCH(D7), retaining its registered fixture: moving
+the timer assignment to its declaration misses 7 lines; eliminating the pointer
+misses 21 (344 vs 356 B). The st1a copy was measured but remains excluded because
+lane3 still changes its file.
