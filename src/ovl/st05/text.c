@@ -359,6 +359,9 @@ void func_8001E6C0(s32, s32, s32);
 
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
  * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
+/* FUNCTIONAL: D5: frame-slot sibling citation does not establish the same-file device.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void func_80101330(StgRec *obj) {
     /* unused frame slot shared with the sibling functions func_80100E08, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
@@ -378,6 +381,9 @@ void func_80101330(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
     obj->state = 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101330);
+#endif
 
 /* Runs the second word of the table at fA4 as a TitleFn on this record, unless f08 == 0xFF. */
 void Stg_run_row_handler(StgHdlRec *handler) {
