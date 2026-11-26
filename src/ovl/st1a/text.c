@@ -281,7 +281,8 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
 void func_80100DB8(StgRec *unused) {}
 
 /* Calls D_8012E94C[f04](rec). */
-void func_80100DC0(StgRec *rec) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *rec) {
     PS1_FN(StgFn, D_8012E94C[rec->f04])(rec);
 }
 
@@ -1890,7 +1891,8 @@ void MainGate_step_arena_start(StgRec *scene) {
 }
 
 /* Runs the handler of a stage record: calls the function that the table D_8012FED8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_801039A0(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, D_8012FED8[obj->f04])(obj);
 }
 

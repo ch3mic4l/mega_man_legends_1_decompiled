@@ -206,8 +206,9 @@ void Stg_step_intro_player_input(StgHdlRec *hdr) {
 }
 
 /* Calls the function D_80123490[r->f04] (f04 at +0x04) with r. */
-void func_80102A34(StgRec *r) {
-    PS1_FN(StgFn, D_80123490[r->f04])(r);
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *rec) {
+    PS1_FN(StgFn, D_80123490[rec->f04])(rec);
 }
 
 /* Wait until the player ends the preceding action, then choose the

@@ -67,7 +67,7 @@ extern u8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 D_8010C840[];
-void func_80100DB4(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_request_mix_fade(u8);
 void func_8001E6C0(s32, s32, s32);
@@ -122,7 +122,7 @@ typedef struct {
 } St0dReq;
 extern u8 D_800C3558[];
 extern u32 D_8010CF54[];
-void func_80101608(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *arg0);
 void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
 void St0d_load_boat_shop_stage_request(s8 arg0);

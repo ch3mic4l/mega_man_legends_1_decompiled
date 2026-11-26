@@ -338,3 +338,7 @@ Stg_script_pair_advance_player = 0x80117B08; // type:func
 St17_step_actor_script_pair = 0x80107AEC; // type:func
 Stg_dispatch_state = 0x8010AB3C; // type:func
 Stg_dispatch_state_b = 0x8010B0F4; // type:func
+Stg_dispatch_f04 = 0x80116AC8; // type:func
+Stg_dispatch_f04_b = 0x80117CB0; // type:func
+Stg_dispatch_f04_c = 0x80118C94; // type:func
+Stg_dispatch_f04_d = 0x8011A710; // type:func

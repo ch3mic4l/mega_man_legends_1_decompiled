@@ -458,7 +458,8 @@ void St0d_set_stage_entry_request(s8 stage, s8 entry) {
 extern u32 D_8010C840[];
 
 /* Runs the handler of a stage record: calls the function that the table D_8010C840 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80100DB4(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_8010C840[obj->f04])(obj);
 }
 
@@ -833,7 +834,8 @@ void St0d_set_boat_shop_entry_request(s32 mode, s32 entry) {
 extern u32 D_8010CF54[];
 
 /* Runs the handler of a stage record: calls the function that the table D_8010CF54 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
-void func_80101608(StgRec *obj) {
+/* Calls this record's f04-indexed table entry with the record. */
+void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, D_8010CF54[obj->f04])(obj);
 }
 
