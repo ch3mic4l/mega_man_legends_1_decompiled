@@ -821,6 +821,7 @@ static const struct {
     {"st00_Stg_step_sequences_ab", functest_st00_Stg_step_sequences_ab},
     {"st00_Stg_slot_hit_reaction", functest_st00_Stg_slot_hit_reaction},
     {"st06_Stg_hopper_chase_player", functest_st06_Stg_hopper_chase_player},
+    {"st06_Stg_hopper_bounce_drop", functest_st06_Stg_hopper_bounce_drop},
     {"st06_Stg_init_contact_approach", functest_st06_Stg_init_contact_approach},
     {"st00_Stg_breakable_tip_over", functest_st00_Stg_breakable_tip_over},
     {"st00_Stg_shootable_object_die", functest_st00_Stg_shootable_object_die},

@@ -619,9 +619,9 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = (u16)rec->f180[*(rec->f0B * 4 + tab + i)].vx;
-                        fx->f1E = (u16)rec->f180[*(rec->f0B * 4 + tab + i)].vy - off;
-                        fx->f20 = (u16)rec->f180[*(rec->f0B * 4 + tab + i)].vz;
+                        fx->f1C = rec->f180[*(rec->f0B * 4 + tab + i)].vx;
+                        fx->f1E = rec->f180[*(rec->f0B * 4 + tab + i)].vy - off;
+                        fx->f20 = rec->f180[*(rec->f0B * 4 + tab + i)].vz;
                         i++;
                         off += 0xC;
                     } while (i < 4);

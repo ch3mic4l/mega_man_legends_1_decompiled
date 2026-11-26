@@ -764,6 +764,7 @@ void functest_st00_Stg_slot_hit_reaction(void);
 
 
 void functest_st06_Stg_hopper_chase_player(void);
+void functest_st06_Stg_hopper_bounce_drop(void);
 
 void functest_st06_Stg_init_contact_approach(void);
 void functest_st00_Stg_breakable_tip_over(void);
