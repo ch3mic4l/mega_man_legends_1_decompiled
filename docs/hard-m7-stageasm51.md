@@ -72,7 +72,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 | st14 `func_801023E4` | active-lane exact family: st13:func_80105F14 |
 | st14 `func_8010335C` | active-lane exact family: st13:Stg_init_and_set_tile_node |
 | st14 `func_80103810` | active-lane exact family: st13:Stg_hit_switch_press |
-| st14 `func_80103B10` | active-lane exact family: st13:Stg_scene_flag_wait_and_shrink |
+| st14 `func_80103B10` | active-lane exact family: st13:func_80107640 |
 | st14 `func_80104058` | active-lane exact family: st13:Stg_row_spawn_walk |
 | st14 `func_80108090` | not a defined FUNCTIONAL symbol |
 | st14 `func_801087E0` | active-lane exact family: st09:func_8010A68C, st13:func_8010C0DC, st1a:func_8010D124, st1d:func_80113788 |
