@@ -12562,9 +12562,12 @@ The checked actor-walk rename cc3082e4d0 was reverted by 3aa9632c21 after branch
 
 ## m7-stgsingle34 r1 entry-op list
 
-Applied st00 `func_80114504` -> `St00_run_entry_op_list` (208 B), the
-m7-stgsingle23 r1 proposal in naming.md. Assembly uses lhu/sll16/sra25/sh;
-unsigned promotion before both shifts removes signed-left-shift overflow with
-byte-identical linked output. The synthetic fixture sweeps every coordinate
-halfword and checks dispatch order, reloaded opcodes, sentinels and full RAM;
-fork isolates its private R4 registry. See the task report for mutant results.
+Tried st00 `func_80114504` -> `St00_run_entry_op_list` (208 B), the
+m7-stgsingle23 r1 proposal. Reverted all identifier consumers after
+branchclash reported text_80118B1C.c conflicting with master and lane6.
+Retained only the byte-identical u32 promotion before both coordinate shifts
+and its synthetic fixture under the original function name. Assembly uses
+lhu/sll16/sra25/sh; fixture uses independent signed floor division, every
+halfword pattern, sentinel/callback cases and exact parent RAM/R4 isolation.
+The x-shift 25 -> 24 mutant failed with 65,024 child failures; restored body
+passed 131,247 child checks and five parent checks (before identifier rollback).

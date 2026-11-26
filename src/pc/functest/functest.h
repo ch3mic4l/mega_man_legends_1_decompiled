@@ -799,7 +799,7 @@ void functest_st0b_St0b_script_actor_A570_update(void);
 void functest_st0b_St0b_lake_cued_actor_update(void);
 
 void functest_st0b_St0b_step_mode_and_payload(void);
-void functest_st00_St00_run_entry_op_list(void);
+void functest_st00_func_80114504(void);
 
 
 void functest_st0b_St0b_start_animation_0_script_row_0(void);
