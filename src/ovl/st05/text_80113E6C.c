@@ -598,7 +598,8 @@ void St05_step_companion_handoff(StgRec *actor) {
     }
 }
 
-/* State 0: state = 1, fAC = 0, f44 = 0, f30C = 0x3C, f310 = 0, f308 &= 0xFEFF, then state 1: the halfword at +0x30C counts down and below 0 sets mask 0x01 of f308. */
+/* Arms a 60-frame wait, then decrements the signed countdown.
+ * A negative result sets completion bit 0 in the actor control flags. */
 void St05_step_paired_actor_wait_60_frames(StgRec *obj) {
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 5 differing lines, size 128 -> 120 B. */
     s16 countdown;
