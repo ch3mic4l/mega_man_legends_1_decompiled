@@ -129,6 +129,7 @@ TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
 RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
+TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
 ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
 NP_HEAD_RE = re.compile(r"^\W*## namepreflight (\S+)\.\.(\S+)")
 NP_TABLE_HEAD = ("file", "rename", "claim row", "lane/task", "disposition")
@@ -1568,7 +1569,7 @@ def chronology(lines, tree, in_fence):
 
     def commit(s):
         if s not in cache:
-            cache[s] = git(tree, "rev-parse", "--verify", "--quiet", f"{s}^{{commit}}") if re.search(r"[a-f]", s) else None
+            cache[s] = git(tree, "rev-parse", "--verify", "--quiet", f"{s}^{{commit}}")
         return cache[s]
 
     def order(a, b):
@@ -1632,13 +1633,96 @@ def chronology(lines, tree, in_fence):
     return found, notes
 
 
-def farm_evidence(lines, runs, brief, tree, head, tested):
+F1_CODE_RE = re.compile(
+    r"^(?:src/|include/|tools/pc/|configure[^/]*\.py$|"
+    r"config/(?:compilers|units\.[^/]+|overlays\.[^/]+|disc\.[^/]+|splat\.[^/]+|"
+    r"shift_acknowledged\.[^/]+|pc_[^/]+)\.yaml$)"
+)
+F1_NO_FARM_RE = re.compile(
+    r"\bno\s+(?:final[- ]tip\s+)?farm\s+(?:run|test|check)s?\b"
+    r"|\bfarm(?:\s+(?:run|test|check))?\s*[:=-]?\s*(?:is\s+)?(?:not\s+(?:needed|required|run|applicable)|none|n/a|skipped)\b",
+    re.I,
+)
+STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch 'master'(?: into \S+)?$")
+
+
+def own_task_id(text, report_path=None):
+    """The report's own task id (`m7-<name> rN` when known, else bare `m7-<name>`, else None)."""
+    stem = task_stem_of(text, report_path)
+    if stem:
+        m = TASK_ATTEMPT_RE.fullmatch(stem)
+        if m:
+            return f"{m.group(1)} {m.group(2)}"
+    return task_name(text, report_path)
+
+
+def later_task_moves(tree, tip, head, own_task):
+    """[T1]/[T2] (m7-retrotool5 r1, m7-retrotool5fix r1): when TIP is an ancestor of HEAD on HEAD's first-parent chain and
+    every commit on that chain in TIP..HEAD is either a Step 0 master merge (its second parent is on master's first-parent
+    history, or its subject is git's own `Merge branch 'master' ...`) or a commit whose subject names a different task id
+    (`m7-<name> rN` other than OWN_TASK), and no commit names OWN_TASK, return the ordered unique list of later task ids
+    (or `['master merge']` when only Step 0 merges follow). Otherwise return None."""
+    if not (tree and tip and head and tip != head):
+        return None
+    if subprocess.run(["git", "merge-base", "--is-ancestor", tip, head], cwd=tree, capture_output=True).returncode != 0:
+        return None
+    log = git(tree, "log", "--first-parent", "--format=%H%x00%P%x00%s", f"{tip}..{head}")
+    if not log:
+        return None
+    rows = []
+    for line in log.splitlines():
+        parts = line.split("\x00", 2)
+        if len(parts) != 3:
+            return None
+        rows.append((parts[0], parts[1].split(), parts[2]))
+    if not rows or not rows[-1][1] or rows[-1][1][0] != tip:
+        return None
+    master_fp = None
+    ids = []
+    for _sha, parents, subj in reversed(rows):
+        found = [f"{m.group(1)} {m.group(2)}" for m in TASK_ATTEMPT_RE.finditer(subj)]
+        if own_task and any(tid == own_task or (" " not in own_task and tid.split()[0] == own_task) for tid in found):
+            return None
+        if len(parents) >= 2:
+            is_step0 = bool(STEP0_MASTER_MERGE_RE.match(subj))
+            if not is_step0 and len(parents) == 2:
+                if master_fp is None:
+                    raw_fp = git(tree, "rev-list", "--first-parent", "master")
+                    master_fp = set(raw_fp.splitlines()) if raw_fp else set()
+                is_step0 = parents[1] in master_fp
+            if is_step0:
+                continue
+            if not found or not own_task:
+                return None
+            for tid in found:
+                if tid not in ids:
+                    ids.append(tid)
+            continue
+        if not found or not own_task:
+            return None
+        for tid in found:
+            if tid not in ids:
+                ids.append(tid)
+    return ids or ["master merge"]
+
+
+def farm_evidence(lines, runs, brief, tree, head, tested, rbase=None, rtip=None, in_fence=None):
     """[F1]: a brief that requires a farm check (`make pc-test-farm` or `make pc-san-test-farm` among its checks, or the
     `Tested: <sha> (group <id>, PASS ...)` form) needs a passing farm run of the tip, or of a commit with the tip's tree: a
     retained farm output, or a farm line on the `Tested:` line, whose tested revision (the farm line's `rev`) is that. A farm
-    run of an earlier tip, a dirty tree, or a lane-tip delegation is a finding."""
+    run of an earlier tip, a dirty tree, or a lane-tip delegation is a finding. When BASE..TIP changes no file under `src/`,
+    `include/`, `tools/pc/` or the build configs (`configure*.py`, build-read `config/*.yaml`) and the report says no farm
+    run is needed, F1 gives no finding (m7-retrotool5 r1)."""
     if brief is None or not head or not any(k == "farm" for k, _c in checksummary.brief_required(brief)):
         return []
+    if tree and rbase and rtip:
+        raw = subprocess.run(["git", "diff", "-z", "--no-renames", "--name-only", rbase, rtip], cwd=tree, capture_output=True)
+        if raw.returncode == 0:
+            paths = [n for n in raw.stdout.decode("utf-8", errors="replace").split("\0") if n]
+            if not any(F1_CODE_RE.match(p) for p in paths):
+                skip_fn = in_fence or (lambda _i: False)
+                if any(F1_NO_FARM_RE.search(x) for _i, x in logical_lines(lines, skip_fn)):
+                    return []
     line = tested[-1][0] if tested else len(lines) or 1
     seen = []
     for o in runs.of("farm"):
@@ -1678,10 +1762,11 @@ def report_lines(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
-def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
+def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
-    tuples (they are no findings, and no pass either)."""
+    tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info])."""
     notes = [] if notes is None else notes
+    infos = [] if infos is None else infos
     lines = report_lines(text)
     out = [("N1", n, x) for n, x in tablesum.check(text, summary=True, summary_rows=summary_lines(lines))]
     body = [(i + 1, x) for i, x in enumerate(lines) if x.strip()]
@@ -1690,6 +1775,9 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
         out.append(("S1", body[-1][0] if body else 1, "the last line is not exactly `STATUS: DONE` or `STATUS: BLOCKED`"))
     tested = [(i + 1, m.group(1)) for i, x in enumerate(lines) if (m := TESTED_RE.match(x))]
     head = revision or (git(tree, "rev-parse", "HEAD") if tree else None)
+    eval_head = head
+    own_task = own_task_id(text, report_path)
+    t1_info_ids = None
     full = None
     if not tested:
         out.append(("T1", len(lines) or 1, "no line `Tested: <full sha of HEAD> (...)`"))
@@ -1699,10 +1787,15 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
         if full is None:
             out.append(("T1", line, f"`Tested: {sha}` names no commit of {tree}"))
         elif head and full != head:
-            later = (git(tree, "log", "--oneline", f"{full}..{head}") or "").splitlines()
-            what = f"{len(later)} commit(s) follow it ({'; '.join(x[:70] for x in later[:3])}{'; ...' if len(later) > 3 else ''})" if later \
-                else "it is not an ancestor of HEAD"
-            out.append(("T1", line, f"`Tested: {sha}` is not the tree's HEAD {head[:9]}: {what}. Run the checks on the tip and name it"))
+            moved = later_task_moves(tree, full, head, own_task)
+            if moved is not None:
+                t1_info_ids = moved
+                eval_head = full
+            else:
+                later = (git(tree, "log", "--oneline", f"{full}..{head}") or "").splitlines()
+                what = f"{len(later)} commit(s) follow it ({'; '.join(x[:70] for x in later[:3])}{'; ...' if len(later) > 3 else ''})" if later \
+                    else "it is not an ancestor of HEAD"
+                out.append(("T1", line, f"`Tested: {sha}` is not the tree's HEAD {head[:9]}: {what}. Run the checks on the tip and name it"))
     cited = {}
     for i, x in enumerate(lines, 1):
         for m in RESULTS_RE.finditer(x):
@@ -1756,8 +1849,15 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
         rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
         rtip = git(tree, "rev-parse", "--verify", "--quiet", rng[1] + "^{commit}")
         if rtip and head and rtip != head:
-            out.append(("T2", rline, f"the review range ends at {rng[1]} ({rtip[:9]}), the tree's HEAD is {head[:9]}: name the tip handed in, "
-                        "and run the lints over that whole range"))
+            moved = later_task_moves(tree, rtip, head, own_task)
+            if moved is not None:
+                if t1_info_ids is None:
+                    t1_info_ids = moved
+                if eval_head == head:
+                    eval_head = rtip
+            else:
+                out.append(("T2", rline, f"the review range ends at {rng[1]} ({rtip[:9]}), the tree's HEAD is {head[:9]}: name the tip handed in, "
+                            "and run the lints over that whole range"))
         if not (rbase and rtip):          # m7-orchtool1fix3 (review P2 #3): an unresolved end is a finding before any other M1 check
             bad = [r for r, v in zip(rng, (rbase, rtip)) if not v]
             out.append(("M1", rline, f"the review range {rng[0]}..{rng[1]} does not resolve ({', '.join(bad)}: not a commit in this "
@@ -1768,7 +1868,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
             out.append(("M1", rline, f"the review range {rng[0][:12]}..{rng[1][:12]} is {one}: it holds no commit, so its renames' "
                         "preflight and evidence are unchecked, which is no pass; name the real range `BASE..TIP`"))
         if rbase and rtip:
-            at = head or rtip
+            at = eval_head or rtip
             out += rename_evidence(lines, tree, rbase, rtip, rline)
             changed, why = changed_names(tree, rbase, rtip, at)
             if why:
@@ -1778,12 +1878,14 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
                     continue
                 body_at, bad = show_strict(tree, f"{at}:{f}")
                 if bad:
-                    out.append(("V1", rline, f"{f}: cannot read it at {(head or rtip)[:9]} ({bad}): its evidence claims are unchecked"))
+                    out.append(("V1", rline, f"{f}: cannot read it at {(eval_head or rtip)[:9]} ({bad}): its evidence claims are unchecked"))
                 if body_at:
                     out += [("V1", rline, f"{f}:{n}: {x}") for n, x in evidence.check(body_at, tree, logs)]
                     if f.endswith(".md"):
                         out += [("N1", rline, f"{f}:{n}: {x}") for n, x in tablesum.check(body_at)]
-    read_at = (lambda path: show_strict(tree, f"{head}:{path}")[0]) if head else None
+    if t1_info_ids is not None:
+        infos.append(f"[T1-info] HEAD moved by later task(s): {', '.join(t1_info_ids)}")
+    read_at = (lambda path: show_strict(tree, f"{eval_head}:{path}")[0]) if eval_head else None
     read_base = (lambda path: show_strict(tree, f"{rbase}:{path}")[0]) if rbase else None
     out += retrypool.check_report(text, brief or "", summary_lines, tree, read_at, read_base, changed)
     out += naming_evidence(text, lines, brief, tree, rng)
@@ -1792,7 +1894,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
     fences = fenced_blocks(lines)
     in_fence = lambda i: any(st < i < st + body.count("\n") + 2 for st, body in fences)
     stem = task_stem_of(text, report_path)
-    runs = Runs(tree, stem, text, (rbase, rtip) if rbase and rtip else rng, head)
+    runs = Runs(tree, stem, text, (rbase, rtip) if rbase and rtip else rng, eval_head)
     out += exit_states(lines, runs, brief, in_fence)
     found, unchecked = exit_claims(lines, runs, in_fence)
     out += found
@@ -1805,7 +1907,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None):
         found, unchecked = chronology(lines, tree, in_fence)
         out += found
         notes += unchecked
-    out += farm_evidence(lines, runs, brief, tree, head, tested)
+    out += farm_evidence(lines, runs, brief, tree, eval_head, tested, rbase=rbase, rtip=rtip, in_fence=in_fence)
     if brief is not None:
         # m7-prereview1fix: a pasted reportlint diagnostic or ack line quotes the check it names; it is no result line for it
         own = [diagnostic_cut(x) for x in lines]
@@ -1931,9 +2033,11 @@ def account(found, report):
     return left, len(covered), bad, notes
 
 
-def print_pre_review(path, found, report, unchecked=()):
+def print_pre_review(path, found, report, unchecked=(), infos=()):
     """--pre-review: print only the findings the report does not acknowledge one by one, then one summary line; 1 when any is left."""
     left, done, bad, notes = account(found, report)
+    for msg in infos:
+        print(f"reportlint: {msg}")
     for rule, line, message in left:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
     for line, problem in bad:
@@ -1955,7 +2059,9 @@ def print_unchecked(path, notes):
         print(f"reportlint: {len(notes)} claim note(s) unchecked (no finding, and no pass)")
 
 
-def print_findings(path, found, notes=()):
+def print_findings(path, found, notes=(), infos=()):
+    for msg in infos:
+        print(f"reportlint: {msg}")
     for rule, line, message in found:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
     print_unchecked(path, notes)
@@ -2004,11 +2110,11 @@ def main(argv=None):
         if found:
             return print_findings(a.report, found)
         print(f"reportlint: review packet Tested {revision}")
-    notes = []
-    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes)
+    notes, infos = [], []
+    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos)
     if a.pre_review:
-        return print_pre_review(a.report, found, inputs["report"], notes)
-    return print_findings(a.report, found, notes)
+        return print_pre_review(a.report, found, inputs["report"], notes, infos)
+    return print_findings(a.report, found, notes, infos)
 
 
 if __name__ == "__main__":
