@@ -12148,7 +12148,7 @@ no longer say proposed, and the final st0c row-handler naming row has a header.
 | 67 | Skipped whole family (inherited finding): fresh formlint measurement of FAKEMATCH caller st13 Stg_near_mode2_pick still gives mandatory PLAIN MATCHES for sel u8 -> s32 (and an optional cast removal). Identifier-only FAKEMATCH edits cannot apply that body change; no D5/D7 caller repair is involved. |
 | 96 | Already complete on BASE: all ten copies have lane6's m7-stgfam5plus1 names (Stg_step_timed_tracks, St15_step_vertex_scripts_0F_12/10_13, and Stg_step_slot5/6_vertex_scripts, with existing suffixes). Not counted as new work. |
 | 3 | Skipped whole family for live mml-m7-stgsingle29-r1: its swfix claim names reached caller st05 8012B15C, whose comment names dispatcher 8012B078. A complete rename would edit that live function. The inherited D5 in St05_init_turned_model_object is confirmed; no caller demotion or partial family rename is made across live ownership. |
-| 258 / 252 | Walker family remains assigned to lane6 mml-m7-stgfam5plus2-r1, regardless of its current parked state. |
+| 258 / 252 | Walker family: excluded by this brief (lane6 m7-stgfam5plus2 r1, done; walker family named there). |
 | 1 | Left unchanged as instructed: empty hooks have no honest common role. |
 | 2 | Left unchanged as instructed: wrappers with unrelated callees have no honest common role. |
 | 200 / 14 / 13 / 8 | Already applied completely by m7-stgapply77; no repeat renames. |
@@ -12335,3 +12335,61 @@ The full-extent census leaves no additional unnamed all-C two- or three-copy fam
 The four 92 B st07/st15 track families were each retried as a whole, failed branchclash against lane6 in src/ovl/st07/text.c, and were reverted whole after a byte-identical make check. The Stg_restart_track names remain chosen proposals; neither overlay copy is left partly renamed.
 
 The explicit st03/st06/main exclusions, st1a 80129B7C/80129E68 (different callees), singleton rows and families of four or more stay outside this pass. stgapply22's remaining two-copy kind-5 placement pair is already named St1a_fx_spawn_kind5_f3_2_at_pos and its _b twin on BASE. Applied families retain their original tiers, including the title pairs and scene shrink family already FUNCTIONAL on BASE. Historical claims remain unchanged; only this task's own row is added and released.
+## m7-stgsingle30 r1
+
+Applied the st01 248-byte FUNCTIONAL title-strip proposal as
+`St01_draw_title_strip`: the overlay prefix refines `Stg_title_draw_strip`
+from bdb599358c2. Body, comments, and tier unchanged; all callers and the
+assembly alternative use the new identifier.
+
+The initial four st06 renames (89cbf41ffb) were reverted by 76f8a15566:
+branchclash found a game-source conflict in st06/text.c with decomp. The
+spawn-pair and single-spawn helpers stay proposals under the section skip rule.
+
+- m7-stgsingle30: st05 80118FF8 -> `St05_init_kind0_stage_object` (m7-stgsingle9 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 8010C1F4 -> `St05_init_variant_actor` (m7-stgsingle9 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 80102944 -> `St05_draw_title_loader_background_tile` (m7-stgsingle9 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 801075B4 -> `St05_spawn_actor_list_0F_08CC_0` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 801076E8 -> `St05_spawn_actor_list_11_08E0_0` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 8010781C -> `St05_spawn_actor_list_13_08F4_0` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 80107054 -> `St05_spawn_area_list_08_once` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st04 8010044C -> `St04_setup_area_locks` (m7-stgsingle21fix r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st06 80102EB8 -> `St06_step_city_hall_scene_script` (m7-stgapply54 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st00 8010148C -> `St00_step_scene2_cue_02_slot0_mode_4` (m7-stgsingle27 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st06 80110BA4 -> `St06_step_actor_with_variant_dispatch` (m7-stgsingle9 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st06 80110AF0 -> `St06_apply_hit_damage_step_2` (m7-stgsingle23 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st00 80115CA4 -> `St00_step_shrink_y_scale_then_free` (m7-stgsingle27 r1 proposal; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st00 80115BD8 -> `St00_step_grow_y_scale_then_shake` (m7-stgsingle27 r1 proposal; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st00 80115C4C -> `St00_wait_flag_61F_set_flag_60A` (m7-stgsingle27 r1 proposal; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st02 80100204 -> `St02_set_scene_flag_600` (m7-stgnamesw1 r1 proposal; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st05 80101420 -> `St05_finish_title_player_handoff` (source: behaviour; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st05 80113100 -> `St05_step_aimed_signal_handshake` (source: behaviour; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st02 80101420 -> `St02_activate_flight_scene_links` (source: behaviour; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st00 80112AC0 -> `St00_scaling_object_step_toward_10_percent` (source: behaviour; complete identifier rename, tier retained).
+
+- m7-stgsingle30: st00 80112AF4 -> `St00_scaling_object_step_toward_100_percent` (source: behaviour; complete identifier rename, tier retained).
+
+## m7-stgsingle30 r1 closure
+
+Applied 22 single-copy st00-st0f names (4,684 B): st00 6/504 B, st01 1/248 B, st02 2/208 B, st04 1/168 B, st05 9/2,868 B and st06 3/688 B. All retain their tier and PS1 code. The full-extent BASE census contains 89 functions / 28,620 B; dispositions and per-function evidence are retained in `.team/m7-stgsingle30-r1-census.tsv` and the task report. The 13 addresses in the orchestrator exclusion remain unchanged, including their comments. Conflicting trials were reverted in own commits: st06 801010E4/801011D8, st05 80119188/801019DC and st0b 8010B6D8. The independent st06 pair and st05 signal helper were reapplied only after clean section checks.
+
+The ruled `PL_BASE_FROM_F09` grant follows the identifier rename of st05 80101420 only; negative tests keep the old identifier, wrong overlay and wrappers refused. No accepted-finding key changes were required. Historical claim rows were preserved; the own claim is released here. The carried m7-stgapply78 P3 now says the excluded walker task is done and its walker family named.

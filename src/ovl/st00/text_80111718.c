@@ -2687,7 +2687,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
 }
 
 /* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
- * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
+ * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (St00_step_shrink_y_scale_then_free does the same
  * with +0x2C). */
 void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
@@ -2705,8 +2705,8 @@ void Camera_set_shake_offset(s32 arg0);
 
 /* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
  * byte +0x08, calls Camera_set_shake_offset(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
- * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
-void func_80115BD8(StgRec *rec) {
+ * rises from 0x200 to 0x1000 over the eight frames. The actor identity is unverified. */
+void St00_step_grow_y_scale_then_shake(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         rec->f08++;
@@ -2717,8 +2717,8 @@ void func_80115BD8(StgRec *rec) {
 }
 
 /* A waiting step of an st00 actor: once the scene flag 0x61F is set, loads the countdown byte +0x0B with 0x40, advances the step byte +0x08, sets the scene flag 0x60A and starts the
- * sound or effect 0x119 at the position +0x38 (func_8001A050). What the actor is is not identified, so the name stays. */
-void func_80115C4C(StgRec *rec) {
+ * sound or effect 0x119 at the position +0x38 (func_8001A050). The actor identity is unverified. */
+void St00_wait_flag_61F_set_flag_60A(StgRec *rec) {
     if (Sce_flag_test(0x61FU) != 0) {
         rec->f0B = 0x40;
         rec->f08++;
@@ -2727,9 +2727,9 @@ void func_80115C4C(StgRec *rec) {
     }
 }
 
-/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
- * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
-void func_80115CA4(StgRec *obj) {
+/* The countdown step that follows St00_wait_flag_61F_set_flag_60A (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
+ * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. The actor identity is unverified. */
+void St00_step_shrink_y_scale_then_free(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words;
     /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */

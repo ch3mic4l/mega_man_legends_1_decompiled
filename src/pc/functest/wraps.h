@@ -237,7 +237,7 @@ enum {
     FTG_SHL05_94C0, FTG_SHL05_90B0, FTG_SHL06_8C2C, FTG_SHL06_8D28, FTG_SHL06_8DD8, FTG_SHL06_8E44, FTG_NEARCLEAR, FTG_39B80,
     FTG_ST0F_3C28, FTG_ST0F_3CD8, FTG_ST0F_3E08, FTG_TURN1D5C, FTG_BUSY3A13C,
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
-    /* st05_func_80118FF8.c (the kind-0 set-up handler) */
+    /* st05_St05_init_kind0_stage_object.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
     /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its same-unit callee Stg_setup_area_locks */
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
@@ -543,7 +543,7 @@ enum {
     FTG_ST06_201C, FTG_ST06_7290,
     /* st05_St05_init_offset_actor_b.c: the per-frame update its set-up ends with */
     FTG_ST05_7490,
-    /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
+    /* st05_St05_init_offset_actor.c, st05_St05_init_variant_actor.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
     /* st05_St05_step_message_37.c, st05_St05_step_message_35.c, st05_St05_step_timed_trial.c: the same-overlay helpers of the 8012xxxx machines */
     FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,

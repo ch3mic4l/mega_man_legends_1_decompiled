@@ -132,7 +132,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
@@ -237,7 +237,7 @@ void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
 extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
-void func_80107054(TitleCtl *h);
+void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
 void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
@@ -246,13 +246,13 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
-void func_801075B4(TitleCtl *h);
+void St05_spawn_actor_list_0F_08CC_0(TitleCtl *h);
 void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
-void func_801076E8(TitleCtl *h);
+void St05_spawn_actor_list_11_08E0_0(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
-void func_8010781C(TitleCtl *h);
+void St05_spawn_actor_list_13_08F4_0(TitleCtl *h);
 void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h);
@@ -284,7 +284,7 @@ extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
-void func_8010C1F4(StgRec *arg0);
+void St05_init_variant_actor(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
@@ -467,7 +467,7 @@ typedef void St05ObjFn(u8 *, u8 *);
  * src/pc/functest/st05_St05_step_phase_object_frame.c. */
 void St05_step_phase_object_frame(ObjHdr *h);
 extern u8 D_80131920[];
-/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+/* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields St05_init_kind0_stage_object sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 #include "ovl/stganim.h"
@@ -535,8 +535,8 @@ extern St05Start D_80131910[];
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
- * test: src/pc/functest/st05_func_80118FF8.c. */
-void func_80118FF8(u8 *rec, u8 *sub);
+ * test: src/pc/functest/st05_St05_init_kind0_stage_object.c. */
+void St05_init_kind0_stage_object(u8 *rec, u8 *sub);
 extern u32 D_80131900[];
 /* The records St05_apply_hit_damage works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
  * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */

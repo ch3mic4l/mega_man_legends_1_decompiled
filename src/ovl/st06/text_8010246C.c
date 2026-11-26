@@ -343,7 +343,7 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
  * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
  * f04 steps. Ends with Camera_step_scene_script() and Scene_step_script_record(). */
-void func_80102EB8(StgRec *r) {
+void St06_step_city_hall_scene_script(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }

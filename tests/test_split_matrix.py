@@ -437,14 +437,16 @@ REGISTRY_EXTRA = {"wrap/definition-in-another-header": {"include/other.h": "#ifd
                                                                             "#define T_ELSEWHERE(x) (*(u32 *)&(x))\n#endif\n"}}
 
 
-# --- the scoped cases: PL_BASE_FROM_F09 is ruled for st05 func_80101420 alone ----------------------------------------------------------
+# --- the scoped cases: PL_BASE_FROM_F09 is ruled for st05 St05_finish_title_player_handoff alone ----------------------------------------------------------
 def scoped(id, valid, text, shows=None, gap=None, path="src/ovl/st06/text.c", pp=None):
     return case(id, "scoped", valid, text, shows, gap=gap, path=path, pp=pp)
 
 
-RULED = "void func_80101420(u8 *pl, u8 *b) {\n    g(PL_BASE_FROM_F09(pl, b));\n}\n"
+RULED = "void St05_finish_title_player_handoff(u8 *pl, u8 *b) {\n    g(PL_BASE_FROM_F09(pl, b));\n}\n"
 SCOPED = [
     scoped("scope/ruled-function", True, RULED, path="src/ovl/st05/text.c"),
+    scoped("scope/ruled-name-wrong-overlay", False, RULED, "St05_finish_title_player_handoff: uses PL_BASE_FROM_F09", path="src/ovl/st02/text.c"),
+    scoped("scope/retired-name", False, RULED.replace("St05_finish_title_player_handoff", "func_80101420"), "func_80101420: uses PL_BASE_FROM_F09", path="src/ovl/st05/text.c"),
     scoped("scope/other-function", False, "void other(u8 *pl, u8 *b) {\n    g(PL_BASE_FROM_F09(pl, b));\n}\n", "other: uses PL_BASE_FROM_F09"),
     scoped("scope/wrapper", False, "#define OTHER(p, q) PL_BASE_FROM_F09(p, q)\nvoid other(void) {\n    g(OTHER(0, 0));\n}\n",
            "macro OTHER's replacement list uses PL_BASE_FROM_F09"),                                 # ps1split2fix review 3

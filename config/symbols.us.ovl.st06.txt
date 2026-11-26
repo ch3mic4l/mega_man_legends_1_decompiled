@@ -531,3 +531,6 @@ St06_actor_append_near_object_b = 0x80111D54; // type:func
 Stg_dispatch_subtype_b = 0x80114450; // type:func
 Stg_dispatch_subtype_c = 0x80115764; // type:func
 Stg_dispatch_subtype_d = 0x8011F504; // type:func
+St06_step_city_hall_scene_script = 0x80102EB8; // type:func
+St06_step_actor_with_variant_dispatch = 0x80110BA4; // type:func
+St06_apply_hit_damage_step_2 = 0x80110AF0; // type:func
