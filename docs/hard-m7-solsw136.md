@@ -38,7 +38,7 @@ byte at +0x12 gating the final update. `func_80118560` initializes those fields;
 this step already read both, through separate expressions. A local
 `StgAnimCursorBlock` view covers exactly the 0x14-byte `StgRec.f4E0` member.
 The held pointer now supplies **both distinct fields**, while the table call
-and `func_80119114` still receive that same block. No access was added to make
+and `St1a_step_model_row_script_pair_rows_0D_0F` still receive that same block. No access was added to make
 the pointer qualify. This applies the 2026-10-26 D7 typed-sub-record ruling.
 
 The scratch form matched; after removing the NON_MATCHING/INCLUDE_ASM wrapper,

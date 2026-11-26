@@ -963,7 +963,7 @@ void St00_init_scaled_actor_anim_0(StgRec *obj);
 void Stg_step_actor_animation(StgRec *rec);
 
 /* Calls Stg_step_actor_animation(rec) when f08 is non-zero, else St00_init_scaled_actor_anim_0(rec). */
-void func_80104474(ObjHdr *h) {
+void Stg_init_or_step_object(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         Stg_step_actor_animation((StgRec *)h);
         return;
@@ -971,7 +971,7 @@ void func_80104474(ObjHdr *h) {
     St00_init_scaled_actor_anim_0((StgRec *)h);
 }
 
-/* Phase 0 of an st00 actor (called by func_80104474 while f08 is 0): resets the three scale halfwords (StgScale, +0x158..+0x15C) to 0x200,
+/* Phase 0 of an st00 actor (called by Stg_init_or_step_object while f08 is 0): resets the three scale halfwords (StgScale, +0x158..+0x15C) to 0x200,
  * sets f15E and f56 and clears fAC, starts animation fAC through func_800322A8 and moves on to phase 1 (f08++). Argument: the actor record. No return value. */
 void St00_init_scaled_actor_anim_0(StgRec *obj) {
     StgScale *scale = (StgScale *)((u8 *)obj + 0x158); /* PS1-layout */
@@ -1346,7 +1346,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
 
 /* State 2 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Chases the player: like
  * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
- * f09 = 4. Within distance 0x1E847 and facing the player (func_80031DCC) it goes to f09 = 5 (the leap). */
+ * f09 = 4. Within distance 0x1E847 and facing the player (Bearing_in_opposed_windows_vec) it goes to f09 = 5 (the leap). */
 void Stg_kind_actor_chase(StgRec *rec) {
     StgSub *sub = &rec->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1399,7 +1399,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        if ((u32)rec->f80 <= 0x1E847 && func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+        if ((u32)rec->f80 <= 0x1E847 && Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
             rec->f09 = 5;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->fAC = rec->fAD;

@@ -690,8 +690,9 @@ void St19_step_actor_script_11_cues(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 7, 0); func_801139E4(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then func_801139E4(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C. */
-/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
-void func_80113548(StgRec *r) {
+/* FUNCTIONAL (retained device: D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
+#ifdef NON_MATCHING
+void St19_step_actor_clip_07_script_cues(StgRec *r) {
     /* device: early address held across calls (D7), refused */
     u8 *sub;
     s32 *pv;
@@ -711,6 +712,9 @@ void func_80113548(StgRec *r) {
         func_801139E4(r, (St19Rec14 *)sub, 0x12);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", St19_step_actor_clip_07_script_cues);
+#endif
 
 /* Starts clip 8 and script 0x14. Selects script cues 0x15, 0x16 and 0x17 at
  * scene counts 0x1E, 0x87 and 0x8C or 0x96. */
@@ -814,8 +818,9 @@ void St19_select_late_actor_script_cues(StgRec *actor) {
 /* First call (state 0): sets pos to (0x3C, 0, 0x96) and f56 to 0, calls func_800322A8(rec, 1, 0), sets f114 to 7, calls func_801139E4
  * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
  * pos.z. */
-/* FAKEMATCH(D7): the raw +0x4E0 address is formed at the top and passed once to func_801139E4 after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
-void func_80113930(StgRec *rec) {
+/* FUNCTIONAL (retained device: D7): the raw +0x4E0 address is formed at the top and passed once to func_801139E4 after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
+#ifdef NON_MATCHING
+void St19_step_actor_clip_01_slide_z(StgRec *rec) {
     u8 *sub_rec;
 
     sub_rec = (u8 *)rec + 0x4E0; /* PS1-layout */
@@ -836,6 +841,9 @@ void func_80113930(StgRec *rec) {
         rec->pos.z = rec->pos.z - 8;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", St19_step_actor_clip_01_slide_z);
+#endif
 
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];

@@ -10,3 +10,4 @@ Title_step_intro_sprite_cues = 0x801002E4; // type:func
 St01_start_scene_script = 0x80100400; // type:func
 Stg_install_kind_handlers = 0x80100030; // type:func
 Stg_run_row_handler = 0x8010045C; // type:func
+St01_draw_title_strip = 0x80100A70; // type:func

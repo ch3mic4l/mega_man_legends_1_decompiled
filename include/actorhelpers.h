@@ -35,8 +35,8 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
 /* Both attack handlers add this signed table value to the phase-2 frame.
  * Keep the s32 result so the callers do not add a redundant sign extension. */
 s32 Weapon_get_attack_frame_offset(u8 *player, s32 slot_index);
-/* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_800358F0.c). */
-s32 func_8002FE74(u32 arg0);
+/* The class of an animation-set number (0x40 picks the second joint layout of Pool_class_of_id's callers in actor_anim.c and game_800358F0.c). */
+s32 Pool_class_of_id(u32 arg0);
 /* The same table halfword at +2 of the row chosen by the byte +0x4F6 (Projectile_step_homing compares a counter with it): an int return for the same reason. */
 s32 Weapon_get_slot_range(u8 *arg0, s32 arg1);
 /* The same table halfword at +1 of the row chosen by the byte +0x4F5 (Weapon_refill_normal_row_one and Weapon_charge_selected_special compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension

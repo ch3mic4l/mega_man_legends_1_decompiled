@@ -5,7 +5,7 @@ Overlays st1d, then st0b; overlay `INCLUDE_ASM` functions, smallest first. Guard
 `func_80115068`, `func_80115270`.
 
 ### func_80101DFC (`src/ovl/st1d/text.c`, 268 B)
-FUNCTIONAL after the stageasm7 r2 merge: the device-free 248 B body differs in 14 lines and stores the id at its point of use; `st1d_func_80101DFC` models the assembly.
+FUNCTIONAL after the stageasm7 r2 merge: the device-free 248 B body differs in 14 lines and stores the id at its point of use; `st1d_St1d_path_start_link_wait` models the assembly.
 
 ### func_80102B54 (`src/ovl/st1d/text.c`, 520 B)
 Five-case state machine over `rec->state`. Plain C: 508 B against 520 B, 24 differing lines (score 430). The target computes `(f52 & 7) * 10` twice (the idx byte and the position

@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records only. m7-d16sweep6 r1: st05 func_8011A194, its state 4 at count 4 (the companion spawn).
+/* DATA-OK: synthetic records only. m7-d16sweep6 r1: st05 St05_phase_wander_then_rise_and_spawn, its state 4 at count 4 (the companion spawn).
  * ASM (state 4, the counter s[2] == 4): pos.y (+0x16) += s[11], the word +0x20 = pos.y << 16; clear bit 2 of +0;
  * take a record n from Pool_take_class20_actor and, if one comes, store +0 = 1, +2 = 0, +4 = 1, +3 = 1, one zero word at +8
  * (f08, f09, state, f0B) and one at +0xC (f0C..f0F) (the two D16 sites: STG_SET_BYTE_QUAD each), copy pos (+0x14,
@@ -20,7 +20,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_8011A194(u8 *rec, u16 *s);
+void st05__St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s);
 
 #define C_REC 0x140000u
 #define C_N 0x140100u
@@ -75,7 +75,7 @@ static void c_sound(s16 id, void *pos) {
     FT_CHECK((u8 *)pos == (c_give_fx ? ps1ram + C_FX + 0x38 : (u8 *)PS1_P_LOW(u8, 0) + 0x38));
 }
 
-void functest_st05_func_8011A194(void) {
+void functest_st05_St05_phase_wander_then_rise_and_spawn(void) {
     static const u16 dys[] = {0, 1, 0xFFFF, 0x7FFF, 0x8000, 0x0123};
     u8 save_rec[C_WIN], save_n[C_WIN], save_fx[C_WIN], want_rec[C_WIN], want_fx[C_WIN], before_n[C_WIN], alt[C_WIN];
     FtGenHook *old_gen = ft_gen_hook, *old_debris = ft_hook_debris, *old_hit = ft_hook_st08_hit;
@@ -139,7 +139,7 @@ void functest_st05_func_8011A194(void) {
         want_seq[k++] = C_1A050;
         want_s[2] = 5; want_s[5]++;
         c_nseq = c_rands = c_move_ok = 0;
-        st05__func_8011A194(rec, s);
+        st05__St05_phase_wander_then_rise_and_spawn(rec, s);
         FT_CHECK(c_nseq == k && memcmp(c_seq, want_seq, k * sizeof want_seq[0]) == 0);
         FT_CHECK(c_move_ok == (gn ? 1u : 0u));
         FT_CHECK(memcmp(rec, want_rec, C_WIN) == 0);

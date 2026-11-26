@@ -75,7 +75,7 @@ extern u8 D_800C4C48[];
 
 /* Group 0xB mode 2 saves the transform and updates two byte-script cursors.
  * Scene phase and tick select scripts and clips before the animation update. */
-/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
+/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 St19_step_actor_clip_07_script_cues) */
 void St17_group_0B_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
@@ -502,7 +502,7 @@ void St17_group_0B_cue_script_pairs_00_to_02(StgRec *actor) {
 
 /* On entry select animation 2 and paired script 3, then select scripts 4 and 5
  * at the specified scene-word values. The object and scripts are not identified. */
-void func_80109F28(StgRec *obj) {
+void St17_group_0B_cue_script_pairs_03_to_05(StgRec *obj) {
     St19Ent *cursor;
 
     cursor = (St19Ent *)obj->f4E0;
@@ -525,7 +525,7 @@ void func_80109F28(StgRec *obj) {
 
 /* On entry reset f0D and select paired script 6; select script 7 when
  * D_800C4C58 reaches 0x37. The object and scripts are not identified. */
-void func_80109FD4(StgRec *obj) {
+void St17_group_0B_cue_script_pairs_06_and_07(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)obj->f4E0;
 
     if (obj->state == 0) {
@@ -1594,7 +1594,7 @@ typedef void StgFnScene3(StgRec *, StgRec *, u32 *);
 /* Kind 0x0F saves its transform and dispatches its scene state through
  * D_8011BDBC. Starts or advances animation before refreshing the linked
  * glow spark source points. */
-void func_8010BF20(ObjHdr *h) {
+void St17_step_scene_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;

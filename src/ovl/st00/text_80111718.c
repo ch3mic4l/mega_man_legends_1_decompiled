@@ -430,7 +430,7 @@ void Stg_watch_init(StgRec *obj) {
 extern u8 D_801224EC[], D_801224ED[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 void func_8001DA8C(u32);
 
 /* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_801224EC
@@ -461,7 +461,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             ObjHdr *object;
 
-                            switch (func_8002FE74(code[0])) {
+                            switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
@@ -516,7 +516,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     u32 cur, prev;
 
-                    switch (func_8002FE74(code[0])) {
+                    switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
                         prev = D_801224E0;
@@ -1042,7 +1042,7 @@ void Stg_scaling_object_init(StgRec *);
 void St00_scaling_object_step(StgRec *);
 
 /* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run St00_scaling_object_step. */
-void func_80112994(ObjHdr *h) {
+void Stg_init_or_step_object_e(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_scaling_object_step((StgRec *)h);
     } else {
@@ -1052,7 +1052,7 @@ void func_80112994(ObjHdr *h) {
 
 extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
 
-/* The init of the scaling object (func_80112994 state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
+/* The init of the scaling object (Stg_init_or_step_object_e state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
  * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
  * PS1, PS1_SET_HALF_PAIR), f20 and f28 = 0x1000, f1C, f24 and f2C..f34 cleared, f08 + 1. */
 #ifdef NON_MATCHING
@@ -1117,8 +1117,10 @@ void St00_scaling_object_step(StgRec *obj) {
     *(s16 *)&record_words[10] = scale;
 }
 
-/* An object-loop handler (D_8011A6CC[3], slot 0x6C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80112B9C(ObjHdr *h) {
+/* Sixth init-or-step copy, object-loop slot D_8011A6CC[3] (0x6C), called through ObjCall.
+ * At f08 == 0 calls St00_init_object_unit_scale; otherwise Stg_dispatch_subtype.
+ * Argument: the object header viewed as a StgRec; no return value. */
+void Stg_init_or_step_object_f(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         Stg_dispatch_subtype((StgRec *)h);
     } else {
@@ -2685,7 +2687,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
 }
 
 /* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
- * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
+ * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (St00_step_shrink_y_scale_then_free does the same
  * with +0x2C). */
 void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
@@ -2703,8 +2705,8 @@ void Camera_set_shake_offset(s32 arg0);
 
 /* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
  * byte +0x08, calls Camera_set_shake_offset(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
- * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
-void func_80115BD8(StgRec *rec) {
+ * rises from 0x200 to 0x1000 over the eight frames. The actor identity is unverified. */
+void St00_step_grow_y_scale_then_shake(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         rec->f08++;
@@ -2715,8 +2717,8 @@ void func_80115BD8(StgRec *rec) {
 }
 
 /* A waiting step of an st00 actor: once the scene flag 0x61F is set, loads the countdown byte +0x0B with 0x40, advances the step byte +0x08, sets the scene flag 0x60A and starts the
- * sound or effect 0x119 at the position +0x38 (func_8001A050). What the actor is is not identified, so the name stays. */
-void func_80115C4C(StgRec *rec) {
+ * sound or effect 0x119 at the position +0x38 (func_8001A050). The actor identity is unverified. */
+void St00_wait_flag_61F_set_flag_60A(StgRec *rec) {
     if (Sce_flag_test(0x61FU) != 0) {
         rec->f0B = 0x40;
         rec->f08++;
@@ -2725,9 +2727,9 @@ void func_80115C4C(StgRec *rec) {
     }
 }
 
-/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
- * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
-void func_80115CA4(StgRec *obj) {
+/* The countdown step that follows St00_wait_flag_61F_set_flag_60A (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
+ * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. The actor identity is unverified. */
+void St00_step_shrink_y_scale_then_free(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words;
     /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
@@ -3373,7 +3375,7 @@ void func_80117094(StgFx *a) {
         e->f1C = a->f1C;
         e->f20 = a->f20;
         e->f1E = a->f1E;
-        if ((s8)e->f0E == 7) {
+        if ((s8)e->f0E == 7) { /* codegen: e->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
             e->f14 = 0x3C880006;
         } else {
             e->f14 = 0x3C880026;
@@ -3384,8 +3386,8 @@ void func_80117094(StgFx *a) {
         e->f0B = 0x20;
         e->f28 = 0x100;
         e->f23 = 0;
-        e->f18 = (t << 7) | 0x2E000000;
-        e->f2C = (u16)e->f24 << 8;
+        e->f18 = ((u32)t << 7) | 0x2E000000;
+        e->f2C = (u32)(u16)e->f24 << 8;
     }
     a->f0B++;
     if (a->f0B > 0x10) {
@@ -4095,7 +4097,7 @@ StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 
  * 1, f0E = 0x1E, f14 = 0x3D48002E, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f18 =
  * 0x2E202020, f24 = 6. Adds rand() & 3 to each of position[0..2], then f28, f2C, f30 = those
  * halfwords (sign-extended) << 16, f38.x = pos38_x, f38.y = pos38_y and the word at f38.z = word3C. */
-void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
+void St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
     StgFx *e;
 
     e = (StgFx *)func_80031618();
@@ -4228,11 +4230,11 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
         if ((s8)emitter->f0E == 0xF) {
             emitter->f09++;
         }
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
         break;
     case 1:
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
-        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
         emitter->f0E++;
         emitter->f34 += 0x10000;
         if ((s8)emitter->f0E == 0x1E) {

@@ -405,9 +405,9 @@ void Camera_set_move_start(VECTOR *, s32, s32, s32);
 
 /* Advance title setup through player creation, CD completion and scene gates.
  * The final state places the player, restores the camera and frees owned
- * children. Proposed name: Title_finish_player_handoff. */
-/* FAKEMATCH(ps1-split, edited body): the record base for func_80042314 through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_func_80101420 */
-void func_80101420(StgRec *rec) {
+ * children during the title-to-player handoff. */
+/* FAKEMATCH(ps1-split, edited body): the record base for func_80042314 through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_St05_finish_title_player_handoff */
+void St05_finish_title_player_handoff(StgRec *rec) {
     u8 *player_mode;
     VECTOR camera_position;
 
@@ -540,7 +540,7 @@ void func_801019DC(StgRec *);
 void Title_setup_after_disc_load(StgRec *);
 void Stg_run_row_handler_b(StgHdlRec *);
 void Title_step_place_player_after_load(StgRec *);
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern s8 D_80137DBC;
 extern s8 D_80137DF8;
 extern s16 D_8012EF00[];
@@ -602,7 +602,7 @@ void Title_step_disc_loader(StgRec *loader) {
             Stg_run_row_handler_b((StgHdlRec *)loader);
             Camera_step_scene_script();
             if (*(u8 *)&D_80137DBC != 0) {
-                func_80102944();
+                St05_draw_title_loader_background_tile();
             }
             switch ((u8)D_80137DF8) {
             case 0:
@@ -1326,7 +1326,7 @@ extern u8 D_80137DE0[];
    D_80137DC0 (4 entries of 0x10 bytes per buffer index) and the second from D_80137DE0 (3 entries of 0xC) with
    func_800176DC, makes the second a draw mode with tpage GetTPage(2, 2, 0, 0), and links both into the D_80098934[0]
    ordering table at +0x74. */
-void func_80102944(void) {
+void St05_draw_title_loader_background_tile(void) {
     u8 *s0;
     u8 *s1;
     P_TAG *ot;
@@ -1943,7 +1943,7 @@ void func_8001F158(void);
 void Player_clear_request(void);
 void Sound_key_off_voices_15_to_23(void);
 /* Runs the object calls that were queued: D_8012F454 is a bit mask (bit 31 is slot 0) of slots of the record table D_80138038 whose object has a pending call. For each set bit the object's kind
- * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
+ * (Pool_class_of_id of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
  * record, and the bit is cleared. The loop ends when the mask is empty. */
 void Stg_run_queued_obj_handlers(void);
 void Stg_scene_slot_start(s32, s32);
@@ -3257,7 +3257,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
 }
 
 /* Runs while D_8012F454 has bits set. For each set mask (0x80000000 >> slot) it takes the object D_80138038[slot] and kind =
-   func_8002FE74(obj f01). Kind 0x20: obj f08 = 2, then calls the function found as table(scratchpad +0x58)[f02][f04](obj).
+   Pool_class_of_id(obj f01). Kind 0x20: obj f08 = 2, then calls the function found as table(scratchpad +0x58)[f02][f04](obj).
    Kind 0x60: obj f08 = 2, then calls table(scratchpad +0x60)[f02](obj). The mask is cleared afterwards, whatever the kind. */
 void Stg_run_queued_obj_handlers(void) {
     s32 slot;
@@ -3267,7 +3267,7 @@ void Stg_run_queued_obj_handlers(void) {
     for (slot = 0; D_8012F454 != 0; slot++) {
         if (D_8012F454 & ((1u << 31) >> slot)) {
             obj = PS1_P(StgRec, D_80138038[slot]);
-            kind = func_8002FE74(obj->f01);
+            kind = Pool_class_of_id(obj->f01);
             switch (kind) {
             case 0x20: {
                 obj->f08 = 2;
@@ -3294,7 +3294,7 @@ void Stg_run_queued_obj_slot_a(s8 slot) {
 
     if (D_8012F454 & ((1u << 31) >> slot)) {
         obj = PS1_P(StgRec, D_80138038[slot]);
-        kind = func_8002FE74(obj->f01);
+        kind = Pool_class_of_id(obj->f01);
         switch (kind) {
         case 0x20: {
             obj->f08 = 2;
@@ -3319,7 +3319,7 @@ void Stg_run_queued_obj_slot_b(s8 slot) {
 
     if (D_8012F454 & ((1u << 31) >> slot)) {
         obj = PS1_P(StgRec, D_80138038[slot]);
-        kind = func_8002FE74(obj->f01);
+        kind = Pool_class_of_id(obj->f01);
         switch (kind) {
         case 0x20: {
             obj->f08 = 2;

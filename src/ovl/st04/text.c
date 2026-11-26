@@ -54,12 +54,12 @@ extern u8 D_8010AC64[], D_8010AD54[];
 extern u8 D_8010AAA2, D_8010AABB;
 extern s8 D_800C356D;
 extern s8 D_800C1B62[];
-void func_8010044C(void);
+void St04_setup_area_locks(void);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010A8C8, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, the player's byte f44E cleared; entry 0 also
  * sets D_8010AABB (1 when flag 6 is set and flag 0x2C is clear, else 0) and D_8010AAA2 (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (func_8002EA50), the block and
- * record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_8010044C. */
+ * record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St04_setup_area_locks. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -101,7 +101,7 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     Scene_apply_environment(&D_8010AD54[D_8010AD9C[rec] * 8], &D_8010AC64[rec * 40]);
     Map_overlay_select_stage_row(0);
-    func_8010044C();
+    St04_setup_area_locks();
 }
 
 s32 Sce_flag_test(u32 arg0);
@@ -112,7 +112,7 @@ extern s32 D_800989FC;
 
 /* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (Scene_apply_area_lock_rows); in
  * scene 0 flag 2 (else flag 0x46) applies the override row 13 (else 12). Clears D_800989FC. */
-void func_8010044C(void) {
+void St04_setup_area_locks(void) {
     StgEnt8 *entry;
 
     Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
@@ -162,7 +162,7 @@ extern u8 D_8010C9DC[0x50];
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
  * == 0 else 0x610), f04 = 0xC. Case 12: if both Sce_flag_test(0x60F) and (0x610) are 0 sets f04 = 0xA and f05 = 0;
  * else if Sce_flag_test(0x20): Stg_spawn_queue_run_slot(2) and (3), Stg_spawn_list_by_index(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
-void func_80100594(StgRec *obj) {
+void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
     u8 *a;
     u8 *b;
     u32 flag;
@@ -1051,7 +1051,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
     }
 }
 
-s32 func_8002FE74(u32 arg0);
+s32 Pool_class_of_id(u32 arg0);
 
 /* Runs the queued stage objects: each set bit of the queue mask (D_8010AFBC, bit 31 first) names a record in D_80111D98; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
 void Stg_run_queued_obj_handlers(void) {
@@ -1063,7 +1063,7 @@ void Stg_run_queued_obj_handlers(void) {
                 /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
                 u8 *p = PS1_P(u8, D_80111D98[i]);
 
-                switch (func_8002FE74(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
                 case 0x20:
                     p[8] = 2; /* PS1-layout */
                     PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
@@ -1084,7 +1084,7 @@ extern s32 D_8010AFBC;
 extern u32 D_80111D98[];
 
 /* When D_8010AFBC has the mask (0x80000000 >> (s8)slot) set: takes the record D_80111D98[(s8)slot] and calls
- * func_8002FE74 on its byte at +1; if the result is 0x20 or 0x60, sets the record's f08 to 2 and calls the handler
+ * Pool_class_of_id on its byte at +1; if the result is 0x20 or 0x60, sets the record's f08 to 2 and calls the handler
  * found through the scratchpad table at 0x58 indexed by f02 and then f04, passing the record. Then clears that
  * mask from D_8010AFBC. */
 void Stg_spawn_queue_run_slot(s8 slot) {
@@ -1094,7 +1094,7 @@ void Stg_spawn_queue_run_slot(s8 slot) {
     if (D_8010AFBC & ((1U << 31) >> (s8) slot)) {
         obj = PS1_P(StgRec, D_80111D98[(s8) slot]);
         /* PS1-layout: record views use the explicit byte offsets below. */
-        kind_flags = func_8002FE74(*(u8 *)((u8 *)obj + 1));
+        kind_flags = Pool_class_of_id(*(u8 *)((u8 *)obj + 1));
         if ((kind_flags == 0x20) || (kind_flags == 0x60)) {
             obj->f08 = 2;
             {

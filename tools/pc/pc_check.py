@@ -28,9 +28,16 @@ that make it portable (docs/PLAN.md section 2.7, conventions C1-C8)?
    the first unit's flags. A site is a declaration (file, line, and which of the same name on that line), so two
    on one line count twice, and one in a header counts once however many units include it.
    The sites that exist today are acknowledged in config/pc_lint_acknowledged.yaml as counts per rule, file and
-   key (`addr`/`otmask`: the literal; `extern-ptr`: the declared name), so a line that moves does not matter;
+   key (`addr`/`otmask`: the literal; `extern-ptr`: the declared name; `extern-bounds`: the extern name or
+   `G1+G2` for a decl-vs-decl overlapping pair), so a line that moves does not matter;
    a count that is higher or a key that is not listed is a finding, a count that fell is a note (lower the list
-   with --update).
+   with --update). Rule `extern-bounds` (docs/pc-port.md, "Extern object-bounds and decl-vs-decl alias hazards")
+   reuses the same AST and `UnitTypes` per unit in `src/main` and `src/ovl` to flag: (1) complete-type externs
+   accessed past their declared size (casts, pointer arithmetic, indexing, deref, memcpy/memset/bzero, or call
+   arguments passing `&scalar`/wider param), (2) incomplete-array externs (`extern T G[]`) accessed at negative
+   offset or decremented from 0, and (3) distinct extern names (`G1 != G2`) in one function whose PS1-address
+   byte ranges overlap with at least one store or non-const call argument. Excludes `PS1_A`/`ps1_from_host`/
+   `ps1_to_host`, `PS1_SET_BYTE_PAIR` (0-offset byte stores on PC), and 1-byte `CdControl*`/`Cd_control_b_retry`.
 
 Output: nothing for a file that is clean, one line per finding (`file:line: ...`), `note:` lines, last line one
 summary. Exit 0 clean, 1 findings, 2 setup error (no gcc, no build for the unit configs, bad yaml, a unit the
@@ -73,12 +80,14 @@ LITERAL_RULES = {
     "otmask": (re.compile(r"(?<![0-9A-Za-z_])0[xX](?:[Ff]{6}|[Ff]{2}0{6})(?![0-9A-Fa-f])"),
                {"include/psyq/libgpu.h"}),
 }
-RULES = (*LITERAL_RULES, "extern-ptr")
+RULES = (*LITERAL_RULES, "extern-ptr", "extern-bounds")
 RULE_TEXT = {
     "addr": "literal PS1 address {key}: use MEMMAP_PTR / SCRATCHPAD / a named object (include/memmap.h)",
     "otmask": "OT-link mask literal {key}: use the libgpu macros (include/psyq/libgpu.h)",
     "extern-ptr": "extern '{key}' has a type that contains a pointer: define it natively "
                   "(config/pc_native_data.yaml) or use a u32 field (C1)",
+    "extern-bounds": "extern object-bounds / decl-vs-decl alias hazard '{key}': use one declared object, "
+                     "an unsized [] view (pointer-vs-decl only), or PS1_P (docs/pc-port.md)",
 }
 
 
@@ -300,12 +309,13 @@ class UnitTypes:
         return False
 
 
-def extern_pointers(ast, in_tree):
+def extern_pointers(ast, in_tree, types=None):
     """{(file, name): {(line, n), ...}} of the `extern` data objects of the unit `ast` whose type contains a pointer
     (the n-th such declaration of that name on that line: a declaration's identity, so a repeated one counts, the
     same one seen through several units does not); `in_tree(path)` maps a linemarker path to a repo-relative one,
     or None for a file that is not ours."""
-    types = UnitTypes(ast)
+    if types is None:
+        types = UnitTypes(ast)
     out, per_line = {}, {}
     for d in types.externs:
         if not d.name or types.is_function(d.type) or not types.has_pointer(d.type):
@@ -314,6 +324,796 @@ def extern_pointers(ast, in_tree):
         if rel is not None:
             n = per_line[(rel, d.name, d.coord.line)] = per_line.get((rel, d.name, d.coord.line), -1) + 1
             out.setdefault((rel, d.name), set()).add((d.coord.line, n))
+    return out
+
+
+# --- the extern-bounds rule: object-bounds & decl-vs-decl alias hazards (docs/pc-port.md) ---------------
+
+# Known multi-byte callees that take u8*/void*/s16* pointers to a fixed-size record.
+KNOWN_CALLEE_BYTES = {
+    "func_80049C54": 8,
+    "Scene_apply_area_lock_rows": 8,
+    "Map_cell_tile_attr": 6,
+    "Scene_spawn_record": 20,
+    "Scene_spawn_preserving_slot": 20,
+    "Scene_spawn_list": 8,
+}
+
+# Verified 1-byte / in-bounds callees for &scalar u8/s8 arguments.
+ONE_BYTE_CALLEES = {
+    "CdControl", "CdControlB", "CdControlF", "CdControlN", "Cd_control_b_retry",
+    "ps1_from_host", "ps1_to_host",
+}
+
+MEM_FUNCS = {"memcpy": (0, 1, 2), "memmove": (0, 1, 2), "memset": (0, None, 2), "bzero": (0, None, 1)}
+
+SYM_PROVIDE_RE = re.compile(r"PROVIDE\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*ps1ram\s*\+\s*0x([0-9A-Fa-f]+)\s*\);")
+SYM_TXT_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;")
+D_ADDR_RE = re.compile(r"^D_(80[0-9A-Fa-f]{6})(?:_view)?$")
+
+
+def load_symbols(root):
+    """Return (main_syms, ovl_syms, sym_hash) mapping symbol name -> 0x80XXXXXX PS1 address."""
+    import hashlib
+    h = hashlib.sha256()
+    main_syms = {}
+    syms_ld = root / "build" / "pc" / "syms.ld"
+    if syms_ld.is_file():
+        data = syms_ld.read_bytes()
+        h.update(b"syms.ld\0" + data)
+        for line in data.decode(errors="replace").splitlines():
+            m = SYM_PROVIDE_RE.search(line)
+            if m:
+                main_syms[m.group(1)] = 0x80000000 + int(m.group(2), 16)
+    for fname in ("symbols.us.main.txt", "symbols.us.main.extern.txt", "symbols.us.main.psyq.txt"):
+        p = root / "config" / fname
+        if p.is_file():
+            data = p.read_bytes()
+            h.update(fname.encode() + b"\0" + data)
+            for line in data.decode(errors="replace").splitlines():
+                m = SYM_TXT_RE.match(line)
+                if m:
+                    main_syms.setdefault(m.group(1), int(m.group(2), 16))
+    ovl_syms = {}
+    cfg_dir = root / "config"
+    if cfg_dir.is_dir():
+        for p in sorted(cfg_dir.glob("symbols.us.ovl.*.txt")):
+            ovl = p.stem.split(".")[-1]
+            data = p.read_bytes()
+            h.update(p.name.encode() + b"\0" + data)
+            d = {}
+            for line in data.decode(errors="replace").splitlines():
+                m = SYM_TXT_RE.match(line)
+                if m:
+                    d[m.group(1)] = int(m.group(2), 16)
+            ovl_syms[ovl] = d
+    return main_syms, ovl_syms, h.hexdigest()[:16]
+
+
+def resolve_sym_addr(name, rel, main_syms, ovl_syms):
+    parts = Path(rel).parts
+    if len(parts) >= 3 and parts[0] == "src" and parts[1] == "ovl":
+        ovl = parts[2]
+        if ovl in ovl_syms and name in ovl_syms[ovl]:
+            return ovl_syms[ovl][name]
+    if name in main_syms:
+        return main_syms[name]
+    m = D_ADDR_RE.match(name)
+    if m:
+        return int(m.group(1), 16)
+    return None
+
+
+class TypeSizer:
+    """Compute x86-64 (PC build) sizes, alignments, and struct field offsets using UnitTypes."""
+
+    def __init__(self, types, ast):
+        from m2c_pycparser import c_ast
+        self.ca = c_ast
+        self.types = types
+        self.enums = {}
+        self._size_cache = {}
+        self._collect_enums(ast)
+
+    def _collect_enums(self, node):
+        if isinstance(node, self.ca.EnumeratorList):
+            val = 0
+            for e in node.enumerators:
+                if e.value is not None:
+                    v = self.eval_const(e.value)
+                    if v is not None:
+                        val = v
+                self.enums[e.name] = val
+                val += 1
+            return
+        for _, c in node.children():
+            self._collect_enums(c)
+
+    def eval_const(self, node):
+        ca = self.ca
+        if node is None:
+            return None
+        if isinstance(node, ca.Constant):
+            if node.type in ("int", "long int", "unsigned int", "unsigned long int", "long long int", "unsigned long long int"):
+                s = node.value.rstrip("uUlL")
+                try:
+                    return int(s, 0)
+                except ValueError:
+                    return None
+            if node.type == "char":
+                val = node.value.strip("'")
+                if len(val) == 1:
+                    return ord(val)
+            return None
+        if isinstance(node, ca.ID):
+            return self.enums.get(node.name)
+        if isinstance(node, ca.UnaryOp):
+            if node.op == "sizeof":
+                if isinstance(node.expr, ca.Typename):
+                    sz, _ = self.size_align(node.expr.type)
+                    return sz
+                return None
+            v = self.eval_const(node.expr)
+            if v is None:
+                return None
+            if node.op == "-":
+                return -v
+            if node.op == "+":
+                return +v
+            if node.op == "~":
+                return ~v
+            return None
+        if isinstance(node, ca.BinaryOp):
+            l = self.eval_const(node.left)
+            r = self.eval_const(node.right)
+            if node.op == "*" and (l == 0 or r == 0):
+                return 0
+            if l is None or r is None:
+                return None
+            ops = {
+                "+": lambda a, b: a + b,
+                "-": lambda a, b: a - b,
+                "*": lambda a, b: a * b,
+                "/": lambda a, b: a // b if b else None,
+                "%": lambda a, b: a % b if b else None,
+                "<<": lambda a, b: a << b,
+                ">>": lambda a, b: a >> b,
+                "|": lambda a, b: a | b,
+                "&": lambda a, b: a & b,
+                "^": lambda a, b: a ^ b,
+            }
+            fn = ops.get(node.op)
+            return fn(l, r) if fn else None
+        if isinstance(node, ca.Cast):
+            return self.eval_const(node.expr)
+        return None
+
+    def unwrap_typedef(self, t, seen=()):
+        ca = self.ca
+        while isinstance(t, ca.TypeDecl) and isinstance(t.type, ca.IdentifierType):
+            entry = self.types.tdef.get(id(t.type))
+            if entry is None or id(entry) in seen:
+                break
+            seen = (*seen, id(entry))
+            t = entry
+        return t
+
+    def is_incomplete_array(self, t):
+        t = self.unwrap_typedef(t)
+        return isinstance(t, self.ca.ArrayDecl) and t.dim is None
+
+    def is_array(self, t):
+        return isinstance(self.unwrap_typedef(t), self.ca.ArrayDecl)
+
+    def is_scalar(self, t):
+        ca = self.ca
+        t = self.unwrap_typedef(t)
+        if isinstance(t, ca.PtrDecl):
+            return True
+        if isinstance(t, ca.TypeDecl) and isinstance(t.type, (ca.IdentifierType, ca.Enum)):
+            return True
+        return False
+
+    def is_byte_or_void_ptr(self, t):
+        ca = self.ca
+        t = self.unwrap_typedef(t)
+        if not isinstance(t, ca.PtrDecl):
+            return False
+        pt = self.unwrap_typedef(t.type)
+        if isinstance(pt, ca.TypeDecl) and isinstance(pt.type, ca.IdentifierType):
+            names = set(pt.type.names)
+            return "void" in names or "char" in names
+        return False
+
+    def pointee_type(self, t):
+        t = self.unwrap_typedef(t)
+        if isinstance(t, (self.ca.PtrDecl, self.ca.ArrayDecl)):
+            return t.type
+        return None
+
+    def size_align(self, t, seen=()):
+        key = id(t)
+        if key in self._size_cache:
+            return self._size_cache[key]
+        if key in seen:
+            return (None, 1)
+        res = self._compute_size_align(t, (*seen, key))
+        self._size_cache[key] = res
+        return res
+
+    def _compute_size_align(self, t, seen):
+        ca = self.ca
+        if t is None:
+            return (None, 1)
+        if isinstance(t, ca.PtrDecl):
+            return (8, 8)
+        if isinstance(t, ca.FuncDecl):
+            return (None, 1)
+        if isinstance(t, ca.ArrayDecl):
+            esz, eal = self.size_align(t.type, seen)
+            if t.dim is None or esz is None:
+                return (None, eal)
+            n = self.eval_const(t.dim)
+            return (esz * n, eal) if n is not None else (None, eal)
+        if isinstance(t, ca.TypeDecl):
+            return self.size_align(t.type, seen)
+        if isinstance(t, ca.Enum):
+            return (4, 4)
+        if isinstance(t, ca.IdentifierType):
+            entry = self.types.tdef.get(id(t))
+            if entry is not None:
+                return self.size_align(entry, seen)
+            names = t.names
+            if "void" in names:
+                return (None, 1)
+            if "double" in names:
+                return (8, 8)
+            if "float" in names:
+                return (4, 4)
+            if "_Bool" in names or "char" in names:
+                return (1, 1)
+            if "short" in names:
+                return (2, 2)
+            if "long" in names:
+                return (8, 8)
+            if "int" in names or "signed" in names or "unsigned" in names:
+                return (4, 4)
+            return (None, 1)
+        if isinstance(t, (ca.Struct, ca.Union)):
+            rec = self.types.rec.get(id(t))
+            if rec is None or not rec.decls:
+                return (None, 1)
+            if isinstance(t, ca.Union):
+                max_sz, max_al = 0, 1
+                for d in rec.decls:
+                    sz, al = self.size_align(d.type, seen)
+                    if sz is None:
+                        return (None, 1)
+                    max_sz, max_al = max(max_sz, sz), max(max_al, al)
+                return ((max_sz + max_al - 1) // max_al * max_al, max_al)
+            off, max_al = 0, 1
+            for d in rec.decls:
+                sz, al = self.size_align(d.type, seen)
+                if sz is None:
+                    return (None, 1)
+                max_al = max(max_al, al)
+                off = (off + al - 1) // al * al + sz
+            return ((off + max_al - 1) // max_al * max_al, max_al)
+        return (None, 1)
+
+    def struct_field_info(self, t, field_name):
+        ca = self.ca
+        t = self.unwrap_typedef(t)
+        if isinstance(t, ca.TypeDecl):
+            t = t.type
+        if not isinstance(t, (ca.Struct, ca.Union)):
+            return (None, None, None)
+        rec = self.types.rec.get(id(t))
+        if rec is None or not rec.decls:
+            return (None, None, None)
+        if isinstance(t, ca.Union):
+            for d in rec.decls:
+                if d.name == field_name:
+                    sz, _ = self.size_align(d.type)
+                    return (0, d.type, sz)
+            return (None, None, None)
+        off = 0
+        for d in rec.decls:
+            sz, al = self.size_align(d.type)
+            if sz is None:
+                return (None, None, None)
+            off = (off + al - 1) // al * al
+            if d.name == field_name:
+                return (off, d.type, sz)
+            if d.name is None:
+                sub_off, sub_t, sub_sz = self.struct_field_info(d.type, field_name)
+                if sub_off is not None:
+                    return (off + sub_off, sub_t, sub_sz)
+            off += sz
+        return (None, None, None)
+
+
+def extern_bounds(ast, rel, in_tree, types, main_syms, ovl_syms):
+    """{(file, key): {(line, n), ...}} of extern-bounds / decl-vs-decl alias hazard sites in `rel`
+    (Pass 1 complete-type OOB, Pass 2 incomplete-array negative offset, Pass 3a exact/bounded decl-vs-decl)."""
+    from m2c_pycparser import c_ast
+    if not rel.startswith("src/"):
+        return {}
+    sizer = TypeSizer(types, ast)
+
+    extern_decls = {}
+    func_protos = {}
+    for d in types.externs:
+        if not d.name:
+            continue
+        if types.is_function(d.type):
+            func_protos[d.name] = d.type
+            continue
+        sz, _ = sizer.size_align(d.type)
+        incomp = sizer.is_incomplete_array(d.type)
+        prev = extern_decls.get(d.name)
+        if prev is None or (prev[1] is None and sz is not None):
+            extern_decls[d.name] = (d.type, sz, incomp)
+
+    for ext in ast.ext:
+        if isinstance(ext, c_ast.Decl) and ext.name and types.is_function(ext.type):
+            func_protos.setdefault(ext.name, ext.type)
+        elif isinstance(ext, c_ast.FuncDef) and ext.decl.name:
+            func_protos.setdefault(ext.decl.name, ext.decl.type)
+
+    out, per_line = {}, {}
+
+    def emit(key, line):
+        n = per_line[(rel, key, line)] = per_line.get((rel, key, line), -1) + 1
+        out.setdefault((rel, key), set()).add((line, n))
+
+    for ext in ast.ext:
+        if not isinstance(ext, c_ast.FuncDef):
+            continue
+        if ext.coord is None or in_tree(ext.coord.file) != rel:
+            continue
+
+        local_vars = set()
+        if ext.decl.type.args:
+            for p in ext.decl.type.args.params or []:
+                if isinstance(p, c_ast.Decl) and p.name:
+                    local_vars.add(p.name)
+
+        def collect_locals(node):
+            if isinstance(node, c_ast.Decl) and node.name:
+                local_vars.add(node.name)
+            for _, c in node.children():
+                collect_locals(c)
+
+        if ext.body:
+            collect_locals(ext.body)
+
+        ptr_alias = {}
+
+        def is_extern_id(node):
+            return isinstance(node, c_ast.ID) and node.name in extern_decls and node.name not in local_vars
+
+        def eval_ptr(node, depth=0):
+            if node is None or depth > 20:
+                return None
+            if is_extern_id(node):
+                et, esz, einc = extern_decls[node.name]
+                et_u = sizer.unwrap_typedef(et)
+                if isinstance(et_u, c_ast.ArrayDecl):
+                    return (node.name, 0, c_ast.PtrDecl([], et_u.type), False, None, False, False)
+                return None
+            if isinstance(node, c_ast.ID) and node.name in ptr_alias:
+                g, off, pt, dyn = ptr_alias[node.name]
+                return (g, off, pt, dyn, None, False, True)
+            if isinstance(node, c_ast.UnaryOp) and node.op == "&":
+                res = eval_lvalue(node.expr, depth + 1)
+                if res is not None:
+                    g, off, lv_t, dyn, fa = res
+                    et, esz, einc = extern_decls[g]
+                    is_sc = sizer.is_scalar(et) and isinstance(node.expr, c_ast.ID)
+                    return (g, off, c_ast.PtrDecl([], lv_t), dyn, None, is_sc, fa)
+                return None
+            if isinstance(node, c_ast.Cast):
+                inner = eval_ptr(node.expr, depth + 1)
+                if inner is None:
+                    return None
+                g, off, _, dyn, prev_cw, is_sc, fa = inner
+                ct = sizer.unwrap_typedef(node.to_type.type)
+                cw = None
+                if isinstance(ct, c_ast.PtrDecl):
+                    psz, _ = sizer.size_align(ct.type)
+                    if psz is not None and not sizer.is_byte_or_void_ptr(ct):
+                        cw = psz
+                return (g, off, ct, dyn, cw, is_sc, fa)
+            if isinstance(node, c_ast.BinaryOp) and node.op in ("+", "-"):
+                p = eval_ptr(node.left, depth + 1)
+                idx_node = node.right
+                sign = 1 if node.op == "+" else -1
+                if p is None and node.op == "+":
+                    p = eval_ptr(node.right, depth + 1)
+                    idx_node = node.left
+                if p is None:
+                    return None
+                g, off, pt, dyn, cw, is_sc, fa = p
+                elem_t = sizer.pointee_type(pt)
+                esz, _ = sizer.size_align(elem_t) if elem_t is not None else (1, 1)
+                if esz is None:
+                    esz = 1
+                k = sizer.eval_const(idx_node)
+                if k is not None and off is not None:
+                    return (g, off + sign * k * esz, pt, dyn, cw, is_sc, fa)
+                return (g, None, pt, True, cw, is_sc, fa)
+            return None
+
+        def eval_lvalue(node, depth=0):
+            if node is None or depth > 20:
+                return None
+            if is_extern_id(node):
+                et, esz, einc = extern_decls[node.name]
+                return (node.name, 0, et, False, False)
+            if isinstance(node, c_ast.ArrayRef):
+                p = eval_ptr(node.name, depth + 1)
+                if p is None:
+                    return None
+                g, off, pt, dyn, cw, _, fa = p
+                elem_t = sizer.pointee_type(pt)
+                esz, _ = sizer.size_align(elem_t) if elem_t is not None else (None, 1)
+                k = sizer.eval_const(node.subscript)
+                if k is not None and off is not None and esz is not None:
+                    return (g, off + k * esz, elem_t, dyn, fa)
+                return (g, None, elem_t, True, fa)
+            if isinstance(node, c_ast.UnaryOp) and node.op == "*":
+                p = eval_ptr(node.expr, depth + 1)
+                if p is None:
+                    return None
+                g, off, pt, dyn, cw, _, fa = p
+                return (g, off, sizer.pointee_type(pt), dyn, fa)
+            if isinstance(node, c_ast.StructRef):
+                if node.type == ".":
+                    base = eval_lvalue(node.name, depth + 1)
+                else:
+                    p = eval_ptr(node.name, depth + 1)
+                    if p is None:
+                        return None
+                    g, off, pt, dyn, _, _, fa = p
+                    base = (g, off, sizer.pointee_type(pt), dyn, fa)
+                if base is None:
+                    return None
+                g, off, st, dyn, fa = base
+                foff, ft, fsz = sizer.struct_field_info(st, node.field.name)
+                if foff is None or off is None:
+                    return (g, None, ft, True, fa)
+                return (g, off + foff, ft, dyn, fa)
+            return None
+
+        def scan_aliases(node):
+            if isinstance(node, c_ast.Decl) and node.name and node.init is not None:
+                p = eval_ptr(node.init)
+                if p is not None:
+                    g, off, pt, dyn, _, _, _ = p
+                    ptr_alias[node.name] = (g, off, pt, dyn)
+            elif isinstance(node, c_ast.Assignment) and node.op == "=" and isinstance(node.lvalue, c_ast.ID):
+                p = eval_ptr(node.rvalue)
+                if p is not None and node.lvalue.name in local_vars:
+                    g, off, pt, dyn, _, _, _ = p
+                    ptr_alias[node.lvalue.name] = (g, off, pt, dyn)
+            for _, c in node.children():
+                scan_aliases(c)
+
+        if ext.body:
+            scan_aliases(ext.body)
+
+        fn_p1, fn_p2, accesses = set(), set(), []
+
+        def record_access(g, off, width, is_store, is_dyn, line, kind):
+            addr = resolve_sym_addr(g, rel, main_syms, ovl_syms)
+            if addr is None:
+                return
+            et, esz, einc = extern_decls[g]
+            if off is not None and width is not None:
+                lo = addr + off
+                accesses.append((g, lo, lo + width, is_store, False, line, kind))
+            elif is_dyn and esz is not None and off is None:
+                accesses.append((g, addr, addr + max(esz, width or 0), is_store, True, line, kind))
+
+        def walk_lvalue_subscripts(node):
+            if node is None:
+                return
+            if isinstance(node, c_ast.ArrayRef):
+                walk_lvalue_subscripts(node.name)
+                walk_expr(node.subscript)
+            elif isinstance(node, c_ast.StructRef):
+                walk_lvalue_subscripts(node.name)
+            elif isinstance(node, c_ast.UnaryOp) and node.op in ("*", "&"):
+                walk_lvalue_subscripts(node.expr)
+            elif isinstance(node, c_ast.Cast):
+                walk_lvalue_subscripts(node.expr)
+            elif isinstance(node, c_ast.BinaryOp) and node.op in ("+", "-"):
+                if eval_ptr(node.left) is not None:
+                    walk_lvalue_subscripts(node.left)
+                    walk_expr(node.right)
+                elif eval_ptr(node.right) is not None:
+                    walk_expr(node.left)
+                    walk_lvalue_subscripts(node.right)
+                else:
+                    walk_expr(node.left)
+                    walk_expr(node.right)
+
+        def check_ptr_hazards(node, line):
+            if node is None:
+                return
+            if isinstance(node, c_ast.Cast):
+                p = eval_ptr(node)
+                if p is not None:
+                    g, off, ct, dyn, cw, is_sc, fa = p
+                    et, esz, einc = extern_decls[g]
+                    if not einc and esz is not None and cw is not None and cw > esz:
+                        fn_p1.add((line, g))
+                    elif einc and not fa and off is not None and off < 0:
+                        fn_p2.add((line, g))
+                check_ptr_hazards(node.expr, line)
+            elif isinstance(node, c_ast.BinaryOp) and node.op in ("+", "-"):
+                p = eval_ptr(node)
+                if p is not None:
+                    g, off, pt, dyn, cw, is_sc, fa = p
+                    et, esz, einc = extern_decls[g]
+                    if einc and not fa and off is not None and off < 0:
+                        fn_p2.add((line, g))
+                    elif not einc and esz is not None:
+                        if off is not None and (off < 0 or off > esz):
+                            fn_p1.add((line, g))
+                        elif dyn and is_sc:
+                            fn_p1.add((line, g))
+                check_ptr_hazards(node.left, line)
+                check_ptr_hazards(node.right, line)
+            elif isinstance(node, (c_ast.ArrayRef, c_ast.StructRef)):
+                check_ptr_hazards(node.name, line)
+            elif isinstance(node, c_ast.UnaryOp) and node.op in ("*", "&"):
+                check_ptr_hazards(node.expr, line)
+
+        def get_call_param_types(call_node):
+            callee = call_node.name.name if isinstance(call_node.name, c_ast.ID) else None
+            proto = None
+            fn_node = call_node.name
+            if isinstance(fn_node, c_ast.UnaryOp) and fn_node.op == "*":
+                fn_node = fn_node.expr
+            if callee:
+                proto = sizer.unwrap_typedef(func_protos.get(callee))
+            elif isinstance(fn_node, c_ast.Cast):
+                ct = sizer.unwrap_typedef(fn_node.to_type.type)
+                while isinstance(ct, c_ast.PtrDecl):
+                    ct = sizer.unwrap_typedef(ct.type)
+                proto = ct
+            param_types = []
+            if isinstance(proto, c_ast.FuncDecl) and proto.args:
+                for prm in proto.args.params or []:
+                    if isinstance(prm, (c_ast.Decl, c_ast.Typename)):
+                        param_types.append(prm.type)
+                    else:
+                        param_types.append(None)
+            return callee, param_types
+
+        def walk_expr(node):
+            if node is None:
+                return
+            line = node.coord.line if node.coord else (ext.coord.line if ext.coord else 0)
+
+            if isinstance(node, c_ast.Assignment):
+                lv = eval_lvalue(node.lvalue)
+                if lv is not None:
+                    g, off, vt, dyn, fa = lv
+                    vsz, _ = sizer.size_align(vt) if vt is not None else (None, 1)
+                    record_access(g, off, vsz, True, dyn, line, "store")
+                    et, esz, einc = extern_decls[g]
+                    if not einc and esz is not None:
+                        if off is not None and vsz is not None and (off < 0 or off + vsz > esz):
+                            fn_p1.add((line, g))
+                    elif einc and not fa and off is not None and off < 0:
+                        fn_p2.add((line, g))
+                    check_ptr_hazards(node.lvalue, line)
+                if node.op == "-=" and isinstance(node.lvalue, c_ast.ID) and node.lvalue.name in ptr_alias:
+                    g, off, pt, dyn = ptr_alias[node.lvalue.name]
+                    et, esz, einc = extern_decls[g]
+                    if einc and off == 0:
+                        fn_p2.add((line, g))
+                if lv is not None:
+                    walk_lvalue_subscripts(node.lvalue)
+                else:
+                    walk_expr(node.lvalue)
+                walk_expr(node.rvalue)
+                return
+
+            if isinstance(node, c_ast.UnaryOp) and node.op in ("p++", "p--", "++", "--"):
+                if isinstance(node.expr, c_ast.ID) and node.expr.name in ptr_alias and node.op in ("p--", "--"):
+                    g, off, pt, dyn = ptr_alias[node.expr.name]
+                    et, esz, einc = extern_decls[g]
+                    if einc and off == 0:
+                        fn_p2.add((line, g))
+                lv = eval_lvalue(node.expr)
+                if lv is not None:
+                    g, off, vt, dyn, fa = lv
+                    vsz, _ = sizer.size_align(vt) if vt is not None else (None, 1)
+                    record_access(g, off, vsz, True, dyn, line, "store")
+                    check_ptr_hazards(node.expr, line)
+                    walk_lvalue_subscripts(node.expr)
+                else:
+                    walk_expr(node.expr)
+                return
+
+            if isinstance(node, c_ast.FuncCall):
+                callee, param_types = get_call_param_types(node)
+                if callee in ("ps1_from_host", "ps1_to_host"):
+                    return
+                args_list = node.args.exprs if node.args else []
+
+                if callee in MEM_FUNCS:
+                    dst_i, src_i, len_i = MEM_FUNCS[callee]
+                    nbytes = sizer.eval_const(args_list[len_i]) if len(args_list) > len_i else None
+                    for idx, is_st in ((dst_i, True), (src_i, False)):
+                        if idx is None or idx >= len(args_list):
+                            continue
+                        p = eval_ptr(args_list[idx])
+                        if p is not None:
+                            g, off, pt, dyn, cw, is_sc, fa = p
+                            record_access(g, off, nbytes, is_st, dyn or nbytes is None, line,
+                                          "mem-store" if is_st else "mem-load")
+                            et, esz, einc = extern_decls[g]
+                            if not einc and esz is not None and nbytes is not None and off is not None:
+                                if off < 0 or off + nbytes > esz:
+                                    fn_p1.add((line, g))
+                            elif einc and not fa and off is not None and off < 0:
+                                fn_p2.add((line, g))
+                    for a in args_list:
+                        walk_expr(a)
+                    return
+
+                for i, a in enumerate(args_list):
+                    p = eval_ptr(a)
+                    if p is not None:
+                        g, off, pt, dyn, cw, is_sc, fa = p
+                        et, esz, einc = extern_decls[g]
+                        param_t = param_types[i] if i < len(param_types) else None
+                        param_pt = sizer.pointee_type(param_t) if param_t is not None else None
+                        param_psz, _ = sizer.size_align(param_pt) if param_pt is not None else (None, 1)
+                        param_is_byte_void = sizer.is_byte_or_void_ptr(param_t) if param_t is not None else False
+                        param_is_const = (param_pt is not None and hasattr(param_pt, "quals")
+                                          and "const" in (param_pt.quals or []))
+
+                        reach = None
+                        if callee in KNOWN_CALLEE_BYTES:
+                            reach = KNOWN_CALLEE_BYTES[callee]
+                        elif cw is not None:
+                            reach = cw
+                        elif param_psz is not None and not param_is_byte_void:
+                            reach = param_psz
+
+                        acc_w = reach if reach is not None else esz
+                        record_access(g, off, acc_w, not param_is_const, dyn, line, "call-arg")
+
+                        if not einc and esz is not None:
+                            if callee in ONE_BYTE_CALLEES:
+                                pass
+                            elif reach is not None and (
+                                (off is not None and off + reach > esz)
+                                or (off is None and (is_sc or reach > esz))
+                            ):
+                                fn_p1.add((line, g))
+                            elif is_sc and (param_is_byte_void or (param_pt is not None and param_psz is None)
+                                            or (callee is None and param_pt is not None)):
+                                fn_p1.add((line, g))
+                        elif einc and not fa and off is not None and off < 0:
+                            fn_p2.add((line, g))
+
+                walk_expr(node.name)
+                for a in args_list:
+                    walk_expr(a)
+                return
+
+            if isinstance(node, c_ast.UnaryOp) and node.op == "&":
+                check_ptr_hazards(node.expr, line)
+                walk_lvalue_subscripts(node.expr)
+                return
+
+            if isinstance(node, c_ast.Cast):
+                p = eval_ptr(node)
+                if p is not None:
+                    g, off, ct, dyn, cw, is_sc, fa = p
+                    et, esz, einc = extern_decls[g]
+                    if not einc and esz is not None and cw is not None and cw > esz:
+                        fn_p1.add((line, g))
+                    elif einc and not fa and off is not None and off < 0:
+                        fn_p2.add((line, g))
+                walk_expr(node.expr)
+                return
+
+            if isinstance(node, c_ast.BinaryOp) and node.op in ("+", "-"):
+                p = eval_ptr(node)
+                if p is not None:
+                    g, off, pt, dyn, cw, is_sc, fa = p
+                    et, esz, einc = extern_decls[g]
+                    if einc and not fa and off is not None and off < 0:
+                        fn_p2.add((line, g))
+                    elif not einc and esz is not None:
+                        if off is not None and (off < 0 or off > esz):
+                            fn_p1.add((line, g))
+                        elif dyn and is_sc:
+                            fn_p1.add((line, g))
+                    if eval_ptr(node.left) is not None:
+                        walk_lvalue_subscripts(node.left)
+                        walk_expr(node.right)
+                    elif eval_ptr(node.right) is not None:
+                        walk_expr(node.left)
+                        walk_lvalue_subscripts(node.right)
+                    else:
+                        walk_expr(node.left)
+                        walk_expr(node.right)
+                    return
+
+            if isinstance(node, (c_ast.ArrayRef, c_ast.StructRef)) or (isinstance(node, c_ast.UnaryOp) and node.op == "*"):
+                lv = eval_lvalue(node)
+                if lv is not None:
+                    g, off, vt, dyn, fa = lv
+                    if not sizer.is_array(vt):
+                        vsz, _ = sizer.size_align(vt) if vt is not None else (None, 1)
+                        record_access(g, off, vsz, False, dyn, line, "load")
+                        et, esz, einc = extern_decls[g]
+                        if not einc and esz is not None:
+                            if off is not None and vsz is not None and (off < 0 or off + vsz > esz):
+                                fn_p1.add((line, g))
+                        elif einc and not fa and off is not None and off < 0:
+                            fn_p2.add((line, g))
+                    check_ptr_hazards(node, line)
+                    walk_lvalue_subscripts(node)
+                    return
+
+            if isinstance(node, c_ast.ID) and is_extern_id(node):
+                et, esz, einc = extern_decls[node.name]
+                if not einc and esz is not None and sizer.is_scalar(et):
+                    record_access(node.name, 0, esz, False, False, line, "load")
+                return
+
+            for _, c in node.children():
+                walk_expr(c)
+
+        if ext.body:
+            walk_expr(ext.body)
+
+        for line, g in sorted(fn_p1):
+            emit(g, line)
+        for line, g in sorted(fn_p2):
+            emit(g, line)
+
+        # Pass 3a: distinct extern names with exact/bounded overlapping byte ranges in one function, >=1 store/call
+        by_global = {}
+        for acc in accesses:
+            by_global.setdefault(acc[0], []).append(acc)
+        globals_in_fn = sorted(by_global)
+        for i in range(len(globals_in_fn)):
+            g1 = globals_in_fn[i]
+            for j in range(i + 1, len(globals_in_fn)):
+                g2 = globals_in_fn[j]
+                best = None
+                for _, lo1, hi1, st1, dyn1, ln1, k1 in by_global[g1]:
+                    for _, lo2, hi2, st2, dyn2, ln2, k2 in by_global[g2]:
+                        if not (st1 or st2) or max(lo1, lo2) >= min(hi1, hi2):
+                            continue
+                        is_d1 = k1 in ("store", "load", "mem-store", "mem-load")
+                        is_d2 = k2 in ("store", "load", "mem-store", "mem-load")
+                        direct_st = (st1 and is_d1) or (st2 and is_d2)
+                        if direct_st and is_d1 and is_d2 and not dyn1 and not dyn2:
+                            prio = 0
+                        elif direct_st and is_d1 and is_d2:
+                            prio = 2
+                        elif direct_st:
+                            prio = 1
+                        else:
+                            prio = 3
+                        cand = (prio, min(ln1, ln2))
+                        if best is None or cand[0] < best[0]:
+                            best = cand
+                if best is not None:
+                    emit(f"{g1}+{g2}", best[1])
+
     return out
 
 
@@ -345,10 +1145,12 @@ def literal_sites(root, only=None):
 ACK_HEADER = """\
 # PC lint acknowledgement list (tools/pc/pc_check.py, `make pc-check`; docs/PLAN.md section 2.7).
 #
-# The sites of the three lint rules that existed when the check was introduced, as a count per rule, file and key:
-#   addr        a literal PS1 address 0x80xxxxxx / 0x1F80xxxx outside include/memmap.h (key: the literal)
-#   otmask      a literal 0xFFFFFF / 0xFF000000 outside include/psyq/libgpu.h (key: the literal)
-#   extern-ptr  an extern data object whose type contains a pointer, not in config/pc_native_data.yaml (key: the name)
+# The sites of the four lint rules that existed when the check was introduced, as a count per rule, file and key:
+#   addr           a literal PS1 address 0x80xxxxxx / 0x1F80xxxx outside include/memmap.h (key: the literal)
+#   otmask         a literal 0xFFFFFF / 0xFF000000 outside include/psyq/libgpu.h (key: the literal)
+#   extern-ptr     an extern data object whose type contains a pointer, not in config/pc_native_data.yaml (key: the name)
+#   extern-bounds  an extern object-bounds overrun, incomplete[] negative offset, or decl-vs-decl overlapping pair
+#                  (docs/pc-port.md; key: the extern name, or "G1+G2" for a decl-vs-decl pair)
 # Counts, not lines, so a function that moves does not disturb the list. The check fails when a count is HIGHER than
 # listed here or a key/file not listed appears (a new site: fix it, or for an extern give it a native definition and
 # list it in config/pc_native_data.yaml); a count that went DOWN is only a note (lower the list with --update).
@@ -410,8 +1212,8 @@ def compare(sites, ack, native, only=None):
                 findings.append((f, line, RULE_TEXT[rule].format(key=key) + f" [{rule}, "
                                  + ("new" if have == 0 else f"{len(lines)} sites, {have} acknowledged") + "]"))
     for (rule, f), keys in sorted(ack.items()):
-        if only is not None and f not in only and not (f.startswith("include/") and rule != "extern-ptr"):
-            continue                    # a subset run has not looked at the other files (nor, for extern-ptr, headers)
+        if only is not None and f not in only and not (f.startswith("include/") and rule in LITERAL_RULES):
+            continue                    # a subset run has not looked at the other files (nor, for AST rules, headers)
         for key, have in sorted(keys.items()):
             got = len(sites.get((rule, f), {}).get(key, ()))
             if rule == "extern-ptr" and key in native:
@@ -520,11 +1322,17 @@ def preprocess(root, rel, flags, stdin=None):
     return r.stdout, {f for f in (tree_path(root, m) for m in MARKER.findall(r.stdout)) if f}
 
 
-def parse_sites(root, rel, text):
-    """[(file, name, line, n)] extern pointer sites of one preprocessed unit (extern_pointers, flattened so that a
-    worker process can return it and the cache can hold it)."""
-    ext = extern_pointers(parse_unit(text, rel), lambda path: tree_path(root, path))
-    return sorted((f, name, line, n) for (f, name), lines in ext.items() for line, n in lines)
+def parse_sites(root, rel, text, main_syms=None, ovl_syms=None):
+    """[(rule, file, key, line, n)] AST lint sites (extern-ptr + extern-bounds) of one preprocessed unit,
+    flattened so that a worker process can return it and the cache can hold it."""
+    ast = parse_unit(text, rel)
+    types = UnitTypes(ast)
+    in_tree = lambda path: tree_path(root, path)
+    ext = extern_pointers(ast, in_tree, types=types)
+    bnds = extern_bounds(ast, rel, in_tree, types, main_syms or {}, ovl_syms or {})
+    out = [("extern-ptr", f, name, line, n) for (f, name), lines in ext.items() for line, n in lines]
+    out += [("extern-bounds", f, key, line, n) for (f, key), lines in bnds.items() for line, n in lines]
+    return sorted(out)
 
 
 # The parse is most of the check's time (about 0.25 s a unit, pure Python: threads do not run it in parallel), so a
@@ -544,9 +1352,9 @@ def cache_salt():
     return hashlib.sha256(Path(__file__).read_bytes() + version.encode()).hexdigest()
 
 
-def cache_key(root, text):
+def cache_key(root, text, sym_hash=""):
     import hashlib
-    h = hashlib.sha256(f"{cache_salt()}\0{root}\0".encode())
+    h = hashlib.sha256(f"{cache_salt()}\0{root}\0{sym_hash}\0".encode())
     h.update(text.encode("utf-8", "surrogateescape"))
     return h.hexdigest()
 
@@ -571,28 +1379,34 @@ def save_cache(root, entries):
         tmp.unlink(missing_ok=True)
 
 
-def parse_all(root, units, jobs):
-    """[[(file, name, line, n)], ...] for [(rel, preprocessed text)], from the cache or parsed (a process pool)."""
+def _norm_cached(entry):
+    """Normalize a cached list of site tuples (4-tuple legacy extern-ptr or 5-tuple with rule)."""
+    return [tuple(x) if len(x) == 5 else ("extern-ptr", *x) for x in entry]
+
+
+def parse_all(root, units, jobs, main_syms=None, ovl_syms=None, sym_hash=""):
+    """[[(rule, file, key, line, n)], ...] for [(rel, preprocessed text)], from the cache or parsed (a process pool)."""
     cached = load_cache(root) if (root / "build").is_dir() else None
-    keys = [cache_key(root, text) for _, text in units]
+    keys = [cache_key(root, text, sym_hash) for _, text in units]
     out = [cached.get(k) if cached is not None else None for k in keys]
     miss = [i for i, r in enumerate(out) if r is None]
     if len(miss) > 1 and jobs > 1:
         from concurrent.futures import ProcessPoolExecutor
         with ProcessPoolExecutor(max_workers=min(jobs, len(miss))) as pool:
-            done = list(pool.map(parse_sites, [root] * len(miss), *zip(*(units[i] for i in miss))))
+            done = list(pool.map(parse_sites, [root] * len(miss), *zip(*(units[i] for i in miss)),
+                                 [main_syms] * len(miss), [ovl_syms] * len(miss)))
     else:
-        done = [parse_sites(root, *units[i]) for i in miss]
+        done = [parse_sites(root, *units[i], main_syms, ovl_syms) for i in miss]
     for i, r in zip(miss, done):
         out[i] = r
     if cached is not None and miss:
         save_cache(root, {**cached, **{k: r for k, r in zip(keys, out)}} if len(cached) < 4 * len(keys) + 64
                    else dict(zip(keys, out)))     # the cache grows by edits; past four trees' worth, keep this run's
-    return [[tuple(x) for x in r] for r in out]
+    return [_norm_cached(r) for r in out]
 
 
 def analyse(root, sources, flags_of, jobs, compile_):
-    """(number of clean files, compile diagnostics, extern-ptr sites {(file, name): {(line, n)}})."""
+    """(number of clean files, compile diagnostics, AST sites {(rule, file, key): {(line, n)}})."""
     todo = [(rel, flags_of(root, rel)) for rel in sources]
 
     def one(rel, flags):
@@ -616,10 +1430,11 @@ def analyse(root, sources, flags_of, jobs, compile_):
             text = ('#if __has_include("common.h")\n#include "common.h"\n#endif\n'
                     f'#include "{hdr[len("include/"):]}"\n')
             units.append((hdr, preprocess(root, hdr, flags, text)[0]))
+    main_syms, ovl_syms, sym_hash = load_symbols(root)
     sites = {}
-    for found in parse_all(root, units, jobs):
-        for f, name, line, n in found:
-            sites.setdefault((f, name), set()).add((line, n))
+    for found in parse_all(root, units, jobs, main_syms, ovl_syms, sym_hash):
+        for rule, f, key, line, n in found:
+            sites.setdefault((rule, f, key), set()).add((line, n))
     findings = [d for diags, _, _ in results for d in diags]
     return sum(1 for diags, _, _ in results if not diags), findings, sites
 
@@ -628,11 +1443,11 @@ def analyse(root, sources, flags_of, jobs, compile_):
 
 def all_sites(root, sources, flags_of, jobs, compile_, only=None):
     """(clean files, compile diagnostics, {(rule, file): {key: [line, ...]}}) of the tree."""
-    clean, diags, ext = analyse(root, sources, flags_of, jobs, compile_)
+    clean, diags, ast_sites = analyse(root, sources, flags_of, jobs, compile_)
     sites = literal_sites(root, only)
-    for (f, name), lines in sorted(ext.items()):
+    for (rule, f, key), lines in sorted(ast_sites.items()):
         if only is None or f in only or f.startswith("include/"):
-            sites.setdefault(("extern-ptr", f), {})[name] = sorted(line for line, _ in lines)
+            sites.setdefault((rule, f), {})[key] = sorted(line for line, _ in lines)
     return clean, diags, sites
 
 

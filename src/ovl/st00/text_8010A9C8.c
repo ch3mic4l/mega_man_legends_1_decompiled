@@ -2418,7 +2418,7 @@ void Stg_start_animation_13(StgRec *rec) {
 
 extern u32 D_8011C7FC[];
 /* Object step (f08 != 0): runs the handler D_8011C7FC[f09] on obj, then func_80030150, func_8002C8CC (0x190, 0x200) and
- * func_80032488. Called by func_8010F074. */
+ * func_80032488. Called by Stg_init_or_step_object_c. */
 void St00_step_fixed_pose_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7FC[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
@@ -2428,9 +2428,9 @@ void St00_step_fixed_pose_scene_actor_mode(StgRec *obj) {
 
 void St00_step_fixed_pose_scene_actor_mode(StgRec *obj);
 void St00_init_fixed_pose_scene_actor(StgRec *obj);
-/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* The same function as st00's Stg_init_or_step_object (identical asm: tools/families.py). */
 /* Dispatches this object's record to St00_init_fixed_pose_scene_actor or St00_step_fixed_pose_scene_actor_mode using f08. */
-void func_8010F074(ObjHdr *h) {
+void Stg_init_or_step_object_c(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_step_fixed_pose_scene_actor_mode((StgRec *)h);
         return;
@@ -2498,7 +2498,7 @@ void Stg_start_animation_0_b(StgRec *rec) {
 
 extern u32 D_8011C80C[];
 /* Object step (f08 != 0): runs func_80030150 on obj, then the handler D_8011C80C[f09], then func_8002C8CC (0x190, 0x200).
- * Called by func_8010F314. */
+ * Called by Stg_init_or_step_object_d. */
 void St00_step_object_with_shadow(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     PS1_FN(StgFn, D_8011C80C[obj->f09])(obj);
@@ -2507,9 +2507,9 @@ void St00_step_object_with_shadow(StgRec *obj) {
 
 void St00_step_object_with_shadow(StgRec *obj);
 void St00_init_actor_slot_flags(StgRec *obj);
-/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+/* The same function as st00's Stg_init_or_step_object (identical asm: tools/families.py). */
 /* Dispatches this object's record to St00_init_actor_slot_flags or St00_step_object_with_shadow using f08. */
-void func_8010F314(ObjHdr *h) {
+void Stg_init_or_step_object_d(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_step_object_with_shadow((StgRec *)h);
         return;

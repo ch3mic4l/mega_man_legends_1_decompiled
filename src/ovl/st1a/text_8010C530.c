@@ -966,7 +966,7 @@ void Stg_actor_turn_to_heading(StgRec *obj) {
 
 /* When the word at +0x35C has mask 0x5 set it calls Stg_actor_start_turn_around(rec) and returns. Otherwise
  * f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x40)) & 0xFFF and func_8002FEA4(rec, f44,
- * f46, f48); then when func_80031DCC(rec + 0x1C, f56, 0x400, &player fix, D_800B5206[0], 0x800)
+ * f46, f48); then when Bearing_in_opposed_windows_vec(rec + 0x1C, f56, 0x400, &player fix, D_800B5206[0], 0x800)
  * is nonzero and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -977,7 +977,7 @@ void Stg_actor_chase_until_dash_range(StgRec *obj) {
     }
     obj->f56 = ((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x40)) & 0xFFF;
     func_8002FEA4((u8 *)obj, (s32)obj->f44, (s32)obj->f46, (s32)obj->f48);
-    if ((func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)obj->f80 <= 0xF4240U)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)obj->f80 <= 0xF4240U)) {
         obj->f380 = 0x10;
         obj->fAC = 2;
         obj->f09 = 4;
@@ -3011,7 +3011,7 @@ PS1_LAYOUT(StgTextCur2, 0x14);
 /* Advances two string cursors (strings at +4 and +8). For each it reads the byte after the
  * current index and, unless that is 0x7E, sets the index to 0 if the byte is 0x7F, else to index
  * + 1. It stores the byte at the index as cur and, when cur (as s8) differs from prev, calls
- * func_8002D320(obj f88, 0x50004 or 0x70006, func_8002D404(cur, 0x3E, 0x3A, 4)). It then stores
+ * func_8002D320(actor f88, 0x50004 or 0x70006, func_8002D404(cur, 0x3E, 0x3A, 4)). It then stores
  * prev = cur. */
 void St1a_step_model_row_script_pair_rows_04_06(StgRec *actor, u8 *cursors) {
     StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;

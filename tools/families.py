@@ -79,7 +79,7 @@ def unit_names(root: Path) -> dict:
     out = {}
     for p in sorted(Path(root).glob("config/symbols.us.*.txt")):
         parts = p.name[len("symbols.us."):-len(".txt")].split(".")
-        if "psyq" in parts:
+        if "psyq" in parts or parts == ["main", "extern"]:
             continue
         unit = parts[1] if parts[0] == "ovl" and len(parts) == 2 else parts[0]
         for name, (addr, is_func) in symfile.parse(p.read_text()).items():
