@@ -1812,7 +1812,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 }
 
 /* f0B counts down. When mask 1 of f0F is clear: the halfword at 0x9A = (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6, the bytes at 0x96 and 0x97 = D_8010D6D8/D9[idx * 2] (D_8010D6E4/E5 when mask 8 of f0F is set),
- * f8C = 0x2C808080, func_8002CA10(&pos, 0x30, 0x200, 0).
+ * f8C = 0x2C808080, Shadow_queue_at_ground(&pos, 0x30, 0x200, 0).
  * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
  * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
@@ -1839,7 +1839,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
             *((u8 *)rec + 0x97) = D_8010D6E5[idx * 2]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
-        func_8002CA10(&rec->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
     }
     if ((rec->f0B != 0) && (rec->pos.y < 0)) {
         /* Caching rec->f44: formlint 17 differing lines. */

@@ -860,13 +860,13 @@ typedef struct {
 } St05Win;
 PS1_LAYOUT(St05Win, 4);
 extern St05Win D_801319D4[16]; /* the windows of x and z */
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 s32 St05_append_attack_near_objects(StgRec *arg0);
 
 /* The per-frame step of a stage object of the D_80131988 mode table (the twin of St05_actor_shadow_step for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
  * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
  * new animation), the effect St05_append_attack_near_objects with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
- * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
+ * (Shadow_queue_at_ground) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
 /* ObjCall handler (objhdr.h): the slot loop of Actor_step_pool_40 calls it with the record as an ObjHdr. */
 /* FUNCTIONAL: D7: raw +0x440 sub pointer retained across calls.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
@@ -929,14 +929,14 @@ void St05_step_attack_actor_shadow(ObjHdr *h) {
     if (*(u16 *)sub & 0x100) {
         v = *(SVECTOR *)((u8 *)obj + 0x180); /* PS1-layout */
         v.vy += 0x1E0;
-        func_8002CA10(&v, 0x12C, 0x200, 0);
+        Shadow_queue_at_ground(&v, 0x12C, 0x200, 0);
     }
     if (*(u16 *)sub & 0x80) {
         i = 3;
         do {
             v = *(SVECTOR *)((u8 *)obj + i * 8 + 0x180); /* PS1-layout */
             v.vy += 0xA0;
-            func_8002CA10(&v, 0xC8, 0x155, obj->f56);
+            Shadow_queue_at_ground(&v, 0xC8, 0x155, obj->f56);
             i += 3;
         } while (i < 0xD);
     }
@@ -3988,7 +3988,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
 
 /* The step of the effect that Stg_sprite_drop_init sets up. f0B is counted down. With the mask 1 of f0F clear, the halfword +0x9A moves up by 8
  * (masked with 0x3F); with it set, the texture bytes +0x96 and +0x97 come from D_80131CC4/CC5 (or D_80131CD0/CD1 when the mask 8 of f0F
- * is set) at ((0xF0 - f0B) % 6) * 2, f8C is 0x2C808080 and func_8002CA10(&pos, 0x30, 0x200, 0) is called. While f0B is not 0 and
+ * is set) at ((0xF0 - f0B) % 6) * 2, f8C is 0x2C808080 and Shadow_queue_at_ground(&pos, 0x30, 0x200, 0) is called. While f0B is not 0 and
  * pos.y is below 0, f44, f46 and f48 gain f4C, f4E and f50, f1C, f20 and f24 gain those shifted left by 8, func_80030150 is called
  * on them and pos, and pos is copied to +0x90..+0x94; otherwise f00 is cleared and func_800318D8 is called. When the mask 0x02000000
  * of the word +0xBC is set, that word is cleared, f08 moves up by 1 and it returns. Else func_800341BC registers the area again,
@@ -4018,7 +4018,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
             *((u8 *)rec + 0x97) = D_80131CD1[rem * 2]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
-        func_8002CA10(&rec->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
     }
     if ((rec->f0B != 0) && (rec->pos.y < 0)) {
         /* Caching rec->f44: formlint 17 differing lines. */
@@ -6234,7 +6234,7 @@ extern u32 D_80132294[];
 
 /* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_80132294[f08], then
  * rebuilds the object's matrix from scratch: the scale (the halfword at +0xE6 in all three axes) times the rotation from the angles at +0x54, with the position
- * copy at +0xAC; draws it (func_8002CA10) when bit 2 of the flags is set. `ident` is the stack copy of an identity matrix the rotation is built in. */
+ * copy at +0xAC; draws it (Shadow_queue_at_ground) when bit 2 of the flags is set. `ident` is the stack copy of an identity matrix the rotation is built in. */
 void Stg_hoverer_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     MATRIX *orient;
@@ -6271,7 +6271,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)ident); /* PS1-layout */
     MulMatrix(orient, (MATRIX *)ident);
     if (obj->f00 & 2) {
-        func_8002CA10((u8 *)obj + 0xAC, 0x30, 0x200, obj->f56); /* PS1-layout */
+        Shadow_queue_at_ground((u8 *)obj + 0xAC, 0x30, 0x200, obj->f56); /* PS1-layout */
     }
 }
 

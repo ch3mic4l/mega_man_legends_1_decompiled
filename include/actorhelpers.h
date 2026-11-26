@@ -108,11 +108,11 @@ void Actor_action_flags_reset(u8 *rec);
 void Actor_action_set_flag0(u8 *rec);
 void func_80031824(u8 *rec);
 
-/* Two FUNCTIONAL functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): func_8002CA10 (src/main/game_8002C794.c)
+/* Two functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): Shadow_queue_at_ground (src/main/game_8002C794.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a
  * record's field: a `void *`); Pool_free_below_entry_area (src/main/game_8002D004.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
  * it is declared unprototyped (a call with the extra argument, or with none as main's Stage_queue_sound_entry does, is then well-typed). */
-void func_8002CA10(void *pos, s32 flags8, s32 div64, s32 low12);
+void Shadow_queue_at_ground(void *pos, s32 radius, s32 spread, s32 angle);
 void Pool_free_below_entry_area();
 
 #endif

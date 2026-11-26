@@ -198,7 +198,7 @@ u8 *Scene_spawn_record(u8 *rec);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 s32 func_800302E4(u8 *, u8 *);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);

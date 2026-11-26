@@ -2823,14 +2823,14 @@ void St14_defer_record_10C_free_1AE0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 extern u32 D_80115EA8[];
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls D_80115EA8[f08](rec); the StgPos at +0xAC = pos. v =
  * the s16 at +0xE6. The matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0,
  * 0; the words at +0x100, +0xFC, +0xF8 = v; ScaleMatrix(matrix, VECTOR at +0xF8). A local matrix
  * is set the same way, RotMatrix(rot at +0x54, &local), MulMatrix(matrix, &local). When f00 has
- * mask 0x02: func_8002CA10(rec + 0xAC, 0x30, 0x200, (s16)f56). */
+ * mask 0x02: Shadow_queue_at_ground(rec + 0xAC, 0x30, 0x200, (s16)f56). */
 void Stg_hoverer_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m = (StgMove *)h;
@@ -2838,6 +2838,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     MATRIX ident;
     s32 v;
 
+    /* m->pos is read here and again after the handler call: caching it in a local is formlint 28 differing lines (380 -> 412 B). */
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
@@ -2871,7 +2872,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)((u8 *)r + 0x54) /* PS1-layout */, &ident);
     MulMatrix(mat, &ident);
     if (r->f00 & 2) {
-        func_8002CA10((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
+        Shadow_queue_at_ground((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
     }
 }
 

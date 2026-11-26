@@ -712,7 +712,7 @@ void Stg_sprite_drop_init(StgRec *r) {
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Contact_probe_actor(u8 *);
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 
 /* The motion block's view from 0x8C (PS1-layout): the colour word, the saved position halfwords, two table bytes, the hit radius and the animation phase. */
 typedef struct {
@@ -728,7 +728,7 @@ typedef struct {
 PS1_LAYOUT(StgFxView, 0x10);
 
 /* A timed flying piece (f0B counts down, f0F bit 0 selects the flashing look): while the count runs, bit 0 of f0F set picks the colour bytes from the two-byte table entry
- * (0xF0 - count) % 6 (D_801163D4 or, with bit 3, D_801163E0) and sets the colour word 0x2C808080 and the effect func_8002CA10; bit 0 clear only advances the phase f9A by 8 (mod 0x40).
+ * (0xF0 - count) % 6 (D_801163D4 or, with bit 3, D_801163E0) and sets the colour word 0x2C808080 and the effect Shadow_queue_at_ground; bit 0 clear only advances the phase f9A by 8 (mod 0x40).
  * While the count is non-zero and y is negative the piece moves (its velocity f4C..f50 added to f44..f48, those added to the 16.16 position, which func_80030150 rounds
  * to pos; the rounded x, y, z are saved at 0x90..0x94); otherwise it is removed. Then it waits for the hit word at 0xBC (bit 0x02000000 set: the state steps), else
  * registers itself (func_800341BC) and steps the state when Contact_probe_actor says so; bit 2 of f0F suppresses the sound Stage_idx_damage_hit_mask(.., 0x28).
@@ -751,7 +751,7 @@ void Stg_sprite_drop_step(StgRec *r) {
             ((StgFxView *)((u8 *)r + 0x8C))->f97 = D_801163E1[idx * 2]; /* PS1-layout */
         }
         ((StgFxView *)((u8 *)r + 0x8C))->f8C = 0x2C808080; /* PS1-layout: the view starts at 0x8C */
-        func_8002CA10(&r->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&r->pos, 0x30, 0x200, 0);
     }
     if (r->f0B != 0 && r->pos.y < 0) {
         /* Caching r->f44: formlint 17 differing lines. */
@@ -1171,7 +1171,7 @@ void St0a_woods_homing_object_obj_call(ObjHdr *h) {
     ((StgRec *)h)->f88 = *(s32 *)((u8 *)(StgRec *)h + ((StgRec *)h)->state * 4 + 0xCC); /* PS1-layout: the word at 0xCC + 4 * state */
     tmp = ((StgRec *)h)->pos;
     tmp.y += 0x320;
-    func_8002CA10(&tmp, 0x20, 0x200, 0);
+    Shadow_queue_at_ground(&tmp, 0x20, 0x200, 0);
 }
 
 typedef struct {

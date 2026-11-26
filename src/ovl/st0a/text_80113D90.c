@@ -293,7 +293,7 @@ void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116410[];
 void St0a_dispatch_homing_orb(ObjHdr *arg0);
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 void St0a_register_woods_homing_object_near(StgRec *);
 extern u32 D_801164EC[];
 void St0a_woods_homing_object_obj_call(ObjHdr *h);
