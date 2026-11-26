@@ -1126,6 +1126,7 @@ PS1_LAYOUT(StgStepRec, 0x20);
  * address of the Stage_node_pair_read buffer built from the record's key, to func_8002DE04.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
+#ifdef NON_MATCHING
 void func_80101CE8(ObjHdr *h) {
     StgStepRec *rec = (StgStepRec *)h;
     s32 words[4];
@@ -1143,6 +1144,9 @@ void func_80101CE8(ObjHdr *h) {
     Stage_node_pair_read(words, rec->key, 0, 5);
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
+#endif
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
