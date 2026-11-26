@@ -12049,3 +12049,9 @@ m7-solsw89 r1: All three 104 B initializers register f03, start animation zero, 
 - `st07 func_801026F8` -> `Stg_init_animated_actor`.
 - `st07 func_80102C18` -> `Stg_init_animated_actor_b`.
 - `st07 func_80102FCC` -> `Stg_init_animated_actor_c`.
+
+## m7-stgunblock8 r1 deferred track decisions
+
+Selected m7-solsw89 r1's Stg_restart_track_0F_10 / _11_12 / _10_11 / _12_13 for the four 92 B st07/st15 pairs, superseding the vertex-specific St15_apply_vertex_pair choices. Each helper resets its script counter then applies the current byte command via func_8002D404 and func_8002D320; callers follow four-byte duration entries and restart on negative jumps or completed positive holds. func_8002D320 reads the model +0x70 row list and copies two words of 12-byte rows using packed indices: the row contents are unproved. Full ELF extents give two copies per family. All four byte-identical trials conflicted on sibling branch game-C sections and were completely checked-reverted. These are selected proposals, not applied renames.
+
+The remaining unnamed pool was exhausted by application or explicit deferral (report lists every row). Original device C was preserved verbatim in fourteen per-function FUNCTIONAL demotions; merge byte identity is the equivalence proof under this task's explicit D7/D5 exception. No member token, body repair, acceptance key, or production data layout change was introduced. The 628 B family is FUNCTIONAL; the intermediate promotion/history failure was resolved by explicit demotions, not by accepting its history.
