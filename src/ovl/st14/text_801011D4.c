@@ -1011,6 +1011,8 @@ void func_80102E88(StgRec *arg0);
  * RotMatrixYXZ(vector at +0x30, matrix at +0x18); func_8002F9C4(rec, rec + 3); f08 = 1, f09 = 0; word +0x40 = 0x2C808080; func_80102E88(rec). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
+    /* PS1-layout: identity matrix at +0x18..+0x34, angles at +0x30..+0x34,
+     * state bytes +8/+9 and colour word +0x40 in the enclosing record. */
     *(u32 *)(b + 0x18) = 0x1000;
     *(u32 *)(b + 0x1C) = 0;
     *(u32 *)(b + 0x20) = 0x1000;
@@ -1023,8 +1025,8 @@ void Stg_burst_object_init(StgRec *r) {
     *(u16 *)(b + 0x32) = 0;
     *(u16 *)(b + 0x34) = 0;
     *b |= 6;
-    RotMatrixYXZ((SVECTOR *)(b + 0x30), (MATRIX *)(b + 0x18));
-    func_8002F9C4(b, b + 3);
+    RotMatrixYXZ((SVECTOR *)(b + 0x30) /* PS1-layout */, (MATRIX *)(b + 0x18) /* PS1-layout */);
+    func_8002F9C4(b, b + 3 /* PS1-layout: record flags byte +3 */);
     *(u8 *)(b + 8) = 1;
     *(u8 *)(b + 9) = 0;
     *(u32 *)(b + 0x40) = 0x2C808080;
