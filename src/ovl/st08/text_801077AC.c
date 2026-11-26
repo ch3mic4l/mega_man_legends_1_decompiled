@@ -1242,6 +1242,7 @@ void func_80109370(StgRec *r, u32 flags) {
     s32 sval;
     s32 val;
 
+    /* NEEDED (formlint): removing (u16) changes 1 assembly line (124 B unchanged). */
     val = (u16)r->f66;
     if (flags == 0) {
         val = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -1250,6 +1251,7 @@ void func_80109370(StgRec *r, u32 flags) {
             val = 0x10;
         }
         if (flags & 0xA00) {
+            /* NEEDED (formlint): removing (s16) changes 4 assembly lines, 124 -> 120 B. */
             sval = (s16)val;
             val = -sval;
         }
