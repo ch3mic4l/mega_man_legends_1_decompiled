@@ -63,7 +63,7 @@ s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
-void func_80119580(StgAnim *);
+void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
@@ -3068,30 +3068,30 @@ void Stg_child_actor_step(StgRec *obj) {
     if (!(tail->f00 & 0x10)) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&((StgMove *)obj)->pos; /* PS1-layout: the 8 bytes at 0xAC */
         obj->fB2 = obj->f0D;
-        D_801224AC[0].x = ((StgMove *)obj)->rot.z;
-        D_801224AE[0] = ((StgMove *)obj)->rot.x;
-        D_801224B0[0] = ((StgMove *)obj)->rot.y;
-        RotMatrix((SVECTOR *)D_801224AC, (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout: the matrix, translation included, from 0x8C */);
-        D_801224B4[0].x = 0x200;
-        D_801224B8 = 0x200;
-        D_801224BC = 0x200;
-        ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)D_801224B4); /* PS1-layout */
+        PS1_RAM_REF(StgPos, D_801224AC[0]).x = ((StgMove *)obj)->rot.z;
+        PS1_RAM_REF(s16, D_801224AE[0]) = ((StgMove *)obj)->rot.x;
+        PS1_RAM_REF(s16, D_801224B0[0]) = ((StgMove *)obj)->rot.y;
+        RotMatrix(PS1_P(SVECTOR, PS1_A(D_801224AC)), (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout: the matrix, translation included, from 0x8C */);
+        PS1_RAM_REF(StgPos32, D_801224B4[0]).x = 0x200;
+        PS1_RAM_REF(s32, D_801224B8) = 0x200;
+        PS1_RAM_REF(s32, D_801224BC) = 0x200;
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), PS1_P(VECTOR, PS1_A(D_801224B4))); /* PS1-layout */
     }
     if (tail->f00 & 0x40) {
-        D_801224AC[0] = ((StgMove *)obj)->pos;
-        D_801224B4[0] = ((StgMove *)obj)->fix;
+        PS1_RAM_REF(StgPos, D_801224AC[0]) = ((StgMove *)obj)->pos;
+        PS1_RAM_REF(StgPos32, D_801224B4[0]) = ((StgMove *)obj)->fix;
         func_8002FEA4((u8 *)obj, 0x1800, 0, 0);
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
-        ((StgMove *)obj)->pos = D_801224AC[0];
-        ((StgMove *)obj)->fix = D_801224B4[0];
+        ((StgMove *)obj)->pos = PS1_RAM_REF(StgPos, D_801224AC[0]);
+        ((StgMove *)obj)->fix = PS1_RAM_REF(StgPos32, D_801224B4[0]);
     }
     if ((obj->f00 & 1) && (tail->f00 & 8)) {
-        D_801224AC[0] = ((StgMove *)obj)->pos;
-        D_801224B4[0] = ((StgMove *)obj)->fix;
+        PS1_RAM_REF(StgPos, D_801224AC[0]) = ((StgMove *)obj)->pos;
+        PS1_RAM_REF(StgPos32, D_801224B4[0]) = ((StgMove *)obj)->fix;
         func_8002FEA4((u8 *)obj, 0x1800, 0, 0);
         tail->f0C = *(Bytes8 *)&((StgMove *)obj)->pos;
-        ((StgMove *)obj)->pos = D_801224AC[0];
-        ((StgMove *)obj)->fix = D_801224B4[0];
+        ((StgMove *)obj)->pos = PS1_RAM_REF(StgPos, D_801224AC[0]);
+        ((StgMove *)obj)->fix = PS1_RAM_REF(StgPos32, D_801224B4[0]);
         Nearobj_append_pair((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
     }
 }
@@ -3127,20 +3127,20 @@ void Stg_jump_toward_player_step(StgRec *rec) {
     SVECTOR *plpos;
     StgFx *mypos;
     u16 rot;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     s32 t;
 
     switch (rec->state) {
     case 0:
         rec->state = 1;
         D_801224C4 = pl->pos;
-        D_801224CC = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
+        D_801224CC = *PS1_P(StgPos32, PS1_A(D_800B51CC)); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
         mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: the position */
         rot = pl->rot.y;
         rec->f54 = 0;
         rec->f58 = 0xC00;
-        D_800B5206[0] = Bearing_between_svec(plpos, (SVECTOR *)mypos);
+        PS1_RAM_REF(s16, D_800B5206[0]) = Bearing_between_svec(plpos, (SVECTOR *)mypos);
         if (rec->f0E & 0x40) {
             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
         } else {

@@ -22,12 +22,12 @@ void Support_draw_frame(void);
 typedef void SupFn(void);
 extern u32 Support_screen_handlers[];
 extern u8 Support_state_block[0xA4]; /* the state block (SUPPORT_STATE_FIRST..): [0] the handler index, [1] the step byte (also Support_step); the other fields are the externs below */
-extern s16 Support_screen_result; /* the halfword func_801D816C returns to main each frame (state block + 8): the handlers set 1, -1 (leave the screen) or a signed byte */
+extern s16 Support_screen_result; /* the halfword Support_step_screen returns to main each frame (state block + 8): the handlers set 1, -1 (leave the screen) or a signed byte */
 extern s16 Support_model_b_anim_request;
 
 
 /* The SUPPORT screen's start-up (hypothesis, untraced: the support car's terminal; entry point of the SUPPORT overlay, loaded at 0x801D8000): clears the overlay's 4 KB work area at the top of its
- * window and then the state block that starts at Support_state_block (0xA4 bytes: its first byte is the index the per-frame step func_801D816C uses to pick the screen's handler from the
+ * window and then the state block that starts at Support_state_block (0xA4 bytes: its first byte is the index the per-frame step Support_step_screen uses to pick the screen's handler from the
  * table Support_screen_handlers). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
  * Name source: behaviour (it only clears the overlay's own memory before the first frame). */
 void Support_init(void) {
@@ -36,7 +36,7 @@ void Support_init(void) {
 }
 
 /* Calls the handler the table Support_screen_handlers gives for the index byte Support_state_block (no arguments), then returns the halfword Support_screen_result. */
-s32 func_801D816C(void) {
+s32 Support_step_screen(void) {
     PS1_FN(SupFn, Support_screen_handlers[Support_state_block[0]])();
     return Support_screen_result;
 }
@@ -123,7 +123,7 @@ end:
 
 /* The "Leave" choice of the support car's menu (the third entry of "Talk to Roll / Talk to Data / Leave"; reached through the table Support_screen_handlers when the menu's result selects it): a step of the SUPPORT screen on the step byte Support_step.
  * Step 0 starts the text at SUPPORT_TEXT (slot 0, entry 0x1C: on the PC build no message window is shown, the screen just fades to black, so the entry is assumed to be a script of commands and no words);
- * step 1 waits until the text state D_80098A58 is not negative (the script is over) and counts the step up; step 2 sets the halfword Support_screen_result to 1, which func_801D816C returns to main's
+ * step 1 waits until the text state D_80098A58 is not negative (the script is over) and counts the step up; step 2 sets the halfword Support_screen_result to 1, which Support_step_screen returns to main's
  * state-5 handler (the screen's result: leave, back to the stage; assumed from the PC run, where the stage is drawn again right after). Every step ends with Support_draw_frame (the draw).
  * No arguments, no result. Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_leave(void) {

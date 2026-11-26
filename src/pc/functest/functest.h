@@ -799,7 +799,9 @@ void functest_st0b_St0b_script_actor_A570_update(void);
 
 void functest_st0b_St0b_lake_cued_actor_update(void);
 
-void functest_st0b_func_80103D5C(void);
+void functest_st0b_St0b_step_mode_and_payload(void);
+void functest_st00_Stg_anim_palette16_step(void);
+void functest_st00_func_80114504(void);
 
 
 void functest_st0b_St0b_start_animation_0_script_row_0(void);
@@ -1293,3 +1295,9 @@ void functest_st00_Stg_step_breakable_ruin_hit(void);
 void functest_st05_St05_defer_record_10C_free_2C34(void);
 
 void functest_st05_St05_turn_to_point_ahead_of_linked_object_2264(void);
+
+void functest_st04_St04_step_anim_chain_10_11_17(void);
+void functest_st17_St17_step_part_spiral(void);
+void functest_st02_St02_step_flight_reset_and_effect_ramp(void);
+void functest_st04_St04_step_quarter_turn_hit_check(void);
+void functest_st0e_Stg_init_flagged_model_effect(void);

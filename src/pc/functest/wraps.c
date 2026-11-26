@@ -332,7 +332,7 @@ void __wrap_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 
     }
 }
 
-/* st00 func_80119580's image copy (st00_func_80119580.c): the hook records the call and may forward to __real_func_800176DC */
+/* st00 Stg_anim_palette16_step's image copy (st00_Stg_anim_palette16_step.c): the hook records the call and may forward to __real_func_800176DC */
 FtBlockCopy *ft_hook_func_800176DC;
 void __real_func_800176DC(void *src, void *dst, s32 blocks);
 void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {
@@ -2380,7 +2380,7 @@ FtGenHook *ft_hook_st05_phase_obj;
     _Static_assert(FT_SAME_TYPE(__real_st05__##NAME, st05__##NAME), "st05 " #NAME " double signature");
 FT_ST05_PHASE_DOUBLE(FTG_ST05_93C8, St05_apply_hit_damage, u8, u8)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_948C, St05_tick_timer_and_test_walk_bounds, u8, u16)
-FT_ST05_PHASE_DOUBLE(FTG_ST05_9718, func_80119718, u8, u16)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_9718, St05_step_turn_angle_ramp, u8, u16)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_9A90, St05_turn_tilt_or_sway, u8, u16)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_9BE0, St05_ease_height_to_selected_level, u8, u16)
 #undef FT_ST05_PHASE_DOUBLE
@@ -2520,7 +2520,7 @@ FTG_D(FTG_ST0B_3410, st0b__Stg_step_model_row_halfword_script_pair_rows_10_12_b,
 FTG_D(FTG_ST0B_3C10, st0b__Stg_step_model_row_halfword_script_pair_2A_40_a, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__Stg_step_model_row_halfword_script_pair_2A_40_b, (void *a, void *b), (a,b), a,b,0)
-/* st0b's St0b_step_lake_multipart_companion and St0b_set_actor_or_parts_tint (C, called by St0b_init_lake_multipart_companion and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st0b's St0b_step_lake_multipart_companion and St0b_set_actor_or_parts_tint (C, called by St0b_init_lake_multipart_companion and St0b_init_actor_chase_group in their own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_CD90, st0b__St0b_step_lake_multipart_companion, (StgRec * a), (a), a, 0, 0)
 void St0b_step_lake_multipart_companion(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__St0b_step_lake_multipart_companion, St0b_step_lake_multipart_companion), "st0b step double type");
@@ -3156,4 +3156,18 @@ void __real_Contact_carry_actor_pose(u8 *, u8 *);
 void __wrap_Contact_carry_actor_pose(u8 *a, u8 *b) {
     if (ft_st17_ftcov1o_wrap && ft_gen_hook) ft_gen_hook(FTG_53158, FTG_ARG(a), FTG_ARG(b), 0);
     else __real_Contact_carry_actor_pose(a,b);
+}
+
+/* Same-overlay child-step callee, weakened only for functest; NULL runs real C. */
+FtChildHit *ft_hook_st00_Stg_child_take_hit;
+s32 __real_st00__Stg_child_take_hit(StgRec *);
+s32 st00__Stg_child_take_hit(StgRec *p) {
+    return ft_hook_st00_Stg_child_take_hit ? ft_hook_st00_Stg_child_take_hit(p) : __real_st00__Stg_child_take_hit(p);
+}
+
+/* Same-overlay box test; a NULL hook delegates to the real definition. */
+FtEntryBox *ft_hook_st00_entry_box;
+s32 __real_st00__St00_test_record_in_entry_box(StgRec *, u8 *);
+s32 st00__St00_test_record_in_entry_box(StgRec *p, u8 *e) {
+    return ft_hook_st00_entry_box ? ft_hook_st00_entry_box(p,e) : __real_st00__St00_test_record_in_entry_box(p,e);
 }

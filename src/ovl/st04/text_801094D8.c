@@ -217,7 +217,7 @@ s32 St04_start_face_player_message_when_bound(StgRec *arg0);
 void St04_step_actor_action_dispatch_reset(StgRec *arg0);
 void St04_defer_record_3C0_free_6BCC(StgRec *arg0);
 void St04_step_countdown_flag(StgRec *arg0);
-void func_80106E84(StgRec *arg0);
+void St04_step_anim_chain_10_11_17(StgRec *arg0);
 extern u32 D_8010CAAC[];
 void Stg_waypoint_actor_run(ObjHdr *obj);
 typedef struct {

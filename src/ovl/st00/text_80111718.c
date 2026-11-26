@@ -65,7 +65,7 @@ s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
-void func_80119580(StgAnim *);
+void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
@@ -2054,11 +2054,12 @@ typedef void StgOpFn(StgRec *, u8 *);
  * for each. */
 void func_80114504(StgRec *rec) {
     u8 *p = PS1_P(u8, D_8011CC9C[D_800C1B61[0]]);
+    /* Byte opcode: widening changes 25 lines and grows 208 to 228 bytes. */
     u8 op;
     u8 *cur;
 
-    rec->f38.x = (s32)((u16)D_800B51C4[0] << 16) >> 25;
-    rec->f38.y = (s32)((u16)D_800B51C8[0] << 16) >> 25;
+    rec->f38.x = (s32)((u32)(u16)D_800B51C4[0] << 16) >> 25;
+    rec->f38.y = (s32)((u32)(u16)D_800B51C8[0] << 16) >> 25;
     op = *p;
     if (*(s8 *)p != -1) {
         do {
@@ -2176,7 +2177,7 @@ extern s16 D_800B5206[];
  * player's facing. Releases the hold and sets flag 0x614 on close. */
 void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
@@ -2194,7 +2195,7 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001DA8C(0x614);
-                D_800B526D &= 0xBF;
+                PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
             }
@@ -2454,7 +2455,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
  * flag 0x61B. Releases the hold and sets 0x61C when the message closes. */
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
@@ -2472,7 +2473,7 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001DA8C(0x61C);
-                D_800B526D &= 0xBF;
+                PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
             }
