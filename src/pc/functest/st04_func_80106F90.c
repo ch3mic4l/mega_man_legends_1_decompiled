@@ -18,7 +18,7 @@ static int dec(void){w(0x34C,h(0x34C)-1);return h(0x34C)&0x8000;}
 static void move(u8 *p,s32 a,s32 b,s32 c){
     u16 v=hook_timer;
     FT_CHECK(p==(u8 *)&rec&&a==(s16)h(0x44)&&b==0&&c==0&&calls==0);
-    FT_CHECK(memcmp(p,at_move,sizeof(rec))==0);memcpy(p+0x34C,&v,2);++calls;
+    FT_CHECK(memcmp(p,at_move,sizeof(rec))==0);memcpy(p+0x34C,&v,2);++calls; /* PS1-layout: timer halfword at +0x34C. */
 }
 static long long hit(int k,long long a,long long b,long long c){
     u16 v;
