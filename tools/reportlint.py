@@ -1643,6 +1643,7 @@ F1_NO_FARM_RE = re.compile(
     r"|\bfarm(?:\s+(?:run|test|check))?\s*[:=-]?\s*(?:is\s+)?(?:not\s+(?:needed|required|run|applicable)|none|n/a|skipped)\b",
     re.I,
 )
+STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch 'master'(?: into \S+)?$")
 
 
 def own_task_id(text, report_path=None):
@@ -1656,10 +1657,11 @@ def own_task_id(text, report_path=None):
 
 
 def later_task_moves(tree, tip, head, own_task):
-    """[T1]/[T2] (m7-retrotool5 r1): when TIP is an ancestor of HEAD on HEAD's first-parent chain and every commit on
-    that chain in TIP..HEAD is either a merge commit (a Step 0 `git merge master` whose first-parent chain reaches TIP)
-    or a commit whose subject names a different task id (`m7-<name> rN` other than OWN_TASK), return the ordered unique
-    list of later task ids (or `['master merge']` when only merges follow). Otherwise return None."""
+    """[T1]/[T2] (m7-retrotool5 r1, m7-retrotool5fix r1): when TIP is an ancestor of HEAD on HEAD's first-parent chain and
+    every commit on that chain in TIP..HEAD is either a Step 0 master merge (its second parent is on master's first-parent
+    history, or its subject is git's own `Merge branch 'master' ...`) or a commit whose subject names a different task id
+    (`m7-<name> rN` other than OWN_TASK), and no commit names OWN_TASK, return the ordered unique list of later task ids
+    (or `['master merge']` when only Step 0 merges follow). Otherwise return None."""
     if not (tree and tip and head and tip != head):
         return None
     if subprocess.run(["git", "merge-base", "--is-ancestor", tip, head], cwd=tree, capture_output=True).returncode != 0:
@@ -1675,16 +1677,30 @@ def later_task_moves(tree, tip, head, own_task):
         rows.append((parts[0], parts[1].split(), parts[2]))
     if not rows or not rows[-1][1] or rows[-1][1][0] != tip:
         return None
+    master_fp = None
     ids = []
     for _sha, parents, subj in reversed(rows):
-        if len(parents) >= 2:
-            continue
         found = [f"{m.group(1)} {m.group(2)}" for m in TASK_ATTEMPT_RE.finditer(subj)]
+        if own_task and any(tid == own_task or (" " not in own_task and tid.split()[0] == own_task) for tid in found):
+            return None
+        if len(parents) >= 2:
+            is_step0 = bool(STEP0_MASTER_MERGE_RE.match(subj))
+            if not is_step0 and len(parents) == 2:
+                if master_fp is None:
+                    raw_fp = git(tree, "rev-list", "--first-parent", "master")
+                    master_fp = set(raw_fp.splitlines()) if raw_fp else set()
+                is_step0 = parents[1] in master_fp
+            if is_step0:
+                continue
+            if not found or not own_task:
+                return None
+            for tid in found:
+                if tid not in ids:
+                    ids.append(tid)
+            continue
         if not found or not own_task:
             return None
         for tid in found:
-            if tid == own_task or (" " not in own_task and tid.split()[0] == own_task):
-                return None
             if tid not in ids:
                 ids.append(tid)
     return ids or ["master merge"]
@@ -1700,7 +1716,7 @@ def farm_evidence(lines, runs, brief, tree, head, tested, rbase=None, rtip=None,
     if brief is None or not head or not any(k == "farm" for k, _c in checksummary.brief_required(brief)):
         return []
     if tree and rbase and rtip:
-        raw = subprocess.run(["git", "diff", "-z", "--name-only", rbase, rtip], cwd=tree, capture_output=True)
+        raw = subprocess.run(["git", "diff", "-z", "--no-renames", "--name-only", rbase, rtip], cwd=tree, capture_output=True)
         if raw.returncode == 0:
             paths = [n for n in raw.stdout.decode("utf-8", errors="replace").split("\0") if n]
             if not any(F1_CODE_RE.match(p) for p in paths):

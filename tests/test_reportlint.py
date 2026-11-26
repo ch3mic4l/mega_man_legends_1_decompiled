@@ -1791,14 +1791,15 @@ def _range_report(tree, base, tip, checks="- make check: OK\n"):
 def test_retrotool5_t1_t2_moved_by_later_task(tree, capsys):
     """Control (a): tip + Step 0 master merge + commits naming a later task -> one [T1-info] line, no T1/T2 finding, exit 0."""
     base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
-    branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
     p = _range_report(tree, base, tip)
-    git(tree, "checkout", "-qb", "master-side", base)
+    git(tree, "checkout", "-qb", "lane4", tip)
+    git(tree, "branch", "-f", "master", base)
+    git(tree, "checkout", "-q", "master")
     (tree / "master_file.txt").write_text("from master\n")
     git(tree, "add", "-A")
     git(tree, "commit", "-qm", "[docs] unrelated master commit")
-    git(tree, "checkout", "-q", branch)
-    git(tree, "merge", "--no-ff", "--no-edit", "-q", "master-side")
+    git(tree, "checkout", "-q", "lane4")
+    git(tree, "merge", "--no-ff", "--no-edit", "-q", "master")
     (tree / "other.txt").write_text("later\n")
     git(tree, "add", "-A")
     git(tree, "commit", "-qm", "[docs] Claim m7-other r1: later work")
@@ -1813,10 +1814,35 @@ def test_retrotool5_t1_t2_moved_by_later_task(tree, capsys):
     assert "reportlint: 0 findings" in out, out
 
 
+def test_retrotool5_t1_t2_own_task_merge_is_finding(tree, capsys):
+    """P2 #1 control: a merge whose subject names the report's own task never suppresses T1/T2."""
+    base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
+    branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
+    p = _range_report(tree, base, tip)
+    git(tree, "checkout", "-qb", "own-fix-side", base)
+    (tree / "own_side.txt").write_text("own fix\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-x r1: side fix")
+    git(tree, "checkout", "-q", branch)
+    git(tree, "merge", "--no-ff", "-m", "[tools] m7-x r1: merge own-task fix", "-q", "own-fix-side")
+    found = rp.lint(p, None, tree)
+    assert sorted(rules(found)) == ["T1", "T2"], found
+    rc = rp.main([str(p)])
+    out = capsys.readouterr().out
+    assert rc == 1 and "[T1-info]" not in out, out
+
+
 def test_retrotool5_t1_t2_own_task_commit_is_finding(tree, capsys):
-    """Control (b): tip + commit naming the report's own task -> T1 and T2 findings remain."""
+    """Control (b): valid later-task move first gives [T1-info] + exit 0, then an own-task commit restores T1/T2."""
     base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
     p = _range_report(tree, base, tip)
+    (tree / "other.txt").write_text("later\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
+    assert rp.lint(p, None, tree) == []
+    rc_ok = rp.main([str(p)])
+    out_ok = capsys.readouterr().out
+    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
     (tree / "a.txt").write_text("three\n")
     git(tree, "commit", "-qam", "[tools] m7-x r1: extra edit after report")
     found = rp.lint(p, None, tree)
@@ -1827,9 +1853,16 @@ def test_retrotool5_t1_t2_own_task_commit_is_finding(tree, capsys):
 
 
 def test_retrotool5_t1_t2_unprefixed_commit_is_finding(tree, capsys):
-    """Control (c): tip + unprefixed commit (no later task id) -> T1 and T2 findings remain."""
+    """Control (c): valid later-task move first gives [T1-info] + exit 0, then an unprefixed commit restores T1/T2."""
     base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
     p = _range_report(tree, base, tip)
+    (tree / "other.txt").write_text("later\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
+    assert rp.lint(p, None, tree) == []
+    rc_ok = rp.main([str(p)])
+    out_ok = capsys.readouterr().out
+    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
     (tree / "a.txt").write_text("three\n")
     git(tree, "commit", "-qam", "[tools] stray tweak with no task id")
     found = rp.lint(p, None, tree)
@@ -1840,8 +1873,8 @@ def test_retrotool5_t1_t2_unprefixed_commit_is_finding(tree, capsys):
 
 
 def test_retrotool5_t1_t2_tip_not_ancestor_is_finding(tree, capsys):
-    """Control (d): a tip not an ancestor of HEAD -> T1 and T2 findings remain."""
-    base = git(tree, "rev-parse", "HEAD~1")
+    """Control (d): ancestor tip moved by later task gives [T1-info] + exit 0; non-ancestor tip keeps T1/T2."""
+    base, tip = git(tree, "rev-parse", "HEAD~1"), git(tree, "rev-parse", "HEAD")
     branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
     git(tree, "checkout", "-qb", "side-tip", base)
     (tree / "side.txt").write_text("side\n")
@@ -1849,6 +1882,14 @@ def test_retrotool5_t1_t2_tip_not_ancestor_is_finding(tree, capsys):
     git(tree, "commit", "-qm", "[tools] m7-x r1: side commit")
     side_tip = git(tree, "rev-parse", "HEAD")
     git(tree, "checkout", "-q", branch)
+    (tree / "other.txt").write_text("later\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[tools] m7-other r1: later work")
+    p_ok = _range_report(tree, base, tip)
+    assert rp.lint(p_ok, None, tree) == []
+    rc_ok = rp.main([str(p_ok)])
+    out_ok = capsys.readouterr().out
+    assert rc_ok == 0 and "[T1-info] HEAD moved by later task(s): m7-other r1" in out_ok, out_ok
     p = _range_report(tree, base, side_tip)
     found = rp.lint(p, None, tree)
     assert sorted(rules(found)) == ["T1", "T2"], found
@@ -1890,6 +1931,21 @@ def test_retrotool5_f1_no_code_range_vs_code_range(tree):
     tip_cfg = git(tree, "rev-parse", "HEAD")
     found_cfg, _ = new_rules(tree, "- farm: no farm run is needed\n", FARM_BRIEF, base=tip_src, head=tip_cfg)
     assert [r for r, _ in found_cfg] == ["F1"], found_cfg
+
+
+def test_retrotool5_f1_rename_out_of_code_requires_farm(tree):
+    """P2 #2 control: moving src/main/foo.c to docs/foo.c still counts as code and requires F1."""
+    (tree / "src/main").mkdir(parents=True)
+    (tree / "docs").mkdir(exist_ok=True)
+    (tree / "src/main/foo.c").write_text("int foo(void) { return 0; }\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[main] add foo.c")
+    base = git(tree, "rev-parse", "HEAD")
+    git(tree, "mv", "src/main/foo.c", "docs/foo.c")
+    git(tree, "commit", "-qm", "[docs] move foo.c out of src")
+    tip = git(tree, "rev-parse", "HEAD")
+    found, _ = new_rules(tree, "- farm: no farm run is needed\n", FARM_BRIEF, base=base, head=tip)
+    assert [r for r, _ in found] == ["F1"], found
 
 
 def _digit_commit(tree, parent, tree_sha, ts):
