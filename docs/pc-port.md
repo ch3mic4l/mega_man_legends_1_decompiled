@@ -3283,3 +3283,39 @@ pointer into `Sound_reverb_presets`, and the read-destination cursor `D_800987A4
 of a destination, `Cd_enqueue_1`, has no caller in the code, so no disc/EXE origin is known), besides `Cd_cur_request`,
 `Cd_request_tail`, `D_80087670` and `D_80098938`.
 m7-sweep63 (decomp lane, r1): six title draw set-ups MATCHING; see docs/hard-m7-sweep63.md.
+
+## Extern object-bounds hazard (`m7-pcbounds1 r1`)
+
+On the PC build (`-O2 -fno-strict-aliasing`), `-fno-strict-aliasing` disables TBAA but **not** GCC's object-bounds alias analysis: for any complete-type `extern` (scalar, struct/union, or fixed-size array `T[N]`), GCC assumes no valid pointer can reach outside `[0, sizeof(extern))`, and even for an incomplete array `extern T D_xxx[]`, GCC assumes no valid pointer can reach before offset `0` (`[0, PTRDIFF_MAX]`). In `func_8002C8CC` (`docs/hard-m7-mainpromo3.md`), storing to scalar `extern s32 D_800987D8` allowed `gcc-12`/`gcc-13` RTL `sched2` to hoist the store across an overlapping `PS1-layout` pointer load (`actor + 0x16`), failing on the farm while passing locally on `gcc 15.2.0`. Where an overlap or out-of-bounds reach is possible, the documented remedy is an unsized incomplete array view (`extern T D_xxx[]`, or `extern T D_xxx_view[] __asm__("D_xxx")`) starting at or before the lowest accessed byte.
+
+### Existing-check coverage
+No existing check catches this class across the tree:
+- `tools/pc/pc_check.py` (`make pc-check`) checks host compile (`-Wint-to-pointer-cast -Wpointer-to-int-cast -Wtype-limits -Werror`), textual `addr`/`otmask`, and `extern-ptr`; its companions (`xdeclcheck.py`, `signidx.py`, `nullslot.py`) do not check extern bounds.
+- `tools/devicelint.py` does not catch it (`D8` covers `(u8 *)&p->a + k` on struct fields and overlapping record-type externs while explicitly allowing scalar/byte-array externs; `D17` only rejects `scalar-extern`/`bound-overrun` in `FAKEMATCH` marker text).
+- `docs/PLAN.md` §2.7 C7 is a prose rule against untagged byte-offset arithmetic across record boundaries; a `/* PS1-layout */` comment does not stop GCC object-bounds reordering.
+- `tools/extentlint.py` (range-only, not part of `make pc-check` or `make hygiene`) covers only narrow textual subsets on newly added declarations: check 2 (`&D_x` on an added scalar `extern`), check 3b (`(T *)&D_x` wider than a same-file scalar `extern`), and check 6 (literal `D_x[K]` with `K >= N` on a same-file `D_x[N]`). It misses pre-existing externs, header-declared externs, named globals, casts with offsets, negative offsets on `extern T[]`, and `call` arguments to multi-byte callees.
+
+### Census method and counts (`src/main` and `src/ovl`)
+Preprocessed all **226** `.c` files (**10,038** functions) in `src/main` and `src/ovl` with `tools/pc/pc_check.py`'s PC flags (`-DVERSION_PC -DNON_MATCHING -DM2CTX -DPS1_NO_GENERIC`) and walked the `m2c_pycparser` AST (`0` parse errors, `0` non-incomplete externs with unresolved size). Full table: `.team/m7-pcbounds1-r1-census.txt`.
+- **Pass 1 — complete-type `extern`s reaching past declared size** (pointer arithmetic, indexing, deref, wider casts, struct field offsets, `memcpy`/`memset`/`bzero`, and call arguments passing `&scalar` or a pointer to a wider callee parameter; excluding 2 verified in-bounds patterns: `PS1_SET_BYTE_PAIR` on `D_80098199` at offset 0 and `&Cd_mode` to `CdlSetmode` reading 1 B): **47 sites** (46 MATCHING, 1 FUNCTIONAL, 0 FAKEMATCH, 0 PC):
+  - **R1-high (3 sites — store + load/call through different names to one region in the same function):**
+    - `src/main/game_80037534.c:771` `Camera_scene_step` (FUNCTIONAL): writes `D_80098660`, `D_80098662`, `D_80098664` (`extern s16`, 2 B each), then calls `func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, ...)` (reads 8 B `Bytes8`).
+    - `src/main/game_80064060.c:1026` `func_800665FC` (MATCHING): writes `D_80098912[0]`, `D_80098918[0]`, `D_8009891A[0]` and reads `D_80098914`, then casts `(ScreenWork *)&D_80098910` (2 B → 20 B) for `ScreenFn`.
+    - `src/ovl/st09/text_80115014.c:450` `St09_update_pacing_object` (MATCHING): writes `D_8011E9B8[0]`, `D_8011E9BC`, `D_8011E9C0`, then casts `(VECTOR *)D_8011E9B8` (12 B → 16 B) for `ScaleMatrix`.
+  - **R2-medium (1 site — in-function dynamic pointer arithmetic past scalar extern):**
+    - `src/ovl/st0a/text.c:110` `St0a_setup_area_locks` (MATCHING): `((u8 *)&D_80114EF0) + D_800C1B62[0] * 8` (4 B → `8*area + 8` B) passed to `Scene_apply_area_lock_rows`.
+  - **R3-low (43 sites — `&scalar` passed to multi-byte callees with no same-function aliasing stores):** all MATCHING (`Scene_apply_area_lock_rows` 8 B: 19 sites; `Map_cell_tile_attr` 6 B: 11 sites; `Scene_spawn_record`/`Scene_spawn_preserving_slot` 20 B: 8 sites; `Scene_spawn_list` 8 B: 3 sites; `StgArgFn`/`StgArgFnR` `StgRec *` >=8 B: 2 sites).
+- **Pass 2 — incomplete-array `extern T D_xxx[]` accessed at negative offset (`< 0`):** **11 sites** (9 MATCHING, 2 FUNCTIONAL, 0 FAKEMATCH, 0 PC) across 8 functions in 6 `src/main` files (`Game_display_setup`, `Backdrop_draw_layers`, `Fog_restore_stage`, `Camera_scene_reset`, `Stage_choice_init`, `Stage_prepare_downtown_city_hall`, `Moji_cmd_E7_call_stock_choice`, `Map_visit_init`). `gcc-12`/`gcc-13` emit `-Wstringop-overflow` on `Camera_scene_reset` (`D_8009A598 - 15`, offset `-60`) and `Stage_choice_init` (`*choice_word--` from `D_800BE1B4`, offset `-3580`).
+
+### `gcc-12` / `gcc-13` sample and farm coverage
+- **Objdump diff at functest flags (`gcc-12` vs `gcc-13`):**
+  - `Camera_scene_step`, `func_800665FC`, `St09_update_pacing_object`, `St0a_setup_area_locks`: **no reordering** between `gcc-12` and `gcc-13` (external/indirect calls act as memory barriers; `func_800665FC`, `St09_update_pacing_object`, and `St0a_setup_area_locks` are instruction-for-instruction identical).
+  - `Camera_scene_reset` (`D_8009A598 - 15`, Pass 2): **reordered** between `gcc-12` and `gcc-13` (`gcc-13` hoists `movl $0, D_80098694` before the four `movups %xmm0, D_8009A598 - 0x40..-0x10` stores; benign here because `0x80098694` does not overlap `0x8009A55C..0x8009A59B`, but confirms GCC's alias oracle reorders across negative-offset extern writes).
+- **Functests on `gcc-12` and `gcc-13`:** all three sites with functests (`Camera_scene_step` 380,135 checks, `Camera_scene_reset` 15 checks, `Backdrop_draw_layers` 2,416 checks) **PASS** on both `gcc-12` and `gcc-13`.
+- **Farm compiler coverage:** `make pc-test-farm` builds locally with host `gcc` (15.2.0) and only farms out test execution; lane-tip farmtests (`tools/pc/pc_farm_build.py --where any`) build once on whichever single farm node picks up the job (logging `gcc farm X.Y (NODE), here A.B`), so neither covers both `gcc-12` and `gcc-13` on every run.
+
+### Proposed lint rule (not applied)
+Add an AST rule `extern-bounds` to `tools/pc/pc_check.py` (reusing `UnitTypes` + `m2c_pycparser`, acknowledged in `config/pc_lint_acknowledged.yaml` like `extern-ptr`) that flags, in `src/main` and `src/ovl`:
+1. Any expression deriving a pointer from a complete-type `extern` `G` (declared size `S`) that casts `(T *)&G` / `(T *)G` with `sizeof(T) > S`, forms an offset `< 0` or `> S` (or dereferences at `>= S`), indexes/steps a scalar `extern` dynamically, or passes `&G` (scalar) to a callee whose parameter pointee is larger than `S` or untyped `u8 *`/`void *` (excluding `PS1_A` / `ps1_from_host` and 1-byte `CdControl*` mode args). Expected baseline: **47 sites**.
+2. Any negative constant offset (`< 0`) or decrement-from-0 (`--`/`-=`) on an incomplete-array `extern T G[]`. Expected baseline: **11 sites**.
+- **Total expected baseline:** **58 sites** (0 new sites allowed without acknowledgement; runtime caller-pointer overlaps such as `func_8002C8CC` remain outside static detection and rely on the unsized `[]` view pattern and `gcc-12`/`gcc-13` testing).
