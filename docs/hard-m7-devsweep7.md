@@ -46,4 +46,10 @@ Measured trials are separate from the acceptance and false-positive triage: 29 l
 | `src/ovl/st1d/text_801108AC.c:1024` `Stg_anim_palette_step` | D5 | FUNCTIONAL | remove unused frame array: 4 differing linked lines, unchanged size; no verified same-file D5 sibling / eligible D7 R1-R2 / remaining D16 macro; original C preserved |
 | `src/ovl/st1e/text_80102AFC.c:503` `Stg_anim_palette_step` | D5 | FUNCTIONAL | remove unused frame array: 4 differing linked lines, unchanged size; no verified same-file D5 sibling / eligible D7 R1-R2 / remaining D16 macro; original C preserved |
 
-Expected final census: D5 17 -> 0, D7 11 -> 4, D16 7 -> 2; the six residual sites are three conflict-skipped sites and three documented D7 lint false positives for tools/devicelint.py. No lint tool edits.
+Disposition census: D5 17 -> 0, D7 11 -> 4, D16 7 -> 2; the six residual sites are three conflict-skipped sites and three documented D7 lint false positives for tools/devicelint.py. No lint tool edits.
+
+## Conflict handling and retained evidence
+
+The function-level skip rule was enforced after each source commit. st10/text.c commit `1f7735aa83` was reverted by `30d588fecc`; only func_80100C10 was reapplied in `ab0e0456f4`. st14/text_801011D4.c commit `e8a334b5f3` was reverted by `b325462ecb`; only func_80104808 was reapplied in `1a53770c67`. st14/text_80108290.c commit `d6522ce95b` was reverted by `98dd78af0e`; only func_8010B4F8 was reapplied in `2ae6ef0ef3`. The skipped functions remain byte-for-byte BASE C. The other branches already carry the two D16 macros alongside other edits; no conflicting work was imported. Conflict merge output and original check logs are retained under `.team/devsweep7-*merge-tree.txt` and `.team/devsweep7-conflict-original-*`.
+
+Every retained source commit has its own full `make check` result and extent/xdecl/table/diff/branchclash logs in `.team/devsweep7-commitNN-*.txt`. An initial direct extent check of the st14/text_80108290.c reapplication included unchanged, skipped func_8010BC50 and reported its pre-existing cast; checking only the actually edited function resolved that scope error. The final range checks cover the complete retained range. The original-C comparison audit is retained in `.team/m7-devsweep7-body-audit.json`; linked trial figures remain available after task scratch deletion.
