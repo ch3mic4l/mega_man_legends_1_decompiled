@@ -452,7 +452,7 @@ extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 D_800C4C49;
 extern s32 D_80131894[];
-void func_80118684(StgRec *arg0);
+void St05_finish_paprika_scene(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
 void St05_step_actor_turn_and_advance_z(StgRec *arg0);

@@ -1212,7 +1212,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_paprika_scen
  * = 0, D_800C4C48[0] = 0. */
 /* FUNCTIONAL (m7-stgsingle31 r1): Inherited form finding in the stage-word cast; no focused repair fixture. Original C retained verbatim. */
 #ifdef NON_MATCHING
-void func_80118684(StgRec *obj) {
+void St05_finish_paprika_scene(StgRec *obj) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
         obj->f08 = 1;
@@ -1222,7 +1222,7 @@ void func_80118684(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118684);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_finish_paprika_scene);
 #endif
 
 void func_80032488(void *rec);

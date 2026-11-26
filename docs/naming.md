@@ -6312,7 +6312,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_8011A9EC` | `St05_step_attack_actor_shadow` (proposed) | func | m7-stgsingle8 r1. D_8012D9A0[0] dispatcher; raw +0x440 region hits D7. |
 | `st05:func_801183FC` | `St05_step_paprika_voice_cue` (was `func_801183FC`) | func (FUNCTIONAL) | Applied m7-stgsingle31 r1 from m7-stgsingle8 r1; 100 B, `text_80116F7C.c`. D_801318D8[3]: counter-gated Paprika voice request; body kept verbatim as FUNCTIONAL for inherited form findings. |
 | `st05:func_80118640` | `St05_step_paprika_scene_flag` (was `func_80118640`) | func (FUNCTIONAL) | Applied m7-stgsingle31 r1 from m7-stgsingle8 r1; 68 B, `text_80116F7C.c`. D_801318D8[5]: sets scene flag 0x641 for Paprika; body kept verbatim as FUNCTIONAL for the inherited narrow-field cast. |
-| `st05:func_80118684` | `St05_finish_paprika_scene` (proposed) | func | m7-stgsingle8 r1. D_801318D8[6] returns to the idle handler. Its mandatory plain cast removal stays for body review. |
+| `st05:func_80118684` | `St05_finish_paprika_scene` (was `func_80118684`) | func (FUNCTIONAL) | Applied m7-stgsingle31 r1 from m7-stgsingle8 r1; 120 B, `text_80116F7C.c`. D_801318D8[6]: finishes the Paprika scene and returns to the idle handler; body kept verbatim as FUNCTIONAL for the inherited stage-word cast. |
 
 ### m7-stgpair1 r1: stage families of 2 or 3 copies named
 | Address | Name | Kind | Source |
