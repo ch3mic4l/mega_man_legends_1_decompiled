@@ -1198,7 +1198,7 @@ void functest_st13_Stg_spark_wander_step(void);
 void functest_script_low_cursor(void);
 void functest_st05_companion_low_link(void);
 void functest_st14_func_80100784(void);
-void functest_st0b_func_80105790(void);
+void functest_st0b_St0b_step_timed_player_chase(void);
 void functest_st0b_Stg_lake_finish_spawn_waves(void);
 void functest_st1d_Stg_gunner_fire_shot(void);
 void functest_Bearing_step_pitch(void);

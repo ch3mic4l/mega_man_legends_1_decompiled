@@ -2476,7 +2476,7 @@ s32 Math_horizontal_distance_squared(StgPos *, StgPos *);
  * 0x100; then f56 += func_80031BEC(pos, player pos, f56, 0x40) masked with 0xFFF, calls
  * func_8002FEA4(rec, f44, 0, 0) and, when the word at +0x3E4 is at least 0x5AB, sets mask 1 and
  * clears mask 0x400 of f380. After the switch, in every state, increments the word at +0x3E4. */
-void func_80105790(StgRec *rec) {
+void St0b_step_timed_player_chase(StgRec *rec) {
     PL_WORK *pl;
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
 
