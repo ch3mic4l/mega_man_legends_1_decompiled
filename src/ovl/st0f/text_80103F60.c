@@ -148,7 +148,6 @@ void Stg_near_mode8_face_track(StgRec *r);
 void Stg_near_mode8_face_end(StgRec *r);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *r);
-s32 func_8010383C(s32 code);
 extern u8 D_80105E40[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
