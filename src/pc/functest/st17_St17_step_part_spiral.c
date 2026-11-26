@@ -7,7 +7,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st17__func_80103E6C(StgRec *, s32 *);
+void st17__St17_step_part_spiral(StgRec *, s32 *);
 static StgRec obj;
 static u32 sub[8];
 static u8 want[sizeof(obj)], ws[sizeof(sub)];
@@ -69,7 +69,7 @@ static void model(u32 depth){
     if(depth>0x240000u)flags&=~0x80u;
     w(ws,4,flags);
 }
-void functest_st17_func_80103E6C(void){
+void functest_st17_St17_step_part_spiral(void){
     static const u16 timers[]={0,1,0x20,0x40,0x60,0x80,0xA0,0xA1,0xC0,0xE0,0x100,0x120,0x13F,0x140,0x141,0x7FFF,0x8000,0xFFFF};
     static const u32 depths[]={0,0x8FFFF,0x90000,0x240000,0x240001,0xFFFFFFFF};
     FtGenHook *old_trig=ft_hook_debris;
@@ -86,7 +86,7 @@ void functest_st17_func_80103E6C(void){
         w((u8 *)sub,0x16,k%3-1);w((u8 *)sub,0x18,k%3*20-20);
         sine=k&16?2048:-2048;cosine=k&32?4096:-4096;
         memcpy(want,&obj,sizeof(obj));memcpy(ws,sub,sizeof(sub));model(depths[d]);
-        calls=sounded=0;st17__func_80103E6C(&obj,(s32 *)sub);
+        calls=sounded=0;st17__St17_step_part_spiral(&obj,(s32 *)sub);
         FT_CHECK(calls==2);FT_CHECK(sounded==expected_sound);
         FT_CHECK(memcmp(&obj,want,sizeof(obj))==0);FT_CHECK(memcmp(sub,ws,sizeof(sub))==0);
     }
