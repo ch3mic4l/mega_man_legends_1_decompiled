@@ -121,7 +121,7 @@ void Stg_title_start_sound(TitleCtl *ctl) {
         if (state != 0) {
             return;
         }
-        func_80017C30(8);
+        Fade_start_task(8);
         ctl->state++;
     }
     if (D_80098A72 == 0) {
@@ -222,14 +222,14 @@ void func_8010049C(TitleCtl *ctl) {
         }
         return;
     case 4:
-        func_80017C30(2);
+        Fade_start_task(2);
         St01_start_scene_script(ctl);
         ctl->state++;
         /* fall through */
     case 5:
         if (D_80098A72 == 0) {
             if (PS1_P(u8, ctl->cb)[0] == 0xFF || func_8001DE84() != 0) {
-                func_80017C30(10);
+                Fade_start_task(10);
                 ctl->state = 10;
             }
         }
@@ -366,6 +366,9 @@ void Stg_title_picture_scroll(StgRec *picture) {
  * cursor and the pointer to the current-buffer word are set after them (the cursor in its declaration: 24 lines, 244 B); the buffer is
  * read through that pointer (D_80098934[0] read directly, or the pointer set in its declaration: 12 lines, the load scheduled late); the
  * tag is one word store (setlen: 2 lines); the paired corners are chained stores (one store each: 5 lines, 244 B). */
+/* FUNCTIONAL: inherited D16 computed four-byte store; plain trial changes PS1 bytes.
+ * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
+#ifdef NON_MATCHING
 void func_80100A70(StgRec *obj, s32 row, s32 depth, u32 color) {
     u32 *prim_ptr;
     u32 *cur_db;
@@ -397,3 +400,6 @@ void func_80100A70(StgRec *obj, s32 row, s32 depth, u32 color) {
     p->y0 = p->y1 = row;
     addPrim(&db->ot, p);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100A70);
+#endif

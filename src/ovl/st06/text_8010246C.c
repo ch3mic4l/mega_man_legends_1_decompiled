@@ -298,7 +298,7 @@ void St06_finish_city_hall_initial_scene(StgRec *scene) {
     func_80042314(D_800B51B0);
     D_800A395C = 1;
     Camera_reset_to_player();
-    func_8001DCD0(0x621);
+    Sce_flag_clear(0x621);
     scene->f00 = 0;
 }
 
@@ -388,7 +388,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
         Camera_reset_behind_player();
     }
     func_80042314(D_800B51B0);
-    func_8001DCD0(0x621U);
+    Sce_flag_clear(0x621U);
     St06_spawn_class_0D_at_actor(actor);
     Pool_defer_class40_free((u8 *)actor);
     scene->f00 = 0;
@@ -503,7 +503,7 @@ void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
         PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 2;
     }
     if (((StgRec *)scene)->f10 == 0x3B) {
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
     }
     if (((StgRec *)scene)->f10 == 0x59) {
         PS1_P(StgRec, ((StgRec *)scene)->f24)->f08 = 1;

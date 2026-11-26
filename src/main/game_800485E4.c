@@ -192,12 +192,12 @@ void Scene_door_phase1(u8 *rec) {
         break;
     case 4:
     case 12:
-        func_8001DCD0(0x7B1);
+        Sce_flag_clear(0x7B1);
         rec[5] = rec[5] + 1;  /* PS1-layout */
         break;
     case 13:
         if (Sce_flag_test(0x7B2) == 0) {
-            func_8001DCD0(0x7B0);
+            Sce_flag_clear(0x7B0);
             func_8001DA8C(0x7B3);
             rec[5] = 0;  /* PS1-layout */
             rec[4] = rec[4] + 1;  /* PS1-layout */
@@ -223,7 +223,7 @@ void Scene_door_phase2(u8 *scene) {
     PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
     Camera_reset_to_player();
-    func_8001DCD0(0x7B3);
+    Sce_flag_clear(0x7B3);
     scene[0] = 0; /* PS1-layout */
 }
 
@@ -4393,13 +4393,13 @@ typedef struct {
  * Called by Contact_test_object for each part. Returns collision flags, or zero without ground. */
 s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) {
     u8 *target_rec = PS1_P(u8, target);
-    s32 pad0[8]; /* Original sibling: Map_part_collide leaves sp+0x10..0xAF unused,
+    s32 pad0[8]; /* Original sibling Map_part_collide: frame 0xC8 leaves sp+0x10..0xAF unused,
                    * covering all of this function's sp+0x18..0x37 and sp+0x78..0x87. */
     s32 current_pos[4];
     s32 previous_pos[4];
     s32 object_pos[4];
     s32 object_prev[4];
-    s32 pad1[4]; /* Original sibling: Map_part_collide, as above. */
+    s32 pad1[4]; /* Original sibling Map_part_collide: frame 0xC8, as above. */
     s32 result;
     u32 flip;
 
@@ -5632,7 +5632,7 @@ s32 Moji_cmd_9A_sce_flag_set(MojiSlot *slot) {
 
 /* A MojiCmdFn: clears the scene flag whose number is the halfword after the command byte (the counterpart of Moji_cmd_9A_sce_flag_set); the parse position steps by 3. Returns 1. */
 s32 Moji_cmd_9B_sce_flag_clear(MojiSlot *slot) {
-    func_8001DCD0((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
+    Sce_flag_clear((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
     slot->w6C += 3;
     return 1;
 }
@@ -6619,7 +6619,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
 
     if (Sce_flag_test(0x2EE) != 0) {
         Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
-        func_8001DCD0(D_80098930 | 0x500);
+        Sce_flag_clear(D_80098930 | 0x500);
         Buster_levels_rebuild();
     } else {
         Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);
@@ -9316,6 +9316,9 @@ void Hud_draw_stage_health_bar(u8 *row) {
  * The low byte of size overrides the screen width, and bits 8–15 override the height.
  * If both bytes are zero, use the record's dimensions. Texture coordinates always use
  * the record's dimensions. Links the quad into the display buffer's ordering table. */
+/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
@@ -9363,6 +9366,9 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     disp = D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
+#endif
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
@@ -10283,6 +10289,9 @@ extern BandColors Map_backdrop_colors[]; /* two rows, the upper and the lower ba
 /* Draws the map's backdrop: two Gouraud quads (POLY_G4, code 0x38) that cover the 320 x 240 screen, the upper band from y 0 to 120 and the lower from 120 to 240, with the corner colours of the band's four words
  * in the row of Map_backdrop_colors (the first corner's word gets the code byte), linked into the ordering table of D_80098934's DispBuf. The argument (Map_view_update passes its screen rectangle)
  * is not used. */
+/* FUNCTIONAL: D16 computed primitive word stores; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void Map_backdrop_draw(RectU16 *unused) {
     s32 i = 0;
     u32 *spp = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
@@ -10309,6 +10318,9 @@ void Map_backdrop_draw(RectU16 *unused) {
         addPrim(&PS1_P(DispBuf, dbp)->ot, quad);
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_backdrop_draw);
+#endif
 
 extern s16 Player_camouflage_timer[]; /* one halfword; [] preserves absolute addressing */
 

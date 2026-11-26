@@ -140,7 +140,7 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 s32 Cd_is_reading(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void func_8002EE90(s32 a, s32 b);
 void func_8001F158(void);
 extern s16 D_80098A72;
@@ -172,7 +172,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     case 1:
         if (controller->f10 == 0x50) {
             controller->state |= 0x80;
-            func_80017C30(0xE);
+            Fade_start_task(0xE);
             controller->f05 = 2;
             controller->f06 = controller->f06 + 1;
         }
@@ -203,7 +203,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     case 6:
         if (Cd_is_reading() != 0) {
             controller->f06 = 0;
-            func_80017C30(7);
+            Fade_start_task(7);
             func_8001F158();
         }
         break;
@@ -292,7 +292,7 @@ void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
     }
     if (cue->f10 == 0xC8) {
         cue->state |= 0x80;
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
     }
 }
 
@@ -572,7 +572,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
     case 1:
         if (record->f10 == 0xAA) {
             D_80122B98 |= 0x80;
-            func_80017C30(0xF);
+            Fade_start_task(0xF);
             record->f06 = record->f06 + 1;
         }
         return;
@@ -590,7 +590,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         }
         func_8001EAE8(D_80122740);
         func_8001EAE8(D_80122740 + 0x14);
-        func_80017C30(7);
+        Fade_start_task(7);
         record->f06 = 0;
         func_8001F158();
         break;
@@ -736,7 +736,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
-            func_80017C30(1);
+            Fade_start_task(1);
             obj->f05 = obj->f05 + 1;
         }
         break;

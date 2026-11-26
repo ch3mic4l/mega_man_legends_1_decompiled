@@ -316,7 +316,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
 # and no main object defines them next to a caller)
 # The first three hand wrappers are gated on ft_st05_collision_wrap; the first also serves st1a's tone fixture.
 FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_rows_clear", "Stage_trigger_test", "Sound_request_mix_fade", "Scene_add_fade_step", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "Player_clear_request",
-                      "Cd_enqueue_2", "Sound_key_off_voices_15_to_23", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
+                      "Cd_enqueue_2", "Sound_key_off_voices_15_to_23", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "Sce_flag_clear", "func_8001F158",
                       "psyq_rand", "func_800322A8", "Actor_anim_select_no_yaw_pose", "func_80032488", "func_80032538", "Actor_pose_build_yaw", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "Nearobj_append_pair", "Chase_init", "func_8002F9C4",
                       # st1d Stg_actor_variant_init_alt's test (src/pc/functest/st1d_Stg_actor_variant_init_alt.c): the colour-table reset
@@ -324,7 +324,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       # st00 Stg_take_hit_stagger_or_defeat's test (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe
                       "Map_probe_record_ceiling",
                       # Game_over_state's test (src/pc/functest/Game_over_state.c)
-                      "Screen_fx_clear_slots", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
+                      "Screen_fx_clear_slots", "Cd_enqueue_6", "Cd_wait_idle", "Fade_start_task",
                       # st05 Stg_step_intro_player_walk's test (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request
                       # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
                       "Thread_exit",
@@ -335,7 +335,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
                       "Moji_set_text_param", "func_80053AA4", "Game_zenny_add", "Player_refill_selected_weapon",
-                      # Scene_door_phase2's test (src/pc/functest/Scene_door_phase2.c): the camera set-up Camera_reset_to_player (func_80042314 and func_8001DCD0 are above)
+                      # Scene_door_phase2's test (src/pc/functest/Scene_door_phase2.c): the camera set-up Camera_reset_to_player (func_80042314 and Sce_flag_clear are above)
                       "Camera_reset_to_player",
                       # Support_roll_enhance_choice's test (src/pc/functest/support_Support_roll_enhance_choice.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
                       "Moji_set_price", "Game_zenny_cannot_pay",

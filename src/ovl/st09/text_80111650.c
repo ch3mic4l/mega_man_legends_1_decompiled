@@ -115,7 +115,7 @@ void func_8005D6E8(u8 *);
 s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
-extern s8 Game_stage;
+extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);
 /* The sub-record at 0x4E0 of the record Stg_ground_slam_with_children steps (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a spare halfword
  * and the addresses of two linked objects (StgRec). */
@@ -751,7 +751,7 @@ s32 Stg_take_hit_mark_children(StgRec *r) {
             r->f6E -= dmg;
             nhp = r->f6E;
             if (nhp <= 0) {
-                if (Game_stage != STAGE_OPENING_RUIN) {
+                if (Game_stage[0] != STAGE_OPENING_RUIN) {
                     r->f6E = 0;
                     t->f00 = (t->f00 & 0xFFFD) | 4;
                     dmg = HIT_TAB_BYTE9(r);
@@ -1173,7 +1173,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 rec->f44 = rec->f44 >> 1;
                 rec->f48 = rec->f48 >> 1;
             }
-            if (Game_stage == STAGE_LAKE_JYUN && rec->pos.y == -1) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -1192,7 +1192,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 }
             }
         } else {
-            if (!(Game_stage == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
+            if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
                 func_8001A050(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();

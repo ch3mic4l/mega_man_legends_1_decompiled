@@ -203,7 +203,7 @@ void St03_spawn_area_list_11_unless_flag_2(TitleCtl *ctl) {
     }
 }
 
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 extern s8 D_80114F2C, D_80114F2D;
 extern u8 D_80114F2E, D_80114F2F;
 void Stg_spawn_forest_landing_effects(s32);
@@ -266,7 +266,7 @@ void Stg_step_forest_landing_area(TitleCtl *ctl) {
             goto adv;
         }
         if (Sce_flag_test(0x604) != 0) {
-            func_8001DCD0(0x604);
+            Sce_flag_clear(0x604);
             Scene_start_transition(8);
             SCENE_STATE_BYTE = 2;
         }
@@ -350,7 +350,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
         if (Sce_flag_test(6) != 0) {
             ctl->state = 0xFF;
         } else if (Sce_flag_test(0x604) != 0) {
-            func_8001DCD0(0x604);
+            Sce_flag_clear(0x604);
             Scene_start_transition(8);
             SCENE_STATE_BYTE = 4;
         }
@@ -872,7 +872,7 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
         u16 *t = D_800C1B72;
         if (*t >= 0xBU) {
             func_8001DA8C(0x23AU);
-            func_8001DCD0(0x23BU);
+            Sce_flag_clear(0x23BU);
             *t = 0;
         }
         break;
@@ -880,7 +880,7 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     case 1: {
         u16 *t = D_800C1B72;
         if (*t >= 0x15U) {
-            func_8001DCD0(0x23AU);
+            Sce_flag_clear(0x23AU);
             func_8001DA8C(0x23BU);
             *t = 0;
         }
@@ -1293,8 +1293,8 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->f448 = 0x30;
         Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(1);
-        func_8001DCD0(0x606);
-        func_8001DCD0(0x607);
+        Sce_flag_clear(0x606);
+        Sce_flag_clear(0x607);
         actor = PS1_P(u8, D_8011CB3C[0]);
         actor[4] = 1; /* PS1-layout */
         actor[8] = 0; /* PS1-layout */
@@ -1324,7 +1324,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         if (Sce_flag_test(0x606) == 0) {
             break;
         }
-        func_8001DCD0(0x606);
+        Sce_flag_clear(0x606);
         controller->f06++;
         func_80053A08(0, 0x2F);
         actor = PS1_P(u8, D_8011CB3C[0]);
@@ -1637,7 +1637,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (Sce_flag_test(0x607) == 0) {
             break;
         }
-        func_8001DCD0(0x607);
+        Sce_flag_clear(0x607);
         func_80053A08(0, 0x37);
         controller->f06++;
         break;
@@ -1686,7 +1686,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (Sce_flag_test(0x607) == 0) {
             break;
         }
-        func_8001DCD0(0x607);
+        Sce_flag_clear(0x607);
         func_80042314((u8 *)player);
         controller->f00 = 0;
         D_800A395C = 1;
@@ -1700,7 +1700,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (Sce_flag_test(0x607) == 0) {
             break;
         }
-        func_8001DCD0(0x607);
+        Sce_flag_clear(0x607);
         Camera_start_player();
         func_80042314((u8 *)player);
         controller->f00 = 0;

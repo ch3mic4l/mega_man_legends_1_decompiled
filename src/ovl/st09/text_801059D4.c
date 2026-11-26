@@ -1222,7 +1222,7 @@ void func_80108098(StgRec *rec) {
 }
 
 s32 func_80053A08(s32, s32);
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 extern u32 D_800987E8; /* the pool's in-use bits, as main declares it */
 extern s32 D_80098A58;
 extern u8 D_8011DF64[4];
@@ -1309,8 +1309,8 @@ void Stg_step_husband_area_dialogue(StgRec *actor) {
         }
     } else if (!(tail->flags & 4)) {
         tail->flags |= 4;
-        func_8001DCD0(0x60A);
-        func_8001DCD0(0x60B);
+        Sce_flag_clear(0x60A);
+        Sce_flag_clear(0x60B);
         func_80053A08(4, actor->f0C);
     }
 }

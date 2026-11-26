@@ -383,7 +383,7 @@ typedef struct {
     s8 kind; /* +0, the routine the task runs (Fade_task_handlers) / the request's mode */
     s8 mode; /* +1, the phase */
     u8 pad2[2];
-    u8 b4;   /* +4, the stage-load steps' counter (D_80098A6C); func_80017C30 clears it with the three bytes after it as one word */
+    u8 b4;   /* +4, the stage-load steps' counter (D_80098A6C); Fade_start_task clears it with the three bytes after it as one word */
     u8 b5;   /* +5..+7 are cleared with the counter */
     u8 b6;
     u8 b7;
@@ -396,7 +396,7 @@ PS1_LAYOUT(FadeCtl, 0x10);
 extern FadeCtl D_80098A68;
 
 extern s8 D_80098A6A, D_80098A6B;
-extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word func_80017C30 clears whole */
+extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word Fade_start_task clears whole */
 extern s16 D_80098A72[];
 
 extern u8 D_80098A69;
@@ -412,7 +412,7 @@ void Fade_dispatch_task(void);
  * fade kind 0; 5..7 and 13..15 use kind 1 (game-over entry uses 0xB and 0xF).
  * The other requests select load-screen phases and leave the timer at -1.
  * Prepare the full-screen tile and draw mode for both display buffers. */
-void func_80017C30(u32 request) {
+void Fade_start_task(u32 request) {
     u32 buffer_index;
     TILE *tile;
 
@@ -629,7 +629,7 @@ void Load_screen_begin_step0(void) {
  * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags D_80098810,
  * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
- * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
+ * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (Fade_start_task) and the writers of D_80098A68
  * are not all traced.
  * Name source: behaviour (it starts a loading screen: the busy flags, the cleared display records and the screen's primitives). */
 void Load_screen_begin_step(void) {
@@ -3522,6 +3522,9 @@ void Scene_step_transition(void) {
 }
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
+/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 s32 Sce_flag_test(u32 flag) {
     /* unused frame slot shared with the sibling functions Actor_anim_step_secondary, Debug_move_memory_cursor, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
@@ -3531,6 +3534,9 @@ s32 Sce_flag_test(u32 flag) {
 
     return (Sce_flag[idx] & mask) != 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sce_flag_test);
+#endif
 
 extern u8 D_800B5604[]; /* 32 slots: flag ID minus 0x4FF, or zero for free */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -3583,15 +3589,15 @@ void func_8001DA8C(u32 n) {
                 func_8001DA8C(0x5C2);
             }
             if (n == 0x53A) {
-                func_8001DCD0(0x5BA);
+                Sce_flag_clear(0x5BA);
                 func_8001DA8C(0x5BB);
             }
             if (n == 0x53B) {
-                func_8001DCD0(0x5BB);
+                Sce_flag_clear(0x5BB);
                 func_8001DA8C(0x5BC);
             }
             if (n == 0x53C) {
-                func_8001DCD0(0x5BC);
+                Sce_flag_clear(0x5BC);
             }
             return;
         } else if ((n - 0x540) < 4) {
@@ -3620,8 +3626,8 @@ extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
 /* Clears scenario flag id; for the flags 0x500..0x51F it also removes its entry (id - 0x4FF) from the two lists at D_800B5604
  * (0x20 bytes) and D_800B5600 (3 bytes). */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 7 differing lines): the flag byte's address formed as the base first, then the byte index added (`flag += id >> 3`;
- * `&Sce_flag[id >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/func_8001DCD0.c (kept). */
-void func_8001DCD0(u32 id) {
+ * `&Sce_flag[id >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/Sce_flag_clear.c (kept). */
+void Sce_flag_clear(u32 id) {
     u8 *flag = Sce_flag;
     s32 i = 0x80;
 

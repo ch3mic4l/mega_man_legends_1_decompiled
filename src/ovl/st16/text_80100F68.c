@@ -37,7 +37,7 @@ void Stg_request_0A(s8 arg0);
 void func_80100A74(StgStepHdl *arg0);
 void Stg_run_row_handler_b(StgStepHdl *arg0);
 void func_80100F60(StgRec *arg0);
-void func_80017C30(u32 arg0);
+void Fade_start_task(u32 arg0);
 
 /* The flight height handler uses a single signed height at +0x0E. */
 typedef struct {
@@ -76,7 +76,7 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
     case 3:
         flight->height -= 6;
         if (flight->height < -0x12BF) {
-            func_80017C30(0xB);
+            Fade_start_task(0xB);
             flight->state += 1;
         }
         break;
@@ -393,7 +393,7 @@ extern u32 D_8010E058; /* address of a StgFx */
 
 /* Step of a flight actor (state machine): it turns (f56, f54), then the countdown at +0x0C times three StgFx pairs (variants 0..2,
  * at x = +-0x14A) that func_80102CF4 creates in D_8010E054/D_8010E058, each replacing the last (old pair's f08 = 2); the third calls
- * func_80017C30(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, func_8002FEA4) until the countdown
+ * Fade_start_task(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, func_8002FEA4) until the countdown
  * ends, drops the pair and parks at a fixed position. The countdown is the halfword over f0C/f0D (the computed-pair and read macros,
  * user 2026-11-24); its zero tests stay signed halfword reads, as the asm tests them (the u16 read macro gives andi for the sll: 4 lines). */
 void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
@@ -445,7 +445,7 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(actor), -0x14A, 0xA, 0x244, 2));
             actor->state++;
             if (D_800C1B62[0] != 7 || Sce_flag_test(0x21) == 0) {
-                func_80017C30(0xB);
+                Fade_start_task(0xB);
             }
         }
         break;

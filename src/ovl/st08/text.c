@@ -121,7 +121,7 @@ void Stg_entry_setup(void) {
     St08_setup_area_locks();
 }
 
-void func_8001DCD0(u32);
+void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
 void Scene_apply_area_lock_rows(u8 *, u8 *);
@@ -135,8 +135,8 @@ extern StgEnt8 D_80113130[];
  * (Scene_update_paired_slot_flags(4, 0, 0); docs in config/pc_play_museum_open.press). Clears D_800989FC. */
 void St08_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001DCD0(0x604);
-    func_8001DCD0(0x605);
+    Sce_flag_clear(0x604);
+    Sce_flag_clear(0x605);
     Scene_apply_area_lock_rows((u8 *)&D_80113128, (u8 *)&D_80113130[D_800C1B62[0]]);
     if (Sce_flag_test(0x37U) != 0) {
         Scene_update_paired_slot_flags(4, 0, 0);
@@ -240,13 +240,13 @@ void Stg_step_area_entry_requests(StgRec *controller) {
                 func_8001DA8C(0x200);
                 St08_set_stage_entry_request(5, 0, 0x426, -1, 0x239F);
             }
-            func_8001DCD0(0x604);
-            func_8001DCD0(0x605);
+            Sce_flag_clear(0x604);
+            Sce_flag_clear(0x605);
         }
         if (player->f16B & 2) {
             func_8001DA8C(0x607);
         } else {
-            func_8001DCD0(0x607);
+            Sce_flag_clear(0x607);
         }
         break;
     }
@@ -607,7 +607,7 @@ u8 *Scene_spawn_preserving_slot(u8 *);
 s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r) {
     if (r->f04 == 0) {
         if (D_800C1B62[0] < 8) {
-            func_8001DCD0(0x22DU);
+            Sce_flag_clear(0x22DU);
         }
         if ((Sce_flag_test(0x22DU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
             Scene_start_transition(0x55);
@@ -981,12 +981,12 @@ void Stg_update_score_scene(void *record) {
         break;
     case 9:
         if (!(D_80098A58 & 0x08000000) && Sound_seq_slot_is_playing(0) == 0) {
-            if ((u8)D_80098A58 == 0) { func_80017C30(9); controller->f04 = 10; }
+            if ((u8)D_80098A58 == 0) { Fade_start_task(9); controller->f04 = 10; }
             else { func_80053A08(0, 8); controller->f04 = 13; }
         }
         break;
     case 10: if (D_80098A72 == 0) controller->f04 = 11; break;
-    case 11: Stg_spawn_score_scene_objects(); func_80017C30(1); controller->f04 = 12; break;
+    case 11: Stg_spawn_score_scene_objects(); Fade_start_task(1); controller->f04 = 12; break;
     case 12: if (D_80098A72 == 0) controller->f04 = 3; break;
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
@@ -1061,14 +1061,14 @@ void St08_step_scene_actor_setup(StgRec *r) {
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 
-/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: func_80017C30(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_step_scene_script() and Scene_step_script_record(). */
+/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: Fade_start_task(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St08_step_scene_script_skippable(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
         if (func_8001DE84() != 0) {
-            func_80017C30(10);
+            Fade_start_task(10);
             r->f05 = 0;
             r->f04 += 1;
         }
@@ -1137,14 +1137,14 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
 void func_80102320(StgRec *r) {}
 
 
-/* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
+/* State byte f06. 0: Fade_start_task(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
 void St08_fade_and_advance_scene_script(StgRec *r) {
     u32 state;
 
     state = r->f06;
     switch (state) {
     case 0:
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         r->f06 = r->f06 + 1;
         break;
     case 1:

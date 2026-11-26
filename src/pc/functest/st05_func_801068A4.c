@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic record bytes only. m7-d16sweep5 r1: st05 func_801068A4. ASM: store the address of D_801307FC
  * as the word at +0xA4, zero the bytes +0xB, +0xA, then the word +0xC (f0C..f0F: the D16 site, now STG_SET_BYTE_QUAD),
- * then +0x7 and +0xA again, then call func_8002EE90(0x56, 5) and func_8001DCD0(0x246). The test seeds the record's
+ * then +0x7 and +0xA again, then call func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). The test seeds the record's
  * bytes +0..+0xFF with non-zero values, calls the function with both callees through the generic hook (FTG_EE90,
  * FTG_DCD0: the order and the arguments are checked, and the record must already hold every store at the first call),
  * and compares the whole window with a model. Negative controls: a model that clears only f0C/f0D, and one that also

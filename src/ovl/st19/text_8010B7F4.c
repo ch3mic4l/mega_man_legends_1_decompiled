@@ -56,7 +56,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_80017C30(u32 a);
+void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -1430,21 +1430,21 @@ s32 Stg_selected_react(StgRec *obj) {
     return 0;
 }
 
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 void Sce_flag_select_in_group(u32 arg0);
-/* With a = Sce_flag_test(0x220), b = Sce_flag_test(0x221): if both are set, func_8001DCD0(0x220),
- * func_8001DCD0(0x221), Sce_flag_select_in_group(0x2E0). If a is set and b is clear, func_8001DCD0(0x220),
+/* With a = Sce_flag_test(0x220), b = Sce_flag_test(0x221): if both are set, Sce_flag_clear(0x220),
+ * Sce_flag_clear(0x221), Sce_flag_select_in_group(0x2E0). If a is set and b is clear, Sce_flag_clear(0x220),
  * func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
-        func_8001DCD0(0x220U);
-        func_8001DCD0(0x221U);
+        Sce_flag_clear(0x220U);
+        Sce_flag_clear(0x221U);
         Sce_flag_select_in_group(0x2E0);
         return;
     }
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
         if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) == 0) {
-            func_8001DCD0(0x220U);
+            Sce_flag_clear(0x220U);
             func_8001DA8C(0x221U);
             return;
         }

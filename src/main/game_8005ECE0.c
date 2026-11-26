@@ -203,7 +203,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             if ((s8)ST(1) == 6) {
-                func_8001DCD0(*(u16 *)&ST(0xC)); /* PS1-layout */
+                Sce_flag_clear(*(u16 *)&ST(0xC)); /* PS1-layout */
             }
             D_80098A58 &= ~0x4000;
             ST(1) = 2;
@@ -567,7 +567,7 @@ void Start_choice_open_support(u32 *state_word) {
             Stage_idx_save_choices();
             game[0x50] = game[0x79]; /* PS1-layout: Game_work bytes */
             game[0x51] = game[0x7A];
-            func_80017C30(0x17);
+            Fade_start_task(0x17);
             Sound_request_mix_fade(0x10);
             ST(2)++;
         }
@@ -1084,7 +1084,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Sound_key_off_voices_15_to_23();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
-                func_8001DCD0(0x1FE);
+                Sce_flag_clear(0x1FE);
                 D_80098AA8.state_sub = 1;
                 Thread_request_reopen(Title_run_task);
             }
@@ -1702,6 +1702,9 @@ extern s16 D_800B56AA[];
  * A limit of 0x7FFF or higher suppresses the display.
  * Build the frame and both digit runs at the scratchpad packet cursor.
  * Link the chain into the current display buffer and advance the cursor. */
+/* FUNCTIONAL: D5 frame pad without a same-file sibling; the tried plain form changes PS1 bytes.
+ * Retained C was byte-identical at the devsweep6 BASE; no new equivalence fixture. */
+#ifdef NON_MATCHING
 void Start_weapon_charge_draw(s32 slot_index) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
@@ -1731,6 +1734,9 @@ void Start_weapon_charge_draw(s32 slot_index) {
         *prim_slot = PS1_A(p);
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_weapon_charge_draw);
+#endif
 
 /* Appends narrow decimal digit sprites to the supplied packet cursor (the START screen pair Start_weapon_charge_draw calls it twice).
  * The low flag byte limits width; upper flags select zero handling.

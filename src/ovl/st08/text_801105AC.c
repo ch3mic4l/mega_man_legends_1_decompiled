@@ -37,7 +37,7 @@ extern u8 D_801122D0[];
 extern u8 D_80112300[];
 extern u8 D_8011234C[];
 void Stg_install_kind_handlers(void);
-void func_8001DCD0(u32);
+void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
 void Scene_apply_area_lock_rows(u8 *, u8 *);
@@ -100,7 +100,7 @@ void Stg_dispatch_f04(StgRec *arg0);
 s32 func_8001DE84(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
@@ -346,8 +346,8 @@ s32 St08_trial_round_over(StgRec *);
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
- * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
- * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
+ * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call Fade_start_task(9); 7 func_8002EE90(0x18, 0x80);
+ * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and Fade_start_task(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
 /* Start a round, count its frames and compare the result with its time limit.
@@ -463,7 +463,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                 trial->f09 = 0;
                 trial->f08 = trial->f08 + 1;
             } else {
-                func_80017C30(9);
+                Fade_start_task(9);
                 trial->f09 = trial->f09 + 1;
             }
         }
@@ -477,7 +477,7 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 8:
         Stg_spawn_trial_round_objects(trial);
         St08_place_player_at_saved_pose_b(0, -1, 0x300, 0);
-        func_80017C30(1);
+        Fade_start_task(1);
         trial->f09 = trial->f09 + 1;
         break;
     case 9:

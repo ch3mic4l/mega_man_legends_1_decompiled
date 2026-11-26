@@ -174,9 +174,9 @@ PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
 extern u32 D_8012F458[];
-void func_8001DCD0(u32 n);
+void Sce_flag_clear(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
- * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
+ * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
@@ -204,7 +204,7 @@ extern u32 D_80130638[];
 void func_80106514(void);
 void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern u32 D_80098A58;
 void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
@@ -838,7 +838,7 @@ extern u8 D_80137840[], D_80137842[], D_80137844[];
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
  * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
  * func_80042314(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
- * func_8001DCD0(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
+ * Sce_flag_clear(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
 /* Step the scene from D_80137754 row 2. Position the linked object and start the effect.
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
  * The scene's identity is still open. */
@@ -972,7 +972,7 @@ void St05_step_scene_670(StgRec *record) {
             func_80042314((u8 *)pl);
             pl->f00 = pl->f00 | 2;
             Pool_defer_classE0_free((u8 *)record);
-            func_8001DCD0(0x670);
+            Sce_flag_clear(0x670);
         }
         break;
     case 8:
@@ -1013,8 +1013,8 @@ s32 St05_finish_scene_from_flags(void) {
         Scene_add_fade_step(8);
         Sce_flag_select_in_group(0x2E5);
     }
-    func_8001DCD0(0x7E0);
-    func_8001DCD0(0x236);
+    Sce_flag_clear(0x7E0);
+    Sce_flag_clear(0x236);
     func_8001DA8C(0x206);
     D_800C1B88 = 1;
     return 1;

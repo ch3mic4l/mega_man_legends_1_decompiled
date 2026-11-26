@@ -153,7 +153,7 @@ s32 func_80042238(u8 *);
 void Stg_spawn_queue_run_slot(s8);
 extern u8 D_8010C9DC[0x50];
 
-/* Switch on f04. Case 0: calls func_8001DA8C(0xD) and func_8001DCD0(0x16), and func_8001DA8C for 0x609 to 0x60D if
+/* Switch on f04. Case 0: calls func_8001DA8C(0xD) and Sce_flag_clear(0x16), and func_8001DA8C for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
  * early after also calling Stg_spawn_queue_run_slot(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
  * Stg_spawn_queue_run_slot(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on D_8010C9DC, +0x14,
@@ -171,7 +171,7 @@ void func_80100594(StgRec *obj) {
     switch (obj->f04) {
     case 0:
         func_8001DA8C(0xD);
-        func_8001DCD0(0x16);
+        Sce_flag_clear(0x16);
         if (Sce_flag_test(0xC) != 0) {
             func_8001DA8C(0x609);
             func_8001DA8C(0x60A);
@@ -3192,7 +3192,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 39 differing lines, size 1088 -> 1084 B. */
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80042314((u8 *)player);
-            func_8001DCD0(0x610U);
+            Sce_flag_clear(0x610U);
             func_8001DA8C(0x60EU);
             actor->f08 = 1;
         }

@@ -1234,7 +1234,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
     case 3:
         *(u32 *)((u8 *)scene + 0xC) -= 1u; /* PS1-layout: MIPS countdown wraps. */
         if (*(s32 *)((u8 *)scene + 0xC) == 0) { /* PS1-layout */
-            func_80017C30(2);
+            Fade_start_task(2);
             ((StgRec *)scene)->f04 += 1;
         }
         return;
@@ -1244,7 +1244,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         /* fallthrough */
     case 5:
         if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || func_8001DE84() != 0)) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }
         /* fallthrough */
@@ -1278,8 +1278,8 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            func_8001DCD0(0x600);
-            func_8001DCD0(0);
+            Sce_flag_clear(0x600);
+            Sce_flag_clear(0);
             ((StgRec *)scene)->f00 = 0;
             /* +0xC is not consumed for routine 1: Cd_state_dispatch -> Cd_fade_pause_for_reseek. */
             Cd_enqueue_2(0, 1, cd_extra);

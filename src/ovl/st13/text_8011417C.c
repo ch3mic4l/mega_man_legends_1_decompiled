@@ -44,7 +44,7 @@ void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
-void func_8001DCD0(u32 arg0);
+void Sce_flag_clear(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
@@ -278,7 +278,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
     case 5:
         func_80042314((u8 *)pl);
         pl->f00 |= 2;
-        func_8001DCD0(0x60DU);
+        Sce_flag_clear(0x60DU);
         rec->f0C = 1;
         rec->f0D = 0;
         rec->f0E = *PS1_P(u8, D_80118A98[rec->f0C]);
@@ -555,7 +555,7 @@ void Stg_life_refill_run(StgRec *rec) {
             pl->f00 |= 2;
             rec->f08 = 1;
             rec->f09 = 0;
-            func_8001DCD0(0x60C);
+            Sce_flag_clear(0x60C);
         }
         break;
     }
@@ -687,7 +687,7 @@ void Hud_life_gauge_blink_clear(void);
 void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
- * halfword and D_80098788 == 0: Sound_request_mix_fade(0x10), func_8001DCD0(0x64B), func_8001DA8C(0x53),
+ * halfword and D_80098788 == 0: Sound_request_mix_fade(0x10), Sce_flag_clear(0x64B), func_8001DA8C(0x53),
  * Hud_life_gauge_blink_clear(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
@@ -708,7 +708,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     } while (i < 3U);
     if ((((u32)merged << 0x10) == 0) && (D_80098788 == 0)) {
         Sound_request_mix_fade(0x10);
-        func_8001DCD0(0x64B);
+        Sce_flag_clear(0x64B);
         func_8001DA8C(0x53);
         Hud_life_gauge_blink_clear();
         func_80053A08(0, 0x15);
@@ -739,7 +739,7 @@ void func_801150D4(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }
 
-void func_80017C30(u32 arg0);
+void Fade_start_task(u32 arg0);
 extern s16 D_80098A72;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
@@ -747,7 +747,7 @@ extern s8 D_800C356D[], D_800C3570[], D_800C3571[];
 extern u32 D_80118C80[];
 
 /* Switch on f08. 0: if Sce_flag_test(D_80118C80[f03]) != 0: player fBD |= 0x40, f08++. 1: if
- * D_80098A58 mask 0x08000000 is clear: func_80017C30(0xA), Sound_request_mix_fade(0x10), f08++. 2: if
+ * D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA), Sound_request_mix_fade(0x10), f08++. 2: if
  * D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2, D_800C356E = 0x16, D_800C356F = 2 if f03 ==
  * 0 else 0, D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and
  * D_800C3570 = 0xFF, func_800319F4(rec). */
@@ -766,7 +766,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             Sound_request_mix_fade(0x10);
             rec->f08 = rec->f08 + 1;
         }

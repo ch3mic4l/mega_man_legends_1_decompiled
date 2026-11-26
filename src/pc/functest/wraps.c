@@ -719,7 +719,7 @@ s32 __real_Cd_is_reading(void);
 s32 __wrap_Cd_is_reading(void) {
     return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_Cd_is_reading();
 }
-FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
+FTG_V(FTG_DCD0, Sce_flag_clear, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
@@ -767,7 +767,7 @@ FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 /* st05 Stg_step_intro_player_walk (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request */
 FTG_D(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
-FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
+FTG_V(FTG_17C30, Fade_start_task, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
 FTG_V(FTG_1F5E4, Stage_sync_player_sounds, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, Actor_pad_masks_load, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
@@ -1391,8 +1391,8 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8001A008, func_8001A008), "__wrap_func_8
 /* the new wrappers with a shared declaration (cdqueue.h, sndseq.h, gamehelpers.h) have its type */
 _Static_assert(FT_SAME_TYPE(__real_Screen_fx_clear_slots, Screen_fx_clear_slots), "__real_Screen_fx_clear_slots vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_clear_slots, Screen_fx_clear_slots), "__wrap_Screen_fx_clear_slots vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Fade_start_task, Fade_start_task), "__real_Fade_start_task vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Fade_start_task, Fade_start_task), "__wrap_Fade_start_task vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Thread_exit, Thread_exit), "__real_Thread_exit vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Light_bake_item_faces, Light_bake_item_faces), "__real_Light_bake_item_faces vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetBackColor, SetBackColor), "__real_SetBackColor vs its declaration");
