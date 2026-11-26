@@ -226,3 +226,4 @@ Stg_dispatch_subtype_b = 0x8010BC64; // type:func
 Stg_dispatch_held_burst_phase = 0x8010AD48; // type:func
 St0e_dispatch_zone_prompt_phase = 0x8010E844; // type:func
 Stg_leaper_turn_back_step = 0x80106898; // type:func
+Stg_scene_flag_wait_and_shrink = 0x8010B9D0; // type:func

@@ -347,3 +347,4 @@ Stg_dispatch_held_burst_phase = 0x801069B8; // type:func
 Stg_walker_pick_turn_rate = 0x80111474; // type:func
 St13_dispatch_boss_trio_controller_phase = 0x80114CF0; // type:func
 Stg_leaper_turn_back_step = 0x8010405C; // type:func
+Stg_scene_flag_wait_and_shrink = 0x80107640; // type:func
