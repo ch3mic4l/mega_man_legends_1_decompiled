@@ -897,6 +897,10 @@ enum { FTG_K_14610 = 8110, FTG_K_19714, FTG_K_33500, FTG_K_177CC };
 enum { FTG_53158 = 99102 };
 extern int ft_st17_ftcov1o_wrap;
 
+/* st00 child-step same-overlay callee; NULL delegates to production. */
+typedef s32 FtChildHit(StgRec *);
+extern FtChildHit *ft_hook_st00_Stg_child_take_hit;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;

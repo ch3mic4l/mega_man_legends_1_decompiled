@@ -3157,3 +3157,10 @@ void __wrap_Contact_carry_actor_pose(u8 *a, u8 *b) {
     if (ft_st17_ftcov1o_wrap && ft_gen_hook) ft_gen_hook(FTG_53158, FTG_ARG(a), FTG_ARG(b), 0);
     else __real_Contact_carry_actor_pose(a,b);
 }
+
+/* Same-overlay child-step callee, weakened only for functest; NULL runs real C. */
+FtChildHit *ft_hook_st00_Stg_child_take_hit;
+s32 __real_st00__Stg_child_take_hit(StgRec *);
+s32 st00__Stg_child_take_hit(StgRec *p) {
+    return ft_hook_st00_Stg_child_take_hit ? ft_hook_st00_Stg_child_take_hit(p) : __real_st00__Stg_child_take_hit(p);
+}

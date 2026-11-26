@@ -3068,30 +3068,30 @@ void Stg_child_actor_step(StgRec *obj) {
     if (!(tail->f00 & 0x10)) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&((StgMove *)obj)->pos; /* PS1-layout: the 8 bytes at 0xAC */
         obj->fB2 = obj->f0D;
-        D_801224AC[0].x = ((StgMove *)obj)->rot.z;
-        D_801224AE[0] = ((StgMove *)obj)->rot.x;
-        D_801224B0[0] = ((StgMove *)obj)->rot.y;
-        RotMatrix((SVECTOR *)D_801224AC, (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout: the matrix, translation included, from 0x8C */);
-        D_801224B4[0].x = 0x200;
-        D_801224B8 = 0x200;
-        D_801224BC = 0x200;
-        ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)D_801224B4); /* PS1-layout */
+        PS1_RAM_REF(StgPos, D_801224AC[0]).x = ((StgMove *)obj)->rot.z;
+        PS1_RAM_REF(s16, D_801224AE[0]) = ((StgMove *)obj)->rot.x;
+        PS1_RAM_REF(s16, D_801224B0[0]) = ((StgMove *)obj)->rot.y;
+        RotMatrix(PS1_P(SVECTOR, PS1_A(D_801224AC)), (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout: the matrix, translation included, from 0x8C */);
+        PS1_RAM_REF(StgPos32, D_801224B4[0]).x = 0x200;
+        PS1_RAM_REF(s32, D_801224B8) = 0x200;
+        PS1_RAM_REF(s32, D_801224BC) = 0x200;
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), PS1_P(VECTOR, PS1_A(D_801224B4))); /* PS1-layout */
     }
     if (tail->f00 & 0x40) {
-        D_801224AC[0] = ((StgMove *)obj)->pos;
-        D_801224B4[0] = ((StgMove *)obj)->fix;
+        PS1_RAM_REF(StgPos, D_801224AC[0]) = ((StgMove *)obj)->pos;
+        PS1_RAM_REF(StgPos32, D_801224B4[0]) = ((StgMove *)obj)->fix;
         func_8002FEA4((u8 *)obj, 0x1800, 0, 0);
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
-        ((StgMove *)obj)->pos = D_801224AC[0];
-        ((StgMove *)obj)->fix = D_801224B4[0];
+        ((StgMove *)obj)->pos = PS1_RAM_REF(StgPos, D_801224AC[0]);
+        ((StgMove *)obj)->fix = PS1_RAM_REF(StgPos32, D_801224B4[0]);
     }
     if ((obj->f00 & 1) && (tail->f00 & 8)) {
-        D_801224AC[0] = ((StgMove *)obj)->pos;
-        D_801224B4[0] = ((StgMove *)obj)->fix;
+        PS1_RAM_REF(StgPos, D_801224AC[0]) = ((StgMove *)obj)->pos;
+        PS1_RAM_REF(StgPos32, D_801224B4[0]) = ((StgMove *)obj)->fix;
         func_8002FEA4((u8 *)obj, 0x1800, 0, 0);
         tail->f0C = *(Bytes8 *)&((StgMove *)obj)->pos;
-        ((StgMove *)obj)->pos = D_801224AC[0];
-        ((StgMove *)obj)->fix = D_801224B4[0];
+        ((StgMove *)obj)->pos = PS1_RAM_REF(StgPos, D_801224AC[0]);
+        ((StgMove *)obj)->fix = PS1_RAM_REF(StgPos32, D_801224B4[0]);
         Nearobj_append_pair((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
     }
 }
