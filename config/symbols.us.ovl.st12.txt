@@ -148,3 +148,7 @@ Stg_clear_entry_word = 0x801003B8; // type:func
 Stg_walker_enter_step = 0x80105F78; // type:func
 Stg_walker_pick_turn_rate = 0x801063F8; // type:func
 Stg_dispatch_subtype = 0x80106798; // type:func
+St12_defer_record_48_free_1298 = 0x80101298; // type:func
+St12_defer_record_3C0_free_5974 = 0x80105974; // type:func
+St12_defer_record_10C_free_6BFC = 0x80106BFC; // type:func
+St12_defer_record_10C_free_7B24 = 0x80107B24; // type:func

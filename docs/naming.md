@@ -9998,3 +9998,12 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | `st10 0x80108C48` | `St10_defer_record_3C0_free_8C48` (was `func_80108C48`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st10 0x8010A380` | `St10_spawn_kind5_effect_at_pos_A380` (was `func_8010A380`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
 | `st10 0x8010A3A0` | `St10_spawn_kind5_effect_at_pos_A3A0` (was `func_8010A3A0`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition. |
+
+## m7-stgfam5plus5 r1: st12 individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st12 0x80101298` | `St12_defer_record_48_free_1298` (was `func_80101298`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031988`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st12 0x80105974` | `St12_defer_record_3C0_free_5974` (was `func_80105974`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st12 0x80106BFC` | `St12_defer_record_10C_free_6BFC` (was `func_80106BFC`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st12 0x80107B24` | `St12_defer_record_10C_free_7B24` (was `func_80107B24`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |

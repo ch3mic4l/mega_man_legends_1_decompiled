@@ -39,7 +39,7 @@ void func_80100878(StgHdlRec *arg0);
 void func_80100A74(StgHdlRec *arg0);
 void func_80100A7C(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
-void func_80101298(u8 *arg0);
+void St12_defer_record_48_free_1298(u8 *arg0);
 extern u32 D_80108B68[];
 void func_801012B8(ObjHdr *arg0);
 void func_801018D0(StgRec *arg0);
