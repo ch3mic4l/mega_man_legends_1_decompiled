@@ -12007,3 +12007,9 @@ Census at merged BASE 18627b4c03: 32 single-copy default names, 8,452 B (24 MATC
 Applied the complete ten-copy 296 B timed vertex-script family (2,960 B): st07, st15, st18, st1b and st1e, two copies each. Names retain the m7-stgname15 r1 proposals and the earlier st07/st18 source proposals; readable duration, count, counter and cursor-address locals accompany short behaviour comments. The low-RAM read rationale and measured narrow-counter comments remain. Updated the shared `stepper_low_cursor` fixture and every confirmed declaration, call and prose consumer. No body form or member token changes.
 
 Completed the full five-overlay-or-larger inventory (17 families, 868 copies, 647 initially unnamed functions). Retained ten timed vertex-script names (2,960 B) in st07/st15/st18/st1b/st1e. All other complete attempts were reverted for counted branch conflicts, or skipped for exact live claims, competing proposals, or inherited findings inside an edited definition/caller. The 270-copy wrapper family has no single honest semantic name and its comment/local-only pass was withheld after an exact live caller claim appeared. The task report records per-family evidence, repair mutants and final tests. No FAKEMATCH body or accepted-finding key change is retained; func_8003D6DC and st16 func_801003D8 stay unchanged. Claim released by this commit.
+
+## m7-stgsingle29 r1
+
+Settles reviewed singleton proposals after full-range and live-section checks. FUNCTIONAL device C remains FUNCTIONAL.
+
+- `st17:func_80104498` -> `St17_step_part_velocity_moves`: Selected over St17_step_part_crossing: D_8011B044[3] integrates f44/f46/f48 into position and phase 1 chooses one of two velocity scripts. Full extent 932 B; source src/ovl/st17/text_801039E0.c; proposals m7-stgsingle3/17.
