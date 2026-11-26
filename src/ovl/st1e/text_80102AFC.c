@@ -54,7 +54,7 @@ void Ending_cue_19_toggle_actor_motion(StgRec *arg0);
 void Stg_request_entry(s32);
 void Ending_cue_1B_set_actor_pose(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *);
+u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_8010444C[];

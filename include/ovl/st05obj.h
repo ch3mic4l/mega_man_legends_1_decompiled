@@ -20,9 +20,9 @@ s32 St05_select_actor_exit_direction(StgRec *obj);
 s16 St05_select_adjacent_route_exit(StgRec *obj);
 void Stg_init_support_choice_actor(StgRec *obj);
 void St05_update_support_choice_actor(StgRec *obj);
-/* The paired actors' hit reaction (src/ovl/st05/text_80113E6C.c, called by Stg_update_paired_actor and func_801143D8): it returns 1 and the callers ignore it. */
+/* The paired actors' hit reaction (src/ovl/st05/text_80113E6C.c, called by Stg_update_paired_actor and Stg_step_paired_actor_state_a): it returns 1 and the callers ignore it. */
 s32 St05_paired_actor_take_hit(StgRec *obj);
-/* The paired actors' hit reaction with a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by func_801144D4): it returns 1 and the caller ignores it. */
+/* The paired actors' hit reaction with a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by Stg_step_paired_actor_state_b): it returns 1 and the caller ignores it. */
 s32 St05_paired_actor_take_counted_hit(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
 /* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by Stg_eighth_scale_actor_frame_update): returns the object to its pool; StgFn, as the table's dispatch calls it. */

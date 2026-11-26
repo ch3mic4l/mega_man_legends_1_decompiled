@@ -21,6 +21,8 @@ byte-pointer local initialised from it, parentheses anywhere; N a literal, a loc
 a call argument: the callee takes the record (or an aggregate), pass `(u8 *)rec` / `(u8 *)rec + 0xOFF /* PS1-layout */`; 6 an array indexed past
 its declared extent (`extern T D_x[N]` and `D_x[K]`, K >= N), and a pointer set to such an array, advanced by a do/while and dereferenced after
 the loop (one past the end); 7 two declarations of one function in a file (the second repeats the first: move one above the first use).
+10 an empty-paren declaration of a function the file defines with parameters. Checks 1 and 10 pass only the ruled sites of RULED_EMPTY_PAREN (path,
+function and exact declaration line, each citing its ruling; m7-mainname34 r1).
 8 / 8b (run 10) a byte-offset view of a record without the `/* PS1-layout */` tag: `*(T *)((u8 *)x + 0xN)`, `(u8 *)x + 0xN` (an argument), `((u8 *)x)[0xN]`, and `P[0xN]` / `P + 0xN` for a `u8 *` / `s8 *` local or parameter that is not a table, string or buffer alias; the tag covers a line with one view, several views of a call each need a tag right after them; a `/* PS1-layout: ... */` comment line covers the run of statements below it; the added lines come from a line diff. (r6) `*p + 8`, `*(u8 *)p + 8` add to a LOADED value, not to the pointer (`*(p + 8)` and `*(u8 *)(p + 8)` do); a pointer set to a
 string, `D_x`, `D_x + i`, `&D_x[i]`, a local array (`buf + 4`, `&buf[i]`), another such alias, bare or through a cast, is a table alias, also for a non-byte pointer when `D_x` is a table
 declared in the file, and a cast back to `u8 *` of it stays exempt.
@@ -1848,7 +1850,27 @@ class ExtentWalker(FieldWalker):
         return self.found
 
 
-def lint(orig, new, funcs=None, overlay=True):
+# Check 10's ruled sites: (repo path, function, the exact declaration line) -> the ruling. Only an entry here passes check 10; any other
+# empty-paren declaration of a function the file defines with parameters is still a hit (m7-mainname34 r1, orchestrator 2026-11-25 20:40).
+RULED_EMPTY_PAREN = {
+    ("src/ovl/st0e/text_8010148C.c", "func_801021D4", "void func_801021D4();"):
+        "user 2026-11-01 (stagesingle1/4 r1, docs/lane-rules-functions.md): the fewer-arguments call from St0e_init_scene_actor is allowed "
+        "because func_801021D4 never reads its second and third parameters",
+}
+
+
+def ruled_empty_paren(path, name, decl):
+    """The ruling that allows `decl` (an empty-paren declaration of `name`) in the file `path`, or None."""
+    if not path:
+        return None
+    path = path.replace("\\", "/")
+    for (rp, rn, rd), why in RULED_EMPTY_PAREN.items():
+        if rn == name and rd == decl.strip() and (path == rp or path.endswith("/" + rp)):
+            return why
+    return None
+
+
+def lint(orig, new, funcs=None, overlay=True, path=None):
     """The list of problem strings for the functions `funcs` (None: all) of `new`; lines of `orig` are not new."""
     orig_lines = set(l.strip() for l in orig.splitlines())
     added = [l for l in new.splitlines() if l.strip() and l.strip() not in orig_lines]
@@ -1875,7 +1897,7 @@ def lint(orig, new, funcs=None, overlay=True):
     #    (m7-checkhard4 #3: st00_Stg_tile_trigger_wait.c's `return same();` beside `static int same(void)`)
     for l in added:
         m = re.match(r"\s*(?!(?:return|else|do|case|goto)\b)(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(\w+)\s*\(\s*\)\s*;", l)
-        if m:
+        if m and not ruled_empty_paren(path, m.group(1), l):        # the same ruled sites as check 10
             hits.append(f"{m.group(1)}: declared without parameters `{l.strip()}`: give the full prototype (`(void)` if it takes none), "
                         "exactly the C definition's when there is one")
 
@@ -2033,7 +2055,7 @@ def lint(orig, new, funcs=None, overlay=True):
     # 10. an old-style `f();` declaration of a function this file defines with parameters (the declaration hides every call's argument mismatch)
     for m in re.finditer(r"^(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(?!(?:return|else)\b)([A-Za-z_]\w*)\s*\(\s*\)\s*;", new, re.M):
         d = re.search(r"^[A-Za-z][^;{}\n]*\b" + m.group(1) + r"\s*\(\s*(?!void\s*\))[^;{}()][^;{}]*\)\s*\{", new, re.M)
-        if d and m.group(1) in bodies:
+        if d and m.group(1) in bodies and not ruled_empty_paren(path, m.group(1), m.group(0)):
             hits.append(f"{m.group(1)}: declared `{m.group(1)}()` (no prototype) but defined with parameters: replace the declaration by the definition's prototype, above its first call")
 
     # 8. a macro or an expression that builds a view at a byte offset of a record without the PS1-layout tag (CLAUDE.md C7)
@@ -2217,7 +2239,7 @@ def lint_range(args):
                 continue
             old = git_out("show", f"{a}:{p}", check=False)
             overlay = not (p.startswith("src/") and not p.startswith("src/ovl/"))
-            for h in lint(old.stdout if old.returncode == 0 else "", new.stdout, overlay=overlay):
+            for h in lint(old.stdout if old.returncode == 0 else "", new.stdout, overlay=overlay, path=p):
                 print(f"LINT {p}: {h}")
                 total += 1
         print(f"extentlint --range: {total} hit(s)", file=sys.stderr)
@@ -2238,7 +2260,7 @@ def main(argv):
                     if not fn.endswith(".c"):
                         continue
                     p = os.path.join(dp, fn)
-                    for h in lint("", open(p, errors="replace").read()):
+                    for h in lint("", open(p, errors="replace").read(), path=p):
                         print(f"LINT {p}: {h}")
                         total += 1
         print(f"extentlint --tree: {total} hit(s)", file=sys.stderr)
@@ -2249,7 +2271,7 @@ def main(argv):
         print(__doc__.split("\n\n")[0], file=sys.stderr)
         return 2
     orig_p, new_p, funcs = argv[0], argv[1], set(argv[2:])
-    hits = lint(open(orig_p).read(), open(new_p).read(), funcs, overlay=not ("/src/" in new_p and "/src/ovl/" not in new_p))
+    hits = lint(open(orig_p).read(), open(new_p).read(), funcs, overlay=not ("/src/" in new_p and "/src/ovl/" not in new_p), path=new_p)
     for h in hits:
         print("LINT " + h)
     return 1 if hits else 0

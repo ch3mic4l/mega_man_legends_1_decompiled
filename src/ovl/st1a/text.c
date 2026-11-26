@@ -299,7 +299,7 @@ extern u16 D_801396F8;
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
  * func_8001E6C0(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
  * 3, f09 = 1, saved position, fix and rotation fields and f448 = 0x30, ORs fBD with 0x10,
- * calls func_8001EAE8(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
+ * calls Scene_spawn_record(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
  * Camera_step_scene_script() and Scene_step_script_record(). */
 void MainGate_setup_area_1_intro(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -343,7 +343,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
         pl->savedRot.z = 0;
         pl->f448 = 0x30;
         pl->fBD |= 0x10;
-        func_8001EAE8(D_8012E958);
+        Scene_spawn_record(D_8012E958);
         rec->f04 = 1;
         rec->f05 = 0;
         rec->f06 = 0;
@@ -489,7 +489,7 @@ void MainGate_cue_02_set_tile_and_spawn_actors(StgRec *scene) {
     if (scene->f10 == 0) {
         Stage_idx_swap_node(D_801396F4, 0x70000);
         do {
-            func_8001EAE8(D_8012E958 + entry_index * 0x14);
+            Scene_spawn_record(D_8012E958 + entry_index * 0x14);
             next_index = entry_index + 1;
             entry_index = next_index;
         } while (next_index < 0xB);
@@ -534,7 +534,7 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
         PS1_P(StgRec, owner->f30)->f00 &= 0xFD;
         actor_index = 0xB;
         do {
-            func_8001EAE8(D_8012E958 + actor_index * 0x14);
+            Scene_spawn_record(D_8012E958 + actor_index * 0x14);
             actor_index++;
         } while (actor_index < 0xE);
     }
@@ -718,7 +718,7 @@ void MainGate_cue_19_place_actor_and_spawn_group(StgRec *scene) {
         actor_motion->rot.x = 0;
         actor_motion->rot.y = 0;
         do {
-            func_8001EAE8(D_8012E958 + entry_index * 0x14);
+            Scene_spawn_record(D_8012E958 + entry_index * 0x14);
             next_index = entry_index + 1;
             entry_index = next_index;
         } while (next_index < 0x12);
@@ -902,7 +902,7 @@ void MainGate_cue_group1_00_spawn_actors(StgRec *rec) {
     if (rec->f10 == 1) {
         entry_index = 0;
         do {
-            func_8001EAE8(D_8012EAC0 + entry_index * 0x14);
+            Scene_spawn_record(D_8012EAC0 + entry_index * 0x14);
             entry_index++;
         } while (entry_index < 7);
     }
@@ -1500,7 +1500,7 @@ void MainGate_arena_cue_06_advance_display_value(StgRec *scene) {
         D_800BBA94 = 0;
         D_800BBA98 = 0xE00000;
         MainGate_spawn_arena_effect(scene, 0);
-        ((StgRec *)func_8001EAE8(D_8012F7B8))->f58 = 0x140;
+        ((StgRec *)Scene_spawn_record(D_8012F7B8))->f58 = 0x140;
         /* signed byte views: the original keeps the mask -3 in a register (matching form) */
         *(s8 *)PS1_P(u8, scene->f24) &= ~2;
         *(s8 *)&((PL_WORK *)D_800B51B0)->f00 &= ~2;
@@ -1551,7 +1551,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
         func_80031988(PS1_P(u8, scene->fA0));
         MainGate_spawn_arena_effect(scene, 2);
         PS1_P(StgMove, scene->f28)->rot.y = 0x800;
-        spawned_record = (StgRec *)func_8001EAE8(D_8012F7CC);
+        spawned_record = (StgRec *)Scene_spawn_record(D_8012F7CC);
         linked_id = PS1_P(StgRec, scene->f28)->f01;
         ((StgMove *)spawned_record)->ang.y = 0;
         spawned_record->f0C = linked_id;
@@ -1562,7 +1562,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
 }
 
 /* When f10 == 0, calls func_80031824(the object at f28), Pool_defer_classE0_free(the object at f2C),
- * func_80031988(the object at fA0) and MainGate_spawn_arena_effect(rec, 3), calls func_8001EAE8(D_8012F7E0)
+ * func_80031988(the object at fA0) and MainGate_spawn_arena_effect(rec, 3), calls Scene_spawn_record(D_8012F7E0)
  * and sets its f09 = 1 and the word at +0x48 = 0, sets D_800BBAC8 = 3 and zeroes D_800BBAD4,
  * D_800BBAD6, D_800BBACC and D_800BBAD0, and returns. Otherwise adds 0x30 to the word at +0x48
  * of the object at f28. */
@@ -1575,7 +1575,7 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
         Pool_defer_classE0_free(PS1_P(u8, rec->f2C));
         func_80031988(PS1_P(u8, rec->fA0));
         MainGate_spawn_arena_effect(rec, 3);
-        spawned_record = (StgRec *)func_8001EAE8(D_8012F7E0);
+        spawned_record = (StgRec *)Scene_spawn_record(D_8012F7E0);
         spawned_record->f09 = 1;
         STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
         D_800BBAC8 = 3;
@@ -1590,7 +1590,7 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
 }
 
 /* When f10 == 0, calls Pool_defer_classE0_free(the object at f28) and func_80031988(the object at fA0),
- * calls func_8001EAE8(D_8012F7F4) and sets its f09 = 2 and the word at +0x48 = 0, sets
+ * calls Scene_spawn_record(D_8012F7F4) and sets its f09 = 2 and the word at +0x48 = 0, sets
  * D_800BBAC8 = 0, D_800BBB00 = 3 and zeroes D_800BBB0C, D_800BBB0E, D_800BBB04 and D_800BBB08,
  * and returns. Otherwise adds 8 to the word at +0x48 of the object at f28. */
 void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
@@ -1600,7 +1600,7 @@ void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
     if (rec->f10 == 0) {
         Pool_defer_classE0_free(PS1_P(u8, rec->f28));
         func_80031988(PS1_P(u8, rec->fA0));
-        spawned_record = (StgRec *)func_8001EAE8(D_8012F7F4);
+        spawned_record = (StgRec *)Scene_spawn_record(D_8012F7F4);
         spawned_record->f09 = 2;
         STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
         D_800BBAC8 = 0;
@@ -1631,13 +1631,13 @@ void MainGate_arena_cue_0C_spawn_seven_actors(StgRec *scene) {
     if (scene->f10 == 0) {
         MainGate_set_stage1A_entry_request(0xD);
         D_800BBB38 = 3;
-        func_8001EAE8(&D_8012F808[0x00]);
-        func_8001EAE8(&D_8012F808[0x14]);
-        func_8001EAE8(&D_8012F808[0x28]);
-        func_8001EAE8(&D_8012F808[0x3C]);
-        func_8001EAE8(&D_8012F808[0x50]);
-        func_8001EAE8(&D_8012F808[0x64]);
-        func_8001EAE8(&D_8012F808[0x78])[9] = 3;
+        Scene_spawn_record(&D_8012F808[0x00]);
+        Scene_spawn_record(&D_8012F808[0x14]);
+        Scene_spawn_record(&D_8012F808[0x28]);
+        Scene_spawn_record(&D_8012F808[0x3C]);
+        Scene_spawn_record(&D_8012F808[0x50]);
+        Scene_spawn_record(&D_8012F808[0x64]);
+        Scene_spawn_record(&D_8012F808[0x78])[9] = 3;
     }
 }
 
@@ -1751,7 +1751,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         D_800BC7F0 = PS1_A(D_8012F894);
         controller->cb = PS1_A(D_8012FE48);
         controller->f0C = 0;
-        func_8001EAE8(D_8012F7A4);
+        Scene_spawn_record(D_8012F7A4);
         controller->sub++;
         break;
     case 1:

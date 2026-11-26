@@ -36,7 +36,7 @@ void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80119D28[];
 extern u8 D_801190DC[];
 extern u8 D_801191A8[];
@@ -1060,7 +1060,7 @@ done:
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_lake_trigger_row_reached);
 #endif
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 extern u8 D_8011C314[];
 extern u8 D_8011C315[]; /* the original addresses each byte of the 4-byte rows as its own symbol (a lui each); one base would share the address */
 extern u8 D_8011C316[];
@@ -1075,7 +1075,7 @@ PS1_LAYOUT(StgSpawnEnt, 8);
 extern StgSpawnEnt D_8011C334[];
 extern u32 D_8012036C[];
 
-/* Takes a record from func_80031418(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of spawn_entry, fix = pos << 16 per axis,
+/* Takes a record from Pool_take_class20_actor(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of spawn_entry, fix = pos << 16 per axis,
  * rot.x = rot.z = 0. When kind is 0x2C: D_8012036C[index] = the record's address, byte 2 = 0x2C, byte 4 = 0, byte 3 = D_8011C334[index].f0, bytes 0xC to 0xF = its f4 to f7.
  * Otherwise: D_801203D4[index] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = D_8011C314, D_8011C315 and D_8011C316 at index index * 4.
  * The word at 0x308 = owner's address. */
@@ -1083,7 +1083,7 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
     u8 *rec;
     StgSpawnEnt *e;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     if (rec != NULL) {
         rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4, 0xC.. and the word at 0x308 */
         /* PS1-layout: spawn_entry is an 8-byte table entry, the halfwords at +0, +2, +4 and +6 go to pos.x, pos.y, pos.z and rot.y */
@@ -1392,7 +1392,7 @@ void Stg_dispatch_turn_z_offset_xminus_phase(StgRec *obj) {
 void func_80118578(void) {}
 
 /* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24): the Z angle
- * the kind runner func_801185D4 passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
+ * the kind runner Stg_turn_z_variant_update passes to RotMatrixZ. The same code as st0c Stg_turn_z_step (m7-stgapply57 r1, the m7-stgpair8 r1 proposal). */
 void Stg_turn_z_step(StgRec *rec) {
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
@@ -1412,12 +1412,13 @@ extern u32 D_8011C42C[];
 /* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler D_8011C42C[f03](arg0), stores the words
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
-void func_801185D4(ObjHdr *arg0) {
+#ifdef NON_MATCHING
+void Stg_turn_z_variant_update(ObjHdr *arg0) {
     VECTOR scale;
-    /* unused frame slot shared with the sibling functions st0c:func_8010B6D8 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
+    /* unused frame slot shared with the sibling functions st0c:Stg_turn_z_variant_update (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad1[2]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses (8 bytes between scale and m, 0x40 above m) */
     MATRIX m;
-    /* unused frame slot shared with the sibling functions st0c:func_8010B6D8 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
+    /* unused frame slot shared with the sibling functions st0c:Stg_turn_z_variant_update (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad2[16];
     MATRIX *mat;
 
@@ -1455,6 +1456,9 @@ void func_801185D4(ObjHdr *arg0) {
     RotMatrixZ(*(s16 *)((u8 *)arg0 + 0xC), &m); /* PS1-layout */
     MulMatrix(mat, &m);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_turn_z_variant_update);
+#endif
 
 extern s8 Game_stage[];
 /* Requests entry point `entry` of the current stage: resets the six bytes at D_800C356C (D_800C356C = -1, D_800C356D = 0,
@@ -1664,7 +1668,7 @@ extern u8 D_80120324[];
 extern u8 D_801200D8[10 * 0x14];
 /* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = D_80120214 at Lake Jyun (stage 0xB), else D_80120114; the cue script D_80120324 goes
- * into fA4 (run by the step handler each frame); func_8001EAE8 on the ten 0x14-byte spawn records at D_801200D8; then
+ * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_801200D8; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0c (family 907). */
 void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     PL_WORK *pl;
@@ -1682,7 +1686,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     i = 0;
     p = D_801200D8;
     do {
-        func_8001EAE8(p);
+        Scene_spawn_record(p);
         i += 1;
         p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);

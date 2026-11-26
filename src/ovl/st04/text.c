@@ -1023,11 +1023,11 @@ void Stg_step_camera_and_scene_scripts(void) {
 
 extern StgEnt8 D_8010C010[];
 extern s32 D_8010AFBC;
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u32 D_80111D98[];
 extern u32 D_800C4C6C[];
 /* Sets D_8010AFBC to 0. With e = &D_8010C010[(s8)list_index], when e->f0 != 0 loops e->f0 times over the 20-byte entries
- * at e->f4: for each one reads its first byte idx, calls func_8001EAE8 on the entry, copies D_800C4C6C[idx] into
+ * at e->f4: for each one reads its first byte idx, calls Scene_spawn_record on the entry, copies D_800C4C6C[idx] into
  * D_80111D98[idx], clears mask 0x20 in byte 6 of that record, and ORs (0x80000000 >> idx) into D_8010AFBC. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
@@ -1042,7 +1042,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
         do {
             u8 *p = PS1_P(u8, i * 20 + e->f4);
             idx = *p;
-            func_8001EAE8(p);
+            Scene_spawn_record(p);
             i++;
             rec = D_80111D98[idx] = D_800C4C6C[idx];
             PS1_P(u8, rec)[6] &= 0xDF;

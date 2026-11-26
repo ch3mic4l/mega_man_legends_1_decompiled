@@ -7,7 +7,7 @@
  *   2: if Cd_is_reading() == 0 return (bit 0x20 of the byte D_80098AB8); word +0xC = 2; +4 += 1;
  *   3: word +0xC -= 1; if it is not 0 return; +4 += 1;
  *   4: Fade_start_task(2); +4 += 1, then the code of state 5;
- *   5: St16_start_camera_script_and_spawn_3_records(h) (func_8001E6C0(0,0,0); D_800BC7F0 = the address of D_80103738; word +0xA4 = the address of D_801038C8; func_8001EAE8 on the three 0x14-byte records from D_801036FC);
+ *   5: St16_start_camera_script_and_spawn_3_records(h) (func_8001E6C0(0,0,0); D_800BC7F0 = the address of D_80103738; word +0xA4 = the address of D_801038C8; Scene_spawn_record on the three 0x14-byte records from D_801036FC);
  *      +4 += 1, then the code of state 6;
  *   6: if D_80098A72[0] == 0 and (the byte at the address in +0xA4 is 0xFF or func_8001DE84() != 0): Fade_start_task(0xA); +4 = 0xA; func_8001DA8C(0x25); then the code of state 10;
  *  10: if byte +8 != 0xFF the handler at word 1 of the table at the address in +0xA4 is called with h; Camera_step_scene_script(); Scene_step_script_record(); if +4 == 0xA and D_80098A72[0] == 0:

@@ -24,7 +24,7 @@ extern u16 Game_stage;
 
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_pose_build_yxz(u8 *);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -2592,7 +2592,7 @@ extern u32 D_80117AB4[];
 /* Slot 1 of the class table D_801161D4. Runs the phase handler D_80117AB4[f09], then saves the pose:
  * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
  * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
- * (func_80032488), else func_80033A28 and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
+ * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
 void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80117AB4[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
@@ -2604,7 +2604,7 @@ void Stg_actor_phase_update(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0D == 0) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
-        func_80033A28((u8 *)(StgRec *)h);
+        Actor_anim_unpack_pose((u8 *)(StgRec *)h);
         Actor_pose_build_yaw((u8 *)(StgRec *)h);
     }
 }
@@ -2714,7 +2714,7 @@ void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
 }
 
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u8 D_80117ACC[];
 
@@ -2722,7 +2722,7 @@ extern u8 D_80117ACC[];
  * f64, f70, f74 and f78 (= D_80117ACC), calls Chase_init(rec + 0x334, 0, -0x60), copies bytes
  * 0xA, 8 (<< 6, to f6E, fB0 and fB2) and 0xB (<< 4, to f354.z and f354.w) of the descriptor
  * D_80098844[f02], sets f08 = 1, f09 = 0, f15E = 0, pad = 0x4210 in f180[0..7], fAC = fAD = 3,
- * calls Actor_anim_select_no_yaw_pose and Actor_pose_build_yaw, fills a record from func_80031418() when non-NULL
+ * calls Actor_anim_select_no_yaw_pose and Actor_pose_build_yaw, fills a record from Pool_take_class20_actor() when non-NULL
  * (position from f180[0], f56 copied, f0C of this record = its f01, read even when NULL), sets the
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
 /* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
@@ -2813,7 +2813,7 @@ void St19_init_eight_point_actor(u8 *h) {
     r->fAD = 3;
     Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->fAC, 0);
     Actor_pose_build_yaw((u8 *)r);
-    child = (StgRec *)func_80031418();
+    child = (StgRec *)Pool_take_class20_actor();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x40;
@@ -3727,7 +3727,7 @@ extern u32 D_80117BD4[];
 
 /* Slot 1 of the class table D_801161DC: Stg_actor_phase_update (above) with the phase table
  * D_80117BD4. Runs D_80117BD4[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
- * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else func_80033A28 and
+ * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw. */
 void Stg_actor_phase_update_b(ObjHdr *h) {
     PS1_FN(StgFn, D_80117BD4[((StgRec *)h)->f09])((StgRec *)h);
@@ -3740,7 +3740,7 @@ void Stg_actor_phase_update_b(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0D == 0) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
-        func_80033A28((u8 *)(StgRec *)h);
+        Actor_anim_unpack_pose((u8 *)(StgRec *)h);
         Actor_pose_build_yaw((u8 *)(StgRec *)h);
     }
 }

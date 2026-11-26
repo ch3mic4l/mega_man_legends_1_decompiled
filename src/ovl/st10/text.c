@@ -164,7 +164,7 @@ void Stg_area_handler_run(void) {
     }
 }
 
-u8 *func_8001EAE8(u8 *rec);
+u8 *Scene_spawn_record(u8 *rec);
 extern u8 D_8011004C[];
 extern u8 D_801101B4[];
 
@@ -180,7 +180,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
             Scene_start_transition(0x63);
             func_8001DA8C(0x48U);
         } else {
-            actor_bytes = func_8001EAE8(D_801101B4);
+            actor_bytes = Scene_spawn_record(D_801101B4);
             actor_bytes[6] = actor_bytes[6] & 0xDF; /* PS1-layout: the flag byte +6 */
         }
         controller->f04 = controller->f04 + 1;
@@ -520,7 +520,7 @@ extern u8 D_801101A0[];
 extern u8 D_801101C8[];
 
 /* func_8001E6C0(0, 0, 0), D_800BC7F0 = the address of D_80110174, the word at +0xA4 = the address
- * of D_801101C8; clears mask 0x20 of byte +6 of the records func_8001EAE8 returns for D_801101A0
+ * of D_801101C8; clears mask 0x20 of byte +6 of the records Scene_spawn_record returns for D_801101A0
  * and D_801101A0 + 0x14; player kind = 3, f09 = 0, D_800B51BC = 0. */
 void Stg_init_yass_scene_controller(void *obj) {
     u8 *base;
@@ -530,9 +530,9 @@ void Stg_init_yass_scene_controller(void *obj) {
     base = D_801101A0;
     D_800BC7F0 = PS1_A(D_80110174);
     *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_801101C8); /* PS1-layout */
-    linked_record = func_8001EAE8(base);
+    linked_record = Scene_spawn_record(base);
     linked_record[6] &= 0xDF; /* PS1-layout: fields of the enclosing record */
-    linked_record = func_8001EAE8(base + 0x14);
+    linked_record = Scene_spawn_record(base + 0x14);
     linked_record[6] &= 0xDF; /* PS1-layout: fields of the enclosing record */
     ((PL_WORK *)D_800B51B0)->kind = 3;
     ((PL_WORK *)D_800B51B0)->f09 = 0;

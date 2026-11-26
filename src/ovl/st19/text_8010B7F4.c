@@ -22,7 +22,7 @@
 #include "stage_id.h"
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -1829,8 +1829,8 @@ s32 Stg_award_a_ready(StgRec *r) {
     return 0;
 }
 
-u8 *func_80031418(void);
-/* For i = 0..2: n = func_80031418(); if non-null: n f00 = 1, f02 = 0x10, f04 = 1, n pos = rec f38,
+u8 *Pool_take_class20_actor(void);
+/* For i = 0..2: n = Pool_take_class20_actor(); if non-null: n f00 = 1, f02 = 0x10, f04 = 1, n pos = rec f38,
  * n f56 = i * 0x600, n f1C, f20, f24 = pos x, y, z << 16. */
 void Stg_award_a_burst_spawn(StgRec *r) {
     s32 i;
@@ -1838,7 +1838,7 @@ void Stg_award_a_burst_spawn(StgRec *r) {
 
     i = 0;
     do {
-        n = (StgRec *)func_80031418();
+        n = (StgRec *)Pool_take_class20_actor();
         if (n != NULL) {
             n->f00 = 1;
             n->f02 = 0x10;

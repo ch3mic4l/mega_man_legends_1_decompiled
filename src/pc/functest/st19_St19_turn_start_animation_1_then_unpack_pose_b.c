@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures. st19 St19_turn_start_animation_1_then_unpack_pose_b (100 B asm, MATCHING; family 1056 with St19_turn_start_animation_1_then_unpack_pose, m7-stgunblock2 r1; master repaired the body in 514c257c91):
  * lbu +0xA; when it is 0, the halfword +0x56 = -0x600 (sh in the delay slot, so before the call),
  * func_800322A8(rec, 1, 0), then reload +0xA (after the call), add 1 and sb it back; then always
- * func_80033A28(rec) and Actor_pose_build_yaw(rec). Cases: the state byte 0 in every third case, else 1..255;
+ * Actor_anim_unpack_pose(rec) and Actor_pose_build_yaw(rec). Cases: the state byte 0 in every third case, else 1..255;
  * the clip double stores a new state byte (up to 0xFF, the u8 wrap) and a new +0x56, so the reload and
  * the store order are observed; every call (order, arguments, record at the call) and every RAM and
  * scratch byte compared. */

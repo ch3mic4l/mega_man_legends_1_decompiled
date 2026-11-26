@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic object records and low-RAM bytes; no game data.
- * st05's stage objects set up by St05_init_near_object_with_companion take a companion from the 16-slot pool (func_80031418) and keep its address in the
+ * st05's stage objects set up by St05_init_near_object_with_companion take a companion from the 16-slot pool (Pool_take_class20_actor) and keep its address in the
  * sub-record's +0x44 (the word at object +0x36C). When the pool is full the link is 0 (Redux and the PC both show it on the uptown
  * attack, pass 7345, m7-lowram2), and the handlers follow it untested: the PS1 reads and writes low RAM and play goes on. This test runs
  * the two reachable follows on an object whose link is 0: Stg_step_aimed_companion_release state 2 (the companion's byte +0xD read) and Stg_step_tracking_fire's

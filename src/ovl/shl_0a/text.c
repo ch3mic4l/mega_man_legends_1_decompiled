@@ -22,7 +22,7 @@ extern u16 Shl_shell_widths[8];
 extern s32 D_800D8F20[8];
 
 /* The spawn of the shell: flags it (f00 |= 0xA, f06 |= 0x20), clears its near-object mask, aims it at the angle of Camera_get_shot_pitch less 0x80 and the
- * record's heading f64, and scales the unit forward vector by the speed func_80037634(player, 0xA) into f44..f48 (the vector itself kept at +0xA4) with an upward pull f4E of 0x200; the
+ * record's heading f64, and scales the unit forward vector by the speed Weapon_get_slot_range(player, 0xA) into f44..f48 (the vector itself kept at +0xA4) with an upward pull f4E of 0x200; the
  * position is taken from the high halfwords of the 16.16 words (and copied to +0x90), the player's byte +0x544 picks the word f88 from D_800D8F20 and
  * the halfword +0x98 from Shl_shell_widths, the fixed-point position and the position are saved at +0x34 and +0x2C, and the launch sound 0x12F plays. */
 void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
@@ -53,7 +53,7 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     direction.vx = rotated.vx;
     direction.vy = rotated.vy;
     direction.vz = rotated.vz;
-    speed = func_80037634(D_800B51B0, 0xA);
+    speed = Weapon_get_slot_range(D_800B51B0, 0xA);
     shell->f44 = (direction.vx * speed) >> 4;
     shell->f46 = (direction.vy * speed) >> 4;
     shell->f48 = (direction.vz * speed) >> 4;

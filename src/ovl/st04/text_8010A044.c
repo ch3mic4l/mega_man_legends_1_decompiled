@@ -348,15 +348,15 @@ void func_8010A248(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80111D20[obj->f08])(obj);
 }
 
-u8 *func_8001EAE8(u8 *arg0);
+u8 *Scene_spawn_record(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 
-/* Spawns a child from the spawn record D_80111D2C through func_8001EAE8, clears one of its flags and
+/* Spawns a child from the spawn record D_80111D2C through Scene_spawn_record, clears one of its flags and
  * keeps it in obj->f1C, then moves obj on to its next step. */
 void St04_spawn_scene_child_actor(StgRec *obj) {
     StgRec *child;
 
-    child = (StgRec *)func_8001EAE8(D_80111D2C);
+    child = (StgRec *)Scene_spawn_record(D_80111D2C);
     child->f06 &= 0xDF;
     obj->f1C = (s32)PS1_A(child);
     obj->f08 = 1;

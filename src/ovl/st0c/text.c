@@ -31,7 +31,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 
 void func_8001F158(void);
 void func_8001E6C0(s32, s32, s32);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
 extern u8 D_800A395C;
@@ -72,7 +72,7 @@ extern StgSpawnInit D_8010BEDC[4];
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
  * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
  * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
- * func_80031418, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
+ * Pool_take_class20_actor, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
  * D_80098A58 is clear (case 4 also needs mask 0xFF clear, else f05 = 0 and f04 += 1); case 7 waits
  * for the player's pos.z < 0x1C20, case 10 counts f06 down, case 11 clears f00. */
 /* Spawn the sub-gate scene actors and advance their dialogue.
@@ -111,7 +111,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             lead_actor->f20 = (u32)(s32)lead_actor->pos.y << 16;
             lead_actor->f24 = (u32)(s32)lead_actor->pos.z << 16;
             do {
-                spawned_actor = (StgRec *)func_80031418();
+                spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor != 0) {
                     spawned_actor->f00 = D_8010BEDC[spawn_index].f00;
                     spawned_actor->f02 = D_8010BEDC[spawn_index].f02;
@@ -136,7 +136,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             } while (spawn_index >= 0);
             spawn_index = 3;
             do {
-                spawned_actor = (StgRec *)func_80031418();
+                spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor != 0) {
                     spawned_actor->f00 = D_8010BE8C[spawn_index].f00;
                     spawned_actor->f02 = D_8010BE8C[spawn_index].f02;
@@ -440,14 +440,14 @@ void Stg_area_handler_run(void) {
 }
 
 /* Area 0 handler of the South Cardon area table D_8010C798 (D_8010C848[0]): on its first step (f04 = 0) spawns record
- * D_8010CB70 (func_8001EAE8) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
+ * D_8010CB70 (Scene_spawn_record) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
  * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     s16 point[3];
     u8 *spawned;
 
     if (area->f04 == 0) {
-        spawned = func_8001EAE8(D_8010CB70);
+        spawned = Scene_spawn_record(D_8010CB70);
         spawned[6] &= 0xDF; /* PS1-layout */
         point[0] = 0xB00;
         point[1] = 0;
@@ -801,7 +801,7 @@ extern u8 D_8010CE4C[];
 
 /* Step 3 of the stage-start scene: sets up its cue script. func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = D_8010CD3C at Lake Jyun (stage 0xB), else D_8010CC3C; the cue script D_8010CE4C goes
- * into fA4 (run by the step handler each frame); func_8001EAE8 on the ten 0x14-byte spawn records at D_8010CC00; then
+ * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at D_8010CC00; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0b (family 907). */
 void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     PL_WORK *pl;
@@ -819,7 +819,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     i = 0;
     p = D_8010CC00;
     do {
-        func_8001EAE8(p);
+        Scene_spawn_record(p);
         i += 1;
         p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);

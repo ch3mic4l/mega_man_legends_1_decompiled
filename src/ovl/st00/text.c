@@ -577,7 +577,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011AF4C);
     for (i = 0; i < 0x10; i++) {
-        r = (StgRec *)func_8001EAE8((u8 *)&D_8011AE0C[i * 5]);
+        r = (StgRec *)Scene_spawn_record((u8 *)&D_8011AE0C[i * 5]);
         if (i != 0) {
             func_8002F9C4((u8 *)r, &D_8011B377[i]);
             r->f40 = 0x808080;
