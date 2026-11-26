@@ -529,3 +529,4 @@ Stg_dispatch_subtype = 0x8010C3CC; // type:func
 Stg_dispatch_subtype_b = 0x80114450; // type:func
 Stg_dispatch_subtype_c = 0x80115764; // type:func
 Stg_dispatch_subtype_d = 0x8011F504; // type:func
+St06_step_city_hall_scene_script = 0x80102EB8; // type:func
