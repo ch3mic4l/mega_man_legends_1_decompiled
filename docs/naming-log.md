@@ -11865,3 +11865,13 @@ The original file-wide exclusion was wrong. Eligibility now examines the definit
 Group 446 is eligible despite unrelated D5/D7 elsewhere in st0d: all four definitions store `value & 0x3F` into `StgRec89.f89`, so the family is named `Stg_set_f89_low6`. Group 87 uses the reviewed NEW-BETTER `Stg_clear_entry_word` wording; nothing demonstrates a counter. Group 280 applies the reviewed `Stg_walker_enter_step` proposals. Group 198 uses neutral `Stg_set_mode_1` wording for the shared f08 store; it does not infer a common actor role. Empty hooks in group 1 and mixed-callee wrappers in group 2 stay unchanged for the specific reasons above. St16 `func_801003D8` and its two proposals remain reserved for the user. Two- and three-overlay families remain outside this pool. No default-name FUNCTIONAL member occurs in the pool.
 
 The public queue reads succeed. Lane3 `mml-m7-stgunblock6-r1` was running at the eligibility check and covers the group-14 caller; lane6 `mml-m7-ovlpromo5-r1` and swfix `mml-m7-swpromo3-r1` scopes were checked by their exact task ids and named sections, rather than treating their overlay ranges as whole-file claims. The report retains those public reads, the complete member/function audit, per-family build/conflict results and final range checks. No private queue adapter or SQLite query was used for this fix round.
+
+## m7-stgapply74fix r1: retained FUNCTIONAL caller
+
+The group-87 rename in `421ce205bf` left `func_80100460` declared in
+`include/ovl/st1d_decls.h` until `573ae4e1f9`. The final declaration is correct,
+but the FAKEMATCH history proof requires the complete rename in its original
+commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
+C body and registered equivalence fixture. The ten group-87 callee names remain.
+The final history comparison must distinguish the 41 inherited BASE findings
+from the two findings introduced by that incomplete transition. No history was rewritten.
