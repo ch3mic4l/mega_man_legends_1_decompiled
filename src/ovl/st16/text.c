@@ -154,8 +154,6 @@ void Stg_request_10(s8 id) {
     D_800C3570 = 0xFF;
 }
 
-/* One-shot (f10 == 0): clears bit 1 of the byte at the address in f28, then sets f09 to 1 and the state to 0 on the record
- * whose address is in f24. */
 /* At f10 zero, clears mask 0x02 through f28 and puts the record at f24 in
  * state zero, phase one. Both flag stores address the same f28 byte;
  * the two links remain unidentified. */
