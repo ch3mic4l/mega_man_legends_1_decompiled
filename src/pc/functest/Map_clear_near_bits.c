@@ -15,7 +15,7 @@
  *
  * Two independent expectations per case: (1) by construction in signed 64-bit arithmetic (floor division, 0 <= x < w and 0 <= y < h, the byte w * y + x counted in bits,
  * the bit the column x modulo 8 from the byte's top bit); (2) `asm_model()`, the asm's register sequence over a shadow image. Neither calls the C. Synthetic data at
- * the data symbols' offsets in `ps1ram` (the symbols: the build's data addresses, as in func_8005D298.c); the bitmap and a row table of rows past the
+ * the data symbols' offsets in `ps1ram` (the symbols: the build's data addresses, as in Hud_draw_sprite.c); the bitmap and a row table of rows past the
  * game's 64 are random bytes where nothing is wired, so a store anywhere else shows. The bitmap starts as mostly ones, so a cleared bit is visible.
  * The callers: not audited (this is a map-update routine; the lists' values at run time were not read), so no bound on the inputs is claimed.
  *
