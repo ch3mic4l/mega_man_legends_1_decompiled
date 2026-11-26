@@ -10343,3 +10343,5 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | `st05:0x80118640` | `St05_step_paprika_scene_flag` (retained) | func (MATCHING) | m7-stgpromo3 r1 naming pass: behaviour from assembly; advances f09 and requests 0x641 when D_80098A58 mask 0x08000000 is clear. Existing parameter and member names retained; no additional semantics established. |
 
 | `st05:0x801183FC` | `St05_step_paprika_text_cue` (retained) | func (MATCHING) | m7-stgpromo3 r1: assembly confirms text entry 4 in slot 0 when the incremented delay byte equals 8; clears counters after the callback, then increments the current state byte. `counter` and `obj` remain accurate; member tokens retained. |
+
+| `st05:St05_step_scene_actor_vertical_coast` | `St05_step_scene_actor_vertical_coast` (retained) | func (MATCHING) | m7-stgpromo3 r1: assembly confirms vertical coasting, signed halfword tick comparison and owner-gated transition. Existing object, owner, motion and member names retained; no further semantics established. |
