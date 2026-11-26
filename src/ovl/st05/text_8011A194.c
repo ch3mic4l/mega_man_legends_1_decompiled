@@ -6317,14 +6317,16 @@ void func_80124F9C(StgRec *obj) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     ent = func_80036294((s8)obj->f0E);
     if (obj->f03 < 4U) {
+        u32 level = obj->f0F;
+
         /* NEEDED (formlint): cast `(s8)` removed (expression): 14 differing lines, size 392 -> 400 B. */
-        /* NEEDED (formlint): cast `(s8)` removed (expression): 12 differing lines, size 392 -> 400 B. */
-        if ((s8)ent[0xC] < (s8)obj->f0F) { /* PS1-layout */
+        /* NEEDED (formlint): cast `(s8)` removed (expression): 14 differing lines, size 392 -> 400 B. */
+        if ((s8)ent[0xC] < (s8)level) { /* PS1-layout */
             obj->fB4 = 0x404040;
         /* NEEDED (formlint): cast `(s8)` removed (expression): 21 differing lines, size 392 -> 396 B. */
-        } else if ((s8)ent[0xC] == (s8)obj->f0F) { /* PS1-layout */
-            /* NEEDED (formlint): local `t`: u16 -> u32: 1 differing line. */
-            u16 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+        /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines. */
+        } else if ((s8)ent[0xC] == (s8)level) { /* PS1-layout */
+            s32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
             c = (t & 0x10) ? (((t & 0xF) * 8) | 0x80) : (-0x10 - ((t & 0xF) * 8));
             obj->fB4 = c | ((u32)c << 8) | ((u32)c << 0x10);
         } else {
