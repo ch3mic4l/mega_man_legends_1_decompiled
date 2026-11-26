@@ -9,7 +9,7 @@
 #include "memmap.h"
 #include <stdint.h>
 #include <string.h>
-void st17__func_80108A28(StgRec *);
+void st17__Stg_step_scene_model_scripts_and_animation(StgRec *);
 extern u32 D_8011B844[];
 extern u8 D_800C4C48[];
 #define H0 (PS1_KSEG0_BASE + 0x70010u)
@@ -54,7 +54,7 @@ static long long hook(int k, long long a, long long b, long long c) {
     }
     return 0;
 }
-void functest_st17_func_80108A28(void) {
+void functest_st17_Stg_step_scene_model_scripts_and_animation(void) {
     static const s16 params[] = {0, 1, -1, 32767, -32768};
     unsigned p, i;
     ft_gen_hook = hook; pc_r4_install(&table);
@@ -71,7 +71,7 @@ void functest_st17_func_80108A28(void) {
         memcpy(expected + 16 + 0x34, expected + 16 + 0x1C, 16);
         memcpy(expected + 16 + 0x5C, expected + 16 + 0x54, 8);
         expected[16 + 0xAD] = expected[16 + 0xAC];
-        calls = 0; st17__func_80108A28((StgRec *)rec()); image(); FT_CHECK(calls == 3);
+        calls = 0; st17__Stg_step_scene_model_scripts_and_animation((StgRec *)rec()); image(); FT_CHECK(calls == 3);
     }
     pc_r4_install(NULL); ft_gen_hook = NULL;
 }

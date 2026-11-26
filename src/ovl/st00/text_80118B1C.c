@@ -541,7 +541,6 @@ void St00_copy_f38_from_indexed_record(StgRec *rec);
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
  * The first rand() result is not used. */
 void func_80113E9C(StgRec *rec);
-void func_80113EA4(StgRec *rec);
 void func_80114148(StgRec *obj);
 extern u32 D_8011CB18[];
 void func_80114424(ObjHdr *hdr);

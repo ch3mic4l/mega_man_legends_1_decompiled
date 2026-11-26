@@ -227,3 +227,5 @@ Stg_dispatch_state_b = 0x8010B6BC; // type:func
 Stg_dispatch_state_c = 0x8010E98C; // type:func
 Stg_clear_entry_word = 0x80100460; // type:func
 Stg_set_mode_1 = 0x80111D6C; // type:func
+Stg_actor_ground_follow = 0x8010AC80; // type:func
+Stg_actor_ground_follow_b = 0x8010F890; // type:func

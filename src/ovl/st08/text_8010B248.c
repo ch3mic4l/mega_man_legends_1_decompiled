@@ -209,7 +209,6 @@ void Stg_near_mode8_face_track(StgRec *arg0);
 void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 func_8010545C(s32 arg0);
 extern u8 D_801137F8[];
 extern u32 D_80113AAC[];
 void Stg_paired_mover_run(StgRec *arg0);
@@ -228,7 +227,7 @@ void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
 void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
-void func_80106714(ObjHdr *h);
+void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
 void Stg_actor_slot_run(ObjHdr *h);
@@ -823,7 +822,7 @@ extern u32 D_801140C0[];
 void func_800318D8(u8 *arg0);
 
 /* Frees the record with func_800318D8 when SCENE_STATE_BYTE is 0xB; otherwise calls the handler D_801140C0[f08](rec). */
-void func_8010C37C(ObjHdr *h) {
+void Stg_run_scene_object_until_phase_B_b(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
         func_800318D8((u8 *)h);
         return;

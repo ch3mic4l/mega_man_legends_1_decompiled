@@ -1011,6 +1011,8 @@ void func_80102E88(StgRec *arg0);
  * RotMatrixYXZ(vector at +0x30, matrix at +0x18); func_8002F9C4(rec, rec + 3); f08 = 1, f09 = 0; word +0x40 = 0x2C808080; func_80102E88(rec). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
+    /* PS1-layout: identity matrix at +0x18..+0x34, angles at +0x30..+0x34,
+     * state bytes +8/+9 and colour word +0x40 in the enclosing record. */
     *(u32 *)(b + 0x18) = 0x1000;
     *(u32 *)(b + 0x1C) = 0;
     *(u32 *)(b + 0x20) = 0x1000;
@@ -1023,8 +1025,8 @@ void Stg_burst_object_init(StgRec *r) {
     *(u16 *)(b + 0x32) = 0;
     *(u16 *)(b + 0x34) = 0;
     *b |= 6;
-    RotMatrixYXZ((SVECTOR *)(b + 0x30), (MATRIX *)(b + 0x18));
-    func_8002F9C4(b, b + 3);
+    RotMatrixYXZ((SVECTOR *)(b + 0x30) /* PS1-layout */, (MATRIX *)(b + 0x18) /* PS1-layout */);
+    func_8002F9C4(b, b + 3 /* PS1-layout: record flags byte +3 */);
     *(u8 *)(b + 8) = 1;
     *(u8 *)(b + 9) = 0;
     *(u32 *)(b + 0x40) = 0x2C808080;
@@ -1920,6 +1922,7 @@ void Stg_obj_squash_init(StgRec *rec) {
 }
 
 /* If Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile of the player position (PL_WORK pos): f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
+#ifdef NON_MATCHING
 void func_80104808(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -1931,6 +1934,9 @@ void func_80104808(StgRec *rec) {
         func_8001A050(0x105, &rec->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104808);
+#endif
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), Sce_flag_clear(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
