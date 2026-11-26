@@ -60,7 +60,7 @@ static void rc_cursor(u8 *m, u32 sub, u32 (*rnd)(void)) {
     rc_sw(m, sub + 8, (u32)PS1_KSEG0_BASE | (RC_SCR + (rnd() % RC_NSCR) * 0x40));
     m[sub + 0xE] = (u8)(rnd() % 2); m[sub + 0x11] = (u8)(rnd() % 2);
 }
-/* Stg_start_first_script_cursor / Stg_start_first_script_cursor_b (first script) and func_80114690 / func_80116038 (second) */
+/* Stg_start_first_script_cursor / Stg_start_first_script_cursor_b (first script) and Stg_start_second_script_cursor / Stg_start_second_script_cursor_b (second) */
 static void rc_init(u8 *m, u32 sub, int second, u32 tab, u32 idx) {
     if (!rc_flaw && !rc_which) { if (second) rc_initb++; else rc_inita++; }
     m[sub + (second ? 0x11 : 0xE)] = 0;

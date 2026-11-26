@@ -161,7 +161,7 @@ typedef void StgFnInit(StgRec *, s32, StgInitA *);
 void func_80102068(ObjHdr *h);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
@@ -174,7 +174,7 @@ void St0d_dispatch_boat_shop_actor_state(StgRec *arg0, s32 *arg1, StgInitA *arg2
 extern u32 D_8010D714[];
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8010D748[];
-void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 void St0d_run_scene_animation_actor(ObjHdr *h);

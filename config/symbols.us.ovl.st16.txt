@@ -60,3 +60,6 @@ StgFx_sprite_pair_source_or_fading_child_update = 0x80102BEC; // type:func
 Stg_start_first_script_cursor = 0x801014A4; // type:func
 Stg_start_first_script_cursor_b = 0x80101F34; // type:func
 Stg_start_first_script_cursor_c = 0x80101F84; // type:func
+Stg_start_second_script_cursor = 0x801014CC; // type:func
+Stg_start_second_script_cursor_b = 0x80101F5C; // type:func
+Stg_start_second_script_cursor_c = 0x80101FAC; // type:func

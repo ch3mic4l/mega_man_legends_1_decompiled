@@ -174,7 +174,7 @@ void func_80101264(StgRec *r) {
 extern u8 D_800C4C52;
 
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur);
 extern u8 D_800C4C50;
 extern u8 D_800C4C51;
@@ -198,7 +198,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
         cursor->f02 = 0;
         cursor->f00 = 0;
         Stg_start_first_script_cursor(header, cursor, 0);
-        func_801014CC(header, (StgInitB *)cursor, 0);
+        Stg_start_second_script_cursor(header, (StgInitB *)cursor, 0);
         ((StgRec *)header)->f08++;
     }
     func_80101264((StgRec *)header);
@@ -209,9 +209,9 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
             }
         } else if (cursor->f00 == 0xA) {
             if (D_800C4C52 == 0) {
-                func_801014CC(header, (StgInitB *)cursor, 1);
+                Stg_start_second_script_cursor(header, (StgInitB *)cursor, 1);
             } else {
-                func_801014CC(header, (StgInitB *)cursor, 3);
+                Stg_start_second_script_cursor(header, (StgInitB *)cursor, 3);
             }
             goto init_second; /* the 0xA arm joins the 0x3C step */
         }
@@ -219,7 +219,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
 step_switch:
         switch (cursor->f00) {
         case 0x32:
-            func_801014CC(header, (StgInitB *)cursor, 0);
+            Stg_start_second_script_cursor(header, (StgInitB *)cursor, 0);
             break;
         case 0x3C:
 init_second: /* shared with the 0xA arm, which jumps here */
@@ -250,7 +250,8 @@ extern u32 D_80103B9C[];
 /* Proposed Stg_select_vertex_A_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_801014CC(void *unused, StgInitB *init, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
@@ -538,9 +539,9 @@ void func_80101CE8(StgRec *r) {
 }
 
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80101F5C(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 
 /* Saves the actor pose and steps the second pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0x28, 0x78, 0xAA and 0xDC. */
@@ -564,7 +565,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         cursor->f02 = 0;
         cursor->f00 = 0;
         Stg_start_first_script_cursor_b(actor, cursor, 0);
-        func_80101F5C(actor, (StgInitB *)cursor, 0);
+        Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
         actor->f08 = actor->f08 + 1;
     }
     func_80101CE8(actor);
@@ -573,22 +574,22 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
         case 0:
             switch (cursor->f00) {
             case 0x28:
-                func_80101F5C(actor, (StgInitB *)cursor, 1);
+                Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 1);
                 Stg_start_first_script_cursor_b(actor, cursor, 1);
                 break;
             case 0x78:
-                func_80101F5C(actor, (StgInitB *)cursor, 0);
+                Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
                 break;
             }
             break;
         case 1:
             switch (cursor->f00) {
             case 0xAA:
-                func_80101FAC(actor, (StgInitB *)cursor, 1);
+                Stg_start_second_script_cursor_c(actor, (StgInitB *)cursor, 1);
                 Stg_start_first_script_cursor_c(actor, cursor, 1);
                 break;
             case 0xDC:
-                func_80101F5C(actor, (StgInitB *)cursor, 0);
+                Stg_start_second_script_cursor_b(actor, (StgInitB *)cursor, 0);
                 break;
             }
             break;
@@ -616,7 +617,8 @@ extern u32 D_80103C4C[];
 /* Proposed Stg_select_vertex_B_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_b(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
@@ -641,7 +643,8 @@ extern u32 D_80103C54[];
 /* Proposed Stg_select_vertex_C_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
-void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_c(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;

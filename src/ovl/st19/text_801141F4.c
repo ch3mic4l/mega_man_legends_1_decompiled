@@ -435,7 +435,7 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *, St19ScriptCur *);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C50;
 void Stg_start_first_script_cursor(void *arg0, St19ScriptCur *arg1, s32 arg2);
-void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
 /* Saves the actor transform and initializes its cursors on entry.
  * Selects scripts from the group 9 scene cue and frame, then advances the cursors. */
@@ -461,14 +461,14 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
         sub->f02 = 0;
         sub->f00 = 0;
         Stg_start_first_script_cursor(h, sub, 0);
-        func_80114690(h, sub, 0);
+        Stg_start_second_script_cursor(h, sub, 0);
         ((StgRec *)h)->f08 += 1;
     }
     func_801141B8((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
         if (scene->f10 == 1) {
-            func_80114690(h, sub, 0);
+            Stg_start_second_script_cursor(h, sub, 0);
             Stg_start_first_script_cursor(h, sub, 0);
         }
         break;
@@ -477,7 +477,7 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
             Stg_start_first_script_cursor(h, sub, 1);
         }
         if (scene->f10 == 0x14) {
-            func_80114690(h, sub, 1);
+            Stg_start_second_script_cursor(h, sub, 1);
             Stg_start_first_script_cursor(h, sub, 2);
         }
         break;
@@ -494,7 +494,7 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
         break;
     case 11:
         if (scene->f10 == 1) {
-            func_80114690(h, sub, 3);
+            Stg_start_second_script_cursor(h, sub, 3);
             Stg_start_first_script_cursor(h, sub, 5);
         }
         if (scene->f10 == 0x14) {
@@ -507,7 +507,7 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
     case 12:
         if (scene->f10 == 1) {
             Stg_start_first_script_cursor(h, sub, 5);
-            func_80114690(h, sub, 3);
+            Stg_start_second_script_cursor(h, sub, 3);
         }
         if (scene->f10 == 0x32) {
             Stg_start_first_script_cursor(h, sub, 5);
@@ -519,34 +519,34 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
     case 14:
         if (scene->f10 == 1) {
             Stg_start_first_script_cursor(h, sub, 8);
-            func_80114690(h, sub, 4);
+            Stg_start_second_script_cursor(h, sub, 4);
         }
         if (scene->f10 == 0xA) {
             Stg_start_first_script_cursor(h, sub, 9);
-            func_80114690(h, sub, 5);
+            Stg_start_second_script_cursor(h, sub, 5);
         }
         break;
     case 16:
         if (scene->f10 == 0xA) {
             Stg_start_first_script_cursor(h, sub, 0xA);
-            func_80114690(h, sub, 2);
+            Stg_start_second_script_cursor(h, sub, 2);
         }
         if (scene->f10 == 0x29) {
             Stg_start_first_script_cursor(h, sub, 0xA);
-            func_80114690(h, sub, 2);
+            Stg_start_second_script_cursor(h, sub, 2);
         }
         if (scene->f10 == 0x32) {
             Stg_start_first_script_cursor(h, sub, 0xA);
         }
         if (scene->f10 == 0x46) {
             Stg_start_first_script_cursor(h, sub, 0xA);
-            func_80114690(h, sub, 7);
+            Stg_start_second_script_cursor(h, sub, 7);
         }
         break;
     case 17:
         if (scene->f10 == 1) {
             Stg_start_first_script_cursor(h, sub, 0xB);
-            func_80114690(h, sub, 6);
+            Stg_start_second_script_cursor(h, sub, 6);
         }
         break;
     }
@@ -566,7 +566,8 @@ void Stg_start_first_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
 
 extern u32 D_80119D00[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_80119D00[idx]. */
-void func_80114690(void *rec, St19ScriptCur *ini, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
@@ -1164,7 +1165,7 @@ void func_80115888(StgRec *obj) {
 }
 
 void Stg_step_model_row_script_pair_2A_40(StgRec *, St19ScriptCur *);
-void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void Stg_start_first_script_cursor_b(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
 /* Saves the actor transform and initializes its cursors on entry.
@@ -1191,7 +1192,7 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
         sub->f02 = 0;
         sub->f00 = 0;
         Stg_start_first_script_cursor_b(h, sub, 0);
-        func_80116038(h, sub, 0x1B);
+        Stg_start_second_script_cursor_b(h, sub, 0x1B);
         ((StgRec *)h)->f08 += 1;
     }
     func_80115888((StgRec *)h);
@@ -1201,61 +1202,61 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
             Stg_start_first_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x32) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x5A) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x6E) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x82) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x96) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0xD2) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0xE6) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0xFA) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         break;
     case 1:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 0);
+            Stg_start_second_script_cursor_b(h, sub, 0);
         }
         if (scene->f10 == 0x1E) {
-            func_80116038(h, sub, 1);
+            Stg_start_second_script_cursor_b(h, sub, 1);
             Stg_start_first_script_cursor_b(h, sub, 2);
         }
         break;
     case 3:
         if (scene->f10 == 1) {
             Stg_start_first_script_cursor_b(h, sub, 3);
-            func_80116038(h, sub, 2);
+            Stg_start_second_script_cursor_b(h, sub, 2);
         }
         break;
     case 4:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 2);
+            Stg_start_second_script_cursor_b(h, sub, 2);
             Stg_start_first_script_cursor_b(h, sub, 3);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 3);
+            Stg_start_second_script_cursor_b(h, sub, 3);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 4);
+            Stg_start_second_script_cursor_b(h, sub, 4);
             Stg_start_first_script_cursor_b(h, sub, 4);
         }
         break;
@@ -1264,25 +1265,25 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
             Stg_start_first_script_cursor_b(h, sub, 5);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 6);
+            Stg_start_second_script_cursor_b(h, sub, 6);
         }
         if (scene->f10 == 0x3C) {
-            func_80116038(h, sub, 0x11);
+            Stg_start_second_script_cursor_b(h, sub, 0x11);
         }
         if (scene->f10 == 0x5A) {
-            func_80116038(h, sub, 0x11);
+            Stg_start_second_script_cursor_b(h, sub, 0x11);
         }
         if (scene->f10 == 0xC8) {
-            func_80116038(h, sub, 0x12);
+            Stg_start_second_script_cursor_b(h, sub, 0x12);
         }
         if (scene->f10 == 0x118) {
-            func_80116038(h, sub, 0x12);
+            Stg_start_second_script_cursor_b(h, sub, 0x12);
         }
         if (scene->f10 == 0x145) {
-            func_80116038(h, sub, 0x13);
+            Stg_start_second_script_cursor_b(h, sub, 0x13);
         }
         if (scene->f10 == 0x186) {
-            func_80116038(h, sub, 0x14);
+            Stg_start_second_script_cursor_b(h, sub, 0x14);
         }
         break;
     case 7:
@@ -1290,7 +1291,7 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
             Stg_start_first_script_cursor_b(h, sub, 3);
         }
         if (scene->f10 == 5) {
-            func_80116038(h, sub, 2);
+            Stg_start_second_script_cursor_b(h, sub, 2);
         }
         break;
     case 8:
@@ -1298,67 +1299,67 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
             Stg_start_first_script_cursor_b(h, sub, 6);
         }
         if (scene->f10 == 5) {
-            func_80116038(h, sub, 7);
+            Stg_start_second_script_cursor_b(h, sub, 7);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 8);
+            Stg_start_second_script_cursor_b(h, sub, 8);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0x15);
+            Stg_start_second_script_cursor_b(h, sub, 0x15);
         }
         if (scene->f10 == 0xAA) {
-            func_80116038(h, sub, 0x16);
+            Stg_start_second_script_cursor_b(h, sub, 0x16);
         }
         if (scene->f10 == 0xFA) {
-            func_80116038(h, sub, 0x17);
+            Stg_start_second_script_cursor_b(h, sub, 0x17);
         }
         if (scene->f10 == 0x12C) {
-            func_80116038(h, sub, 0x17);
+            Stg_start_second_script_cursor_b(h, sub, 0x17);
         }
         if (scene->f10 == 0x17C) {
-            func_80116038(h, sub, 0x18);
+            Stg_start_second_script_cursor_b(h, sub, 0x18);
         }
         break;
     case 9:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 9);
+            Stg_start_second_script_cursor_b(h, sub, 9);
             Stg_start_first_script_cursor_b(h, sub, 7);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 0xA);
+            Stg_start_second_script_cursor_b(h, sub, 0xA);
         }
         if (scene->f10 == 0x20) {
-            func_80116038(h, sub, 0xC);
+            Stg_start_second_script_cursor_b(h, sub, 0xC);
             Stg_start_first_script_cursor_b(h, sub, 8);
         }
         if (scene->f10 == 0x32) {
-            func_80116038(h, sub, 0xD);
+            Stg_start_second_script_cursor_b(h, sub, 0xD);
             Stg_start_first_script_cursor_b(h, sub, 9);
         }
         break;
     case 15:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0xC);
+            Stg_start_second_script_cursor_b(h, sub, 0xC);
             Stg_start_first_script_cursor_b(h, sub, 7);
         }
         if (scene->f10 == 0x28) {
-            func_80116038(h, sub, 0xE);
+            Stg_start_second_script_cursor_b(h, sub, 0xE);
             Stg_start_first_script_cursor_b(h, sub, 0xA);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0xE);
+            Stg_start_second_script_cursor_b(h, sub, 0xE);
         }
         if (scene->f10 == 0x6E) {
-            func_80116038(h, sub, 0x1A);
+            Stg_start_second_script_cursor_b(h, sub, 0x1A);
         }
         break;
     case 17:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0xF);
+            Stg_start_second_script_cursor_b(h, sub, 0xF);
             Stg_start_first_script_cursor_b(h, sub, 0xB);
         }
         if (scene->f10 == 0xE6) {
-            func_80116038(h, sub, 5);
+            Stg_start_second_script_cursor_b(h, sub, 5);
         }
         break;
     }
@@ -1368,7 +1369,8 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
 
 extern u32 D_8011A308[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[idx]. */
-void func_80116038(void *rec, St19ScriptCur *ini, s32 idx) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;

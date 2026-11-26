@@ -201,3 +201,5 @@ Stg_dispatch_f04_b = 0x80101608; // type:func
 Stg_start_first_script_cursor = 0x8010283C; // type:func
 Stg_start_first_script_cursor_b = 0x80103690; // type:func
 Stg_start_first_script_cursor_c = 0x80103C90; // type:func
+Stg_start_second_script_cursor = 0x80102864; // type:func
+Stg_start_second_script_cursor_b = 0x801036B8; // type:func

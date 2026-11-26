@@ -45,20 +45,20 @@ void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
-void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80107308(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 extern s32 D_800C4C58;
 
 /* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, Stg_start_first_script_cursor_b(rec, t, 0), func_80107308(rec, t, 0), f08++, then as 1.
+ * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, Stg_start_first_script_cursor_b(rec, t, 0), Stg_start_second_script_cursor_b(rec, t, 0), f08++, then as 1.
  * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
- * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: Stg_start_first_script_cursor_b(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
+ * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: Stg_start_second_script_cursor_b(rec, t, 1); 0x87: Stg_start_first_script_cursor_b(rec, t, 1) and Stg_start_second_script_cursor_b(rec, t, 0); 0x2D, 0xAF: Stg_start_second_script_cursor_b(rec, t, 0).
  * Then Stg_step_model_row_script_pair_33_37_b(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -83,7 +83,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         t->f02 = 0x37;
         t->f00 = 0;
         Stg_start_first_script_cursor_b(obj, t, 0);
-        func_80107308(obj, t, 0);
+        Stg_start_second_script_cursor_b(obj, t, 0);
         obj->f08 += 1;
         /* fall through */
     case 1:
@@ -111,21 +111,21 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     t->f00 += 1;
     switch (Scene_work.f10) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are separate blocks in the original: merged, cc1 compiles them to one shared block */
     case 0x1E:
-        func_80107308(obj, t, 1);
+        Stg_start_second_script_cursor_b(obj, t, 1);
         break;
     case 0x37:
-        func_80107308(obj, t, 1);
+        Stg_start_second_script_cursor_b(obj, t, 1);
         break;
     case 0x87:
         Stg_start_first_script_cursor_b(obj, t, 1);
-        func_80107308(obj, t, 0);
+        Stg_start_second_script_cursor_b(obj, t, 0);
         break;
     case 0x91:
-        func_80107308(obj, t, 1);
+        Stg_start_second_script_cursor_b(obj, t, 1);
         break;
     case 0xAF:
     case 0x2D:
-        func_80107308(obj, t, 0);
+        Stg_start_second_script_cursor_b(obj, t, 0);
         break;
     }
     Stg_step_model_row_script_pair_33_37_b((u8 *)obj, t);
@@ -149,7 +149,8 @@ void Stg_start_first_script_cursor_b(void *unused_owner, StgInitA *cursor, s32 s
 
 extern u32 D_8011B600[];
 /* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B600[script_index]. */
-void func_80107308(void *unused_owner, StgInitB *cursor, s32 script_index) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_b(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
@@ -477,7 +478,7 @@ void St17_step_actor_script_pair(void *rec, void *block) {
 }
 
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur);
 extern u8 D_800C4C51;
 
@@ -505,7 +506,7 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
         actor->fAD = 0xFF;
         cursor->f02 = 0;
         Stg_start_first_script_cursor_c(actor, cursor, 0);
-        func_80107ED0(actor, cursor, 0);
+        Stg_start_second_script_cursor_c(actor, cursor, 0);
         actor->f08 += 1;
         break;
     case 1:
@@ -518,19 +519,19 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
     case 2:
         switch (D_800C4C58) { /* 0x1E and 0x46 have identical bodies, kept apart as in the original layout */
         case 0x1E:
-            func_80107ED0(actor, cursor, 2);
+            Stg_start_second_script_cursor_c(actor, cursor, 2);
             break;
         case 0x32:
             Stg_start_first_script_cursor_c(actor, cursor, 2);
             break;
         case 0x46:
-            func_80107ED0(actor, cursor, 2);
+            Stg_start_second_script_cursor_c(actor, cursor, 2);
             break;
         case 0x8C:
             Stg_start_first_script_cursor_c(actor, cursor, 2);
             /* fall through */
         case 0x3C:
-            func_80107ED0(actor, cursor, 1);
+            Stg_start_second_script_cursor_c(actor, cursor, 1);
             break;
         }
         break;
@@ -556,7 +557,8 @@ void Stg_start_first_script_cursor_c(void *unused_owner, StgInitA *cursor, s32 s
 
 extern u32 D_8011B780[];
 /* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B780[script_index]. */
-void func_80107ED0(void *unused_owner, StgInitB *cursor, s32 script_index) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_c(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
@@ -610,7 +612,7 @@ void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur) {
 }
 
 void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
-void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur);
 
 /* Group 9 mode 2 saves the pose and starts clip 1 and two byte scripts.
@@ -640,7 +642,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         obj->fAD = 0xFF;
         t->f02 = 0;
         Stg_start_first_script_cursor_d(obj, t, 1);
-        func_80108354(obj, t, 0);
+        Stg_start_second_script_cursor_d(obj, t, 0);
         obj->f08 += 1;
         break;
     case 1:
@@ -649,19 +651,19 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
             if (D_800C4C58 == 0x37) {
                 Stg_start_first_script_cursor_d(obj, t, 3);
             } else if (D_800C4C58 == 0x41) {
-                func_80108354(obj, t, 2);
+                Stg_start_second_script_cursor_d(obj, t, 2);
                 obj->f08 += 1;
             }
         }
         break;
     case 2:
         if (D_800C4C51 == 3 && D_800C4C58 == 0x73) {
-            func_80108354(obj, t, 0);
+            Stg_start_second_script_cursor_d(obj, t, 0);
         } else if (scene->f09 == 4) {
             if (scene->f10 == 1) {
                 obj->fAC = 2;
                 Stg_start_first_script_cursor_d(obj, t, 1);
-                func_80108354(obj, t, 1);
+                Stg_start_second_script_cursor_d(obj, t, 1);
                 obj->f08 += 1;
             }
         }
@@ -670,11 +672,11 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         switch (D_800C4C58) {
         case 0x28:
         case 0xA:
-            func_80108354(obj, t, 3);
+            Stg_start_second_script_cursor_d(obj, t, 3);
             break;
         case 0x4B:
         case 0x1E:
-            func_80108354(obj, t, 1);
+            Stg_start_second_script_cursor_d(obj, t, 1);
             break;
         case 0x5A:
             Stg_start_first_script_cursor_d(obj, t, 3);
@@ -703,7 +705,8 @@ void Stg_start_first_script_cursor_d(void *unused_owner, StgInitA *cursor, s32 s
 
 extern u32 D_8011B804[];
 /* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B804[script_index]. */
-void func_80108354(void *unused_owner, StgInitB *cursor, s32 script_index) {
+/* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
+void Stg_start_second_script_cursor_d(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
@@ -951,11 +954,11 @@ void func_80108A28(ObjHdr *h) {
 }
 
 void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
-void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
 
 /* D_8011B844[0], the init step before St17_step_multi_phase_scene_actor (step 1): marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
  * animation 9, clears the first two halfwords of the StgInit cursor record it is given and starts its two scripts
- * (Stg_start_first_script_cursor_e index 6, func_801091C4 index 9), then moves to step 1 (f08++, f09 = 0). */
+ * (Stg_start_first_script_cursor_e index 6, Stg_start_second_script_cursor_e index 9), then moves to step 1 (f08++, f09 = 0). */
 void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_arg) {
     StgInit *cursor = cursor_arg;
 
@@ -970,7 +973,7 @@ void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_a
     cursor->f00 = 0;
     cursor->f02 = 0;
     Stg_start_first_script_cursor_e(rec, cursor, 6);
-    func_801091C4(rec, cursor, 9);
+    Stg_start_second_script_cursor_e(rec, cursor, 9);
     rec->f09 = 0;
     rec->f08 += 1;
 }
