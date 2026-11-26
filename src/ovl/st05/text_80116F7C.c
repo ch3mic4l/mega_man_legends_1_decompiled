@@ -972,8 +972,8 @@ void St05_step_message_0B_camera(StgRec *obj) {
     step = obj->f09;
     switch (step) {
     case 0:
-        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
-        *D_800C4C48 = 1;
+        PS1_RAM_REF(u8, D_800C4C48[1]) = 0xFF; /* PS1-layout: Scene_work byte +1, the D_800C4C49 alias */
+        PS1_RAM_REF(u8, D_800C4C48[0]) = 1;
         player->f00 &= 0xFD;
         focus[0] = obj->f180[0].vx;
         focus[1] = obj->f180[0].vy - 0x20;
@@ -1003,8 +1003,8 @@ void St05_step_message_0B_camera(StgRec *obj) {
             player->f00 |= 2;
             obj->f08 = 1;
             obj->f0E = D_80131894[obj->f0D * 2];
-            D_800C4C49 = 0;
-            *D_800C4C48 = 0;
+            PS1_RAM_REF(u8, D_800C4C49) = 0;
+            PS1_RAM_REF(u8, D_800C4C48[0]) = 0;
         }
         break;
     }
