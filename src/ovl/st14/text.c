@@ -319,7 +319,7 @@ void func_80100784(StgRec *rec) {
  * Fade_start_task with 0xA and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
  * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
  * plays Fade_start_task with 8 and moves to the next phase. Ends with Camera_step_scene_script and Scene_step_script_record. */
-void func_8010098C(StgRec *ctl) {
+void St14_run_scene_25_script(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         Fade_start_task(0xA);
         ctl->f05 = 0;
