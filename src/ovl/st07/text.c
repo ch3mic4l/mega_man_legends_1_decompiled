@@ -1869,55 +1869,54 @@ void func_80103194(StgRec *r) {
     func_8002D320(r->f88, 0x120011, func_8002D404(*PS1_P(u8, D_80108C18), 0x33, 0x37, 5));
 }
 
-/* Two parallel lists of 4-byte entries, read through the pointers D_80108C10 (counter D_80108C14, calls func_80103138) and D_80108C18 (counter D_80108C1C, calls func_80103194). For each list the halfword at entry+2 is a duration: 0 does nothing; negative adds duration * 4 bytes to the pointer and restarts via the helper; positive counts up and, on reaching the duration, advances the pointer by 4 and restarts via the helper. */
-/* Proposed Stg_step_timed_tracks. Steps the two four-byte command streams, following negative duration
- * jumps and advancing completed positive durations. */
-/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
- * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
-void func_801031F0(StgRec *r) {
-    s32 dur;
-    /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
-    s16 cnt;
+/* Step two four-byte script streams: zero duration holds, negative duration jumps,
+ * and positive duration advances after its counter expires. Each advance reapplies the pair.
+ * Unscheduled cursors are zero; PS1_P_LOW preserves the original low-RAM halfword read
+ * (m7-stagefix2 / m7-lowcur1: address 2 is zero on Redux). */
+void Stg_step_timed_tracks(StgRec *record) {
+    s32 duration;
+    /* s16 kept: widening `count` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
+    s16 count;
 
-    dur = PS1_P_LOW(s16, D_80108C10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
-    if (dur != 0) {
-        if (dur < 0) {
-            u32 *pos = &D_80108C10; /* read-modify-write through the global's address, as the original does (plain `D_80108C10 += ...` is cached) */
+    duration = PS1_P_LOW(s16, D_80108C10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (duration != 0) {
+        if (duration < 0) {
+            u32 *cursor_address = &D_80108C10; /* read-modify-write through the global's address, as the original does (plain `D_80108C10 += ...` is cached) */
 
-            *pos += dur * 4;
-            func_80103138(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            *cursor_address += duration * 4;
+            func_80103138(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_80108C14; /* through the counter's address, as the original */
+            s16 *counter = &D_80108C14; /* through the counter's address, as the original */
 
-            cnt = *ctr + 1;
-            *ctr = cnt;
-            if (cnt == PS1_P_LOW(s16, D_80108C10)[1]) { /* PS1-layout: duration halfword */
+            count = *counter + 1;
+            *counter = count;
+            if (count == PS1_P_LOW(s16, D_80108C10)[1]) { /* PS1-layout: duration halfword */
                 D_80108C10 += 4;
-                func_80103138(r);
+                func_80103138(record);
             }
         }
     }
-    dur = PS1_P_LOW(s16, D_80108C18)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
-    if (dur != 0) {
-        if (dur < 0) {
-            u32 *pos = &D_80108C18; /* read-modify-write through the global's address, as the original does (plain `D_80108C18 += ...` is cached) */
+    duration = PS1_P_LOW(s16, D_80108C18)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (duration != 0) {
+        if (duration < 0) {
+            u32 *cursor_address = &D_80108C18; /* read-modify-write through the global's address, as the original does (plain `D_80108C18 += ...` is cached) */
 
-            *pos += dur * 4;
-            func_80103194(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            *cursor_address += duration * 4;
+            func_80103194(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_80108C1C; /* through the counter's address, as the original */
+            s16 *counter = &D_80108C1C; /* through the counter's address, as the original */
 
-            cnt = *ctr + 1;
-            *ctr = cnt;
-            if (cnt == PS1_P_LOW(s16, D_80108C18)[1]) { /* PS1-layout: duration halfword */
+            count = *counter + 1;
+            *counter = count;
+            if (count == PS1_P_LOW(s16, D_80108C18)[1]) { /* PS1-layout: duration halfword */
                 D_80108C18 += 4;
-                func_80103194(r);
+                func_80103194(record);
             }
         }
     }
 }
 
-void func_801031F0(StgRec *r);
+void Stg_step_timed_tracks(StgRec *r);
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
 extern u32 D_80108C20, D_80108C24;
@@ -1930,9 +1929,9 @@ typedef struct {
     u16 f4;
 } SceneEnt;
 
-/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with func_801031F0(r). */
+/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with Stg_step_timed_tracks(r). */
 /* The trigger of the vertex scripts for model entries 0x0F..0x12 (restarts func_80103138 / func_80103194), as st15's
- * St15_trigger_vertex_scripts_0F_12; then steps them (func_801031F0). */
+ * St15_trigger_vertex_scripts_0F_12; then steps them (Stg_step_timed_tracks). */
 void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
     u8 *scene;
     SceneEnt *e;
@@ -1950,7 +1949,7 @@ void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
         func_80103194(r);
         D_80108C24 += 6;
     }
-    func_801031F0(r);
+    Stg_step_timed_tracks(r);
 }
 
 extern u8 D_8010682C[], D_80106844[], D_8010687C[], D_801068AC[];
@@ -2232,62 +2231,61 @@ void func_80103C10(StgRec *r) {
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108C30), 0x2A, 0x40, 6));
 }
 
-/* Steps two animation tracks: a track word points at 4-byte entries whose halfword at +2 is the duration (0 = stopped, negative = jump back by that many entries and restart). */
-/* Proposed Stg_step_timed_tracks. Steps the D_80108C28 and D_80108C30 four-byte command streams, handling
- * duration jumps and elapsed durations. */
-/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
- * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
-void func_80103C6C(StgRec *r) {
-    s32 dur;
-    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
-    s16 cnt;
+/* Step two four-byte script streams: zero duration holds, negative duration jumps,
+ * and positive duration advances after its counter expires. Each advance reapplies the pair.
+ * Unscheduled cursors are zero; PS1_P_LOW preserves the original low-RAM halfword read
+ * (m7-stagefix2 / m7-lowcur1: address 2 is zero on Redux). */
+void Stg_step_timed_tracks_b(StgRec *record) {
+    s32 duration;
+    /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
+    s16 count;
 
-    dur = PS1_P_LOW(s16, D_80108C28)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
-    if (dur != 0) {
-        if (dur < 0) {
-            u32 *pos = &D_80108C28; /* read-modify-write through the global's address, as the original does (plain `D_80108C28 += ...` is cached) */
+    duration = PS1_P_LOW(s16, D_80108C28)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (duration != 0) {
+        if (duration < 0) {
+            u32 *cursor_address = &D_80108C28; /* read-modify-write through the global's address, as the original does (plain `D_80108C28 += ...` is cached) */
 
-            *pos += dur * 4;
-            func_80103BB4(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            *cursor_address += duration * 4;
+            func_80103BB4(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_80108C2C; /* through the counter's address, as the original */
+            s16 *counter = &D_80108C2C; /* through the counter's address, as the original */
 
-            cnt = *ctr + 1;
-            *ctr = cnt;
-            if (cnt == PS1_P_LOW(s16, D_80108C28)[1]) { /* PS1-layout: duration halfword */
+            count = *counter + 1;
+            *counter = count;
+            if (count == PS1_P_LOW(s16, D_80108C28)[1]) { /* PS1-layout: duration halfword */
                 D_80108C28 += 4;
-                func_80103BB4(r);
+                func_80103BB4(record);
             }
         }
     }
-    dur = PS1_P_LOW(s16, D_80108C30)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
-    if (dur != 0) {
-        if (dur < 0) {
-            u32 *pos = &D_80108C30; /* read-modify-write through the global's address, as the original does (plain `D_80108C30 += ...` is cached) */
+    duration = PS1_P_LOW(s16, D_80108C30)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (duration != 0) {
+        if (duration < 0) {
+            u32 *cursor_address = &D_80108C30; /* read-modify-write through the global's address, as the original does (plain `D_80108C30 += ...` is cached) */
 
-            *pos += dur * 4;
-            func_80103C10(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            *cursor_address += duration * 4;
+            func_80103C10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_80108C34; /* through the counter's address, as the original */
+            s16 *counter = &D_80108C34; /* through the counter's address, as the original */
 
-            cnt = *ctr + 1;
-            *ctr = cnt;
-            if (cnt == PS1_P_LOW(s16, D_80108C30)[1]) { /* PS1-layout: duration halfword */
+            count = *counter + 1;
+            *counter = count;
+            if (count == PS1_P_LOW(s16, D_80108C30)[1]) { /* PS1-layout: duration halfword */
                 D_80108C30 += 4;
-                func_80103C10(r);
+                func_80103C10(record);
             }
         }
     }
 }
 
 void func_80103C10(StgRec *r);
-void func_80103C6C(StgRec *);
+void Stg_step_timed_tracks_b(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
 extern u32 D_80108C38, D_80108C3C;
 
-/* Same walk as St07_trigger_vertex_scripts_0F_12 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with func_80103C6C(r). */
+/* Same walk as St07_trigger_vertex_scripts_0F_12 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with Stg_step_timed_tracks_b(r). */
 /* The trigger of the vertex scripts for model entries 0x10..0x13 (restarts func_80103BB4 / func_80103C10), as st15's
- * St15_trigger_vertex_scripts_10_13; then steps them (func_80103C6C). */
+ * St15_trigger_vertex_scripts_10_13; then steps them (Stg_step_timed_tracks_b). */
 void St07_trigger_vertex_scripts_10_13(StgRec *r) {
     u8 *scene;
     SceneEnt *e;
@@ -2305,7 +2303,7 @@ void St07_trigger_vertex_scripts_10_13(StgRec *r) {
         func_80103C10(r);
         D_80108C3C += 6;
     }
-    func_80103C6C(r);
+    Stg_step_timed_tracks_b(r);
 }
 
 extern u8 D_80106B0C[], D_80106B20[], D_80106B7C[];

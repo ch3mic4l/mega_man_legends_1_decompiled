@@ -220,7 +220,7 @@ Decisions:
 - **`PS1_P_LOW` accepts KUSEG RAM** (0x00000000-0x001FFFFF, m7-stagefam6 r2): it is the accessor for an address the original follows
   without a null test, and such a 0 is stepped like any other (the sequence cursors of st00 `func_8010C6B8`/`func_8010D9A8`/`func_8010E6E0`
   and st02 `func_80102ADC` go from 0 to 4 on a match), so the whole low mirror is the bottom of the image there. `PS1_P` still aborts on it.
-  The st18 steppers `func_80100878` / `func_801013D4` read their 0 cursors the same way (m7-stagefix2: on Redux the halfword at address 2
+  The st18 steppers `Stg_step_slot5_vertex_scripts` / `Stg_step_slot6_vertex_scripts` read their 0 cursors the same way (m7-stagefix2: on Redux the halfword at address 2
   is 0 for the first 245 frames of area 0; eight more MATCHING copies in st07, st15, st1b and st1e still use `PS1_P`, `docs/pc-stagecards.md`).
 - **The RAM mirrors through the first 8 MB are accepted** (m7-gpures2, sanplay1's R14). psx-spx, "Memory Map": "2MB RAM can be
   mirrored to the first 8MB (strangely, enabled by default)" (the size "can be configured by software", psx-spx "Memory Control"). So 0x80200000-0x807FFFFF and
