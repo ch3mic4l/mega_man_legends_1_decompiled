@@ -426,7 +426,8 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110AF0);
  * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls func_80111D54(record). Ends with
  * func_8002CA10(record + 0x14, 0x100, 0x200, 0). */
 /* FUNCTIONAL: inherited D7 early cast-view address; plain trial changes PS1 bytes.
- * Matching C at BASE 3a3649599e is the equivalence proof; retained for NON_MATCHING. */
+ * BASE C with prev widened to u32 was byte-identical while MATCHING (plain-prev run).
+ * Equivalence by inspection: the u8 source zero-extends; retained for NON_MATCHING. */
 #ifdef NON_MATCHING
 void func_80110BA4(ObjHdr *h) {
     StgGrp328 *grp;
