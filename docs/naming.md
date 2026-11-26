@@ -10007,3 +10007,11 @@ All six 64-B full-extent copies (`tools/families.py --extent`, family 264 at BAS
 | `st12 0x80105974` | `St12_defer_record_3C0_free_5974` (was `func_80105974`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st12 0x80106BFC` | `St12_defer_record_10C_free_6BFC` (was `func_80106BFC`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
 | `st12 0x80107B24` | `St12_defer_record_10C_free_7B24` (was `func_80107B24`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_800318D8`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+
+## m7-stgfam5plus5 r1: st11 individually evidenced wrappers
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st11 0x80100A50` | `St11_defer_record_3C0_free_0A50` (was `func_80100A50`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st11 0x80105214` | `St11_defer_record_3C0_free_5214` (was `func_80105214`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
+| `st11 0x801067A0` | `St11_defer_record_3C0_free_67A0` (was `func_801067A0`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
