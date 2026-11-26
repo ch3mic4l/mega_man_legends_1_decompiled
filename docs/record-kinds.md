@@ -194,3 +194,15 @@ is only honest when every handler of that kind uses the bytes that way: read the
   and copies (FAKEMATCH(D7)) read `gate.rot.vy`. `Stg_init_entry_object` itself stays FUNCTIONAL (a narrow copy).
 - Both are built on swfix's region macros (`STG_REC_010_B`, `STG_REC_02C_GENERIC`, `STG_REC_038`, `STG_REC_048_GENERIC`), taken verbatim
   so the branches merge cleanly.
+
+## st14 title-controller region (m7-swpromo3fix r1)
+
+`StgTitleRec` in `src/ovl/st14/text_8010CB98.c` composes the shared region macros, replacing
+0x180..0x2C7 with 24 `SVECTOR` entries and opaque remainder, and 0x500 with `StgTabRec script`.
+The init writes entries 0..23 and sets entry 21's brightness bit; offset assertions cover the last
+brightness halfword (0x23E) and script (0x500), with total extent 0x514. The st14 scratchpad +0x5C
+table `D_80114634[5]` selects the row at 0x801144CC; subkind 6 selects `Stg_title_controller_run`,
+whose state 0 selects `Stg_title_controller_init`. `Actor_step_pool_40` supplies 0x5A4-byte slots.
+The accesses use form 2. The init is FAKEMATCH(D7): its script address survives two calls for one
+use; forming it at its use gives 16 differing lines / 236 B against 252 B. The registered
+assembly-derived fixture remains.

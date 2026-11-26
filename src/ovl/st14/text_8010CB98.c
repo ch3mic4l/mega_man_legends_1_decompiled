@@ -851,13 +851,26 @@ void Stg_title_controller_run(ObjHdr *object) {
     Stg_step_model_row_sequence_pair(object, update_block);
 }
 
-/* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
+/* Class-0x40 kind 5, subkind 6: D_80114634[5] -> D_801144CC[6].
+ * Actor_step_pool_40 supplies a 0x5A4-byte slot; this kind uses 24 entries
+ * at +0x180 and the script at +0x500 within that slot. */
+typedef struct StgTitleRec {
+STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010 STG_REC_0C4_GENERIC STG_REC_0CC SVECTOR entries[24]; u8 pad240[0x88]; STG_REC_2C8 STG_REC_308
+STG_REC_350_GENERIC STG_REC_354 STG_REC_364_GENERIC STG_REC_36C_PREFIX
+u8 f4E0[0x14]; u32 f4F4; u8 pad4F8[8]; StgTabRec script;
+} StgTitleRec;
+PS1_LAYOUT(StgTitleRec, 0x514);
+STATIC_ASSERT(STG_OFF(StgTitleRec, entries[23].pad) == 0x23E, title_last_entry);
+STATIC_ASSERT(STG_OFF(StgTitleRec, script) == 0x500, title_script);
+
 /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state.
  * The same function as st0e's Stg_title_controller_init (identical asm: tools/families.py). */
+/* FAKEMATCH(D7, edited body): the script address is held across two calls
+ * for one use (2026-11-11 D7 R2 scope); direct member-at-use is 236 vs 252 B.
+ * Equivalence test kept: st14_Stg_title_controller_init. */
 void Stg_title_controller_init(StgRec *rec) {
-    StgTabRec *sub = (StgTabRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *sub = &((StgTitleRec *)rec)->script; /* PS1-layout */
     u32 i;
 
     rec->f00 |= 2;
@@ -869,12 +882,12 @@ void Stg_title_controller_init(StgRec *rec) {
     }
     rec->f158 = 0x02000200;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* PS1-layout: one word over f15C and f15E */
     rec->f15E = 0;
     for (i = 0; i < 0x18; i++) {
-        *(s16 *)((u8 *)rec + 0x186 + i * 8) = 0x4210; /* PS1-layout */
+        ((StgTitleRec *)rec)->entries[i].pad = 0x4210; /* PS1-layout */
     }
-    *(u16 *)((u8 *)rec + 0x22E) |= 0x8000; /* PS1-layout */
+    ((StgTitleRec *)rec)->entries[21].pad |= 0x8000; /* PS1-layout */
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0, 0);
     func_8010E594((s32)PS1_A(rec), (void *)sub, 0);
@@ -887,9 +900,7 @@ void Stg_title_controller_init(StgRec *rec) {
     rec->state = 0;
     rec->f0D++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_init);
-#endif
+
 
 /* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state += 1. Every call: pos.x += 3 if f03 ==
  * 0, else pos.z += 3; then pos2, fix2 and rot2 are copied from pos, fix and rot. */
