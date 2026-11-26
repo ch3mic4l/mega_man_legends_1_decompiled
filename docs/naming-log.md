@@ -11881,5 +11881,3 @@ The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The 
 - 252 B family: st05 `801143D8` / `801144D4` become `Stg_step_paired_actor_state_a` / `_b` by address order (504 linked bytes). Both bodies and the `D_801313F8` dispatcher were read; hit handlers differ at the same call position, while collision, state reset and timer operations agree. Existing comments and readable locals retained.
 
 - 92 B st08 family: `80106714` / `8010C37C` become `Stg_run_scene_object_until_phase_B_a` / `_b` (184 linked bytes). Both bodies and f08 dispatch tables read; their release helpers differ by pool at the same call position. Existing behaviour comments and locals retained.
-
-- 104 B st07 initializer trio: `801026F8`, `80102C18`, `80102FCC` become `Stg_init_animated_actor_a`, `_b`, `_c` by address order (312 linked bytes), applying the m7-solsw89 r1 proposals above. All bodies, positional callees and table roles read; the existing trio fixture and registrations follow the identifiers. No macro or body-form change.

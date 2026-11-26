@@ -910,7 +910,7 @@ static const struct {
     {"st0e_Stg_init_entry_object", functest_st0e_Stg_init_entry_object},
     {"st13_Stg_init_entry_object", functest_st13_Stg_init_entry_object},
     {"st14_Stg_init_entry_object", functest_st14_Stg_init_entry_object},
-    {"st07_Stg_init_animated_actor_a", functest_st07_Stg_init_animated_actor_a},
+    {"st07_func_801026F8", functest_st07_func_801026F8},
     {"st07_Stg_init_scene_actor", functest_st07_Stg_init_scene_actor},
     {"st07_Stg_step_actor_motion_snapshot", functest_st07_Stg_step_actor_motion_snapshot},
     {"st07_St07_init_scheduled_actor_alt", functest_st07_St07_init_scheduled_actor_alt},

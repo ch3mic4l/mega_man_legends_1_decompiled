@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * The 104 B st07 init trio (Stg_init_animated_actor_a, Stg_init_animated_actor_c, Stg_init_animated_actor_b; same asm but the tail
+ * The 104 B st07 init trio (func_801026F8, func_80102FCC, func_80102C18; same asm but the tail
  * call): F9C4(r, 0), 22A8(r, 0, 0), then word stores 0x02000200 at +0x158 and
  * 0x42100200 at +0x15C, f08 reloaded after 22A8 and incremented as a byte, and
  * the tail handler (Stg_step_optional_actor_animation, Stg_step_actor_animation_b or Stg_step_actor_animation) last.
@@ -9,9 +9,9 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st07__Stg_init_animated_actor_a(StgRec *);
-void st07__Stg_init_animated_actor_c(StgRec *);
-void st07__Stg_init_animated_actor_b(StgRec *);
+void st07__func_801026F8(StgRec *);
+void st07__func_80102FCC(StgRec *);
+void st07__func_80102C18(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -47,16 +47,16 @@ static void exercise(void (*fn)(StgRec *), int kind, unsigned f08, unsigned seed
     fn((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 3 && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st07_Stg_init_animated_actor_a(void) {
+void functest_st07_func_801026F8(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned v, cases = 0;
     memcpy(saved, ps1ram + REC, WIN);
     ft_gen_hook = call;
     for (v = 0; v < 256; v++) {
-        exercise(st07__Stg_init_animated_actor_a, FTG_ST07_OPTANIM, v, v); cases++;
-        exercise(st07__Stg_init_animated_actor_c, FTG_ST07_3080, v, v + 0x81); cases++;
-        exercise(st07__Stg_init_animated_actor_b, FTG_ST07_2CCC, v, v + 0x45); cases++;
+        exercise(st07__func_801026F8, FTG_ST07_OPTANIM, v, v); cases++;
+        exercise(st07__func_80102FCC, FTG_ST07_3080, v, v + 0x81); cases++;
+        exercise(st07__func_80102C18, FTG_ST07_2CCC, v, v + 0x45); cases++;
     }
     FT_CHECK(cases == 768);
     ft_gen_hook = oldhook;
