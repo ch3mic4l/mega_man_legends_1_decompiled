@@ -644,7 +644,7 @@ _Static_assert(FT_SAME_TYPE(shl_06__Shl06_spawn_impact, __real_shl_06__Shl06_spa
 _Static_assert(FT_SAME_TYPE(shl_06__Shl06_register_collision, __real_shl_06__Shl06_register_collision), "flight near signature");
 
 /* st0f's scene phase: typed overlay doubles and main queries. */
-FTG_D(FTG_ST0F_3C28, st0f__func_80103C28, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST0F_3C28, st0f__St0f_init_turn_sequence_actor, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_ST0F_3CD8, st0f__Stg_talk_npc_wait_select, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_ST0F_3E08, st0f__func_80103E08, (void), (), 0, 0, 0)
 FTG_R(FTG_TURN1D5C, func_80031D5C, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
@@ -655,12 +655,12 @@ u32 __wrap_func_8003A13C(void) {
 }
 extern s32 func_80031D5C(s32, s32, s32);
 extern u32 func_8003A13C(void);
-extern void st0f__func_80103C28(StgRec *);
+extern void st0f__St0f_init_turn_sequence_actor(StgRec *);
 extern s32 st0f__Stg_talk_npc_wait_select(StgRec *);
 extern s32 st0f__func_80103E08(void);
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031D5C, func_80031D5C), "turn signature");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003A13C, func_8003A13C), "busy signature");
-_Static_assert(FT_SAME_TYPE(st0f__func_80103C28, __real_st0f__func_80103C28), "scene init signature");
+_Static_assert(FT_SAME_TYPE(st0f__St0f_init_turn_sequence_actor, __real_st0f__St0f_init_turn_sequence_actor), "scene init signature");
 _Static_assert(FT_SAME_TYPE(st0f__Stg_talk_npc_wait_select, __real_st0f__Stg_talk_npc_wait_select), "scene update signature");
 _Static_assert(FT_SAME_TYPE(st0f__func_80103E08, __real_st0f__func_80103E08), "scene query signature");
 

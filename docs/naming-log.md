@@ -12365,3 +12365,4 @@ Live claims rechecked under ruling 23. Each retained rename preserves the body f
 - `st05:func_80110550` -> `St05_step_scene_actor_vertical_coast`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
 - `st06:func_80111DF0` -> `St06_apply_hit_damage_mode_3`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
 - `st05:func_8011466C` -> `St05_step_paired_actor_wait_60_frames`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.
+- `st0f:func_80103C28` -> `St0f_init_turn_sequence_actor`: applied from the existing Names proposal (its pass and behavior/source citation retained); definition, declarations and callers checked.

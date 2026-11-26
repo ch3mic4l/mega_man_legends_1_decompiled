@@ -1021,7 +1021,7 @@ void functest_st0d_St0d_init_boat_shop_actor_scripts(void);
 void functest_st0d_St0d_init_boat_shop_script_actor(void);
 void functest_st00_St00_matrix_actor_setup(void);
 void functest_st03_St03_init_dialog_actor_on_floor(void);
-void functest_st0f_func_80103C28(void);
+void functest_st0f_St0f_init_turn_sequence_actor(void);
 void functest_st13_Stg_actor_chaser_check_wall_and_ground(void);
 void functest_st1a_Stg_actor_chaser_check_wall_and_ground(void);
 void functest_st0f_Stg_near_actor_init(void);

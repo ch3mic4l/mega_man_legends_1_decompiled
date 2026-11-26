@@ -2047,10 +2047,10 @@ void Stg_state_dispatch_frame_update(ObjHdr *h) {
 }
 
 s32 Stg_talk_npc_wait_select(StgRec *);
-void func_80103C28(StgRec *);
+void St0f_init_turn_sequence_actor(StgRec *);
 s32 func_80103E08(void);
 
-/* Switch on f09. 0: func_80103C28(rec), then f09++. 1: f09++ once Stg_talk_npc_wait_select(rec) is non-zero. 2: f56 is stepped by func_80031BEC(&pos, &player pos,
+/* Switch on f09. 0: St0f_init_turn_sequence_actor(rec), then f09++. 1: f09++ once Stg_talk_npc_wait_select(rec) is non-zero. 2: f56 is stepped by func_80031BEC(&pos, &player pos,
  * f56, f64); when that step is 0 and func_8003A13C() returns 0, calls func_80063BC8(&pos, 3, 0, func_80103E08()) and func_800322A8(rec, 8, 0),
  * sets state = 0 and f09++. 3: once D_800987B0[0] is 0, calls Camera_move_end_scene_restore and f09++. 4: f56 is stepped by func_80031D5C(sub flags,
  * f56, f64); when that step is 0 and func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and sets f09 = 1.
@@ -2069,7 +2069,7 @@ void Stg_step_player_turn_sequence(StgRec *rec) {
     phase = rec->f09;
     switch (phase) {
     case 0:
-        func_80103C28(rec);
+        St0f_init_turn_sequence_actor(rec);
         rec->f09++;
         break;
     case 1:
@@ -2122,7 +2122,7 @@ extern s32 D_801060F8;
  * func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210 and f78
  * = 0. Takes v = func_80048E6C(rec) into pos.y and f20 = v << 16, clears f6E, fB0 and fB2, sets
  * f10 to the address of D_801060F8, calls func_800322A8(rec, 0, 0) and sets state = 0. */
-void func_80103C28(StgRec *r) {
+void St0f_init_turn_sequence_actor(StgRec *r) {
     s32 v;
 
     r->f64 = 0x80;

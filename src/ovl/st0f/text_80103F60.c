@@ -157,7 +157,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 s32 func_80048E6C(u8 *rec);
 extern s32 D_801060F8;
-void func_80103C28(StgRec *r);
+void St0f_init_turn_sequence_actor(StgRec *r);
 extern u32 D_8010612C[];
 void Stg_kind_dispatch_frame_update(ObjHdr *h);
 void St0f_init_talk_npc(StgRec *r);
