@@ -1,3 +1,4 @@
+void functest_st09_St09_update_pacing_object(void);
 void functest_func_800665FC(void);
 void functest_st09_Stg_init_actor_with_children(void);
 void functest_st17_St17_group_0B_step_scene_scripts(void);
@@ -74,6 +75,7 @@ static const struct {
     void (*run)(void);
 } tests[] = {
     {"func_800665FC", functest_func_800665FC},
+    {"st09_St09_update_pacing_object", functest_st09_St09_update_pacing_object},
     {"st17_St17_group_0B_step_scene_scripts", functest_st17_St17_group_0B_step_scene_scripts},
     {"st17_St17_group_0B_step_timed_text", functest_st17_St17_group_0B_step_timed_text},
     {"st17_St17_group_0B_init_scene_variant_actor", functest_st17_St17_group_0B_init_scene_variant_actor},

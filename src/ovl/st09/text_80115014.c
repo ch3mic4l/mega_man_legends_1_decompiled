@@ -444,10 +444,10 @@ void St09_update_pacing_object(StgRec *rec) {
     PS1_FN(StgFn, D_8011E310[rec->f09])(rec);
     kind->pos_draw = *(Bytes8 *)&move->pos;
     RotMatrix((SVECTOR *)&move->rot, &kind->mat);
-    D_8011E9B8[0] = 0x200;
-    D_8011E9BC = 0x200;
-    D_8011E9C0 = 0x200;
-    ScaleMatrix(&kind->mat, (VECTOR *)D_8011E9B8);
+    PS1_RAM_REF(s32, D_8011E9B8[0]) = 0x200;
+    PS1_RAM_REF(s32, D_8011E9BC) = 0x200;
+    PS1_RAM_REF(s32, D_8011E9C0) = 0x200;
+    ScaleMatrix(&kind->mat, (VECTOR *)&PS1_RAM_REF(s32, D_8011E9B8[0]));
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x50, 0x200, 0);
     }
