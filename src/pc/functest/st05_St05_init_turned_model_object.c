@@ -63,5 +63,8 @@ void functest_st05_St05_init_turned_model_object(void){
         FT_CHECK(cursor==3);FT_CHECK(!memcmp(want,ps1ram,PS1_RAM_SIZE));
     }
     ft_gen_hook=old_gen;ft_hook_RotMatrixY=old_rot;ft_hook_ScaleMatrix=old_scale;
-    memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);free(want);
+    memcpy(ps1ram,saved,PS1_RAM_SIZE);
+    FT_CHECK(!memcmp(ps1ram,saved,PS1_RAM_SIZE));
+    FT_CHECK(ft_gen_hook==old_gen && ft_hook_RotMatrixY==old_rot && ft_hook_ScaleMatrix==old_scale);
+    free(saved);free(want);
 }
