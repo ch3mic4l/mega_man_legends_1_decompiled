@@ -874,7 +874,6 @@ void functest_st13_Stg_leaper_check_wall_and_ground(void);
 void functest_st19_func_80113930(void);
 void functest_st19_St19_early_script_actor_frame_update(void);
 void functest_st19_St19_group_actor_frame_update(void);
-void functest_st19_St19_init_part_record(void);
 void functest_st19_St19_init_eight_point_actor(void);
 void functest_Camera_aim_at_target(void);
 void functest_st13_func_8010F4A0(void);
