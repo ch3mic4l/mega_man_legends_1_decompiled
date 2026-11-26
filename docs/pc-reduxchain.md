@@ -346,9 +346,12 @@ completed both sides to the 38201 bound (639 s on Redux, BIOS
 `SCPH-7001 (US) (502224b6) [Scph7001.bin]`), leaving 38 of 38 legs completed
 and 0 partial legs. Its endpoint and split-order measurements are in the tables
 above, with captures under `build/pc/reduxchain4-r1/` in lane4
-(`card-attack-unforged-win-4lnr4h7k/` for the full leg, `padprobe/` and
-`padprobe2/` for the loop-top state and `Pads_update` probes, 0 `T`-row
-mismatches against the full-leg trace).
+(`card-attack-unforged-win-4lnr4h7k/` for the full leg, and `padprobe2/` for
+the loop-top state and `Pads_update` probes, 0 `T`-row mismatches against the
+full-leg trace; `padprobe2/` supersedes `padprobe/` for the pad and
+`rand_calls` order, with `padprobe/` kept only for the life and game-over
+passes 9962, 14305, 14418 and 14447, which both runs agree on where both
+report them).
 
 ## Stage-setup CD charge
 
