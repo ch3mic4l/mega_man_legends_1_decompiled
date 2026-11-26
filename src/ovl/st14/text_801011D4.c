@@ -1424,7 +1424,7 @@ STATIC_ASSERT(STG_OFF(StgChild16Rec,f38)==0x38,child16_position);
 /* FAKEMATCH(D7, edited body): the real timer member address is saved before registration and used afterward (D7, refused 2026-11-02; allowed 2026-11-18). */
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
-    u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x80103A34 precedes func_8002F9C4. */
+    u32 *scale_word = &obj->f2C; /* D7: saved real timer member address; FAKEMATCH, not the R2 exception. */
     StgChild16Rec *child;
 
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
