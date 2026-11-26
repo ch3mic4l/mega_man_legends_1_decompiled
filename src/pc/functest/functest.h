@@ -425,7 +425,7 @@ void functest_st05_Stg_step_title_continue(void);
 void functest_st05_St05_step_phase_object_frame(void);
 void functest_st05_St05_actor_shadow_step(void);
 void functest_st05_Stg_floater_rise_and_bob(void);
-void functest_st05_func_80118FF8(void);
+void functest_st05_St05_init_kind0_stage_object(void);
 void functest_st05_St05_step_route_walk_and_retreat_0(void);
 void functest_st05_St05_step_route_walk_and_retreat_2(void);
 void functest_st05_Stg_init_support_choice_actor(void);

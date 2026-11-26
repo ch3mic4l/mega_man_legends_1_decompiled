@@ -12117,3 +12117,13 @@ assembly alternative use the new identifier.
 The initial four st06 renames (89cbf41ffb) were reverted by 76f8a15566:
 branchclash found a game-source conflict in st06/text.c with decomp. The
 spawn-pair and single-spawn helpers stay proposals under the section skip rule.
+
+- m7-stgsingle30: st05 80118FF8 -> `St05_init_kind0_stage_object` (m7-stgsingle9 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 8010C1F4 -> `St05_init_variant_actor` (m7-stgsingle9 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 80102944 -> `St05_draw_title_loader_background_tile` (m7-stgsingle9 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 801075B4 -> `St05_spawn_actor_list_0F_08CC_0` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).
+
+- m7-stgsingle30: st05 801076E8 -> `St05_spawn_actor_list_11_08E0_0` (m7-stgnamesw1 r1 behaviour proposal; complete identifier rename, existing body forms retained).

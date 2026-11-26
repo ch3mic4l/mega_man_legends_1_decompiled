@@ -540,7 +540,7 @@ void func_801019DC(StgRec *);
 void Title_setup_after_disc_load(StgRec *);
 void Stg_run_row_handler_b(StgHdlRec *);
 void Title_step_place_player_after_load(StgRec *);
-void func_80102944(void);
+void St05_draw_title_loader_background_tile(void);
 extern s8 D_80137DBC;
 extern s8 D_80137DF8;
 extern s16 D_8012EF00[];
@@ -602,7 +602,7 @@ void Title_step_disc_loader(StgRec *loader) {
             Stg_run_row_handler_b((StgHdlRec *)loader);
             Camera_step_scene_script();
             if (*(u8 *)&D_80137DBC != 0) {
-                func_80102944();
+                St05_draw_title_loader_background_tile();
             }
             switch ((u8)D_80137DF8) {
             case 0:
@@ -1326,7 +1326,7 @@ extern u8 D_80137DE0[];
    D_80137DC0 (4 entries of 0x10 bytes per buffer index) and the second from D_80137DE0 (3 entries of 0xC) with
    func_800176DC, makes the second a draw mode with tpage GetTPage(2, 2, 0, 0), and links both into the D_80098934[0]
    ordering table at +0x74. */
-void func_80102944(void) {
+void St05_draw_title_loader_background_tile(void) {
     u8 *s0;
     u8 *s1;
     P_TAG *ot;

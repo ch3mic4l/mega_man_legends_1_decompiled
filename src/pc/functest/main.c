@@ -715,7 +715,7 @@ static const struct {
     {"st05_St05_step_phase_object_frame", functest_st05_St05_step_phase_object_frame},
     {"st05_St05_actor_shadow_step", functest_st05_St05_actor_shadow_step},
     {"st05_Stg_floater_rise_and_bob", functest_st05_Stg_floater_rise_and_bob},
-    {"st05_func_80118FF8", functest_st05_func_80118FF8},
+    {"st05_St05_init_kind0_stage_object", functest_st05_St05_init_kind0_stage_object},
     {"st05_St05_step_route_walk_and_retreat_0", functest_st05_St05_step_route_walk_and_retreat_0},
     {"st05_St05_step_route_walk_and_retreat_2", functest_st05_St05_step_route_walk_and_retreat_2},
     {"st05_Stg_init_support_choice_actor", functest_st05_Stg_init_support_choice_actor},
