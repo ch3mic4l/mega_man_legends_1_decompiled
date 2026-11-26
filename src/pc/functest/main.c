@@ -1,3 +1,4 @@
+void functest_Moji_cmd_BD_apply_shop_price(void);
 void functest_Camera_step_behind_player(void);
 void functest_Sound_command_start_sep(void);
 void functest_Load_screen_expand_ring(void);
@@ -78,6 +79,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"Moji_cmd_BD_apply_shop_price", functest_Moji_cmd_BD_apply_shop_price},
     {"Camera_step_behind_player", functest_Camera_step_behind_player},
     {"Sound_command_start_sep", functest_Sound_command_start_sep},
     {"Load_screen_expand_ring", functest_Load_screen_expand_ring},
