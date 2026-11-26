@@ -2287,7 +2287,7 @@ void Stg_actor_hop_wall_stop(StgRec *arg0);
 /* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then Stg_actor_airborne_move.
  * Functest: src/pc/functest/st09_Stg_actor_hit_hop_launch.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
 
-#ifdef NON_MATCHING
+/* FAKEMATCH(reload-block): two-store do/while boundary retained from the FUNCTIONAL body (reload boundary refused 2026-11-03; FAKEMATCH allowed 2026-11-16). */
 void Stg_actor_hit_hop_launch(StgRec *r) {
     s32 y;
 
@@ -2308,9 +2308,6 @@ void Stg_actor_hit_hop_launch(StgRec *r) {
     }
     Stg_actor_airborne_move(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_hit_hop_launch);
-#endif
 
 /* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise Stg_actor_start_turn_around; when f74 is nonzero, Stg_actor_airborne_move. */
 void Stg_actor_hit_hop_land(StgRec *r) {
