@@ -580,3 +580,5 @@ St05_step_scene_actor_turn_after_animation = 0x8011FBA4; // type:func
 Stg_route_member_check_stop = 0x8012A83C; // type:func
 St05_step_linked_signal_sounds = 0x8011366C; // type:func
 Stg_floater_collect = 0x80123094; // type:func
+Stg_step_paired_actor_state_a = 0x801143D8; // type:func
+Stg_step_paired_actor_state_b = 0x801144D4; // type:func

@@ -514,7 +514,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_update_paired_acto
 
 /* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: St05_paired_actor_take_hit(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
  * that bit cleared. Then the halfword at +0x312 counts down to 0 and so does the one at +0x35A. */
-void func_801143D8(StgRec *rec) {
+void Stg_step_paired_actor_state_a(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
     u32 updated_flags;
@@ -548,8 +548,8 @@ void func_801143D8(StgRec *rec) {
 }
 
 
-/* As func_801143D8 (sub-record at +0x308, D_801313F8[f09]) but calls St05_paired_actor_take_counted_hit(rec) when f308 & 2. */
-void func_801144D4(StgRec *rec) {
+/* As Stg_step_paired_actor_state_a (sub-record at +0x308, D_801313F8[f09]) but calls St05_paired_actor_take_counted_hit(rec) when f308 & 2. */
+void Stg_step_paired_actor_state_b(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
     u32 updated_flags;
@@ -1122,8 +1122,8 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
  * (animation 6, 10 ticks), sets f09 = 5 and swaps the route (St05_swap_route_descriptors). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void St05_step_route_walk_and_retreat_0(StgRec *rec) {
-    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_2, func_801143D8 and
-     * func_801144D4 (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
+    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_2, Stg_step_paired_actor_state_a and
+     * Stg_step_paired_actor_state_b (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
     s32 value = -1; /* -1 (no link) for the link test of case 0, then the squared distance of cases 2 and 3: the asm holds -1 in a1 from the prologue and sums the distance into a1 */
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -1225,8 +1225,8 @@ wait:
  * retreats, then expires the pause through the same route flags and helpers). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
 void St05_step_route_walk_and_retreat_2(StgRec *rec) {
-    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_0, func_801143D8 and
-     * func_801144D4 (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
+    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings St05_step_route_walk_and_retreat_0, Stg_step_paired_actor_state_a and
+     * Stg_step_paired_actor_state_b (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
     s32 value = -1; /* -1 (no link) for the link test of case 0, then the squared distance of cases 2 and 3: the asm holds -1 in a1 from the prologue and sums the distance into a1 */
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -1545,7 +1545,7 @@ s16 St05_select_adjacent_route_exit(StgRec *actor) {
     return direction;
 }
 
-/* The hit reaction of the paired actors (the objects whose state table is D_801313F8: called by Stg_update_paired_actor and func_801143D8 while bit 1 of the
+/* The hit reaction of the paired actors (the objects whose state table is D_801313F8: called by Stg_update_paired_actor and Stg_step_paired_actor_state_a while bit 1 of the
  * sub-record +0x308's flags is set). The word at +0x31C is the hit it took: the low
  * 24 bits are the damage, bits 27 to 29 say the hit was one that hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of the companion object (+0x33C);
  * the object's life +0x6E (the old value kept in +0xB2) is reduced by the damage, and when it is used up and the companion's byte +0xE has not bit 7 the object is done for: sound
@@ -1586,7 +1586,7 @@ extern u32 D_80138020;
 extern u8 D_801317CC[];
 extern s32 D_801317D0[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-/* The paired actors' hit reaction with a damage counter at +0x35C (the sibling of St05_paired_actor_take_hit, called by func_801144D4, which runs the same state table D_801313F8, while bit 1 of the sub-record's
+/* The paired actors' hit reaction with a damage counter at +0x35C (the sibling of St05_paired_actor_take_hit, called by Stg_step_paired_actor_state_b, which runs the same state table D_801313F8, while bit 1 of the sub-record's
  * flags is set). The word at +0x31C is the hit it took: the low 24 bits are the damage, bits 27 to 29 say the hit hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of
  * the companion object (+0x33C) and takes the damage off the counter +0x35C; while the counter is above 0, or the companion's byte +0xE has bit 7, the sound is 0xA0. When it is used up the sound is
  * 0xA2, scene flag 0x605 is set and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is set and the globals D_80138078, D_80138080 and D_80138020 are set
