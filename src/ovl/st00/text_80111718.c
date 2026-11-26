@@ -3366,7 +3366,7 @@ void func_80117094(StgFx *a) {
         e->f1C = a->f1C;
         e->f20 = a->f20;
         e->f1E = a->f1E;
-        if ((s8)e->f0E == 7) { /* codegen: e->f0E is read here and at the table index (cached in a u8 local: 13 differing lines, 304 -> 308 B) */
+        if ((s8)e->f0E == 7) { /* codegen: e->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
             e->f14 = 0x3C880006;
         } else {
             e->f14 = 0x3C880026;
