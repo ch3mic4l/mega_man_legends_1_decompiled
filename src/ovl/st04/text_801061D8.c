@@ -708,7 +708,7 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
  * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
-void func_80106E84(StgRec *obj) {
+void St04_step_anim_chain_10_11_17(StgRec *obj) {
     StgSub *subrec;
 
     subrec = &obj->sub;
@@ -720,21 +720,21 @@ void func_80106E84(StgRec *obj) {
         obj->f350 = 0;
         /* fallthrough */
     case 1:
-        subrec->f4 = (s16)(subrec->f4 - 1);
+        subrec->f4 = subrec->f4 - 1;
         if (subrec->f4 < 0) {
             obj->state = 2;
             obj->fAC = 0x11;
-            subrec->f4 = (s16)((*(u16 *)&subrec->f2 & 3) * 0x17); /* PS1-layout */
+            subrec->f4 = (STG_GET_BYTE_PAIR_HALF(subrec->f2, subrec->cnt) & 3) * 0x17; /* PS1-layout */
     case 2:
-            subrec->f4 = (s16)(subrec->f4 - 1);
+            subrec->f4 = subrec->f4 - 1;
             if (subrec->f4 < 0) {
                 obj->state = 3;
                 obj->fAC = 0x17;
                 subrec->f4 = 0x14;
     case 3:
-                subrec->f4 = (s16)(subrec->f4 - 1);
+                subrec->f4 = subrec->f4 - 1;
                 if (subrec->f4 < 0) {
-                    subrec->flags = (u16)(subrec->flags | 1);
+                    subrec->flags = subrec->flags | 1;
                 }
             }
         }
@@ -742,7 +742,7 @@ void func_80106E84(StgRec *obj) {
     }
 }
 
-/* The tail of the record from +0x348 as func_80106F90 sees it (PS1-layout): the StgSub group, then two halfwords at +0x3C and +0x3E (StgRec's padding at 0x384 and 0x386). */
+/* The tail of the record from +0x348 as St04_step_quarter_turn_hit_check sees it (PS1-layout): the StgSub group, then two halfwords at +0x3C and +0x3E (StgRec's padding at 0x384 and 0x386). */
 typedef struct {
     StgSub sub;     /* 0x00 */
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -752,10 +752,10 @@ typedef struct {
 } StgSub64;
 PS1_LAYOUT(StgSub64, 0x40);
 
-/* Uses the group at +0x348 as StgSub64. State 0: f56 = (f56 + 0x10) & 0xF00, fAC = 0x12 if flags & 0x40 else 0x13, f4 = 0x27, f8 = 0, then falls through into state 1. State 1: count down; on expiry turn f56 by +-0x400 (by flags & 0x40),
- * f3E = 0xE53 or 0x1AD, state 2, fAC = 0x14, f44 = 0x26, f6 = ((halfword over f2 & 3) + 1) << 5, f4 = f6, and continues into state 2 in the same call; otherwise f3E changes by 0xB and the call ends. State 2: func_8002FEA4, func_8004B414 hit mask; on expiry or
- * hit & 0xF00 go to state 3 with f3C = 0, 1 or 2. State 3: count down; on expiry fAC = 0, undo the turn, f3E = 0, flags |= 1; otherwise f3E changes by 0xB. */
-void func_80106F90(StgRec *obj) {
+/* D_8010CA4C handler: wait, turn a quarter turn, then move and check hits.
+ * Store the hit class in the tail, count down and undo the turn.
+ * Uses the StgSub64 tail fields and sets completion bit 1 when finished. */
+void St04_step_quarter_turn_hit_check(StgRec *obj) {
     StgSub64 *extended_sub;
     s32 hit;
 
@@ -763,7 +763,7 @@ void func_80106F90(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        obj->f56 = (s16)((obj->f56 + 0x10) & 0xF00);
+        obj->f56 = ((obj->f56 + 0x10) & 0xF00);
         if (extended_sub->sub.flags & 0x40) {
             obj->fAC = 0x12;
         } else {
@@ -773,32 +773,32 @@ void func_80106F90(StgRec *obj) {
         extended_sub->f8 = 0;
         /* fallthrough */
     case 1:
-        extended_sub->sub.f4 = (s16)(extended_sub->sub.f4 - 1);
+        extended_sub->sub.f4 = (extended_sub->sub.f4 - 1);
         if (extended_sub->sub.f4 < 0) {
             if (extended_sub->sub.flags & 0x40) {
-                obj->f56 = (s16)((obj->f56 + 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 + 0x400) & 0xFFF);
                 extended_sub->f3E = 0xE53;
             } else {
-                obj->f56 = (s16)((obj->f56 - 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 - 0x400) & 0xFFF);
                 extended_sub->f3E = 0x1AD;
             }
             obj->state = 2;
             obj->fAC = 0x14;
             obj->f44 = 0x26;
-            extended_sub->sub.f6 = (s16)(((*(u16 *)&extended_sub->sub.f2 & 3) + 1) << 5); /* PS1-layout: halfword over f2 and cnt */
+            extended_sub->sub.f6 = (((STG_GET_BYTE_PAIR_HALF(extended_sub->sub.f2, extended_sub->sub.cnt) & 3) + 1) << 5); /* PS1-layout: halfword over f2 and cnt */
             extended_sub->sub.f4 = extended_sub->sub.f6;
         } else {
             if (extended_sub->sub.flags & 0x40) {
-                extended_sub->f3E = (u16)(extended_sub->f3E - 0xB);
+                extended_sub->f3E = (extended_sub->f3E - 0xB);
             } else {
-                extended_sub->f3E = (u16)(extended_sub->f3E + 0xB);
+                extended_sub->f3E = (extended_sub->f3E + 0xB);
             }
             break;
         }
     case 2:
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
         hit = func_8004B414((u8 *)obj);
-        extended_sub->sub.f4 = (s16)(extended_sub->sub.f4 - 1);
+        extended_sub->sub.f4 = (extended_sub->sub.f4 - 1);
         if (extended_sub->sub.f4 < 0) {
             obj->state = 3;
             if (extended_sub->sub.flags & 0x40) {
@@ -824,23 +824,23 @@ void func_80106F90(StgRec *obj) {
     case 3:
         /* NEEDED (formlint): reread `obj->sub.f4` x2 cached in a new local of the field's own type: 11 differing
          * lines, size 724 -> 720 B. */
-        obj->sub.f4 = (s16)(obj->sub.f4 - 1);
+        obj->sub.f4 = (obj->sub.f4 - 1);
         if (obj->sub.f4 < 0) {
             obj->fAC = 0;
             /* NEEDED (formlint): reread `obj->sub.flags` x2 cached in a new local of the field's own type: 17
              * differing lines, size 724 -> 700 B. */
             if (obj->sub.flags & 0x40) {
-                obj->f56 = (s16)((obj->f56 - 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 - 0x400) & 0xFFF);
             } else {
-                obj->f56 = (s16)((obj->f56 + 0x400) & 0xFFF);
+                obj->f56 = ((obj->f56 + 0x400) & 0xFFF);
             }
             extended_sub->f3E = 0;
-            extended_sub->sub.flags = (u16)(extended_sub->sub.flags | 1);
+            extended_sub->sub.flags = (extended_sub->sub.flags | 1);
         } else {
             if (obj->sub.flags & 0x40) {
-                *(u16 *)((u8 *)obj + 0x386) = (u16)(*(u16 *)((u8 *)obj + 0x386) + 0xB); /* PS1-layout */
+                extended_sub->f3E = (extended_sub->f3E + 0xB);
             } else {
-                *(u16 *)((u8 *)obj + 0x386) = (u16)(*(u16 *)((u8 *)obj + 0x386) - 0xB); /* PS1-layout */
+                extended_sub->f3E = (extended_sub->f3E - 0xB);
             }
         }
         break;

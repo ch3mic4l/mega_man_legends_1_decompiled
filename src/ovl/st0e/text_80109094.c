@@ -1570,12 +1570,15 @@ extern StgPos D_80110CF4[4][16];
 void Model_table_entry_set(u32 model, u32 idx, u8 *colour);
 extern u16 D_80110F42[][25];
 
-/* Init: f30 = 0x400, f34 = 0, f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080. When Sce_flag_test(0x62D)
- * != 0 restores the 16 Model_table_entry words from D_80110CF4[f03]; when f03 == 3 sets flag 0x62D. Then saves
- * those 16 entries and 0x19 vertex halfwords of the model into D_80110CF4[f03] and D_80110F42[f03], state = (f03 -
- * 1) * 0x10, the word at +0x44 = Map_cell_tile(&f38), the word at +0xC = STAGE_IDX[that].node, f2C =
- * func_8003AC24(D_80110698), f08 = 1, f09 = 0, f0B = 0. */
-void func_8010BFB4(StgRec *rec) {
+/* Initialize the flagged model effect and its tile state.
+ * Restore cached colours when flag 0x62D is set, then cache colours and vertices.
+ * Select the state by model variant and prepare the effect texture. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the computed word at +0x0C spans f0C..f0F (D16,
+ * 2026-11-10); computed four-field stores have no allowed macro. A typed
+ * whole-kind view changes scheduling (516 vs 524 bytes); keep the original C.
+ * Synthetic oracle: st0e_Stg_init_flagged_model_effect covers every byte and call boundary. */
+void Stg_init_flagged_model_effect(StgRec *rec) {
     StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
     u32 i;
     u16 *vtx;
@@ -1613,6 +1616,9 @@ void func_8010BFB4(StgRec *rec) {
     rec->f09 = 0;
     rec->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_flagged_model_effect);
+#endif
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
 
