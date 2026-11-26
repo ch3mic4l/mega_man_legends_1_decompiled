@@ -969,7 +969,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
             } else {
                 obj->f56 = r;
             }
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B in one halfword store; D16 deferred (m7-d16sweep5fix r1): case 0 rewrites f0B before any read or call, so no fixture can tell the pair macro from a state-only store */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* state and f0B in one halfword store (class A1, user 2026-11-08); case 0 stores f0B again before any read or call */
             goto enter_fall;
         }
         break;
