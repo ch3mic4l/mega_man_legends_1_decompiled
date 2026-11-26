@@ -83,7 +83,7 @@ static void run(int which) {
     for (hp_case = 0; hp_case < 300; hp_case++) {
         unsigned j, k;
         u8 *blk = ps1ram + HP_BLK;
-        u32 w, f88 = 0x80123450u + hp_case;
+        u32 w, f88 = (PS1_KSEG0_BASE | 0x123450u) + hp_case;
         memset(blk, 0, 0x200);
         for (j = 0; j < 0x14; j++) blk[j] = (u8)(j * 151 + hp_case * 7 + 3);
         /* PS1-layout: the block's asm offsets */

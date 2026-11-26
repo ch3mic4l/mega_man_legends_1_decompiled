@@ -46,7 +46,7 @@ static s32 record_call(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s
 void functest_st14_Stg_actor_queue_near_record(void) {
     static const u8 f01s[] = {0x00, 0x01, 0x7F, 0x80, 0xFF};
     static const u16 ys[] = {0x0000, 0x004F, 0x0050, 0x0051, 0x7FFF, 0x8000, 0xFFB0, 0xFFFF};
-    static const u32 w378s[] = {0x00000000u, 0x04080000u, 0xFFFFFFFFu, 0x12345678u, 0x80000001u};
+    static const u32 w378s[] = {0x00000000u, 0x04080000u, 0xFFFFFFFFu, 0x12345678u, (1u << 31) | 1u}; /* a flag word: the top and bottom bits */
     static StgFn *const fns[] = {st09__Stg_actor_queue_near_record, st14__Stg_actor_queue_near_record, st1a__Stg_actor_queue_near_record};
     u8 saved[T_WIN], expected[T_WIN];
     u8 *record = ps1ram + T_REC;
