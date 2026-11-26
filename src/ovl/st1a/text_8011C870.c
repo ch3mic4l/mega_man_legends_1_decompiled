@@ -3074,17 +3074,26 @@ void Stg_homing_trail_step(StgRec *shot) {
 
 extern s16 D_80133160[5];
 
+
+/* Class-40 kind 0x32 effects use 0x10C-byte pool slots. */
+typedef struct {
+    STG_REC_HEAD_PREFIX u8 f0F; STG_REC_010_B STG_REC_02C_GENERIC
+    StgPos f38; u32 f40; SVECTOR dir;
+} StgHeadingEffect;
+PS1_LAYOUT(StgHeadingEffect, 0x4C);
+STATIC_ASSERT(STG_OFF(StgHeadingEffect, dir) == 0x44, heading_direction);
+
 /* Starts a 16-tick fade and, at height -30 or above, emits three or five
  * direction effects toward the player. Later calls count down and free the
  * actor at zero; the countdown also supplies the packed color channels.
- * The stage object kind is unknown. */
+ * The stage object kind is unknown. The defined effect record removes a partial
+ * view; without the refused unused frame local, 16 stack-offset lines differ. */
 #ifdef NON_MATCHING
 void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
-    s32 unused[4];
     s32 heading;
     s32 effect_count;
     s32 effect_index;
-    StgEffObj *effect;
+    StgHeadingEffect *effect;
 
     if (rec->f09 == 0) {
         rec->state = 0x10;
@@ -3095,7 +3104,7 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
             if (D_800C1B6B[0] >= 2) effect_count = 5;
             for (effect_index = 0; effect_index < effect_count; effect_index++) {
-                effect = (StgEffObj *)func_80031518();
+                effect = (StgHeadingEffect *)func_80031518();
                 if (effect != NULL) {
                     effect->f00 = 1;
                     effect->f02 = 0x32;
