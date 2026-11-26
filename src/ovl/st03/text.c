@@ -80,7 +80,7 @@ void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
     u32 rect_word;
-    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     func_80022FD4(PS1_P(void, D_801146C4[D_800C1B61[0]]));
     rect_off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(rect_off);
@@ -111,9 +111,9 @@ void Stg_entry_setup(void) {
                 D_800C1B89[0] = 3;
                 D_800C1B8A[0] = 1;
                 D_800C1B8B[0] = 0;
-                PS1_RAM_REF(u8, D_800B55FE[0]) = 1;
+                D_800B55FE[0] = 1;
             } else if (Sce_flag_test(3) == 0) {
-                PS1_RAM_REF(u8, D_800B55FE[0]) = 0;
+                D_800B55FE[0] = 0;
                 pl->f00 |= 3;
             }
             break;
