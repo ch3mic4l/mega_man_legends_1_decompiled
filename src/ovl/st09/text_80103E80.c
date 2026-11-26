@@ -50,7 +50,7 @@ s32 Pool_class_of_id(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
 void Stg_spawn_queue_run_slot(s8 arg0);
-void func_80103A48(u8 *arg0);
+void St09_defer_record_3C0_free_3A48(u8 *arg0);
 
 extern u32 D_80098844;
 

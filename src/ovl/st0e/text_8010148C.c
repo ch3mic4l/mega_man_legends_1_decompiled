@@ -341,7 +341,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
 }
 
 /* Calls func_80031824(rec). */
-void func_80101D00(StgRec *rec) {
+void St0e_defer_record_3C0_free_1D00(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -1850,7 +1850,7 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 /* When fC4 has any of mask 0xF00 or f80, compared unsigned, is above 0x200000: f380 = (f56 + 0x800) & 0xFFF; fAC = 0xE when f380 is below f56, else 0xD; func_800322A8(rec, fAC, 0); state = 4; the s16 at 0x380 = (f56 + 0x800) & 0xFFF again.
  * Otherwise func_8002FEA4(rec, f44, 0, 0). */
 #ifdef NON_MATCHING
-void func_80104BDC(StgRec *rec) {
+void Stg_actor_reaction_run(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
@@ -1868,7 +1868,7 @@ void func_80104BDC(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104BDC);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", Stg_actor_reaction_run);
 #endif
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at 0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8(rec, 1, 0).
@@ -2368,7 +2368,7 @@ void Stg_floater_mode_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80105B40(StgRec *rec) {
+void St0e_defer_record_10C_free_5B40(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3017,7 +3017,7 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80106E34(StgRec *rec) {
+void St0e_defer_record_10C_free_6E34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3240,7 +3240,7 @@ void Stg_hoverer_step(StgRec *rec, s32 unused) {
 }
 
 /* func_800318D8(rec). */
-void func_8010764C(StgRec *rec, s32 unused) {
+void St0e_defer_record_10C_free_764C(StgRec *rec, s32 unused) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3389,7 +3389,7 @@ void Stg_draw_cardon_stacked_billboards(StgRec *rec) {
 }
 
 /* func_80031824(record_bytes). */
-void func_80107B94(StgRec *h) {
+void St0e_defer_record_3C0_free_7B94(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     func_80031824(record_bytes);
 }
@@ -3550,7 +3550,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", Stg_step_cardon_hit_re
 #endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80108084(StgRec *rec) {
+void St0e_defer_record_3C0_free_8084(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -3734,7 +3734,7 @@ void St0e_step_tilt_z_to_C00(StgRec *rec) {
 void func_80108574(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010857C(StgRec *rec) {
+void St0e_defer_classE0_free_857C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -3919,7 +3919,7 @@ void Stg_spawn_cardon_scattered_bursts(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80108C94(StgRec *rec) {
+void St0e_defer_record_10C_free_8C94(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -4035,7 +4035,7 @@ void Stg_step_cardon_interaction_prompt(StgRec *rec) {
 }
 
 /* func_800318D8(rec). */
-void func_80109038(StgRec *rec) {
+void St0e_defer_record_10C_free_9038(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 

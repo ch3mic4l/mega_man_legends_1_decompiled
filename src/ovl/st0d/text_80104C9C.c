@@ -3666,7 +3666,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_slot_emitter_spira
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010B27C(StgRec *rec) {
+void St0d_defer_record_48_free_B27C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 

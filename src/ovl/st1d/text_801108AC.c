@@ -652,7 +652,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Subcity_request_area_r
 #endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80111D4C(StgRec *rec) {
+void St1d_defer_classE0_free_1D4C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -1096,6 +1096,6 @@ void Stg_dispatch_subtype(StgRec *h) {
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80112B90(StgRec *rec) {
+void St1d_defer_record_24_free_2B90(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

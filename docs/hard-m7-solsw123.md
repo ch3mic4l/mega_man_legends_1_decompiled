@@ -67,7 +67,7 @@ The 2026-11-03 non-const mask ruling has no applicable repeated-mask site in thi
 - `Stg_actor_init` (300 B): `st09:Stg_actor_init`, `st14:Stg_actor_init`.
 - `func_8010F9A8` (264 B): `st09:func_8010F780`, `st13:func_801102D4`.
 - `func_8010DDAC` (248 B): `st09:func_8010DB84`, `st14:func_8010BCD8`.
-- `func_8010EB74` (232 B): `st09:func_8010E94C`, `st13:func_8010F4A0`.
+- `func_8010EB74` (232 B): `st09:Stg_ground_obj_mode1_watch`, `st13:Stg_ground_obj_mode1_watch`.
 - `func_80110090` (356 B): `st1d:func_8010B988`.
 
 The other seven assigned functions have no family in this census.

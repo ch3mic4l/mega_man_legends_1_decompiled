@@ -1010,7 +1010,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", Stg_update_score_scene);
 
 
 /* One-call wrapper: Stg_update_score_scene(record). */
-void func_80101F84(void *record) {
+void St08_update_score_scene_1F84(void *record) {
     Stg_update_score_scene(record);
 }
 

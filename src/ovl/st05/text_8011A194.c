@@ -281,7 +281,7 @@ extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
-void func_8010BE44(StgRec *arg0);
+void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
@@ -385,7 +385,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
-void func_801100BC(StgRec *arg0);
+void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
@@ -404,7 +404,7 @@ void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
-void func_80110B78(StgRec *arg0);
+void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
@@ -434,7 +434,7 @@ extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void St05_update_support_choice_actor(StgRec *arg0);
-void func_80116CD0(StgRec *arg0);
+void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
@@ -444,7 +444,7 @@ extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void St05_offset_actor_frame_update_b(StgRec *arg0);
-void func_801175C8(StgRec *arg0);
+void St05_defer_record_3C0_free_75C8(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_c(StgRec *arg0);
 void St05_step_paprika_text_cue(StgRec *arg0);
 void St05_step_paprika_scene_flag(StgRec *arg0);
@@ -773,7 +773,7 @@ void St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s) {
 #undef SW
 
 /* Calls func_80031824 with the record. */
-void func_8011A7C8(u8 *record_bytes, u8 *sub) {
+void St05_defer_record_3C0_free_A7C8(u8 *record_bytes, u8 *sub) {
     func_80031824(record_bytes);
 }
 
@@ -1057,7 +1057,7 @@ void St05_step_landing_actor_states(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8011B094(StgRec *rec) {
+void St05_defer_class40_free_B094(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -3037,7 +3037,7 @@ void St05_update_animation_block_actor(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8011EBFC(StgRec *rec) {
+void St05_defer_class40_free_EBFC(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
 
@@ -4173,7 +4173,7 @@ void Stg_track_actor_step(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80120E74(StgRec *rec) {
+void St05_defer_record_10C_free_0E74(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -5161,7 +5161,7 @@ void Stg_floater_mode_step(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80122C34(StgRec *rec) {
+void St05_defer_record_10C_free_2C34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -5450,7 +5450,7 @@ void Stg_route_actor_step(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8012354C(StgRec *rec) {
+void St05_defer_record_10C_free_354C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -5971,7 +5971,7 @@ void Stg_facing_actor_select_request(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80124474(StgRec *rec) {
+void St05_defer_record_10C_free_4474(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -6202,7 +6202,7 @@ void Stg_hoverer_step(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80124C8C(StgRec *rec) {
+void St05_defer_record_10C_free_4C8C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -6399,7 +6399,7 @@ void St05_dispatch_slot_actor_launch_phase(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80125390(StgRec *rec) {
+void St05_defer_record_10C_free_5390(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -7749,7 +7749,7 @@ void func_80127AD0(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80127C28(StgRec *rec) {
+void St05_defer_classE0_free_7C28(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 

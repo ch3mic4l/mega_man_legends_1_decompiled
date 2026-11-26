@@ -300,7 +300,7 @@ void St03_forest_script_actor_run(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_8010A8D4(StgRec *rec) {
+void St03_defer_record_3C0_free_A8D4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

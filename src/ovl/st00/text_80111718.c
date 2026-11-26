@@ -191,7 +191,7 @@ s32 Stg_turn_pick_weighted(StgRec *);
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
 void Stg_actor_mode_update(StgRec *rec);
-void func_80102864(StgRec *h);
+void St00_defer_record_3C0_free_2864(StgRec *h);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
@@ -258,14 +258,14 @@ extern u8 D_8011C014[];
 void St00_matrix_actor_setup(StgRec *rec);
 extern u32 D_8011C00C[];
 void St00_step_actor_contact_dispatch(StgRec *rec);
-void func_801066B8(StgRec *rec);
+void St00_defer_record_3C0_free_66B8(StgRec *rec);
 void St00_matrix_actor_wait_until_near(StgRec *rec);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
  * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void St00_matrix_actor_dash_and_stretch(StgRec *rec);
-void func_80107384(u8 *record_bytes);
-void func_8010ACE8(StgRec *rec);
+void St00_defer_record_3C0_free_7384(u8 *record_bytes);
+void St00_defer_class40_free_ACE8(StgRec *rec);
 void Stg_start_sequence_a(StgRec *rec, s32 table_index);
 void Stg_start_sequence_b(StgRec *rec, s32 table_index);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
@@ -373,7 +373,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
-void func_80110834(StgRec *rec);
+void St00_defer_record_10C_free_0834(StgRec *rec);
 extern u32 D_8011C88C[];
 void func_801116DC(ObjHdr *hdr);
 extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
@@ -1825,7 +1825,7 @@ void Stg_dispatch_subtype(StgRec *rec) {
 extern u32 D_8011CAE4[];
 
 /* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
- * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is func_80114148) and then clears
+ * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is St00_defer_classE0_free_4148) and then clears
  * the hit word +0x30, so each frame's damage starts from nothing. */
 void Stg_shootable_object_update(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -1899,7 +1899,7 @@ void Stg_shootable_object_frame_update(StgRec *obj) {
 }
 
 /* Row 2 of D_8011CAE4: calls Pool_defer_classE0_free on the record (the call the dying state also makes at its end). */
-void func_80114148(StgRec *obj) {
+void St00_defer_classE0_free_4148(StgRec *obj) {
     Pool_defer_classE0_free((u8 *)obj);
 }
 
@@ -2072,7 +2072,7 @@ void func_80114504(StgRec *rec) {
 }
 
 /* Calls Pool_defer_classE0_free(h). */
-void func_801145D4(StgRec *h) {
+void St00_defer_classE0_free_45D4(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     Pool_defer_classE0_free(record_bytes);
 }
@@ -2796,7 +2796,7 @@ void func_80115E48(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80115E50(StgRec *rec) {
+void St00_defer_classE0_free_5E50(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -3186,7 +3186,7 @@ void Stg_advance_record_state_c(StgRec *obj) {
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80116A7C(StgRec *rec) {
+void St00_defer_classE0_free_6A7C(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
@@ -3217,7 +3217,7 @@ void Stg_particle_start(StgRec *rec) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80116B5C(StgRec *rec) {
+void St00_defer_record_48_free_6B5C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
@@ -3430,7 +3430,7 @@ void St00_step_pulse_effect_piece(StgFx *effect) {
 }
 
 /* Calls func_80031988 with the record. */
-void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
+void St00_defer_record_48_free_72DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
     func_80031988((u8 *)a);
 }
 
@@ -3503,7 +3503,7 @@ void Stg_step_jittered_sprite(StgFx *sprite) {
 }
 
 /* Calls func_80031988(h). */
-void func_80117538(StgFx *h) {
+void St00_defer_record_48_free_7538(StgFx *h) {
     u8 *record_bytes = (u8 *)h;
     func_80031988(record_bytes);
 }
@@ -3555,7 +3555,7 @@ void St00_step_effect_motion_rows(StgFx *a) {
 }
 
 /* Calls func_80031988(h). */
-void func_80117720(StgFx *h) {
+void St00_defer_record_48_free_7720(StgFx *h) {
     u8 *record_bytes = (u8 *)h;
     func_80031988(record_bytes);
 }
@@ -3686,7 +3686,7 @@ void Stg_colour_pulse_step(u8 *record_bytes) {
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-void func_80117B68(u8 *rec) {
+void St00_defer_record_48_free_7B68(u8 *rec) {
     func_80031988(rec);
 }
 
