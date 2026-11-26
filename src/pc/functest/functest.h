@@ -5,6 +5,8 @@
 #ifndef FUNCTEST_H
 #define FUNCTEST_H
 
+void functest_st05_St05_step_paprika_scene_flag(void);
+
 /* one check: `what` is the condition's text, printed with the failing line */
 void functest_check(int ok, const char *what, const char *file, int line);
 
