@@ -23,7 +23,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 extern u16 Game_stage;
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_step_scene_script(void);
@@ -1114,7 +1114,7 @@ extern u32 D_800989CC;
 extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
 
 /* Frees every live record of the 0x50-byte pool D_800BF118 (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
- * address is handed to func_80052528, then the pool's release function runs on it. */
+ * address is handed to Contact_clear_carry_links, then the pool's release function runs on it. */
 void St05_free_pool_kinds_0E_18_19_21(void) {
     u8 *rec = D_800BF118;
     u32 bits = D_800989CC;
@@ -1131,7 +1131,7 @@ void St05_free_pool_kinds_0E_18_19_21(void) {
             } else if (kind != 0x21) {
                 continue;
             }
-            func_80052528(PS1_A(rec));
+            Contact_clear_carry_links(PS1_A(rec));
             Pool_defer_classE0_free(rec);
         }
     }

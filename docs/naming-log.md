@@ -11990,3 +11990,19 @@ commit. st1d `Stg_entry_setup` therefore returns to FUNCTIONAL, preserving its
 C body and registered equivalence fixture. The ten group-87 callee names remain.
 The final history comparison must distinguish the 41 inherited BASE findings
 from the two findings introduced by that incomplete transition. No history was rewritten.
+
+## m7-mainname34 r1
+Main naming pass under ruling 23 (live claims only), BASE `53d1f45b70` (the Step 0 master merge). As in m7-mainname33 r1, each
+candidate was probed in a scratch worktree first (the rename as a temporary commit, `tools/branchclash.py` with only the conflict
+blocks the rename adds counted, a function-level section check of its game-C hunks against the live rows, devicelint, extentlint,
+xdeclcheck); formlint, tablecheck and fakematch (`--range`, on the stacked probe tip against BASE: the same 41 standing findings,
+none in this range) were run before the commits landed here.
+Live at the start (`servbot ls --all --json`): running lane3 m7-stgunblock7, lane1 m7-stgapply76, lane6 m7-stgfam5plus1, swfix
+m7-stgsingle28; in review swfix m7-devsweep7 and m7-uptown1; queued decomp m7-gatefix143fix. devsweep7's work (st10-st1e device
+demotions) is not in master yet, so its function rows were treated as live.
+- Applied:
+  - `func_80052528` -> `Contact_clear_carry_links` (`game_800485E4.c`; the m7-mainname25 r1 proposal). Its only blocker was
+    extentlint check 10 on st0e's ruled `void func_801021D4();` (user 2026-11-01). The orchestrator ruled (2026-11-25 20:40) that
+    the lint must honour the ruling: checks 1 and 10 now pass exactly that path, function and declaration line
+    (`RULED_EMPTY_PAREN` in `tools/extentlint.py`, its own `[tools]` commit with tests). The historical docs it rewrote keep the
+    old name (`docs/hard.md`, `docs/hard-m7-swfix18.md`, the `docs/pc-functests.md` log, the `docs/pc-playthrough*.md` logs).

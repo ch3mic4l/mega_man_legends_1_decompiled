@@ -22,7 +22,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 extern u16 Game_stage;
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_step_scene_script(void);
