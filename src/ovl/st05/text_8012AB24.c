@@ -1026,12 +1026,12 @@ void func_8012B078(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801378A0[obj->f08])(obj);
 }
 
-void func_8012B44C(StgRec *arg0);
+void St05_scale_model_matrix_0x200(StgRec *arg0);
 extern u32 D_801378B0[];
 
 /* Init step of the stage object func_8012B078 runs (sub-state 0 of its mode table D_801378A0): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
  * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
- * and scaled by 0x200 on each axis (func_8012B44C), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
+ * and scaled by 0x200 on each axis (St05_scale_model_matrix_0x200), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */
 /* FUNCTIONAL: D5: frame-slot sibling citation names no sibling in this file.
  * Original matching C retained verbatim; the PS1 build uses the original assembly. */
@@ -1053,7 +1053,7 @@ void St05_init_turned_model_object(StgRec *obj) {
     m->t[1] = 0;
     m->t[2] = 0;
     RotMatrixY((u32)(s32)*(s8 *)&obj->f0F << 0xA, m); /* a signed byte: the original loads it with lb */
-    func_8012B44C(obj);
+    St05_scale_model_matrix_0x200(obj);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(D_801378B0);
     STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
@@ -1070,7 +1070,7 @@ s32 Map_ground_height(s16 *p);
 
 /* D_801378A0[1] tosses and tumbles the object: it rises, then falls
  * (negative Y is up). On reaching the queried floor minus 0x14, it lands,
- * flattens the matrix and advances the mode; func_8012B44C scales it.
+ * flattens the matrix and advances the mode; St05_scale_model_matrix_0x200 scales it.
  * Fixed-point height/speed words span f48/f4A and f4C/f4E (PS1-layout). */
 void St05_step_object_toss_tumble_and_land(StgRec *obj) {
     MATRIX *m;
@@ -1115,7 +1115,7 @@ void St05_step_object_toss_tumble_and_land(StgRec *obj) {
         }
         break;
     }
-    func_8012B44C(obj);
+    St05_scale_model_matrix_0x200(obj);
 }
 
 

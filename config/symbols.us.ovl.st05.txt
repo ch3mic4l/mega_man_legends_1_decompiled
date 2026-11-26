@@ -608,3 +608,4 @@ St05_step_actor_brake_forward = 0x80114B8C; // type:func
 St05_step_scene_actor_vertical_coast = 0x80110550; // type:func
 St05_step_paired_actor_wait_60_frames = 0x8011466C; // type:func
 St05_init_title_scene_script = 0x801019DC; // type:func
+St05_scale_model_matrix_0x200 = 0x8012B44C; // type:func
