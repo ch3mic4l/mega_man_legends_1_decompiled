@@ -1134,11 +1134,10 @@ void Stg_dispatch_zero_or_other_state(StgRec *obj) {
 
 /* Applies the hop launch impulse (upward f46), then advances the actor. */
 
-#ifdef NON_MATCHING
+/* FAKEMATCH(F1, edited body): one-statement do/while boundary; ruling 2026-11-18. */
 void Stg_actor_hit_hop_launch(StgRec *obj) {
     Stg_actor_hop_wall_stop(obj);
     if ((s8)obj->f74 == 0) {
-        do {
             if (obj->f09 == 6) {
                 obj->f44 = 0x40;
                 obj->f46 = -0xe0;
@@ -1147,14 +1146,10 @@ void Stg_actor_hit_hop_launch(StgRec *obj) {
                 obj->f46 = -0xa0;
             }
             obj->f4E = 0x20;
-        } while (0);
-        obj->state++;
+        do { obj->state++; } while (0); /* F1: one-statement boundary. */
     }
     Stg_actor_airborne_move(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_hit_hop_launch);
-#endif
 
 /* Calls Stg_actor_hop_wall_stop(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls Stg_actor_start_turn_around(rec). When f74 is nonzero it calls
