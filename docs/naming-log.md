@@ -11920,3 +11920,36 @@ m7-mainpromo2, swfix m7-swpromo2; m7-ovlpromo2fix and m7-swpromo1 are done and m
 ## m7-ovlpromo5 r1
 
 The st09/st0e `Stg_spawn_pass` family keeps its established behaviour name. The shared form supplies readable locals (`row`, `obj`, `tile_pos`, `found`, `map`, `rows`, `count`, `y`, `x`, `tile_index`, `node_key`, `which`); the comments now describe the stage/entry inputs, object writes, calls and failed-allocation count behavior. Globals and member tokens retain their names because no additional object identity was established. No rename or body-form change in this naming pass.
+
+## m7-stgapply76: blocked before live-claim clearance (r1)
+
+Scope: the fourteen families excluded by m7-stgapply74fix r1. No identifiers
+were renamed, so the applied count and bytes are zero in every overlay. The
+required live-claim query conflicts with the user's explicit Servbot command
+allowlist. Clarification was requested; no excluded command was executed,
+including indirectly through `namepreflight --evidence`. No own claim was added
+or released because the first rename has not occurred. Historical claims are
+unchanged. The previous st1d `Stg_entry_setup` transition is explicitly recorded
+as FAKEMATCH -> FUNCTIONAL in the carry-over documentation fix.
+
+| Family | Result and remaining blocker |
+| --- | --- |
+| 14 | Deferred pending the authorized live-claim test, including m7-stgunblock6 r1; its reported completion does not replace that test. |
+| 13 | Removed the duplicate st00 `func_80113EA4` prototype; byte-identical. Rename deferred pending live-claim clearance. |
+| 67 | Removed nine duplicate st03 `func_8010A44C` prototypes; byte-identical. Rename deferred pending live-claim clearance. |
+| 96 | Tagged the two st18 slot-5/slot-6 schedule byte views; byte-identical, focused extentlint clean. Rename deferred pending live-claim clearance; prior audit also reports scalar-address declarations in this family's functions. |
+| 8 | Tagged the st13/st14 `Stg_burst_object_init` byte-view runs and call arguments; byte-identical, focused extentlint clean. Rename deferred pending live-claim clearance. |
+| 258 | Measured and documented the needed st03/st08 unsigned-halfword and signed-halfword casts. st10 has a measured plain `u16 velocity` -> `u32` form, left unapplied; body repair would require its focused equivalence fixture and mutant. Rename deferred pending live-claim clearance. |
+| 325 | Deferred before rename eligibility: prior audit's five D7 early tail pointers remain; no plain-form repair or demotion claimed. |
+| 257 | Deferred before rename eligibility: prior audit's st13 `Stg_actor_variant_step` D7 pointer remains; no plain-form repair or demotion claimed. |
+| 130 | Deferred before rename eligibility: prior audit's st0e/st14 D7 views and other inherited findings remain; no plain-form repair or demotion claimed. |
+| 260 | Deferred before rename eligibility: prior audit's cross-file D5 padding remains; no plain-form repair or demotion claimed. |
+| 3 | Deferred before rename eligibility: prior audit's st05 D5 padding and other inherited findings remain; no plain-form repair or demotion claimed. |
+| 200 | Faulted hopper proposal remains excluded: d6e42b5e26 is not an ancestor of Step 0 merge 3e8febc07e. No distinguishing fixture completed. |
+| 1 | No honest common role for the empty hooks; left unchanged. |
+| 2 | No honest common role for wrappers with different callees; left unchanged. |
+
+St16 `func_801003D8` remains reserved for the user. No FUNCTIONAL body, accepted
+finding key, registry, configuration, or test dependency changed. The task report
+retains the checks and distinguishes these partial repairs from a completed
+naming pass.
