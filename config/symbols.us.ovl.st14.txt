@@ -269,4 +269,3 @@ Stg_dispatch_state_b = 0x8010C02C; // type:func
 Stg_dispatch_state_c = 0x8010F5AC; // type:func
 Stg_dispatch_f04 = 0x80100748; // type:func
 Stg_dispatch_f04_b = 0x80100CC4; // type:func
-Stg_title_controller_phase_2_cue_row_1 = 0x8010E28C; // type:func

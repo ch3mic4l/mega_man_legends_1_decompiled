@@ -925,7 +925,7 @@ extern s32 D_800C4C58;
 /* When state == 0: func_800322A8(rec, 0x10, 0), state += 1. Every call, when D_800C4C58 == 0x4B:
  * func_8010E594(rec, the sub-record at +0x500, 1). */
 #ifdef NON_MATCHING
-void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
+void func_8010E28C(StgRec *rec) {
     StgRec *subrecord = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
     if (rec->state == 0) {
@@ -937,7 +937,7 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_title_controller_phase_2_cue_row_1);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E28C);
 #endif
 
 /* When state == 0: func_800322A8(rec, 0x11, 0), the bytes at +0x10B and +0x117 = -1, the bytes at

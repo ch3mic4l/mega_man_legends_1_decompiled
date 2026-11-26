@@ -469,7 +469,7 @@ void Stg_title_controller_phase_1_walk(StgRec *rec) {
 
 /* When state is 0: func_800322A8(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: func_80101090(rec, the record at 0x500, 1). */
 #ifdef NON_MATCHING
-void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
+void func_80100D88(StgRec *rec) {
     StgRec *sub = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
     if (rec->state == 0) {
@@ -481,7 +481,7 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", Stg_title_controller_phase_2_cue_row_1);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100D88);
 #endif
 
 /* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
