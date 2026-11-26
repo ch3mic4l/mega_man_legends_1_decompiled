@@ -1919,7 +1919,7 @@ FTG_D(FTG_ST1A_6C10, st1a__Stg_actor_chaser_check_wall_and_ground, (StgRec * a),
 FTG_D(FTG_ST0A_4154, st0a__St0a_servbot_run, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_FA0C, st0a__St0a_reset_timer_from_table, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__St0a_init_scripted_actor_timer_rows, (void *a, void *b), (a, b), a, b, 0)
-FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
+FTG_D(FTG_ST0A_04E4, st0a__St0a_setup_area_locks, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_020C, st07__Stg_clear_entry_word, (void), (), 0, 0, 0)
 FTG_D(FTG_ST0D_0358, st0d__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0, 0)
 FTG_D(FTG_ST0F_0210, st0f__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0, 0)
