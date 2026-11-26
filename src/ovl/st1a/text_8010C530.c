@@ -858,7 +858,7 @@ void Stg_actor_hit_hop_start(void *arg) {
  * calls func_800341BC(rec + 0x360, 0x50, 0, 0x8000, f01, rec + 0x368, the word at +0x378 |
  * 0x04080000, 0x800000, 0). */
 void func_8010DD24(StgRec *r) {
-    STG_SET_HALF_PAIR(r->f368, r->f36A, 0, 0);
+    STG_SET_HALF_BYTE_BYTE(r->f368, r->f36A, r->f36B, 0, 0, 0); /* the word at +0x368: f368, f36A and f36B */
     *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
     r->f362 = r->f362 - 0x50;
     func_800341BC((u8 *)r + 0x360 /* PS1-layout: the address of record +0x360 passed to func_800341BC as a byte pointer */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout: the address of record +0x368 (f368) passed to func_800341BC as a byte pointer */, *(u32 *)((u8 *)r + 0x378) /* PS1-layout: a word over f378 and f37A */ | 0x04080000, 0x800000, 0);

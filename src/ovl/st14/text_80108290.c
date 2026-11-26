@@ -2083,7 +2083,7 @@ void Stg_actor_hit_hop_start(void *arg) {
  * func_800341BC(+0x360, 0x50, 0, 0x8000, f01, +0x368, the word f378 | 0x04080000, 0x800000,
  * 0). */
 void func_8010BC50(StgRec *r) {
-    *(u32 *)&r->f368 = 0;
+    STG_SET_HALF_BYTE_BYTE(r->f368, r->f36A, r->f36B, 0, 0, 0); /* the word at +0x368: f368, f36A and f36B */
     *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
     r->f362 = r->f362 - 0x50;
     func_800341BC((u8 *)r + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout */, *(u32 *)&r->f378 | 0x04080000, 0x800000, 0);
