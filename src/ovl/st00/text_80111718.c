@@ -3375,7 +3375,7 @@ void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
         fx->f1C = emitter->f1C;
         fx->f20 = emitter->f20;
         fx->f1E = emitter->f1E;
-        if ((s8)fx->f0E == 7) { /* codegen: fx->f0E is read here and at the table index (cached in emitter u8 local: 15 differing lines, 304 -> 308 B) */
+        if ((s8)fx->f0E == 7) { /* codegen: fx->f0E is read here and at the table index (cached in a u8 local: 15 differing lines, 304 -> 308 B) */
             fx->f14 = 0x3C880006;
         } else {
             fx->f14 = 0x3C880026;
