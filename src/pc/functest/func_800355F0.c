@@ -44,7 +44,7 @@ static void set_slot(s32 slot, s32 yaw_a, s32 yaw_b, s32 x, s32 y, s32 z) {
 static void model(MATRIX *want, s32 yaw_a, s32 yaw_b, s32 x, s32 y, s32 z, s32 pitch) {
     SVECTOR ang;
     MATRIX rot;
-    VECTOR v;
+    VECTOR v, t;
     ang.vx = (s16)(-pitch & 0xFFF);
     ang.vy = (s16)((((u32)(u16)yaw_a + (u32)(u16)yaw_b + 0x800) & 0xFFF));
     ang.vz = 0;
@@ -55,7 +55,10 @@ static void model(MATRIX *want, s32 yaw_a, s32 yaw_b, s32 x, s32 y, s32 z, s32 p
     v.vy = 0x96 - (s32)(s16)y;
     v.vz = -(s32)(s16)z;
     v.pad = 0;
-    ApplyMatrixLV(want, &v, (VECTOR *)&want->t[0]);
+    ApplyMatrixLV(want, &v, &t); /* the asm hands &view.t[0]: the three words land there */
+    want->t[0] = t.vx;
+    want->t[1] = t.vy;
+    want->t[2] = t.vz;
 }
 
 static int same(const MATRIX *a, const MATRIX *b) {
