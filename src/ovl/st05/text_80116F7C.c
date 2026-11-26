@@ -789,6 +789,9 @@ extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f0
 
 /* Save the actor pose and run its mode callback. Queue a shadow
  * when enabled and submit a kind-3 contact check. */
+/* FUNCTIONAL: D5: frame-slot citation names only siblings outside this file.
+ * Original matching C retained verbatim; the PS1 build uses the original assembly. */
+#ifdef NON_MATCHING
 void St05_step_downtown_contact_actor(ObjHdr *header) {
     StgRec *actor = (StgRec *)header; /* called through D_8012D988 as an ObjHdr handler */
     /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
@@ -804,6 +807,9 @@ void St05_step_downtown_contact_actor(ObjHdr *header) {
     }
     func_80051B68((u8 *)header, 3, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_downtown_contact_actor);
+#endif
 
 extern u8 D_801318C0[12];
 extern u8 D_801318CC[];
