@@ -2380,7 +2380,7 @@ FtGenHook *ft_hook_st05_phase_obj;
     _Static_assert(FT_SAME_TYPE(__real_st05__##NAME, st05__##NAME), "st05 " #NAME " double signature");
 FT_ST05_PHASE_DOUBLE(FTG_ST05_93C8, St05_apply_hit_damage, u8, u8)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_948C, St05_tick_timer_and_test_walk_bounds, u8, u16)
-FT_ST05_PHASE_DOUBLE(FTG_ST05_9718, St05_step_turn_angle_ramp, u8, u16)
+FT_ST05_PHASE_DOUBLE(FTG_ST05_9718, func_80119718, u8, u16)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_9A90, St05_turn_tilt_or_sway, u8, u16)
 FT_ST05_PHASE_DOUBLE(FTG_ST05_9BE0, St05_ease_height_to_selected_level, u8, u16)
 #undef FT_ST05_PHASE_DOUBLE
