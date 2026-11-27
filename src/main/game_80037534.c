@@ -1740,7 +1740,7 @@ void Light_fixed_models(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/Light_bake_item_faces.c; see docs/hard/hard-m7-mainretry4.md. */
+/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/Light_bake_item_faces.c; see docs/hard-m7-mainretry4.md. */
 /* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
  * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
  * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a

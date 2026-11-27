@@ -1146,7 +1146,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_slope_height);
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
  * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard/hard-m7-retry31a.md): 5 differing lines, 488 / 508 B: the target keeps a `negu` per arm where cc1 shares the
+/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 5 differing lines, 488 / 508 B: the target keeps a `negu` per arm where cc1 shares the
  * negate-and-store tails; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask) {
     SVECTOR v;
