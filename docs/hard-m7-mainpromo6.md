@@ -47,7 +47,7 @@ cited) was read against the in-place figure and no new lever was found; "attempt
 | `Camera_scene_reset` | `src/main/game_80037534.c` | 588 | 8 lines -> in place 6 lines | codegen | kept FUNCTIONAL (screened) | held 0x200 register (m7-mainpromo5: best 6 lines, measured, not committed); CameraWork casts need fields for MATCHING |
 | `func_80031D5C` | `src/main/game_80031618.c` | 112 | 8 lines -> in place 8 lines | codegen | kept FUNCTIONAL (screened) | register choice (m7-mainpromo5 tried three forms, 19 lines each) |
 | `Boot_start_title_task` | `src/main/game.c` | 64 | 9 lines -> in place 8 lines | codegen | kept FUNCTIONAL (screened) | the absolute `lui at` stores of the task record against cc1 `$gp`: the D1 file-boundary question (docs/hard.md) |
-| `Light_bake_item_faces` | `src/main/game_80037534.c` | 780 | 9 lines -> in place 2 -> MATCH | refused-form:frame-sibling | FAKEMATCH, promoted | FAKEMATCH(ps1-split, edited body): the second corner word in field order, the item word through a local typed `Item`; `310d9aa9a4` (after two restores, see below) |
+| `Light_bake_item_faces` | `src/main/game_80037534.c` | 780 | 9 lines -> in place 2 -> MATCH | refused-form:frame-sibling | FAKEMATCH, promoted | FAKEMATCH(ps1-split, edited body): the second corner word in field order, the item word through a local typed `Item`; `310d9aa9a4` (after two restores, see below); m7-mainpromo6fix r1: restored `e52022f603`, promoted again `dbca0cf0a4` with `u32 *item` and `item[1]` |
 | `Moji_cmd_call_selected` | `src/main/game_800485E4.c` | 112 | 10 lines -> in place 10 lines (build failed) | codegen | kept FUNCTIONAL (screened) | register choice that depends on the file context; the permuter hits change the callee type (R3, docs/hard-m7-mainretry7.md) |
 | `Map_draw_queued_tiles` | `src/main/game_800203A8.c` | 380 | 11 lines -> in place 2 | codegen | kept FUNCTIONAL (attempted) | the pad store and a numeric-address `addu` order; `PS1_RESIDUE(v.pad)` 22 lines / 388 B (cc1 hoists `&v` out of the loop), with `gte_ldv0` 14 / 392 B, a `vp` pointer local 22 / 388 B, byte-offset loads 16 / 396 B; restored |
 | `Camera_scene_step` | `src/main/game_80037534.c` | 2616 | 12 lines -> 12 lines | refused-form:one-use-pointer(D7) | kept FUNCTIONAL (screened) | over 1,000 B, newest figure 12 (not under 10); the R3 question on `&D_80098660` (docs/hard-m7-promo5.md) |
@@ -185,3 +185,19 @@ promotion, so `77364b1aae` restored the FUNCTIONAL definition unchanged and `3eb
 (linked MATCH, functest PASS 4,885, mutant FAIL 955 of 4,885). One PLAIN MATCH is not applied: caching `spr->v` in a new local. Its
 second read is the `PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut)` argument, which names the field for the PC arm; the PS1 arm
 reads the word at `&spr->u` and does not compile that argument, so the variant changes no PS1 code. A comment at `v = spr->v;` says so.
+
+## m7-mainpromo6fix r1 (the review's two P2 findings)
+
+- **Light_bake_item_faces.** The local `Item` view read one field (`prims`), under the two-field minimum of the 2026-11-10 record-area
+  view ruling. The old `*(u32 *)(item + 4)` form is a hand cast that D17 refuses in a ps1-split body. The callers pass `&words[i]` of a
+  `u32` list, so the parameter is now `u32 *item` and the word is `item[1]`, a plain element read with no view and no cast. The prototype
+  (`include/gamehelpers.h`), both callers (the `(u8 *)` casts dropped), the fixture and the `FTG_D` hook follow. Through `e52022f603`
+  (restore) and `dbca0cf0a4` (edited-body promotion): diff.py MATCH for it, `Light_stage_models` and `Light_fixed_models`; make check
+  251 files byte-identical; functest PASS 16,882 / 12,030 / 2,004 checks; the hand mutant `item[0]` aborts the fixture
+  (`ps1_to_host: address 0x80a5a5a5 is not in PS1 RAM`).
+- **Hud_draw_sprite `spr->v`.** formlint's variant puts a `__typeof__(spr->v)` local in the `b1` argument of
+  `PS1_GET_BYTE_BYTE_HALF_WORD`. Measured: diff.py MATCH and functest PASS (4,885 checks), but the registered macro takes real adjacent
+  fields of one base (its PC arm takes `&(b1)`), so a local there breaks its terms. formlint already treated the earlier ps1-split read
+  macros' arguments as address-taken fields, not cacheable reads (`db3db7b95a`), but `PS1_GET_HALF_BYTE_BYTE_WORD`,
+  `PS1_GET/SET_BYTE_BYTE_HALF_WORD` and `PS1_SET_BYTE_QUAD_WORD` were missing from its table. `291de8ab53` adds them, with two tests
+  (the clean result, and the false positive when they are unknown). formlint now prints 0 PLAIN MATCHES for Hud_draw_sprite; its body is unchanged.
