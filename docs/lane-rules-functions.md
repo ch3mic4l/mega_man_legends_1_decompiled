@@ -17,3 +17,17 @@ the route sheet. The reason, date and full old wording of every rule (tagged `[I
 
 Applies to all (orchestrator process) [X1]: the sanitizer suite runs at the merge gate only; a lane's farm test is the
 orchestrator's lane-tip test (`--arg steps=pc-check,pc-test-farm`); decomp work may go to any lane; if Codex is out of usage, Opus reviewers review.
+
+## Naming a demotion in a brief
+
+A brief that lets its task demote a function ([C31]: wrap a MATCHING or FAKEMATCH function in `#ifdef NON_MATCHING`, return it to
+FUNCTIONAL or `INCLUDE_ASM`, or turn MATCHING into FAKEMATCH) names it on a line that starts with `Demote` (list marks, `>` and `*`
+before it are fine; `Demotes`/`Demoted` also count; case-sensitive):
+
+    Demote: st05:func_80112345, Pl_move_step (D7 view refused, user 2026-11-26)
+
+A bare name names that function in every unit; `unit:name` (`main`, `logo`, `st05`, `shl_03`, `support`) only there; a renamed
+function may be named by its old or new name. The orchestrator's merge (`tools/orch/mergetip.sh`) runs `tools/demotecheck.py`, which
+compares every function's tier at the lane tip with its merge base with master: a lowered function (FUNCTIONAL to ASM too) that no
+brief of the tip's tasks and fixes names holds the tip (`CHECK FAILED (demotions no brief names: ...)`). A coder can run it on the
+range before the report: `.venv/bin/python tools/demotecheck.py HEAD --brief BRIEF`.
