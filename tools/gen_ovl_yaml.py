@@ -62,7 +62,7 @@ JR_RA = 0x03E00008
 # follow the last jump table directly (st1b: eight functions at 0x21c..0x7a8, the entry 0x7a8 is the ninth; st0c: functions from 0x12c, the entry 0xbb0 is later). {unit id: code start}.
 CODE_BEFORE_ENTRY = {"st1b": 0x21C, "st0c": 0x12C}
 # st06's initializer belongs with the adjacent unit's first switch, keeping both 0x14-byte
-# rodata inputs at 0x3D0 and 0x3E4 (docs/hard-m7-structural1.md).
+# rodata inputs at 0x3D0 and 0x3E4 (docs/hard/hard-m7-structural1.md).
 CODE_BOUNDARY_OVERRIDES = {("st06", 0x13EA0): 0x13DE4}
 PROLOGUE_MASK, PROLOGUE = 0xFFFF8000, 0x27BD8000   # addiu $sp,$sp,-N
 

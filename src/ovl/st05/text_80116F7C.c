@@ -1304,7 +1304,7 @@ s32 func_8004B414(u8 *);
  * and calls movement, sound and effect helpers. The actor's game identity is unknown. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 12 differing lines (score 755), 796 / 784 B. Left: the hit path's f48/f44 >>= 2 fold into lhu/sll/sra (the original
- * keeps lh/sra), and the case-0 f46 read sits above the f4E/f0E stores, an order the 11-04 ruling refuses (docs/hard-m7-cgen1g.md). */
+ * keeps lh/sra), and the case-0 f46 read sits above the f4E/f0E stores, an order the 11-04 ruling refuses (docs/hard/hard-m7-cgen1g.md). */
 void St05_step_tossed_bounce(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;

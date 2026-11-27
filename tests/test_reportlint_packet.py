@@ -124,7 +124,7 @@ EXCLUDED: 1 function, 2 B
 | Function | Disposition | Exclusion | Evidence |
 |---|---|---|---|
 | main:Clip | matching | | fold compare => MATCH |
-| main:Draw | functional | | [store order](../docs/hard-packet.md#L1) |
+| main:Draw | functional | | [store order](../docs/hard/hard-m7-packet.md#L1) |
 | main:Step | pending | | held seed => 7 differing lines<br>Pending: needs a farm trial from the typed seed |
 | main:Wait | excluded | section-conflict | |
 """
@@ -141,8 +141,8 @@ def measured_packet(tree, packet):
         "name": "main/test", "target_path": obj.name,
         "metadata": {"progress_categories": ["main"], "source_path": "test.c"},
     }]}))
-    doc = tree / "docs/hard-packet.md"
-    doc.parent.mkdir()
+    doc = tree / "docs/hard/hard-m7-packet.md"
+    doc.parent.mkdir(parents=True)
     doc.write_text("| main:Draw | store order | 7 differing lines |\n")
     git(tree, "add", str(doc))
     git(tree, "commit", "-qm", "measured form")
@@ -165,7 +165,7 @@ def test_review_packet_resolves_hard_log_at_tested_revision(tree, measured_packe
     ("fold compare => MATCH", "stock ran", "[P2]"),
     ("fold compare => MATCH", "fold compare => no MATCH", "[P2]"),
     ("fold compare => MATCH", "farm job pending", "[P2]"),
-    ("docs/hard-packet.md#L1", "docs/hard-packet.md#L2", "[P2]"),
+    ("docs/hard/hard-m7-packet.md#L1", "docs/hard/hard-m7-packet.md#L2", "[P2]"),
     ("held seed => 7 differing lines", "", "[P2]"),
     ("needs a farm trial from the typed seed", "", "[P3]"),
     ("excluded | section-conflict", "excluded | different-device", "[P1]"),

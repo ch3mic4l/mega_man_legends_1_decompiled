@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the stagefam8 236 B family's two former ASM copies, st09 and st0e `Stg_actor_face_player_fade` (`func_8010C8BC` in src/ovl/st09/text_8010A13C.c, `func_801040F4` in src/ovl/st0e/text_8010148C.c), now MATCHING with the st1d body (docs/hard-m7-stagefam8.md); their asm is the same as st1d Stg_actor_face_player_fade's (func_8010A040), so this is its test run on each copy: the turn of an actor record plus a colour-fade step.
+/* Equivalence test of the stagefam8 236 B family's two former ASM copies, st09 and st0e `Stg_actor_face_player_fade` (`func_8010C8BC` in src/ovl/st09/text_8010A13C.c, `func_801040F4` in src/ovl/st0e/text_8010148C.c), now MATCHING with the st1d body (docs/hard/hard-m7-stagefam8.md); their asm is the same as st1d Stg_actor_face_player_fade's (func_8010A040), so this is its test run on each copy: the turn of an actor record plus a colour-fade step.
  * The asm (func_8010A040.s of the matching build's split, 236 bytes), in order, s0 = the record:
  *   - r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
  *   - when the signed byte at +0xA7 is -1: byte +0xA = 0;

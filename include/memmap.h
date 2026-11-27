@@ -40,7 +40,7 @@
 #define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
 /* the ends of the two backward sweeps of 0x560-byte records Model_draw_jointed_pools_unflagged hands to Model_draw_jointed_unflagged (4 and 16 records, highest first; the records are not
- * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard-m7-lane4g.md) */
+ * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard/hard-m7-lane4g.md) */
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
 

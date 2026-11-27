@@ -1844,7 +1844,7 @@ call_last:
  * `int` and `unsigned` give 15 differing lines (score 1585, 688:700 B), `u8` / `u16` 7 lines (score 1400). The asm shows no width for
  * the latch: s2 is only set (addu zero, addiu 1, the sltu result) and copied to v0 by addu, never stored, loaded or extended
  * (Stg_row_spawn_walk.s, was func_8010C968.s: lines 10, 22-29, 46-71), so the narrow-counter ruling does not cover the
- * `s8`; the form is a lead (docs/hard-m7-cgenfam2.md).
+ * `s8`; the form is a lead (docs/hard/hard-m7-cgenfam2.md).
  * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02). The PS1 build is INCLUDE_ASM.
  * Functest: src/pc/functest/st13_Stg_row_spawn_walk.c (all three copies). */
 #ifdef NON_MATCHING
@@ -2390,7 +2390,7 @@ void St0e_defer_record_48_free_D9D8(StgRec *rec) {
  * row's own type into a local StgSparkHead, the row words +0xC / +0x10 go to the named halfwords of f38, the halfwords +0x28..+0x2E are masked stores of the named
  * StgFx words f28 / f2C, and count 0 stops through PC_HOOK(break_trap) where the asm traps. Masked objdiff: 133 lines, 656 B vs 520 (score 9694; r1's union-cast form
  * was score 15). The two blockers for MATCHING: the class-E word stores over f38 (computed-pair macro, m7-d16macros1) and the halfword stores over f28 / f2C
- * (docs/hard-m7-cgen1c.md).
+ * (docs/hard/hard-m7-cgen1c.md).
  *
  * A ring of `count` sparks around the position `pos` (three halfwords): the first angle is rand() & 0xFFF, each spark advances it by 0x1000 / count plus rand() & 0x3F (drawn after a missing record too).
  * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table

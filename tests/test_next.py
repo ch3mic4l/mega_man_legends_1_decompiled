@@ -632,6 +632,18 @@ def test_load_hard_works_with_only_split_files(tmp_path):
     assert [e[0] for e in nxt.load_hard(tmp_path)] == ["func_80015000"]
 
 
+def test_load_hard_reads_moved_logs_alongside_legacy_logs(tmp_path):
+    write_project_hard(tmp_path, HARD_MD)
+    (tmp_path / "docs/hard").mkdir()
+    (tmp_path / "docs/hard/hard-m7-retry.md").write_text("### func_80016000\n")
+    (tmp_path / "docs/hard-other.md").write_text("### func_80017000\n")
+    (tmp_path / "docs/hard/unrelated.md").write_text("### func_80018000\n")
+    got = nxt.load_hard(tmp_path)
+    assert [(e[0], e[3]) for e in got][-2:] == [
+        ("func_80017000", "docs/hard-other.md"),
+        ("func_80016000", "docs/hard/hard-m7-retry.md")]
+
+
 # --- output -----------------------------------------------------------------------------------------------------
 
 def test_table_and_json_carry_names_sizes_scores_and_blocked_marks():

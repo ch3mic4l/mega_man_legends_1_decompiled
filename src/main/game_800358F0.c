@@ -119,13 +119,13 @@ extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0
 /* Picks the record in front of an actor (proposed name Actor_pick_ahead): of the live records (flag bits 0..1) of the two pools whose distance word for player 0 (+0x80, see Near_pool)
  * is within `limit`, the one whose direction from the actor (halfwords at +0x14 / +0x18) is in the half plane of the heading turned by `turn` (non-negative dot product with it) and has the
  * largest dot product with the actor's heading (+0x56 plus +0x116, a 4096 turn), at least `min_dot` (4.12 fixed point times 4.12). The first pool is searched first, the second only
- * replaces the winner with a strictly larger dot product. Returns the record or 0. Plain C does not match: the original's frame (0xA8) has 0x30 bytes no live local explains (ten words below the first position copy, 8 bytes between the heading and the side vector), see docs/hard-m7-lane4k.md. */
+ * replaces the winner with a strictly larger dot product. Returns the record or 0. Plain C does not match: the original's frame (0xA8) has 0x30 bytes no live local explains (ten words below the first position copy, 8 bytes between the heading and the side vector), see docs/hard/hard-m7-lane4k.md. */
 /* Actor_select_forward_target. Searches the two actor pools for the strongest forward candidate.
  * Applies flag, distance and turned-side gates with normalized XZ direction;
  * keeps the first candidate on a tie and writes no actor data. */
 /* Equivalence test: src/pc/functest/Actor_select_forward_target.c. m7-frc4: written as the asm runs it (two pool loops, the heading re-read for each
  * rsin/rcos, the winner's position copied to the stack with pad 1). The original's frame is 0xA8: 0x28 bytes below origin and 8 between
- * forward and side that no local explains and no same-file sibling covers (docs/hard-m7-frc4.md); the two pad locals give them. The
+ * forward and side that no local explains and no same-file sibling covers (docs/hard/hard-m7-frc4.md); the two pad locals give them. The
  * winner's position address is formed first and the record from the same index (m7-retry33b). */
 extern u8 D_8009F108[], D_800C3580[];
 /* FAKEMATCH(frame-pad): pad[10] and pad2 give the original 0xA8 frame (0x30 bytes no live local explains; no same-file sibling, refused 2026-11-01 / 11-07) */
@@ -205,7 +205,7 @@ u8 *Actor_select_forward_target(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 58 differing lines, 520 / 552 B (m7-frc4; was 78, 452 B): the original's frame is 0x10 against 8, with 8 bytes no local explains.
- * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c; see docs/hard-m7-mainretry4.md and docs/hard-m7-frc4.md. */
+ * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c; see docs/hard/hard-m7-mainretry4.md and docs/hard/hard-m7-frc4.md. */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
 /* For both players, stores each record's squared XZ distance to the player (distance[player]) in all 16/4/32 pool records;

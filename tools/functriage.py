@@ -5,7 +5,7 @@
                                          [--measure [-j N]] [--inplace] [--root DIR]
 
 One row per FUNCTIONAL function (`unit file function asm_bytes`, from the `#else` arm's INCLUDE_ASM and the asm header), then:
-- `newest_row newest_date newest_fig`: the newest `docs/hard*.md` line naming the function (a line that names another unit just before
+- `newest_row newest_date newest_fig`: the newest `docs/hard*.md` or `docs/hard/hard-m7-*.md` line naming the function (a line that names another unit just before
   the name is skipped), the doc's creation date (git), and its figure: "N lines" / "score N" as `N/sN`; a table row takes the first
   labelled result column (before, baseline, figure, lines, result, ...), normalised so, or its cell text (`2 (105), 24/20 B`).
 - `blocker_class class_src`: keywords of the newest row that has any (rows on or after `--since` first): `refused-form:<kind>`,
@@ -118,8 +118,11 @@ def doc_dates(root):
 
 def hard_rows(root):
     dates = doc_dates(root)
-    docs = sorted((root / 'docs').glob('hard*.md'))
-    return [(dates.get(d.relative_to(root).as_posix(), ''), d.relative_to(root).as_posix(),
+    docs = sorted([*(root / 'docs').glob('hard*.md'),
+                   *(root / 'docs/hard').glob('hard-m7-*.md')])
+    # A directory move must not turn an old retry into a new one. Names are kept
+    # by the hard-log migration; the oldest add at the original path is its date.
+    return [(dates.get('docs/' + d.name, dates.get(d.relative_to(root).as_posix(), '')), d.relative_to(root).as_posix(),
              d.read_text(errors='replace').splitlines()) for d in docs]
 
 

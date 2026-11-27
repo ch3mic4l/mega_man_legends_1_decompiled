@@ -46,7 +46,7 @@ void Shl06_launch_shot(StgRec *r, s32 ang, s32 spread);
  * Queues the firing sound after all launch attempts; runs as state 0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 370 (the frame and the aim slot match); each of the six spread draws sets a0 after the mask instead
- * of before it, and the inline draw folds K into f64 (docs/hard-m7-retry23a.md). */
+ * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 void Shl06_initialize_spread_shots(StgHdlRec *header) {
     StgRec *shot = (StgRec *)header;
     /* The four locals sit where same-file sibling Shl06_launch_shot (func_800D8E44) keeps its own (sp+0x10..0x4F);

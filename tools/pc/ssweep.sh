@@ -2,7 +2,7 @@
 # ssweep.sh N [FRAMES] [TIMEOUT_S] : the forged-card sweep of stage N. New Game, a card saved at pass 8000 as stage N (entry ENTRY_FOR_N below), then Continue
 # FRAMES frames (default 20000; the wall-clock limit TIMEOUT_S, default 120: on a loaded machine the game_run default of 20 s reports a hang) -> one line "stage N: pc-game: exited ... / stopped ... / FAIL ..." (the run's output is in $SSWEEP_OUT/ssN.out).
 # The entry of the save is the one a card made in the game for that stage has: --save-entry 0 for stage 18 (its entry table, D_80108410 of st12, has one word,
-# and the New Game path's entry 1 indexes past it: docs/hard-m7-sweep72.md); every other stage keeps the live entry. docs/commands.md has the row.
+# and the New Game path's entry 1 indexes past it: docs/hard/hard-m7-sweep72.md); every other stage keeps the live entry. docs/commands.md has the row.
 # SSWEEP_SPAWN=auto|K (m7-stagecard1, docs/pc-stagecards.md): the card starts at a spawn point of stage N instead (`tools/pc/stage_spawns.py args N auto|K`: its
 # area as --save-entry and its point as --save-pos), the Continue run logs the player's state line every 250 passes ($OUT/ssN.jev), dumps the picture
 # at 39/40 of FRAMES (pass 19,500 of 20,000: $OUT/ssN.png; game output, never committed; $OUT must be under build/ in this mode) and the line ends with
