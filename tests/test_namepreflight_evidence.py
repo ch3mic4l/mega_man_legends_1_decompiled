@@ -1651,3 +1651,21 @@ def test_harden8fix_a_bare_task_merge_title_after_the_review_is_a_landing(tmp_pa
     code, _out, table = check(repo, base, capsys, rule="23")
     want = ["**LIVE**"] if live else ["**historical**"]
     assert code == (1 if live else 0) and verdicts(table) == want, table
+
+
+def test_a_row_master_archived_is_cited_in_the_archive(tmp_path, capsys, servbot):
+    """m7-claimsarch1: the row at the rename's parent is no longer in master's docs/claims.md but, word for word, in the archive:
+    --evidence cites its archive line at master (not `not on master`)."""
+    raw = "| {} | {} | {} |".format(*ROW)
+    repo, base = make_repo(tmp_path, ROW)
+    servbot += [task("mml-m7-families5-r1")]
+    rename(repo)
+    run(repo, "checkout", "-q", "master")
+    claims(repo)
+    write(repo, "docs/claims-archive.md", "# Claims archive\n\n| lane | scope | state |\n|---|---|---|\n" + raw + "\n")
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "[docs] claims: sweep")
+    run(repo, "checkout", "-q", "swfix")
+    code, out, table = check(repo, base, capsys)
+    (row,) = table
+    assert "docs/claims-archive.md:5 at master" in row and "not on master" not in row, row

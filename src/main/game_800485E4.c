@@ -4323,10 +4323,6 @@ typedef struct {
 /* Moves a target actor with an object's selected part, then resolves box collisions.
  * Reads both PS1-addressed records; updates the target position and rounded halfwords.
  * Called by Contact_test_object for each part. Returns collision flags, or zero without ground. */
-/* FUNCTIONAL: inherited D5 frame pad: its frame-slot sibling Map_part_collide is assembly, so devicelint cannot prove the shared slot.
- * Matching C at BASE 2f3a772a1d is the equivalence proof; retained for NON_MATCHING (orchestrator 2026-11-26 01:20: a main caller
- * may be demoted for a rename; m7-mainname35 r1). */
-#ifdef NON_MATCHING
 s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) {
     u8 *target_rec = PS1_P(u8, target);
     s32 pad0[8]; /* Original sibling Map_part_collide: frame 0xC8 leaves sp+0x10..0xAF unused,
@@ -4365,9 +4361,6 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     }
     return result;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_move_target);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_push_out.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,

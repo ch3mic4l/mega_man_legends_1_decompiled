@@ -689,8 +689,9 @@ def test_judging_a_scene_against_the_list(tmp_path):
 def run_main(tmp_path, monkeypatch, ack_text, theirs, capsys, extra=(), bios_lines=None):
     """main() with a fake Redux: three scenes a, b, c whose own VRAMs are blank; `theirs` is {name: {(x, y): value}} (what Redux
     drew); the acknowledged list is `ack_text`. Returns (exit status, stdout lines)."""
+    monkeypatch.setattr(rv, "BUILD", tmp_path / "build")
+    monkeypatch.setattr(rv, "SCRATCH_PARENT", rv.BUILD / "pc" / "vram-work")
     out = rv.BUILD / "pc" / "vram-test-ack"
-    shutil.rmtree(out, ignore_errors=True)
     (out / "ours").mkdir(parents=True)
     names = ["a", "b", "c"]
     (out / "scenes.bin").write_bytes(rv.write_scenes([rv.Scene(n, 0, 0, b"") for n in names]))

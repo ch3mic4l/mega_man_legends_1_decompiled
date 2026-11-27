@@ -1,0 +1,16 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding formlint
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# ovl st00. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool formlint --write` rewrites it, `--check` compares it.
+
+- id: "bl-formlint-ovl.st00-Stg_actor_turn_to_player-1"
+  kind: "baseline"
+  tool: "formlint"
+  rule: "PLAIN MATCHES"
+  file: "src/ovl/st00/text_801010C4.c"
+  function: "Stg_actor_turn_to_player"
+  text: "local `step`: s16 -> s32: apply it"
+  body_sha256: "4a65115ee7951905031ceb75233c91142fa1aa22467828e8b9dc6c375eb7ea84"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"

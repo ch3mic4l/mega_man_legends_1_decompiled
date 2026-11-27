@@ -33,7 +33,9 @@ MAX_BYTES = 512 * 1024
 # Hand-written logs that only ever grow; still text-checked below, just allowed past MAX_BYTES.
 # docs/naming.md and docs/naming-log.md are split per unit since m7-namesplit1 (docs/naming/, docs/naming-log/): no exception, so a
 # merge that brought the old 3.3 MB single file back is refused here
-MAX_BYTES_BY_PATH = {"docs/claims.md": 2 * 1024 * 1024,
+# docs/claims.md keeps its 2 MiB while lane tips still hold the pre-archive table (m7-claimsarch1 moved its rows to the archive,
+# append-only, which grows); drop it once every open lane has merged the move
+MAX_BYTES_BY_PATH = {"docs/claims.md": 2 * 1024 * 1024, "docs/claims-archive.md": 4 * 1024 * 1024,
                      "docs/pc-playthrough.md": 2 * 1024 * 1024}
 # Historical blobs only (--pre-push, commits before the tip): the single naming files' allowance before m7-namesplit1
 # (329b255a2f removed `"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 4 * 1024 * 1024`)

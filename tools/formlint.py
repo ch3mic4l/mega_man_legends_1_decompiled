@@ -1039,9 +1039,16 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
     return jobs_list
 
 
-def render(job, all_contexts):
-    """(lines, findings count, exit-worthy) for a job's report."""
+def render(job, all_contexts, baseline=None, head=None):
+    """(lines, findings count) for a job's report. `baseline` (a range, user 2026-11-26 "Baseline them"): a finding of master's census
+    (`config/lint_baseline/`) on a body that is unchanged or a proven rename (`head`: the checked revision; tools/lint_accepted.py)
+    is printed with `BASELINE (<id>)` and not counted."""
     out = []
+
+    def taken(rule, text):
+        if baseline is None:
+            return None
+        return baseline.match("formlint", rule, job.unit["source"], job.func, text, job.src.text, head)
     uname = job.unit["name"]
     if job.note:
         return [f"formlint: {job.func} ({uname}): {job.note}"], 0
@@ -1059,9 +1066,10 @@ def render(job, all_contexts):
         st = res["status"]
         if st == "match":
             need = v.gate or all_contexts
-            plain += need
+            bid = taken("PLAIN MATCHES", f"{v.desc}: apply it") if need else None
+            plain += need and not bid
             tag = "PLAIN MATCHES" + ("" if need else " (expression)")
-            out.append(f"  {tag:<14} {where}  {v.desc}: " + ("apply it" if need else "optional")
+            out.append(f"  {'BASELINE (' + bid + '): ' if bid else ''}{tag:<14} {where}  {v.desc}: " + ("apply it" if need else "optional")
                        + (" (check that nothing stores to it between the reads; the local must be NEW and have exactly the field's type: "
                           "a u8 or s32 local for an s8 field, or reusing a local, can change the code)" if v.kind == "reread" else ""))
         elif st == "needed":
@@ -1072,10 +1080,11 @@ def render(job, all_contexts):
             if res["size"]:
                 detail += f", size {res['size'][0]} -> {res['size'][1]} B"
             need = v.gate or all_contexts
-            if need and not commented:
+            bid = taken("NEEDED without a comment", f"{v.desc}: {detail}") if need and not commented else None
+            if need and not commented and not bid:
                 needed_nocomment += 1
             tag = "NEEDED" + ("" if need else " (expression)")
-            out.append(f"  {tag:<14} {where}  {v.desc}: {detail}; comment: "
+            out.append(f"  {'BASELINE (' + bid + '): ' if bid else ''}{tag:<14} {where}  {v.desc}: {detail}; comment: "
                        + ("yes" if commented else ("NO" if need else "no, none required")))
         elif st == "alone":
             out.append(f"  ALONE ONLY     {where}  {v.desc}: matches on its own, not together with the other matching "
@@ -1165,6 +1174,18 @@ def functions_changed(root, base, head):
     return found, units
 
 
+def working_head(root, paths):
+    """`HEAD` when every one of `paths` in the working tree is the file at HEAD (a committed range: a rename can be proved against
+    it), else None (only an unchanged body then matches the baseline)."""
+    for p in set(paths):
+        try:
+            if (Path(root) / p).read_text(**decompile_text_kw()) != git(root, "show", f"HEAD:{p}"):
+                return None
+        except (LintError, OSError):
+            return None
+    return "HEAD"
+
+
 # --- the command line ---------------------------------------------------------------------------------
 
 def main(argv=None, root=ROOT):
@@ -1218,8 +1239,19 @@ def main(argv=None, root=ROOT):
         return 2
     status = 0
     reports = []
+    baseline, head = None, None
+    if args.range:
+        import lint_accepted
+        baseline = lint_accepted.Baseline(root=str(root))
+        head = args.range[1] if len(args.range) > 1 else working_head(root, [j.unit["source"] for j in jlist])
     for job in jlist:
-        lines, bad = render(job, args.all_contexts)
+        try:
+            lines, bad = render(job, args.all_contexts, baseline, head)
+        except Exception as e:  # noqa: BLE001  (a baseline list it cannot load: lint_accepted.LoadError)
+            if type(e).__name__ != "LoadError":
+                raise
+            print(f"formlint: error: {e}", file=sys.stderr)
+            return 2
         reports.append((job, lines))
         if job.error:
             status = max(status, 2)
@@ -1232,7 +1264,8 @@ def main(argv=None, root=ROOT):
             print("\n".join(lines))
         if args.range:
             print(f"formlint: {len(jlist)} function{'s' if len(jlist) != 1 else ''} in the range: "
-                  + ("clean" if not status else "findings" if status == 1 else "error"))
+                  + ("clean" if not status else "findings" if status == 1 else "error")
+                  + (f"; {baseline.skipped} baseline finding(s) skipped" if baseline is not None else ""))
     return status
 
 

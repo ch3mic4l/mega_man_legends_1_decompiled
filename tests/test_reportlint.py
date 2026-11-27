@@ -73,7 +73,8 @@ def test_a_clean_report(tree, capsys):
     assert rp.main([str(p), "--brief", str(tree / "brief.md")]) == 0 and capsys.readouterr().out == (
         "reportlint: advisory: no finding is not proof; the reviewer and the gate decide\n"
         f"reportlint: unchecked [U1] {p}:7: 3 PASS claim(s) (line(s) 7, 8, 9) and the task retains no recorded runs "
-        "(`tools/checksummary.py run`): unchecked, not a pass\n"
+        "(`tools/checksummary.py run`): unchecked, not a pass; run each check through "
+        "`tools/checksummary.py run --task ID --check NAME -- COMMAND` and paste its `summary`\n"
         "reportlint: 1 claim note(s) unchecked (no finding, and no pass)\nreportlint: 0 findings\n")
     assert rp.lint(report(tree, head[:9]), tree / "brief.md", tree) == []          # a short sha that is HEAD
 
@@ -164,8 +165,9 @@ def test_v1_report_figures_against_the_named_probe_log(tree):
     assert "V1" not in rules(rp.lint(report(tree, head, checks=ok), None, tree))
     bad = "- make check: OK\n- Evidence: build/pc/fight/probe.log passes 9600-19164: buster_attack=5 part0=6\n"
     found = [f for f in rp.lint(report(tree, head, checks=bad), None, tree) if f[0] == "V1"]
-    assert [x for _, _, x in found] == ["`buster_attack=5`: build/pc/fight/probe.log has buster_attack=3 in passes 9600-19164",
-                                        "`part0=6`: build/pc/fight/probe.log has part0=14 in passes 9600-19164"]
+    assert [x for _, _, x in found] == [rp.v1_fix("`buster_attack=5`: build/pc/fight/probe.log has buster_attack=3 in passes 9600-19164"),
+                                        rp.v1_fix("`part0=6`: build/pc/fight/probe.log has part0=14 in passes 9600-19164")]
+    assert found[0][2].endswith(": change the claim to what the log records, or cite the log that holds it")    # m7-reportfill1
     gone = "- Evidence: build/pc/nope/probe.log: hits=0\n"
     assert "is not there" in [f for f in rp.lint(report(tree, head, checks=gone), None, tree) if f[0] == "V1"][0][2]
     pointer = "- Evidence: build/pc/nope/probe.log (the walk)\n"
@@ -184,7 +186,7 @@ def test_t2_and_v1_over_the_whole_review_range(tree):
     head = git(tree, "rev-parse", "HEAD")
     p = report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n")
     found = [f for f in rp.lint(p, None, tree) if f[0] in ("V1", "T2")]
-    assert [(r, x) for r, _, x in found] == [("V1", "docs/route.md:2: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400")]
+    assert [(r, x) for r, _, x in found] == [("V1", rp.v1_fix("docs/route.md:2: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400"))]
     (tree / "docs/route.md").write_text("Evidence: build/pc/fight/probe.log passes 9600-19400: hits=2\n")   # uncommitted: HEAD's text is read
     assert [f[0] for f in rp.lint(p, None, tree) if f[0] == "V1"] == ["V1"]
     git(tree, "commit", "-qam", "[docs] two hits")
@@ -374,7 +376,7 @@ def test_v1_reads_a_changed_doc_with_a_space_or_non_ascii_name(tree, doc):
     git(tree, "commit", "-qm", "[docs] route")
     head = git(tree, "rev-parse", "HEAD")
     found = [f for f in rp.lint(report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"), None, tree) if f[0] == "V1"]
-    assert [x for _, _, x in found] == [f"{doc}:1: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400"]
+    assert [x for _, _, x in found] == [rp.v1_fix(f"{doc}:1: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400")]
     git(tree, "rm", "-q", doc)                                                          # deleted at the tip: no claim, no finding
     git(tree, "commit", "-qm", "[docs] drop")
     head = git(tree, "rev-parse", "HEAD")
@@ -2126,6 +2128,7 @@ def _protected(tree):
     (tree / "configure.py").write_text('FOO = "config/foo.yaml"\n')
     (tree / "docs").mkdir()
     (tree / "docs/claims.md").write_text("| lane | scope | state |\n")
+    (tree / "docs/claims-archive.md").write_text("| lane | scope | state |\n")   # m7-claimsarch1
     (tree / "src/pc/functest").mkdir(parents=True)
     (tree / "src/pc/functest/st05_func_80122C34.c").write_text("int functest_st05_func_80122C34(void) { return 0; }\n")
     (tree / "src/pc/functest/main.c").write_text('{"st05_func_80122C34", functest_st05_func_80122C34},\n{"other", functest_other},\n')
@@ -2143,6 +2146,7 @@ def test_retrotool7_class3_rename_out_of_protected_paths(tree):
     moves = [
         ("config/foo.yaml", "tools/foo.yaml", ("configure.py", 'FOO = "tools/foo.yaml"\n')),
         ("docs/claims.md", "docs/old-claims.md", None),
+        ("docs/claims-archive.md", "docs/old-claims-archive.md", None),            # m7-claimsarch1
         ("src/pc/functest/st05_func_80122C34.c", "docs/st05_func_80122C34.c",
          ("src/pc/functest/main.c", '{"other", functest_other},\n')),
     ]
@@ -2186,6 +2190,7 @@ def test_retrotool7_class4_exact_acceptance_file_sets(tree):
     _commit(tree, "tools/x.py", "x = 1\n", "[tools] m7-x r1: x")
     _commit(tree, "tests/test_x.py", "def test(): pass\n", "[tools] m7-x r1: test")
     _commit(tree, "docs/claims.md", "| decomp | m7-x r1 | released |\n", "[docs] claim")
+    _commit(tree, "docs/claims-archive.md", "| decomp | m7-w r1 | released |\n", "[docs] claims: sweep")  # m7-claimsarch1
     clean = git(tree, "rev-parse", "HEAD")
     tip = _commit(tree, "a.txt", "stray\n", "[tools] m7-x r1: stray edit")
     exact = "Exact files: `tools/x.py`, `tests/test_x.py`.\nChecks: `make check`.\n"
@@ -2227,3 +2232,17 @@ def test_retrotool7_class5_lane_refs_of_the_final_tips_run(tree):
     # the false-positive run's m7-stgfam5plus6 r1 report:104 form: one tip run's refs, each output keeping its own snapshot
     assert g_rules(tree, base, head, checks="Lane refs: lane3 ccccccc333, lane4 ddddddd444. Each canonical output above "
                                             "records its actual snapshot; refs changed during this run.\n") == ([], [])
+
+
+def test_findings_say_what_to_change(tree):
+    """m7-reportfill1 (user 2026-11-26 item 9.5): the message names the change that clears it, so no one reads this tool's source."""
+    head = git(tree, "rev-parse", "HEAD")
+    evidence(tree, "run-abc", head)
+    (f,) = rp.lint(report(tree, head, status=None), None, tree)
+    assert f[0] == "S1" and "make it the report's last line, alone" in f[2]
+    (f,) = rp.lint(report(tree, head, tested=False), None, tree)
+    assert f[0] == "T1" and "add one above `STATUS:`" in f[2] and "git rev-parse HEAD" in f[2]
+    (f,) = rp.lint(report(tree, "1234567"), None, tree)
+    assert f[0] == "T1" and f[2].endswith("name HEAD's full sha (`git rev-parse HEAD`)")
+    assert rp.v1_fix("evidence x declares no claim: give one (KEY=V, ...) or drop the line").endswith("drop the line")
+    assert rp.v1_fix("`hits=1`: x.log has 2 hits").endswith(rp.V1_FIX) and rp.N1_FIX.startswith(": correct the total")
