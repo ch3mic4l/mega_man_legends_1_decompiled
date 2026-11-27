@@ -136,7 +136,7 @@ void Stg_entry_setup(void) {
  * D_800989FC = 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    Scene_apply_area_lock_rows((u8 *)&D_801171D0, (u8 *)&D_801171D8[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_801171D0), (u8 *)&D_801171D8[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
