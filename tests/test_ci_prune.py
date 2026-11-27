@@ -119,11 +119,12 @@ def test_old_removed_recent_logs_and_others_kept(world):
 def test_tree_names_of_any_short_sha_length(world):
     # m7-ciprune2: ci_local.sh names a tree after `git rev-parse --short`, which grew from 9 to 10 digits in the real repo
     # (~2026-11-21); the old 9-digit-only match then found no candidate at all. 9 and 10 digits (and 7, a small repo's
-    # default) are trees; 6 or 41 hex digits, upper case, or a 10-digit name with a bad stamp are not, and stay
+    # default) are trees; 6 or 41 hex digits, upper case, or a 10-digit name with a bad stamp are not, and stay.
+    # The upper-case name is fixed: w.sha[:10].upper() equals w.sha[:10] when those ten are all digits (~0.9%)
     w = world
     old9, old10, old7 = w.tree(sha9=w.sha[:9]), w.tree(sha9=w.sha[:10]), w.tree(sha9=w.sha[:7])
     recent10 = w.tree(stamp=now_stamp(), sha9=w.sha[:10])
-    others = [w.cache / f"{w.sha[:6]}-{OLD}", w.cache / f"{w.sha}0-{OLD}", w.cache / f"{w.sha[:10].upper()}-{OLD}",
+    others = [w.cache / f"{w.sha[:6]}-{OLD}", w.cache / f"{w.sha}0-{OLD}", w.cache / f"ABCDEF0123-{OLD}",
               w.cache / f"{w.sha[:10]}-2020010-000000", w.cache / f"{w.sha[:10]}-{OLD}x"]
     for o in others:
         o.mkdir()
