@@ -9306,67 +9306,59 @@ void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
 
-/* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
- * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
- * In Hud_draw_sprite's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
- * when it lies inside the primitive), and its two word stores over r0..code and u0/v0/clut have no allowed macro (devicelint D16); docs/hard/hard-m7-frc3.md. */
-#ifdef NON_MATCHING
+/* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra`
+ * (its low 24 bits: red, green, blue) instead of the record's own. Hud_draw_sprite's plain statement order (m7-frc3), with no carry temp (user 2026-11-27, m7-mainq1). */
+/* FAKEMATCH(ps1-split, edited body): the colour word and the record's u/v/clut word are stored whole (one sw each, the second from one lw), through PS1_SET_BYTE_QUAD_WORD and PS1_GET/SET_BYTE_BYTE_HALF_WORD, and the tag word through PS1_SET_TAG_WORD (user 2026-11-19, R1) */
 void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
-    u16 page;
-    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
-    s32 offy = *(s16 *)(rec + 6); /* PS1-layout */
-    s32 tw = *(s16 *)(rec + 8); /* PS1-layout */
-    s32 th = *(s16 *)(rec + 0xA); /* PS1-layout */
-    s32 w, h;
+    HudSprite *spr = (HudSprite *)rec;
+    s32 offx = spr->offx;
+    s32 offy = spr->offy;
+    s32 tw = (s16)spr->size; /* the width halfword read signed, as in Hud_draw_sprite (without the cast: 1 differing line) */
+    s32 th = spr->h;
+    s32 width, height;
     POLY_FT4 *p;
-    DispBuf *db;
     s32 x0, y0, x1, y1;
+    u32 *cursor;
     u32 *disp;
-    u8 u, v;
+    u32 u, v;
 
     if ((size & 0xFFFF) != 0) {
-        w = size & 0xFF;
-        h = (size & 0xFFFF) >> 8;
+        width = size & 0xFF; /* the low byte (without the mask: 1 differing line) */
+        height = (size & 0xFFFF) >> 8;
     } else {
-        w = tw;
-        h = th;
+        width = tw;
+        height = th;
     }
-    u = rec[0xC]; /* PS1-layout */
-    v = rec[0xD]; /* PS1-layout */
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = (extra & 0xFFFFFF) | 0x2C000000;
-    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC); /* PS1-layout */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    page = *(u16 *)(rec + 0x12); /* PS1-layout */
+    u = spr->u;
+    v = spr->v;
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70)); /* the primitive cursor word */
+    p = PS1_P(POLY_FT4, *cursor);
+    *cursor = PS1_A(p + 1);
+    PS1_SET_TAG_WORD(p->tag, 0x09000000); /* tag: 9 words, no link yet */
+    PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, (extra & 0xFFFFFF) | 0x2C000000);
+    PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, PS1_GET_BYTE_BYTE_HALF_WORD(spr->u, spr->v, spr->clut));
     x0 = x + offx;
     y0 = y + offy;
-
-    x1 = x0 + w;
-    y1 = y0 + h;
+    x1 = x0 + width;
+    y1 = y0 + height;
+    p->tpage = spr->tpage;
     p->x0 = x0;
     p->y0 = y0;
+    p->x1 = x1;
     p->y1 = y0;
     p->x2 = x0;
     p->y2 = y1;
+    p->x3 = x1;
     p->y3 = y1;
     p->u1 = u + tw;
     p->v1 = v;
     p->u2 = u;
     p->v2 = v + th;
-    disp = D_80098934;
     p->u3 = u + tw;
     p->v3 = v + th;
-    db = PS1_P(DispBuf, *disp);
-    p->x1 = x1;
-    p->x3 = x1;
-    p->tpage = page;
-    addPrim(&db->ot, p);
+    disp = D_80098934;
+    addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite_coloured);
-#endif
 
 extern u8 Hud_life_gauge_blink[]; /* byte +0xC of HUD record 0; [] preserves absolute addressing */
 
