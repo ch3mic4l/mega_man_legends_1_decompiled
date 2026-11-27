@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """tools/flowreport.py: the zero-token flow report with threshold alerts (2026-11-17, task flowreport1).
 
-Measures how work flows through the team (lanes, reviews, latency, idle lanes, free coders, unprocessed events, push and gate) from Servbot, git and the
-orchestrator's logs, with no model. Collection (subprocess calls, file reads) is `collect()`; everything else (`compute()`, `render_md()`)
+Measures how work flows through the team (lanes, reviews, latency, idle lanes, free coders, unprocessed events, held tips, push and gate,
+progress) from Servbot, git and the orchestrator's logs, with no model. Collection (subprocess calls, file reads) is `collect()`; everything else (`compute()`, `render_md()`)
 takes plain data and `now`, so the tests need no Servbot, no git and no clock. Read-only apart from two files in the orch directory:
 flow-report.md and the SQLite database flow.db (tools/flowstore.py: the runs, their metrics, the alert episodes and events; it replaced
 flow-report.json, flow-alerts.log and flow-state.json). No network. Exit: 0 no new alert, 1 a new alert, 2 usage, collection or storage
 error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: tools/orch/README.md "Flow report"; thresholds and
 `history_full_days`: config/flowreport.yaml."""
 import argparse
+import csv
+import io
 import json
 import math
 import os
@@ -40,6 +42,7 @@ DEFAULTS = {
     "tip_ready_minutes": 30,
     "origin_behind_hours": 8,
     "gates_failed_in_a_row": 2,
+    "progress_done_drop": 0,             # m7-demtrip1: MATCHING + FAKEMATCH functions lost between the last two progress rows
 }
 DEFAULT_REALERT_HOURS = 6
 DEFAULT_HISTORY_FULL_DAYS = 30
@@ -665,6 +668,35 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     return list(overdue.values())
 
 
+def held_tips(orch):
+    """[{id, rev, lane, why, since}] of orch_automerge.py's CHECK FAILED holds (`checkfailed.json`; m7-demtrip1: a tip the demotion tripwire
+    held has its list in `why`). A missing or broken file is no holds."""
+    try:
+        d = json.loads((Path(orch) / "checkfailed.json").read_text())
+    except (OSError, ValueError):
+        return []
+    if not isinstance(d, dict):
+        return []
+    return [{"id": k, "rev": v.get("rev"), "lane": v.get("lane"), "why": v.get("why"), "since": v.get("since")}
+            for k, v in sorted(d.items()) if isinstance(v, dict)]
+
+
+def progress_rows(repo, n=2):
+    """[{date, commit, done}] of the last `n` rows of master's docs/progress.csv (`git show`, so a dirty tree is not read); done = total
+    MATCHING + FAKEMATCH functions (a row from before the FAKEMATCH columns reads them as 0, as tools/progress.py does)."""
+    rc, out = _git(repo, "show", "master:docs/progress.csv")
+    if rc != 0 or not out.strip():
+        return []
+    rows = []
+    for r in csv.DictReader(io.StringIO(out), restval="0"):
+        try:
+            rows.append({"date": r["date"], "commit": r["commit"],
+                         "done": int(r.get("total_funcs_matching") or 0) + int(r.get("total_funcs_fakematch") or 0)})
+        except (KeyError, ValueError):
+            continue
+    return rows[-n:]
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -755,7 +787,8 @@ def collect(a, now, th_cfg):
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
-            "carried_reviews": carried, "coders": coders, "runnable": runnable}
+            "carried_reviews": carried, "coders": coders, "runnable": runnable, "held_tips": held_tips(orch),
+            "progress": progress_rows(repo)}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -967,6 +1000,24 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 alert("tip_ready_minutes", t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
                       f"{fmt_age(now - since)} (limit {th['tip_ready_minutes']}m)")
 
+    # ---- held tips (m7-demtrip1): orch_automerge.py holds a CHECK FAILED tip at its revision (the demotion tripwire's list in `why`) ------
+    open_revs = {t["id"]: t.get("rev") for t in d["tips"] if t.get("state") == "open"}
+    held = [h for h in (d.get("held_tips") or []) if h.get("rev") and open_revs.get(h["id"]) == h["rev"]]
+    for h in held:
+        alert("tip_held", h["id"], f"tip {h['id']} ({h.get('lane') or '?'} {h['rev'][:10]}) is held by automerge: "
+              f"{(h.get('why') or 'CHECK FAILED (no reason recorded)')[:300]}")
+
+    # ---- progress (m7-demtrip1): MATCHING + FAKEMATCH must not fall between two progress rows ----------------------------------
+    prog = None
+    rows = d.get("progress") or []
+    if len(rows) >= 2:
+        a0, a1 = rows[-2], rows[-1]
+        prog = {"from": a0["done"], "to": a1["done"], "change": a1["done"] - a0["done"], "rows": f"{a0['date']} {a0['commit']} -> {a1['date']} {a1['commit']}"}
+        if a0["done"] - a1["done"] > th["progress_done_drop"]:
+            alert("progress_done_drop", a1["commit"], f"MATCHING + FAKEMATCH fell from {a0['done']} to {a1['done']} ({prog['change']}) between "
+                  f"docs/progress.csv rows {prog['rows']} (limit {th['progress_done_drop']}); tools/demotecheck.py on each lane tip merged "
+                  "between them names the functions")
+
     # ---- 6. push and gate ---------------------------------------------------------------------------------------------------
     results = [_gate_result(g["last"]) for g in d["gates"]]
     streak = 0
@@ -993,7 +1044,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
     figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
                "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes,
-               "free_coders": free_coders, "free_coders_unread": blockers_unread}
+               "free_coders": free_coders, "free_coders_unread": blockers_unread, "held_tips": held, "progress": prog}
     return figures, alerts
 
 
@@ -1106,6 +1157,9 @@ def render_md(f, alerts, now, trend=None):
                  f"{e['count']} finished since, oldest {o['id']} at {fmt_time(o['finished'])} ({fmt_age(o['age'])} ago)"))
     for t in f["tips_ready"]:
         L.append(f"- tip {t['id']} ({t['lane']}) ready since {when(t['since'], now)}")
+    for h in f.get("held_tips") or []:
+        L.append(f"- tip {h['id']} ({h.get('lane') or '?'} {h['rev'][:10]}) HELD by automerge since {when(h.get('since'), now)}: "
+                 f"{(h.get('why') or 'CHECK FAILED (no reason recorded)')[:300]}")
     p = f["push_gate"]
     L.append("")
     L.append("## 6. Push and gate")
@@ -1113,6 +1167,9 @@ def render_md(f, alerts, now, trend=None):
     g = p["gate"]
     L.append("- newest gate: " + ("none" if not g else f"gate{g['n']} {g['result']} at {fmt_time(g['mtime'])} ({fmt_age(g['age'])} ago)")
              + f"; gates failed in a row: {p['gates_failed_in_a_row']}")
+    pr = f.get("progress")
+    L.append("- progress, MATCHING + FAKEMATCH functions: " + ("fewer than two rows" if not pr else
+             f"{pr['from']} -> {pr['to']} ({pr['change']:+d}; rows {pr['rows']})"))
     if trend:
         L.append("")
         L.extend(trend)

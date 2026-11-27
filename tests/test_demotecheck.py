@@ -1,0 +1,393 @@
+"""tools/demotecheck.py (m7-demtrip1, m7-demtrip1fix): the demotion tripwire. Synthetic tier maps for the judgement, a fixture git
+repo for the whole run (its unit C files classified by the real preprocessor through tools/progress.py, its unit index read from each
+revision's own config/), and the brief's `Demote` lines. Synthetic fixtures only: no game code is read."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import demotecheck as dc  # noqa: E402
+
+
+# --- synthetic tier maps -----------------------------------------------------------------------------------------------------------
+
+def judge(base, tip, brief="", allow=(), base_syms=None, tip_syms=None):
+    pairs = dc.compare(base, tip, base_syms, tip_syms)
+    return dc.judge(pairs, dc.demote_names(brief), allow)
+
+
+def unnamed(dem):
+    return [(l, b) for l, b, _, _, _, how in dem if how is None]
+
+
+def test_demotion_named_passes():
+    dem, promo = judge({("main", "Foo"): "matching"}, {("main", "Foo"): "functional"}, "Demote: Foo (D7 refused, user 11-26)\n")
+    assert [(d[3], d[4], d[5]) for d in dem] == [("matching", "functional", "named")]
+    assert unnamed(dem) == [] and promo == 0
+
+
+def test_demotion_unnamed_fails():
+    dem, _ = judge({("main", "Foo"): "matching", ("main", "Bar"): "matching"},
+                   {("main", "Foo"): "asm", ("main", "Bar"): "matching"}, "Demote: Baz\n")
+    assert unnamed(dem) == [("main", "Foo")]
+
+
+def test_promotion_passes():
+    dem, promo = judge({("st05", "func_80112345"): "asm", ("st05", "func_80112400"): "functional"},
+                       {("st05", "func_80112345"): "matching", ("st05", "func_80112400"): "fakematch"})
+    assert dem == [] and promo == 2
+
+
+@pytest.mark.parametrize("frm,to", [("matching", "fakematch"), ("fakematch", "functional"), ("functional", "asm"),
+                                    ("matching", "asm")])
+def test_every_step_down_counts(frm, to):
+    dem, _ = judge({("main", "F"): frm}, {("main", "F"): to})
+    assert unnamed(dem) == [("main", "F")]
+
+
+def test_unit_qualified_name_only_names_that_unit():
+    base = {("st05", "func_80110000"): "matching", ("st06", "func_80110000"): "matching"}
+    tip = {k: "functional" for k in base}
+    dem, _ = judge(base, tip, "- Demote st05:func_80110000\n")
+    assert unnamed(dem) == [("st06", "func_80110000")]
+
+
+def test_rename_paired_by_address_and_named_by_either_name():
+    base = {("main", "func_80012345"): "matching"}
+    tip = {("main", "Pl_move_step"): "functional"}
+    syms = {"main": {"Pl_move_step": 0x80012345}}
+    dem, _ = judge(base, tip, tip_syms=syms)
+    assert [(d[1], d[2], d[4]) for d in dem] == [("func_80012345", "Pl_move_step", "functional")]
+    assert unnamed(dem) == [("main", "func_80012345")]
+    dem, _ = judge(base, tip, "Demote: Pl_move_step\n", tip_syms=syms)
+    assert unnamed(dem) == []
+    # a rename that keeps the tier is no demotion
+    dem, _ = judge(base, {("main", "Pl_move_step"): "matching"}, tip_syms=syms)
+    assert dem == []
+
+
+def test_missing_c_function_is_a_demotion_missing_asm_is_not():
+    dem, _ = judge({("main", "Gone"): "matching", ("main", "AsmGone"): "asm"}, {})
+    assert [(d[1], d[4]) for d in dem] == [("Gone", None)]
+
+
+def test_allow_option():
+    dem, _ = judge({("main", "Foo"): "matching"}, {("main", "Foo"): "functional"}, allow=("main:Foo",))
+    assert dem[0][5] == "allowed" and unnamed(dem) == []
+
+
+def test_demote_line_format():
+    text = """# Task x
+**No demotions unless named (user 2026-11-26).** A task demotes a MATCHING function only when
+demotes it in prose: NotNamed
+Demote: st05:func_80112345, Foo_bar (the D7 view, ruling 11-02)
+- Demote `Baz` and Qux
+  * **Demoted:** Quux
+Demotes: Corge
+> Demote Grault
+Something else: Demote NotThis
+DEMOTE: NotUpper
+"""
+    named = {n for _, n in dc.demote_names(text)}
+    assert {"func_80112345", "Foo_bar", "Baz", "Qux", "Quux", "Corge", "Grault"} <= named
+    assert not {"NotNamed", "NotThis", "NotUpper"} & named
+    assert ("st05", "func_80112345") in dc.demote_names(text)
+
+
+# --- a fixture repo, classified by the real preprocessor -----------------------------------------------------------------------------
+
+def sh(cwd, *args):
+    return subprocess.run(args, cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+A_BASE = """#include "include_asm.h"
+void func_80010000(void) { }
+void func_80010010(void) { }
+#ifdef NON_MATCHING
+void func_80010020(void) { }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/a", func_80010020);
+#endif
+INCLUDE_ASM("asm/us/main/nonmatchings/a", func_80010030);
+"""
+
+
+# b.c: an unchanged unit whose arm a header macro picks (the review's P2 #1 case)
+B_SRC = """#include "include_asm.h"
+#include "keep.h"
+#if KEEP_C
+void func_80020000(void) { }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/b", func_80020000);
+#endif
+"""
+KEEP_H = "#include \"keep_inner.h\"\n"                 # keep.h -> keep_inner.h: followed transitively
+
+
+def splat_yaml(names):
+    return ("options:\n  src_path: src/main\nsegments:\n  - name: main\n    type: code\n    subsegments:\n"
+            + "".join(f"      - [0x{0x100 * i:x}, c, {n}]\n" for i, n in enumerate(names)))
+
+
+def write_config(r, names):
+    (r / "config/splat.us.main.yaml").write_text(splat_yaml(names))
+
+
+@pytest.fixture
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    (r / "src/main").mkdir(parents=True)
+    (r / "include").mkdir()
+    (r / "config").mkdir()
+    shutil.copy(ROOT / "include/include_asm.h", r / "include/include_asm.h")
+    (r / "config/units.us.yaml").write_text("units:\n  main:\n    splat: config/splat.us.main.yaml\n    compiler: main\n")
+    (r / "config/compilers.yaml").write_text("default:\n  g: 0\n  cpp:\n    flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]\n"
+                                             "units:\n  main: {}\n")
+    write_config(r, ["a", "b"])
+    (r / "include/keep.h").write_text(KEEP_H)
+    (r / "include/keep_inner.h").write_text("#define KEEP_C 1\n")
+    (r / "src/main/a.c").write_text(A_BASE)
+    (r / "src/main/b.c").write_text(B_SRC)
+    sh(r, "git", "init", "-q", "-b", "master")
+    sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
+    sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+    sh(r, "git", "checkout", "-qb", "lane")
+    return r
+
+
+def commit(r, text=None, msg="tip", path="src/main/a.c"):
+    if text is not None:
+        (r / path).write_text(text)
+    sh(r, "git", "add", "-A")
+    sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg)
+    return sh(r, "git", "rev-parse", "HEAD")
+
+
+def run_main(r, tip, *extra, capsys=None):
+    rc = dc.main([tip, "--against", "master", "--repo", str(r), *extra])
+    return rc, capsys.readouterr().out
+
+
+def test_fixture_unnamed_demotion_fails(repo, capsys):
+    # func_80010010 MATCHING -> FUNCTIONAL, func_80010000 MATCHING -> FAKEMATCH, func_80010030 ASM -> MATCHING
+    tip = commit(repo, A_BASE.replace("void func_80010010(void) { }",
+                                      "#ifdef NON_MATCHING\nvoid func_80010010(void) { }\n#else\n"
+                                      "INCLUDE_ASM(\"asm/us/main/nonmatchings/a\", func_80010010);\n#endif")
+                 .replace("void func_80010000(void) { }", "/* FAKEMATCH(D7): a test device, ruling 11-02 */\nvoid func_80010000(void) { }")
+                 .replace("INCLUDE_ASM(\"asm/us/main/nonmatchings/a\", func_80010030);", "void func_80010030(void) { }"))
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 1
+    assert "DEMOTED main:func_80010010 MATCHING -> FUNCTIONAL" in out
+    assert "DEMOTED main:func_80010000 MATCHING -> FAKEMATCH" in out
+    assert out.splitlines()[-1].startswith("demotecheck: 2 demotion(s), 2 not named, 1 promotion(s)")
+
+
+def test_fixture_named_demotion_passes(repo, tmp_path, capsys):
+    tip = commit(repo, A_BASE.replace("void func_80010010(void) { }",
+                                      "#ifdef NON_MATCHING\nvoid func_80010010(void) { }\n#else\n"
+                                      "INCLUDE_ASM(\"asm/us/main/nonmatchings/a\", func_80010010);\n#endif"))
+    brief = tmp_path / "x-task.md"
+    brief.write_text("# Task x\nDemote: func_80010010 (named by the user's ruling)\n")
+    rc, out = run_main(repo, tip, "--brief", str(brief), capsys=capsys)
+    assert rc == 0, out
+    assert "DEMOTED main:func_80010010 MATCHING -> FUNCTIONAL (named)" in out
+    assert "1 demotion(s), 0 not named" in out
+
+
+def test_fixture_promotion_passes(repo, capsys):
+    tip = commit(repo, A_BASE.replace("INCLUDE_ASM(\"asm/us/main/nonmatchings/a\", func_80010030);", "void func_80010030(void) { }"))
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 0, out
+    assert "0 demotion(s), 0 not named, 1 promotion(s)" in out and "1 unit file(s) read" in out
+    # no objdiff.json anywhere: the index is the revisions' own config/
+    assert not (repo / "objdiff.json").exists()
+
+
+def test_fixture_untouched_src_reads_nothing(repo, capsys):
+    (repo / "README").write_text("x\n")
+    sh(repo, "git", "add", "README")
+    sh(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "docs")
+    rc, out = run_main(repo, "HEAD", capsys=capsys)
+    assert rc == 0 and "0 unit file(s) read" in out
+
+
+# --- P2 #1: a header-only change that demotes an unchanged unit's function --------------------------------------------------------
+
+def test_fixture_header_macro_demotion_fails_unless_named(repo, tmp_path, capsys):
+    tip = commit(repo, "#define KEEP_C 0\n", "header only", path="include/keep_inner.h")
+    assert sh(repo, "git", "diff", "--name-only", "master", tip) == "include/keep_inner.h"
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 1, out
+    assert "DEMOTED main:func_80020000 MATCHING -> ASM" in out
+    assert out.splitlines()[-1].startswith("demotecheck: 1 demotion(s), 1 not named") and "1 unit file(s) read" in out
+    brief = tmp_path / "h-task.md"
+    brief.write_text("# Task h\nDemote: func_80020000 (named)\n")
+    rc, out = run_main(repo, tip, "--brief", str(brief), capsys=capsys)
+    assert rc == 0 and "MATCHING -> ASM (named)" in out
+
+
+def test_fixture_header_change_that_keeps_tiers_passes(repo, capsys):
+    tip = commit(repo, "#define KEEP_C 1\n/* a comment */\n", "header only", path="include/keep_inner.h")
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 0 and "0 demotion(s)" in out and "1 unit file(s) read" in out     # b.c only: a.c does not include keep.h
+
+
+def test_fixture_header_switch_under_non_matching_is_seen(repo, capsys):
+    # a header the unit reads only in the -DNON_MATCHING build: its change makes func_80010020 asm there too (FUNCTIONAL -> ASM)
+    (repo / "include/nm.h").write_text("#define NM_C 1\n")
+    commit(repo, A_BASE.replace("#ifdef NON_MATCHING\nvoid func_80010020",
+                                "#ifdef NON_MATCHING\n#include \"nm.h\"\n#endif\n#if defined(NON_MATCHING) && NM_C\nvoid func_80010020"),
+           "base2")
+    sh(repo, "git", "branch", "-f", "master", "HEAD")
+    tip = commit(repo, "#define NM_C 0\n", "nm", path="include/nm.h")
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 1 and "DEMOTED main:func_80010020 FUNCTIONAL -> ASM" in out, out
+
+
+# --- P2 #2: a unit file renamed with its config ------------------------------------------------------------------------------------
+
+def rename_a(repo, text=None):
+    sh(repo, "git", "mv", "src/main/a.c", "src/main/renamed.c")
+    write_config(repo, ["renamed", "b"])
+    return commit(repo, text, "rename", path="src/main/renamed.c")
+
+
+def test_fixture_pure_rename_passes(repo, capsys):
+    tip = rename_a(repo)
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 0, out
+    assert out.splitlines()[-1].startswith("demotecheck: 0 demotion(s), 0 not named, 0 promotion(s)")
+    assert "2 unit file(s) read" in out                    # src/main/a.c at the base, src/main/renamed.c at the tip
+
+
+def test_fixture_rename_with_a_demotion_fails(repo, capsys):
+    tip = rename_a(repo, A_BASE.replace("void func_80010010(void) { }",
+                                        "INCLUDE_ASM(\"asm/us/main/nonmatchings/renamed\", func_80010010);"))
+    rc, out = run_main(repo, tip, capsys=capsys)
+    assert rc == 1, out
+    assert "DEMOTED main:func_80010010 MATCHING -> ASM" in out
+    assert out.splitlines()[-1].startswith("demotecheck: 1 demotion(s), 1 not named") and out.count("DEMOTED") == 1
+
+
+def test_fixture_rename_without_its_config_is_said_not_dropped(repo, capsys):
+    sh(repo, "git", "mv", "src/main/a.c", "src/main/renamed.c")
+    tip = commit(repo, None, "rename, config forgotten")
+    rc = dc.main([tip, "--against", "master", "--repo", str(repo)])
+    out, err = capsys.readouterr()
+    assert rc == 1 and "MATCHING -> MISSING" in out    # the base's functions are gone from every tip unit
+    assert "src/main/renamed.c is no unit at either revision and no unit includes it: not read" in err
+    rc, out = run_main(repo, tip, "--json", capsys=capsys)
+    assert json.loads(out)["unread"] == ["src/main/renamed.c"]
+
+
+# --- m7-demtrip1fix review P3: a changed non-unit .c that a unit includes is read through it, never reported unread ---------------
+
+def test_fixture_included_non_unit_c_is_read_not_unread(repo, capsys):
+    (repo / "src/main/shared.c").write_text("void func_80010040(void) { }\n")
+    (repo / "src/main/lonely.c").write_text("int lonely;\n")              # a .c no unit includes
+    commit(repo, A_BASE + '#include "shared.c"\n', "a.c includes shared.c")
+    sh(repo, "git", "branch", "-f", "master", "HEAD")
+    tip = commit(repo, "INCLUDE_ASM(\"asm/us/main/nonmatchings/a\", func_80010040);\n", "shared only", path="src/main/shared.c")
+    (repo / "src/main/lonely.c").write_text("int lonely = 1;\n")
+    tip = commit(repo, None, "lonely too")
+    assert sh(repo, "git", "diff", "--name-only", "master", tip).split() == ["src/main/lonely.c", "src/main/shared.c"]
+    rc = dc.main([tip, "--against", "master", "--repo", str(repo)])
+    out, err = capsys.readouterr()
+    assert rc == 1 and "DEMOTED main:func_80010040 MATCHING -> ASM" in out, out     # classified through a.c
+    assert "1 unit file(s) read" in out
+    assert "shared.c" not in err
+    assert "src/main/lonely.c is no unit at either revision and no unit includes it: not read" in err
+    rc, out = run_main(repo, tip, "--json", capsys=capsys)
+    assert json.loads(out)["unread"] == ["src/main/lonely.c"]
+
+
+def test_fixture_bad_revision_is_exit_2(repo, capsys):
+    rc, out = run_main(repo, "nosuchrev", capsys=capsys)
+    assert rc == 2 and "ERROR" in out
+
+
+# --- the mergetip.sh step (a fake tools/demotecheck.py: the shell wiring only) -------------------------------------------------------
+
+FAKE_DC = """import json, os, sys
+open(os.environ["DC_ARGV"], "w").write(json.dumps(sys.argv[1:]))
+rc = int(os.environ.get("DC_RC", "0"))
+if rc == 1:
+    print("DEMOTED st05:func_80112345 MATCHING -> FUNCTIONAL")
+    print("demotecheck: 1 demotion(s), 1 not named, 0 promotion(s) (aaaa..bbbb, 1 unit file(s) read): st05:func_80112345")
+elif rc == 2:
+    print("demotecheck: ERROR objdiff.json is missing (run `make`)")
+else:
+    print("demotecheck: 0 demotion(s), 0 not named, 0 promotion(s) (aaaa..bbbb, 0 unit file(s) read)")
+sys.exit(rc)
+"""
+
+
+@pytest.fixture
+def mt_repo(tmp_path):
+    r = tmp_path / "mt"
+    (r / "tools/orch").mkdir(parents=True)
+    sh(r, "git", "init", "-q", "-b", "master")
+    sh(r, "git", "config", "user.name", "Demotecheck test")
+    sh(r, "git", "config", "user.email", "demotecheck@example.invalid")
+    for f in ("mergetip.sh", "mergetests.py"):
+        shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
+    (r / "tools/demotecheck.py").write_text(FAKE_DC)
+    (r / ".venv/bin").mkdir(parents=True)
+    (r / ".venv/bin/python").symlink_to(sys.executable)
+    (r / "configure.py").write_text("")
+    (r / ".gitignore").write_text(".venv/\n.team/\n")
+    (r / "a.txt").write_text("a\n")
+    sh(r, "git", "add", ".")
+    sh(r, "git", "commit", "-qm", "base")
+    sh(r, "git", "checkout", "-qb", "lane")
+    (r / "b.txt").write_text("b\n")
+    sh(r, "git", "add", "b.txt")
+    sh(r, "git", "commit", "-qm", "lane")
+    tip = sh(r, "git", "rev-parse", "HEAD")
+    sh(r, "git", "checkout", "-q", "master")
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    for tool in ("ninja", "make"):
+        (fake / tool).write_text("#!/bin/sh\nexit 0\n")
+        (fake / tool).chmod(0o755)
+    return r, fake, tip, tmp_path / "argv.json"
+
+
+def mergetip(r, fake, tip, argv, rc, **env):
+    e = {k: v for k, v in os.environ.items() if k != "MERGETIP_ALLOW_DEMOTE"}
+    e.update(PATH=f"{fake}:{os.environ['PATH']}", DC_RC=str(rc), DC_ARGV=str(argv), **env)
+    return subprocess.run(["bash", "tools/orch/mergetip.sh", "lane", tip, "test"], cwd=r, env=e, text=True, capture_output=True,
+                          stdin=subprocess.DEVNULL)
+
+
+def test_mergetip_holds_an_unnamed_demotion_before_any_merge(mt_repo):
+    r, fake, tip, argv = mt_repo
+    head = sh(r, "git", "rev-parse", "HEAD")
+    res = mergetip(r, fake, tip, argv, 1)
+    assert res.returncode == 1
+    last = res.stdout.strip().splitlines()[-1]
+    assert last.startswith("CHECK FAILED (demotions no brief names: st05:func_80112345) in lane (nothing merged"), res.stdout
+    assert not (r / ".git/MERGE_HEAD").exists() and sh(r, "git", "rev-parse", "HEAD") == head
+    assert json.loads(argv.read_text()) == [tip, "--against", "HEAD", "--find-tip"]
+    assert "DEMOTED st05:func_80112345" in (r / ".team/orch/mergetip.log").read_text()
+
+
+def test_mergetip_tool_error_refuses_without_check_failed(mt_repo):
+    r, fake, tip, argv = mt_repo
+    res = mergetip(r, fake, tip, argv, 2)
+    assert res.returncode == 1 and "CHECK FAILED" not in res.stdout
+    assert "mergetip.sh: tools/demotecheck.py failed (exit 2" in res.stdout and not (r / ".git/MERGE_HEAD").exists()
+
+
+def test_mergetip_merges_a_clean_tip_and_passes_allow(mt_repo):
+    r, fake, tip, argv = mt_repo
+    res = mergetip(r, fake, tip, argv, 0, MERGETIP_ALLOW_DEMOTE="st05:func_80112345 Foo")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert json.loads(argv.read_text()) == [tip, "--against", "HEAD", "--find-tip", "--allow", "st05:func_80112345", "--allow", "Foo"]
+    assert sh(r, "git", "log", "-1", "--format=%s").startswith("Merge lane at ")

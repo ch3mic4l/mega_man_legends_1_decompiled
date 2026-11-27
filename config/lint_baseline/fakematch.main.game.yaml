@@ -1,0 +1,28 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# main game. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool fakematch --write` rewrites it, `--check` compares it.
+
+- id: "bl-fakematch-main.game-Game_run_frame_loop-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/main/game.c"
+  function: "Game_run_frame_loop"
+  text: "Game_run_frame_loop: FAKEMATCH body differs from the body promoted in 1798ccb630ec (src/main/game.c at 1798ccb630ec^, then named func_80011C90): `) ; } func_80017734 ( ) ;` -> `) ; } Cd_flush_marked_image_pages ( ) ;`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at 1feb0301eba0: `func_8001B2F0` -> `Sound_key_off_voice` in include/gamehelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 61682921daa7: `func_8005D9C4` -> `Hud_life_gauge_force_close` in include/gamehelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 70f0b20a2e58: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 12983bd898be: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at db3666f0e491: `func_80012ECC` -> `Thread_exit` in include/gamehelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at e2ee8a978dad: `func_8003A918` -> `Light_bake_item_faces` in include/gamehelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 14fb75a0051d: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 6c657071bbfc: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 0905f5a89aed: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "85fa9091625226e291fef8f7e16a061bef8f2d283dd8a05d930bdcedfe911043"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "1798ccb630eca342a06ca465d1aec606b2331a82 1feb0301eba0ea61264256b22a083c170dc2ee5d 61682921daa73910d13f4aeb3ef6b0511342073e 70f0b20a2e5815f2cd5bdf1598a91050e1823d6e 12983bd898be1e90660808f218e72d2ecc4811f8 db3666f0e491d03a5a7722b73f41dd27cc98001d e2ee8a978dada60b7f1976b4441f4e18aa1f942f 14fb75a0051dec046f799f54f916cca40c3e6e03 6c657071bbfc51919bb40f8363014b2e49a8ac85 0905f5a89aed748c5e112ff441bafb5c369106cd"
+- id: "bl-fakematch-main.game-Game_run_frame_loop-2"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/main/game.c"
+  function: "Game_run_frame_loop"
+  text: "Game_run_frame_loop: FAKEMATCH callee or global rename func_80017734 -> Cd_flush_marked_image_pages, func_80053B40 -> Moji_run_windows, func_80017B24 -> Fade_draw_overlay at e2ee8a978dad is refused: no proved [sym] rename (a [sym] commit, scoped config/symbols rows putting both spellings at one address, the old name declared nowhere after it; docs/lane-rules.md) (src/main/game.c at 1798ccb630ec^, then named func_80011C90; promoted in 1798ccb630ec)"
+  body_sha256: "85fa9091625226e291fef8f7e16a061bef8f2d283dd8a05d930bdcedfe911043"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "1798ccb630eca342a06ca465d1aec606b2331a82 1feb0301eba0ea61264256b22a083c170dc2ee5d 61682921daa73910d13f4aeb3ef6b0511342073e 70f0b20a2e5815f2cd5bdf1598a91050e1823d6e 12983bd898be1e90660808f218e72d2ecc4811f8 db3666f0e491d03a5a7722b73f41dd27cc98001d e2ee8a978dada60b7f1976b4441f4e18aa1f942f 14fb75a0051dec046f799f54f916cca40c3e6e03 6c657071bbfc51919bb40f8363014b2e49a8ac85 0905f5a89aed748c5e112ff441bafb5c369106cd"

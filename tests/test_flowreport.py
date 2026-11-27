@@ -1939,3 +1939,53 @@ def test_servbot_runnable_opens_the_database_read_only(sbq, tmp_path, monkeypatc
 def datetime_iso(ts):
     from datetime import datetime, timezone
     return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds")
+
+
+# --- m7-demtrip1: held tips and the progress drop --------------------------------------------------------------------------------
+
+def test_m7_demtrip1_a_held_tip_is_shown_and_alerted_with_its_reason():
+    why = "CHECK FAILED (demotions no brief names: st05:func_80112345) in laneA (nothing merged; tools/demotecheck.py; see x)"
+    tips = [{"id": "t9", "lane": "laneA", "rev": "a" * 40, "state": "open", "status": "ready"},
+            {"id": "t8", "lane": "laneA", "rev": "c" * 40, "state": "open", "status": "ready"}]
+    held = [{"id": "t9", "rev": "a" * 40, "lane": "laneA", "why": why, "since": NOW - H},
+            {"id": "t8", "rev": "b" * 40, "lane": "laneA", "why": "CHECK FAILED (x)", "since": NOW - H}]   # t8 moved on: not held
+    f, a = run(data(tips=tips, held_tips=held))
+    assert [h["id"] for h in f["held_tips"]] == ["t9"]
+    assert [(k, s) for k, s, _ in a if k == "tip_held"] == [("tip_held", "t9")]
+    assert "st05:func_80112345" in [x for k, _, x in a if k == "tip_held"][0]
+    md = fr.render_md(f, a, NOW)
+    assert "tip t9 (laneA aaaaaaaaaa) HELD by automerge" in md and "st05:func_80112345" in md
+
+
+def test_m7_demtrip1_a_progress_drop_alerts_a_rise_does_not():
+    rows = [{"date": "2026-11-25", "commit": "0bb86d0861+dirty", "done": 9490}, {"date": "2026-11-26", "commit": "e4cb79a3b4+dirty", "done": 9453}]
+    f, a = run(data(progress=rows))
+    assert ("progress_done_drop", "e4cb79a3b4+dirty") in [(k, s) for k, s, _ in a]
+    assert f["progress"]["change"] == -37 and "9490 -> 9453 (-37" in fr.render_md(f, a, NOW)
+    f, a = run(data(progress=rows[::-1]))
+    assert "progress_done_drop" not in keys(a) and f["progress"]["change"] == 37
+    f, a = run(data(progress=rows), progress_done_drop=40)
+    assert "progress_done_drop" not in keys(a)
+    f, a = run(data(progress=rows[:1]))
+    assert f["progress"] is None and "progress_done_drop" not in keys(a)
+
+
+def test_m7_demtrip1_collect_reads_holds_and_master_progress(tmp_path, monkeypatch):
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  a: {lane: laneA, branch: brA}\n")
+    orch.mkdir()
+    (orch / "checkfailed.json").write_text(json.dumps({"t9": {"rev": "a" * 40, "said": True, "lane": "laneA", "why": "CHECK FAILED (y)",
+                                                               "since": 5.0}, "t7": {"rev": "d" * 40, "said": False}}))
+    csv_text = ("date,commit,total_funcs_asm,total_funcs_functional,total_funcs_matching,total_funcs_fakematch\n"
+                "2026-11-24,aaa,0,1,9000,0\n2026-11-25,bbb,0,1,9400,90\n2026-11-26,ccc,0,1,9380,43\n")
+
+    def fake_run(cmd, cwd=None, **kw):
+        if cmd[:3] == ["git", "-C", str(repo)] and cmd[3:] == ["show", "master:docs/progress.csv"]:
+            return 0, csv_text, ""
+        return 0, "[]" if "servbot" in cmd[0] else "", ""
+    monkeypatch.setattr(fr, "_run", fake_run)
+    d = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
+    assert d["held_tips"] == [{"id": "t7", "rev": "d" * 40, "lane": None, "why": None, "since": None},
+                              {"id": "t9", "rev": "a" * 40, "lane": "laneA", "why": "CHECK FAILED (y)", "since": 5.0}]
+    assert [r["done"] for r in d["progress"]] == [9490, 9423]

@@ -743,10 +743,11 @@ CLAIMS = ("# Claims\n\n| task | unit | functions |\n|---|---|---|\n"
 def test_a_rename_leaves_every_claim_row_byte_for_byte(tree, argv):
     # a claim row records what a task claimed when it ran: a rename must not rewrite the old names in it (stgapply2/5, fnname reviews)
     (tree / "docs/claims.md").write_text(CLAIMS)
+    (tree / "docs/claims-archive.md").write_text(CLAIMS)        # the archived rows too (m7-claimsarch1)
     rc, out = go(tree, *argv)
     assert rc in (0, 3), out
-    assert read(tree, "docs/claims.md") == CLAIMS
-    assert "docs/claims.md" not in out
+    assert read(tree, "docs/claims.md") == CLAIMS and read(tree, "docs/claims-archive.md") == CLAIMS
+    assert "docs/claims.md" not in out and "docs/claims-archive.md" not in out
 
 
 def test_overlay_rename_updates_only_matching_main_external_alias(tree):

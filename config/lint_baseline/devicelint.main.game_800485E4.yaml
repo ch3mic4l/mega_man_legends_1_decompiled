@@ -1,0 +1,16 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding devicelint
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# main game_800485E4. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool devicelint --write` rewrites it, `--check` compares it.
+
+- id: "bl-devicelint-main.game_800485E4-Moji_write_number-1"
+  kind: "baseline"
+  tool: "devicelint"
+  rule: "D4 const-local"
+  file: "src/main/game_800485E4.c"
+  function: "Moji_write_number"
+  text: "local `written` is assigned the constant 1 and never changes, but is read in 2 statements: put the constant where it is used"
+  body_sha256: "6890045fcaff6a4653da4b3b7113d9fcf8c3cffb4d9f6040d49ce3e5b4b7d102"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"

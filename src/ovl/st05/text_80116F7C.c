@@ -1212,8 +1212,6 @@ void St05_step_paprika_scene_flag(StgRec *obj) {
 
 /* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], D_800C4C49
  * = 0, D_800C4C48[0] = 0. */
-/* FUNCTIONAL (m7-stgsingle31 r1): Inherited form finding in the stage-word cast; no focused repair fixture. Original C retained verbatim. */
-#ifdef NON_MATCHING
 void St05_finish_paprika_scene(StgRec *obj) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
@@ -1223,9 +1221,6 @@ void St05_finish_paprika_scene(StgRec *obj) {
         D_800C4C48[0] = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_finish_paprika_scene);
-#endif
 
 void func_80032488(void *rec);
 extern u32 D_801318D8[];

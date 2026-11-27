@@ -2233,7 +2233,7 @@ def main(argv=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import devicelint   # imported here: devicelint imports this module for the marker classes
     import lint_accepted
-    accepted = lint_accepted.Accepted()
+    accepted, baseline = lint_accepted.Accepted(), lint_accepted.Baseline()
     tmp = None
     if args.range:
         # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
@@ -2283,6 +2283,16 @@ def main(argv=None):
                 if hit:
                     print(f"ACCEPTED ({hit}): {p}: {msg}")
                     continue
+                # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): master's finding on a body that is unchanged
+                # or a proven rename, its causal commits kept (tools/lint_accepted.py)
+                try:
+                    bid = baseline.match("fakematch", "fakematch history", p, func, msg, text, head, commits=trace.get("commits"))
+                except lint_accepted.LoadError as e:
+                    print(f"fakematch: {e}", file=sys.stderr)
+                    return 2
+                if bid:
+                    print(f"BASELINE ({bid}): {p}: {msg}")
+                    continue
                 print(f"{p}: {msg}")
                 total += 1
             for msg in notices:
@@ -2297,7 +2307,7 @@ def main(argv=None):
             total += 1
     if tmp is not None:
         tmp.cleanup()
-    print(f"fakematch --check: {total} finding(s)", file=sys.stderr)
+    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped) if args.range else ''}", file=sys.stderr)
     return 1 if total else 0
 
 

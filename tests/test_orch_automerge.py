@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import orch_automerge as am  # noqa: E402
@@ -394,7 +396,8 @@ def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
     sh, notes = Fake([dict(T243)], rc=1, output=CF), []
     event, _ = am.step(sh, "mml", "m", note=notes.append)
     assert event.startswith(f"AUTOMERGE merge FAILED decomp {'4' * 40} (tip t243): CHECK FAILED") and len(sh.ran) == 1
-    assert sh.held == {"t243": {"rev": "4" * 40, "said": False}}
+    h = sh.held["t243"]
+    assert (h["rev"], h["said"], h["lane"], h["why"]) == ("4" * 40, False, "decomp", CF.strip()) and h["since"] > 0
     for _ in range(3):                                            # later polls: no merge, no event, said once on stdout
         assert am.step(sh, "mml", "m", note=notes.append) is None
     assert len(sh.ran) == 1 and len(notes) == 1 and "t243" in notes[0] and "held" in notes[0]
@@ -404,6 +407,22 @@ def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
     sh.tips = [dict(T243, rev="5" * 40)]                          # a new revision: merged again, the hold dropped
     assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'5' * 40} (tip t243) as abc1234"
     assert sh.held == {} and len(sh.ran) == 3
+
+
+DEMOTED = ("demotecheck: tip t243 (decomp) tasks mml-m7-x-r1\n"
+           "DEMOTED st05:func_80112345 MATCHING -> FUNCTIONAL\n"
+           "demotecheck: 1 demotion(s), 1 not named, 0 promotion(s) (aaaa..bbbb, 1 unit file(s) read): st05:func_80112345\n"
+           "CHECK FAILED (demotions no brief names: st05:func_80112345) in decomp (nothing merged; tools/demotecheck.py; see x)\n")
+
+
+def test_m7_demtrip1_an_unnamed_demotion_holds_the_tip_with_the_list_as_its_reason():
+    """mergetip.sh's demotion tripwire ends in a CHECK FAILED line: the tip is held at its revision, the functions in the reason."""
+    sh, notes = Fake([dict(T243)], rc=1, output=DEMOTED), []
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert "CHECK FAILED (demotions no brief names: st05:func_80112345)" in event
+    assert sh.held["t243"]["why"].startswith("CHECK FAILED (demotions no brief names: st05:func_80112345)")
+    assert am.step(sh, "mml", "m", note=notes.append) is None and len(sh.ran) == 1
+    assert len(notes) == 1 and "st05:func_80112345" in notes[0]
 
 
 def test_a_conflict_or_a_dry_run_holds_nothing():
@@ -434,7 +453,8 @@ def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, caps
     assert len(calls) == 1 and len(list((tmp_path / ".team/orch").glob("am-*.log"))) == 1
     out = capsys.readouterr().out
     assert out.count("is held") == 1, out
-    assert json.loads((tmp_path / am.HELD_FILE).read_text()) == {"t243": {"rev": "4" * 40, "said": True}}
+    h = json.loads((tmp_path / am.HELD_FILE).read_text())["t243"]
+    assert (h["rev"], h["said"], h["why"]) == ("4" * 40, True, CF.strip())
 
 
 def test_harden2_row3_3_a_dry_run_persists_no_hold_change():
@@ -451,3 +471,38 @@ def test_harden2_row3_3_a_dry_run_persists_no_hold_change():
     assert len(notes) == 1 and "t243" in notes[0]
     assert am.step(sh, "mml", "m", note=notes.append)[0].startswith("AUTOMERGE merged decomp")   # the service still saves
     assert sh.held == {"t243": {"rev": "4" * 40, "said": True}}
+
+
+# --- m7-mergeguard1: mergetip.sh's other exit 3 (another mergetip.sh runs, or a merge opened after the probe) is not now too ----------------
+
+@pytest.mark.parametrize("line,why", [
+    ("mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging lane6 " + "1" * 40, "another mergetip.sh is running"),
+    ("mergetip.sh: a merge is open (MERGE_HEAD abc1234); finish or abort it first; not merging lane6 " + "1" * 40, "a merge is open"),
+])
+def test_mergeguard1_a_busy_refusal_is_not_now_and_never_a_gate_or_a_failure(line, why):
+    sh = RaceShell()
+    sh.gate = None
+    sh.merge = lambda argv: (sh.ran.append(argv), (3, line + "\n"))[1]
+    heard, busy = [], []
+    assert am.step(sh, "mml", "m", say=heard.append, busy=busy.append) is None   # no event, no am log, the tip stays ready
+    assert busy == [why] and heard == [] and sh.marked == []
+
+
+def test_mergeguard1_main_says_a_busy_refusal_once_and_merges_when_free(monkeypatch, tmp_path, capsys):
+    sh = RaceShell()
+    sh.gate = None
+    calls = []
+
+    def fake_merge(argv):
+        calls.append(argv)
+        if len(calls) <= 2:
+            return 3, "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging\n"
+        return 0, "ok\n"
+    sh.merge = fake_merge
+    monkeypatch.setattr(am, "ROOT", tmp_path)
+    monkeypatch.setattr(am, "Shell", lambda: sh)
+    monkeypatch.setattr(am.time, "sleep", lambda s: None)
+    assert am.main(["--poll", "1"]) == 0 and len(calls) == 3
+    out = capsys.readouterr().out
+    assert out.count("orch_automerge: mergetip.sh refused: another mergetip.sh is running") == 1
+    assert "waiting for gate" not in out and "FAILED" not in out and "AUTOMERGE merged lane6" in out

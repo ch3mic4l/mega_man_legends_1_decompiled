@@ -1,0 +1,17 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding fakematch
+# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# main game_8001DDE4. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
+# that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
+# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool fakematch --write` rewrites it, `--check` compares it.
+
+- id: "bl-fakematch-main.game_8001DDE4-Scene_alloc_actor_for_slot-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/main/game_8001DDE4.c"
+  function: "Scene_alloc_actor_for_slot"
+  text: "Scene_alloc_actor_for_slot: FAKEMATCH callee or global rename Pool_take_classE0_object -> func_80031734 at ec4898727045 is refused: no proved [sym] rename (a [sym] commit, scoped config/symbols rows putting both spellings at one address, the old name declared nowhere after it; docs/lane-rules.md) (src/main/game_8001DDE4.c at 02258ba449e0^, then named func_8001E968; promoted in 02258ba449e0)"
+  body_sha256: "ee8a57f06961543ede451a91f9576b6d08f44ca72c05d718fc69e240a994b0fd"
+  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "02258ba449e0ae09def901387c4273aa8bae12e8 a6539ef0e058af192424ad43d645c47375f8efa1 0f61159b41f5edd53141a20e2b4aaf1bcd6a600f 0eb1e6c2ae5f81e990476d482967f394fb474b37 e52c91cb8199d8fc60aa4a55b6d732112383ed06 faae3dd0f3bbcf9af2636ea25f9dee9dae796848 126296208b995caee066d00c0dcdcc32de5fd4a0 8f55a54b388a05ee773bb1c66d2f57afcdadbcf0 71e256ec51d5f98f9e2cc9966a50413370779b38 ec489872704599e27fcd30346d0a9f25e3019f90 02798b9a3b73938b2710716d7a077c44e83b41e8"

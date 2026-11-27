@@ -6,7 +6,8 @@
 For every symbol rename the lane made in `BASE..TIP` (old -> new) it lists each file the rename changed (the
 `config/symbols.*.txt` file that records it included) and, for each file, **every** `docs/claims.md` row that covered the file
 at the rename commit's parent, whatever its state or lane (two rows with one lane and scope are two rows), plus each other
-lane's open claim on master (`--master`, default `master`; pass an older master commit to replay a past review). Each row
+lane's open claim on master (`--master`, default `master`; pass an older master commit to replay a past review). Rows come from
+the live table: a row the sweep had moved to `docs/claims-archive.md` before that parent is over and not listed (m7-claimsarch1). Each row
 gets a disposition:
 
 - `released at SHA (done[, after the rename])`: the row was already closed at the rename commit's parent; SHA is the
@@ -16,7 +17,8 @@ gets a disposition:
 - `own lane`: the lane's own (`--lane`, default the current branch) row, open at the parent; not counted.
 - `UNRELEASED`: open at the parent (or open on master): counted, exit 1, whatever follows. Annotations: `reverted in SHA`
   (a later commit in the range renamed it back in that file) / `reverts SHA` (this commit is that rename back), and
-  `(closed on master later at SHA)` or `(removed on master later at SHA)`.
+  `(closed on master later at SHA)`, `(closed on master later, archived (docs/claims-archive.md:N))` (master moved the row,
+  closed, to the archive; m7-claimsarch1) or `(removed on master later at SHA)`.
 - `unclaimed`: no row covers the file.
 
 `--all` and `--table-only` are accepted and do nothing (since m7-namepreflight1fix every row is listed and only the table
@@ -127,6 +129,10 @@ import branchclash  # noqa: E402
 import claimslint  # noqa: E402
 
 CLAIMS = claimslint.CLAIMS
+# docs/claims.md holds the live rows; the rows that are over move to the archive (m7-claimsarch1). Every rule here reads the live
+# table at each revision; the archive is read in two places only, both about master now: release()'s note that a row open at the
+# rename was closed on master later, and --evidence's place of a row master no longer has in docs/claims.md
+ARCHIVE = claimslint.ARCHIVE
 SYMBOL_LINE = re.compile(r"^([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]{8})\s*;(.*)$")
 DEFAULT_NAME = re.compile(r"^(func|D|jtbl)_[0-9A-F]{8}$")
 TOKEN = re.compile(r"[A-Za-z_]\w*|\S")
@@ -143,8 +149,7 @@ UNIT_WORD = re.compile(rf"\b({UNIT})\b")
 BARE_FILE = re.compile(rf"(?<![/\w])({FILE})\b")
 # A row is open while its state's first clause (up to the first `:`, `;` or `(`) says the work is running or waiting for review or merge; any other state (done, released,
 # dropped, code done, retries complete...) is closed, and its closing is proved by finding that state's line on master.
-OPEN_START = ("in progress", "in review", "review", "open", "claimed", "queued", "parked", "blocked", "committed", "waiting")
-OPEN_ANYWHERE = ("in review", "in progress", "awaiting")
+OPEN_START, OPEN_ANYWHERE = claimslint.OPEN_START, claimslint.OPEN_ANYWHERE  # one rule, kept in claimslint (its sweep uses it)
 EXCLUDE = re.compile(r"\b(?:not|except|excluding|without)\b")
 DIR_PATH = re.compile(r"\bsrc/(?:[A-Za-z0-9_]+/)+(?![A-Za-z0-9_.])")
 TASK = re.compile(r"\bm7-[A-Za-z0-9_-]+(?: r\d+)?")
@@ -232,9 +237,7 @@ def claim_rows(text):
     return rows
 
 
-def is_closed(state):
-    s = re.split(r"[:;(]", state.lower(), maxsplit=1)[0]
-    return not (s.startswith(OPEN_START) or any(w in s for w in OPEN_ANYWHERE))
+is_closed = claimslint.is_closed
 
 
 def lane_names(lane):
@@ -258,6 +261,14 @@ class Repo:
         self._added = self._removed = None
         self._anc = {}
         self._fp_pos = {}  # first-parent master commit -> position (1 = oldest)
+
+    def archive_at(self, rev):
+        """The archived rows at REV, as claims_at gives them (none before the archive existed)."""
+        key = ("archive", rev)
+        if key not in self._claims:
+            text = git(self.path, "show", f"{rev}:{ARCHIVE}", check=False)
+            self._claims[key] = [(n, la, sc, st, raw, row_patterns(sc)) for n, la, sc, st, raw in claim_rows(text)]
+        return self._claims[key]
 
     def claims_at(self, rev):
         if rev not in self._claims:
@@ -317,9 +328,13 @@ class Repo:
                 merge = self.closing_merge(now[0][4])
                 note = f"closed on {self.master} later at {merge[:10]}" if merge else None
             elif not now:
+                arch = [r for r in self.archive_at(self.master) if r[1] == lane and r[2] == scope]
                 gone = [nc for line, nc in self.history()[1].items()
                         if (lambda x: x and x[:2] == [lane, scope])(claimslint.split_cells(line))]
-                note = f"removed on {self.master} later at {max(gone)[1][:10]}" if gone else None
+                if arch and all(is_closed(r[3]) for r in arch):   # moved to the archive closed: master closed it later
+                    note = f"closed on {self.master} later, archived ({ARCHIVE}:{arch[-1][0]})"
+                else:
+                    note = f"removed on {self.master} later at {max(gone)[1][:10]}" if gone else None
             res = ("open", None, note)
         self._release[key] = res
         return res
@@ -1348,11 +1363,15 @@ def run(a):
     if getattr(a, "evidence", False):
         counts = ", ".join(f"{n} {v}" for v, n in sorted(live[1].items())) or "no claim rows"
         if live[0]:
+            print("To clear a LIVE row: revert the renames in its files and list them under the report's deferrals (rerun with "
+                  "--skipped REPORT) until that task is merged; ruling 23 decides what is live.")
             print(f"namepreflight: LIVE {live[0]} claim row(s) over renamed files ({nfiles} file(s); {counts})")
             return 1
         print(f"namepreflight: OK evidence ({len(events)} rename(s) in {nfiles} file(s); {counts})")
         return 0
     if counted:
+        print("To clear an UNRELEASED row: its owner releases it in docs/claims.md, or revert the renames in its files and list them "
+              "under the report's deferrals (rerun with --skipped REPORT); ruling 23 (only a live claim blocks): --evidence.")
         print(f"namepreflight: UNRELEASED {counted} claim row(s) over renamed files ({nfiles} file(s);"
               f" {revcount} of them reverted)")
         return 1
@@ -1379,9 +1398,11 @@ def print_evidence(a, r, base, tip, own, reach, table):
         tasks, tips, tips_err = servbot_tasks(), [], None
     ev = Evidence(a.repo, a.master, tasks, a.late, base, tip, current=a.task, lane=own,
                   step0_base=getattr(a, "base", None), rule=rule, servbot_error=err, tips=tips, tips_error=tips_err)
-    at_master = {}
+    at_master, archived = {}, {}
     for n, _la, _sc, _st, raw, _p in r.claims_at(a.master):
         at_master.setdefault(raw.strip(), n)
+    for n, _la, _sc, _st, raw, _p in r.archive_at(a.master):
+        archived.setdefault(raw.strip(), n)
     seen, out, counts, live = set(), [], {}, 0
     for path, paths, c, lane, scope, ident, reverted in reach:
         # Each row keeps its own identity (revision, line, text, state) from collection to print (P2 #2): a row is never
@@ -1395,6 +1416,8 @@ def print_evidence(a, r, base, tip, own, reach, table):
         n = n0 if rev == a.master else at_master.get(raw.strip())
         if n:
             where = f"{CLAIMS}:{n} at {a.master}"
+        elif raw.strip() in archived:   # master moved the row, word for word, to the archive (m7-claimsarch1)
+            where = f"{ARCHIVE}:{archived[raw.strip()]} at {a.master}"
         else:
             where = f"{CLAIMS}:{n0} at {c[:10]}^ (not on {a.master})"
         is_own = own in lane_names(lane)
@@ -1433,6 +1456,31 @@ MANIFEST_TAGS = {
     "C1": "competing live claim whose own range changes a caller",
     "L1": "old name left at the tip (m7-retrotool6)", "L2": "prefixed overlay old name left in a fixture (m7-retrotool6)",
     "D1": "two open claim rows of one task (m7-retrotool6)", "D2": "claim row open after its release (m7-retrotool6)"}
+# What to change to clear each manifest finding (m7-reportfill1, user 2026-11-26 item 9.5), printed after it as ` -- to clear: ...`. The
+# message alone is what an ack's quoted subject is matched against. ACK_FORM is the report line that accounts for a finding instead.
+ACK_FORM = "- namepreflight ack [TAG] `<8+ chars of the message>`: <why, 3+ words>"
+MANIFEST_FIX = {
+    "T1": "a claim row must precede the first edit; for a commit already made, write the ack line in the report: " + ACK_FORM,
+    "T2": "commit a claim row that covers the file again before the next edit; for the edit already made, write the ack line",
+    "T3": "add the renamed destination path to your open claim row in docs/claims.md (a new commit), or write the ack line",
+    "T4": "add the function's address to your claim row's address list in docs/claims.md (a new commit), or write the ack line",
+    "B1": "revert the rename (the function is ineligible at BASE: docs/lane-rules-naming.md), or write the ack line naming the ruling "
+          "that allows it",
+    "B2": "make the lint measure (fix the parse error or setup it names) and rerun; a B2 cannot be acknowledged",
+    "C1": "revert the rename's edits in that file and defer it (list it under the report's deferrals) until the LIVE task is merged, or "
+          "write the ack line with the ruling 23 reason it is not live",
+    "L1": "replace the old name with the new one at the lines named (a comment or doc too), or write the ack line",
+    "L2": "rename the fixture file (`git mv`) and its registry/fixture names to the new name, or write the ack line",
+    "D1": "close all but one of the task's open rows in docs/claims.md (one row per task)",
+    "D2": "set that row's state to released in docs/claims.md (a new commit)",
+    "W1": "retain the lint's output (`tools/checksummary.py run --check NAME -- COMMAND`) and name its path on the line, or drop the "
+          "passing claim",
+}
+
+
+def to_clear(tag):
+    """The ` -- to clear: ...` hint printed after a manifest finding (empty for an unknown tag)."""
+    return f" -- to clear: {MANIFEST_FIX[tag]}" if tag in MANIFEST_FIX else ""
 
 
 def name_word(name):
@@ -2427,7 +2475,7 @@ def run_manifest(a, base, tip, own, r):
     for n in notes:
         print(n)
     for tag, msg in tf:
-        print(f"- [{tag}] {msg}")
+        print(f"- [{tag}] {msg}{to_clear(tag)}")
     if not edits:
         print("- no file")
 
@@ -2695,13 +2743,13 @@ def run_manifest(a, base, tip, own, r):
     for n in lnotes:
         print(n)
     for tag, msg in lf:
-        print(f"- [{tag}] {msg}")
+        print(f"- [{tag}] {msg}{to_clear(tag)}")
     if not lf and not lnotes:
         print("- none")
     cr = claim_row_checks(a.repo, base, tip, commits, a.task)
     print("\n## Claim rows (the tasks whose rows the range's own commits wrote)\n")
     for tag, msg in cr:
-        print(f"- [{tag}] {msg}")
+        print(f"- [{tag}] {msg}{to_clear(tag)}")
     if not cr:
         print("- one open row per task, none open after its release")
     findings += lf + cr
@@ -2716,10 +2764,11 @@ def run_manifest(a, base, tip, own, r):
                     continue
                 m = ACK.match(line)
                 if not m or len(m.group(4).split()) < 3:
-                    bad_acks.append(f"{a.report}:{i}: malformed ack line (`- namepreflight ack [T1] `subject`: why, 3+ words`)")
+                    bad_acks.append(f"{a.report}:{i}: malformed ack line: write it as {ACK_FORM}")
                     continue
                 if m.group(1) == "B2":  # m7-retrotool3 item 4: an ack cannot stand in for a measurement
-                    bad_acks.append(f"{a.report}:{i}: ack [B2] refused: an unmeasured eligibility is rerun, not acknowledged")
+                    bad_acks.append(f"{a.report}:{i}: ack [B2] refused: an unmeasured eligibility is rerun, not acknowledged: "
+                                    "delete the line and rerun with the lint measuring")
                     continue
                 acks.append([i, m.group(1), m.group(2) or m.group(3), False])
     open_f = []
@@ -2730,14 +2779,15 @@ def run_manifest(a, base, tip, own, r):
             print(f"namepreflight: ACKNOWLEDGED ({a.report}:{hit[0]}) [{tag}] {msg}")
         else:
             open_f.append((tag, msg))
-            print(f"namepreflight: [{tag}] {msg}")
+            print(f"namepreflight: [{tag}] {msg}{to_clear(tag)}")
     for x in acks:
         if not x[3]:
-            bad_acks.append(f"{a.report}:{x[0]}: ack [{x[1]}] `{x[2]}` matches no finding")
+            bad_acks.append(f"{a.report}:{x[0]}: ack [{x[1]}] `{x[2]}` matches no finding: quote words of a printed finding of "
+                            "that tag (the message before ` -- to clear:`), or delete the line")
     for b in bad_acks:
         print(f"namepreflight: {b}")
     for tag, msg in warns:  # m7-retrotool6 item 4: advisory, never in the exit status
-        print(f"namepreflight: warning [{tag}] {msg}")
+        print(f"namepreflight: warning [{tag}] {msg}{to_clear(tag)}")
     wtail = f"; {len(warns)} warning(s) (W1 unmeasured lint line)" if warns else ""
     counts = ", ".join(f"{t} {sum(1 for x, _ in open_f if x == t)}" for t in MANIFEST_TAGS if any(x == t for x, _ in open_f))
     tail = (f"namepreflight: manifest {len(entries)} rename(s), {len(edits)} file(s) timed, {len(funcs)} function(s) at BASE, "
