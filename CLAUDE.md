@@ -49,7 +49,7 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
   otherwise Capcom style `Subsys_verb_noun`. Defaults: `func_`, `D_`, `jtbl_`. Types `sint8`…`uint32`, aliases `s8`…`u32`. Cite name
   sources in `docs/naming/<unit>.md` (rules: `docs/naming.md`; per-task notes: `docs/naming-log/<unit>.md`). A file of one understood subsystem gets a descriptive name; mixed files keep `game_XXXXXXXX.c`.
 - **Function tiers:** ASM (`INCLUDE_ASM`) → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, needs an equivalence test) → FAKEMATCH
-  (byte-identical C with a marked style device, keeps its functest; `docs/lane-rules.md`, "Coder rules", user 2026-11-16) → MATCHING (plain C).
+  (byte-identical C with a marked style device, keeps its functest; `docs/lane-rules-promotion.md`, user 2026-11-16) → MATCHING (plain C).
 - **Portability:** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed addresses only via `include/memmap.h`;
   ordering tables/primitives only via the libgpu macros; `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
 - **PC rules C1–C8** (the PC build is x86-64 with real pointers; full text `docs/PLAN.md` §2.7): **C1** an address read from disc/EXE is a

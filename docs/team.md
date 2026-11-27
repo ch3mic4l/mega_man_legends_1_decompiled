@@ -30,9 +30,11 @@
   07:00).
 
 **Workers read `docs/lane-rules.md`, not this file** (user 2026-10-24, lower token use): the dispatch prompt names its "Coder rules" or
-"Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both. Since 2026-11-15 the function
-rules (refused forms, MATCHING rulings, naming pass, lints) are a second sheet, `docs/lane-rules-functions.md`: "Coder rules" sends
-only the tasks that touch game C there, so a decompiling or matching brief names it in its first line.
+"Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both. Since 2026-11-27 (m7-rulesplit1)
+"Coder rules" sends each task type to its sheet (index `docs/lane-rules-functions.md`): `docs/lane-rules-promotion.md` (refused forms,
+MATCHING rulings, FAKEMATCH, functests, lints), `docs/lane-rules-naming.md` (naming pass, ruling 23, stale claims) and
+`docs/lane-rules-route.md` (routes, state identity, PC timing), so a decompiling, matching or naming brief names its sheet in its first
+line. Each rule is one tagged line; its reason and full old wording are in `docs/lane-rules-history.md`, which tasks do not read.
 
 **Model profiles (user 2026-10-29).** `config/team-profiles.yaml` records each pane group's agent, model and effort
 for four setups, and `active:` names the one the team runs: **mixed** (user 2026-11-10, active: mml-coder, mml-coder3 and

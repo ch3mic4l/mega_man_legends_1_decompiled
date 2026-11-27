@@ -123,8 +123,9 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - **Fix-round report lint.** Run `tools/reportlint.py REPORT --brief BRIEF` only on the fix round's report, with the fix round's brief.
   The earlier report's review range, `Tested:` SHA and summary describe its own tip and are outside the fix-round findings.
   If a factual error in the earlier report still matters, record the correction in the fix report.
-- MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-functions.md` (moved out of "Coder rules" on 2026-11-15).
-- A FAKEMATCH (user 2026-11-16, "Coder rules"): check that the marker names the real device, that its class is on the allowed list (no
+- MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-promotion.md` (renames: `docs/lane-rules-naming.md`;
+  routes: `docs/lane-rules-route.md`; index `docs/lane-rules-functions.md`).
+- A FAKEMATCH (user 2026-11-16, `docs/lane-rules-promotion.md` [P1]-[P8]): check that the marker names the real device, that its class is on the allowed list (no
   excluded UB form anywhere in the body), that the body is the FUNCTIONAL one unchanged, and that the functest is kept
   (`tools/fakematch.py --check --range BASE`). A wrong or missing class is a finding. A `ps1-split` marker (user 2026-11-19): the
   split macro is registered in the record's header or `include/ps1ops.h`, its PS1 branch is the exact access (or the left-out
@@ -132,5 +133,5 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   A range that promotes or changes game functions: read that file first. Any other range: skip it.
 - **The time box is a note (user 2026-11-17, speedup item 7).** A coder who closes a few minutes inside the brief's time box is recorded in
   the review (one line), not a finding by itself and never the reason for CHANGES REQUESTED. A required item left unfinished still is a
-  finding. The state-identity rule above ("Route rules") binds reviews too: life, the save pass and `rand_calls` alone are not a finding.
+  finding. The state-identity rule ([R3], `docs/lane-rules-route.md`) binds reviews too: life, the save pass and `rand_calls` alone are not a finding.
 - `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.
