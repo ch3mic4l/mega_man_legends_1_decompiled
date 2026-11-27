@@ -941,6 +941,7 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
  * Case 0xBF: Stg_init_script_pair_cursor(rec, sub, 2). Case 0xC9: Stg_init_script_pair_cursor(rec, sub, 3). Case 0xCD:
  * Stg_init_script_pair_cursor(rec, sub, 4), then the bytes at +0x14B and +0x14F = 0. Other values do nothing. */
+/* FAKEMATCH(D7, edited body): the owning script member address is held across the animation call; the kind cast is outside R2, as in phases 2 and 4 (D7 refused 2026-11-02, allowed 2026-11-18). */
 void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
     StgTabRec *sub;
 
