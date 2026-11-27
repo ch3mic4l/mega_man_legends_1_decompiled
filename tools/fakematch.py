@@ -1084,7 +1084,7 @@ def _mode_note(mode):
 
 @functools.lru_cache(maxsize=32)
 def macro_context(rev, path, name):
-    """The PS1 definition and the active macro definitions at its start on PS1 and PC, from this revision."""
+    """The PS1 body, active PS1 and PC macros, and PC body from this revision."""
     with cpp_tree(rev, path) as (root, pair):
         commands = (pp_command(pair, "ps1"), pp_command(pair, "pc"))
         bodies, macros = [], []
@@ -1105,12 +1105,12 @@ def macro_context(rev, path, name):
                     active.pop(m[1], None)
             bodies.append(body)
             macros.append(active)
-        return bodies[0], *macros
+        return bodies[0], *macros, bodies[1]
 
 
 def inline_pc_macro_swap(old_def, new_def, old_path, path, parent, commit, name):
     """One complete #ifdef VERSION_PC / #else block replaced by one split macro statement.
-    Surrounding raw tokens must stay identical. The whole PS1 definition must expand identically;
+    Surrounding raw tokens must stay identical. Both PS1 and PC definitions must expand identically;
     this does not admit other conditional rewrites or arbitrary edits hidden by preprocessing.
     """
     if old_def is None:
@@ -1146,7 +1146,7 @@ def inline_pc_macro_swap(old_def, new_def, old_path, path, parent, commit, name)
             except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
                 continue
             macro = call[0][1]
-            if (before and after and before[0] == after[0] and after[1].get(macro)
+            if (before and after and before[0] == after[0] and before[3] == after[3] and after[1].get(macro)
                     and after[2].get(macro) and after[1][macro] != after[2][macro]):
                 return [("inline VERSION_PC", macro)]
     return ()
@@ -1175,8 +1175,8 @@ def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
         return ()
     if not before or not after or before[0] != after[0]:
         return ()
-    _, old_ps1, old_pc = before
-    _, new_ps1, new_pc = after
+    _, old_ps1, old_pc, _ = before
+    _, new_ps1, new_pc, _ = after
     for old, new in swaps:
         definitions_at_swap = (old_ps1.get(old), old_pc.get(old), new_ps1.get(new), new_pc.get(new))
         if not all(definitions_at_swap) or old_ps1[old] == old_pc[old] or new_ps1[new] == new_pc[new]:

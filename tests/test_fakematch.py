@@ -748,6 +748,7 @@ def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):
 
 @pytest.mark.parametrize("condition, replacement, ps1, pc, suffix, status", [
     ("VERSION_PC", "SET_TAG(x, 8u);", "(x) = (n)", "pc_tag(x, n)", "return x;", 0),
+    ("VERSION_PC", "SET_TAG(x, 8u);", "(x) = (n)", "pc_tag(x, (n) + 1u)", "return x;", 1),
     ("VERSION_PC", "SET_TAG(x, 9u);", "(x) = (n)", "pc_tag(x, n)", "return x;", 1),
     ("VERSION_PC", "SET_TAG(x, 8u);", "(x) = (n)", "pc_tag(x, n)", "return x + 1;", 1),
     ("OTHER_BUILD", "SET_TAG(x, 8u);", "(x) = (n)", "pc_tag(x, n)", "return x;", 1),
