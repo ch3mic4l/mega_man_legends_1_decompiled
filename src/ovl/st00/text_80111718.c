@@ -3001,9 +3001,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_step_breakable_rui
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
-/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix split stores
- * replace cross-field words (2026-11-19). The inherited unused 32-byte frame
- * slot is a scheduling device, refused for MATCHING (2026-11-03). */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix split stores replace cross-field words (2026-11-19). The inherited unused 32-byte frame slot is a frame reservation device, refused for MATCHING (2026-11-03). */
 void Stg_breakable_tip_over(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
