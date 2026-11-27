@@ -1013,9 +1013,9 @@ The stage8 repair and seven descendants likewise retain `Equal: 77 of 77`.
 
 The combined 44-entry charged experiment still fails: `release-check: FAIL
 (351/373 milestones; 1629.586s wall; default cd-timing=cpu)`. Uptown and the
-stage8 subtree pass. Seven direct failures remain in the street3 train family
-(train, engine0, engine, clear, key3room, street3-out, and maingate-entry,
-a press desync at 4378/5250 on the same street3 start); fifteen descendants
+stage8 subtree pass. Six train-family failures remain
+(train, engine0, engine, clear, key3room, street3-out) plus maingate-entry,
+a separate press desync at 4378/5250 on the same street3 start; fifteen descendants
 are skipped. The first sampled train geometry divergence is pass 13238,
 after overlapping L1 holds and the pass 13236 UP+RIGHT chord. Ordinary-pad
 phase, hold, chord and local-window searches found no passing repair.
