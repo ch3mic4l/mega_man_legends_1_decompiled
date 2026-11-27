@@ -291,3 +291,67 @@ def test_servbot_states_uses_the_latest_verdict_and_each_reviewed_tasks_landing(
     row = "| lane3 | m7-redo r1: x | in review |"
     new, _, _ = claimslint.archive_rows(HEAD + row + "\n", AHEAD, states, changes, pending)
     assert [line for _, line in claimslint.table_rows(new)] == [row]
+
+
+# --- m7-retrotool8 r1 (retro 2026-11-27 #3): only a genuine release leaves docs/claims.md. With Servbot's states, a row that says
+# `released` while its task still holds the claim (the release came in the task's last commit, before it was over, or before a
+# parked farm test; m7-stgfam5plus6 r1 review P3 #4: pcbounds3 "released" while parked) stays live. ---
+def test_archive_with_servbot_moves_a_released_row_only_when_its_task_is_over():
+    """Failing control (BASE moved all five): a released row whose task is running, parked, ready or queued again, or done
+    with a CHANGES review whose work is not in master, stays. Valid counterpart: the task done (no CHANGES), done with its
+    CHANGES fix landed, or unknown to Servbot (before the queue), and a released row that names no task: moved."""
+    held = ["| a | m7-run r1: x | released: committed |", "| a | m7-park r1: x | released: farm test parked |",
+            "| a | m7-ready r1: x | released |", "| a | m7-redo r1: x | released |", "| a | m7-chg r1: x | released |"]
+    over = ["| a | m7-done r1: x | released |", "| a | m7-fixed r1: x | released |", "| a | m7-old r1: x | released |",
+            "| a | notes only | released |"]
+    states = {"mml-m7-run-r1": "running", "mml-m7-park-r1": "parked", "mml-m7-ready-r1": "ready",
+              "mml-m7-redo-r1": "failed", "mml-m7-redo-r2": "queued", "mml-m7-chg-r1": "done",
+              "mml-m7-done-r1": "done", "mml-m7-fixed-r1": "done", "mml-m7-fixedfix-r1": "done"}
+    changes = {"mml-m7-chg-r1", "mml-m7-fixed-r1"}
+    pending = lambda tid: tid == "mml-m7-chg-r1"                      # fixed-r1's CHANGES work landed through its fix round
+    text = HEAD + "".join(r + "\n" for r in held + over)
+    kept = []
+    new, arch, why = claimslint.archive_rows(text, AHEAD, states, changes, pending, kept)
+    assert [line for _, line in claimslint.table_rows(new)] == held and kept == held
+    assert [line for _, line in claimslint.table_rows(arch)] == over and why == {"released": 4}
+    # without Servbot (mergetip's staged sweep) the release text alone decides, as before
+    new, arch, why = claimslint.archive_rows(text, AHEAD)
+    assert claimslint.table_rows(new) == [] and why == {"released": 9}
+
+
+def test_archive_command_line_keeps_a_released_row_of_a_parked_task(tmp_path):
+    """The command line (--tasks, the --servbot file form): the parked task's released row stays, with its own count line."""
+    (tmp_path / "docs").mkdir()
+    claims, archive = tmp_path / "docs/claims.md", tmp_path / "docs/claims-archive.md"
+    claims.write_text(HEAD + "| lane3 | m7-park r1: x | released |\n| lane6 | m7-old r1: y | released |\n")
+    archive.write_text(AHEAD)
+    tasks = tmp_path / "tasks.txt"
+    tasks.write_text("m7-park-r1 parked\nm7-old-r1 done\n")
+    rc, out, _ = run("--archive", "--tasks", str(tasks), cwd=tmp_path)
+    assert rc == 0 and out.splitlines() == [
+        "claimslint: --archive: 1 row(s): released",
+        "claimslint: --archive: 1 released row(s) kept: the task is still live in Servbot (not over yet)",
+        "claimslint: --archive: 1 row(s) out of docs/claims.md, 1 left; 1 in docs/claims-archive.md"], out
+    assert claims.read_text() == HEAD + "| lane3 | m7-park r1: x | released |\n"
+    tasks.write_text("m7-park-r1 done\nm7-old-r1 done\n")             # the task is over: the next sweep moves it
+    rc, out, _ = run("--archive", "--tasks", str(tasks), cwd=tmp_path)
+    assert rc == 0 and claims.read_text() == HEAD, out
+
+
+def test_finished_states_are_servbots_states_that_hold_no_claim():
+    """claimslint's FINISHED (a row is over only when every attempt and fix round is in one) is exactly Servbot's task states less
+    queued and core.HOLDING, so no state whose claim Servbot still enforces is read as over (skipped without Servbot's source)."""
+    import os
+    import re
+
+    import pytest
+    src = Path(os.environ.get("SERVBOT_SRC") or Path.home() / "servbot") / "servbot" / "core.py"
+    if not src.is_file():
+        pytest.skip(f"no Servbot source at {src.parent.parent} (set SERVBOT_SRC)")
+    text = src.read_text()
+    got = {}
+    for name in ("TASK_STATES", "HOLDING"):
+        m = re.search(rf"^{name} = \(([^)]*)\)", text, re.M)
+        assert m, f"servbot core.{name} not found"
+        got[name] = set(re.findall(r'"(\w+)"', m.group(1)))
+    assert set(claimslint.FINISHED) == got["TASK_STATES"] - got["HOLDING"] - {"queued"}, got

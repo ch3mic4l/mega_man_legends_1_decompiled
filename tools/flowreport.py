@@ -26,6 +26,7 @@ from pathlib import Path
 
 import yaml
 
+import cfgoverlay
 import flowstore
 from flowstore import StoreError
 
@@ -248,12 +249,12 @@ def load_config(path):
 
 
 def _servbot_panes(repo):
-    """{lane: branch-or-None} from config/servbot.yaml `panes:` (enabled coder panes only: those with a `lane:` and not
+    """{lane: branch-or-None} from config/servbot.yaml `panes:` and its overlay (enabled coder panes only: those with a `lane:` and not
     `enabled: false`)."""
     p = Path(repo) / "config" / "servbot.yaml"
     try:
-        doc = yaml.safe_load(p.read_text())
-    except (OSError, ValueError, yaml.YAMLError) as e:
+        doc = cfgoverlay.load(p)   # with its untracked overlay of per-day choices (enabled, model), m7-cfgsplit1
+    except cfgoverlay.OverlayError as e:
         raise CollectError(f"{p}: {e}")
     if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
         raise CollectError(f"{p}: no `panes:` mapping")
@@ -277,8 +278,8 @@ def _servbot_coders(repo):
     `never_dispatch` pattern (`dispatchable()`, m7-flowalert1fix)."""
     p = Path(repo) / "config" / "servbot.yaml"
     try:
-        doc = yaml.safe_load(p.read_text())
-    except (OSError, ValueError, yaml.YAMLError) as e:
+        doc = cfgoverlay.load(p)   # with its untracked overlay of per-day choices (enabled, model), m7-cfgsplit1
+    except cfgoverlay.OverlayError as e:
         raise CollectError(f"{p}: {e}")
     if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
         raise CollectError(f"{p}: no `panes:` mapping")

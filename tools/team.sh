@@ -27,7 +27,8 @@
 # MML_CODER_DIR is mml-coder's worktree (default $HOME/MML1-farmhits, branch farmhits: Servbot does not dispatch to mml-coder in our own
 # checkout); missing or unusable, mml-coder starts in our directory as before.
 # Each coder and reviewer starts with the agent, model, effort and flags its pane has under the ACTIVE profile of
-# config/team-profiles.yaml (m7-teammix1, user 2026-11-10; tools/team_profile.py resolves it, MML_TEAM_PROFILES names
+# config/team-profiles.yaml with its untracked overlay config/local/team-profiles.local.yaml (today's `active` and per-pane
+# picks, m7-cfgsplit1) (m7-teammix1, user 2026-11-10; tools/team_profile.py resolves it, MML_TEAM_PROFILES names
 # another file): a Claude pane gets `--model M --effort E -n TITLE --remote-control TITLE`, a Codex pane `-m M -c ...` and
 # a `/rename TITLE` after it starts. With no profile file (or an unusable one: a WARN) the built-in lines below are used,
 # which are profile opus. MML_CODER_MODEL / MML_CODER5_MODEL / MML_CODER6_MODEL still override a Claude coder's model and

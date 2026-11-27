@@ -97,7 +97,7 @@ def test_adds_one_task_with_the_exact_command(fake, tmp_path):
     assert go() == 0
     (add,) = f.of("add")
     team = str(tmp_path / ".team")
-    assert add[:11] == ["servbot", "add", "--queue", "mml", "--model", "codex", "--role", "code", "--template", "retro", "--set"]
+    assert add[:11] == ["servbot", "add", "--queue", "mml", "--model", "gpt-6.1-sol-high", "--role", "code", "--template", "retro", "--set"]
     assert add[-3:] == ["--report", f"{team}/retro-2026-11-17.md", "retro-2026-11-17"]
     s = sets_of(add)
     assert s["date"] == "2026-11-17"
@@ -189,7 +189,7 @@ def test_dry_run_prints_the_command_and_adds_nothing(fake, capsys):
     (fr,) = f.of("flowreport")
     assert "--dry-run" in fr and "--notify-agent" not in fr  # nothing written, nobody pinged
     out = capsys.readouterr().out
-    assert "1 changes-requested review(s)" in out and out.splitlines()[1].startswith("servbot add --queue mml --model codex --role code --template retro")
+    assert "1 changes-requested review(s)" in out and out.splitlines()[1].startswith("servbot add --queue mml --model gpt-6.1-sol-high --role code --template retro")
 
 
 def test_dry_run_still_stops_for_an_existing_task(fake, capsys):

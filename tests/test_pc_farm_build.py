@@ -74,6 +74,10 @@ class FakeFarm:
         self.on_node = 0                # the next N jobs submitted --where any|local run on chris-box, in the node's copy
         self.wheres = []                # every submit's --where
         self.wait_times_out = False     # `farm wait` on a job queue_cores keeps queued exits 124 (its --timeout ran out), as the real one does
+        self.node_drop = []             # m7-farmnode2fix: (regex, ran, stays_down) for the node's ssh: the first node command matching it gets
+                                        # exit 255 (ran: it ran there first, a lost reply); stays_down: every later node command too
+        self.node_down = False
+        self.node_submit_dirs = []      # the node's run folders at each submit (the fallback's cleanup comes before it)
 
     def record(self, jid):
         return self.jobs[jid]
@@ -84,6 +88,7 @@ class FakeFarm:
         cmd = argv[0]
         if cmd == "run":
             key = argv[argv.index("--key") + 1]
+            self.node_submit_dirs.append(sorted(p.name for p in self.node_runs.iterdir()) if self.node_runs and self.node_runs.exists() else [])
             old = [j for j in self.jobs.values() if j["key"] == key]
             if old:
                 jid = old[0]["id"]
@@ -214,15 +219,31 @@ class FakeFarm:
 
 
 class FakeRemote(ff.Remote):
-    """ff.Remote with `run` replaced: `cd DIR && farm ARGS` goes to the fake farm, the rest runs with bash here."""
+    """ff.Remote with `run` replaced: `cd DIR && farm ARGS` goes to the fake farm, the rest runs with bash here. `node`: the node's own
+    ssh (fake.node_drop and fake.node_down apply to it only)."""
 
-    def __init__(self, fake, sig=None):
+    def __init__(self, fake, sig=None, node=False):
         super().__init__([], "fake", sig, lambda m: None)
         self.fake = fake
         self.cmds = []
+        self.node = node
 
     def run(self, cmd, stdin_path=None, timeout=120):
         self.cmds.append(cmd)
+        if self.node:
+            if self.fake.node_down:
+                return 255, b"", "ssh: connect to host 192.168.0.108 port 22: No route to host"
+            for i, (pat, ran, down) in enumerate(self.fake.node_drop):
+                if re.search(pat, cmd):
+                    del self.fake.node_drop[i]
+                    self.fake.node_down = down
+                    if ran:
+                        self.node = False                   # run it once as an ordinary command, then lose its reply
+                        try:
+                            self.run(cmd, stdin_path, timeout)
+                        finally:
+                            self.node = True
+                    return 255, b"", "client_loop: send disconnect: Broken pipe"
         if cmd == "true" and self.fake.probes:
             return self.fake.probes.pop(0)
         if self.fake.unreachable:
@@ -272,7 +293,7 @@ def env(tmp_path, monkeypatch):
 
     def remote(ssh, host, sig, log):
         if host == "nodefake":                       # the node chris-box's own ssh (--where any|local): its copy is node/ here
-            made["node"] = FakeRemote(fake, sig)
+            made["node"] = FakeRemote(fake, sig, node=True)
             return made["node"]
         made["rem"] = FakeRemote(fake, sig)
         return made["rem"]
@@ -1363,11 +1384,23 @@ def test_where_any_on_a_lab_machine_reads_the_nfs_copy_and_removes_both(env, cap
 
 @needs_zstd
 def test_an_unusable_node_goes_on_with_nfs(env, capsys):
-    env["conf"].write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": "/x"}))      # no data_root
+    env["conf"].write_text(json.dumps({"id": "chris-box", "home_mode": "local", "data_root": "/x"}))      # no home_root
     assert env["main"]("--where", "any") == 0
     cap = capsys.readouterr()
     assert env["fake"].wheres == ["nfs"] and "the node chris-box is not used for this run" in cap.err
     assert node_dirs(env) == []
+
+
+@needs_zstd
+def test_a_node_without_data_root_is_still_used(env, capsys):
+    """m7-farmnode1: the build job reads nothing from /farm/data, so probe_node(need_data=False) needs only home_root."""
+    conf = json.loads(env["conf"].read_text())
+    del conf["data_root"]
+    env["conf"].write_text(json.dumps(conf))
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert env["fake"].wheres == ["any"] and "is not used for this run" not in cap.err
+    assert run_dirs(env) == [] and node_dirs(env) == []
 
 
 def test_where_local_with_an_unusable_node_is_no_verdict(env, capsys):
@@ -1378,14 +1411,72 @@ def test_where_local_with_an_unusable_node_is_no_verdict(env, capsys):
     assert run_dirs(env) == []
 
 
+NODE_MKDIR = r"^mkdir -p -- \S+ && cd -- \S+ && \[ ! -e pcb-"       # stage_node()'s creation of the node's copy
+NODE_UPLOAD = r"&& cat > src\.tar\.zst\.part "                   # an upload of the pack (to the node when it is in fake.node_drop)
+
+
+def assert_node_fell_back_to_nfs(env, cap, why):
+    """m7-farmnode2fix: the node's partial copy was confirmed removed BEFORE the one submit (--where nfs), and the share's copy PASSes."""
+    assert env["fake"].wheres == ["nfs"] and env["fake"].node_submit_dirs == [[]]
+    assert f"the node chris-box is not used for this run ({why}" in cap.err and "its partial copy is confirmed removed" in cap.err
+    assert re.search(r"^pc-farm-build: PASS \(", cap.out, re.M)
+    assert run_dirs(env) == [] and node_dirs(env) == []
+
+
 @needs_zstd
 def test_a_failed_copy_to_the_node_goes_on_with_nfs_and_removes_the_partial_copy(env, capsys):
     nr = re.escape(str(env["node_runs"]))
     env["fake"].rewrites.append((rf"^cd -- {nr}/(\S+) && cat > src\.tar\.zst\.part .*$", "false"))     # the node's copy of the pack only
     assert env["main"]("--where", "any") == 0
+    assert_node_fell_back_to_nfs(env, capsys.readouterr(), "cannot copy src.tar.zst to chris-box")
+
+
+@needs_zstd
+def test_a_lost_mkdir_reply_on_the_node_is_removed_then_goes_on_with_nfs(env, capsys):
+    """The node's creation ran but its reply was lost (the ssh is back for the cleanup): the folder it made is removed before the submit."""
+    env["fake"].node_drop = [(NODE_MKDIR, True, False)]
+    assert env["main"]("--where", "any") == 0
+    assert_node_fell_back_to_nfs(env, capsys.readouterr(), "cannot make ")
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["upload, ssh gone", "lost mkdir reply, rm fails"])
+def test_a_node_failure_whose_cleanup_is_not_confirmed_is_exit_2_with_no_submit(env, capsys, case):
+    """m7-farmnode1 r2's guarantee: a node path the fallback cannot confirm removed is no verdict, and nothing is submitted (not even
+    --where nfs); the node's copy is kept and reported (cleanup() tried it again), the share's copy is still removed."""
+    if case == "upload, ssh gone":
+        env["fake"].node_drop = [(NODE_UPLOAD, False, True)]
+    else:
+        nr = re.escape(str(env["node_runs"]))
+        env["fake"].node_drop = [(NODE_MKDIR, True, False)]
+        env["fake"].rewrites.append((rf"rm -rf -- '?{nr}/pcb-[^ ;']*'?;", "true;"))          # remove_node_run()'s rm does nothing
+    assert env["main"]("--where", "any") == 2
     cap = capsys.readouterr()
-    assert "the node chris-box is not used for this run (cannot copy src.tar.zst to chris-box" in cap.err
-    assert env["fake"].wheres == ["nfs"] and run_dirs(env) == [] and node_dirs(env) == []      # the partial copy is gone too
+    assert "its partial run folder is not confirmed cleaned" in cap.err and "not going on with --where nfs" in cap.err
+    assert "going on with --where nfs (the lab machines)" not in cap.err
+    assert re.search(r"^pc-farm-build: NO VERDICT: cleanup: .*the node's run folder chris-box:\S+ not confirmed removed", cap.out, re.M)
+    assert "PASS" not in cap.out
+    assert env["fake"].wheres == [] and env["fake"].node_submit_dirs == []
+    assert run_dirs(env) == []
+    assert len([n for n in node_dirs(env) if n.startswith("pcb-")]) == 1
+
+
+@needs_zstd
+def test_ctrl_c_during_the_nodes_fallback_cleanup_cancels_with_no_submit(env, capsys, monkeypatch):
+    env["fake"].node_drop = [(NODE_UPLOAD, False, False)]
+    real, calls = pfb.Build.remove_node_run, []
+
+    def remove_node_run(self):
+        calls.append(self.where)
+        if len(calls) == 1:                         # the signal arrives as drop_node() starts the node's cleanup
+            raise ff.Cancelled()
+        return real(self)
+    monkeypatch.setattr(pfb.Build, "remove_node_run", remove_node_run)
+    assert env["main"]("--where", "any") == 130
+    cap = capsys.readouterr()
+    assert len(calls) == 2                          # cleanup() removed the node's copy after the signal
+    assert "going on with --where nfs" not in cap.err
+    assert env["fake"].wheres == [] and run_dirs(env) == [] and node_dirs(env) == []
 
 
 @needs_zstd

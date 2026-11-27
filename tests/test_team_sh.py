@@ -539,7 +539,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0,
              coder5=None, reviewer4=False, reviewer5=False, lane5_hand=(), lane5_foreign=None, lane5_second_tab=False,
              tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=(), other_ws=False, move_pane=None, last_pane="drops",
-             coder6=None, reviewer6=False, coder=None, profiles=None, start_failures_named=None):
+             coder6=None, reviewer6=False, coder=None, profiles=None, start_failures_named=None, profiles_overlay=None):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -631,6 +631,9 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
     if profiles is not None:  # config/team-profiles.yaml in the project dir (m7-teammix1); absent, team.sh uses its built-in lines
         (project / "config").mkdir(exist_ok=True)
         (project / "config" / "team-profiles.yaml").write_text(profiles)
+    if profiles_overlay is not None:  # its untracked overlay of per-day choices (m7-cfgsplit1), named by the profile file's `overlay:` key
+        (project / "config" / "local").mkdir(parents=True, exist_ok=True)
+        (project / "config" / "local" / "team-profiles.local.yaml").write_text(profiles_overlay)
     state.write_text(json.dumps({
         "calls": [], "next": 10, "nsplit": 0, "panes": panes, "pane_tab": {}, "tabs": tabs,
         "agents": agents, "resize_fails": resize_fails, "split_returns": list(split_returns),
@@ -4650,6 +4653,58 @@ def test_team_profile_helper_show_lists_every_pane(tmp_path):
     assert missing.returncode == 3
 
 
+
+# ---- the untracked overlay of per-day choices (m7-cfgsplit1, speedup 2026-11-26 item 4.3): config/team-profiles.yaml names
+# config/local/team-profiles.local.yaml with `overlay:`; tools/team_profile.py lays it on top (mappings merge, other values replace), so
+# today's `active` and per-pane picks never dirty the tracked file. A missing overlay is the file's own values; a broken one is exit 2.
+WITH_OVERLAY = PROFILES.replace("\nprofiles:\n", "\noverlay: local/team-profiles.local.yaml\nprofiles:\n", 1)
+
+
+def run_profile(path, *extra):
+    return subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(path), "--show", *extra],
+                          capture_output=True, text=True, env={**os.environ, "HOME": "/h"})
+
+
+def test_team_profile_follows_the_overlay_and_a_missing_one_is_the_files_values(tmp_path):
+    assert WITH_OVERLAY != PROFILES
+    f = tmp_path / "config" / "team-profiles.yaml"
+    f.parent.mkdir()
+    f.write_text(WITH_OVERLAY)
+    plain = tmp_path / "plain.yaml"
+    plain.write_text(PROFILES)
+    assert run_profile(f).stdout == run_profile(plain).stdout and run_profile(f).returncode == 0   # no overlay file yet: the tracked values
+    ov = tmp_path / "config" / "local" / "team-profiles.local.yaml"
+    ov.parent.mkdir()
+    ov.write_text("active: opus\n")
+    out = run_profile(f)
+    assert out.returncode == 0 and out.stdout.splitlines()[0] == "profile opus" and out.stdout == run_profile(plain, "--profile", "opus").stdout
+    # a per-pane pick of the overlay changes that pane only; the rest of the per_pane mapping stays the file's
+    ov.write_text("profiles:\n  mixed:\n    coders:\n      per_pane:\n        mml-coder2: cross.coders\n")
+    got, base = run_profile(f).stdout.splitlines(), run_profile(plain).stdout.splitlines()
+    assert got[0] == "profile mixed" and got[2].startswith("mml-coder2: --kind codex -- -m gpt-6.1-sol ") and base[2].startswith("mml-coder2: --kind claude")
+    assert [x for i, x in enumerate(got) if i != 2] == [x for i, x in enumerate(base) if i != 2]
+    for bad in ("active: [unclosed", "- a list\n", "overlay: again.yaml\n"):
+        ov.write_text(bad)
+        r = run_profile(f)
+        assert r.returncode == 2 and "team_profile:" in r.stderr, bad
+
+
+def test_team_sh_starts_the_panes_as_the_overlay_says(tmp_path):
+    proc, st = run_team(tmp_path, profiles=WITH_OVERLAY, profiles_overlay="active: opus\n", **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    assert "model profile: opus (" in proc.stderr and "WARN" not in proc.stderr
+    want = {r: claude_line(r) for r in ROLES if r.startswith("coder")}
+    want.update({r: codex_reviewer_line() for r in ROLES if r.startswith("reviewer")})
+    assert start_lines(st) == want
+
+
+def test_the_tracked_profiles_and_the_installed_overlay_resolve_every_pane():
+    """The tracked config/team-profiles.yaml with the overlay this checkout has (in ~/MML1 the installed one; none: the tracked values)."""
+    f = REPO / "config" / "team-profiles.yaml"
+    assert "\noverlay: local/team-profiles.local.yaml\n" in f.read_text()
+    r = run_profile(f)
+    assert r.returncode == 0, r.stderr
+    assert len(r.stdout.splitlines()) == 13
 
 ALL_ROLES = ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-coder5", "mml-coder6",
              "mml-reviewer", "mml-reviewer2", "mml-reviewer3", "mml-reviewer4", "mml-reviewer5", "mml-reviewer6"]
