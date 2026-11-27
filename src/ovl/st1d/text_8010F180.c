@@ -222,9 +222,11 @@ void Subcity_start_actor_anim_02(StgRec *actor) {
 /* Moves through func_8002FEA4 until collision flags or f80 select a turn.
  * Then records the opposite heading, selects animation 0xD or 0xE and
  * sets state 4. The actor identity is unknown. */
+/* FUNCTIONAL: use the real heading member directly; no one-field tail view.
+ * The assembly reloads f56 after animation. Guarded callback-order fixture:
+ * st1d_Subcity_step_actor_choose_turn. Ten linked lines differ (176 vs 184 B). */
 #ifdef NON_MATCHING
 void Subcity_step_actor_choose_turn(StgRec *rec) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x480000U) {
         rec->f380 = (rec->f56 + 0x800) & 0xFFF;
@@ -235,7 +237,7 @@ void Subcity_step_actor_choose_turn(StgRec *rec) {
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         rec->state = 4;
-        tail->u38.h.f380 = (rec->f56 + 0x800) & 0xFFF;
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF;
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);

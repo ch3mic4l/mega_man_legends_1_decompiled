@@ -214,12 +214,13 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
 }
 
 /* When mask 0xF00 of fC4 is set or f80 > 0x200000 (unsigned), sets f380 = (f56 + 0x800) & 0xFFF,
- * fAC = 0xE if f380 < f56 else 0xD, calls func_800322A8(rec, fAC, 0), sets state = 4, stores the
- * same value through the tail pointer at +0x348 (u38.h.f380) and returns. Otherwise calls
+ * fAC = 0xE if f380 < f56 else 0xD, calls func_800322A8(rec, fAC, 0), sets state = 4, reloads the heading and stores it through the real heading member and returns. Otherwise calls
  * func_8002FEA4(rec, f44, 0, 0). */
+/* FUNCTIONAL: use the real heading member directly; no one-field tail view.
+ * The assembly reloads f56 after animation. Guarded callback-order fixture:
+ * st1d_Stg_actor_reaction_run. Ten linked lines differ (176 vs 184 B). */
 #ifdef NON_MATCHING
 void Stg_actor_reaction_run(StgRec *rec) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
         rec->f380 = (rec->f56 + 0x800) & 0xFFF;
@@ -230,7 +231,7 @@ void Stg_actor_reaction_run(StgRec *rec) {
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         rec->state = 4;
-        tail->u38.h.f380 = (rec->f56 + 0x800) & 0xFFF;
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF;
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
