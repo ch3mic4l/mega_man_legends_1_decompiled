@@ -2,7 +2,8 @@
 # here make check + make pc-check + make pc + the pytest files it touches (tools/orch/mergetests.py) on the merged tree, then commit. No push: the full gate (with pc-san) runs twice a day and pushes.
 # usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
 # first the demotion tripwire (tools/demotecheck.py, m7-demtrip1; below): an unnamed demotion is CHECK FAILED before any merge
-# exit 3: a gate holds .team/orch/gate.lock (nothing touched); 2: usage; 1: a conflict left open or a failed check (every refused file
+# exit 3 (nothing touched): a gate holds .team/orch/gate.lock, another mergetip.sh holds .team/orch/mergetip.lock, or a merge is open
+# (MERGE_HEAD; m7-mergeguard1); 2: usage; 1: a conflict left open or a failed check (every refused file
 # named in one last line, the other conflicted files resolved and staged: m7-uniondup3)
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 L=$PWD/.team/orch/mergetip.log
@@ -13,6 +14,17 @@ LANE=$1; SHA=$2; MSG=$3
 GK=$PWD/.team/orch/gate.lock
 if [ -e "$GK" ]; then exec 9<"$GK"; else mkdir -p .team/orch && exec 9>>"$GK"; fi
 flock -n -s 9 || { echo "mergetip.sh: gate $(awk '{print $1; exit}' "$GK") is running (.team/orch/gate.lock); not merging $LANE $SHA"; exit 3; }
+# one mergetip at a time, and never on an open merge (m7-mergeguard1, 2026-11-27: a hand merge's checks ran on automerge's merge tree):
+# .team/orch/mergetip.lock held exclusively on fd 8 for the whole run (gate.lock is shared, so it cannot tell two mergetips apart); a
+# second run, or a MERGE_HEAD already there (a hand merge or a conflict left open), refuses with exit 3 and touches nothing (no merge,
+# no log line, the open merge left as it is)
+MK=$PWD/.team/orch/mergetip.lock
+exec 8>>"$MK"
+flock -n -x 8 || { echo "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging $LANE $SHA"; exit 3; }
+if [ -e "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+  echo "mergetip.sh: a merge is open (MERGE_HEAD $(git rev-parse --short MERGE_HEAD 2>/dev/null)); finish or abort it first; not merging $LANE $SHA"
+  exit 3
+fi
 # one commit (m7-retrolint3): SHA is resolved once, so a branch name that moves during the checks cannot change what the later steps
 # (merge base, release block merge, commit message) read; the conflict scratch files go to a temporary folder of this run (they went to a
 # fixed scratchpad of an old orchestrator session, which a reboot or cleanup deletes)

@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import orch_automerge as am  # noqa: E402
@@ -469,3 +471,38 @@ def test_harden2_row3_3_a_dry_run_persists_no_hold_change():
     assert len(notes) == 1 and "t243" in notes[0]
     assert am.step(sh, "mml", "m", note=notes.append)[0].startswith("AUTOMERGE merged decomp")   # the service still saves
     assert sh.held == {"t243": {"rev": "4" * 40, "said": True}}
+
+
+# --- m7-mergeguard1: mergetip.sh's other exit 3 (another mergetip.sh runs, or a merge opened after the probe) is not now too ----------------
+
+@pytest.mark.parametrize("line,why", [
+    ("mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging lane6 " + "1" * 40, "another mergetip.sh is running"),
+    ("mergetip.sh: a merge is open (MERGE_HEAD abc1234); finish or abort it first; not merging lane6 " + "1" * 40, "a merge is open"),
+])
+def test_mergeguard1_a_busy_refusal_is_not_now_and_never_a_gate_or_a_failure(line, why):
+    sh = RaceShell()
+    sh.gate = None
+    sh.merge = lambda argv: (sh.ran.append(argv), (3, line + "\n"))[1]
+    heard, busy = [], []
+    assert am.step(sh, "mml", "m", say=heard.append, busy=busy.append) is None   # no event, no am log, the tip stays ready
+    assert busy == [why] and heard == [] and sh.marked == []
+
+
+def test_mergeguard1_main_says_a_busy_refusal_once_and_merges_when_free(monkeypatch, tmp_path, capsys):
+    sh = RaceShell()
+    sh.gate = None
+    calls = []
+
+    def fake_merge(argv):
+        calls.append(argv)
+        if len(calls) <= 2:
+            return 3, "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging\n"
+        return 0, "ok\n"
+    sh.merge = fake_merge
+    monkeypatch.setattr(am, "ROOT", tmp_path)
+    monkeypatch.setattr(am, "Shell", lambda: sh)
+    monkeypatch.setattr(am.time, "sleep", lambda s: None)
+    assert am.main(["--poll", "1"]) == 0 and len(calls) == 3
+    out = capsys.readouterr().out
+    assert out.count("orch_automerge: mergetip.sh refused: another mergetip.sh is running") == 1
+    assert "waiting for gate" not in out and "FAILED" not in out and "AUTOMERGE merged lane6" in out

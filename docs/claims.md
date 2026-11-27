@@ -6,4 +6,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| decomp | m7-claimsarch1 r1 (mml-m7-claimsarch1-r1): docs/claims.md (live rows only) and new docs/claims-archive.md; tools/claimslint.py, tools/namepreflight.py and the other claims readers (tools/autodecomp_farm.py, tools/check_hygiene.py, tools/orch/mergetip.sh, tools/rename.py, tools/reportlint.py, tools/orch/docunion.py as needed); their tests in tests/; docs/lane-rules.md, docs/lane-rules-naming.md, docs/commands.md, docs/team.md claims text (also docs/lane-rules-history.md, tests/test_namepreflight*.py, tests/test_reportlint.py, tests/test_rename.py, tests/test_orch_claimsunion.py, .gitattributes); servbot ls read: no running or parked task claims these files | released (done on `decomp`; farm test: lane tip (orchestrator)) |
+
+## Coordination point: `game_80037534.c`
+
+`func_8003B140` (the root) and `func_8003BC44` are C already (FUNCTIONAL, decomp lane). Their three asm callees
+`func_8003BD0C`, `func_8003BDC0` and `func_8003B420` were reserved for the card task T7 r2 (lane 3) because the save-data
+packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-07 (m7-card-t7 r2): all three are C in
+`src/main/game_80037534.c`, MATCHING (byte-identical by `make check`), so the decomp lane has nothing left there. Nothing in
+`game_80037534.c` is claimed any more.
