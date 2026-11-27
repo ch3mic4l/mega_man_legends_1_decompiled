@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| decomp | m7-claimsarch1fix r1 (mml-m7-claimsarch1fix-r1): `tools/claimslint.py` (CHANGES check over every attempt and fix round), `tools/orch/mergetip.sh` (re-sweep of archive-held rows), their tests and docs | in progress |
+| decomp | m7-claimsarch1fix r1 (mml-m7-claimsarch1fix-r1): `tools/claimslint.py` (CHANGES check over every attempt and fix round), `tools/orch/mergetip.sh` (re-sweep of archive-held rows), their tests and docs | released: done (tip: this commit; farm test: lane tip (orchestrator)) |
 
 ## Coordination point: `game_80037534.c`
 
