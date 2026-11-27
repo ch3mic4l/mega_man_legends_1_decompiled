@@ -17,17 +17,17 @@ static FmImg saved,initial,want,got,at[5],control;
 static unsigned rec,target,mutate,ncall,seen;static s32 flagret;
 static int kinds[5];static long long aa[5],bb[5];
 enum { DROW=1, DFLAG, DFREE };
-static u32 rd(const u8 *p){return (u32)p[0]|(u32)p[1]<<8|(u32)p[2]<<16|(u32)p[3]<<24;}
-static void sh(u8 *p,u32 v){p[0]=v;p[1]=v>>8;}
-static void sw(u8 *p,u32 v){sh(p,v);sh(p+2,v>>16);}
+static u32 rd(const u8 *p){return (u32)p[0]|(u32)p[1]<<8|(u32)p[2]<<16|(u32)p[3]<<24;} /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+static void sh(u8 *p,u32 v){p[0]=v;p[1]=v>>8;} /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+static void sw(u8 *p,u32 v){sh(p,v);sh(p+2,v>>16);} /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
 /* PS1-layout: record +4/+10/+0x95/+0x10/+0x30, scene 0xC1B62 and fade 0x98A72. */
 static void effect(u8 *p,int k){
     if(!mutate)return;
-    p[rec+4]^=0xE7;p[rec+10]^=0xB3;p[rec+0x95]^=0x39;
-    p[0xC1B62]=0xFF;p[0x98A72]^=1;
+    p[rec+4]^=0xE7;p[rec+10]^=0xB3;p[rec+0x95]^=0x39; /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+    p[0xC1B62]=0xFF;p[0x98A72]^=1; /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
     /* A spawn callback changes the timer, forcing the second independent LW. */
-    if(k==FTG_EAE8)sw(p+rec+0x10,0x5A);
-    if(k==DFREE)sw(p+rec+0x30,PS1_A(ps1ram+0x166004));
+    if(k==FTG_EAE8)sw(p+rec+0x10,0x5A); /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+    if(k==DFREE)sw(p+rec+0x30,PS1_A(ps1ram+0x166004)); /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
 }
 static long long call(int k,long long a,long long b){
     FT_CHECK(ncall<5);kinds[ncall]=k;aa[ncall]=a;bb[ncall]=b;
@@ -47,30 +47,30 @@ static void model(unsigned which){
     u8 *p=want.ram;unsigned t;
     switch(which){
     case 0:
-        call(PB5_CLEAR_TRACKING,0,0);call(DROW,0x10C7D8,0x10C7E0+(s8)p[0xC1B62]*8);
-        sw(p+0x989FC,0);break;
+        call(PB5_CLEAR_TRACKING,0,0);call(DROW,0x10C7D8,0x10C7E0+(s8)p[0xC1B62]*8); /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+        sw(p+0x989FC,0);break; /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
     case 1:
-        if(p[rec+4]==0){call(PB5_SPAWN_LIST,0x10C780,0);call(PB5_BOAT_TILE,1,0);p[rec+4]++;}
-        else if(p[rec+4]==1 && !(rd(p+0x98A58)&0x08000000) && call(DFLAG,0x606,0)){
-            call(FTG_DCD0,0x606,0);call(PB5_BOAT_ENTRY,13,4);p[rec+4]++;
+        if(p[rec+4]==0){call(PB5_SPAWN_LIST,0x10C780,0);call(PB5_BOAT_TILE,1,0);p[rec+4]++;} /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+        else if(p[rec+4]==1 && !(rd(p+0x98A58)&0x08000000) && call(DFLAG,0x606,0)){ /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+            call(FTG_DCD0,0x606,0);call(PB5_BOAT_ENTRY,13,4);p[rec+4]++; /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
         }break;
     case 2:
-        if(rd(p+rec+0x10)==0){
-            t=rd(p+rec+0x24)&0x1FFFFF;
-            sh(p+t+0x14,0x84);sh(p+t+0x16,0xFE23);sh(p+t+0x18,0xFEFC);
-            sw(p+t+0x1C,0x00840000);sw(p+t+0x20,0xFE230000);sw(p+t+0x24,0xFEFC0000);sh(p+t+0x56,0x5C7);
+        if(rd(p+rec+0x10)==0){ /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+            t=rd(p+rec+0x24)&0x1FFFFF; /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+            sh(p+t+0x14,0x84);sh(p+t+0x16,0xFE23);sh(p+t+0x18,0xFEFC); /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+            sw(p+t+0x1C,0x00840000);sw(p+t+0x20,0xFE230000);sw(p+t+0x24,0xFEFC0000);sh(p+t+0x56,0x5C7); /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
             call(FTG_EAE8,0x10C874,0);
         }
-        if(rd(p+rec+0x10)==0x5A)call(FTG_EAE8,0x10C89C,0);
+        if(rd(p+rec+0x10)==0x5A)call(FTG_EAE8,0x10C89C,0); /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
         break;
     case 3:
-        if(rd(p+rec+0x10)==0){call(FTG_EAE8,0x10C888,0);call(FTG_17C30,2,0);}
-        if((p[0x98A72]|p[0x98A73])==0)p[rec+10]&=0x7F;
+        if(rd(p+rec+0x10)==0){call(FTG_EAE8,0x10C888,0);call(FTG_17C30,2,0);} /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+        if((p[0x98A72]|p[0x98A73])==0)p[rec+10]&=0x7F; /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
         break;
     case 4:
-        if(rd(p+rec+0x10)==0){
-            p[0xB51B0]&=0xFD;call(DFREE,rd(p+rec+0x2C)&0x1FFFFF,0);
-            call(DFREE,rd(p+rec+0x30)&0x1FFFFF,0);call(FTG_EAE8,0x10CF74,0);call(PB5_BOAT_LOAD,3,0);
+        if(rd(p+rec+0x10)==0){ /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+            p[0xB51B0]&=0xFD;call(DFREE,rd(p+rec+0x2C)&0x1FFFFF,0); /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
+            call(DFREE,rd(p+rec+0x30)&0x1FFFFF,0);call(FTG_EAE8,0x10CF74,0);call(PB5_BOAT_LOAD,3,0); /* PS1-layout: literal RAM/record byte offsets from the cited asm. */
         }break;
     }
 }
