@@ -28,6 +28,6 @@ before it are fine; `Demotes`/`Demoted` also count; case-sensitive):
 
 A bare name names that function in every unit; `unit:name` (`main`, `logo`, `st05`, `shl_03`, `support`) only there; a renamed
 function may be named by its old or new name. The orchestrator's merge (`tools/orch/mergetip.sh`) runs `tools/demotecheck.py`, which
-compares every function's tier at the lane tip with its merge base with master: a lowered function (FUNCTIONAL to ASM too) that no
+compares every function's tier at the lane tip with its merge base with master (units a changed header reaches included, each revision's own unit config): a lowered function (FUNCTIONAL to ASM too) that no
 brief of the tip's tasks and fixes names holds the tip (`CHECK FAILED (demotions no brief names: ...)`). A coder can run it on the
 range before the report: `.venv/bin/python tools/demotecheck.py HEAD --brief BRIEF`.
