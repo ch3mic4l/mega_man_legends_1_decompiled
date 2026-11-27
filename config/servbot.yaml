@@ -83,6 +83,13 @@ jobs:
 tips:
   approve: '^VERDICT: APPROVE$'
   test: {type: farmtest, args: {steps: "pc-check,pc-test-farm"}}
+# What a tip's revision contains (Servbot sbgaps1, m7-sbgaps1 r1): `tip add` adds every other task with unmerged commits in the lane's
+# merge-base(master, REV)..REV (a task that ran on the lane and whose report's `Tested:` or `tip` SHA is there, or whose commit tag is in a
+# message there); one not approved keeps the tip held. The dispatcher uses the same search to keep unbound tasks off lanes holding unreviewed
+# work. Commit subjects end with `(m7-NAME rN)`: the tag of task mml-m7-NAME-rN.
+git:
+  base: master
+  commit_tag: {task: '^mml-(?P<name>.+)-r(?P<round>\d+)$', text: '({name} r{round})'}
 
 web:
   status:

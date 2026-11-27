@@ -45,6 +45,10 @@ those files by hand. Exit codes: `report` 0 no conflict, 1 conflicts; `resolve` 
 Since 2026-11-15 the lists can live in Servbot instead: `servbot tip add --lane L --rev SHA --task T --test --title TEXT` records a lane tip, whose
 status (waiting, held, failed, ready) is read off its test job and its tasks' reviews; `tools/orch_automerge.py` merges the ready ones with
 `mergetip.sh` (in place of `automerge.sh` and `pending-merges.txt`), and `tools/orch_wake.py` is the wait that reads them (in place of `held-tips.txt`).
+Since Servbot `sbgaps1` (m7-sbgaps1 r1) `tip add` also adds every other task whose unmerged commits the revision holds (report tip on that lane, or the
+`(m7-NAME rN)` commit tag: `git:` in `config/servbot.yaml`) to the tip's `contained` list, and one not approved keeps the tip `held` with its name in
+`why` (stderr lists them; `--only` skips the search). The dispatcher gives an unbound task to a pane of a clean lane when one is free, else notes
+`lands on T's unreviewed commits` on the task. `servbot ls/show/tip ls/tip show/job show` open the store read-only (Codex sandboxes).
 
 
 ## Flow report
