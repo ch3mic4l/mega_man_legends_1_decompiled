@@ -101,6 +101,7 @@ QUEUECNT = "src/main/game_8002D004.c"     # D1 amendment 2026-11-11, twenty-thir
 STREAM = "src/main/game_8001DD88.c"       # D1 amendment, user approval 2026-11-10 Q35 (D_80098B60 absolute: Load_read_stream_halfword)
 TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-10 Q35 (debug cursor and queue end)
 REQREC = "src/main/game_80063BA8.c"       # D1 amendment 2026-11-19, twenty-seventh (D_800987B0 absolute: func_80063BC8; user 2026-11-19)
+MOJIFLASH = "src/main/game_800485E4.c"    # D1 amendment 2026-11-27, twenty-eighth (D_80098934 scalar, absolute: Moji_sub_0A_frame_flash; user 2026-11-27 mainq1 Q1)
 LOGOCUT = "src/logo/main_80011940.c"     # D1 amendment 2026-11-02 (logo func_80011940, its own opt)
 
 
@@ -114,10 +115,11 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
                                                   QUEUECNT: {"absolute_externs": ["D_800988FC"]},
                                                   STREAM: {"absolute_externs": ["D_80098B60"]},
                                                   TEXTDRAW: {"absolute_externs": ["D_800987DC", "D_8009893C"]},
-                                                  REQREC: {"absolute_externs": ["D_800987B0"]}}
+                                                  REQREC: {"absolute_externs": ["D_800987B0"]},
+                                                  MOJIFLASH: {"absolute_externs": ["D_80098934"]}}
     assert "files" not in CONFIG["units"]["overlays"]
     assert CONFIG["units"]["logo"]["files"] == {LOGOCUT: {"opt": "-O2 -fno-expensive-optimizations"}}
-    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, STREAM, REQREC, TEXTDRAW, LOGOCUT))
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, STREAM, REQREC, TEXTDRAW, MOJIFLASH, LOGOCUT))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():
