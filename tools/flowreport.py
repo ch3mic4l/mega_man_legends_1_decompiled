@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/flowreport.py: the zero-token flow report with threshold alerts (2026-11-17, task flowreport1).
 
-Measures how work flows through the team (lanes, reviews, latency, idle lanes, unprocessed events, push and gate) from Servbot, git and the
+Measures how work flows through the team (lanes, reviews, latency, idle lanes, free coders, unprocessed events, push and gate) from Servbot, git and the
 orchestrator's logs, with no model. Collection (subprocess calls, file reads) is `collect()`; everything else (`compute()`, `render_md()`)
 takes plain data and `now`, so the tests need no Servbot, no git and no clock. Read-only apart from two files in the orch directory:
 flow-report.md and the SQLite database flow.db (tools/flowstore.py: the runs, their metrics, the alert episodes and events; it replaced
@@ -29,7 +29,7 @@ from flowstore import StoreError
 DEFAULTS = {
     "lane_unmerged_hours": 12,
     "lane_changes_in_a_row": 3,
-    "lane_idle_minutes": 20,
+    "coder_idle_minutes": 20,
     "lane_parked_minutes": 120,
     "task_pane_idle_minutes": 30,
     "review_changes_unhandled": 20,
@@ -248,6 +248,26 @@ def _servbot_panes(repo):
         if isinstance(pane, dict) and pane.get("lane") and pane.get("enabled") is not False:
             lanes[pane["lane"]] = pane.get("branch")
     return lanes
+
+
+def _servbot_coders(repo):
+    """The enabled coder panes of config/servbot.yaml `panes:` as [{"pane", "model", "lane"}] (a coder pane names `Coder rules` in its
+    `sections:` or has a `lane:`; `enabled: false` panes are left out). One shared queue (user 2026-11-26): a coder takes any ready task of
+    its model that is unbound or bound to its own lane, so the idle alert follows these panes, not the lanes."""
+    p = Path(repo) / "config" / "servbot.yaml"
+    try:
+        doc = yaml.safe_load(p.read_text())
+    except (OSError, ValueError, yaml.YAMLError) as e:
+        raise CollectError(f"{p}: {e}")
+    if not isinstance(doc, dict) or not isinstance(doc.get("panes") or {}, dict):
+        raise CollectError(f"{p}: no `panes:` mapping")
+    coders = []
+    for name, pane in (doc.get("panes") or {}).items():
+        if not isinstance(pane, dict) or pane.get("enabled") is False or not isinstance(pane.get("model"), str):
+            continue
+        if "Coder rules" in (pane.get("sections") or []) or pane.get("lane"):
+            coders.append({"pane": str(name), "model": pane["model"], "lane": pane.get("lane")})
+    return coders
 
 
 def _worktree_branches(repo):
@@ -506,6 +526,7 @@ def collect(a, now, th_cfg):
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
+    coders = _servbot_coders(repo)
 
     merges = []
     rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", "master")
@@ -580,7 +601,7 @@ def collect(a, now, th_cfg):
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
-            "carried_reviews": carried}
+            "carried_reviews": carried, "coders": coders}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -739,9 +760,6 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         queued = sum(1 for t in lane_tasks if t.get("state") in ("queued", "ready"))
         idle[lane] = {"active": True, "gaps": gaps, "total_gap": sum(gaps), "worst_gap": max(gaps) if gaps else None, "running": running,
                       "parked": bool(parked), "current_gap": current, "queued": queued}
-        if current is not None and current / 60 > th["lane_idle_minutes"]:
-            alert("lane_idle_minutes", lane, f"no coder task running for {fmt_age(current)} (limit {th['lane_idle_minutes']}m, "
-                  f"{queued} queued)")
         for t in parked:
             waiting = open_jobs.get(t["id"], [])
             if not waiting:
@@ -756,6 +774,13 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 approx = "about " if estimate else ""
                 alert("lane_parked_minutes", t["id"], f"{lane}: parked on jobs {job_ids} for {approx}{fmt_age(age)} "
                       f"(limit {th['lane_parked_minutes']}m)")
+
+    # ---- 4b. free coders (one shared queue, user 2026-11-26): a coder pane with no running task while a ready task of its model waits
+    free_coders = None if d.get("coders") is None else free_coder_panes(d["coders"], tasks, by_id, now)
+    for c in free_coders or []:
+        if c["idle"] / 60 > th["coder_idle_minutes"]:
+            alert("coder_idle_minutes", c["pane"], f"free for {fmt_age(c['idle'])} while {c['ready']} ready {c['model']} task(s) wait, "
+                  f"first {c['first']} (limit {th['coder_idle_minutes']}m)")
 
     # ---- 5. unprocessed events ----------------------------------------------------------------------------------------------
     ev = {"last_poll": d["last_poll"], "oldest": None, "count": 0}
@@ -810,8 +835,38 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                "lanes_active": sum(1 for x in idle.values() if x["active"]),
                "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
     figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
-               "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes}
+               "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes,
+               "free_coders": free_coders}
     return figures, alerts
+
+
+def free_coder_panes(coders, tasks, by_id, now):
+    """[{"pane", "model", "idle", "ready", "first"}] for each coder pane that runs no task while a task it could take is ready: a code task of
+    the pane's model, queued or ready, unbound or bound to the pane's lane, whose dependencies are all done (Servbot's claim blockers are not
+    seen here). `idle` counts from the later of the pane's last finished task and the moment the first such task became ready (its
+    `ready_at`, else its creation or its last dependency's finish)."""
+    res = []
+    for c in coders:
+        if any(t.get("state") == "running" and t.get("pane") == c["pane"] for t in tasks):
+            continue
+        since = []
+        for t in tasks:
+            if t.get("role") != "code" or t.get("model") != c["model"] or t.get("state") not in ("queued", "ready"):
+                continue
+            if t.get("lane") is not None and t.get("lane") != c["lane"]:
+                continue
+            deps = [by_id.get(x) for x in (t.get("deps") or [])]
+            if any(dep is None or dep.get("state") != "done" for dep in deps):
+                continue
+            ready = max([t.get("ready_at") or t.get("created") or now] + [dep.get("finished") or 0 for dep in deps])
+            since.append((ready, t.get("seq") or 0, t["id"]))
+        if not since:
+            continue
+        since.sort()
+        fins = [t["finished"] for t in tasks if t.get("pane") == c["pane"] and t.get("finished") is not None]
+        start = max([since[0][0]] + fins)
+        res.append({"pane": c["pane"], "model": c["model"], "idle": max(0.0, now - start), "ready": len(since), "first": since[0][2]})
+    return res
 
 
 def alert_lines(alerts):
@@ -871,6 +926,11 @@ def render_md(f, alerts, now, trend=None):
             cur = f"nothing running for {fmt_age(x['current_gap'])} ({x['queued']} queued)"
         L.append(f"- {lane}: {cur}; window gaps (include paused time): {len(x['gaps'])}, total {fmt_age(x['total_gap'])}, "
                  f"worst {fmt_age(x['worst_gap'])}")
+    if f.get("free_coders") is not None:
+        if not f["free_coders"]:
+            L.append("- free coders: none with a ready task of their model")
+        for c in f["free_coders"]:
+            L.append(f"- free coder {c['pane']} ({c['model']}): {c['ready']} ready task(s), first {c['first']}, free for {fmt_age(c['idle'])}")
     e = f["events"]
     L.append("")
     L.append("## 5. Unprocessed events")

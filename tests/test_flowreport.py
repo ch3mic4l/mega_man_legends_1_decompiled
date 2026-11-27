@@ -236,16 +236,16 @@ def test_changes_in_a_row_threshold_and_ends_at_approval():
     assert f["lanes"]["laneA"]["changes_in_a_row"] == 0
 
 
-def test_lane_idle_threshold():
+def test_a_lane_gap_alone_is_no_alert():
+    """One shared queue (user 2026-11-26): a lane without a task is a figure, never an alert; the idle alert follows coders."""
     def d(idle_min):
         return data(tasks=[task("a", state="done", started=NOW - 3 * H, finished=NOW - idle_min * M)])
-    assert "lane_idle_minutes" not in keys(run(d(19))[1])
-    assert "lane_idle_minutes" in keys(run(d(21))[1])
-    assert "lane_idle_minutes" not in keys(run(d(20))[1])  # equal to the limit: strict >
-    # a running task means no idle alert
+    for minutes in (19, 21, 600):
+        f, a = run(d(minutes))
+        assert not a and f["idle"]["laneA"]["current_gap"] == minutes * M
     d2 = data(tasks=[task("a", state="done", started=NOW - 3 * H, finished=NOW - 90 * M), task("b", state="running", started=NOW - 80 * M)])
     f, a = run(d2)
-    assert "lane_idle_minutes" not in keys(a) and f["idle"]["laneA"]["gaps"] == [10 * M]
+    assert not a and f["idle"]["laneA"]["gaps"] == [10 * M]
     assert f["idle"]["laneA"]["running"] and f["idle"]["laneA"]["current_gap"] is None
 
 
@@ -298,13 +298,13 @@ def test_queued_only_lane_still_alerts_after_last_task():
     f, a = run(d)
     assert f["idle"]["laneA"]["queued"] == 1
     assert f["idle"]["laneA"]["current_gap"] == H
-    assert keys(a) == ["lane_idle_minutes"]
+    assert not a  # a lane gap is no alert any more; no coder pane is configured here
 
 
 def test_inactive_lane_is_not_alerted():
     # last coder task started 2 days ago: outside the 24 h window, whatever the gap since
     f, a = run(data(tasks=[task("a", started=NOW - 50 * H, finished=NOW - 49 * H)]))
-    assert f["idle"]["laneA"] == {"active": False} and "lane_idle_minutes" not in keys(a)
+    assert f["idle"]["laneA"] == {"active": False} and not a
     assert "inactive" in fr.render_md(f, a, NOW)
     # a lane with no tasks at all
     f, a = run(data())
@@ -917,12 +917,12 @@ def test_exit_2_on_usage_and_collection_error(env, monkeypatch, capsys):
 
 
 BAD_CONFIGS = [
-    "thresholds: {lane_idle_minutes: broken}\n", "thresholds: broken\n", "thresholds: [1, 2]\n", "thresholds: {lane_idle_minutes: -1}\n",
-    "thresholds: {lane_idle_minutes: .nan}\n", "thresholds: {lane_idle_minutes: .inf}\n", "thresholds: {lane_idle_minutes: true}\n",
-    "thresholds: {lane_idle_minutes: null}\n", "thresholds: {lane_idle_minutes: [5]}\n", "realert_hours: soon\n", "realert_hours: -2\n",
+    "thresholds: {coder_idle_minutes: broken}\n", "thresholds: broken\n", "thresholds: [1, 2]\n", "thresholds: {coder_idle_minutes: -1}\n",
+    "thresholds: {coder_idle_minutes: .nan}\n", "thresholds: {coder_idle_minutes: .inf}\n", "thresholds: {coder_idle_minutes: true}\n",
+    "thresholds: {coder_idle_minutes: null}\n", "thresholds: {coder_idle_minutes: [5]}\n", "realert_hours: soon\n", "realert_hours: -2\n",
     "realert_hours: .nan\n", "realert_hours: null\n", "history_full_days: soon\n", "history_full_days: -1\n", "history_full_days: .nan\n",
     "history_full_days: .inf\n", "history_full_days: true\n", "history_full_days: null\n", "history_full_days: [3]\n", "history_full_days: 1" + "0" * 400 + "\n", "branches: farmhits\n", "branches: [a, b]\n", "branches: {lane1: 5}\n",
-    "branches: {lane1: ''}\n", "thresholds: {lane_idle_minutes: 1" + "0" * 400 + "}\n", "realert_hours: 1" + "0" * 400 + "\n", "branches: {1: x}\n", "nonsense: 1\n", "- a\n- b\n", "just a string\n", "{ unclosed: [\n",
+    "branches: {lane1: ''}\n", "thresholds: {coder_idle_minutes: 1" + "0" * 400 + "}\n", "realert_hours: 1" + "0" * 400 + "\n", "branches: {1: x}\n", "nonsense: 1\n", "- a\n- b\n", "just a string\n", "{ unclosed: [\n",
 ]
 
 
@@ -940,7 +940,7 @@ def test_empty_and_partial_config_is_fine(tmp_path):
     for text, want in (("", (fr.DEFAULTS, 6, {}, 30)), ("thresholds:\nrealert_hours: 0\nbranches:\nhistory_full_days: 0\n", (fr.DEFAULTS, 0, {}, 0))):
         p.write_text(text)
         assert fr.load_config(p) == want
-    p.write_text("thresholds: {changes_rate_last10: 0.5, lane_idle_minutes: 7}\n")
+    p.write_text("thresholds: {changes_rate_last10: 0.5, coder_idle_minutes: 7}\n")
     assert fr.load_config(p)[0]["changes_rate_last10"] == 0.5
 
 
@@ -995,10 +995,10 @@ def test_load_config_defaults_and_override(tmp_path):
     th, realert, br, hist = fr.load_config(tmp_path / "missing.yaml")
     assert th == fr.DEFAULTS and realert == 6 and br == {} and hist == 30
     p = tmp_path / "c.yaml"
-    p.write_text("thresholds: {lane_idle_minutes: 5, review_changes_max_age_hours: 48}\n"
+    p.write_text("thresholds: {coder_idle_minutes: 5, review_changes_max_age_hours: 48}\n"
                  "realert_hours: 2\nbranches: {lane1: farmhits}\nhistory_full_days: 9.5\n")
     th, realert, br, hist = fr.load_config(p)
-    assert th["lane_idle_minutes"] == 5 and th["lane_unmerged_hours"] == 12 and realert == 2 and br == {"lane1": "farmhits"} and hist == 9.5
+    assert th["coder_idle_minutes"] == 5 and th["lane_unmerged_hours"] == 12 and realert == 2 and br == {"lane1": "farmhits"} and hist == 9.5
     assert th["review_changes_max_age_hours"] == 48
 
 
@@ -1621,7 +1621,7 @@ def test_harden4fix_a_note_citing_two_attempts_carries_at_most_one():
 
 # ---- m7-lane4harden1 item 4: disabled panes in config/servbot.yaml do not count as lanes --------------------------------------
 def test_harden1_item4_servbot_panes_skips_disabled(tmp_path):
-    """Panes with `enabled: false` are skipped (so they never raise `lane_idle_minutes`); panes without `enabled` or with
+    """Panes with `enabled: false` are skipped (so they never count as lanes); panes without `enabled` or with
     `enabled: true` stay enabled."""
     cfg = tmp_path / "config"
     cfg.mkdir()
@@ -1638,11 +1638,92 @@ def test_harden1_item4_servbot_panes_skips_disabled(tmp_path):
     )
     lanes = fr._servbot_panes(tmp_path)
     assert lanes == {"lane1": "farmhits", "decomp": "decomp"}, lanes
-    # Control: compute() with those lanes does not emit lane_idle_minutes for disabled lane4
+    # Control: compute() with those lanes raises no alert for disabled lane4
     tasks = [
         task("t1", lane="lane1", state="done", finished=NOW - 5 * M),
         task("t2", lane="decomp", state="done", finished=NOW - 5 * M),
         task("t4", lane="lane4", state="done", finished=NOW - 5 * H),
     ]
     _, alerts = run(data(lanes=lanes, tasks=tasks))
-    assert not any(k == "lane_idle_minutes" and subj == "lane4" for k, subj, _ in alerts), alerts
+    assert not any(subj == "lane4" for k, subj, _ in alerts), alerts
+
+
+# ---- m7-teamdocs1: the idle alert follows coders, not lanes (one shared queue, user 2026-11-26) -------------------------------------
+def coder_task(id, model="opus", lane=None, state="queued", created=NOW - H, **kw):
+    t = dict(task(id, lane=lane, state=state), model=model, created=created, deps=[], ready_at=None)
+    t.update(kw)
+    return t
+
+
+CODERS = [{"pane": "mml-coder2", "model": "opus", "lane": "decomp"}, {"pane": "mml-coder3", "model": "sol", "lane": "lane3"}]
+
+
+@pytest.mark.parametrize("minutes,alerts", [(19, False), (20, False), (21, True)])
+def test_coder_idle_fires_for_a_free_coder_with_a_ready_task_of_its_model(minutes, alerts):
+    d = data(coders=CODERS, tasks=[coder_task("q1", created=NOW - minutes * M)])
+    f, a = run(d)
+    assert [(k, s) for k, s, _ in a] == ([("coder_idle_minutes", "mml-coder2")] if alerts else [])
+    assert [c["pane"] for c in f["free_coders"]] == ["mml-coder2"]
+    if alerts:
+        assert a[0][2] == f"free for {minutes}m while 1 ready opus task(s) wait, first q1 (limit 20m)"
+
+
+def test_coder_idle_needs_its_model_and_an_unbound_or_own_lane_task():
+    old = NOW - 5 * H
+    other_model = coder_task("s1", model="neon", created=old)
+    other_lane = coder_task("l6", lane="lane6", created=old)
+    own_lane = coder_task("d1", lane="decomp", created=old)
+    assert not run(data(coders=CODERS, tasks=[other_model, other_lane]))[1]
+    assert [s for _, s, _ in run(data(coders=CODERS, tasks=[own_lane]))[1]] == ["mml-coder2"]
+    sol = coder_task("x", model="sol", created=old)
+    assert [s for _, s, _ in run(data(coders=CODERS, tasks=[sol]))[1]] == ["mml-coder3"]
+
+
+def test_coder_idle_not_while_the_pane_runs_a_task_nor_for_blocked_reviews_or_parked():
+    old = NOW - 5 * H
+    busy = dict(coder_task("r", state="running", started=old), pane="mml-coder2")
+    assert not run(data(coders=CODERS, tasks=[busy, coder_task("q", created=old)]))[1]
+    dep_open = coder_task("q2", created=old, deps=["r"])
+    free = dict(busy, state="done", finished=NOW - 5 * M)
+    assert not run(data(coders=CODERS, tasks=[dict(busy, pane="other"), dep_open]))[1]  # its dependency is not done yet
+    assert not run(data(coders=CODERS, tasks=[coder_task("rv", role="review", created=old)]))[1]  # reviews are not coder work
+    assert not run(data(coders=CODERS, tasks=[coder_task("pk", state="parked", created=old)]))[1]
+    assert not run(data(coders=CODERS, tasks=[coder_task("m", created=old, deps=["missing"])]))[1]
+    # the pane finished 5 minutes ago: free for 5 minutes, whatever the task's age
+    f, a = run(data(coders=CODERS, tasks=[free, coder_task("q", created=old)]))
+    assert not a and f["free_coders"][0]["idle"] == 5 * M
+
+
+def test_coder_idle_counts_from_ready_at_and_the_last_dependency():
+    done = dict(coder_task("dep", state="done", started=NOW - 9 * H, finished=NOW - 10 * M), pane="elsewhere")
+    waited = coder_task("q", created=NOW - 9 * H, deps=["dep"])
+    f, a = run(data(coders=CODERS, tasks=[done, waited]))
+    assert not a and f["free_coders"][0]["idle"] == 10 * M
+    woken = coder_task("w", state="ready", created=NOW - 9 * H, ready_at=NOW - 30 * M)
+    f, a = run(data(coders=CODERS, tasks=[woken]))
+    assert keys(a) == ["coder_idle_minutes"] and f["free_coders"][0]["idle"] == 30 * M
+
+
+def test_coder_idle_renders_and_is_skipped_without_coders():
+    d = data(coders=CODERS, tasks=[coder_task("q", created=NOW - H)])
+    md = fr.render_md(*run(d), NOW)
+    assert "- free coder mml-coder2 (opus): 1 ready task(s), first q, free for 1h00m" in md
+    f, a = run(data(tasks=[coder_task("q", created=NOW - H)]))
+    assert f["free_coders"] is None and not a
+    assert "free coder" not in fr.render_md(f, a, NOW)
+    assert "- free coders: none" in fr.render_md(*run(data(coders=CODERS)), NOW)
+
+
+def test_servbot_coders_reads_enabled_coder_panes(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "servbot.yaml").write_text(
+        "panes:\n"
+        "  mml-coder:\n    {model: sol, lane: lane1, sections: [Coder rules], enabled: false}\n"
+        "  mml-coder2:\n    {model: opus, lane: decomp, sections: [Coder rules]}\n"
+        "  mml-coder9:\n    {model: neon, sections: [Coder rules]}\n"
+        "  mml-reviewer:\n    {model: codex, sections: [Reviewer rules]}\n")
+    assert fr._servbot_coders(tmp_path) == [{"pane": "mml-coder2", "model": "opus", "lane": "decomp"},
+                                            {"pane": "mml-coder9", "model": "neon", "lane": None}]
+    (tmp_path / "config" / "servbot.yaml").write_text("panes: [1]\n")
+    with pytest.raises(fr.CollectError):
+        fr._servbot_coders(tmp_path)
