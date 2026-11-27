@@ -336,3 +336,22 @@ def test_archive_command_line_keeps_a_released_row_of_a_parked_task(tmp_path):
     tasks.write_text("m7-park-r1 done\nm7-old-r1 done\n")             # the task is over: the next sweep moves it
     rc, out, _ = run("--archive", "--tasks", str(tasks), cwd=tmp_path)
     assert rc == 0 and claims.read_text() == HEAD, out
+
+
+def test_finished_states_are_servbots_states_that_hold_no_claim():
+    """claimslint's FINISHED (a row is over only when every attempt and fix round is in one) is exactly Servbot's task states less
+    queued and core.HOLDING, so no state whose claim Servbot still enforces is read as over (skipped without Servbot's source)."""
+    import os
+    import re
+
+    import pytest
+    src = Path(os.environ.get("SERVBOT_SRC") or Path.home() / "servbot") / "servbot" / "core.py"
+    if not src.is_file():
+        pytest.skip(f"no Servbot source at {src.parent.parent} (set SERVBOT_SRC)")
+    text = src.read_text()
+    got = {}
+    for name in ("TASK_STATES", "HOLDING"):
+        m = re.search(rf"^{name} = \(([^)]*)\)", text, re.M)
+        assert m, f"servbot core.{name} not found"
+        got[name] = set(re.findall(r'"(\w+)"', m.group(1)))
+    assert set(claimslint.FINISHED) == got["TASK_STATES"] - got["HOLDING"] - {"queued"}, got
