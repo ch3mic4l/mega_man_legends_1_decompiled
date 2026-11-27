@@ -48,7 +48,6 @@ rules:
     src/pc/functest/st05_Stg_actor_apply_hit_damage.c: {"0xFFFFFF": 1}  # the same damage mask in the test
   extern-ptr: {}
   extern-bounds:
-    src/main/game.c: {"D_800C0C5C": 1}  # D_800C0C5C:P2(R2-neg,Game_display_setup)
     src/main/game_800155A4.c: {"D_800C3558+D_800C356D": 1, "D_800C3558+D_800C356F": 1}  # D_800C3558+D_800C356D:R2(R2-call-call,Game_spawn_state); D_800C3558+D_800C356F:R2(R2-call-call,Game_spawn_state)
     src/main/game_800203A8.c: {"D_800A39F0": 1}  # D_800A39F0:P2(R2-neg,Backdrop_draw_layers)
     src/main/game_800358F0.c: {"D_800BC818": 1}  # D_800BC818:P2(R2-neg,Fog_restore_stage)
