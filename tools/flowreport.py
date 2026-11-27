@@ -537,30 +537,85 @@ def idle_panes():
     return idle_agents(herdr_agents())
 
 
-def agent_states(agents):
-    """{agent name: record} for the usable named agents of `herdr agent list`, as Servbot's dispatcher reads them (`Dispatcher.agents()` with
-    `herdr.parse_agent`: a record without a nonempty `pane_id`, a nonempty `terminal_id` when present, a nonempty `agent` kind, a string
-    title and an absolute `cwd` is dropped; the first record of a name wins). A record is {"agent", "terminal" (None when absent), "title",
-    "cwd", "status" (a string, else None), "ready" (`interactive_ready`: a bool; absent or null None; another type False)}. None when Herdr is
-    unavailable: the starvation check is then skipped, as Servbot's pass stops (m7-flowalert1fix)."""
+def servbot_herdr():
+    """Servbot's own `herdr` module (its one agent-record parser, `parse_agent`, and `Unusable`), found as `servbot_core()` finds `core`
+    (read-only import). None when Servbot's source cannot be imported: `agent_states()` then uses `parse_agent_mirror()`."""
+    if servbot_core() is None:
+        return None
+    try:
+        from servbot import herdr
+    except ImportError:
+        return None
+    return herdr if callable(getattr(herdr, "parse_agent", None)) and isinstance(getattr(herdr, "Unusable", None), type) else None
+
+
+class Unusable(ValueError):
+    """`parse_agent_mirror()` refuses an agent record (Servbot's `herdr.Unusable`)."""
+
+
+def _herdr_id(v):
+    """A pane or terminal id as Servbot's `herdr._id` takes it: a nonempty string without whitespace or control characters."""
+    return isinstance(v, str) and re.fullmatch(r"\S+", v) is not None
+
+
+def parse_agent_mirror(rec):
+    """An exact mirror of the identity rules of Servbot's `herdr.parse_agent(rec)` (no pinned pane or terminal), used only when Servbot's module
+    cannot be imported: `pane_id` an id (`\\S+`), `terminal_id` absent or an id, `agent` a nonempty string, `name` a string or null/absent,
+    `terminal_title_stripped` a string, `cwd` a nonempty absolute path, `agent_session` absent/null or an object whose `value` is a string or
+    null; else raises Unusable. Returns the fields `agent_states()` reads, under Servbot's keys."""
+    if not isinstance(rec, dict):
+        raise Unusable("not an object")
+    if not _herdr_id(rec.get("pane_id")):
+        raise Unusable("pane_id")
+    term = rec.get("terminal_id") if "terminal_id" in rec else None
+    if "terminal_id" in rec and not _herdr_id(term):
+        raise Unusable("terminal_id")
+    kind = rec.get("agent")
+    if not isinstance(kind, str) or not kind:
+        raise Unusable("agent")
+    name = rec.get("name")
+    if name is not None and not isinstance(name, str):
+        raise Unusable("name")
+    title = rec.get("terminal_title_stripped")
+    if not isinstance(title, str):
+        raise Unusable("terminal_title_stripped")
+    cwd = rec.get("cwd")
+    if not isinstance(cwd, str) or not cwd or not os.path.isabs(cwd):
+        raise Unusable("cwd")
+    sess = rec.get("agent_session")
+    if sess is not None and not isinstance(sess, dict):
+        raise Unusable("agent_session")
+    sv = sess.get("value") if isinstance(sess, dict) else None
+    if sv is not None and not isinstance(sv, str):
+        raise Unusable("agent_session value")
+    status = rec.get("agent_status")
+    ready = rec.get("interactive_ready")
+    if ready is not None and not isinstance(ready, bool):
+        ready = False
+    return {"terminal": term, "agent": kind, "name": name, "title": title, "cwd": cwd,
+            "status": status if isinstance(status, str) else None, "ready": ready}
+
+
+def agent_states(agents, herdr=False):
+    """{agent name: record} for the usable named agents of `herdr agent list`, as Servbot's dispatcher reads them (`Dispatcher.agents()`):
+    each record goes through Servbot's own `herdr.parse_agent` (`servbot_herdr()`; pass `herdr=None` for the mirror, or a module), a record it
+    refuses (`Unusable`) is dropped, and the first kept record of a nonempty name wins, so a refused record never shadows a later usable
+    one. A record is {"agent", "terminal" (None when absent), "title", "cwd", "status" (a string, else None), "ready" (`interactive_ready`:
+    a bool; absent or null None; another type False)}. None when Herdr is unavailable: the starvation check is then skipped, as Servbot's
+    pass stops (m7-flowalert1fix)."""
     if agents is None:
         return None
-    ok = lambda v: isinstance(v, str) and v != ""
+    if herdr is False:
+        herdr = servbot_herdr()
+    parse, refused = (herdr.parse_agent, herdr.Unusable) if herdr is not None else (parse_agent_mirror, Unusable)
     found = {}
-    for a in agents:
-        name = a.get("name")
-        if not ok(name) or name in found or not ok(a.get("pane_id")) or ("terminal_id" in a and not ok(a.get("terminal_id"))):
+    for rec in agents:
+        try:
+            a = parse(rec)
+        except refused:
             continue
-        if not ok(a.get("agent")) or not isinstance(a.get("terminal_title_stripped"), str):
-            continue
-        if not ok(a.get("cwd")) or not os.path.isabs(a["cwd"]):
-            continue
-        ready = a.get("interactive_ready")
-        if ready is not None and not isinstance(ready, bool):
-            ready = False
-        status = a.get("agent_status")
-        found[name] = {"agent": a["agent"], "terminal": a.get("terminal_id"), "title": a["terminal_title_stripped"], "cwd": a["cwd"],
-                       "status": status if isinstance(status, str) else None, "ready": ready}
+        if a["name"] and a["name"] not in found:
+            found[a["name"]] = {k: a[k] for k in ("agent", "terminal", "title", "cwd", "status", "ready")}
     return found
 
 

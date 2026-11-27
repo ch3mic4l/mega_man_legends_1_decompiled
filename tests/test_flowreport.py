@@ -2125,7 +2125,9 @@ def test_starved_is_skipped_when_herdr_is_unavailable():
     ("no agent kind", dict(agent=DROP)), ("no title", dict(terminal_title_stripped=DROP)), ("relative cwd", dict(cwd="MML1-decomp")),
     ("another agent kind", dict(agent="codex")), ("cwd outside the pane's worktrees", dict(cwd="/home/u/MML1-lane6")),
     ("the orchestrator's title", dict(terminal_title_stripped="mml-orchestrator")), ("no terminal id", dict(terminal_id=DROP)),
-    ("another name", dict(name="mml-coder3"))])
+    ("another name", dict(name="mml-coder3")), ("pane_id with a space", dict(pane_id="bad id")),
+    ("terminal_id with a space", dict(terminal_id="bad id")), ("agent_session not an object", dict(agent_session="invalid")),
+    ("agent_session value not a string", dict(agent_session={"value": 3}))])
 def test_starved_is_silent_for_an_unusable_or_mismatched_agent(why, raw):
     """A record Servbot's parser drops, or one its identity check refuses, is a pane the dispatcher skips: never starved."""
     f, a = starved_on([herdr_raw("mml-coder2", **raw)])
@@ -2136,6 +2138,24 @@ def test_starved_first_record_of_a_name_wins_as_in_servbot():
     first_busy = [herdr_raw("mml-coder2", agent_status="working"), herdr_raw("mml-coder2")]
     assert starved(starved_on(first_busy)[1]) == []
     assert starved(starved_on(first_busy[::-1])[1]) == [("coder_starved_minutes", "mml-coder2")]
+
+
+@pytest.mark.parametrize("bad", [dict(pane_id="bad id"), dict(terminal_id="bad id"), dict(agent_session="invalid"),
+                                 dict(agent_session={"value": 3}), dict(pane_id=""), dict(cwd="rel")])
+def test_starved_refused_first_record_does_not_shadow_a_usable_one(bad):
+    """Servbot drops a record its parser refuses before the first-of-a-name rule: a later usable record of that name is the pane's agent."""
+    busy_then_bad = [herdr_raw("mml-coder2", **bad, agent_status="working"), herdr_raw("mml-coder2")]
+    assert starved(starved_on(busy_then_bad)[1]) == [("coder_starved_minutes", "mml-coder2")], bad
+    bad_then_busy = [herdr_raw("mml-coder2", **bad), herdr_raw("mml-coder2", agent_status="working")]
+    assert starved(starved_on(bad_then_busy)[1]) == [], bad
+    for herdr in (None, False):  # the mirror and Servbot's own parser (when importable) agree on it
+        assert fr.agent_states(busy_then_bad, herdr=herdr)["mml-coder2"]["status"] == "idle", (bad, herdr)
+
+
+def test_starved_session_controls_still_fire():
+    """Control: a well-formed agent_session (an object, value a string or null) is usable, so the alert still fires."""
+    for sess in (None, {}, {"value": None}, {"value": "abc-123"}):
+        assert starved(starved_on([herdr_raw("mml-coder2", agent_session=sess)])[1]) == [("coder_starved_minutes", "mml-coder2")], sess
 
 
 def test_starved_dispatchable_parked_pane_fires_from_herdr_raw_records():
@@ -2161,17 +2181,22 @@ def test_agent_states_keeps_what_servbots_parser_keeps():
     recs = [herdr_raw("a%d" % i, **kw) for i, kw in enumerate([
         {}, dict(pane_id=DROP), dict(pane_id=""), dict(terminal_id=""), dict(terminal_id=DROP), dict(agent=""), dict(agent=DROP),
         dict(terminal_title_stripped=DROP), dict(terminal_title_stripped=""), dict(cwd="rel"), dict(cwd=""), dict(interactive_ready=False),
-        dict(interactive_ready=DROP), dict(interactive_ready="yes"), dict(agent_status=DROP), dict(agent_status=3)])]
-    ours = fr.agent_states(recs)
-    for r in recs:
-        try:
-            theirs = sc.parse_agent(r)
-        except sc.Unusable:
-            assert r["name"] not in ours, r
-            continue
-        mine = ours[r["name"]]
-        assert (mine["agent"], mine["terminal"], mine["title"], mine["cwd"], mine["status"], mine["ready"]) == \
-            (theirs["agent"], theirs["terminal"], theirs["title"], theirs["cwd"], theirs["status"], theirs["ready"]), r
+        dict(interactive_ready=DROP), dict(interactive_ready="yes"), dict(agent_status=DROP), dict(agent_status=3),
+        dict(pane_id="bad id"), dict(pane_id="a\tb"), dict(pane_id=7), dict(terminal_id="bad id"), dict(terminal_id=None),
+        dict(agent_session="invalid"), dict(agent_session={"value": 3}), dict(agent_session=[]), dict(agent_session=None),
+        dict(agent_session={}), dict(agent_session={"value": None}), dict(agent_session={"value": "s1"}), dict(name=5),
+        dict(cwd=3), dict(agent=3), dict(terminal_title_stripped=0)])]
+    assert fr.servbot_herdr() is sc
+    for ours in (fr.agent_states(recs), fr.agent_states(recs, herdr=None)):  # Servbot's parser, then the mirror
+        for r in recs:
+            try:
+                theirs = sc.parse_agent(r)
+            except sc.Unusable:
+                assert not isinstance(r.get("name"), str) or r["name"] not in ours, r
+                continue
+            mine = ours[r["name"]]
+            assert (mine["agent"], mine["terminal"], mine["title"], mine["cwd"], mine["status"], mine["ready"]) == \
+                (theirs["agent"], theirs["terminal"], theirs["title"], theirs["cwd"], theirs["status"], theirs["ready"]), r
 
 
 def test_starved_agrees_with_servbot_pick_next_on_a_blocked_queue(sbq):
