@@ -32,12 +32,12 @@ static void one(s32 row, s32 depth, u32 colour, unsigned variant) {
     u8 scratch[PS1_SCRATCH_SIZE];
     u32 packet = PACKET + (variant & 1) * 0x100;
     u32 buffer = BUFFER + (variant & 1) * sizeof(GameDB);
-    u32 cursor = 0x80000000u | packet;
+    u32 cursor = PS1_KSEG0_BASE | packet;
     unsigned i;
     for (i = PACKET; i < BUFFER + 2 * sizeof(GameDB); i++)
         ps1ram[i] = (u8)(i * 37 + variant);
     memset(g_scratch, 0x91 ^ variant, PS1_SCRATCH_SIZE);
-    D_80098934[0] = 0x80000000u | buffer;
+    D_80098934[0] = PS1_KSEG0_BASE | buffer;
     memcpy(g_scratch + 0x70, &cursor, 4);
     memcpy(expected, ps1ram, PS1_RAM_SIZE);
     memcpy(scratch, g_scratch, sizeof(scratch));
@@ -57,8 +57,8 @@ static void one(s32 row, s32 depth, u32 colour, unsigned variant) {
         half(packet + 0x20, 0x11f); half(packet + 0x10, 0x11f);
         half(packet + 0x22, (u32)row + 1); half(packet + 0x1a, (u32)row + 1);
         half(packet + 0x12, row); half(packet + 0x0a, row);
-        word(packet, (load(packet) & 0xff000000u) | (load(ot) & 0x00ffffffu));
-        word(ot, (load(ot) & 0xff000000u) | packet);
+        word(packet, (load(packet) & ~(u32)PSX_TAG_ADDR_MASK) | (load(ot) & 0x00ffffffu));
+        word(ot, (load(ot) & ~(u32)PSX_TAG_ADDR_MASK) | packet);
     }
     st01__St01_draw_title_strip(NULL, row, depth, colour);
     FT_CHECK(!memcmp(ps1ram, expected, PS1_RAM_SIZE));
@@ -67,7 +67,7 @@ static void one(s32 row, s32 depth, u32 colour, unsigned variant) {
 void functest_st01_St01_draw_title_strip(void) {
     static const s32 rows[] = {INT_MIN, -65537, -32769, -1, 0, 1, 32767, 65535, INT_MAX-1, INT_MAX};
     static const s32 depths[] = {INT_MIN, -1, 0, 0xff, 0x100, 0x2ff, 0x3ff, 0x400, INT_MAX};
-    static const u32 colours[] = {0, 1, 0x00ffffff, 0xffffffff, 0x12345678, 0x80ff0081, 0x01020408, 0xff000000};
+    static const u32 colours[] = {0, 1, 0x00ffffff, 0xffffffff, 0x12345678, ((1u<<31)|0xff0081u), 0x01020408, ~(u32)PSX_TAG_ADDR_MASK};
     u8 *saved = malloc(PS1_RAM_SIZE);
     u8 scratch[PS1_SCRATCH_SIZE];
     unsigned i, r, d, c, variant;

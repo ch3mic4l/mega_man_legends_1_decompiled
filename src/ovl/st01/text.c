@@ -362,8 +362,7 @@ void Stg_title_picture_scroll(StgRec *picture) {
  * cursor and the pointer to the current-buffer word are set after them (the cursor in its declaration: 24 lines, 244 B); the buffer is
  * read through that pointer (D_80098934[0] read directly, or the pointer set in its declaration: 12 lines, the load scheduled late); the
  * tag is one word store (setlen: 2 lines); the paired corners are chained stores (one store each: 5 lines, 244 B). */
-/* FAKEMATCH(ps1-split, edited body): packet tag and computed colour word use named
- * PS1/PC split stores (2026-11-19); GameDB owns the real ordering-table entry. */
+/* FAKEMATCH(ps1-split, edited body): packet tag and computed colour word use named PS1/PC split stores (2026-11-19); GameDB owns the real ordering-table entry. */
 void St01_draw_title_strip(StgRec *obj, s32 row, s32 depth, u32 color) {
     u32 *prim_ptr;
     u32 *cur_db;
