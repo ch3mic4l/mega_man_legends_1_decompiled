@@ -416,7 +416,9 @@ static const struct {
     {"Pool_take_classC0_object", functest_Pool_take_classC0_object},
     {"Pool_take_class40_actor", functest_Pool_take_class40_actor},
     {"func_80031618", functest_func_80031618},
+    {"func_80032538", functest_func_80032538},
     {"Sce_flag_clear", functest_Sce_flag_clear},
+    {"Sce_flag_test", functest_Sce_flag_test},
     {"Camera_reset_to_player", functest_Camera_reset_to_player},
     {"st00_Stg_spawn_effect_rows", functest_st00_Stg_spawn_effect_rows},
     {"Pool_flush_pending_frees", functest_Pool_flush_pending_frees},
@@ -440,6 +442,7 @@ static const struct {
     {"Thread_init_slots", functest_Thread_init_slots},
     {"Hud_draw_sprite", functest_Hud_draw_sprite},
     {"Hud_draw_sprite_coloured", functest_Hud_draw_sprite_coloured},
+    {"Map_backdrop_draw", functest_Map_backdrop_draw},
     {"StgFx_init_sprite", functest_StgFx_init_sprite},
     {"Map_clip_wall_right_top", functest_Map_clip_wall_right_top},
     {"Map_clip_wall_left_top", functest_Map_clip_wall_left_top},
@@ -1496,6 +1499,10 @@ static const struct {
     {"st14_Stg_actor_queue_near_record", functest_st14_Stg_actor_queue_near_record},
     {"st0e_Stg_fx_sparks_init", functest_st0e_Stg_fx_sparks_init},
     {"st0b_Stg_step_model_row_halfword_script_pair_rows_10_12", functest_st0b_Stg_step_model_row_halfword_script_pair_rows_10_12},
+    {"st01_St01_draw_title_strip", functest_st01_St01_draw_title_strip},
+    {"st06_St06_spawn_actor_from_source", functest_st06_St06_spawn_actor_from_source},
+    {"st06_St06_apply_hit_damage_step_2", functest_st06_St06_apply_hit_damage_step_2},
+    {"st06_St06_apply_hit_damage_mode_3", functest_st06_St06_apply_hit_damage_mode_3},
 };
 
 int main(int argc, char **argv) {
