@@ -613,10 +613,10 @@ s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r) {
             Scene_start_transition(0x55);
         }
         if ((Sce_flag_test(0x22EU) != 0) && (Sce_flag_test(0x22FU) != 0)) {
-            Scene_spawn_preserving_slot(&D_80113190);
+            Scene_spawn_preserving_slot(&PS1_RAM_REF(u8, D_80113190));
         }
         if ((Sce_flag_test(0x55U) != 0) && (Sce_flag_test(0x233U) == 0)) {
-            Scene_spawn_preserving_slot(&D_801131A4);
+            Scene_spawn_preserving_slot(&PS1_RAM_REF(u8, D_801131A4));
         }
         func_8001DA8C(0x7E6U);
     }
