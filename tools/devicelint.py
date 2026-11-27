@@ -5,7 +5,7 @@
    devicelint.py --classify [--class C] [--files PATH...] [--tsv] [--summary] : the D16 census by class, with the macro call that replaces each
      class A, C-wide / C-prim (constant) and E store (`by hand: why` where none can be written).
 Run it as `.venv/bin/python tools/devicelint.py ...` (stdlib only; `--range` reads both commits from git, so any checkout that has them will do, the
-working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error. One line per finding: `file:line: FUNC: [rule-id name] what and why`.
+working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error. One line per finding: `file:line: FUNC: [rule-id name] what and why -- to clear: what to change` (`FIX`).
 
 Why: a function is MATCHING only in plain C (`docs/compiler.md` section 7, "Matching-form rulings"): a form that is in the C only to steer what cc1 emits (a
 saved register, the frame, the order of two instructions) keeps the function FUNCTIONAL. Reviews send these back one at a time; this reads the same things off
@@ -3336,9 +3336,43 @@ def lint_source(old, new, include_dir=None, only=None):
     return uniq
 
 
+# What to change to clear each rule's finding (m7-reportfill1, user 2026-11-26 item 9.5: coders read this file's source to learn it). Printed
+# after the message as ` -- to clear: ...`; the message alone stays the key of config/lint_accepted.yaml and config/lint_baseline/ entries.
+# A FAKEMATCH marker (`/* FAKEMATCH(<class>): why */` above the function) needs byte-identical C: docs/lane-rules-promotion.md, "FAKEMATCH".
+FIX = {
+    "D1": "delete the separator; if the match needs it, mark the function `FAKEMATCH(reload-block)`, else keep it FUNCTIONAL",
+    "F1": "write S alone, without the `do { } while (0)`; if the match needs the boundary, mark the function `FAKEMATCH(F1)`",
+    "D2": "delete both statements; if the match needs them, keep the function FUNCTIONAL",
+    "D3": "drop `volatile`; a hardware register gets a comment naming it (`/* MMIO */`, `/* hardware ... */`); or mark `FAKEMATCH(volatile)`",
+    "D4": "write the constant where it is used, or declare the local `const`; read once, a descriptive name or a comment saying what the constant "
+          "is (`is the`, `means`) also clears it; or mark `FAKEMATCH(parked-const)`",
+    "D5": "delete the local; a frame slot that siblings share gets a comment that says `sibling` and names a sibling function defined in this "
+          "file; or mark `FAKEMATCH(frame-pad)`",
+    "D6": "delete the dead store, or comment at the declaration or the write what it is (`unused read`, `dead`, `discarded`, `the original ...`); "
+          "or mark `FAKEMATCH(frame-pad)`",
+    "D7": "compute the address where it is used (after the call), or make the local a typed struct pointer used for 2+ fields; or mark "
+          "`FAKEMATCH(D7)` (`addr-across-call`, `countdown-row`)",
+    "D8": "name the real field (`&p->field`), or declare the extern with its own record type at its own address (an inner scalar: the `[]` form)",
+    "D9": "add a comment within 2 lines of the declaration or the loop that cites the asm's sign-extension of the counter (`sll`/`sra`, `andi`), "
+          "or make the counter `s32`",
+    "D10": "give the reason in the logic, or delete the compiler wording from the comment (sizes and formlint figures go in the report)",
+    "D11": "test the value meant (an element, a field, the pointer itself), or drop the test: an address is never null",
+    "D12": "write the arm alone, without the `if`/`else`; if the match needs both, mark the function `FAKEMATCH(D12)`",
+    "D13": "take the entry's address where it is used, after the store; if the match needs it early, mark the function `FAKEMATCH(F354)`",
+    "D14": "write the two u16 halves (`X->f15C`, `X->f15E`) or `STG_SET_SCALEZ_COLOUR(rec, ...)` with three arguments and a side-effect-free "
+           "record (include/ovl/stgrec.h); a cast word is never MATCHING",
+    "D15": "read the value in the store itself (drop the temp); if the match needs it, mark the function `FAKEMATCH(carry-temp)`",
+    "D16": "store each field, or use the named macro (include/ps1ops.h `PS1_SET_*`, include/ovl/stgrec.h `STG_SET_*`) within its limits "
+           "(`tools/devicelint.py --rules` D16); a hand cast store is never MATCHING",
+    "D17": "name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, \"FAKEMATCH\"); a UB class "
+           "keeps the function FUNCTIONAL; a ps1-split body calls only its split macros",
+    "D18": "copy or clear field by field, or keep the function FUNCTIONAL until a ruling allows the builtin",
+}
+
+
 def fmt(path, h):
     line, func, rid, msg = h
-    return f"{path}:{line}: {func}: [{rid} {RULE[rid][1]}] {msg}"
+    return f"{path}:{line}: {func}: [{rid} {RULE[rid][1]}] {msg} -- to clear: {FIX[rid]}"
 
 
 def ps1_source(path):
@@ -3943,7 +3977,8 @@ def classify_main(argv):
 
 def show_rules():
     for rid, name, what, ruling, allowed in RULES:
-        print(f"{rid} {name}\n    flags:   {what}\n    ruling:  {ruling}\n    allowed: {allowed or 'no reason (always a device)'}")
+        print(f"{rid} {name}\n    flags:   {what}\n    ruling:  {ruling}\n    allowed: {allowed or 'no reason (always a device)'}"
+              f"\n    clear:   {FIX[rid]}")
     return 0
 
 

@@ -8,6 +8,7 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
   file         the source file, repository-relative (`src/ovl/st09/text_8010A13C.c`)
   function     the function the finding names
   text         the finding's text exactly as the tool prints it after `file:line: FUNC: [rule] ` (devicelint) or `file: ` (fakematch)
+               (devicelint: up to its ` -- to clear: ...` hint, which is not part of the text and is dropped if copied)
   body_sha256  the SHA-256 of the exact body the tool compares: devicelint the function's definition as it is now (header to closing
                brace, raw bytes); fakematch history the definition's token list at the checked head (`fakematch.compared_sha256`,
                comments removed). `--body-hash FILE FUNC` / `--history-key FILE FUNC [REV]` print it
@@ -35,6 +36,7 @@ import os
 import re
 
 PATH = os.path.join("config", "lint_accepted.yaml")
+DEVICE_HINT = " -- to clear: "     # devicelint prints this after a finding's text (m7-reportfill1); an entry copied with it still matches
 COMMON = ("id", "tool", "rule", "file", "function", "text", "review", "ruling")
 KEYED = {"devicelint": ("body_sha256",), "fakematch": ("body_sha256", "commits")}
 
@@ -132,7 +134,7 @@ class Accepted:
         """The id of the devicelint entry that accepts this finding, or None. `rule` is `<Dn> <name>`."""
         path = os.path.normpath(path)
         cands = [e for e in self.entries() if e["tool"] == "devicelint" and e["rule"] == rule and os.path.normpath(e["file"]) == path
-                 and e["function"] == func and e["text"] == text]
+                 and e["function"] == func and e["text"].split(DEVICE_HINT, 1)[0] == text]
         if not cands:
             return None
         digest = body_sha256(source_text, func)
