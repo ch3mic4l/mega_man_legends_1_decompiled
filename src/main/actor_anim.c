@@ -253,8 +253,8 @@ PS1_LAYOUT(ActAnimStep, 0x108);
  * m7-farmperm3: saves the entry before reusing its local for
  * the zero test (separate test local: 7 differing lines). A finished
  * animation can leave a nonaddress entry word; translate only at zero. */
-/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 8 B leaf frame (sp+0..7 unused); no function of this file has that
- * frame (refused 2026-11-04, 2026-11-07: same-file sibling only). Without it: 3 differing lines, 136 B against 140. */
+/* Without the pad: 3 differing lines, 136 B against 140 (m7-devsweep6). */
+/* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 8 B leaf frame (sp+0..7 unused); no function of this file has that frame (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
     ActAnimStep *actor = record;
     AnimEntry *entry;
