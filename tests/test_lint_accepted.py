@@ -282,7 +282,7 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 24
+    assert len(entries) == 25
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
@@ -324,7 +324,19 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert e["ruling"].startswith("orchestrator 2026-11-24 21:30 (") and "m7-stgfamsw1 r1 option (a)" in e["ruling"], e["id"]
         same = [f for f in fam if f["function"] == e["function"]]
         assert len({f["body_sha256"] for f in same}) == 1 and len({f["commits"] for f in same}) == 1, e["id"]
-    assert len(hist) + len(pitch) + len(fam) == len([e for e in entries if e["tool"] == "fakematch"])
+    close = [e for e in entries if e["id"] == "fm-load-screen-bands-close-inline-pc"]
+    assert len(close) == 1
+    entry = close[0]
+    assert entry["tool"] == "fakematch" and entry["rule"] == "fakematch history"
+    assert entry["file"] == "src/main/game_80017618.c" and entry["function"] == "Load_screen_bands_close"
+    import fakematch
+    definition = fakematch.pick_definition(fakematch.definitions((ROOT / entry["file"]).read_text()), entry["function"])
+    assert entry["body_sha256"] == fakematch.compared_sha256(definition[0])
+    assert entry["commits"].split() == ["77cbb743a39f2f46a8f28457bae9ab92beb4aa5c", "70ddaca262e95c52e876ed80eb4a58eeef22072d"]
+    assert entry["review"] == "/home/chris/MML1/.team/m7-fmhist1fix-r1-review.md"
+    assert entry["ruling"] == "user 2026-11-27 (Q1): accepts only this exact inline VERSION_PC to setTagLen conversion; no general macro proof relaxation"
+    assert lint_accepted.cited(entry["text"]) <= {c[:12] for c in entry["commits"].split()}
+    assert len(hist) + len(pitch) + len(fam) + len(close) == len([e for e in entries if e["tool"] == "fakematch"])
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]
