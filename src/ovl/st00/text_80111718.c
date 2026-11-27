@@ -2643,7 +2643,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
 
 /* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
  * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
- * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard-m7-swfix13.md). */
+ * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard/hard-m7-swfix13.md). */
 s32 St00_test_record_in_entry_box(StgRec *rec, u8 *entry) {
     StgBoxEnt *box = (StgBoxEnt *)entry;
 
@@ -2765,7 +2765,7 @@ void St00_step_shrink_y_scale_then_free(StgRec *obj) {
  * codegen: the limits are locals and the height difference is computed before its limit is set: the original holds 0x78 in a register for the
  * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (3 differing lines, 188 -> 184 B); `lim`
  * reused for it, 4 lines (188 -> 184 B); the second local set at the top, 12 lines. The same order as one `||` chain (dy and the limit assigned
- * in its third operand), as nested ifs, or with a block-scoped limit also matches (docs/hard-m7-swfix13.md). */
+ * in its third operand), as nested ifs, or with a block-scoped limit also matches (docs/hard/hard-m7-swfix13.md). */
 void St00_wait_player_near_set_flag_607(StgRec *rec) {
     u32 lim = 0x78;
     u32 dy;

@@ -334,7 +334,7 @@ still apply.
 - **Naming pass** after a function is done: a human comment, readable locals and parameters, and names for the function, its globals and its
   fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row. The comment is **short** (about 4 lines: what it reads,
   writes and calls, and when it runs; no step-by-step narration; masks as `mask 0x08`; user 2026-10-27, `docs/naming.md`).
-- **Time box:** 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc. The farm permuter is `tools/permute_farm.py --where any` (`any` includes the node chris-box; `nfs` leaves it out). The farm has no core or job limit (user 2026-11-19): start several jobs at once (different seeds or start forms), each at most 1800 s.
+- **Time box:** 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc (`docs/hard/hard-m7-<task>.md`). The farm permuter is `tools/permute_farm.py --where any` (`any` includes the node chris-box; `nfs` leaves it out). The farm has no core or job limit (user 2026-11-19): start several jobs at once (different seeds or start forms), each at most 1800 s.
   The farm is shared and slow is fine: give it a generous deadline and do other work meanwhile.
 - **Before each commit:** `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`. A function the
   table calls, and a function that calls through a table (a dispatcher), also gets `tools/tablecheck.py --range BASE HEAD` (every function

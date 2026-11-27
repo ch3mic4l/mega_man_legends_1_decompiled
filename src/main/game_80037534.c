@@ -374,7 +374,7 @@ extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives
 extern s32 D_80098678[4]; /* the camera target block (16 bytes, .sbss) */
 extern s32 D_80098688, D_8009868C, D_80098690;
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard-m7-mainretry4.md. */
+/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard/hard-m7-mainretry4.md. */
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
 s32 rsin(s32 a);
@@ -628,7 +628,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_reset);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by its functest (src/pc/functest/Camera_scene_step.c); the body compiles in the PS1
  * build (the linked diff below), but make nonmatching-check stops at the link on another unit, so it gives no verdict for it.
- * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard-m7-bigcodegen1.md; the linked diff, 160 lines at the
+ * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard/hard-m7-bigcodegen1.md; the linked diff, 160 lines at the
  * start): the block as typed CameraWork fields (the asm's scheduler keeps the follow stores apart from the scalar D_80098668, which only a
  * struct access gives), Camera_yaw_distance's second argument, +0x10 stored in each arm of the follow, the tail's results and the case 4 /
  * short-way temps as block locals (local-alloc ties them as the asm does), the short way as Camera_yaw_distance's near/far pair, the speed as
@@ -1740,7 +1740,7 @@ void Light_fixed_models(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/Light_bake_item_faces.c; see docs/hard-m7-mainretry4.md. */
+/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/Light_bake_item_faces.c; see docs/hard/hard-m7-mainretry4.md. */
 /* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
  * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
  * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a

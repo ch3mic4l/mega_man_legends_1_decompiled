@@ -29,6 +29,8 @@ game itself. These rules apply to every commit, human- or AI-written.
   `git config core.hooksPath .githooks` (done by `make setup`).
 - Never bypass the hooks with `--no-verify`. If a rule is wrong, fix the rule.
 
+Task hard logs live in `docs/hard/hard-m7-*.md`. Hygiene rejects the old top-level location and prints the `git mv` fix.
+
 ## Third-party tools
 Tools are pinned git submodules (`tools/`) or downloads verified by sha256 (`tools/tools.lock` → `bin/`),
 never copied into the repo.

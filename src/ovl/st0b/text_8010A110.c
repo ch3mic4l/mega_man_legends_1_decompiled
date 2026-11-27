@@ -5792,7 +5792,7 @@ extern StgSparkRowB D_8011BE0C[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of Stg_fx_spawn_arc_burst with the first angle drawn (rand() & 0xFFF) and
  * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see Stg_fx_spawn_arc_burst below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
- * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-stageasm2.md. */
+ * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard/hard-m7-stageasm2.md. */
 #ifdef NON_MATCHING
 void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
     s16 *origin = (s16 *)pos;
@@ -6018,7 +6018,7 @@ static void Stg115780_fill(u32 *packet, u16 x, u16 y, u16 z, s32 w6) {
 /* Draws two packets for slot `slot` of the record, a = (angle + 16 * step + 0x400) & 0xFFF and k = 15 * step. The first is at
  * (f1C + (rsin(a) * k >> 12), f1E - (step < 0x11 ? rsin((step << 7) & 0xFFF) * 40 >> 12 : 0), f20 + (rcos(a) * k >> 12));
  * the second has the angle (a - 0x800 - 32 * step) & 0xFFF, k as a halfword and the same y. FUNCTIONAL, functest
- * st0b_Stg_draw_slot_pair_spiral; 145 differing lines, 408 B against 620 (docs/hard-m7-stageasm2.md). */
+ * st0b_Stg_draw_slot_pair_spiral; 145 differing lines, 408 B against 620 (docs/hard/hard-m7-stageasm2.md). */
 void Stg_draw_slot_pair_spiral(StgRec *rec, s32 angle, s8 slot) {
     s32 step = slot;
     s32 k = step * 15;

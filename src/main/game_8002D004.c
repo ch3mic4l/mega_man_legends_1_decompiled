@@ -535,7 +535,7 @@ void Table_set_row16_last_words(s32 (*table)[4], s32 row, s32 *src) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. Hands every 0x560-byte record whose flag byte has bit 1 set to the jointed model drawer
  * Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
- * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard-m7-lane4d.md), the only difference. */
+ * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard/hard-m7-lane4d.md), the only difference. */
 void Model_draw_jointed_unflagged(u8 *obj);
 void Model_draw_jointed_pools_unflagged(void) {
     u8 *rec;
@@ -568,7 +568,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_draw_jointed_pools_u
  * as `lui $at; ori $at, 0xDC0; addu $at, $at, idx; lbu 0($at)`, an assembler expansion through $at with the low half by ori, which cc1 2.7.2 and
  * maspsx (any --aspsx-version) never emit: the symbol form gives `lui $at, %hi; addu; lbu %lo($at)` (one instruction short), an absolute address
  * the GNU as form `addu $at, idx, $at`. It is the only such load in main, and its caller Model_draw_jointed_pools_unflagged keeps `lui/ori` address pairs that
- * cc1 folds (docs/hard-m7-lane4d.md): most likely this object was assembled by an older aspsx. */
+ * cc1 folds (docs/hard/hard-m7-lane4d.md): most likely this object was assembled by an older aspsx. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (the fog factor by depth) */
 void Model_block_draw(ModelHead *arg0);

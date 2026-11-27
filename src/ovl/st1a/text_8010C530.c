@@ -680,7 +680,7 @@ extern u8 D_80131E50[];
 
 /* Sets shield and motion fields from the actor type descriptor, including life and flags.
  * Runs bank/model setup and the animation helper, then enters state 1. */
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_actor_init.c). The best plain form is 8 differing lines (score 240, docs/hard-m7-sweep82.md): the four word stores at
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_actor_init.c). The best plain form is 8 differing lines (score 240, docs/hard/hard-m7-sweep82.md): the four word stores at
  * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order, the target has them right after the store of fB2 and before the second type lookup. The same asm is st09's Stg_actor_init and st14's Stg_actor_init
  * (they differ in the address stored at +0x78).
  *

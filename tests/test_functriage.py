@@ -37,19 +37,20 @@ HARD_NEW = """| st99 | `func_80100010` | 17 lines, score 85 | the row pointer is
 """
 
 
-def make_tree(tmp_path):
+def make_tree(tmp_path, *, legacy=False):
     (tmp_path / "src/ovl/st99").mkdir(parents=True)
     (tmp_path / "src/ovl/st99/text.c").write_text(SRC)
     asm = tmp_path / "asm/us/ovl/st99/nonmatchings/text"
     asm.mkdir(parents=True)
     (asm / "func_80100010.s").write_text("nonmatching func_80100010, 0x30\n")
     (asm / "func_80100040.s").write_text("nonmatching func_80100040, 0x8\n")
-    (tmp_path / "docs").mkdir()
+    docs = tmp_path / ("docs" if legacy else "docs/hard")
+    docs.mkdir(parents=True)
     git = ["git", "-C", str(tmp_path)]
     subprocess.run(git + ["init", "-q"], check=True)
     for name, text, date in (("hard-m7-old.md", HARD_OLD, "2026-11-01T10:00:00"), ("hard-m7-new.md", HARD_NEW, "2026-11-12T10:00:00")):
-        (tmp_path / "docs" / name).write_text(text)
-        subprocess.run(git + ["add", "docs/" + name], check=True)
+        (docs / name).write_text(text)
+        subprocess.run(git + ["add", str((docs / name).relative_to(tmp_path))], check=True)
         env = {"GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
                "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "PATH": "/usr/bin:/bin"}
         subprocess.run(git + ["commit", "-q", "-m", name], check=True, env=env)
@@ -62,12 +63,25 @@ def test_lists_only_functional_functions(tmp_path):
     assert names == ["func_80100010", "func_80100040"]
 
 
+def test_directory_move_keeps_original_retry_dates(tmp_path):
+    root = make_tree(tmp_path, legacy=True)
+    git = ["git", "-C", str(root)]
+    (root / "docs/hard").mkdir()
+    for name in ("hard-m7-old.md", "hard-m7-new.md"):
+        subprocess.run(git + ["mv", "docs/" + name, "docs/hard/" + name], check=True)
+    subprocess.run(git + ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "move logs"], check=True)
+    row = next(r for r in functriage.census(root, since="2026-11-10") if r["function"] == "func_80100010")
+    assert row["newest_row"] == "docs/hard/hard-m7-new.md:1"
+    assert row["newest_date"].startswith("2026-11-12")
+    assert row["rows_since"] == "1"
+
+
 def test_row_fields(tmp_path):
     root = make_tree(tmp_path)
     rows = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}
     r = rows["func_80100010"]
     assert r["unit"] == "st99" and r["asm_bytes"] == 0x30
-    assert r["newest_row"] == "docs/hard-m7-new.md:1" and r["newest_date"].startswith("2026-11-12")
+    assert r["newest_row"] == "docs/hard/hard-m7-new.md:1" and r["newest_date"].startswith("2026-11-12")
     assert r["newest_fig"] == "17/s85"
     assert r["blocker_class"] == "refused-form:one-use-pointer(D7)"
     assert r["rows_since"] == "1"
@@ -239,31 +253,31 @@ def test_subject_rows_only(tmp_path):
     """A row about another function that mentions this one (a twin) is no retry of it: rows_since, retries_since, newest_row."""
     root = make_tree(tmp_path)
     twin = "- st99 `func_80100099`: 4 lines, the twin of `func_80100010` (the same loop)\n"
-    (root / "docs/hard-m7-twin.md").write_text(twin)
+    (root / "docs/hard/hard-m7-twin.md").write_text(twin)
     git = ["git", "-C", str(root)]
     env = {"GIT_COMMITTER_DATE": "2026-11-14T10:00:00", "GIT_AUTHOR_DATE": "2026-11-14T10:00:00", "GIT_AUTHOR_NAME": "t",
            "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "PATH": "/usr/bin:/bin"}
-    subprocess.run(git + ["add", "docs/hard-m7-twin.md"], check=True)
+    subprocess.run(git + ["add", "docs/hard/hard-m7-twin.md"], check=True)
     subprocess.run(git + ["commit", "-q", "-m", "twin"], check=True, env=env)
     r = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}["func_80100010"]
-    assert r["newest_row"] == "docs/hard-m7-new.md:1"
+    assert r["newest_row"] == "docs/hard/hard-m7-new.md:1"
     assert r["rows_since"] == "1"
-    assert r["retries_since"] == "docs/hard-m7-new.md:1@11-12(17/s85)"
+    assert r["retries_since"] == "docs/hard/hard-m7-new.md:1@11-12(17/s85)"
     assert functriage.is_subject(twin, twin.index("func_80100010"), set()) is False
     assert functriage.is_subject("| `Cd_x` | then `func_80100010`", 12, {"Cd_x"}) is False
 
 
 def _commit_doc(root, name, text, date="2026-11-14T10:00:00"):
-    (root / "docs" / name).write_text(text)
+    (root / "docs/hard" / name).write_text(text)
     git = ["git", "-C", str(root)]
     env = {"GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "PATH": "/usr/bin:/bin"}
-    subprocess.run(git + ["add", "docs/" + name], check=True)
+    subprocess.run(git + ["add", "docs/hard/" + name], check=True)
     subprocess.run(git + ["commit", "-q", "-m", name], check=True, env=env)
 
 
 def test_several_subjects_in_one_row(tmp_path):
-    """docs/hard-m7-cgen1c.md:18's form: one table row names two functions in its subject cell; each gets the retry."""
+    """docs/hard/hard-m7-cgen1c.md:18's form: one table row names two functions in its subject cell; each gets the retry."""
     root = make_tree(tmp_path)
     row = ("| Function | Before | After | Forms tried |\n|---|---|---|---|\n"
            "| st99 `func_80100040` (`text.c`), st99 `func_80100010` (`text.c`) | 100 lines, score 4221 each | unchanged |"
@@ -271,12 +285,12 @@ def test_several_subjects_in_one_row(tmp_path):
     _commit_doc(root, "hard-m7-pair.md", row)
     rows = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}
     for f in ("func_80100010", "func_80100040"):
-        assert "docs/hard-m7-pair.md:3@11-14(100/s4221)" in rows[f]["retries_since"], rows[f]
+        assert "docs/hard/hard-m7-pair.md:3@11-14(100/s4221)" in rows[f]["retries_since"], rows[f]
     assert rows["func_80100040"]["rows_since"] == "1"
 
 
 def test_off_list_mention_is_no_retry(tmp_path):
-    """docs/hard-m7-retry33c.md:7 and :39's form: a sentence (or a table cell) that takes the function off the list is no retry."""
+    """docs/hard/hard-m7-retry33c.md:7 and :39's form: a sentence (or a table cell) that takes the function off the list is no retry."""
     root = make_tree(tmp_path)
     _commit_doc(root, "hard-m7-off.md",
                 "Measured below. `func_80100040` is not counted: m7-retry33a already asks about it, so it is off this list.\n"
@@ -290,13 +304,13 @@ def test_off_list_mention_is_no_retry(tmp_path):
 
 
 def test_table_result_columns_give_the_figure(tmp_path):
-    """docs/hard-m7-retry29a.md:30's form: the figure is the labelled `before` cell, kept as text when it is no "N lines"."""
+    """docs/hard/hard-m7-retry29a.md:30's form: the figure is the labelled `before` cell, kept as text when it is no "N lines"."""
     root = make_tree(tmp_path)
     _commit_doc(root, "hard-m7-tab.md",
                 "| function | unit | before | after | form tried | why it misses |\n|---|---|---|---|---|---|\n"
                 "| `func_80100040` | st99/text | 2 (105), 24/20 B | 2 (105) | `for (;;)` with break | the delay slot |\n")
     r = {r["function"]: r for r in functriage.census(root, since="2026-11-10")}["func_80100040"]
-    assert r["retries_since"] == "docs/hard-m7-tab.md:3@11-14(2 (105), 24/20 B)"
+    assert r["retries_since"] == "docs/hard/hard-m7-tab.md:3@11-14(2 (105), 24/20 B)"
     assert r["newest_fig"] == "2 (105), 24/20 B"
     hdr = ["Function", "Lines / score", "Bytes"]
     assert functriage.figure("| `func_80100040` | 12 / 340 | 20/24 |", hdr) == "12 / 340"

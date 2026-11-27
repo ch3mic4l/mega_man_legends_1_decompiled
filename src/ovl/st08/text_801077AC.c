@@ -1571,7 +1571,7 @@ void Stg_track_actor_turn_corner(StgRec *rec, u32 unused) {
 
 /* Checks whether the record has reached its route cell and prepares the next turn (the st05 Stg_route_check_entry copy).
  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_entry.c. The st05 copy's C, ported unchanged: 6 differing lines
- * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
+ * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
 s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;

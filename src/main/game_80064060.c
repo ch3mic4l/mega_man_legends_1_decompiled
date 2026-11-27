@@ -116,7 +116,7 @@ void Fx_strip_draw(EffectRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/Fx_grid_draw.c */
+#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard/hard-m7-lane6.md); equiv: src/pc/functest/Fx_grid_draw.c */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -1705,7 +1705,7 @@ extern u32 D_80098148[]; /* three words */
 extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
 void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
-/* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md.
+/* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard/hard-m7-mainretry4.md.
  * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
  * from the saved copy D_800B7AF0. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
  * score records: word +0 is the value Moji_draw_CD_write_number_glyphs prints through Timer_write_glyphs, and the halfwords from +4 hold the

@@ -2211,7 +2211,7 @@ def _field_macro_elements(parts, widths, scope, tables, fn):
     """Why a field-macro call that names an array element is outside the limits, or None. Each argument, element or scalar field, is resolved on its own to
     (offset, width): an element by its constant indices, each within its own bound, from the array's declared dimensions. Then the checks of the scalar
     fields: no pad member, the macro's widths, adjacent in address order with no gap, the first aligned to the store. Array elements are allowed in a MATRIX
-    only (an element of any other array is D16 class B, docs/hard-m7-d16study1.md); a store into padding is refused (ruling 2026-11-10). Unlike a scalar
+    only (an element of any other array is D16 class B, docs/hard/hard-m7-d16study1.md); a store into padding is refused (ruling 2026-11-10). Unlike a scalar
     call, a call the lint cannot resolve (unknown record, variable index, unknown bounds) is refused, never passed (review m7-d16macros1 r1 P1)."""
     bodies = file_bodies(fn.src)
     parent = parts[0].group(1)
@@ -2238,7 +2238,7 @@ def _field_macro_elements(parts, widths, scope, tables, fn):
             units.append((label, hit.off, hit.size))
             continue
         if rec != "MATRIX":
-            return f"`{label}` is an element of a {rec} array (D16 class B: only MATRIX elements may be named, docs/hard-m7-d16study1.md)"
+            return f"`{label}` is an element of a {rec} array (D16 class B: only MATRIX elements may be named, docs/hard/hard-m7-d16study1.md)"
         elem = PRIM_SIZE.get(hit.type) if hit.path is None else None
         dm = re.search(r"\b" + re.escape(name) + r"\s*((?:\[[^\]]*\])+)", bodies[rec][1])
         dims = [c_int(x) for x in re.findall(r"\[([^\]]*)\]", dm.group(1))] if dm else []
@@ -3384,7 +3384,7 @@ def lint_tree(dirs):
 
 # --- the D16 census by class (--classify) -------------------------------------------------------------------------------------------
 
-# The classes of docs/hard-m7-d16study1.md, "Step 1". The tests run in this order: C-prim, B, C-wide / C-wide-computed, E, A-neg, A1 / A2.
+# The classes of docs/hard/hard-m7-d16study1.md, "Step 1". The tests run in this order: C-prim, B, C-wide / C-wide-computed, E, A-neg, A1 / A2.
 D16_CLASSES = ("A1", "A2", "A-neg", "B", "C-wide", "C-wide-computed", "C-prim", "E")
 PRIM_RECORD = re.compile(r"POLY|SPRT|TILE|LINE|Prim", re.I)
 INT_MACRO = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\s+(0[xX][0-9a-fA-F]+|\d+)\s*$", re.M)   # converted by c_int (int_macros): `08` is dropped
@@ -3870,7 +3870,7 @@ def _d16_summary(rows, sep):
 
 
 def classify_main(argv):
-    ap = argparse.ArgumentParser(prog="devicelint.py --classify", description="The D16 census by class (docs/hard-m7-d16study1.md).")
+    ap = argparse.ArgumentParser(prog="devicelint.py --classify", description="The D16 census by class (docs/hard/hard-m7-d16study1.md).")
     ap.add_argument("--class", dest="cls", choices=D16_CLASSES, help="only the sites of this class")
     ap.add_argument("--files", nargs="+", metavar="PATH", help="only the sites in these files or directories; the A1/A2 evidence is still read from the whole tree")
     ap.add_argument("--tsv", action="store_true", help="tab-separated: file, line, function, class, fields, value, macro")

@@ -1181,7 +1181,7 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
  * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
  * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
  * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
- * `&counter` local and a volatile cursor pointer (20 lines, docs/hard-m7-swfix14.md), both devices. */
+ * `&counter` local and a volatile cursor pointer (20 lines, docs/hard/hard-m7-swfix14.md), both devices. */
 void Stg_step_sequences_ab(StgRec *a) {
     StgSeq *p;
     u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */

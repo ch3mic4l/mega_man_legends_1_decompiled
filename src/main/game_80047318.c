@@ -25,7 +25,7 @@ void Effect_88_dispatch(u8 *effect) {
 #include "stgpos.h"
 /* FUNCTIONAL: initializes the scale effect or its special spray variant. 71 differing lines (score 3948), 868 / 848 B: gcc
  * cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm, which the original keeps apart, and the child position
- * goes through an eight-byte stack temporary (parent and child records may overlap; docs/hard-m7-cgen1g.md).
+ * goes through an eight-byte stack temporary (parent and child records may overlap; docs/hard/hard-m7-cgen1g.md).
  * Equivalence test: src/pc/functest/Effect_scale_start.c. */
 void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);

@@ -242,4 +242,4 @@
   text: "pad array `unused` is a frame slot whose sibling comment names a sibling of this file without the same frame slot: its sibling Stg_sprite_fx_fade_shrink has no unused local slot: not the same frame device"
   body_sha256: "af017533575dabd18a9d3c3c080e4c2e4591f5252dce3323faf78f578fcaae4e"
   review: "/home/chris/MML1/.team/m7-stgsingle34fix-r1-review.md"
-  ruling: "m7-stgpromo1 r1 brief (2026-11-26), carried P2 acknowledgement; Frame R1 (user 2026-11-08): same-file Stg_sprite_fx_fade_shrink has the same 0x20 frame and ra at 0x18, untouched sp+0x10..0x17, signed lh/test/sh narrowing frame; docs/lane-rules-functions.md and docs/hard-m7-frc2.md:13"
+  ruling: "m7-stgpromo1 r1 brief (2026-11-26), carried P2 acknowledgement; Frame R1 (user 2026-11-08): same-file Stg_sprite_fx_fade_shrink has the same 0x20 frame and ra at 0x18, untouched sp+0x10..0x17, signed lh/test/sh narrowing frame; docs/lane-rules-functions.md and docs/hard/hard-m7-frc2.md:13"

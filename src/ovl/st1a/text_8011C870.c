@@ -1854,7 +1854,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c). The best plain form is 13 differing lines (600 B against 604 B, permuter score 515):
- * cc1 computes &f1C and &pos, the arguments of func_80030150, before the join of the state update where the original computes them after it (docs/hard-m7-sweep83.md).
+ * cc1 computes &f1C and &pos, the arguments of func_80030150, before the join of the state update where the original computes them after it (docs/hard/hard-m7-sweep83.md).
  *
  * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (func_800318D8) when it reaches 0.
  * Otherwise the animation state advances 0, 2, 4, 6, 0 ...; it indexes the byte tables D_801330A4 / D_801330A5 for the bytes +0x96 / +0x97, the phase +0x9A advances by 8 (mod 64), the velocity

@@ -144,6 +144,8 @@ the copy's slot, in C or in the asm still `INCLUDE_ASM`). A comment at the site 
 read. It is not the refused unset-local read: that refusal stands for any value that is used. First cases: st05 `func_80121770`,
 st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchpad 0xC0, and nothing reads 0xC6..0xC7 back).
 
+**Hard logs:** write task logs as `docs/hard/hard-m7-<task>.md`; `docs/hard.md` and non-m7 logs stay in place. Hygiene rejects `docs/hard-m7-*.md` at the old location; fix with `git mv docs/hard-m7-NAME.md docs/hard/`.
+
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).

@@ -994,7 +994,7 @@ void Stg_anim_update_b(StgAnim *a) {
 void Stg_anim_palette16_step(StgAnim *anim) {
     /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling Stg_sprite_fx_fade_shrink (11-07 rule): its original frame is also 0x20,
      * ra at 0x18, and nothing reads, writes or takes the address of sp+0x10..0x17.
-     * Frame R1 permits its signed-narrow frame as a sibling (m7-frc2, docs/hard-m7-frc2.md:13). */
+     * Frame R1 permits its signed-narrow frame as a sibling (m7-frc2, docs/hard/hard-m7-frc2.md:13). */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];
     s32 i;

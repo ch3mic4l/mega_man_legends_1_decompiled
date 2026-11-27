@@ -462,7 +462,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `main 0x8001B33C` | same | func | kept, FUNCTIONAL (m7-names16-r1fix2): starts every used one of the four 8-byte sound slots at `D_80098AF8` (by access number alone when the mode byte +2 is 0, else with the sequence number at +4); its siblings (`func_8001AEF0` and the other slot walkers) and the callees `func_80070114` / `_SsSndPlay_8007013c` are not named yet, so a name would be a guess. Locals `slots` (the `SepSlot` view of the table, as in its siblings) and `i` (slot index); the matching asm's sequence cursor runs past the table (`docs/hard-m7-retry3a.md`). |
+| `main 0x8001B33C` | same | func | kept, FUNCTIONAL (m7-names16-r1fix2): starts every used one of the four 8-byte sound slots at `D_80098AF8` (by access number alone when the mode byte +2 is 0, else with the sequence number at +4); its siblings (`func_8001AEF0` and the other slot walkers) and the callees `func_80070114` / `_SsSndPlay_8007013c` are not named yet, so a name would be a guess. Locals `slots` (the `SepSlot` view of the table, as in its siblings) and `i` (slot index); the matching asm's sequence cursor runs past the table (`docs/hard/hard-m7-retry3a.md`). |
 
 ### m7-retry5a palette fade naming pass
 
@@ -651,12 +651,12 @@ the mode-1 window draw and queue/bitmap work. Locals `x`/`y` are `col`/`row`,
 No MATCHING promotions: thirteen fresh retries missed and three other pool
 functions were audited without a new form. All FUNCTIONAL bodies and fixtures
 remain unchanged. No symbol, global, field, or local rename landed; no names-table
-row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw7.md`.
+row or [sym] commit is needed. Evidence: `docs/hard/hard-m7-solsw7.md`.
 
 ## m7-solsw8 r1
 
 No MATCHING promotions. The 21-function loader pool remains FUNCTIONAL;
-the two fresh retries are recorded in `docs/hard-m7-solsw8.md`.
+the two fresh retries are recorded in `docs/hard/hard-m7-solsw8.md`.
 No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 ## m7-solsw9 r1
@@ -668,19 +668,19 @@ local, field or comment changes were retained, and no names-table rows were adde
 
 No functions were promoted from FUNCTIONAL to MATCHING. All scratch forms were
 restored, so no naming pass or names-table row was added. Existing names, comments
-and proposals stay as they were. The measurements are in `docs/hard-m7-solsw10.md`.
+and proposals stay as they were. The measurements are in `docs/hard/hard-m7-solsw10.md`.
 
 ## m7-solsw14 r1
 
 No FUNCTIONAL function became MATCHING. No naming pass, symbol change or
 names-table row was needed; the existing function comments and locals remain.
-The nine-function census and four fresh retries are in `hard-m7-solsw14.md`.
+The nine-function census and four fresh retries are in `hard/hard-m7-solsw14.md`.
 
 ## m7-solsw23 r1
 
 No function was promoted: 17 pool functions were measured and history-screened; fresh interpolation-rounding,
 shadow-position and typed-band-cursor forms all missed. All FUNCTIONAL bodies, comments, names and fixtures
-remain unchanged. There is no new names-table row or naming commit. Retry evidence is in `docs/hard-m7-solsw23.md`.
+remain unchanged. There is no new names-table row or naming commit. Retry evidence is in `docs/hard/hard-m7-solsw23.md`.
 
 
 ## m7-solsw25 r1
@@ -689,13 +689,13 @@ All 17 owned FUNCTIONAL entries were measured and history-screened. Five fresh
 retries produced no closer form or MATCHING promotion; every production body
 and existing fixture remains unchanged. No naming pass, symbol rename, new
 name proposal or names-table row is due. The retry forms, earlier-attempt
-boundaries and complete family census are in `docs/hard-m7-solsw25.md`.
+boundaries and complete family census are in `docs/hard/hard-m7-solsw25.md`.
 
 ## m7-solsw26 r1
 
 No MATCHING promotions: six fresh retries missed and eleven other pool entries were measured and
 history-screened. Production source and existing names remain unchanged; no new name or naming-table row.
-Details: `docs/hard-m7-solsw26.md`.
+Details: `docs/hard/hard-m7-solsw26.md`.
 
 ## m7-solsw27 r1
 
@@ -709,16 +709,16 @@ proposed; there is no newly finished function requiring a `[sym]` commit.
 No MATCHING promotion resulted from the five fresh retries and twelve screened
 functions. Existing function/local names, comments, proposed names and fixtures
 remain unchanged. No naming-table row or `[sym]` commit is needed for this attempt.
-Search measurements and family scope are in `docs/hard-m7-solsw28.md`.
+Search measurements and family scope are in `docs/hard/hard-m7-solsw28.md`.
 
 ## m7-solsw31 r1
 
-No FUNCTIONAL-to-MATCHING promotion was retained. All trial source edits were restored; existing comments, local names, symbols, naming-table rows and fixtures remain unchanged. The fresh misses and measured pool are recorded in `docs/hard-m7-solsw31.md`; no separate `[sym]` commit is needed.
+No FUNCTIONAL-to-MATCHING promotion was retained. All trial source edits were restored; existing comments, local names, symbols, naming-table rows and fixtures remain unchanged. The fresh misses and measured pool are recorded in `docs/hard/hard-m7-solsw31.md`; no separate `[sym]` commit is needed.
 
 ## m7-solsw34 r1
 
 No function was promoted. All trial source edits were restored, so no naming pass or names-table row
-was required. The exact st05 byte-test candidate remains a ruling question in `docs/hard-m7-solsw34.md`.
+was required. The exact st05 byte-test candidate remains a ruling question in `docs/hard/hard-m7-solsw34.md`.
 
 ## m7-solsw36 r1
 
@@ -736,7 +736,7 @@ source comment, local rename, symbol rename or fixture change was made.
 No MATCHING promotions: all 16 assigned FUNCTIONAL functions keep their names,
 comments, locals and fixtures. Five functions received fresh scratch trials;
 none matched in an allowed form. No naming-table row or symbol change is due.
-See `docs/hard-m7-solsw38.md` for measurements and the screened exclusions.
+See `docs/hard/hard-m7-solsw38.md` for measurements and the screened exclusions.
 
 ## m7-solsw5 r1
 
@@ -747,20 +747,20 @@ st15 `func_801003A0`: the r1 naming pass (`parent`, `child`, `lock_clear`, the f
 
 No function reached a legal MATCHING form. No new names, field renames or naming-table rows were added;
 all existing comments, locals and fixtures remain unchanged. Retry figures and rejected forms are recorded
-in `docs/hard-m7-solsw15.md`.
+in `docs/hard/hard-m7-solsw15.md`.
 
 
 ## m7-solsw19 r1
 
 No function reached MATCHING. The three retried bodies and all other pool functions retain
 their existing names, comments, types and fixtures. No naming-table row or symbol change
-was made; retry measurements are in `docs/hard-m7-solsw19.md`.
+was made; retry measurements are in `docs/hard/hard-m7-solsw19.md`.
 
 ## m7-solsw21 r1
 
 No function was promoted in the 34-entry retry pool. All production bodies, existing names,
 and fixtures remain unchanged; no naming pass or names-table row is required. Fresh misses
-and the complete measured survey are recorded in `docs/hard-m7-solsw21.md`.
+and the complete measured survey are recorded in `docs/hard/hard-m7-solsw21.md`.
 
 ## m7-solsw42 r1
 
@@ -793,13 +793,13 @@ files outside this task's source pool. No global or field needs a new name.
 
 No functions promoted or renamed. All 17 pool entries keep their existing
 names, comments and fixtures; no names-table row is added. The measured
-misses and prior-only exclusions are in `docs/hard-m7-solsw39.md`.
+misses and prior-only exclusions are in `docs/hard/hard-m7-solsw39.md`.
 
 ## m7-solsw40 r1
 
 No MATCHING promotions. All 17 pool functions retain their original bodies,
 comments, locals, symbols and fixtures. Four fresh misses and thirteen
-history-screened entries are recorded in `docs/hard-m7-solsw40.md`.
+history-screened entries are recorded in `docs/hard/hard-m7-solsw40.md`.
 No naming pass, names-table row or fixture retirement was needed.
 
 ## m7-solsw41 r1
@@ -807,7 +807,7 @@ No naming pass, names-table row or fixture retirement was needed.
 No MATCHING promotions: five fresh retries missed; twelve other pool functions
 were measured and history-screened without a new source form. All production
 bodies and fixtures remain unchanged. No naming pass, symbol rename, names-table
-row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw41.md`.
+row or [sym] commit is needed. Evidence: `docs/hard/hard-m7-solsw41.md`.
 
 
 ## m7-solsw44 r1
@@ -815,13 +815,13 @@ row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw41.md`.
 No MATCHING promotions: five fresh misses and twelve measured/history-screened functions remain
 FUNCTIONAL. No symbol, local, parameter, field or comment change is retained, and no names-table
 row or [sym] commit is needed. The bounded probes and family exclusions are in
-`docs/hard-m7-solsw44.md`; existing equivalence fixtures remain unchanged.
+`docs/hard/hard-m7-solsw44.md`; existing equivalence fixtures remain unchanged.
 
 
 ## m7-solsw45 r1
 
 No pool function became MATCHING. Source comments, locals, symbols, name-table rows and fixtures remain unchanged.
-The five fresh misses and twelve measured/history-screened entries are recorded in `docs/hard-m7-solsw45.md`.
+The five fresh misses and twelve measured/history-screened entries are recorded in `docs/hard/hard-m7-solsw45.md`.
 
 ## m7-solsw46 r1
 
@@ -833,51 +833,51 @@ change was retained; no names-table row or fixture retirement was needed.
 No MATCHING promotions: four fresh misses and twelve functions screened without
 a new source form. All sixteen FUNCTIONAL bodies and existing fixtures remain
 unchanged. No symbol, global, field, parameter, or local rename landed; no
-names-table row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw48.md`.
+names-table row or [sym] commit is needed. Evidence: `docs/hard/hard-m7-solsw48.md`.
 
 ## m7-solsw49 r1
 
 No MATCHING promotions: 6 fresh misses and 10 entries screened without a new form.
 All sixteen FUNCTIONAL bodies and their existing fixtures remain at the base.
 No naming pass, symbol rename, names-table row or fixture retirement is needed.
-The measured forms and family boundaries are in `docs/hard-m7-solsw49.md`.
+The measured forms and family boundaries are in `docs/hard/hard-m7-solsw49.md`.
 
 ## m7-solsw51 r1
 
 No MATCHING promotions. All 16 pool functions retain their original FUNCTIONAL
 bodies, comments and names; the seven fresh misses are recorded in
-`docs/hard-m7-solsw51.md`. No symbol, local, field, names-table row or fixture change
+`docs/hard/hard-m7-solsw51.md`. No symbol, local, field, names-table row or fixture change
 was retained, so there is no finished-function naming pass or `[sym]` commit.
 
 ## m7-solsw52 r1
 
 No MATCHING promotions. All 16 pool functions retain their existing FUNCTIONAL
-bodies and fixtures; the three fresh misses are recorded in `docs/hard-m7-solsw52.md`.
+bodies and fixtures; the three fresh misses are recorded in `docs/hard/hard-m7-solsw52.md`.
 No symbol, global, field or local rename, names-table row, or fixture retirement
 is due, so there is no conversion or `[sym]` commit.
 
 ## m7-solsw54 r1
 
 No MATCHING promotions. All sixteen pool functions remain FUNCTIONAL; the two
-fresh misses are recorded in `docs/hard-m7-solsw54.md`. No source changes, symbol
+fresh misses are recorded in `docs/hard/hard-m7-solsw54.md`. No source changes, symbol
 renames, names-table rows, fixture retirements or [sym] commit were needed.
 `Contact_move_target` keeps its established behaviour name. Shortened the comment and named the object part index, probe mode, target record, current/previous positions and collision result. Original sibling `func_8004BDC8` alone leaves sp+0x10..0xAF unused: its 0xC8 frame saves only at +0xB0..0xC0, forms no stack address, and calls functions with at most three arguments. It covers both complete unused intervals of `Contact_move_target`, +0x18..0x37 and +0x78..0x87. No union of siblings or artificial C frame is used. The original byte identity and the fresh normal-link MATCH (404 B) support promotion; no standalone equivalence fixture exists and no new PC-model claim is made. Reversing local/parameter names and removing comments preserves every C token.
 
 ## m7-retry11c r1
 
-No functions were promoted or changed. The shl_04 matching scratch form needs a ruling on whether the different shl_06 shot initializer counts as a sibling for its unused frame slot; it is not retained. No naming-table rows or source naming pass are warranted. The complete census, new rejected component/store orders, family ownership and frame evidence are in `docs/hard-m7-retry11c.md`.
+No functions were promoted or changed. The shl_04 matching scratch form needs a ruling on whether the different shl_06 shot initializer counts as a sibling for its unused frame slot; it is not retained. No naming-table rows or source naming pass are warranted. The complete census, new rejected component/store orders, family ownership and frame evidence are in `docs/hard/hard-m7-retry11c.md`.
 
 ## m7-solsw56 r1
 
 No function reached MATCHING. All production source trials were restored, so no
 naming pass or names-table row is due. Existing names, comments, locals and
-fixtures remain unchanged. Measurements are in `docs/hard-m7-solsw56.md`.
+fixtures remain unchanged. Measurements are in `docs/hard/hard-m7-solsw56.md`.
 
 ## m7-solsw57 r1
 
 No MATCHING promotions. All sixteen pool functions retain their existing names,
 comments, locals and fixtures; no naming-table row or symbol change is due.
-Three fresh scratch retries missed. See `docs/hard-m7-solsw57.md` for their
+Three fresh scratch retries missed. See `docs/hard/hard-m7-solsw57.md` for their
 measurements and the thirteen history-screened entries.
 
 ## m7-solsw60 r1
@@ -885,41 +885,41 @@ measurements and the thirteen history-screened entries.
 No MATCHING promotions. All 16 assigned FUNCTIONAL functions retain their names,
 comments, locals and fixtures. Three functions received fresh scratch trials;
 none matched in a device-free form. No naming-table row or symbol change is due.
-Measurements and screened exclusions are in `docs/hard-m7-solsw60.md`.
+Measurements and screened exclusions are in `docs/hard/hard-m7-solsw60.md`.
 
 ## m7-solsw61 r1
 
 No MATCHING promotions. The two ASM and fourteen FUNCTIONAL pool functions keep
 all existing names, comments, locals and fixtures. Three functions received new
 scratch forms; none matched. No naming-table row or symbol change is due.
-Measurements and prior-form exclusions: `docs/hard-m7-solsw61.md`.
+Measurements and prior-form exclusions: `docs/hard/hard-m7-solsw61.md`.
 
 ## m7-solsw64 r1
 
 No MATCHING promotions: all 16 pool functions retain their names, comments,
 locals and fixtures. Seven functions received fresh scratch forms; none matched
 in an allowed form. No naming-table row or symbol change is due. Measurements
-and the nine screened exclusions are in `docs/hard-m7-solsw64.md`.
+and the nine screened exclusions are in `docs/hard/hard-m7-solsw64.md`.
 
 ## m7-solsw65 r1
 
 No promotions or newly finished functions. All sixteen FUNCTIONAL bodies and their
 existing comments, readable locals, names and fixtures remain unchanged. No new
-names-table row or `[sym]` commit is due. Retry evidence: `docs/hard-m7-solsw65.md`.
+names-table row or `[sym]` commit is due. Retry evidence: `docs/hard/hard-m7-solsw65.md`.
 
 ## m7-solsw66 r1
 
 No MATCHING promotions: all 16 pool functions keep their existing names,
 comments, locals and fixtures. Four functions received fresh scratch forms;
 none matched. No naming-table row or symbol change is due. Measurements and
-screened exclusions are in `docs/hard-m7-solsw66.md`.
+screened exclusions are in `docs/hard/hard-m7-solsw66.md`.
 
 ## m7-solsw67 r1
 
 No MATCHING promotion resulted from four fresh investigations and twelve screened
 entries. All source, function/local names, comments, proposed names and fixtures
 remain unchanged; no names-table row or separate `[sym]` commit is due.
-Measurements and family scope are in `docs/hard-m7-solsw67.md`.
+Measurements and family scope are in `docs/hard/hard-m7-solsw67.md`.
 
 ## m7-solsw68 r1
 
@@ -927,21 +927,21 @@ No MATCHING promotions: the sixteen measured pool entries retain their names,
 comments, locals and tiers (one ASM, fifteen FUNCTIONAL). Two functions received
 fresh scratch trials; none matched in an allowed form. No naming-table row,
 symbol change or fixture change is due. Measurements and screened exclusions
-are recorded in `docs/hard-m7-solsw68.md`.
+are recorded in `docs/hard/hard-m7-solsw68.md`.
 
 ## m7-solsw69 r1
 
 No MATCHING promotions. All 15 pool functions keep their names, comments,
 locals and fixtures. Fresh trials on three functions missed; no naming pass,
 names-table row or symbol change is due. Measurements and prior-form exclusions
-are recorded in `docs/hard-m7-solsw69.md`.
+are recorded in `docs/hard/hard-m7-solsw69.md`.
 
 ## m7-solsw70 r1
 
 No MATCHING promotion or new FUNCTIONAL implementation landed. All fifteen pool
 functions retain their names, comments, locals, guards and existing fixtures.
 No naming pass or names-table row is due; retry evidence is in
-`docs/hard-m7-solsw70.md`.
+`docs/hard/hard-m7-solsw70.md`.
 
 ## m7-retry7d r1
 
@@ -951,7 +951,7 @@ The additional st0b `func_80113324` promotion has its own subsequent naming comm
 
 ## m7-retry13a r1
 
-All eight assigned stage functions remain unchanged FUNCTIONAL. No newly allowed, unlogged form was found, so there is no conversion or naming pass and no new names-table row. Fresh measurements, the applicable refusals, earlier attempts and free/busy family members are recorded in `docs/hard-m7-retry13a.md`. Existing behavior names, comments, locals and fixtures remain intact.
+All eight assigned stage functions remain unchanged FUNCTIONAL. No newly allowed, unlogged form was found, so there is no conversion or naming pass and no new names-table row. Fresh measurements, the applicable refusals, earlier attempts and free/busy family members are recorded in `docs/hard/hard-m7-retry13a.md`. Existing behavior names, comments, locals and fixtures remain intact.
 
 ## m7-retry10d r1
 
@@ -1006,14 +1006,14 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
 ## m7-retry14a r1
 
 All eight assigned entries remain unchanged FUNCTIONAL after the ruling/history audit
-and fresh linked-resolver measurements (`docs/hard-m7-retry14a.md`). No completed
+and fresh linked-resolver measurements (`docs/hard/hard-m7-retry14a.md`). No completed
 conversion, new name, source-comment change or naming-table row; no `[sym]` commit.
 
 ## m7-retry14b r1
 
 No function finished or promoted: all seven pool entries remain FUNCTIONAL and
 their source, existing comments and names are unchanged. Eight fresh scratch
-forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
+forms and the screened barriers are recorded in `docs/hard/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
 
@@ -1024,14 +1024,14 @@ eight pool functions received fresh bounded source-form trials; all missed.
 Result: 0 promoted / 8 fresh misses / 14 screened without a fresh form.
 Every production probe was restored. No function finished, so no new name,
 proposal row, source-comment change or [sym] commit is due. Existing names,
-guards and equivalence fixtures remain. See `docs/hard-m7-solsw97.md` for the
+guards and equivalence fixtures remain. See `docs/hard/hard-m7-solsw97.md` for the
 candidate scores, the inline-helper boundary and all exclusion dispositions.
 Fix round 1 is done: corrected the E3D0 census disposition and singular minute headings.
 
 ## m7-solsw95 r1
 
 All 20 pool functions remain unchanged FUNCTIONAL: nine fresh bounded misses
-and eleven history-screened exclusions, recorded in `docs/hard-m7-solsw95.md`.
+and eleven history-screened exclusions, recorded in `docs/hard/hard-m7-solsw95.md`.
 No function finished or was promoted, so no new name, proposal row, field/global
 rename, naming pass or `[sym]` commit is due.
 The orchestrator clarified the cutoff as 02:00 on 2026-11-05; conversions resumed
@@ -1216,7 +1216,7 @@ After the corrected November 5 cutoff, the lane measured 66 fresh compiled
 forms: 15 pool entries were tried and 15 retained their documented exclusions.
 No exact match or promotion was found. All functions remain FUNCTIONAL with
 their existing source comments, readable names, and equivalence fixtures.
-`docs/hard-m7-solsw94.md` records the forms, figures and exclusions. No name,
+`docs/hard/hard-m7-solsw94.md` records the forms, figures and exclusions. No name,
 proposed-name row, field/global rename, fixture retirement, new naming pass,
 or `[sym]` commit is due. No `docs/naming.md` row changed.
 
@@ -1339,7 +1339,7 @@ Left out on purpose: 4 `f09` dispatchers in `st16/text_80100F68.c` that `sw29int
 
 ### The names4 countdown and once-only spawn stubs (m7-names4 r1, 2026-10-27): names kept
 
-Two more overlay families. 54 copies decrement the halfword at offset 0x350 of a stage record and set its state byte (offset 0x0A) to 1 when it reaches zero (`obj`; the 48 copies that read the record as bytes keep their `PS1-layout` comment, `hdr` is the typed parameter); 44 copies run once per record: while the byte `f04` (offset 0x04) is 0 they spawn the objects of a spawn list with `func_8001DF10` (the spawn-list loop, `docs/hard-m7-sweep64.md`) and set `f04` to 0xFF. Both comments say what the stub does and which record fields it touches; no function got a name, because what the countdown waits for and what each list spawns is different in every copy, and `func_` stays.
+Two more overlay families. 54 copies decrement the halfword at offset 0x350 of a stage record and set its state byte (offset 0x0A) to 1 when it reaches zero (`obj`; the 48 copies that read the record as bytes keep their `PS1-layout` comment, `hdr` is the typed parameter); 44 copies run once per record: while the byte `f04` (offset 0x04) is 0 they spawn the objects of a spawn list with `func_8001DF10` (the spawn-list loop, `docs/hard/hard-m7-sweep64.md`) and set `f04` to 0xFF. Both comments say what the stub does and which record fields it touches; no function got a name, because what the countdown waits for and what each list spawns is different in every copy, and `func_` stays.
 
 Left out on purpose: 5 once-only spawn stubs in `st0c/text.c` that `lane4` changes in the same hunk range and 1 `TitleCtl` variant in `st13/text.c` (it names the field `state`, a different record).
 
@@ -1400,7 +1400,7 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x80100CD4` | `Title_reset_entry_control` | func | The function sets D_800C356F from the argument and resets the D_800C3560 control block, with mode 7 and sentinel bytes. The name is proposed in m7-solsw89 r1 (formerly func_80100CD4). Family copies lie outside the pool. |
 | `st07 0x80100D38` | `Title_reset_entry_control` | func | The function resets the same D_800C3560 control block as func_80100CD4; func_80101678 has the identical body. The name is proposed in m7-solsw89 r1 (formerly func_80100D38). Family copies lie outside the pool. |
 | `st07 0x80100D9C` | `Title_enable_scene_7_actors` | func | When the counter is zero, the function resets entry control to 7, enables linked actors with distinct modes and sets title record positions. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80100D9C). |
-| `st07 0x80100ED0` | `Title_disable_scene_actors` (applied by m7-stgapply53 r1, `docs/naming.md`) | func | When the counter is zero, the function resets entry control to 5 and clears mask 0x02 on the linked object and mask 0x03 on five title records. The name is proposed in m7-solsw89 r1 (formerly func_80100ED0). The rename reaches out-of-scope files: docs/hard-m7-families10.md, docs/hard-m7-stagefam6.md. |
+| `st07 0x80100ED0` | `Title_disable_scene_actors` (applied by m7-stgapply53 r1, `docs/naming.md`) | func | When the counter is zero, the function resets entry control to 5 and clears mask 0x02 on the linked object and mask 0x03 on five title records. The name is proposed in m7-solsw89 r1 (formerly func_80100ED0). The rename reaches out-of-scope files: docs/hard/hard-m7-families10.md, docs/hard/hard-m7-stagefam6.md. |
 | `st07 0x80100F8C` | `Title_step_scene_6_effects` | func | The function initializes scene-6 linked actor modes and five effects, then changes linked actor controls at frames 0x1E and 0x5A. The name is proposed in m7-solsw89 r1 (formerly func_80100F8C). Extentlint finds word views over the f44/f48 halfwords; repairing them requires body edits outside this naming-only task. |
 | `st07 0x8010117C` | `Title_step_fx_modes_2_3` | func | The function sets the linked f28 effect mode to 2 at frame zero and 3 at frame 0x96, clearing its substate. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_8010117C). |
 | `st07 0x801011C4` | `Title_step_linked_actor_cues` | func | The function changes linked actor modes or states at frames zero, 0xA, 0x3C and 0x41. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_801011C4). |
@@ -1408,10 +1408,10 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x801012A0` | `Title_step_linked_effect_targets` | func | The function changes linked object controls and effect target coordinates at frames zero, 0x1E, 0x28 and 0x3C. The name is proposed in m7-solsw89 r1 (formerly func_801012A0). Extentlint finds word views over the f44/f48 halfwords; repairing them requires body edits outside this naming-only task. |
 | `st07 0x8010136C` | `Title_load_scene_records` | func | The function loads ten D_80106164 records and installs camera script D_8010622C and callback D_80106354. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_8010136C). |
 | `st07 0x801013F0` | `Title_step_callback` | func | The function calls callback word 1 at fA4 unless the descriptor byte f08 is 0xFF. The name is proposed in m7-solsw89 r1 (formerly func_801013F0). Family copies lie outside the pool. |
-| `st07 0x80101430` | `Title_step_scene_19_exit` | func | The function loads CD request 0x20000008, runs the scene callbacks, restores player control and sets scene flag 0x19. The name is proposed in m7-solsw89 r1 (formerly func_80101430). The rename reaches out-of-scope files: docs/hard-m7-devsweep2.md. |
+| `st07 0x80101430` | `Title_step_scene_19_exit` | func | The function loads CD request 0x20000008, runs the scene callbacks, restores player control and sets scene flag 0x19. The name is proposed in m7-solsw89 r1 (formerly func_80101430). The rename reaches out-of-scope files: docs/hard/hard-m7-devsweep2.md. |
 | `st07 0x80101678` | `Title_reset_entry_control` | func | The function resets the D_800C3560 control block exactly as func_80100D38. The name is proposed in m7-solsw89 r1 (formerly func_80101678). Family copies lie outside the pool. |
 | `st07 0x801016DC` | `Title_enable_scene_7_uniform_actors` | func | When the counter is zero, the function enables linked actors in mode 1 and sets the same title record positions as func_80100D9C. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_801016DC). |
-| `st07 0x80101810` | `Title_disable_scene_actors_alt` (applied by m7-stgapply53 r1 as `Title_disable_scene_actors_b`, the suffix rule; `docs/naming.md`) | func | The function clears the linked active flag and five title record mode masks, as func_80100ED0, through its local reset helper. The name is proposed in m7-solsw89 r1 (formerly func_80101810). The rename reaches out-of-scope files: docs/hard-m7-stagefam6.md. |
+| `st07 0x80101810` | `Title_disable_scene_actors_alt` (applied by m7-stgapply53 r1 as `Title_disable_scene_actors_b`, the suffix rule; `docs/naming.md`) | func | The function clears the linked active flag and five title record mode masks, as func_80100ED0, through its local reset helper. The name is proposed in m7-solsw89 r1 (formerly func_80101810). The rename reaches out-of-scope files: docs/hard/hard-m7-stagefam6.md. |
 | `st07 0x801018CC` | `Title_start_scene_6_actors` | func | When the counter is zero, the function enables eight linked records, starts actor modes 6 and 2 and spawns five effects. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_801018CC). |
 | `st07 0x80101A54` | `Title_step_fx_mode_7` | func | The function clears the linked f28 effect control at counter zero and selects mode 7 at frame 0x50. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80101A54). |
 | `st07 0x80101A98` | `Title_step_actor_modes_3_4` | func | The function clears the f2C object control at counter zero and selects modes 3 and 4 at frames 0x1E and 0x140. Its callers and family copies are confined to the pool, so tools/rename.py applied the rename in m7-solsw89 r1 (formerly func_80101A98). |
@@ -1553,7 +1553,7 @@ promotion: 0 promoted / 14 fresh misses / 9 excluded without fresh forms.
 No production function, global, field, local, comment or fixture changed.
 Existing names and proposals remain; no new naming pass, [sym] commit or
 names-table row is due. The ranked dispositions, refused-form screening and
-all fresh measurements are in `docs/hard-m7-solsw98.md`.
+all fresh measurements are in `docs/hard/hard-m7-solsw98.md`.
 
 ## m7-solsw90 r1
 
@@ -1742,7 +1742,7 @@ in `docs/naming.md`. Actual renames would reach `game_8003BE40.c`, shared data
 consumers and/or fixture infrastructure outside the pool, so the symbols stay.
 The other 22 assigned functions remain unchanged FUNCTIONAL: 17 fresh misses
 and five fixed exclusions after the complete pool survey. Final forms and
-bounds are recorded in `docs/hard-m7-solsw96.md`.
+bounds are recorded in `docs/hard/hard-m7-solsw96.md`.
 
 ## Historical narrative moved during m7-solsw92
 
@@ -1818,7 +1818,7 @@ Six overlay functions converted by m7-sweep63 got their comments and readable lo
 
 ### Historical naming note 15
 
-Six functions converted by m7-sweep64 got their comments and readable locals ("The naming pass" above); **none is renamed**. `main:func_8001997C` (the stage hook next to `func_800199A4`: what 0x29 and 0x108 stand for is unknown); `main:func_8001DF10(list)` (the spawn-list loop of which `func_8001DFEC` is one step: `list` the spawn list, `rec` the record, `slot`, `word` the actor address; name kept: the overlays call it with their spawn lists, what the lists are called is not known); `st12:func_801003C8` and `st0f:func_80100E3C` (`arg0` the controller record, `obj` the spawned object, `flags` the byte of `D_800B526D`, Player_work + 0xBD) have no honest name before the title controller's entry table is read; `st15:func_8010009C` and `st16:func_8010010C` are the draw set-up of the title entry, as in sweep63 (`off`, `x y w h`, `entry`, `extra`). Sources: `docs/hard-m7-sweep64.md`.
+Six functions converted by m7-sweep64 got their comments and readable locals ("The naming pass" above); **none is renamed**. `main:func_8001997C` (the stage hook next to `func_800199A4`: what 0x29 and 0x108 stand for is unknown); `main:func_8001DF10(list)` (the spawn-list loop of which `func_8001DFEC` is one step: `list` the spawn list, `rec` the record, `slot`, `word` the actor address; name kept: the overlays call it with their spawn lists, what the lists are called is not known); `st12:func_801003C8` and `st0f:func_80100E3C` (`arg0` the controller record, `obj` the spawned object, `flags` the byte of `D_800B526D`, Player_work + 0xBD) have no honest name before the title controller's entry table is read; `st15:func_8010009C` and `st16:func_8010010C` are the draw set-up of the title entry, as in sweep63 (`off`, `x y w h`, `entry`, `extra`). Sources: `docs/hard/hard-m7-sweep64.md`.
 
 ### Historical naming note 16
 
@@ -1961,7 +1961,7 @@ would update the non-pool Actor_pose_build caller and shared fixture/memmap
 references outside this task's owned source files. The address symbol remains;
 source ownership is not broadened. The shared Actor_pose_build fixture stays.
 Other pool names remain unchanged; the complete retry log is in
-`docs/hard-m7-solsw99.md`.
+`docs/hard/hard-m7-solsw99.md`.
 
 `func_80063334` also receives its own following `[sym]` pass: `menu`,
 `row`, `selection`, `player` and `cursor` describe the actual locals. A short
@@ -1984,7 +1984,7 @@ FUNCTIONAL. No function was promoted or newly finished, so their existing
 comments, parameters, locals, globals, and fields remain unchanged. The code
 shows registration and initialization of stage records, but does not establish
 their identities well enough for new names. No rename is proposed.
-Measurements: `docs/hard-m7-astrasw1.md`.
+Measurements: `docs/hard/hard-m7-astrasw1.md`.
 
 ## m7-astrasw2 r1
 
@@ -1993,7 +1993,7 @@ The six st07 typed scale-store retries (`func_8010212C`, `func_80102D84`,
 MATCHING promotions. Their source, comments, locals, symbols and existing
 FUNCTIONAL fixtures remain unchanged. No new finished function or sufficiently
 certain name resulted, so no rename or `[sym]` source commit is due. Measurements
-and the retained FUNCTIONAL dispositions are in `docs/hard-m7-astrasw2.md`.
+and the retained FUNCTIONAL dispositions are in `docs/hard/hard-m7-astrasw2.md`.
 
 ## m7-astrasw3 r1
 
@@ -2001,7 +2001,7 @@ No promotions or new FUNCTIONAL conversions. st15 `func_80101524`,
 `func_80101B94`, `func_80101DF8` and st18 `func_801019CC` retain their existing
 names, comments, locals and fixtures. All typed +0x15C probes missed and were
 restored; no naming changes are justified by this retry. See
-`docs/hard-m7-astrasw3.md` for the measurements and shared-layout question.
+`docs/hard/hard-m7-astrasw3.md` for the measurements and shared-layout question.
 
 ## m7-astrasw4 r1
 
@@ -2010,7 +2010,7 @@ restored; no naming changes are justified by this retry. See
 st1e `func_80101AF0`, `func_80101CB8`) remain unchanged FUNCTIONAL. Their
 existing comments, locals, fixtures and names are retained. No new name is
 asserted: the stage objects are not identified beyond their existing behaviour.
-See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
+See `docs/hard/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
 
 ## m7-retry8b r1
 
@@ -2019,8 +2019,8 @@ See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
   Name kept; the `docs/naming.md` row notes the copy is MATCHING again.
 - `st17:Stg_shot_init` (was `func_801128C4`; MATCHING with st10 `func_8010AF9C`'s form): renamed after st05's `Stg_shot_init`
   (identical asm), header comment shortened to four lines; locals already readable (`rot`, `vec`, `mtx`). `docs/naming.md` row
-  added under st05's. Old-name mentions in the dated hard logs (`hard-m7-devsweep2.md`, `hard-m7-farmhits25.md`,
-  `hard-m7-sweep98.md`) kept as history.
+  added under st05's. Old-name mentions in the dated hard logs (`hard/hard-m7-devsweep2.md`, `hard/hard-m7-farmhits25.md`,
+  `hard/hard-m7-sweep98.md`) kept as history.
 - `st17:func_801105F8`, `st19:func_80109A38` (MATCHING, the 224 B textured-quad family): four-line header comments; locals
   `packet`, `count`, `u`, `v`, the record view `obj`; types `St17/St19TexUV` (fields `u`, `v`) and `St17/St19QuadRec` (`quad[4]`,
   fields `xy0`, `xy1`). Function names kept: word 6 = 0x14 does not fit a plain textured-quad vertex. st17 row added under st19's.
@@ -2069,7 +2069,7 @@ All 16 assigned functions remain unchanged FUNCTIONAL: family 92 (nine assigned
 copies), family 205 (six copies), and st0a `func_80103098`. No function, global
 or field is renamed and no naming claim is added. The typed-halfword probes
 do not reproduce the refused +0x15C word store; the existing comments, locals
-and fixtures remain. Measurements: `docs/hard-m7-retry15a.md`.
+and fixtures remain. Measurements: `docs/hard/hard-m7-retry15a.md`.
 
 ## m7-retry15c r1
 
@@ -2107,7 +2107,7 @@ for later (ftcov1d holds its file).
 2026-11-05: st1a `func_8010D468`, the last family 185 copy, took the st13 early-return form
 (MATCHING, D12 arms gone) and the st00 comment, naming its caller `func_8010CBD4` (states 1 and 7).
 The parameter stays `obj`. Family 491 (st09 `func_8010F780`, st1a `func_8010F9A8`, st13
-`func_801102D4`) has no honest form (`docs/hard-m7-family185c.md`). The st09 and st1a copies are
+`func_801102D4`) has no honest form (`docs/hard/hard-m7-family185c.md`). The st09 and st1a copies are
 FUNCTIONAL, with a comment that matches st13's; no names were changed. No function or field name is
 asserted, so there are no `docs/naming.md` rows.
 
@@ -2645,25 +2645,25 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 
 ## m7-solsw123 r1
 
-No promotions or renames. All 15 assigned st1a functions remain FUNCTIONAL after baseline/history screening and eight new, non-matching halfword-store probes. No new name is sufficiently established for a names-table row. See `docs/hard-m7-solsw123.md` for the per-function rulings and untouched family copies.
+No promotions or renames. All 15 assigned st1a functions remain FUNCTIONAL after baseline/history screening and eight new, non-matching halfword-store probes. No new name is sufficiently established for a names-table row. See `docs/hard/hard-m7-solsw123.md` for the per-function rulings and untouched family copies.
 
 
 ## m7-solsw124 r1
 
 No function was promoted in this bounded retry. All 12 pool functions retain their existing
 comments, names, locals, FUNCTIONAL guards and fixtures; no naming-table row or rename is
-introduced. Measurements and refusal reasons are in `docs/hard-m7-solsw124.md`.
+introduced. Measurements and refusal reasons are in `docs/hard/hard-m7-solsw124.md`.
 
 ## m7-solsw128 r1
 
-No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard-m7-solsw128.md`. No new names-table row is needed.
+No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard/hard-m7-solsw128.md`. No new names-table row is needed.
 
 ## m7-solsw130 r1
 
 No promotions or naming changes. All nine assigned functions remain FUNCTIONAL;
 four received new typed-store probes and five were screened against prior attempts.
 The existing names, comments, locals and naming-table rows are unchanged.
-Measurements and refusal reasons are in `docs/hard-m7-solsw130.md`.
+Measurements and refusal reasons are in `docs/hard/hard-m7-solsw130.md`.
 
 ## m7-solsw131 r1
 
@@ -2672,20 +2672,20 @@ All nine assigned C baselines match only with refused D12 or D14 forms.
 No function finished as MATCHING, so no new naming pass, symbol rename,
 or names-table proposal is warranted. Existing names, comments, locals,
 and member tokens are unchanged. Measurements and refusal reasons:
-`docs/hard-m7-solsw131.md`; final checks: `.team/m7-solsw131-report.md`.
+`docs/hard/hard-m7-solsw131.md`; final checks: `.team/m7-solsw131-report.md`.
 
 
 ## m7-solsw132 r1
 
 All nine assigned functions remain unchanged FUNCTIONAL after bounded retries;
-see `docs/hard-m7-solsw132.md`. No function was promoted, renamed or given a
+see `docs/hard/hard-m7-solsw132.md`. No function was promoted, renamed or given a
 new proposal. Existing comments, local names, members and naming-table rows
 are unchanged. There is no completed conversion requiring a new naming pass.
 
 ## m7-solsw134 r1
 
 No functions promoted: eight fresh typed-store misses and one prior-form screen
-remain unchanged FUNCTIONAL (`docs/hard-m7-solsw134.md`). No new function,
+remain unchanged FUNCTIONAL (`docs/hard/hard-m7-solsw134.md`). No new function,
 global, or field name is established, so no names-table row or naming-only
 source change is added. Existing comments and fixtures are unchanged.
 
@@ -2695,14 +2695,14 @@ No FUNCTIONAL-to-MATCHING promotion in this bounded retry pool. All nine
 functions, existing human comments, variable names, symbol names and fixtures
 remain unchanged. No naming-table row or new proposal is warranted; the
 per-function dispositions and fresh measurements are in
-`docs/hard-m7-solsw137.md`.
+`docs/hard/hard-m7-solsw137.md`.
 
 ## m7-solsw138 r1
 
 Nine FUNCTIONAL-to-MATCHING candidates screened; none promoted. Eight fresh
 typed-halfword replacements miss, and one identical prior attempt was excluded.
 The existing +0x15C word stores remain refused under D14. No symbols, locals,
-comments, fields or naming-table rows changed. See `docs/hard-m7-solsw138.md`.
+comments, fields or naming-table rows changed. See `docs/hard/hard-m7-solsw138.md`.
 
 ## m7-solsw133 r1
 
@@ -6160,7 +6160,7 @@ None is renamed: each is an init or step of a stage object whose kind the code d
 | `Stg_kind_actor_init` (was `func_801088B0`) | `ovl/st09/text_801059D4.c` | kept (4 lines); same `[0]` fix | none (`obj`, `actor`, `hit_points`, `effect`) | function renamed (symbols file); globals unchanged |
 
 The F360 family (st0a `func_8010AC9C`, st0c `func_80107C1C`, st10 `func_80107940`, st11 `func_80106558`) is FUNCTIONAL again (the
-SVECTOR `pad` question in `docs/hard-m7-rul29a.md`), so it keeps `func_` and gets no row.
+SVECTOR `pad` question in `docs/hard/hard-m7-rul29a.md`), so it keeps `func_` and gets no row.
 
 ## m7-f15ca1 r1
 
@@ -6388,7 +6388,7 @@ is a scripted or steering step of a stage object whose kind the code does not sh
 | `func_8010EB74` | st1a `text_8010C530` | kept (4 lines) | `res` -> `verdict` | none |
 ## m7-rul111c r2
 
-The F789 pair went back to FUNCTIONAL (review P1; `docs/hard-m7-rul111c.md`), so r1's count is now nine MATCHING. Their r1
+The F789 pair went back to FUNCTIONAL (review P1; `docs/hard/hard-m7-rul111c.md`), so r1's count is now nine MATCHING. Their r1
 locals are undone with the pre-r1 bodies; the r1 summary comments stay (each names its twin), plus a 3-line FUNCTIONAL note.
 
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
@@ -8233,7 +8233,7 @@ it is); locals and parameters were already readable. 41 rows in the names table 
 ## m7-stgsingle6 r1
 
 - Second pass over st00–st0f. Named 32 single-overlay MATCHING or FAKEMATCH functions (9,868 linked bytes). Each source is in the symbol's `docs/naming.md` row. Kept the st02 scene link initializer's D7 FAKEMATCH and existing fixture. No comments-only functions.
-- Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
+- Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
 - Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
 - Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.
 ## m7-stgpair1 r1
@@ -8702,7 +8702,7 @@ without the `D_800B5320` clear), identical apart from the six addresses. Held: s
   `docs/naming.md` only: st19/text.c has claim rows of other lanes, so ruling 21 (2026-11-22) leaves every rename there a proposal.
 - The new kind view `St19DirKindRec` names its two members `probe` (+0xC4, the copy of pos, as `StgProbeRec`) and `dir` (+0x2E8).
 - m7-ovlretry2fix r1 (review P2 #2): the promotion is undone, `St19_choose_direction` is FUNCTIONAL again with `u8 choice`
-  (`docs/hard-m7-ovlretry2.md`); its name, comment, locals and the `St19DirKindRec` view stay.
+  (`docs/hard/hard-m7-ovlretry2.md`); its name, comment, locals and the `St19DirKindRec` view stay.
 ## m7-stgpair6 r1
 
 Ruling 21 (user 2026-11-22, narrow scope) holds for this pass: a rename only in a file no other lane ever claimed. Two
@@ -9926,7 +9926,7 @@ Lane4, BASE `1da66799db` (Step 0 merge of master). Review fixes of m7-stgapply9 
   66 renames, 13,408 B.
 - **st1d `0x80102864` tier:** MATCHING since `8f0b88b2e7` (before m7-stgapply9 r1); its test
   `st1d_St1d_path_wait_link_fa7_then_anim_3` is a retained equivalence test. `docs/naming.md`, the test's header comment and
-  `docs/hard-m7-stageasm7.md` (historical FUNCTIONAL result marked superseded) now say so.
+  `docs/hard/hard-m7-stageasm7.md` (historical FUNCTIONAL result marked superseded) now say so.
 - **Claim:** this round's row in `docs/claims.md` was added before the first code edit and is released in the last commit.
 ## m7-mainname14 r1
 
@@ -9945,7 +9945,7 @@ are swfix's (m7-fnname10). Each name rests on the body, its callers and callees 
   and half-step probe toward an object, hence the shared `Chase_` prefix.
 - `func_8003648C`: proposal `Chase_step_toward_player` (the same with the actor's yaw halfword +0x56, the only difference), not
   renamed: the rename reaches st13 `Stg_actor_variant_step` (0x8010CAD4), whose inherited devicelint D7 finding (pointer `g64` =
-  `rec + 0x64` read after calls; listed in `docs/hard-m7-devr2.md`) has no named-macro form. The first commit renamed it; the
+  `rec + 0x64` read after calls; listed in `docs/hard/hard-m7-devr2.md`) has no named-macro form. The first commit renamed it; the
   next commit puts `func_8003648C` back everywhere.
 - `func_80036478`: proposal `Chase_init`, not renamed (a commit renamed it, a later one puts `func_80036478` back: the rename
   reaches st05 `func_80118FF8`, whose inherited devicelint D15 carry temp `z` has no named-macro fix, and st0e `text_8010148C.c`,
@@ -10620,7 +10620,7 @@ Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-rev
   because that revert left no new code.
 - **Docs:** the st17 `0x80118BB4` row in `docs/naming.md` now says that each script's newly read byte goes to both its `cur` and its
   `prev` slot (the same byte, not the previous one) and that the two current bytes are forwarded to the player's f168/f169;
-  `docs/hard-m7-farmhits3.md` now names the direct `D_80122B78[0].idx1` read that replaced the separate `D_80122B82` reference.
+  `docs/hard/hard-m7-farmhits3.md` now names the direct `D_80122B78[0].idx1` read that replaced the separate `D_80122B82` reference.
 - **Functest registry:** swfix d16sweep5's claim naming `src/pc/functest/functest.h` and `main.c` does not block lane4's entries in
   them (orchestrator ruling 2026-11-23 14:45, `.team/orch/carried-findings.md`: union-merged shared append lists); no change.
 ## m7-stmatch1 r1
@@ -11087,7 +11087,7 @@ Skipped in m7-extfam4 r1 (reasons; figures in the task report):
   and the m7-solsw89 proposals `Stg_restart_track_*` conflict with it; a question in the report.
 - Item 3: st06 `St06_step_message_38_actor_cue_a` / `_b` (formlint PLAIN MATCH) and `St06_cue_spawn_and_face_actor_800_a` /
   `_b` (formlint NEEDED without a comment), as recorded by m7-stgapply36 r1.
-- Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard-m7-extfam4.md`).
+- Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard/hard-m7-extfam4.md`).
 ## m7-mainname24 r1
 A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix.
 - **BASE:** `cf7b72cb6b` (the Step 0 master merge).
@@ -11105,7 +11105,7 @@ A naming pass on main's finished functions that are still called `func_`. It fol
 - **Fix first for the second rename (`bc39d6854d`, byte-identical):** formlint's results in five `Stg_throwable_run` copies (callers of `func_80051BAC`): st05 and st13 drop the `(u8)` cast on the f0F increment; st00 (f03), st0b and st14 (f0F) get the NEEDED comments the other copies carry.
 - **Proposals left:**
   - `Sound_request_mix_fade` (`func_8001D854`): a `git merge-tree` conflict with lane3 in st1b `text_8010A528.c` (its m7-stgapply43 r1 rewrote the neighbouring `func_8010C3EC`; reviewed, not yet in master).
-  - The D16 word countdowns over f0C..f0F in st04 `func_80101C1C` and st10 `func_80100C10` (`-= 1`, `(rand() & 0x1F) + 0x10`), a shape no ruled macro of `docs/hard-m7-d16macros1.md` has (its question 2 is open): `func_8001EC0C`, `func_8001F070`, `func_80042238`, `func_80042314`, `func_8001F1DC`, `func_8001E6C0`.
+  - The D16 word countdowns over f0C..f0F in st04 `func_80101C1C` and st10 `func_80100C10` (`-= 1`, `(rand() & 0x1F) + 0x10`), a shape no ruled macro of `docs/hard/hard-m7-d16macros1.md` has (its question 2 is open): `func_8001EC0C`, `func_8001F070`, `func_80042238`, `func_80042314`, `func_8001F1DC`, `func_8001E6C0`.
   - D5 frame-slot pads in callers with no same-file sibling: `func_80039820`, `func_80053AA4`, `func_8001DE84` (st04 `Stg_step_north_gate_camera`); `func_800398F8`, `func_80036294` (shl_03 / shl_04); `func_8001EAE8` (st00 / st02); `func_80033A28` (`actor_anim.c`); `func_8005C150` (st13 `func_8010BB8C`); `func_8002CA10` (st06, D7).
   - `Bearing_between_svec` (`func_80031198`): kept because lane6's m7-stgapply42 r1 was live at BASE (a CHANGES review, the work not in master). Its work and its fix round are in master since (master `d4871f03f3`), so the next pass can re-measure it.
   - Carried from m7-mainname18-23 r1 with their blockers, not re-measured in this pass: `Backdrop_load_layers`, `Stage_idx_swap_node`, `Actor_pose_build_yaw`, `Position_add_rotated_offset`, `Record_height_probe`, `Actor_anim_select_no_yaw_pose`, `Contact_clear_carry_links`, `Map_cell_tile_attr`, `Sce_flag_clear`, `Model_rows_copy_with_delta`, `Actor_position_distance`, `Bearing_step_pitch`, `Math_distance_3d`, `Stage_hed_find_node`, `Player_build_view_matrix`.
@@ -11139,7 +11139,7 @@ A naming pass on main's finished functions that are still called `func_`. It fol
   - `Actor_position_distance` (`func_80030254`): xdeclcheck; 18 overlay files declare it `(u8 *, StgRec *)`.
   - `Bearing_between_svec` (`func_80031198`): hunks in `Stg_route_walk_to_point` / `Stg_route_turn_advance` (eight overlays), which lane6's live m7-stgapply42 r1 row claims (its review is running); formlint in its callers before.
   - `Bearing_step_pitch` and `Math_distance_3d`: their accepted fakematch history entries would need re-keying (an orchestrator ruling).
-  - `Stage_hed_find_node` (`func_8003AC24`): a D16 computed word over f0C..f0F in st0e `func_8010BFB4`, a shape no ruled macro of `docs/hard-m7-d16macros1.md` has.
+  - `Stage_hed_find_node` (`func_8003AC24`): a D16 computed word over f0C..f0F in st0e `func_8010BFB4`, a shape no ruled macro of `docs/hard/hard-m7-d16macros1.md` has.
 - **Not named, callers carry device findings:** `func_8005D298` (its own D16 word copies), `func_8003D6DC` (D12), `func_800665FC` (D15), `func_80032538` (D5), and `func_8001EC0C`, `func_8001F070`, `func_8001B314`, `func_8001D854`, `func_8001D878` (the st0c `func_801019A8` D15 carry-temp that cites the Carry Q2 ruling of 2026-11-11, which devicelint reports as "always a device": a question for the orchestrator).
 
 ## m7-maincopy1 r1
@@ -11304,7 +11304,7 @@ A naming pass on main's finished functions that are still called `func_`. It fol
   - `Contact_clear_carry_links` (`func_80052528`, 284 B; `afc469aa38`, reverted in `e24dfd004e`): fakematch matched the baseline and the other lints were clean, but extentlint check 10 flags st0e `func_801021D4`'s empty-paren declaration once the rename touches its body, which is the fewer-arguments form the user allowed on 2026-11-01. The lint does not know the ruling; teaching it the ruled form (a declaration whose comment names the unread parameters) is a tooling question for the orchestrator.
   - `Backdrop_load_layers` (`func_80022FD4`, 368 B; `6f164a099b`, reverted in `ed3ec8036d`): fakematch changes its st0a FAKEMATCH `Stg_entry_setup` line, because the shared-header rename-only proof takes struct or union member renames only and `include/actorhelpers.h` declares an ordinary function. This is the m7-mainname23 r1 blocker, unchanged.
 - **Dropped before commit (formlint in callers):** `Actor_anim_select_no_yaw_pose` (`func_80032304`; PLAIN MATCHES in st09 / st1d `Stg_obj_links_update` and st0a / st10 / st11 `Stg_turning_actor_recoil`), `Sound_request_mix_fade` (`func_8001D854`; st05 `func_8012BBF8`).
-- **Not retried (blocker unchanged):** `Math_distance_3d` (`func_800302E4`; accepted fakematch history entries keyed on caller bodies, an orchestrator ruling); `Sce_flag_clear` (`func_8001DCD0`; 116 files, meant for one commit with its unnamed siblings `func_8001DA58` / `func_8001DA8C`); `Player_build_view_matrix` (`func_800355F0`; a ruling); the D16 countdowns (`func_8001EC0C`, `func_8001F070`, `func_80042238`, `func_80042314`, `func_8001F1DC`, `func_8001E6C0`; `docs/hard-m7-d16macros1.md` question 2 open).
+- **Not retried (blocker unchanged):** `Math_distance_3d` (`func_800302E4`; accepted fakematch history entries keyed on caller bodies, an orchestrator ruling); `Sce_flag_clear` (`func_8001DCD0`; 116 files, meant for one commit with its unnamed siblings `func_8001DA58` / `func_8001DA8C`); `Player_build_view_matrix` (`func_800355F0`; a ruling); the D16 countdowns (`func_8001EC0C`, `func_8001F070`, `func_80042238`, `func_80042314`, `func_8001F1DC`, `func_8001E6C0`; `docs/hard/hard-m7-d16macros1.md` question 2 open).
 - **Measured and left (probe):** branchclash CONFLICT against an open lane: `func_80031198` (lane3 st09 / st1d, also lane6 live st06), `func_8003346C`, `func_80048E6C`, `func_80030254`, `func_80033A28`, `func_80031BEC`, `func_8002D404`, `func_8002D320` (a new conflict at the re-probe). Hunks in a live function of another lane: `func_8002FFC4` (st14 `Stg_hoverer_idle`), `func_8002FE74`, `func_80063BC8`. Devicelint findings the rename brings into range: `func_8003D6DC` and `func_80042044` (D12), `func_800665FC` (D15), `func_8002DE04` (D5 st18), `func_80037634` (D5 shl_03), `func_8005C150` (D5 st13), `func_8003AC24` and `func_8005D298` (D16), `func_80047228`, `func_8002CA10`, `func_80031DCC`, `func_80036294`. No honest name yet: `func_80039CA0`, `func_80020A40` (`D_80097C3C` is only written).
 ## m7-stgapply56 r1
 Single-copy st10-st1f naming under ruling 23 (live claims only), lane swfix. **No renames: the pool is still exhausted.**
@@ -11356,7 +11356,7 @@ functions and checked against the live claim rows), then formlint on its MATCHIN
   - `Actor_action_step_turn` (`func_8003D6DC`): its own identical arms (devicelint D12) need a D12 FAKEMATCH marker (F2, user 2026-11-18),
     a tier change, not part of a naming pass.
   - `func_80047228`: the two hopper clears (st0c `func_80102568`, st10 `Stg_hopper_bounce_drop`, D16 A1) have a macro but no observation
-    point for a functest (`docs/hard-m7-d16sweep.md`); `func_8005D298`: its own D16 C-prim sites have no allowed form.
+    point for a functest (`docs/hard/hard-m7-d16sweep.md`); `func_8005D298`: its own D16 C-prim sites have no allowed form.
   - `func_80033A28`, `func_800398F8`, `func_8001E6C0`, `func_8001EAE8`: devicelint D5 (a sibling comment that names no sibling of its own
     file) in callers; `func_8002CA10`: D7 in st06 `func_80110BA4`.
   - `Bearing_between_svec` (`func_80031198`, 133 callers): 35 formlint PLAIN MATCHES in seven `Stg_route_walk_to_point` /
@@ -12021,7 +12021,7 @@ state that Y increases downward; the measured local is `ground_y`.
 | 1 | Empty hooks have no honest shared role; unchanged. |
 | 2 | Wrappers with different callees have no honest shared role; unchanged. |
 
-St16 func_801003D8 remains reserved. See `docs/hard-m7-stgapply76.md` for
+St16 func_801003D8 remains reserved. See `docs/hard/hard-m7-stgapply76.md` for
 plain-form measurements and exact-body demotions. No new FUNCTIONAL body or
 executable repair was authored. Historical claims and the inherited 41
 FAKEMATCH keys remain unchanged. Own rows for families 67/325/257/260/3 are
@@ -12240,7 +12240,7 @@ demotions) is not in master yet, so its function rows were treated as live.
     extentlint check 10 on st0e's ruled `void func_801021D4();` (user 2026-11-01). The orchestrator ruled (2026-11-25 20:40) that
     the lint must honour the ruling: checks 1 and 10 now pass exactly that path, function and declaration line
     (`RULED_EMPTY_PAREN` in `tools/extentlint.py`, its own `[tools]` commit with tests). The historical docs it rewrote keep the
-    old name (`docs/hard.md`, `docs/hard-m7-swfix18.md`, the `docs/pc-functests.md` log, the `docs/pc-playthrough*.md` logs).
+    old name (`docs/hard.md`, `docs/hard/hard-m7-swfix18.md`, the `docs/pc-functests.md` log, the `docs/pc-playthrough*.md` logs).
   - `func_80037634` -> `Weapon_get_slot_range` (`game_80037534.c`; the m7-mainname32 r1 proposal): halfword 2 of the slot's weapon
     row, the row chosen by player byte +0x4F6. Its D5 blocker (shl_03 `Shl03_update_shot`) is gone at BASE (m7-devsweep6 demoted it).
     The remaining extentlint hit, the untagged `rec[0xB]` frame-count byte on the renamed call line in `Projectile_step_homing`
@@ -13123,7 +13123,7 @@ Individual census/table proposals, applied after exact-section ruling-23 and BAS
 
 ### m7-stgsingle34 r1: palette16
 
-`st00:func_80119580` -> `Stg_anim_palette16_step` (460 B), m7-frc2 proposal (`docs/hard-m7-frc2.md`), supersedes m7-retry5a palette_fade: the unflagged path copies rather than fades. MATCHING (restored by m7-stgsingle34fix r1): the original D5 citation is valid. Same-file Stg_sprite_fx_fade_shrink (0x80118EF4) has the same 0x20 frame, ra at 0x18 and untouched sp+0x10..0x17; Frame R1 permits its signed-narrow frame as a sibling (11-07 rule; docs/hard-m7-frc2.md:13). Original executable body retained; the erroneous demotion is reversed.
+`st00:func_80119580` -> `Stg_anim_palette16_step` (460 B), m7-frc2 proposal (`docs/hard/hard-m7-frc2.md`), supersedes m7-retry5a palette_fade: the unflagged path copies rather than fades. MATCHING (restored by m7-stgsingle34fix r1): the original D5 citation is valid. Same-file Stg_sprite_fx_fade_shrink (0x80118EF4) has the same 0x20 frame, ra at 0x18 and untouched sp+0x10..0x17; Frame R1 permits its signed-narrow frame as a sibling (11-07 rule; docs/hard/hard-m7-frc2.md:13). Original executable body retained; the erroneous demotion is reversed.
 
 ## m7-stgsingle34 r1 — mode and payload wrapper
 
