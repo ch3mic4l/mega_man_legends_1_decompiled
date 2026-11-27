@@ -744,7 +744,7 @@ void Support_roll_change_weapon_cursor(void) {
         if (pad & 0x40) {
             Support_weapon_list_dir = 1;
         }
-        Support_menu_selection += D_801DC212[0x44]; /* PS1-layout: Support_weapon_list_dir */
+        Support_menu_selection += PS1_RAM_REF(s16, D_801DC212[0x44]); /* PS1-layout: Support_weapon_list_dir */
         if ((s32)Support_menu_selection >= 13) {
             Support_menu_selection = 0;
         }
@@ -752,11 +752,11 @@ void Support_roll_change_weapon_cursor(void) {
             Support_menu_selection = 12;
         }
         if (Sce_flag_test(D_801DC0C8[Support_menu_selection] + 0x4C0) == 0) {
-            D_801DC212[0] = D_801DC212[0x44] * 16;
+            D_801DC212[0] = PS1_RAM_REF(s16, D_801DC212[0x44]) * 16;
         } else {
-            if (D_801DC212[0x44] != 0) {
-                D_801DC212[0] = D_801DC212[0x44] * 16;
-                D_801DC212[0x44] = 0;
+            if (PS1_RAM_REF(s16, D_801DC212[0x44]) != 0) {
+                D_801DC212[0] = PS1_RAM_REF(s16, D_801DC212[0x44]) * 16;
+                PS1_RAM_REF(s16, D_801DC212[0x44]) = 0;
                 func_80053AA4(0);
                 func_8005382C(0, SUPPORT_TEXT, (u8)D_801DC088[Support_menu_selection]);
                 D_801DC294 = 0;
