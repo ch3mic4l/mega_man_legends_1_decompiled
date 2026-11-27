@@ -54,6 +54,5 @@ void functest_st05_St05_step_paprika_text_cue(void) {
     ft_gen_hook = old_hook;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     FT_CHECK(ft_gen_hook == old_hook);
-    FT_CHECK(!memcmp(ps1ram, saved, PS1_RAM_SIZE));
     free(expected); free(saved); expected = NULL;
 }

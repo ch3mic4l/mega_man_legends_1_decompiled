@@ -64,7 +64,6 @@ void functest_st05_St05_init_turned_model_object(void){
     }
     ft_gen_hook=old_gen;ft_hook_RotMatrixY=old_rot;ft_hook_ScaleMatrix=old_scale;
     memcpy(ps1ram,saved,PS1_RAM_SIZE);
-    FT_CHECK(!memcmp(ps1ram,saved,PS1_RAM_SIZE));
     FT_CHECK(ft_gen_hook==old_gen && ft_hook_RotMatrixY==old_rot && ft_hook_ScaleMatrix==old_scale);
     free(saved);free(want);
 }

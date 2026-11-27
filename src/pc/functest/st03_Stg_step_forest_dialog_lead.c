@@ -94,7 +94,6 @@ void functest_st03_Stg_step_forest_dialog_lead(void){
     ft_gen_hook=old;ft_hook_func_80048E6C=oh;ft_hook_func_8002FEA4=om;ft_hook_func_8001A050=os;
     ft_hook_func_8001A050_word=ow;ft_hook_func_80031824=of;
     D_80098A58=flags;D_800C4C51=oldgate;memcpy(ps1ram,saved,PS1_RAM_SIZE);
-    FT_CHECK(!memcmp(ps1ram,saved,PS1_RAM_SIZE));
     FT_CHECK(ft_gen_hook==old && ft_hook_func_80048E6C==oh && ft_hook_func_8002FEA4==om && ft_hook_func_8001A050==os && ft_hook_func_8001A050_word==ow && ft_hook_func_80031824==of);
     free(saved);free(want);
 }

@@ -38,6 +38,6 @@ void functest_st05_St05_step_paired_actor_wait_60_frames(void) {
         oracle(want+REC);st05__St05_step_paired_actor_wait_60_frames((StgRec *)(ps1ram+REC));
         FT_CHECK(!memcmp(want,ps1ram,PS1_RAM_SIZE));
     }
-    memcpy(ps1ram,saved,PS1_RAM_SIZE);FT_CHECK(!memcmp(saved,ps1ram,PS1_RAM_SIZE));
+    memcpy(ps1ram,saved,PS1_RAM_SIZE);
     free(saved);free(want);
 }
