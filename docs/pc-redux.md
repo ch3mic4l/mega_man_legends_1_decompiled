@@ -320,6 +320,7 @@ kept, the scenes acknowledged; R1, R2, R3, R5, R7, R8, R11, R12, R13, R16).
   and 0 in Redux's; of 127,715 px of bow-tie quads (opaque, and semi-transparent B+F), 10,600 and 0; UV-ID replays of the stage
   primitives (each drawn alone on Redux), 49 px and 0 (with the R9 floor). **Kept** (psx-spx is explicit about first and second): `tex-uvid-quad-fold`
   (17,047 px), and 40 px of the 88 stage captures (`docs/pc-stagepics.md`).
+  User ruling 2026-11-26 ~21:15 (m7-cdphase3-r1, option A) keeps this order and acknowledges two later Clozer captures at `cd:12+181`: area5 primitive486 (GP0 38h, two pixels) and area9 primitive84 (GP0 2Ch, one pixel). Both differences are the overlapping triangles' winner under R16, measured on the same captured GPU stream. Their exact counts are pinned in `config/pc_frame_acknowledged.yaml`; the renderer order stays unchanged.
 * **Oversize quads** (observed in task r9rule1; ruled and applied in task gpuquad1). psx-spx, "Vertex": "Size Restriction: The
   maximum distance between two vertices is 1023 horizontally, and 511 vertically. Polygons and lines that are exceeding that
   dimensions are NOT rendered." Probe scene `quad-oversize`: a 16×16 quad per 64×64 cell (drawing area clipped to the cell) with one

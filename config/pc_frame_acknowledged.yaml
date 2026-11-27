@@ -6,7 +6,18 @@
 # fails, so a change is looked at, not absorbed). `state` (class timing only, optional): the state words (buf, db, sx, sy) the moment may differ in,
 # the display buffer's phase; the stage, the window word, the display mode and the pass counter are never coverable (docs/pc-port.md, "Buffer phase"). `alt` (class timing, with `state`): the other moment whose Redux picture the PC's is compared with, `px` counting against that picture (for a scene that alternates every pass: the same-moment count is then printed, not pinned). A listed moment that now matches is printed as a note: remove its entry.
 # No game data: moment names and counts only. Plain YAML (a repeated key, a merge key, an anchor or an alias is a setup error).
-# Empty since m7-cdflip1 (2026-11-11): with `pc_game --cd-timing cpu` the default, all 13 moments match Redux; the five timing entries
+# Originally empty after m7-cdflip1 (2026-11-11): with `pc_game --cd-timing cpu` the default, all 13 moments match Redux; the five timing entries
 # (load-first-slip, door-pre, door-a, door-b, door-end: the Seek bit's buffer-phase slip) are gone. `frame_run.py --cd-timing off` needs them back
 # (git history: the file before m7-cdflip1).
-moments: {}
+# User ruling 2026-11-26 ~21:15, m7-cdphase3-r1 option A: keep R16 psx-spx order.
+moments:
+  clozer-area5-later:
+    class: gpu
+    items: [R16]
+    px: 2
+    note: "User ruling 2026-11-26 ~21:15 option A; cd12+181 primitive486 (GP0 38h) overlap winner, psx-spx quad order retained (docs/pc-redux.md R16)."
+  clozer-area9-later:
+    class: gpu
+    items: [R16]
+    px: 1
+    note: "User ruling 2026-11-26 ~21:15 option A; cd12+181 primitive84 (GP0 2Ch) overlap winner, psx-spx quad order retained (docs/pc-redux.md R16)."

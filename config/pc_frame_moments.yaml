@@ -98,6 +98,13 @@ moments:
   - {name: ending-credits-late, card: ending-from-win, spec: "pass:18000", what: "a later column of rolling ending credits"}
   - {name: ending-return-intro, card: ending-from-win, spec: "pass:25770", what: "the opening ocean pan after the ending returns to the intro"}
 
+  - {name: clozer-area5, spec: "cd:12+120", card: clozer-area5, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
+  - {name: clozer-area5-later, spec: "cd:12+181", card: clozer-area5, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
+  - {name: clozer-area9, spec: "cd:12+120", card: clozer-area9, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
+  - {name: clozer-area9-later, spec: "cd:12+181", card: clozer-area9, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
+  - {name: clozer-generator, spec: "cd:12+120", card: clozer-generator, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
+  - {name: clozer-generator-later, spec: "cd:12+181", card: clozer-generator, what: "Clozer charged stage setup, R16 retained (m7-cdphase3-r1)"}
+
 press:
   - {spec: "cd:9+400", button: START}
   - {spec: "cd:9+700", button: START}
@@ -175,6 +182,10 @@ cards:
   clozer-area5:
     what: "the earned Clozer area 5 save"
     release_card: card-lake-earned-mb-clozer-area5
+    press: *continue
+  clozer-area9:
+    what: "the earned Clozer area 9 save"
+    release_card: card-lake-earned-mb-clozer-area9
     press: *continue
   clozer-generator:
     what: "the earned Clozer generator room save"
