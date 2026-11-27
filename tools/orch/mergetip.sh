@@ -210,13 +210,32 @@ fi
 unmerged() { [ -n "$(git ls-files -u -- "$1")" ]; }
 # docs/claims.md however it merged (m7-orchtool1): a clean line merge can split the table too (a side's blank line between rows);
 # refused before any build, the merge left staged for the orchestrator. With docs/claims-archive.md staged (m7-claimsarch1) a row
-# the archive holds word for word is refused too: a union merge brought a moved row back (`tools/claimslint.py --archive` drops it)
+# the archive holds word for word is a union merge bringing a moved row back (a lane tip that edited claims.md before its rows were
+# archived): when those are claimslint's only findings, the sweep (`tools/claimslint.py --archive`, no Servbot read: it drops the
+# rows the archive holds and moves the released ones) runs on the staged pair, both files are staged, the counts go to the log and
+# the merge note, and the merge goes on (m7-claimsarch1fix, orchestrator request); any other claims finding still refuses
 if ! unmerged docs/claims.md && ! git diff --cached --quiet HEAD -- docs/claims.md; then
   arch=()
   git show :docs/claims-archive.md > "$S/mt.archive" 2>/dev/null && arch=(--archive-file "$S/mt.archive")
-  if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L" ||
-     ! .venv/bin/python tools/claimslint.py "${arch[@]}" "$S/mt.claims" >> "$L" 2>&1; then
-    refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L (a row the archive holds: run tools/claimslint.py --archive, stage both files); merge left staged for the orchestrator"
+  if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L"; then
+    refuse docs/claims.md "could not read the staged table; see $L; merge left staged for the orchestrator"
+  elif ! .venv/bin/python tools/claimslint.py "${arch[@]}" "$S/mt.claims" > "$S/cl.log" 2>&1; then
+    cat "$S/cl.log" >> "$L"
+    if [ ${#arch[@]} = 2 ] && grep -q 'a row docs/claims-archive.md already holds' "$S/cl.log" \
+       && ! grep -v 'a row docs/claims-archive.md already holds' "$S/cl.log" | grep -q . \
+       && .venv/bin/python tools/claimslint.py --archive --archive-file "$S/mt.archive" "$S/mt.claims" > "$S/sw.log" 2>&1 \
+       && .venv/bin/python tools/claimslint.py --archive-file "$S/mt.archive" "$S/mt.claims" >> "$S/sw.log" 2>&1 \
+       && cp "$S/mt.claims" docs/claims.md && cp "$S/mt.archive" docs/claims-archive.md \
+       && git add docs/claims.md docs/claims-archive.md; then
+      { echo "mergetip: $LANE $SHA: docs/claims.md: the union brought back rows docs/claims-archive.md holds; swept on the staged merge (tools/claimslint.py --archive), both files staged:"
+        cat "$S/sw.log"; } >> "$L"
+      note="$note
+docs/claims.md: rows the union brought back from docs/claims-archive.md swept (tools/claimslint.py --archive):
+$(sed -n 's/^claimslint: --archive: /  /p' "$S/sw.log")"
+    else
+      [ -s "$S/sw.log" ] && cat "$S/sw.log" >> "$L"
+      refuse docs/claims.md "the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator"
+    fi
   fi
 fi
 # docs/naming.md, docs/naming-log.md and docs/claims.md however they merged (m7-uniondup1; claims.md since m7-uniondup4): a clean
