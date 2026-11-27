@@ -22,7 +22,7 @@
  * func_8001DA8C the word +0x48. Moji_work_stop_all, Sce_flag_clear and Fade_start_task poke nothing.
  * A few hand-written rows check the model itself; one has a zero word +0x48 (the 32-slot allocator Pool_take_classE0_object full: the parent's
  * initializer stores no link), where the asm's unchecked follow stores 2 at low RAM +8 (PS1_P_LOW: the start of the RAM image). */
-#include "functest.h"
+#include "fullmem.h"
 #include "wraps.h"
 #include "common.h"
 #include "ovl/stgrec.h"
@@ -199,6 +199,7 @@ static void hand(SceneStep step, const Case *c, unsigned seed, unsigned n, const
     for (i = 0; i < n && i < planned; i++) FT_CHECK(events[i].kind == kinds[i] && events[i].a == a[i]);
 }
 
+static FmImg entry_image, restored_image;
 static void run_fixture(SceneStep step) {
     static const u8 states[] = {0, 1, 2, 0xFF};
     static const u8 f0Bs[] = {0, 1, 0xFF};
@@ -211,6 +212,8 @@ static void run_fixture(SceneStep step) {
     s32 msg_saved = D_80098A58;
     u8 low_saved = ps1ram[8];
     unsigned s, f, g, m, t, a, b, seed = 0;
+    (void)fm_copy; (void)fm_pattern; (void)fm_cmp; (void)fm_far_controls;
+    fm_save(&entry_image);
     memcpy(saved, ps1ram + BASE, WIN); memcpy(pl_saved, D_800B51B0, sizeof(player));
     ft_gen_hook = generic; ft_hook_Sce_flag_test = flag; ft_hook_func_8001A050 = sound; ft_hook_func_800341BC = effect;
     {   /* state 0, Cardon Ruins, both flags set, timer 0: the whole first path */
@@ -266,6 +269,7 @@ static void run_fixture(SceneStep step) {
     ft_gen_hook = NULL; ft_hook_Sce_flag_test = NULL; ft_hook_func_8001A050 = NULL; ft_hook_func_800341BC = NULL;
     Game_stage[0] = stage_saved; D_80098A58 = msg_saved; ps1ram[8] = low_saved;
     memcpy(ps1ram + BASE, saved, WIN); memcpy(D_800B51B0, pl_saved, sizeof(player));
+    fm_load(&entry_image); fm_save(&restored_image); FT_CHECK(fm_equal(&entry_image, &restored_image));
 }
 
 void functest_st13_Stg_scene_flag_wait_and_shrink(void) {

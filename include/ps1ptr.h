@@ -48,6 +48,17 @@ u32 ps1_arena_off(const void *p);
  * start of the RAM image instead of NULL, and so does the rest of that KUSEG mirror (an address below PS1_RAM_SIZE: such a 0 stepped by an offset); any other address translates as PS1_P does. Only for a site where the original has no null test (docs/hard.md, "Null companion"). */
 void *ps1_to_host_low(u32 addr);
 #define PS1_P_LOW(T, v) ((T *)ps1_to_host_low((u32)(v)))
+/* An extern-backed RAM region whose separate PS1 symbols overlap: do not let
+ * the host optimizer use a symbol's declared size or distinct-object identity.
+ * The out-of-line address translations are opaque (PC build has no LTO).
+ * On PS1 preserve the original expression tokens, including alias information. */
+#ifdef PS1_NO_GENERIC /* C99 lint parser: no GNU typeof; T describes the same scalar. */
+#define PS1_RAM_REF(T, lv) (*PS1_P(T, PS1_A(&(lv))))
+#else
+/* Infer width, sign and qualifiers from lv; T is retained for the C99 parser. */
+#define PS1_RAM_REF(T, lv) (*PS1_P(__typeof__(lv), PS1_A(&(lv))))
+#endif
+
 #define PS1_A(p) ps1_from_host((const void *)(p))
 /* The way back of PS1_P_LOW: the start of the RAM image is the address 0 the original used, not 0x80000000 (PS1_A's answer); any other pointer is PS1_A's. */
 u32 ps1_from_host_low(const void *p);
@@ -101,6 +112,7 @@ void (*pc_ps1_fn_as(u32 addr, u32 kind))(void);
 
 #define PS1_P(T, v) ((T *)(v))
 #define PS1_P_LOW(T, v) ((T *)(v))
+#define PS1_RAM_REF(T, lv) lv
 #define PS1_A(p) ((u32)(p))
 #define PS1_A_LOW(p) ((u32)(p))
 #ifdef TABLECHECK /* tools/tablecheck.py: a PS1_FN call shows in its parse as a cast of ps1_fn_mark(v), told from an explicit cast (the PC twin selection is PS1_FN's) */

@@ -255,6 +255,7 @@ enum {
     FTG_5382C, FTG_SUP_8490, FTG_SUP_8B68, FTG_SUP_8DC0, FTG_SUP_8E84, FTG_SUP_B1E0, FTG_SUP_B5B8,
     /* support_Support_data_talk_step.c (the SUPPORT screen's "Talk to Data" step): the card-screen step, C in its own overlay (FTG_D) */
     FTG_SUP_BBE0,
+    FTG_SUP_CHANGE, FTG_SUP_ENHANCE, FTG_SUP_ITEM, FTG_SUP_DEVELOP, FTG_SUP_LEAVE, FTG_SUP_SAVE,
     /* support_Support_roll_change_weapon.c ("Change Weapon"): the weapon list's set-up and rest routines (asm, wrapped), its per-frame routine (C, FTG_D) and the CD query */
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
     /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper Support_weapon_list_frame_2 (C, FTG_D) and four main routines (wrapped) */
@@ -897,6 +898,14 @@ enum { FTG_K_14610 = 8110, FTG_K_19714, FTG_K_33500, FTG_K_177CC };
 enum { FTG_53158 = 99102 };
 extern int ft_st17_ftcov1o_wrap;
 
+typedef s32 FtEntryBox(StgRec *, u8 *);
+extern FtEntryBox *ft_hook_st00_entry_box;
+
+/* st00 child-step same-overlay callee; NULL delegates to production. */
+typedef s32 FtChildHit(StgRec *);
+extern FtChildHit *ft_hook_st00_Stg_child_take_hit;
+extern FtChildHit *ft_hook_st09_Stg_child_take_hit;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
@@ -922,3 +931,15 @@ typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
 typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
 extern FtCamOrbit *ft_hook_Camera_set_orbit_view;
 extern FtCamLook *ft_hook_Camera_aim_scene_at_point;
+
+/* Nullable same-overlay distance hook; NULL delegates to production. */
+typedef u32 FtStgDistance(StgPos *, StgPos *);
+extern FtStgDistance *ft_hook_Stg_distance_3s16;
+
+extern FtNone *ft_hook_st08_entry_tail;
+
+extern FtNone *ft_hook_st19_entry_tail;
+
+extern FtNone *ft_hook_st1b_entry_tail;
+
+extern FtNone *ft_hook_Moji_format_clear_time;

@@ -818,11 +818,11 @@ void Stg_lift_carry_player(StgRec *rec) {
     } else if (!(rec->f05 & 0xF0)) {
         /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
         *(s16 *)((u8 *)rec + 0x3A) += (s8)rec->f0E; /* PS1-layout */
-        D_800B55DC = (u32)(D_800B55EA += (s8)rec->f0E) << 16;
+        PS1_RAM_REF(s32, D_800B55DC) = (u32)(PS1_RAM_REF(u16, D_800B55EA) += (s8)rec->f0E) << 16;
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
             func_80042314((u8 *)pl);
             rec->f09 = 0;
-            D_800B526D &= 0xBF;
+            PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
             rec->f05 = (rec->f05 & 0xF0) | 1;
             func_8001A050(0x177, &rec->f38);
@@ -836,13 +836,13 @@ void Stg_lift_carry_player(StgRec *rec) {
         if (D_800B5206[0] == 0x7FF) {
             /* (s8) needed: without it 22 lines differ, 676 -> 668 B */
             *(s16 *)((u8 *)rec + 0x3A) += (s8)rec->f0E; /* PS1-layout */
-            D_800B55DC = (u32)(D_800B55EA += (s8)rec->f0E) << 16;
+            PS1_RAM_REF(s32, D_800B55DC) = (u32)(PS1_RAM_REF(u16, D_800B55EA) += (s8)rec->f0E) << 16;
         }
         d = *(s16 *)((u8 *)rec + 0x3A) - (s32)rec->f2C; /* PS1-layout */
         if ((d < 0 ? -d : d) >= 0x460) {
             func_80042314((u8 *)pl);
             rec->f09 = 0;
-            D_800B526D &= 0xBF;
+            PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
             D_800C1CAA = *(u16 *)((u8 *)rec + 0x3A); /* PS1-layout */
             rec->f05 = (rec->f05 & 0xF0) | 1;
@@ -1306,7 +1306,7 @@ u8 *Model_table_entry(u32, u32);
 /* Initialise the first-mode object and create its child at the stage-specific position.
  * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
  * The child kind is unknown. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): retain the assembly-derived early address of the real f2C member across exactly one call (R2, 2026-11-11). */
 void Stg_obj_init_child(StgRec *obj) {
     u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
     StgRec *child;
@@ -1355,9 +1355,6 @@ void Stg_obj_init_child(StgRec *obj) {
     }
     Stg_scene_flag_wait_and_shrink(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
-#endif
 
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
@@ -1381,7 +1378,7 @@ void Stg_scene_flag_wait_and_shrink(StgRec *rec) {
             Moji_work_stop_all();
             func_80053A08(0, 9);
             rec->state = 1;
-            D_800B526D |= 0x40;
+            PS1_RAM_REF(u8, D_800B526D) |= 0x40;
         }
     }
     scene_flag = 0x608;

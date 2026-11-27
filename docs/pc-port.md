@@ -3294,6 +3294,8 @@ On the PC build (`-O2 -fno-strict-aliasing`), `-fno-strict-aliasing` disables TB
 - **Pointer-vs-decl overlap** (one access through an `extern`, the other through an opaque/caller pointer such as `actor + 0x16` in `func_8002C8CC`): an unsized incomplete array view (`extern T D_xxx[]`, or `extern T D_xxx_view[] __asm__("D_xxx")`) starting at or before the lowest accessed byte clears `DECL_SIZE` / `MEM_NOTRAP_P`, or route the access through `PS1_P` / `ps1ram`.
 - **Decl-vs-decl overlap** (two distinct `extern` names covering the same region, whether sized or unsized `[]`, e.g. `D_80098660`/`62`/`64` read as 8 bytes or `PL_WORK` at `D_800B51B0` alongside `D_800B5260`): an unsized `[]` view does **not** fix this. The fix for both mechanisms is **one declared object covering the region** (a single struct or array `extern`, with all overlapping accesses through that one name), or routing through `PS1_P` / `ps1ram` (sound while the PC build has no LTO), or an opaque compiler barrier.
 
+`PS1_RAM_REF(T, lv)` is the house form for the opaque `PS1_P` route (no LTO): it preserves the original PS1 lvalue tokens without splat/symbol changes. The PC compiler derives width, sign and qualifiers from `lv`; keep `T` identical to its declared scalar type for the C99 lint parser.
+
 ### Existing-check coverage
 No existing check catches either mechanism across the tree:
 - `tools/pc/pc_check.py` (`make pc-check`) checks host compile (`-Wint-to-pointer-cast -Wpointer-to-int-cast -Wtype-limits -Werror`), textual `addr`/`otmask`, and `extern-ptr`; its companions (`xdeclcheck.py`, `signidx.py`, `nullslot.py`) do not check extern bounds or decl-vs-decl overlap.
