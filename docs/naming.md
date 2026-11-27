@@ -1,7 +1,8 @@
 # Naming
 
-Conventions are in `CLAUDE.md` ("Conventions → Names"); this file says where names live, how a rename flows through the
-repo, and records the source of every name. No name goes into the symbol files without a row here.
+Conventions are in `CLAUDE.md` ("Conventions → Names"); this file says where names live and how a rename flows through the
+repo. The source of every name is a row in `docs/naming/<unit>.md` (split per unit 2026-11-27, m7-namesplit1: "## Names" at the end);
+no name goes into the symbol files without one. A new row goes in its unit's part, under its task's heading.
 
 ## Rules
 - **A name needs a source.** Either an attested Capcom name (cite the TCRF page or excerpt in the table: a fact, never pasted
@@ -48,8 +49,8 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
   numbers. Existing long comments stay (they were swept); new work and edits follow this rule.
 - **A name**, under the rules above: only when the one-line behaviour is honest, otherwise `func_` stays and the comment says why.
   A MATCHING function is renamed now ("Renaming a symbol" below, all four steps: the PC harness keys on the name too). A
-  FUNCTIONAL function is not renamed yet (its `INCLUDE_ASM` side and its PC test harness would both move): the comment and a row
-  here give the **proposed** name (`proposed` in the Source column), and the rename happens when it matches.
+  FUNCTIONAL function is not renamed yet (its `INCLUDE_ASM` side and its PC test harness would both move): the comment and a row in
+  `docs/naming/<unit>.md` give the **proposed** name (`proposed` in the Source column), and the rename happens when it matches.
 - **Readable variables** (user decision 2026-10-12: every variable named for what it does):
   - *Locals and parameters* (`arg0`, `temp_v0`, `var_s0`, `sp10`, m2c's defaults): every one gets a name for its role (`obj`, `count`,
     `i`, `angle_y`, `out_pos`). The names never reach the object code (a `static` local does: it is a symbol, rename it as a global), so this is always possible and needs no table row; `make check`

@@ -47,7 +47,7 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
 ## Conventions
 - **Names:** Capcom names attested by TCRF's published source excerpts when certain (`Sce_flag_test`, `Sound_call`, `PL_WORK`, ...);
   otherwise Capcom style `Subsys_verb_noun`. Defaults: `func_`, `D_`, `jtbl_`. Types `sint8`…`uint32`, aliases `s8`…`u32`. Cite name
-  sources in `docs/naming.md`. A file of one understood subsystem gets a descriptive name; mixed files keep `game_XXXXXXXX.c`.
+  sources in `docs/naming/<unit>.md` (rules: `docs/naming.md`; per-task notes: `docs/naming-log/<unit>.md`). A file of one understood subsystem gets a descriptive name; mixed files keep `game_XXXXXXXX.c`.
 - **Function tiers:** ASM (`INCLUDE_ASM`) → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, needs an equivalence test) → FAKEMATCH
   (byte-identical C with a marked style device, keeps its functest; `docs/lane-rules.md`, "Coder rules", user 2026-11-16) → MATCHING (plain C).
 - **Portability:** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed addresses only via `include/memmap.h`;

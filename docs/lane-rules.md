@@ -1,8 +1,8 @@
 # Lane rules (the short sheet every coder and reviewer session reads)
 
 This sheet replaces reading `docs/team.md` and `docs/compiler.md` whole (user 2026-10-24: lower token use). `CLAUDE.md` is always loaded and still
-applies. Open the long docs only for the one section you need, and search them (`grep -n`) instead of reading them: `docs/naming.md` (450 KB),
-`docs/commands.md` (175 KB) and `docs/claims.md` (137 KB) are far too big to read. The function rules (decompiling, matching, naming) are
+applies. Open the long docs only for the one section you need, and search them (`grep -n`) instead of reading them: the name rows
+(`grep -rn ADDRESS docs/naming/`, one file per unit since 2026-11-27), `docs/commands.md` (175 KB) and `docs/claims.md` (137 KB) are far too big to read. The function rules (decompiling, matching, naming) are
 a second sheet, `docs/lane-rules-functions.md`, read only by the tasks "Coder rules" sends there (split 2026-11-15).
 
 ## Coder rules
@@ -15,9 +15,16 @@ every commit. Use only the `servbot` verbs on your own task that the prompt list
 asks for come as an addendum at the end of your brief. Do them first. Never reset, amend or rebase commits that are parked, in review or merged.
 
 **Merge conflicts with master.** Resolve the routine ones yourself (user 2026-10-30); don't stop BLOCKED for them:
-- `docs/claims.md`, `docs/naming.md` and other row lists: keep **both** sides' rows.
-- `docs/naming.md` holds the rules and the `## Names` table only; a per-task naming section (`## m7-<task> r<N>`) goes at the end of
-  **`docs/naming-log.md`** (split 2026-11-03: a committed file must stay under 512 KiB).
+- `docs/claims.md`, `docs/naming/<unit>.md`, `docs/naming-log/<unit>.md` and other row lists: keep **both** sides' rows.
+- Naming files (split per unit 2026-11-27, m7-namesplit1; a committed file must stay under 512 KiB): `docs/naming.md` holds the rules and an
+  index only. A name row goes in **`docs/naming/<unit>.md`** (main: `main-80010000.md` below 0x80040000, `main-80040000.md` from there;
+  `other.md` when the Address cell names no unit), under its task's `###` heading and table header (add both for a new task); its prose
+  in `docs/naming/notes.md` under the same heading. A per-task naming section (`## m7-<task> r<N>`) goes at the end of
+  **`docs/naming-log/<unit>.md`** of the unit the task changed most (`general.md` for none). A branch from before the split that still
+  has the old single files: after your Step 0 `git merge --no-ff master` (conflicted or not) run
+  `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD master)" master`: it puts master's hubs back and routes your
+  branch's row and section changes into master's parts (exit 10: a part kept conflict markers; resolve them, keeping both sides' rows).
+  `tools/orch/mergetip.sh` does the same when master merges such a tip.
   - `docs/claims.md` is one table: one line per row, exactly 3 cells (lane | scope | state), no blank or other line among the rows. Write an
     honest current state; the orchestrator writes the final state at merge. `python3 tools/claimslint.py` must pass (`make hygiene` and the
     pre-commit hook run it).
