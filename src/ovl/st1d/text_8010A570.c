@@ -364,7 +364,7 @@ PS1_LAYOUT(St1dFx308, 0x4C);
  * 0x7FFF. With that halfword zero, the words at f320, +0x330 and f338 (mask 0x00FFFFFF) each play
  * sound 0xA3; with mask 0x02 set the same applies once o1.f0F is 0 (otherwise f15E = 0x7FFF and
  * o1.f0F -= 1), including +0x328. Then, unless f09 is 2, f09 = 0 or 1 by mask 0x40 of f0E. Always
- * D_80114D5C[f09](h), func_80032538 and Actor_joint_pose_build; when f09 != 2 the pose build
+ * D_80114D5C[f09](h), Actor_anim_step_pose and Actor_joint_pose_build; when f09 != 2 the pose build
  * follows an f160 matrix copy from o2 (done twice when mask 0x80 of o1.f0C is set) and four
  * Position_add_rotated_offset and func_800341BC effect spawns (0xC8 from f180[0], 0x46 three times from f180[7])
  * follow it, then it returns; when f09 == 2 the pose is built from f160 as it is. */
@@ -465,11 +465,11 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
     }
     PS1_FN(StgFn, D_80114D5C[part->f09])(part);
     if (part->f09 != 2) {
-        func_80032538(part);
+        Actor_anim_step_pose(part);
         part->f160 = *(MATRIX *)(joint_source + ((u32)part->f03 << 5) + 0x208); /* PS1-layout */
         Actor_joint_pose_build((u8 *)part, (MATRIX *)(joint_source + (((u32)part->f03 << 5) + 0x208))); /* PS1-layout */
         if ((s8)owner->f0C & 0x80) {
-            func_80032538(part);
+            Actor_anim_step_pose(part);
             part->f160 = *(MATRIX *)(joint_source + ((u32)part->f03 << 5) + 0x208); /* PS1-layout */
             Actor_joint_pose_build((u8 *)part, (MATRIX *)(joint_source + (((u32)part->f03 << 5) + 0x208))); /* PS1-layout */
         }
@@ -508,7 +508,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff20, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
         return;
     }
-    func_80032538(part);
+    Actor_anim_step_pose(part);
     Actor_joint_pose_build((u8 *)part, &part->f160);
 }
 

@@ -82,7 +82,7 @@ void St17_step_actor_positive_x_and_roll(ObjHdr *header) {
         func_800322A8((u8 *)actor, 1, 0x2E);
         actor->fAD = actor->fAC;
     } else if (actor->f08 == 4) {
-        func_80032538(actor);
+        Actor_anim_step_pose(actor);
         Actor_pose_build_yxz((u8 *)actor);
     } else {
         func_80032488(actor);

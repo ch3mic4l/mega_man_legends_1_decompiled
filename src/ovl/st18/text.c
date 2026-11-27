@@ -1046,11 +1046,11 @@ void Stg_step_sine_height(StgRec *r) {
 void Actor_pose_build_yxz(u8 *);
 extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
 /* Runs the f09 phase handler from D_801027E8, rounds the fixed-point position to pos
- * (func_80030150) and updates the object transform through func_80032538/Actor_pose_build_yxz. */
+ * (func_80030150) and updates the object transform through Actor_anim_step_pose/Actor_pose_build_yxz. */
 void St18_step_phase_and_transform(StgRec *rec) {
     PS1_FN(StgFn, D_801027E8[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
 

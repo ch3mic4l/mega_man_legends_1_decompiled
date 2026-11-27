@@ -2104,7 +2104,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
         St08_add_actor_near_entry_raised(rec, (StgSubHit *)((u8 *)rec + 0x348)); /* PS1-layout */
     }
     rec->f58 = rec->f58 + 0x400;
-    func_80032538(rec);
+    Actor_anim_step_pose(rec);
     Actor_anim_unpack_pose((u8 *)rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->f58;
     Actor_pose_build_yaw((u8 *)rec);
@@ -2135,7 +2135,7 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
     } else {
         obj->f54 = obj->f54 - 0x400;
     }
-    func_80032538(obj);
+    Actor_anim_step_pose(obj);
     Actor_anim_unpack_pose((u8 *)obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = obj->f54;
     Actor_pose_build_yaw((u8 *)obj);
@@ -2731,7 +2731,7 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
 }
 
 void Actor_pose_build_yxz(u8 *);
-/* Adds 4 to f46 and 0x20 to f54 (s16 sums), limits f54 to 0x400, then calls func_80032538(rec)
+/* Adds 4 to f46 and 0x20 to f54 (s16 sums), limits f54 to 0x400, then calls Actor_anim_step_pose(rec)
  * and Actor_pose_build_yxz(rec). */
 void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
@@ -2743,7 +2743,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     if (ang > 0x400) {
         r->f54 = 0x400;
     }
-    func_80032538(r);
+    Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }
 

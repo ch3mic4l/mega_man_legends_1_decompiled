@@ -421,7 +421,7 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void func_80032488(void *);
-void func_80032538(void *);
+void Actor_anim_step_pose(void *);
 void Actor_pose_build_yxz(u8 *);
 void Fog_first_setup(void);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);

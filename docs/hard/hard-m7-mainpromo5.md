@@ -8,13 +8,13 @@ blocker class (not reached in the ~3.5 h box). Figures are `tools/diff.py` lines
 Carried checker finding (Hud_draw_sprite): devicelint D17's unset-local scan (`_unset_uses`, `_Flow.proven`) does not credit a local
 that both arms of an if/else set, so a ps1-split body with `if (c) { w = a; } else { w = b; }` before a read of `w` gets a finding.
 
-Naming: `func_80032538` stays unnamed here (53 referencing files across the overlays); proposed name `Actor_anim_step_pose` for an
+Naming: `Actor_anim_step_pose` stays unnamed here (53 referencing files across the overlays); proposed name `Actor_anim_step_pose` for an
 apply-proposals task.
 
 | function | file | bytes | figure (BASE) | blocker class | disposition | note |
 |---|---|---|---|---|---|---|
 | `Actor_anim_step_secondary` | `src/main/actor_anim.c` | 140 | 3 lines (no pad) / MATCH -> MATCH | refused-form:frame-sibling | FAKEMATCH, promoted | FAKEMATCH(frame-pad), body unchanged; `be0dbaec59`, `d2f4c10d2e` |
-| `func_80032538` | `src/main/actor_anim.c` | 156 | 1 line -> MATCH | codegen | FAKEMATCH, promoted | FAKEMATCH(frame-pad), body unchanged, new functest; `92241616cd` |
+| `Actor_anim_step_pose` | `src/main/actor_anim.c` | 156 | 1 line -> MATCH | codegen | FAKEMATCH, promoted | FAKEMATCH(frame-pad), body unchanged, new functest; `92241616cd` |
 | `Sce_flag_test` | `src/main/game_80017618.c` | 52 | 2 lines -> MATCH | codegen | FAKEMATCH, promoted | FAKEMATCH(frame-pad), body unchanged, new functest; `88dc1685db` |
 | `Start_weapon_charge_draw` | `src/main/game_8005ECE0.c` | 356 | 7 lines -> MATCH | codegen | FAKEMATCH, promoted | FAKEMATCH(frame-pad), body unchanged; `0b3a5b6077` |
 | `Start_reset_player_if_changed` | `src/main/game_8005ECE0.c` | 172 | 9 lines -> MATCH | refused-form:word-over-halfwords | FAKEMATCH, promoted | FAKEMATCH(ps1-split, edited body): PS1_GET_BYTES_HALF for both halfword reads; `d68d9e1e1e` |

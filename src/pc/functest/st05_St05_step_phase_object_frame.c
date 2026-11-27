@@ -7,7 +7,7 @@
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, func_800341BC's own `ft_hook_func_800341BC`, the handler through a private R4 table; test doubles of
  * pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x350 bytes), of the scratchpad
  * words 0x128..0x137 and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
- * case's scripted value (rand, func_8004B414, func_80048E6C). Actor_anim_select_no_yaw_pose, func_80032488, func_80032538 and the handlers have no other effect in the test.
+ * case's scripted value (rand, func_8004B414, func_80048E6C). Actor_anim_select_no_yaw_pose, func_80032488, Actor_anim_step_pose and the handlers have no other effect in the test.
  *
  * The expectation is `model()`, the asm in its order on the same start image: the state byte +0xAC is read after the handler and again at the join (a1 is the value read once for the
  * branch), +0xAD at the compare, +0x54 for the scratchpad word and again for its sign, the halfword +0x16 after func_80048E6C, and a store in a delay slot happens before the call it sits in
@@ -715,7 +715,7 @@ static void literal_rows(void) {
     row_common(&l, 5, ROT, 0x5678, 0x0400, 1);
     check_case(&l.cs, 1, &l);
 
-    /* B: no flag, index 3 != 1, unchanged: func_80032538, then the scratchpad words (+0x128 = +0x54, +0x12C = 0 since +0x54 != 0) and Actor_pose_build_yaw; 0x1000 set: func_80048E6C not called, hit = 0 */
+    /* B: no flag, index 3 != 1, unchanged: Actor_anim_step_pose, then the scratchpad words (+0x128 = +0x54, +0x12C = 0 since +0x54 != 0) and Actor_pose_build_yaw; 0x1000 set: func_80048E6C not called, hit = 0 */
     row_start(&l, "B no flag, same index", 0, 3, 7, 0x0000, 0, 0x01, 0x00ABCDEF, 0x1000, 0x31, 0x31, ROT);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 0, C0, S0, 0);

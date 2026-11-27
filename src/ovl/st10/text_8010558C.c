@@ -497,7 +497,7 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
 }
 
 void Actor_pose_build_yxz(u8 *);
-/* f46 += 4; f54 += 0x20, then f54 = 0x400 when it is above 0x400; func_80032538(obj); Actor_pose_build_yxz(obj). */
+/* f46 += 4; f54 += 0x20, then f54 = 0x400 when it is above 0x400; Actor_anim_step_pose(obj); Actor_pose_build_yxz(obj). */
 void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = obj->f46 + 4;
@@ -508,7 +508,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     if (ang > 0x400) {
         obj->f54 = 0x400;
     }
-    func_80032538(obj);
+    Actor_anim_step_pose(obj);
     Actor_pose_build_yxz((u8 *)obj);
 }
 
@@ -788,7 +788,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
         PS1_FN(StgFn, D_801146B0[obj->f09])(obj);
     }
-    func_80032538(obj);
+    Actor_anim_step_pose(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = s->f44;
     Actor_pose_build_yaw((u8 *)obj);
     if (s->f4A & 8) {
