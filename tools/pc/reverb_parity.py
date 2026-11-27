@@ -53,7 +53,7 @@ int probe_run(void *unit, unsigned short *ram, int *mix, Left left, Right right,
         int32_t h[120];
         for (int k=0;k<39;++k) { h[k]=h44l[k]; h[39+k]=h44r[k]; }
         for (int c=0;c<2;++c) for (int k=0;k<20;++k)
-            h[78+20*c+k]=(k==19 && c!=(n&1)) ? 0 : (c ? h22r : h22l)[k];
+            h[78+20*c+k]=(k==19 && c!=(*phase^1)) ? 0 : (c ? h22r : h22l)[k];
         h[118]=*phase; h[119]=*count;
         if (fwrite(h,sizeof(h),1,hist)!=1) return 6;
     }
@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
         for (int c=0;c<2;++c) {
             for (int k=0;k<39;++k) h[c*39+k]=rv.in[c][(rv.pos+39-k)%39];
             for (int k=0;k<20;++k) {
-                int age=2*k+(c!=(n&1));
+                int age=2*k+(c!=(int)((rv.frame-1)&1));
                 h[78+20*c+k]=age>=39 ? 0 : rv.out[c][(rv.pos+39-age)%39];
             }
         }
@@ -103,6 +103,54 @@ int main(int argc, char **argv) {
     need(!ferror(in) && fclose(in)==0 && fclose(out)==0);
 }
 '''
+
+
+
+def load_seed(path):
+    """Validate the observed type-2 ABI seed; never interpret reference DSP code."""
+    import reverb_input
+    import spu_reverb_ref
+    metadata = json.loads((path/'result.json').read_text())
+    begin, frames = metadata['begin'], metadata['frames']
+    if type(begin) is not int or type(frames) is not int or begin < 0 or not 1 <= frames <= 1000000:
+        raise ValueError('invalid seed interval')
+    reverb_input.validate_capture(path, begin, frames)
+    values = struct.unpack('<40i', (path/'unit').read_bytes()[:160])
+    phase = (path/'altLeftTick').read_bytes()[0]
+    count = struct.unpack('<I', (path/'callCount').read_bytes())[0]
+    regs = [x & 65535 for x in values[8:]]
+    expected = [int(x, 16) for x in spu_reverb_ref.EXAMPLES[2][2].split()]
+    if (values[0] != 0x3f060 or not 0x3f060 <= values[1] < 0x40000 or
+            values[2:4] != (0x4080, 0x4080) or regs != expected or phase != count & 1):
+        raise ValueError('seed is not the supported type-2 configuration/phase')
+    for name in ('h44L', 'h44R', 'h22L', 'h22R'):
+        raw = (path/name).read_bytes()
+        if any(not -32768 <= x <= 32767 for x in struct.unpack('<%di' % (len(raw)//4), raw)):
+            raise ValueError('seed FIR sample outside s16')
+    return dict(cursor=values[1], phase=phase, count=count)
+
+
+def native_seed_setup(path, seed):
+    """Map observed newest-first FIR values to our native ring, not its host layout."""
+    return r'''
+    FILE *seed=fopen(SEED "/ram","rb"); unsigned char ram[PC_SPU_RAM_SIZE];
+    need(seed && fread(ram,sizeof(ram),1,seed)==1 && !fclose(seed));
+    need(pc_spu_write(0,ram,sizeof(ram))==0);
+    rv.cur=CUR; rv.frame=COUNT; rv.pos=0;
+    for(int c=0;c<2;++c) {
+        int32_t h[39]; char file[4096];
+        snprintf(file,sizeof(file),"%s/h44%c",SEED,c?'R':'L'); seed=fopen(file,"rb");
+        need(seed && fread(h,156,1,seed)==1 && !fclose(seed));
+        for(int k=0;k<39;++k) rv.in[c][(39-k)%39]=h[k];
+        snprintf(file,sizeof(file),"%s/h22%c",SEED,c?'R':'L'); seed=fopen(file,"rb");
+        need(seed && fread(h,80,1,seed)==1 && !fclose(seed));
+        for(int k=0;k<20;++k) {
+            int age=2*k+(c!=(PHASE^1));
+            if(age<39) rv.out[c][(39-age)%39]=h[k];
+        }
+    }
+'''.replace('SEED', json.dumps(str(path))).replace('CUR', str(seed['cursor']*2)).replace(
+        'COUNT', str(seed['count'])).replace('PHASE', str(seed['phase']))
 
 
 def compare(native, redux, frames, replay=None):
@@ -174,7 +222,8 @@ def stage_boundary(out, frame):
         if len(data) != stride:
             raise ValueError('incomplete stage boundary')
         return data
-    before = record('native.trace', STRIDE, frame-1) if frame else struct.pack('<Iii',0x3f060,0,0)+bytes(8000)
+    before = record('native.trace', STRIDE, frame-1) if frame else (
+        (out/'initial.trace').read_bytes() if (out/'initial.trace').exists() else struct.pack('<Iii',0x3f060,0,0)+bytes(8000))
     other = record('redux.trace', STRIDE, frame-1) if frame else before
     if before != other:
         raise ValueError('stage attribution requires common preceding state')
@@ -185,7 +234,8 @@ def stage_boundary(out, frame):
     if hn[:78*4] != hr[:78*4]:
         raise ValueError('stage attribution requires common input FIR history')
     history = struct.unpack('<120i', hn)
-    c, sd, od = frame&1, ('R' if frame&1 else 'L'), ('L' if frame&1 else 'R')
+    c = history[118]^1
+    sd, od = ('R' if c else 'L'), ('L' if c else 'R')
     unit = ref.Unit(2,0x4080,0x4080)
     unit.addr = struct.unpack_from('<I',before)[0]*2
     unit.mem = {unit.base+2*i:v for i,v in enumerate(struct.unpack('<4000h',before[12:]))}
@@ -233,8 +283,8 @@ def stage_boundary(out, frame):
     return result
 
 
-def gdb_script(work, out, frames, regs):
-    config = dict(work=str(work), out=str(out), frames=frames, regs=regs, fields=FIELDS)
+def gdb_script(work, out, frames, regs, seed=None):
+    config = dict(work=str(work), out=str(out), frames=frames, regs=regs, fields=FIELDS, seed=str(seed) if seed else None)
     return '''set pagination off
 set confirm off
 set startup-with-shell off
@@ -246,12 +296,15 @@ run
 disable breakpoints
 python
 import gdb,json
+from pathlib import Path
 c=json.loads(CONFIG)
 inferior=gdb.selected_inferior()
 assert int(gdb.parse_and_eval('sizeof(PCSX::SPU::ReverbUnit)'))==168
 assert int(gdb.parse_and_eval('sizeof(int)'))==4
 live_ram=int(gdb.parse_and_eval('&this->spuMem[0]'))
 live_before=inferior.read_memory(live_ram,0x80000).tobytes()
+live_unit=int(gdb.parse_and_eval('&this->m_reverb'))
+unit_before=inferior.read_memory(live_unit,168).tobytes()
 saved=[]
 addresses=[]
 for name in ('h22L','h22R','h44L','h44R','altLeftTick','callCount'):
@@ -260,19 +313,30 @@ for name in ('h22L','h22R','h44L','h44R','altLeftTick','callCount'):
     assert size==dict(h22L=80,h22R=80,h44L=156,h44R=156,altLeftTick=1,callCount=4)[name]
     addresses.append(address)
     saved.append((address,inferior.read_memory(address,size).tobytes()))
-    inferior.write_memory(address,bytes(size))
-    assert inferior.read_memory(address,size).tobytes()==bytes(size)
-    print('zero-state',name,size)
+    initial=(Path(c['seed'])/name).read_bytes() if c['seed'] else bytes(size)
+    assert len(initial)==size
+    inferior.write_memory(address,initial)
+    assert inferior.read_memory(address,size).tobytes()==initial
+    print('declared-state',name,size)
 gdb.execute('set $u=(PCSX::SPU::ReverbUnit*)calloc(1,sizeof(PCSX::SPU::ReverbUnit))')
 gdb.execute('set $ram=(unsigned short*)calloc(1,0x80000)')
 gdb.execute('set $mix=(int*)calloc(90,4)')
+if c['seed']:
+    inferior.write_memory(int(gdb.parse_and_eval('$u')),(Path(c['seed'])/'unit').read_bytes())
+    inferior.write_memory(int(gdb.parse_and_eval('$ram')),(Path(c['seed'])/'ram').read_bytes())
 gdb.execute('set $u->mixStart=$mix')
 for field,value in [('StartAddr',0x3f060),('CurrAddr',0x3f060),('VolLeft',0x4080),('VolRight',0x4080)]:
     gdb.execute('set $u->rvb.%s=%d'%(field,value))
 for i,(name,value) in enumerate(zip(c['fields'],c['regs'])):
     if not (i<2 or 10<=i<30) and value>=32768: value-=65536
     gdb.execute('set $u->rvb.%s=%d'%(name,value))
-assert inferior.read_memory(int(gdb.parse_and_eval('$ram')),0x80000).tobytes()==bytes(0x80000)
+if c['seed']:
+    import struct
+    cur=struct.unpack_from('<i',(Path(c['seed'])/'unit').read_bytes(),4)[0]
+    gdb.execute('set $u->rvb.CurrAddr=%d'%cur)
+    expected=(Path(c['seed'])/'ram').read_bytes()
+else: expected=bytes(0x80000)
+assert inferior.read_memory(int(gdb.parse_and_eval('$ram')),0x80000).tobytes()==expected
 gdb.execute('set $handle=(void*)dlopen(%s,2)'%json.dumps(c['work']+'/driver.so'))
 gdb.execute('set $probe=(int (*)())dlsym($handle,"probe_run")')
 left=int(gdb.parse_and_eval("&'PCSX::SPU::ReverbUnit::mixLeft(int, unsigned short*, unsigned short)'"))
@@ -283,6 +347,7 @@ for address,data in saved:
     inferior.write_memory(address,data)
     assert inferior.read_memory(address,len(data)).tobytes()==data
 assert inferior.read_memory(live_ram,0x80000).tobytes()==live_before
+assert inferior.read_memory(live_unit,168).tobytes()==unit_before
 print('reverb blackbox: restored histories/counters exactly; live SPU RAM unchanged (524288 bytes)')
 print('reverb blackbox: captured %d frames'%c['frames'])
 end
@@ -308,12 +373,19 @@ def run(args):
         data = b''.join(struct.pack('<ii', 16384 if args.stimulus == 'step' or n == 0 else 0, 0)
                         for n in range(frames))
     (out/'input').write_bytes(data)
+    seed_path = args.seed.resolve() if args.seed else None
+    seed = load_seed(seed_path) if seed_path else None
+    if seed:
+        (out/'initial.trace').write_bytes(struct.pack('<Iii', seed['cursor'], 0, 0)+(seed_path/'ram').read_bytes()[0x7e0c0:])
     scratch = args.scratch.resolve()
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='probe-', dir=scratch) as temporary:
         work = Path(temporary)
         (work/'driver.c').write_text(DRIVER)
-        (work/'native.c').write_text(NATIVE)
+        native = NATIVE
+        if seed:
+            native = native.replace('pc_spu_reverb_set(&cfg);', 'pc_spu_reverb_set(&cfg);'+native_seed_setup(seed_path, seed))
+        (work/'native.c').write_text(native)
         subprocess.run(['cc','-shared','-fPIC','-O2',str(work/'driver.c'),'-o',str(work/'driver.so')], check=True)
         commands = subprocess.check_output(['ninja','-f','build/pc/build.ninja','-t','commands',
                                            'build/pc/obj/src/pc/spu/reverb.o'],cwd=ROOT,text=True)
@@ -328,7 +400,7 @@ def run(args):
                         str(work/'replay.wet'),'0','0'], check=True)
         import spu_reverb_ref
         regs = [int(v,16) for v in spu_reverb_ref.EXAMPLES[2][2].split()]
-        (work/'probe.gdb').write_text(gdb_script(work, out, frames, regs))
+        (work/'probe.gdb').write_text(gdb_script(work, out, frames, regs, seed_path))
         (work/'pcsx.json').write_text('{}\n')
         env = {k:v for k,v in os.environ.items() if not k.startswith(('MML_REDUX_SPU_', 'MML_R4_'))}
         env.update(MML_R4_STATE=str(args.state.resolve()),MML_R4_FRAMES='1200',MML_R4_UNLIMITED='1',
@@ -354,7 +426,7 @@ def run(args):
         if first_frames:
             stage=stage_boundary(out,min(first_frames))
             (out/'stage.json').write_text(json.dumps(stage,indent=2)+'\n')
-        result.update(stimulus='measured' if args.input else args.stimulus,
+        result.update(stimulus='external' if args.input else args.stimulus, initial_state=seed or 'zero',
                       input_sha256=hashlib.sha256(data).hexdigest(),
                       reference_sha256=hashlib.sha256(args.redux.read_bytes()).hexdigest(),
                       playback_sha256=hashlib.sha256((out/'playback.wav').read_bytes()).hexdigest(),
@@ -369,13 +441,14 @@ def main():
         parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--stimulus',choices=('impulse','step'),default='impulse')
     parser.add_argument('--frames',type=int,default=16384)
-    parser.add_argument('--input',type=Path,help='optional measured stereo s32 input, never committed')
+    parser.add_argument('--input',type=Path,help='optional stereo s32 input, never committed')
+    parser.add_argument('--seed',type=Path,help='optional validated reverb_input.py capture directory; default zero history')
     args = parser.parse_args()
     if not 1 <= args.frames <= 1000000:
         parser.error('--frames must be 1..1000000')
     try:
         run(args)
-    except (OSError,ValueError,subprocess.SubprocessError) as error:
+    except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as error:
         parser.exit(2,f'reverb-parity: {error}\n')
 
 

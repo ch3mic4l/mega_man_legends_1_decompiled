@@ -127,3 +127,64 @@ def test_stage_attribution_rejects_unproved_boundary(tmp_path, violation, match)
         (tmp_path/'native.trace').write_bytes(record()+record(cell=1))
     with pytest.raises(ValueError, match=match):
         probe.stage_boundary(tmp_path, 1)
+
+
+@pytest.fixture
+def seed(tmp_path):
+    import json
+    import reverb_input
+    import spu_reverb_ref
+    regs = [int(x, 16) for x in spu_reverb_ref.EXAMPLES[2][2].split()]
+    values = [0x3f060, 0x3ffff, 0x4080, 0x4080, 0, 0, 0, 0]+regs
+    (tmp_path/'unit').write_bytes(struct.pack('<40i', *values)+bytes(8))
+    (tmp_path/'ram').write_bytes(bytes(524288))
+    (tmp_path/'input').write_bytes(struct.pack('<2i', -123, 456))
+    for name, size in reverb_input.OBJECTS.items():
+        (tmp_path/name).write_bytes(bytes(size))
+    (tmp_path/'h44L').write_bytes(struct.pack('<39i', *([-123]*39)))
+    (tmp_path/'altLeftTick').write_bytes(b'\x01')
+    (tmp_path/'callCount').write_bytes(struct.pack('<I', 17))
+    (tmp_path/'before.history').write_bytes(b''.join(
+        (tmp_path/name).read_bytes() for name in reverb_input.OBJECTS))
+    (tmp_path/'result.json').write_text(json.dumps(dict(begin=17, frames=1)))
+    return tmp_path
+
+
+def test_observed_seed_configuration_and_fir_validation(seed):
+    assert probe.load_seed(seed) == dict(cursor=0x3ffff, phase=1, count=17)
+
+
+@pytest.mark.parametrize('offset,value', [(0,0), (4,0x3f05f), (4,0x40000),
+                                         (8,0), (12,0), (32,0)])
+def test_unsupported_seed_configuration_rejected(seed, offset, value):
+    raw = bytearray((seed/'unit').read_bytes())
+    struct.pack_into('<i', raw, offset, value)
+    (seed/'unit').write_bytes(raw)
+    with pytest.raises(ValueError, match='configuration/phase'):
+        probe.load_seed(seed)
+
+
+def test_inconsistent_seed_phase_rejected(seed):
+    (seed/'altLeftTick').write_bytes(b'\x00')
+    raw = bytearray((seed/'before.history').read_bytes())
+    raw[472] = 0
+    (seed/'before.history').write_bytes(raw)
+    with pytest.raises(ValueError, match='configuration/phase'):
+        probe.load_seed(seed)
+
+
+def test_seed_fir_outside_native_range_rejected(seed):
+    raw = struct.pack('<39i', *([32768]*39))
+    (seed/'h44L').write_bytes(raw)
+    before = (seed/'before.history').read_bytes()
+    (seed/'before.history').write_bytes(raw+before[156:])
+    with pytest.raises(ValueError, match='outside s16'):
+        probe.load_seed(seed)
+
+
+@pytest.mark.parametrize('metadata', ['{}', '{', '{"begin":true,"frames":1}',
+                                     '{"begin":17,"frames":0}'])
+def test_invalid_seed_metadata_rejected(seed, metadata):
+    (seed/'result.json').write_text(metadata)
+    with pytest.raises((ValueError, KeyError)):
+        probe.load_seed(seed)
