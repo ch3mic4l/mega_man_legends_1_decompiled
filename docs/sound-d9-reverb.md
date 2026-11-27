@@ -1108,7 +1108,7 @@ The committed latch's WAV is byte-identical to the live read's over the whole 7,
 EON bit changes between its first frame and its next key on, so the latch changes nothing audible here (as m7-reverbpar1's
 "first native render" control predicted). The fixed 228–238 s window no longer holds the phrase: the route's jingle now
 starts at vblank 13,371 (first key on; `SsSepOpen` 13,361), 308 vblanks before the old 13,679, so the alignment finds
-correlation 0.889 only (reverbpar1 found the same).
+correlation 0.895 only (reverbpar1 found the same).
 
 **The next divergence (retimed window).** The first failing window is native **223.1 s R** (Redux 5.57 s): −1.60 dB (native
 −17.10, Redux −15.50 dBFS), then 223.2–223.6 R. Its cause is the send of the jingle's opening notes. Of the 44 jingle key-ons
