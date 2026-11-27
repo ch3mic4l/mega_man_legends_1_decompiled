@@ -355,7 +355,7 @@ void functest_st12_Stg_intro_step(void) {
     free(old_ram);
 }
 
-/* st13 Stg_intro_step retains its own registry row after FUNCTIONAL restoration: the same cases, run on their own. */
+/* st13 Stg_intro_step (inherited FAKEMATCH) has its own registry row: the same cases, run on their own. */
 /* A fixture must return the hooks its caller supplied, including non-NULL hooks. */
 static long long intro_gen_sentinel(int kind, long long a, long long b, long long c) {
     (void)kind; (void)a; (void)b; (void)c; FT_CHECK(0); return 0;
