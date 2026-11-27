@@ -1571,7 +1571,7 @@ extern u16 D_80110F42[][25];
 /* Initialize the flagged model effect and its tile state.
  * Restore cached colours when flag 0x62D is set, then cache colours and vertices.
  * Select the state by model variant and prepare the effect texture. */
-/* FAKEMATCH(ps1-split, edited body): computed four-byte store, refused 2026-11-10; attempted registered split macros (R1, 2026-11-19). */
+/* FAKEMATCH(ps1-split, edited body): computed four-byte store, refused 2026-11-10; registered split macros (R1, 2026-11-19). */
 void Stg_init_flagged_model_effect(StgRec *rec) {
     StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
     u32 i;
@@ -1596,8 +1596,8 @@ void Stg_init_flagged_model_effect(StgRec *rec) {
         PS1_COPY_HALF8_FROM_BYTES(StgPos, D_80110CF4[rec->f03][i], Model_table_entry(PS1_GET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y), i | 0x10000));
     }
     model = PS1_P(u8, PS1_GET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y));
-    model = PS1_P(u8, PS1_GET_BYTES_WORD(model + 0x70));
-    vtx = PS1_P(u16, PS1_GET_BYTES_WORD(model + 0x24));
+    model = PS1_P(u8, PS1_GET_BYTES_WORD(model + 0x70)); /* PS1-layout */
+    vtx = PS1_P(u16, PS1_GET_BYTES_WORD(model + 0x24)); /* PS1-layout */
     for (i = 0; i < 0x19; i++) {
         D_80110F42[rec->f03][i] = vtx[1];
         vtx += 4;
