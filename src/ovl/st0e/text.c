@@ -486,21 +486,18 @@ void Stg_title_controller_phase_1_walk(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: Stg_init_script_pair_cursor(rec, the record at 0x500, 1). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the real script member's own-type address is retained across exactly one animation call for one use (D7, 2026-11-02 / 11-11; edited-body ruling 2026-11-18). */
 void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
-    StgRec *sub = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgTabRec *sub = &((St0eTitleControllerRec *)rec)->script;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x10, 0);
         rec->state++;
     }
     if (D_800C4C58 == 0x4B) {
-        Stg_init_script_pair_cursor((s32)PS1_A(rec), (void *)sub, 1);
+        Stg_init_script_pair_cursor((s32)PS1_A(rec), sub, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", Stg_title_controller_phase_2_cue_row_1);
-#endif
 
 /* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
  * Then a switch on D_800C4C58, each case calling Stg_init_script_pair_cursor(r, the record at 0x500, n):
