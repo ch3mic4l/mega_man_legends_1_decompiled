@@ -2505,3 +2505,61 @@ def test_retrotool9fix_r2_l1_command_entries_l2_fence_executables(tree):
     # a multi-line subshell's export ends with it
     sub = head + '```sh\n(\n  export X="$T/c"\n  build/pc/pc_game\n)\nrm -rf "$T"\nbuild/pc/pc_game\n```\n'
     assert o_found(tree, o_report(tree, [], sub), brief) == ([], [])
+
+
+def test_retrotool9fix_r3_l2_subshells_inherit_l1_command_labels_fail_safe(tree):
+    """m7-retrotool9fix r2 review: P2 #1, the lines of a `( ... )` subshell were skipped, though a subshell inherits the outer
+    exports and the folders already removed; P2 #2, any header with the word "command" made a command column (`Expected command
+    output`). r3 makes [L1]/[L2] fail safe: an entry the lint cannot be sure is a command, or a shell construct it does not model,
+    is an unchecked note, never a silent pass."""
+    brief = "# Task m7-x\n## Do\n1. Prepare release recipes for the two checks.\n"
+    head = f"## For the user\nEnvironment: `desktop`.\nRevision: `{SHA40}`\n"
+    stale = 'export XDG_CONFIG_HOME="$T/config"\nrm -rf "$T"\n'
+    rules = lambda body: [r for r, _ in o_found(tree, o_report(tree, [], head + body), brief)[0]]
+    # P2 #1: an inherited stale export fails inside a subshell, with and without arguments, multi-line and inline
+    for run in ("(\n  build/pc/pc_game --listen\n)\n", "(\n  build/pc/pc_game\n)\n", "( build/pc/pc_game )\n",
+                "( build/pc/pc_game ) > log 2>&1\n", 'echo "$(build/pc/pc_game --version)"\n'):
+        assert rules("```sh\n" + stale + run + "```\n") == ["L2"], run
+        assert o_found(tree, o_report(tree, [], head + "```sh\n" + stale + "unset XDG_CONFIG_HOME\n" + run + "```\n"),
+                       brief) == ([], []), run
+    # export, removal and run all inside one subshell fail; an `unset` only inside a finished subshell does not repair the outer
+    assert rules("```sh\n(\n" + stale + "  build/pc/pc_game\n)\n```\n") == ["L2"]
+    assert rules('```sh\n(export X="$T/c"; rm -rf "$T"; build/pc/pc_game)\n```\n') == ["L2"]
+    assert rules("```sh\n" + stale + "( unset XDG_CONFIG_HOME; true )\nbuild/pc/pc_game\n```\n") == ["L2"]
+    # the safe shapes stay clean: a subshell's own export ends with it, a per-command override, `env -u`
+    for body in ('```sh\n(\n  export X="$T/c"\n  build/pc/pc_game\n)\nrm -rf "$T"\nbuild/pc/pc_game\n```\n',
+                 '```sh\n( export X="$T/c"; build/pc/pc_game )\nrm -rf "$T"\nbuild/pc/pc_game\n```\n',
+                 "```sh\n" + stale + 'XDG_CONFIG_HOME="$HOME/.c" build/pc/pc_game\n```\n',
+                 "```sh\n" + stale + "env -u XDG_CONFIG_HOME build/pc/pc_game\n```\n"):
+        assert o_found(tree, o_report(tree, [], head + body), brief) == ([], []), body
+    # the export reaches the removed folder through `${T}`, `$X` or a move
+    for body in ('```sh\nexport X="${T}/c"\nrm -rf "$T"\nbuild/pc/pc_game\n```\n',
+                 '```sh\nexport X="$T/c"\nrm -rf "$X"\nbuild/pc/pc_game\n```\n',
+                 '```sh\nexport X="$T/c"\nmv "$T" "$T.old"\nbuild/pc/pc_game\n```\n',
+                 '```sh\nexport X="$HOME/t/c"\nrm -rf ~/t/\nbuild/pc/pc_game\n```\n'):
+        assert rules(body) == ["L2"], body
+    # constructs [L2] does not model are unchecked notes, never a silent pass
+    for body in ("```sh\nsource env.sh\nbuild/pc/pc_game\n```\n", "```sh\neval \"$CMD\"\n```\n",
+                 "```sh\nplay() { make pc; }\nplay\n```\n", "```sh\ncat <<EOF > s.sh\nmake pc\nEOF\n```\n",
+                 '```sh\nexport X="$T/c"\ncd "$T/.."\nrm -rf t\nbuild/pc/pc_game\n```\n',
+                 '```sh\nexport X="$T/c"\nfind "$T" -delete\nbuild/pc/pc_game\n```\n',
+                 "```sh\nset -a\nmake pc\n```\n", "```sh\n(\nmake pc\n```\n"):
+        found, notes = o_found(tree, o_report(tree, [], head + body), brief)
+        assert found == [] and [r for r, _ in notes] and {r for r, _ in notes} == {"L2"}, body
+    # P2 #2: a header that names output is no command column; an explicit label is
+    out = "| Expected command output | Revision |\n|---|---|\n| `desktop` | `aaaaaaa` |\n"
+    assert rules(out) == ["L1"]
+    assert rules(out.replace("Expected command output", "Expected output")) == ["L1"]
+    for label in ("Command", "Commands", "**Run**", "Shell"):
+        assert o_found(tree, o_report(tree, [], head + f"| Check | {label} |\n|---|---|\n| listen | `make pc` |\n"),
+                       brief) == ([], []), label
+    for label in ("Command result", "Notes on commands", "Command output"):
+        assert rules(f"| {label} | Check |\n|---|---|\n| `make pc` | listen |\n") == ["L1"], label
+    # L1 entries it cannot be sure of are an unchecked note: a non-label command header, an unquoted Command: value, a single
+    # word or a span after a conjunction in a step, a fence of a language it does not read
+    for body in ("| Command to paste |\n|---|\n| `make pc` |\n", "Command: make pc\n", "1. Play with `desktop` sound\n",
+                 "1. `make`\n", "1. Build it and `make pc`\n"):
+        found, notes = o_found(tree, o_report(tree, [], head + body), brief)
+        assert found == [] and [r for r, _ in notes] == ["L1"], body
+    found, notes = o_found(tree, o_report(tree, [], head + "```powershell\nmake pc\n```\n"), brief)
+    assert [r for r, _ in found] == ["L1"] and "powershell" in notes[0][1]

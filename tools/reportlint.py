@@ -121,8 +121,12 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         file where it is not defined (or nowhere); [L1] a brief asking for a release recipe / user-check commands: the
                         recipe section (`For the user`, `user check`, `release recipe`, `acceptance`) declares its environment, pins a
                         40-hex revision and gives commands; [L2] a recipe command running while an `export` still points into a folder
-                        an earlier command removed. Not parsed: an obligation said only in other words, and whether a row's evidence
-                        proves its result (the reviewer reads that); a carried item naming no task or file is an unchecked note.
+                        an earlier command removed (a `( ... )` subshell or `$( ... )` inherits the state, its own exports end with
+                        it). [L1]/[L2] fail safe: an entry they cannot be sure is a command (a non-label `... command ...` column, a
+                        single word in a step) and a shell construct they do not model (here-docs, `source`, `eval`, functions,
+                        `if`/`case`/`for`, `set -a`, a relative `rm` after `cd`) are unchecked notes. Not parsed: an obligation said
+                        only in other words, and whether a row's evidence proves its result (the reviewer reads that); a carried
+                        item naming no task or file is an unchecked note.
   Class 1 (cited exits/PASS): a run whose exit is 0 but whose result line reports FAIL / NO VERDICT / CONFLICT / `N failed`, or
                         a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]).
 
@@ -2129,17 +2133,30 @@ L_META_LABEL_RE = re.compile(r"^(?:env(?:ironment)?|host|machine|display|sound|a
                              r"|binary|binaries|executables?|programs?|variables?|vars?|revision|rev|commit|sha|tip|head|base|branch"
                              r"|tree|worktree|repo(?:sitory)?|checkout|report|brief|tested|status|expected|result|output|note|notes"
                              r"|input|disc|disk|image|card|save|location|where|version)\b", re.I)
-# a table column whose header names commands
-L_CMD_COL_RE = re.compile(r"\b(?:commands?|cmds?|run|how to run|shell|invocation)\b", re.I)
+# a table column headed by a command label: the header is the label, not a word in it (m7-retrotool9fix r2 review P2 #2)
+L_CMD_COL_RE = re.compile(r"^(?:(?:exact |shell |run )?commands?(?: lines?)?|cmds?|command\(s\)|run|to run|how to run|shell"
+                          r"|invocation)$", re.I)
+# a header naming output, a result, expectations or notes never holds commands, whatever else it says (`Expected command output`)
+L_NOT_CMD_COL_RE = re.compile(r"\b(?:outputs?|results?|expected|expects?|notes?|outcomes?|status|says|prints?|shows?"
+                              r"|descriptions?|purpose|why|effects?|comments?)\b", re.I)
+# a header with a command word that is no label (`Command to paste`): its cells are unchecked commands
+L_CMD_WORD_RE = re.compile(r"\b(?:commands?|cmds?|run|shell|invocation)\b", re.I)
 # the words right before a span that put it in a step's run position (`1. \`make\``, `then \`x\``, `Listening: \`x\``)
 L_RUN_POS_RE = re.compile(r"(?:^|[:;,(]|\b(?:run|runs|running|then|and|or|type|enter|execute|with|using|via|do|start|launch"
                           r"|build|play|call|invoke|first|next|finally|again|also)\b)\s*$", re.I)
 L_CONSOLE_LANGS = {"console", "shell-session"}
-L_EXPORT_RE = re.compile(r"^\s*export\s+(.*)$")
-L_ASSIGN_RE = re.compile(r"([A-Za-z_]\w*)=(\"[^\"]*\"|'[^']*'|\S+)")
-L_RM_RE = re.compile(r"^\s*rm\s+(?:-\w+\s+)*-\w*r\w*\s+(.*)$|^\s*rm\s+-\w*r\w*\s+(?:-\w+\s+)*(.*)$")
-L_UNSET_RE = re.compile(r"^\s*unset\s+(.*)$")
-L_CMD_SPLIT_RE = re.compile(r"\s*(?:&&|\|\||;|\|)\s*")
+# run words that make a step's span a sure command (`1. Run \`make pc\``); after a conjunction (`with`, `and`) it is unsure
+L_RUN_SURE_RE = re.compile(r"(?:^|:|\b(?:run|runs|running|then|type|enter|execute|invoke|call|launch|start|do|first|next|finally"
+                           r"|again|also)\b)\s*$", re.I)
+# fence languages that hold no shell commands (no note); any other non-shell language gives an unchecked note
+L_TEXT_LANGS = {"text", "txt", "plain", "plaintext", "output", "log", "diff", "markdown", "md", "json", "yaml", "yml", "toml",
+                "ini", "c", "cpp", "h", "python", "py", "lua", "nohighlight", "none", "csv", "xml", "html"}
+# shell words that open or join a compound command (stripped), close one (skipped), and builtins that start no program
+L_SH_CTRL = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "time"}
+L_SH_END = {"fi", "done", "esac", "}"}
+# the unique unknown value _l_sh_scan puts in for a substitution
+L_PLACEHOLDER_RE = re.compile(r"\$\(#\d+\)")
+L_SH_NORUN = {"cd", "pushd", "popd", "set", "shopt", "true", "false", ":", "wait", "echo", "printf", "umask", "test", "[", "[["}
 
 
 def brief_paragraphs(brief):
@@ -2549,103 +2566,518 @@ def _l_cells(row):
     return cells + [cur]
 
 
-def _l_uncomment(line):
-    """LINE without a trailing shell comment (` # ...` outside quotes)."""
-    q = None
-    for i, ch in enumerate(line):
-        if q:
-            q = None if ch == q else q
-        elif ch in "\"'":
-            q = ch
-        elif ch == "#" and (i == 0 or line[i - 1].isspace()):
-            return line[:i].rstrip()
-    return line
+def _l_header_kind(cell):
+    """A table header CELL's column kind (m7-retrotool9fix r2 review P2 #2): "strong" when the header is a command label
+    (`Command`, `Commands`, `Run`, `Shell`, ...), "weak" when it only has a command word in it (`Command to paste`: unchecked),
+    None when it names something else; a header naming output, a result, expectations or notes never holds commands
+    (`Expected command output`)."""
+    h = re.sub(r"[*_`]", "", cell).strip().rstrip(":").strip()
+    if L_NOT_CMD_COL_RE.search(h):
+        return None
+    if L_CMD_COL_RE.match(h):
+        return "strong"
+    return "weak" if L_CMD_WORD_RE.search(h) else None
 
 
-def _l_step_spans(text):
-    """The spans of a step's TEXT that stand in a run position (at its start, or after `:`, `,`, `then`, `run`, ...): a span in
-    running prose ("Log in to the `desktop` session") names a thing, it runs nothing."""
-    out = []
-    for m in L_SPAN_RE.finditer(text):
-        before = re.sub(L_SPAN_RE, "", text[:m.start()])
-        if L_RUN_POS_RE.search(before):
-            out.append(m.group(1))
+def _l_span_kind(span, before):
+    """How sure a list step's SPAN is a command, from the text BEFORE it: "strong" at the step's start, after a run verb or after a
+    `Label:` when it is a command line (arguments, an operator, `./x`, `$X/x`), "weak" for a single word or a span after a
+    conjunction (`Play with \\`desktop\\` sound`: unchecked, never a silent pass), "path" for a bare path (it may name a file:
+    no [L1] command, still read by [L2]), None in running prose."""
+    if not L_RUN_POS_RE.search(before):
+        return None
+    s = span.strip()
+    if L_BARE_PATH_RE.match(s):
+        return "path"
+    line_like = bool(re.search(r"\s|&&|\|\||[;|]", s)) or bool(re.match(r"^(?:\.{1,2}/|~/|\"?\$)", s))
+    return "strong" if line_like and L_RUN_SURE_RE.search(before) else "weak"
+
+
+def _l_fence_lines(lang, raw):
+    """The shell lines [(n, text)] of a fence of LANG holding RAW [(n, text)]: a console fence keeps its `$ ` / `% ` lines (prompt
+    cut) and the `> ` lines continuing them; any other shell fence keeps every line, a leading `$ ` prompt cut."""
+    out, kept = [], False
+    for n, x in raw:
+        if lang in L_CONSOLE_LANGS:
+            m = re.match(r"^\s*[$%]\s+(.*)$", x)
+            if m:
+                out.append((n, m.group(1)))
+                kept = True
+            elif kept and re.match(r"^\s*>\s?", x):
+                out.append((n, re.sub(r"^\s*>\s?", "", x)))
+            else:
+                kept = False  # output
+        else:
+            out.append((n, re.sub(r"^\s*\$\s+", "", x)))
     return out
 
 
 def l_commands(body):
-    """[(line, command, counts)] of a recipe section's BODY [(line, text)]. Only command entries hold commands (m7-retrotool9fix r1
-    review P2 #1): each line of a fenced shell block (```, ```sh/bash/shell/zsh; in ```console only the `$ ` lines; comments
-    skipped, `\\` continuations joined), the spans of a `Command:` / `Run:` / `Step N:` line, the cells of a table column headed
-    `Command` / `Run`, and the run-position spans of a list step. A metadata line (`Environment:`, `Revision:`, `Binary:`, ...),
-    a heading and running prose hold none. A bare revision or variable name is never a command. COUNTS says whether the command
-    establishes [L1]'s "exact command": a bare inline path (`build/pc/pc_game` in a step) may name a file, so it does not; every
-    fence line does, a bare path there runs the program. All of them feed [L2] (m7-retrotool9fix r1 review P2 #2)."""
-    out, fence, cont, cols, sub = [], None, None, None, False
+    """([(line, kind, payload, strength)], notes) of a recipe section's BODY [(line, text)]. Only command entries hold commands
+    (m7-retrotool9fix r1 review P2 #1): a fenced shell block (```, ```sh/bash/shell/zsh; in ```console only the `$ ` lines) as
+    one script (KIND "fence", PAYLOAD its lines), the spans of a `Command:` / `Run:` / `Step N:` line, the cells of a column
+    headed by a command label, and the run-position spans of a list step (KIND "span", PAYLOAD the span). A metadata line
+    (`Environment:`, `Revision:`, ...), a heading and running prose hold none; a bare revision or variable name is never a
+    command. STRENGTH says how sure the entry is a command (`_l_span_kind`): only a "strong" one establishes [L1]'s exact
+    command, a "weak" one gives an unchecked note (m7-retrotool9fix r3: fail safe), a "path" one only feeds [L2]. NOTES
+    [(line, text)]: a fence of a language this lint does not read."""
+    out, notes, fence, cols = [], [], None, None
     for i, (n, x) in enumerate(body):
         f = L_FENCE_RE.match(x)
         if f:
-            lang = (f.group(1) or "").lower()
-            fence = None if fence is not None else (lang if lang in L_SHELL_LANGS else False)
-            cont, sub = None, False
+            if fence is None:
+                lang = (f.group(1) or "").lower()
+                if lang not in L_SHELL_LANGS and lang not in L_TEXT_LANGS:
+                    notes.append((n, f"a ```{lang} fence: this lint reads no {lang} commands, so its [L1]/[L2] checks of it are "
+                                  "unchecked, not a pass; write the steps as a ```sh fence"))
+                fence = (n, lang if lang in L_SHELL_LANGS else False, [])
+            else:
+                if fence[1] is not False:
+                    out.append((fence[0], "fence", _l_fence_lines(fence[1], fence[2]), "fence"))
+                fence = None
             continue
         if fence is not None:
-            if fence is False:
-                continue
-            y = x.rstrip()
-            if cont:
-                y, n = cont[1] + " " + re.sub(r"^\s*>\s?", "", y).strip(), cont[0]
-                cont = None
-            elif fence in L_CONSOLE_LANGS:
-                m = re.match(r"^\s*[$%]\s+(.*)$", y)
-                if not m:
-                    continue  # output
-                y = m.group(1)
-            else:
-                y = re.sub(r"^\s*\$\s+", "", y)
-            if y.lstrip().startswith("#"):
-                continue
-            y = _l_uncomment(y)
-            if y.endswith("\\"):
-                cont = (n, y[:-1].rstrip())
-                continue
-            if y.strip() in ("(", ")"):
-                sub = y.strip() == "("
-                continue
-            if y.strip() and not L_VALUE_RE.match(y.strip()):
-                out.append((n, ("( " if sub else "") + y.strip(), True))  # a multi-line `( ... )` subshell's exports end with it
+            fence[2].append((n, x.rstrip()))
             continue
-        cont = None
         s = x.strip()
         if s.startswith("|"):
             nxt = body[i + 1][1].strip() if i + 1 < len(body) else ""
             if cols is None and re.match(r"^\|?\s*:?-{2,}", nxt):
-                cols = {k for k, c in enumerate(_l_cells(s)) if L_CMD_COL_RE.search(c)}
+                cols = {k: kd for k, c in enumerate(_l_cells(s)) if (kd := _l_header_kind(c))}
                 continue
             if re.match(r"^\|?\s*:?-{2,}", s):
                 continue
-            spans = [sp for k, c in enumerate(_l_cells(s)) if k in (cols or ()) for sp in L_SPAN_RE.findall(c)]
-            out += [(n, sp, True) for sp in spans]
+            for k, c in enumerate(_l_cells(s)):
+                if k not in (cols or {}):
+                    continue
+                spans = L_SPAN_RE.findall(c)
+                out += [(n, "span", sp, cols[k]) for sp in spans]
+                if not spans and c.strip() and c.strip() not in ("-", "—", "–", "n/a"):
+                    out.append((n, "span", c.strip(), "weak"))
             continue
         cols = None
         m = L_STEP_RE.match(x)
         text = m.group(1) if m else s
         lab = L_LABEL_RE.match(text)
-        if lab and L_META_LABEL_RE.match(lab.group(1).strip()) and not L_CMD_LABEL_RE.match(lab.group(1).strip()):
+        lname = lab.group(1).strip() if lab else ""
+        if lab and L_CMD_LABEL_RE.match(lname):
+            spans = L_SPAN_RE.findall(text)
+            out += [(n, "span", sp, "strong") for sp in spans]
+            if not spans and text[lab.end():].strip():
+                out.append((n, "span", text[lab.end():].strip(), "weak"))
+        elif lab and L_META_LABEL_RE.match(lname):
             continue
-        if lab and L_CMD_LABEL_RE.match(lab.group(1).strip()):
-            out += [(n, sp, True) for sp in L_SPAN_RE.findall(text)]
         elif m:
-            out += [(n, sp, not L_BARE_PATH_RE.match(sp.strip())) for sp in _l_step_spans(text)]
-    return [(n, c, k) for n, c, k in out if not L_VALUE_RE.match(c.strip())]
+            for sm in L_SPAN_RE.finditer(text):
+                kd = _l_span_kind(sm.group(1), re.sub(L_SPAN_RE, "", text[:sm.start()]))
+                if kd:
+                    out.append((n, "span", sm.group(1), kd))
+    if fence is not None and fence[1] is not False:
+        notes.append((fence[0], "a shell fence is never closed: its commands are read to the section's end"))
+        out.append((fence[0], "fence", _l_fence_lines(fence[1], fence[2]), "fence"))
+    return [o for o in out if o[1] == "fence" or not L_VALUE_RE.match(o[2].strip())], notes
 
 
-def l_recipe(lines, brief):
+def _l_close(src, j, open_="(", close=")"):
+    """The index of the `)` closing the group whose body starts at SRC[J] (quotes and nested groups skipped), or -1."""
+    depth, q = 1, None
+    while j < len(src):
+        ch = src[j]
+        if q:
+            if ch == "\\" and q == '"':
+                j += 1
+            elif ch == q:
+                q = None
+        elif ch == "\\":
+            j += 1
+        elif ch in "'\"`":
+            q = ch
+        elif ch == open_:
+            depth += 1
+        elif ch == close:
+            depth -= 1
+            if depth == 0:
+                return j
+        j += 1
+    return -1
+
+
+def _l_sh_scan(lines):
+    """(events, notes) of the shell script LINES [(n, text)] (m7-retrotool9fix r3). EVENTS in order: ("(", n) and (")", n) for
+    a `( ... )` subshell, ("cmd", n, words, subs, local) for a simple command: WORDS with quotes removed, SUBS the scanned events of
+    its `$( ... )`, `` `...` `` and `<( ... )` substitutions (run in subshells before it), LOCAL when it runs in a subshell of
+    its own (in a pipeline or after `&`). Quotes, `\\` continuations, comments, `;` `&&` `||` `|` `&` and newlines are modelled;
+    a here-document's body is skipped with a note; a construct the scanner does not model gives a note [(n, text)]."""
+    src, at = "", []
+    for n, x in lines:
+        src += x + "\n"
+        at += [n] * (len(x) + 1)
+    N = len(src)
+    events, notes = [], []
+    st = {"words": [], "cur": None, "subs": [], "start": None, "prev": None, "depth": 0}
+
+    def line(k):
+        return at[min(k, N - 1)] if N else 1
+
+    def add(k, text):
+        if st["cur"] is None:
+            st["cur"], st["start"] = "", (k if st["start"] is None else st["start"])
+        st["cur"] += text
+
+    def end_word():
+        if st["cur"] is not None:
+            st["words"].append(st["cur"])
+            st["cur"] = None
+
+    def end_cmd(term):
+        end_word()
+        if st["words"] or st["subs"]:
+            pipe = term in ("|", "|&") or st["prev"] in ("|", "|&")
+            events.append(("cmd", line(st["start"] if st["start"] is not None else 0), st["words"], st["subs"],
+                           pipe or term == "&"))
+        st.update(words=[], subs=[], start=None, prev=term)
+
+    def sub(k, body_start, body_end):
+        inner, n0 = src[body_start:body_end], body_start
+        sl, pos = [], n0
+        for part in inner.split("\n"):
+            sl.append((line(pos), part))
+            pos += len(part) + 1
+        ev, nt = _l_sh_scan(sl)
+        st["subs"].append(ev)
+        notes.extend(nt)
+        if st["start"] is None:
+            st["start"] = k
+        return f"$(#{k})"  # a unique unknown value
+
+    heredocs, i = [], 0
+    while i < N:
+        c = src[i]
+        if c == "\\":
+            if src.startswith("\n", i + 1):
+                i += 2
+                continue
+            add(i, src[i + 1:i + 2])
+            i += 2
+            continue
+        if c == "'":
+            k = src.find("'", i + 1)
+            if k < 0:
+                notes.append((line(i), "an unclosed `'` quote: the rest of the script is read as one word"))
+                k = N
+            add(i, src[i + 1:k])
+            i = k + 1
+            continue
+        if c == '"':
+            j, buf = i + 1, ""
+            while j < N and src[j] != '"':
+                if src[j] == "\\" and j + 1 < N:
+                    buf += "" if src[j + 1] == "\n" else src[j + 1]
+                    j += 2
+                elif src.startswith("$((", j):
+                    k = _l_close(src, j + 3)
+                    k = N if k < 0 else k + 1
+                    buf += src[j:k + 1]
+                    j = k + 1
+                elif src.startswith("$(", j):
+                    k = _l_close(src, j + 2)
+                    if k < 0:
+                        notes.append((line(j), "an unclosed `$(`: the rest of the script is read as its substitution"))
+                        k = N
+                    buf += sub(j, j + 2, k)
+                    j = k + 1
+                elif src[j] == "`":
+                    k = src.find("`", j + 1)
+                    k = N if k < 0 else k
+                    buf += sub(j, j + 1, k)
+                    j = k + 1
+                else:
+                    buf += src[j]
+                    j += 1
+            if j >= N:
+                notes.append((line(i), "an unclosed `\"` quote: the rest of the script is read as one word"))
+            add(i, buf)
+            i = j + 1
+            continue
+        if src.startswith("$((", i):
+            k = _l_close(src, i + 3)
+            k = N if k < 0 else k + 1
+            add(i, src[i:k + 1])
+            i = k + 1
+            continue
+        if src.startswith("$(", i) or (c in "<>" and src.startswith("(", i + 1) and st["cur"] is None):
+            k = _l_close(src, i + 2)
+            if k < 0:
+                notes.append((line(i), "an unclosed `$(`: the rest of the script is read as its substitution"))
+                k = N
+            add(i, sub(i, i + 2, k))
+            i = k + 1
+            continue
+        if c == "`":
+            k = src.find("`", i + 1)
+            k = N if k < 0 else k
+            add(i, sub(i, i + 1, k))
+            i = k + 1
+            continue
+        if src.startswith("<<", i) and not src.startswith("<<<", i):
+            m = re.match(r"<<(-?)\s*(['\"]?)([^\s'\";&|<>()]+)\2", src[i:])
+            if m:
+                heredocs.append((m.group(3), bool(m.group(1))))
+                notes.append((line(i), f"a here-document (`<<{m.group(3)}`): its body is not read as commands, so what it runs "
+                              "is unchecked"))
+                end_word()
+                i += m.end()
+                continue
+        if c == "#" and st["cur"] is None:
+            k = src.find("\n", i)
+            i = N if k < 0 else k
+            continue
+        if c in " \t":
+            end_word()
+            i += 1
+            continue
+        if c == "\n":
+            end_cmd(";")
+            i += 1
+            for delim, dash in heredocs:
+                while i < N:
+                    k = src.find("\n", i)
+                    k = N if k < 0 else k
+                    body, i = src[i:k], k + 1
+                    if (body.lstrip("\t") if dash else body).strip() == delim:
+                        break
+            heredocs = []
+            continue
+        if c in ";&|":
+            if c == "&" and (src.startswith(">", i + 1) or (st["cur"] or "").endswith((">", "<"))):
+                add(i, c)  # a redirection: `&>log`, `2>&1`
+                i += 1
+                continue
+            op = next(o for o in ("&&", "||", ";;", "|&", ";", "|", "&") if src.startswith(o, i))
+            end_cmd(op)
+            i += len(op)
+            continue
+        if c == "(":
+            if st["cur"] is None and all(w in L_SH_CTRL for w in st["words"]):
+                end_cmd(";")
+                events.append(("(", line(i)))
+                st["depth"] += 1
+                i += 1
+                continue
+            if (st["cur"] or "").endswith("="):  # an array `a=(x y)`
+                k = _l_close(src, i + 1)
+                k = N - 1 if k < 0 else k
+                add(i, src[i:k + 1])
+                i = k + 1
+                continue
+            notes.append((line(i), "a shell function definition: the commands of its body are read where they stand, not where it "
+                          "is called"))
+            i += 2 if src.startswith(")", i + 1) else 1
+            end_word()
+            st["words"] = []
+            continue
+        if c == ")":
+            end_cmd(";")
+            if st["depth"]:
+                events.append((")", line(i)))
+                st["depth"] -= 1
+            else:
+                notes.append((line(i), "a `)` that closes no subshell (a `case` pattern?): `case` is not modelled, its branches are "
+                              "read as one straight run"))
+            i += 1
+            continue
+        add(i, c)
+        i += 1
+    end_cmd(";")
+    if st["depth"]:
+        notes.append((line(N - 1), "a `(` subshell is never closed: its exports are taken to end with the script"))
+    return events, notes
+
+
+def _l_norm(path):
+    """PATH without trailing `/`, `/.` or `/*` (`rm -rf "$T"/*` empties `$T`)."""
+    p = re.sub(r"^~(?=/|$)", "$HOME", re.sub(r"/+", "/", path))
+    while p.endswith(("/", "/.", "/*")) and len(p) > 1:
+        p = p[:-1] if p.endswith("/") else p[:-2]
+    return p
+
+
+def _l_expand(s, shvars):
+    """S with the known values of SHVARS ({name: [value, exported]}) put in for `$NAME` / `${NAME}` (a few rounds)."""
+    for _ in range(5):
+        t = re.sub(r"\$\{(\w+)\}|\$(\w+)", lambda m: (shvars.get(m.group(1) or m.group(2)) or [None])[0] or m.group(0), s)
+        if t == s:
+            break
+        s = t
+    return re.sub(r"\$\{(\w+)\}", r"$\1", s)  # `${T}` and `$T` are one unknown
+
+
+def _l_sh_cmd(n, words, sh, local, ctx):
+    """[L2] for one simple command WORDS at line N: apply what it does to SH ({"vars": {name: [value, exported]}, "stale": {name:
+    (target, line)}}) and report a run while an exported variable points into a removed folder. LOCAL (a pipeline or `&`) keeps
+    its exports from the shell. CTX holds the findings, the notes and whether [L2] already reported."""
+    w, ctrl = [], False
+    it = iter(words)
+    for x in it:  # redirections (`> log`, `2>&1`, `<in`) are no words of the command
+        if re.match(r"^\d*(?:[<>]|&>)", x):
+            if re.fullmatch(r"\d*(?:[<>]{1,2}|&>{1,2}|<<<)", x):
+                next(it, None)
+            continue
+        w.append(x)
+    while w and w[0] in L_SH_CTRL:
+        ctrl |= w[0] not in ("{", "!", "time")
+        w.pop(0)
+    if ctrl:
+        ctx["note"](n, "a shell `if` / `while` / `until` block: its branches are read as one straight run, so [L2] on them is "
+                       "unchecked")
+    if not w or w[0] in L_SH_END:
+        return
+    if w[0] in ("for", "case", "select", "function"):
+        ctx["note"](n, f"a shell `{w[0]}`: not modelled, so [L2] on what it runs is unchecked")
+        return
+    if len(w) == 1 and re.fullmatch(r"[0-9a-f]{7,40}", w[0]):
+        return  # a bare revision
+    shv, stale = sh["vars"], sh["stale"]
+    assigns = []
+    while w and re.match(r"^[A-Za-z_]\w*\+?=", w[0]):
+        assigns.append(w.pop(0))
+    if not w:
+        if not local:
+            for a in assigns:
+                name, _, val = a.partition("=")
+                shv.setdefault(name.rstrip("+"), [None, False])[0] = val
+                stale.pop(name.rstrip("+"), None)
+        return
+    over, cleared = {a.partition("=")[0].rstrip("+") for a in assigns}, False
+    while w:
+        h = w[0]
+        if h in ("sudo", "nice", "nohup", "command", "builtin", "exec", "stdbuf", "ionice", "time", "timeout"):
+            w.pop(0)
+            while w and w[0].startswith("-"):
+                flag = w.pop(0)
+                if flag in ("-n", "-u", "-g", "-c", "-s", "-k", "--signal", "--kill-after") and w:
+                    w.pop(0)
+            if h == "timeout" and w:
+                w.pop(0)  # the duration
+            continue
+        if h == "env":
+            w.pop(0)
+            while w:
+                if w[0] in ("-i", "--ignore-environment", "-"):
+                    cleared = True
+                    w.pop(0)
+                elif w[0] in ("-u", "--unset", "-C", "--chdir", "-S") and len(w) > 1:
+                    if w[0] in ("-u", "--unset"):
+                        over.add(w[1])
+                    del w[:2]
+                elif w[0].startswith("--unset="):
+                    over.add(w.pop(0).split("=", 1)[1])
+                elif re.match(r"^-u\S", w[0]):
+                    over.add(w.pop(0)[2:])
+                elif w[0].startswith("-"):
+                    w.pop(0)
+                elif re.match(r"^[A-Za-z_]\w*=", w[0]):
+                    over.add(w.pop(0).partition("=")[0])
+                else:
+                    break
+            continue
+        break
+    if not w:
+        return
+    h, args = w[0], w[1:]
+    if h in ("export", "declare", "typeset", "local", "readonly"):
+        exp = h == "export" or any(re.match(r"^-\w*x", a) for a in args)
+        unexp = (h == "export" and "-n" in args) or "+x" in args
+        if local:
+            return
+        for a in args:
+            if a.startswith(("-", "+")):
+                continue
+            name, eq, val = a.partition("=")
+            name = name.rstrip("+")
+            v = shv.setdefault(name, [None, False])
+            if eq:
+                v[0] = val
+                stale.pop(name, None)
+            v[1] = False if unexp else (v[1] or exp)
+        return
+    if h == "unset":
+        if not local and "-f" not in args:
+            for a in args:
+                if not a.startswith("-"):
+                    shv.pop(a, None)
+                    stale.pop(a, None)
+        return
+    if h == "set":
+        if any(re.match(r"^-\w*a", a) for a in args) or "allexport" in args:
+            ctx["note"](n, "`set -a` / `set -o allexport`: every later assignment is exported, which [L2] does not model")
+        return
+    if h in ("source", ".", "eval", "trap"):
+        ctx["note"](n, f"`{h}`: the commands it runs are not read, so [L2] on them is unchecked")
+        if h == "trap":
+            return
+    if h in ("cd", "pushd", "popd"):
+        sh["moved"] = True
+        return
+    if h in ("xargs", "find") and ("rm" in args or "-delete" in args):
+        ctx["note"](n, f"`{h}` removing files: [L2] does not read which folders it removes, so exports into them are unchecked")
+    if h in ("rm", "rmdir", "mv"):
+        flags = [a for a in args[:args.index("--")] if a.startswith("-")] if "--" in args else [a for a in args if a.startswith("-")]
+        targets = args[args.index("--") + 1:] if "--" in args else [a for a in args if not a.startswith("-")]
+        targets = targets[:-1] if h == "mv" else targets  # a moved folder is gone from where the export points
+        if h != "rm" or any(f == "--recursive" or re.match(r"^-[A-Za-z]*[rR]", f) for f in flags):
+            for tgt in targets:
+                if "$(#" in tgt or (sh.get("moved") and not re.match(r"^[/$~]", tgt)):
+                    shown = L_PLACEHOLDER_RE.sub("$(...)", tgt)[:40]
+                    ctx["note"](n, f"`{h} {shown}` removes a folder [L2] cannot name (a substitution, or a relative path after "
+                                   "`cd`): exports into it are unchecked")
+                t = _l_norm(_l_expand(tgt, shv))
+                for var, (val, _) in shv.items():
+                    v = _l_norm(_l_expand(val, shv)) if val is not None else None
+                    if t and v and (v == t or v.startswith(t + "/")):
+                        stale[var] = (_l_norm(tgt), n)
+        return
+    if h in L_SH_NORUN:
+        return
+    bad = [] if cleared else sorted(v for v in stale if v not in over and shv.get(v, [None, False])[1])
+    if bad and not ctx["reported"]:
+        tgt, rn = stale[bad[0]]
+        shown = L_PLACEHOLDER_RE.sub("$(...)", " ".join(words))[:50]
+        ctx["out"].append(("L2", n, f"`{shown}` runs with {', '.join(bad)} still exported into `{tgt}`, which line "
+                           f"{rn} removes: `unset {' '.join(bad)}` after the removal (or run that part in a subshell `( ... )`), so "
+                           "the next step starts from the environment it declares"))
+        ctx["reported"] = True
+
+
+def _l_sh_eval(events, sh, ctx):
+    """Run the scanned EVENTS over the shell state SH: a `( ... )` subshell and a substitution start from a copy of the state they
+    inherit (exports, removed folders) and leave the outer state as it was (m7-retrotool9fix r2 review P2 #1). -> the state after."""
+    def copy(s):
+        return {"vars": {k: list(v) for k, v in s["vars"].items()}, "stale": dict(s["stale"]), "moved": s.get("moved")}
+    stack = []
+    for ev in events:
+        if ev[0] == "(":
+            stack.append(sh)
+            sh = copy(sh)
+        elif ev[0] == ")":
+            sh = stack.pop() if stack else sh
+        else:
+            _, n, words, subs, local = ev
+            for s in subs:
+                _l_sh_eval(s, copy(sh), ctx)
+            _l_sh_cmd(n, words, sh, local, ctx)
+    return stack[0] if stack else sh
+
+
+def l_recipe(lines, brief, notes=None):
     """[L1]: a brief that asks for release / user-check recipes: the report's recipe section (a heading with `For the user`,
     `user check`, `release recipe` / `listening` or `acceptance`) declares its environment, pins the revision by full sha and gives
     exact commands (inline in its steps or cells, or in fenced shell blocks; a bare sha or path is no command). [L2]: in that
     section, a command that exports a variable into a folder a later command removes, followed by more commands while the export is
-    still in effect (m7-reldry3 r1 review P2: XDG_* left pointing into a deleted `$T`), inline or fenced."""
+    still in effect (m7-reldry3 r1 review P2: XDG_* left pointing into a deleted `$T`), inline or fenced; a `( ... )` subshell
+    inherits the state and keeps its own exports. Fail safe (m7-retrotool9fix r3): an entry this lint cannot be sure is a command,
+    and a shell construct it does not model, go to NOTES as unchecked [L1]/[L2] notes, never a silent pass."""
+    notes = [] if notes is None else notes
     if not brief or not any(L_BRIEF_RE.search(p) for p, _ in brief_paragraphs(brief)):
         return []
     secs, cur, fenced = [], None, False
@@ -2672,46 +3104,40 @@ def l_recipe(lines, brief):
     if not L_SHA_RE.search(text):
         out.append(("L1", first, "the release recipe pins no revision by full sha: name the 40-character sha the commands run at "
                     "(`git checkout <sha>`)"))
-    found = [c for s in secs for c in l_commands(s[2])]
-    cmds = [(n, c) for n, c, _ in found]
-    if not any(k for _, _, k in found):
-        out.append(("L1", first, "the release recipe gives no exact command (a bare revision or path is none): write each step's "
-                    "command in backticks in a numbered step, a `Command:` line or a `Command` column, or in a fenced shell "
-                    "block (a metadata line's value is none)"))
-    exported, stale, reported = {}, {}, False
-    for n, s in sorted(cmds):
-        for cmd in L_CMD_SPLIT_RE.split(s):
-            cmd = cmd.strip()
-            if not cmd or cmd.startswith("("):
-                continue
-            m = L_EXPORT_RE.match(cmd)
-            if m:
-                for var, val in L_ASSIGN_RE.findall(m.group(1)):
-                    exported[var] = val.strip("\"'")
-                    stale.pop(var, None)
-                continue
-            m = L_UNSET_RE.match(cmd)
-            if m:
-                for var in m.group(1).split():
-                    exported.pop(var, None)
-                    stale.pop(var, None)
-                continue
-            m = L_RM_RE.match(cmd)
-            if m:
-                for tgt in (m.group(1) or m.group(2) or "").split():
-                    tgt = tgt.strip("\"'").rstrip("/")
-                    for var, val in exported.items():
-                        if tgt and (val == tgt or val.startswith(tgt + "/")):
-                            stale[var] = (tgt, n)
-                continue
-            if re.match(r"^[A-Za-z_]\w*=\S*$", cmd):
-                continue
-            if stale and not reported:
-                var, (tgt, rn) = next(iter(stale.items()))
-                out.append(("L2", n, f"`{cmd[:50]}` runs with {', '.join(sorted(stale))} still exported into `{tgt}`, which line {rn} "
-                            f"removes: `unset {' '.join(sorted(stale))}` after the removal (or run that part in a subshell `( ... )`), "
-                            "so the next step starts from the environment it declares"))
-                reported = True
+    items, l1_notes = [], []
+    for s in secs:
+        got, nt = l_commands(s[2])
+        items += got
+        l1_notes += nt
+    seen = set()
+
+    def note(n, msg):
+        if msg not in seen:
+            seen.add(msg)
+            notes.append(("L2", n, msg))
+    ctx = {"out": out, "note": note, "reported": False}
+    sh, strong, weak = {"vars": {}, "stale": {}}, False, []
+    for n, kind, payload, kd in sorted(items, key=lambda t: t[0]):
+        events, nt = _l_sh_scan(payload if kind == "fence" else [(n, payload)])
+        for ln, msg in nt:
+            note(ln, msg)
+        if kind == "fence":
+            kd = "strong" if any(e[0] == "cmd" and e[2] and not (len(e[2]) == 1 and L_VALUE_RE.match(e[2][0])) for e in events) \
+                else None
+        strong |= kd == "strong"
+        if kd == "weak":
+            weak.append((n, payload))
+        sh = _l_sh_eval(events, sh, ctx)
+    if not strong and weak:
+        notes.append(("L1", weak[0][0], "the release recipe's only commands are entries this lint cannot be sure are commands ("
+                      + ", ".join(f"`{c[:30]}` :{ln}" for ln, c in weak[:3]) + "): unchecked, not a pass; write each step's command "
+                      "in a `Command:` line, a `Command` column, a numbered step of its own or a fenced shell block"))
+    elif not strong:
+        out.insert(len([o for o in out if o[0] == "L1"]), ("L1", first, "the release recipe gives no exact command (a bare revision "
+                   "or path is none): write each step's command in backticks in a numbered step, a `Command:` line or a "
+                   "`Command` column, or in a fenced shell block (a metadata line's value is none)"))
+    for ln, msg in l1_notes:
+        notes.append(("L1", ln, msg))
     return out
 
 
@@ -2901,7 +3327,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         notes += unchecked
         out += o_naming(brief, o_rows_, o_carried_)
         out += o_experiments(brief, o_rows_, o_carried_)
-        out += l_recipe(lines, brief)
+        out += l_recipe(lines, brief, notes)
     if tree and rbase and rtip:
         o_line = field[1] if field else next((i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I)), 1)
         if brief and any(O_NAMING_RE.search(x) for x, _ in brief_paragraphs(brief)):
