@@ -1218,14 +1218,14 @@ void Stg_sprite_drop_init(StgRec *r) {
     }
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Contact_probe_actor(u8 *);
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
 /* A short-lived moving piece: animates (the +0x9A cycle, or texture bytes from D_80118058/D_80118064 and
- * func_8002CA10), moves until it times out or lands (func_800318D8), enters the near-object table
+ * Shadow_queue_at_ground), moves until it times out or lands (func_800318D8), enters the near-object table
  * (func_800341BC) and probes for hits (Contact_probe_actor); a hit advances its state.
  * Slot 1 of the sprite drop's state table (by f08) D_80118070. */
 void Stg_sprite_drop_step(StgRec *rec) {
@@ -1251,7 +1251,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
             *(u8 *)((u8 *)rec + 0x97) = D_80118065[idx * 2]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
-        func_8002CA10(&rec->pos, 0x30, 0x200, 0);
+        Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
     }
     if ((rec->f0B != 0) && (rec->pos.y < 0)) {
         /* Caching rec->f44: formlint 17 differing lines. */

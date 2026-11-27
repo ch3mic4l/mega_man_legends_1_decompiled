@@ -418,7 +418,7 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler D_8012524C[f08] (f08 at +0x08). When fAC
  * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
  * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
- * func_8002CA10(record + 0x14, 0x100, 0x200, 0). */
+ * Shadow_queue_at_ground(record + 0x14, 0x100, 0x200, 0). */
 /* FUNCTIONAL: inherited D7 early cast-view address; plain trial changes PS1 bytes.
  * BASE C with prev widened to u32 was byte-identical while MATCHING (plain-prev run).
  * Equivalence by inspection: the u8 source zero-extends; retained for NON_MATCHING. */
@@ -449,7 +449,7 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *h) {
     if ((u16)grp->f04 & 8) {
         St06_actor_append_near_object_b((StgRec *)h);
     }
-    func_8002CA10((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
+    Shadow_queue_at_ground((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", St06_step_actor_with_variant_dispatch);

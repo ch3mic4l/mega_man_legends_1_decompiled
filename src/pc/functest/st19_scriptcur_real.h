@@ -4,8 +4,8 @@
  * (__real_st19__..., not the FTG_D doubles' side effects) and this file models them independently from the asm, on the
  * St19ScriptCur at +0x4E0 by PS1-layout offsets: an initialiser clears the index and the shown byte, sets the byte shown
  * last to -1 and loads the script word from its table; the stepper advances each index unless the next byte is the hold
- * marker 0x7E, wraps it to 0 on the loop marker 0x7F, loads the shown byte and starts the sound (func_8002D404 then
- * func_8002D320, through ft_hook_anim) only when it differs from the byte shown last. Every raw offset is a PS1-layout
+ * marker 0x7E, wraps it to 0 on the loop marker 0x7F, loads the shown byte and starts the sound (Math_pack_divmod_scaled then
+ * Model_rows_copy_with_delta, through ft_hook_anim) only when it differs from the byte shown last. Every raw offset is a PS1-layout
  * access into the test's own complete synthetic RAM. */
 #ifndef ST19_SCRIPTCUR_REAL_H
 #define ST19_SCRIPTCUR_REAL_H
@@ -32,7 +32,7 @@ static void rc_log(int kind, u32 a, u32 b, u32 c, u32 d) {
     if (rc_nalog[rc_which] < RC_NALOG) rc_alog[rc_which][rc_nalog[rc_which]] = e;
     rc_nalog[rc_which]++;
 }
-/* ft_hook_anim of the run: logs func_8002D404 and func_8002D320 and gives a synthetic effect id */
+/* ft_hook_anim of the run: logs Math_pack_divmod_scaled and Model_rows_copy_with_delta and gives a synthetic effect id */
 static long long rc_anim(int kind, long long a, long long b, long long c, long long d) {
     rc_log(kind, (u32)a, (u32)b, (u32)c, (u32)d);
     return kind == FTA_D404 ? (long long)(s32)rc_snd_id((u32)a, (u32)b, (u32)c, (u32)d) : 0;
@@ -69,7 +69,7 @@ static void rc_init(u8 *m, u32 sub, int second, u32 tab, u32 idx) {
     rc_sw(m, sub + (second ? 8 : 4), rc_w(m, tab + idx * 4));
 }
 /* Stg_step_model_row_script_pair_rows_10_12 / Stg_step_model_row_script_pair_2A_40: one script at a time, the first then the second */
-/* k: the two func_8002D320 ids, then func_8002D404's three constant arguments (they differ between the two steppers) */
+/* k: the two Model_rows_copy_with_delta ids, then Math_pack_divmod_scaled's three constant arguments (they differ between the two steppers) */
 static void rc_step1(u8 *m, u32 rec, u32 sub, u32 wo, u32 io, u32 so, u32 lo, u32 id, const u32 *k) {
     s8 idx = (s8)m[sub + io], next;
     u32 base = rc_w(m, sub + wo) & 0x1FFFFFu, d404;

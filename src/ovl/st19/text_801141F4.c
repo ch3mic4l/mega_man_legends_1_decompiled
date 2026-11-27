@@ -306,7 +306,7 @@ void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001E6C0(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -571,13 +571,13 @@ void Stg_start_second_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f08 = D_80119D00[idx];
 }
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 
 /* Advances two byte-string cursors. For the string at f04 with position fE: when the s8 at [fE +
  * 1] is not 0x7E, fE becomes 0 if that byte is 0x7F and fE + 1 otherwise; fC = the byte at [fE];
- * when (s8)fC differs from fD calls func_8002D320(rec->f88, 0x10000F, func_8002D404((s8)fC, 0x33,
- * 0x37, 5)); fD = fC. The same for the string at f08 with f11, fF, f10, calling func_8002D320 with
+ * when (s8)fC differs from fD calls Model_rows_copy_with_delta(rec->f88, 0x10000F, Math_pack_divmod_scaled((s8)fC, 0x33,
+ * 0x37, 5)); fD = fC. The same for the string at f08 with f11, fF, f10, calling Model_rows_copy_with_delta with
  * 0x120011. */
 void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
@@ -594,7 +594,7 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     }
     sc->fC = PS1_P(u8, sc->f04)[sc->fE];
     if ((s8)sc->fC != sc->fD) {
-        func_8002D320(r->f88, 0x10000F, func_8002D404((s8)sc->fC, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(r->f88, 0x10000F, Math_pack_divmod_scaled((s8)sc->fC, 0x33, 0x37, 5));
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
@@ -608,7 +608,7 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     }
     sc->fF = PS1_P(u8, sc->f08)[sc->f11];
     if ((s8)sc->fF != sc->f10) {
-        func_8002D320(r->f88, 0x120011, func_8002D404((s8)sc->fF, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(r->f88, 0x120011, Math_pack_divmod_scaled((s8)sc->fF, 0x33, 0x37, 5));
     }
     sc->f10 = sc->fF;
 }
@@ -864,8 +864,8 @@ void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
 
 /* Advances two halfword-string cursors in a StgTabRec. For the string at f0C with index f04: when
  * the s16 at [f04 + 1] is not 0x3FFF, f04 becomes 0 if that value is 0x7FFF and f04 + 1 otherwise;
- * f00 = the u16 at [f04]; when (s16)f00 differs from f02 calls func_8002D320(rec->f88, 0x110010,
- * func_8002D404(value, 0x2A, 0x40, 6)); f02 = f00. The same for the string at f10 with f0A, f06,
+ * f00 = the u16 at [f04]; when (s16)f00 differs from f02 calls Model_rows_copy_with_delta(rec->f88, 0x110010,
+ * Math_pack_divmod_scaled(value, 0x2A, 0x40, 6)); f02 = f00. The same for the string at f10 with f0A, f06,
  * f08, using 0x130012. */
 void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     StgTabRec *t = (StgTabRec *)tab;
@@ -884,7 +884,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
     t->f00 = val;
     if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x110010, Math_pack_divmod_scaled((s16)val, 0x2A, 0x40, 6));
     }
     t->f02 = t->f00;
 
@@ -901,7 +901,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
     t->f06 = val;
     if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(((StgRec *)rec)->f88, 0x130012, Math_pack_divmod_scaled((s16)val, 0x2A, 0x40, 6));
     }
     t->f08 = t->f06;
 }
@@ -1399,7 +1399,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *r, St19ScriptCur *sc) {
     }
     sc->fC = PS1_P(u8, sc->f04)[sc->fE];
     if ((s8)sc->fC != sc->fD) {
-        func_8002D320(r->f88, 0x110010, func_8002D404((s8)sc->fC, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->fC, 0x2A, 0x40, 6));
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
@@ -1413,7 +1413,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *r, St19ScriptCur *sc) {
     }
     sc->fF = PS1_P(u8, sc->f08)[sc->f11];
     if ((s8)sc->fF != sc->f10) {
-        func_8002D320(r->f88, 0x130012, func_8002D404((s8)sc->fF, 0x2A, 0x40, 6));
+        Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->fF, 0x2A, 0x40, 6));
     }
     sc->f10 = sc->fF;
 }

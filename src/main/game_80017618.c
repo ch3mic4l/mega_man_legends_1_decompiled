@@ -1449,7 +1449,7 @@ void Music_start_area_sequence(void) {
     if (has_sequence) {
         Sound_queue_command(sequence_id, 0, 0);
     } else {
-        func_8001B33C();
+        Sound_stop_used_slots();
     }
     D_80098958 &= ~0x800;
 }
@@ -2210,9 +2210,10 @@ void Sound_key_off_voices_15_to_23(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-names16-r1fix2): the matching form walks one sequence pointer 8 bytes a slot from +4 to +0x24 (0x80098B1C), past the
  * 32-byte slot table that ends at the flag word D_80098B18, and no honest C object covers that; the slot-record forms miss (this one
- * 20 lines, 152 of 168 B; the +4 field form 13 lines, 164 B). Checked by its functest. Starts the sound of each of the four 8-byte
- * slots at D_80098AF8 that is in use: by access number alone when the mode byte (+2) is 0, otherwise with its sequence number (+4). */
-void func_8001B33C(void) {
+ * 20 lines, 152 of 168 B; the +4 field form 13 lines, 164 B). Checked by its functest. Stops the sequence player of each of the four
+ * 8-byte slots at D_80098AF8 that is in use: func_80070114 by access number when the mode byte (+2) is 0 (a SEQ), else
+ * _SsSndPlay_8007013c with its sequence number (+4) (a SEP): the stop calls Sound_command_start_sequence makes before SsSeqClose / SsSepClose. */
+void Sound_stop_used_slots(void) {
     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
     s32 i;
 
@@ -2227,7 +2228,7 @@ void func_8001B33C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_stop_used_slots);
 #endif
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
@@ -2703,7 +2704,7 @@ void Cd_state_read_chunks(void) {
                             *(u8 *)&q[5] = 0;
                         }
                         if (D_80098958 & 0x800) {
-                            func_8001B33C();
+                            Sound_stop_used_slots();
                             *(u8 *)&q[5] = 1;
                         }
                     }

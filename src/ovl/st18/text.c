@@ -20,8 +20,8 @@ extern s16 D_801078B8;
 
 extern u32 D_801078D4;
 extern s16 D_801078D8;
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 D_801078CC;
 extern s16 D_801078D0;
 
@@ -355,22 +355,22 @@ StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     return NULL;
 }
 
-/* Clears D_801078B8, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+/* Clears D_801078B8, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at the address
  * in D_801078B4, 0x2A, 0x33, 6)). */
 /* Clears the first script tick counter and applies its
  * current byte to model vertex pair 0x110010. */
 void Stg_apply_slot5_vertex_pair_10(StgRec *rec) {
     D_801078B8 = 0;
-    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078B4), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_801078B4), 0x2A, 0x33, 6));
 }
 
-/* Clears D_801078C0, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+/* Clears D_801078C0, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at the address
  * in D_801078BC, 0x2A, 0x33, 6)). */
 /* Clears the second script tick counter and applies its
  * current byte to model vertex pair 0x130012. */
 void Stg_apply_slot5_vertex_pair_12(StgRec *rec) {
     D_801078C0 = 0;
-    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078BC), 0x2A, 0x33, 6));
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_801078BC), 0x2A, 0x33, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -776,22 +776,22 @@ void Stg_init_and_run_object(ObjHdr *header) {
     Stg_step_slot5_actor_and_brightness((StgRec *)header);
 }
 
-/* Clears D_801078D0, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+/* Clears D_801078D0, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at the address
  * in D_801078CC, 0x33, 0x37, 5)). */
 /* Clears the first script tick counter and applies its
  * current byte to model vertex pair 0x110010. */
 void Stg_apply_slot6_vertex_pair_10(StgRec *rec) {
     D_801078D0 = 0;
-    func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078CC), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_801078CC), 0x33, 0x37, 5));
 }
 
-/* Clears D_801078D8, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+/* Clears D_801078D8, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at the address
  * in D_801078D4, 0x33, 0x37, 5)). */
 /* Clears the second script tick counter and applies its
  * current byte to model vertex pair 0x130012. */
 void Stg_apply_slot6_vertex_pair_12(StgRec *rec) {
     D_801078D8 = 0;
-    func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078D4), 0x33, 0x37, 5));
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_801078D4), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -1105,33 +1105,36 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_800319F4(u8 *arg0);
-extern s32 D_801027F4[][2];
+extern s32 D_801027F4[4][2]; /* four 8-byte rows, next label D_80102814 */
 
-typedef struct { u8 pad0[0xC]; u8 tick; u8 step; u8 padE[0xE]; s32 key; } StgStepRec; /* PS1-layout, partial: the first 0x20 bytes */
-PS1_LAYOUT(StgStepRec, 0x20);
+/* Class C0 kind 0x0B owns a complete 0x24-byte pool record. */
+typedef struct { STG_REC_HEAD_PREFIX u8 f0F; s32 f10; StgPos pos; s32 f1C; u32 f20; } St18UvOwned24;
+PS1_LAYOUT(St18UvOwned24, 0x24);
+STATIC_ASSERT(STG_OFF(St18UvOwned24, f1C) == 0x1C, uv_node_key_offset);
 
-/* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
+/* FUNCTIONAL: removing the unused frame array leaves 6 stack-offset lines different.
+ * Fixture st18_St18_play_four_frame_uv_anim_once models the complete lifetime and restores RAM.
+ * Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
  * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
  * address of the Stage_node_pair_read buffer built from the record's key, to Table_set_row8.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
 #ifdef NON_MATCHING
 void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
-    StgStepRec *rec = (StgStepRec *)h;
+    St18UvOwned24 *rec = (St18UvOwned24 *)h;
     s32 words[4];
-    u8 slot[8]; /* unused here; shared frame slot of the sibling handlers st1e Stg_texture_sequence_pair7, st17 Stg_texture_sequence_pair7, st02 Stg_texture_sequence_pair7 (they fill it); without it the frame is 0x28, not 0x30: 6 lines off */
 
-    rec->tick++;
-    if ((s8)rec->tick == 4) {
-        rec->tick = 0;
-        rec->step++;
-        if ((s8)rec->step == 4) {
+    rec->f0C++;
+    if ((s8)rec->f0C == 4) {
+        rec->f0C = 0;
+        rec->f0D++;
+        if ((s8)rec->f0D == 4) {
             func_800319F4((u8 *)rec);
             return;
         }
     }
-    Stage_node_pair_read(words, rec->key, 0, 5);
-    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
+    Stage_node_pair_read(words, rec->f1C, 0, 5);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->f0D]);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", St18_play_four_frame_uv_anim_once);

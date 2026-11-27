@@ -19,8 +19,8 @@ extern u32 D_801098E8;
 extern s16 D_801098EC;
 extern u32 D_80109908;
 extern s16 D_8010990C;
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
+void Model_rows_copy_with_delta(u32, u32, s32);
+s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 D_80109900;
 extern s16 D_80109904;
 void Stg_actor_run_step_and_animate(StgRec *);
@@ -219,7 +219,7 @@ void Ending_init_shadow_position(StgRec *obj) {
     obj->f08++;
 }
 
-void func_8002CA10(void *, s32, s32, s32);
+void Shadow_queue_at_ground(void *, s32, s32, s32);
 
 /* Initializes the shadow anchor once, then builds its scale matrix and
  * queues a shadow at the saved position on each object update. */
@@ -243,7 +243,7 @@ void Ending_queue_fixed_shadow(ObjHdr *hdr) {
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix(matrix, &scale);
-    func_8002CA10(&((StgRec *)hdr)->f38, 0x32, 0x2AB, 0);
+    Shadow_queue_at_ground(&((StgRec *)hdr)->f38, 0x32, 0x2AB, 0);
 }
 
 extern u32 D_801058DC[];

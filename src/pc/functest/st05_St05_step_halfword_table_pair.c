@@ -2,7 +2,7 @@
  * st05 St05_step_halfword_table_pair (328 B asm, MATCHING; m7-stgapply70 r1): steps the two halfword tables of the block t (a1) for the object (a0).
  * Per half (offsets 0/2/4/0xC, then 6/8/0xA/0x10): i = lh t+4; sh lhu t+0 to t+2; e = lh (t+0xC)[i + 1]; e != 0x3FFF: e == 0x7FFF ?
  * sh 0 : sh i + 1 to t+4. Then lh t+4 and lw t+0xC again; v = lhu (t+0xC)[t+4]; lh t+2; sh v to t+0; (s16)v != t+2:
- * func_8002D404((s16)v, 0x33, 0x37, 5), then lw obj+0x88 and func_8002D320(it, 0x10000F (second half 0x120011), the result).
+ * Math_pack_divmod_scaled((s16)v, 0x33, 0x37, 5), then lw obj+0x88 and Model_rows_copy_with_delta(it, 0x10000F (second half 0x120011), the result).
  * The two main callees go through ft_hook_anim (wraps.c): the hook checks the arguments and the whole window at each call, answers,
  * and changes obj+0x88 and the second half's fields, so each reload after a call shows. Every byte of the window compared. */
 #include "functest.h"

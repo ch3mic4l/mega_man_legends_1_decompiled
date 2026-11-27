@@ -1,12 +1,6 @@
-/* DATA-OK: synthetic records and table words only. m7-d16sweep6 r1: st14 Stg_init_script_pair_cursor, the sub-record reset.
- * ASM: halfword stores of 0 at +4, +0, +0xA and +6 (four D16 sites: STG_SET_BYTE_PAIR over the byte pairs f04/f05,
- * f00/f01, state/f0B and f06/f07), of -1 at +8 and +2 (two more, still the cast store: the macro's u16 value builds
- * 0xFFFF with an ori where the original loads -1), the word +0xC = D_80115D54[index] (a computed word over four bytes:
- * the cast store, by hand) and the word +0x10 = D_80115D78[index]; the first
- * argument is not read. The test seeds the two nine-word tables, runs every index, and compares the record's bytes
- * +0..+0x1F with a model (+0x14.. kept). Negative controls: for each of the six halfword stores, a model that stores one byte of
- * it only (the other kept from before) must differ from the C's image (each counted). Saved and put back: the record
- * window and the two tables. */
+/* DATA-OK: synthetic cursor and nine-word tables. The asm stores six signed
+ * halfwords and two table words. Every index 0..8 is tested; controls omit
+ * each stored byte. The record and both shared tables are restored exactly. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -15,9 +9,9 @@
 #include <stdint.h>
 #include <string.h>
 
-void st14__Stg_init_script_pair_cursor(s32 unused, StgRec *r, s32 table_index);
-extern s32 D_80115D54[];
-extern s32 D_80115D78[];
+void st14__Stg_init_script_pair_cursor(s32 unused, StgTabRec *r, s32 table_index);
+extern s32 D_80115D54[9];
+extern s32 D_80115D78[9];
 
 #define T_REC 0x140000u
 #define T_WIN 0x20u
@@ -46,7 +40,7 @@ void functest_st14_Stg_init_script_pair_cursor(void) {
         memset(want + 8, 0xFF, 2); memset(want + 0xA, 0, 2);
         w = (u32)D_80115D54[idx]; memcpy(want + 0xC, &w, 4);
         w = (u32)D_80115D78[idx]; memcpy(want + 0x10, &w, 4);
-        st14__Stg_init_script_pair_cursor((s32)(seed * 0x777), (StgRec *)(ps1ram + T_REC), (s32)idx);
+        st14__Stg_init_script_pair_cursor((s32)(seed * 0x777), (StgTabRec *)(ps1ram + T_REC), (s32)idx);
         FT_CHECK(memcmp(ps1ram + T_REC, want, T_WIN) == 0);
         /* negative controls: one byte of each pair stored, the other kept */
         for (p = 0; p < 0xC; p++) {
@@ -59,4 +53,7 @@ void functest_st14_Stg_init_script_pair_cursor(void) {
     FT_CHECK(ctl == 16 * T_ROWS * 0xC);
     memcpy(ps1ram + T_REC, save_rec, T_WIN);
     memcpy(D_80115D54, save54, sizeof save54); memcpy(D_80115D78, save78, sizeof save78);
+    FT_CHECK(memcmp(ps1ram + T_REC, save_rec, T_WIN) == 0);
+    FT_CHECK(memcmp(D_80115D54, save54, sizeof save54) == 0);
+    FT_CHECK(memcmp(D_80115D78, save78, sizeof save78) == 0);
 }

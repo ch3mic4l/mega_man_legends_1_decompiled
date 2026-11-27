@@ -597,7 +597,7 @@ void MainGate_step_title_input(StgRec *record) {
         Camera_step_scene_script();
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         D_80139710 |= 1;
     }
     Scene_step_script_record();
